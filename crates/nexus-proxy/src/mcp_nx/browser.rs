@@ -24,11 +24,14 @@
 //               and downloads refused or stored under a random id;
 //            5. on close/drop: disposes the context, kills the browser process group
 //               and deletes the profile directory.
+//          WebSocket connections use a second port of the same proxy (`WsGate`), because the browser cannot pause
+//          them like a request; pop-ups, shared workers and WebRTC's direct UDP are switched off at launch.
 // Inputs:  model-chosen URLs and CSS selectors (untrusted); operator policy.
 // Outputs: page text/DOM/screenshot strings, audit decisions.
 // Security controls:
 //   - CWE-918 (SSRF) / OWASP API7: allow-list + public-IP check on every connection,
-//     done by the proxy, so redirects, subresources and scripts are covered too.
+//     done by the proxy, so redirects, subresources and scripts are covered too. WebRTC may not send UDP past
+//     the proxy.
 //   - CWE-350 / DNS rebinding: one resolution per connection; connect by IP.
 //   - CWE-359 / CWE-200: ephemeral profile and browser context; no user cookies.
 //   - CWE-94: selectors and typed text are JSON-encoded into the page script, never
@@ -159,7 +162,8 @@ pub struct Decision {
     pub port: u16,
     /// Allowed?
     pub allowed: bool,
-    /// Reason code: `ok`, `not_allow_listed`, `private_ip`, `no_address`, `scheme`, `bad_request`.
+    /// Reason code: `ok`, `not_allow_listed`, `private_ip`, `no_address`, `scheme`, `bad_request`,
+    /// `websocket_gate` (a WebSocket refused by the write gate).
     pub reason: &'static str,
 }
 
@@ -225,7 +229,73 @@ pub struct EgressProxy {
     pub addr: SocketAddr,
     stop: Arc<AtomicBool>,
     log: Arc<Mutex<Vec<Decision>>>,
+    /// Present on the port that carries WebSocket connections only.
+    ws: Option<SharedWsGate>,
     thread: Option<std::thread::JoinHandle<()>>,
+}
+
+/// The write gate for WebSocket connections.
+///
+/// The browser cannot pause a WebSocket the way it pauses a request (`Fetch.requestPaused` never fires for one), and
+/// inside TLS the proxy cannot tell the two apart. So the browser is told to send WebSocket connections to a proxy
+/// port of their own (see `spawn_chromium`), and this switch decides what happens there.
+///
+/// # Security
+/// A WebSocket carries data both ways for as long as it lives, so closing the gate also cuts the connections that an
+/// approved action opened: one yes covers that action, not everything the page sends afterwards (OWASP LLM06, NIST
+/// AC-3, AC-6). The port sits below the page, so every way to open a WebSocket (page, frame, worker) is covered.
+struct WsGate {
+    /// True while WebSocket connections may be opened (no write gate, or an approved action is running).
+    open: bool,
+    /// Number for the next connection.
+    next: u64,
+    /// Both ends of every living connection, so they can be cut.
+    live: BTreeMap<u64, (TcpStream, TcpStream)>,
+    /// Refused and passed connections since the last `take_write_log` ("WebSocket host:port", each once).
+    refused: Vec<String>,
+    passed: Vec<String>,
+}
+
+type SharedWsGate = Arc<Mutex<WsGate>>;
+
+impl WsGate {
+    /// Adds `line` once; bounded, because a refused page may retry for ever (CWE-400).
+    fn note(log: &mut Vec<String>, line: String) {
+        if log.len() < MAX_WRITE_LOG && !log.contains(&line) {
+            log.push(line);
+        }
+    }
+
+    /// Registers a new connection, or refuses it and returns None. The check and the registration happen under one
+    /// lock, so a gate that closes at the same moment either refuses the connection or cuts it (CWE-362).
+    fn admit(&mut self, host: &str, port: u16, a: &TcpStream, b: &TcpStream) -> Option<u64> {
+        let line = format!("WebSocket {host}:{port}");
+        let ends = (a.try_clone().ok(), b.try_clone().ok());
+        let (true, (Some(a), Some(b))) = (self.open, ends) else {
+            Self::note(&mut self.refused, line);
+            return None;
+        };
+        self.next += 1;
+        self.live.insert(self.next, (a, b));
+        Self::note(&mut self.passed, line);
+        Some(self.next)
+    }
+
+    /// Opens or closes the gate; closing cuts every living connection.
+    fn set_open(&mut self, open: bool) {
+        self.open = open;
+        if !open {
+            for (a, b) in std::mem::take(&mut self.live).into_values() {
+                let _ = a.shutdown(Shutdown::Both);
+                let _ = b.shutdown(Shutdown::Both);
+            }
+        }
+    }
+}
+
+/// Locks the gate; a panicked connection thread must not leave it unusable or open.
+fn lock_ws(g: &Mutex<WsGate>) -> std::sync::MutexGuard<'_, WsGate> {
+    g.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn split_host_port(s: &str, default_port: u16) -> Option<(String, u16)> {
@@ -257,6 +327,7 @@ fn handle(
     policy: &EgressPolicy,
     resolver: &dyn Resolver,
     log: &Mutex<Vec<Decision>>,
+    ws: Option<&Mutex<WsGate>>,
 ) {
     let _ = client.set_read_timeout(Some(Duration::from_secs(30)));
     let mut reader = BufReader::new(match client.try_clone() {
@@ -320,6 +391,14 @@ fn handle(
                 let Ok(up) = TcpStream::connect_timeout(&addr, Duration::from_secs(10)) else {
                     return deny(&client, host, port, "no_address");
                 };
+                // SECURITY: on the WebSocket port the write gate decides after the allow-list did (NIST AC-3).
+                let ticket = match ws {
+                    None => None,
+                    Some(g) => match lock_ws(g).admit(&host, port, &client, &up) {
+                        Some(n) => Some((g, n)),
+                        None => return deny(&client, host, port, "websocket_gate"),
+                    },
+                };
                 allow(&host, port);
                 let mut c = &client;
                 let _ = c.write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n");
@@ -327,9 +406,21 @@ fn handle(
                 if let Ok(c2) = client.try_clone() {
                     pump(c2, up);
                 }
+                if let Some((g, n)) = ticket {
+                    lock_ws(g).live.remove(&n);
+                }
             }
         }
         return;
+    }
+    // Chromium opens every WebSocket with CONNECT; nothing else belongs on that port.
+    if ws.is_some() {
+        return deny(
+            &client,
+            target.chars().take(200).collect(),
+            0,
+            "bad_request",
+        );
     }
     let Some(rest) = target.strip_prefix("http://") else {
         return deny(&client, target.chars().take(200).collect(), 0, "scheme");
@@ -388,6 +479,28 @@ fn handle(
 impl EgressProxy {
     /// Starts the proxy on an ephemeral loopback port.
     pub fn start(policy: EgressPolicy, resolver: Arc<dyn Resolver>) -> Result<Self> {
+        Self::start_port(policy, resolver, None)
+    }
+
+    /// Starts the port for WebSocket connections: the same policy, plus the [`WsGate`] (open at first).
+    // Called only from the `#[cfg(unix)]` block of `BrowserSession::launch`.
+    #[cfg_attr(not(unix), allow(dead_code))]
+    fn start_ws(policy: EgressPolicy, resolver: Arc<dyn Resolver>) -> Result<Self> {
+        let gate = WsGate {
+            open: true,
+            next: 0,
+            live: BTreeMap::new(),
+            refused: Vec::new(),
+            passed: Vec::new(),
+        };
+        Self::start_port(policy, resolver, Some(Arc::new(Mutex::new(gate))))
+    }
+
+    fn start_port(
+        policy: EgressPolicy,
+        resolver: Arc<dyn Resolver>,
+        ws: Option<SharedWsGate>,
+    ) -> Result<Self> {
         // SECURITY: loopback only; never reachable from the network (NIST SC-7).
         let l =
             TcpListener::bind("127.0.0.1:0").map_err(|_| McpNxError::Io("proxy bind".into()))?;
@@ -396,7 +509,7 @@ impl EgressProxy {
         let addr = l.local_addr().map_err(|_| McpNxError::Io("proxy".into()))?;
         let stop = Arc::new(AtomicBool::new(false));
         let log = Arc::new(Mutex::new(Vec::new()));
-        let (s2, l2) = (Arc::clone(&stop), Arc::clone(&log));
+        let (s2, l2, w2) = (Arc::clone(&stop), Arc::clone(&log), ws.clone());
         let policy = Arc::new(policy);
         let active = Arc::new(AtomicUsize::new(0));
         let thread = std::thread::spawn(move || {
@@ -408,14 +521,15 @@ impl EgressProxy {
                             continue; // dropped: connection cap (CWE-400)
                         }
                         active.fetch_add(1, Ordering::Relaxed);
-                        let (p, r, lg, a) = (
+                        let (p, r, lg, a, w) = (
                             Arc::clone(&policy),
                             Arc::clone(&resolver),
                             Arc::clone(&l2),
                             Arc::clone(&active),
+                            w2.clone(),
                         );
                         std::thread::spawn(move || {
-                            handle(c, &p, r.as_ref(), &lg);
+                            handle(c, &p, r.as_ref(), &lg, w.as_deref());
                             a.fetch_sub(1, Ordering::Relaxed);
                         });
                     }
@@ -427,7 +541,26 @@ impl EgressProxy {
             addr,
             stop,
             log,
+            ws,
             thread: Some(thread),
+        })
+    }
+
+    /// Opens or closes the WebSocket gate (no effect on the port for normal requests).
+    fn set_ws_open(&self, open: bool) {
+        if let Some(g) = &self.ws {
+            lock_ws(g).set_open(open);
+        }
+    }
+
+    /// Returns and clears the WebSocket gate's log: (refused, passed).
+    fn take_ws_log(&self) -> (Vec<String>, Vec<String>) {
+        self.ws.as_ref().map_or_else(Default::default, |g| {
+            let mut g = lock_ws(g);
+            (
+                std::mem::take(&mut g.refused),
+                std::mem::take(&mut g.passed),
+            )
         })
     }
 
@@ -498,15 +631,18 @@ impl Cdp {
     ///
     /// - `Fetch.requestPaused` (write gate on): GET/HEAD/OPTIONS continue; any other method continues only
     ///   while `writes_allowed` is set, otherwise it fails with `BlockedByClient` and is logged.
-    /// - `Target.attachedToTarget` from a tab's auto-attach (sent on the tab's session, target still paused):
-    ///   a pop-up page is closed before it runs a single line; a cross-site frame gets the same write gate and
-    ///   is then resumed; anything else is resumed. Attach events for tabs the session opened itself arrive on
-    ///   the browser session and are not touched.
+    /// - `Target.attachedToTarget` from a tab's auto-attach (sent on the tab's or frame's session, a new target
+    ///   still paused): a pop-up page is closed before it runs a single line; a cross-site frame and a service
+    ///   worker get the same write gate (a frame also the same auto-attach, for the frames inside it) and are then
+    ///   resumed; anything else is resumed. Attach events for tabs the session opened itself arrive on the
+    ///   browser session and are not touched.
     ///
     /// # Security
     /// The gate sits in the browser, below page JavaScript, so a page script that submits a form or calls
     /// `fetch(..., {method: "POST"})` by itself is stopped the same way as a model's click (OWASP LLM06,
-    /// NIST AC-3). Pop-ups are closed paused, so they cannot send anything (CWE-1021).
+    /// NIST AC-3). A dedicated worker's requests are paused on its page's session. WebSocket connections never get
+    /// here; [`WsGate`] stops them. Pop-ups are refused at launch (`--block-new-web-contents`); one that is
+    /// attached all the same is closed while paused (CWE-1021).
     fn intercept(&mut self, v: &Value) -> bool {
         let session = v["sessionId"].as_str().map(str::to_string);
         match v["method"].as_str() {
@@ -545,12 +681,10 @@ impl Cdp {
                 }
                 true
             }
-            // Only targets attached by a tab's own auto-attach (event sent on that tab's session, target paused).
+            // Only targets attached by a tab's own auto-attach (event sent on that tab's session). They are paused,
+            // except those that were running when the gate was turned on: they get the gate as well.
             // Our own attachToTarget calls for tabs we open arrive on the browser session and are left alone.
-            Some("Target.attachedToTarget")
-                if session.is_some()
-                    && v["params"]["waitingForDebugger"].as_bool() == Some(true) =>
-            {
+            Some("Target.attachedToTarget") if session.is_some() => {
                 let child = v["params"]["sessionId"].as_str().unwrap_or("").to_string();
                 let kind = v["params"]["targetInfo"]["type"].as_str().unwrap_or("");
                 let target = v["params"]["targetInfo"]["targetId"]
@@ -563,13 +697,22 @@ impl Cdp {
                         self.popups_closed += 1;
                         self.post(None, "Target.closeTarget", json!({"targetId": target}));
                     }
-                    "iframe" => {
+                    // SECURITY: a service worker sends its own requests, and a frame may hold further cross-site
+                    // frames that only this frame's session can see. Without these lines both run outside the gate.
+                    "iframe" | "service_worker" => {
                         if self.write_gate {
                             self.post(
                                 Some(&child),
                                 "Fetch.enable",
                                 json!({"patterns": [{"urlPattern": "*", "requestStage": "Request"}]}),
                             );
+                            if kind == "iframe" {
+                                self.post(
+                                    Some(&child),
+                                    "Target.setAutoAttach",
+                                    json!({"autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true}),
+                                );
+                            }
                         }
                         self.post(Some(&child), "Runtime.runIfWaitingForDebugger", json!({}));
                     }
@@ -696,6 +839,8 @@ pub struct BrowserSession {
     cfg: BrowserConfig,
     policy: EgressPolicy,
     proxy: EgressProxy,
+    /// Second proxy port: WebSocket connections only.
+    ws_proxy: EgressProxy,
     profile: PathBuf,
     child: Option<super::proc::ToolChild>,
     cdp: Cdp,
@@ -783,16 +928,18 @@ impl BrowserSession {
         }
         #[cfg(unix)]
         {
-            let proxy = EgressProxy::start(policy.clone(), resolver)?;
+            let proxy = EgressProxy::start(policy.clone(), Arc::clone(&resolver))?;
+            let ws_proxy = EgressProxy::start_ws(policy.clone(), resolver)?;
             // SECURITY: private profile (0700 on Unix), then Chromium; a spawn failure removes the profile again.
             let profile = fresh_profile()?;
-            let (child, writer, reader) = match spawn_chromium(&cfg, &profile, proxy.addr) {
-                Ok(x) => x,
-                Err(e) => {
-                    let _ = std::fs::remove_dir_all(&profile);
-                    return Err(e);
-                }
-            };
+            let (child, writer, reader) =
+                match spawn_chromium(&cfg, &profile, proxy.addr, ws_proxy.addr) {
+                    Ok(x) => x,
+                    Err(e) => {
+                        let _ = std::fs::remove_dir_all(&profile);
+                        return Err(e);
+                    }
+                };
             let (tx, rx) = mpsc::channel();
             std::thread::spawn(move || {
                 let mut r = BufReader::new(reader);
@@ -831,6 +978,7 @@ impl BrowserSession {
                 cfg,
                 policy,
                 proxy,
+                ws_proxy,
                 profile,
                 child: Some(child),
                 context: String::new(),
@@ -1080,10 +1228,11 @@ impl BrowserSession {
     }
 
     /// Turns the write gate on for every tab (and every tab opened later): requests other than
-    /// GET/HEAD/OPTIONS are refused in the browser unless [`Self::set_writes_allowed`] is on, and pop-up
-    /// windows are closed before they run. The browser agent turns it on for its whole session.
+    /// GET/HEAD/OPTIONS and WebSocket connections are refused unless [`Self::set_writes_allowed`] is on, and
+    /// pop-up windows are closed. The browser agent turns it on for its whole session.
     pub fn enable_write_gate(&mut self) -> Result<()> {
         self.cdp.write_gate = true;
+        self.ws_proxy.set_ws_open(self.cdp.writes_allowed);
         let sessions: Vec<String> = self.tabs.iter().map(|(_, s)| s.clone()).collect();
         for s in sessions {
             self.guard_session(&s)?;
@@ -1109,10 +1258,14 @@ impl BrowserSession {
         Ok(())
     }
 
-    /// Lets state-changing requests through (true) or refuses them again (false). Only meaningful with the
-    /// write gate on; the agent sets it around one action a person approved.
+    /// Lets state-changing requests and WebSocket connections through (true) or refuses them again (false),
+    /// cutting WebSocket connections that are still open. Only meaningful with the write gate on; the agent sets
+    /// it around one action a person approved.
     pub fn set_writes_allowed(&mut self, on: bool) {
         self.cdp.writes_allowed = on;
+        if self.cdp.write_gate {
+            self.ws_proxy.set_ws_open(on);
+        }
     }
 
     /// Closes every page in this session's browser context that the session did not open itself (a pop-up
@@ -1143,13 +1296,18 @@ impl BrowserSession {
         Ok(closed)
     }
 
-    /// Returns and clears the gate's log: (refused writes, approved writes, pop-ups closed).
+    /// Returns and clears the gate's log: (refused writes, approved writes, pop-ups closed). A write is
+    /// `METHOD url` or `WebSocket host:port`.
     pub fn take_write_log(&mut self) -> (Vec<String>, Vec<String>, usize) {
-        (
-            std::mem::take(&mut self.cdp.blocked),
-            std::mem::take(&mut self.cdp.passed),
-            std::mem::take(&mut self.cdp.popups_closed),
-        )
+        let mut blocked = std::mem::take(&mut self.cdp.blocked);
+        let mut passed = std::mem::take(&mut self.cdp.passed);
+        let (ws_refused, ws_passed) = self.ws_proxy.take_ws_log();
+        blocked.extend(ws_refused);
+        // Without the gate nothing was approved, so an ordinary WebSocket is not listed as an approved write.
+        if self.cdp.write_gate {
+            passed.extend(ws_passed);
+        }
+        (blocked, passed, std::mem::take(&mut self.cdp.popups_closed))
     }
 
     /// Sets what happens to downloads in this session's context: `None` refuses them (what the browser agent
@@ -1378,9 +1536,11 @@ impl BrowserSession {
             .unwrap_or_default())
     }
 
-    /// The proxy's allow/deny decisions so far.
+    /// The proxy's allow/deny decisions so far (normal requests first, then WebSocket connections).
     pub fn decisions(&self) -> Vec<Decision> {
-        self.proxy.decisions()
+        let mut all = self.proxy.decisions();
+        all.extend(self.ws_proxy.decisions());
+        all
     }
 
     /// The ephemeral profile directory (deleted on close).
@@ -1422,6 +1582,7 @@ fn spawn_chromium(
     cfg: &BrowserConfig,
     profile: &Path,
     proxy: SocketAddr,
+    ws_proxy: SocketAddr,
 ) -> Result<(super::proc::ToolChild, std::fs::File, std::fs::File)> {
     use std::os::fd::{FromRawFd, RawFd};
     use std::os::unix::process::CommandExt;
@@ -1451,7 +1612,10 @@ fn spawn_chromium(
         "--headless",
         "--remote-debugging-pipe",
         &format!("--user-data-dir={}", profile.display()),
-        &format!("--proxy-server=http://{proxy}"),
+        // SECURITY: Chromium sends WebSocket connections to the `socks=` entry when there is one (RFC 6455
+        // section 4.1), before the HTTPS entry. The entry may name an HTTP proxy, so they reach the gated port of
+        // the same egress proxy. There is no direct fallback: a refused connection just fails.
+        &format!("--proxy-server=http=http://{proxy};https=http://{proxy};socks=http://{ws_proxy}"),
         // SECURITY: no implicit localhost bypass; loopback also goes through the proxy.
         "--proxy-bypass-list=<-loopback>",
         "--no-first-run",
@@ -1462,6 +1626,15 @@ fn spawn_chromium(
         "--disable-component-update",
         "--disable-default-apps",
         "--disable-breakpad",
+        // SECURITY: WebRTC would send UDP straight to any address, past the egress proxy and its allow-list
+        // (CWE-918). The first switch is read by the headless shell, the second by full Chrome.
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+        "--webrtc-ip-handling-policy=disable_non_proxied_udp",
+        // SECURITY: a shared worker belongs to no tab, so the write gate cannot see its requests. Chrome on Android
+        // has no shared workers either, so sites work without them.
+        "--disable-blink-features=SharedWorker",
+        // SECURITY: the headless shell has no pop-up blocker of its own; a pop-up runs outside the gate (CWE-1021).
+        "--block-new-web-contents",
         "--disable-features=DnsOverHttps,Translate,MediaRouter,OptimizationHints",
         "--mute-audio",
         "about:blank",
@@ -1497,4 +1670,75 @@ fn spawn_chromium(
     let writer = unsafe { std::fs::File::from_raw_fd(to_child[1]) };
     let reader = unsafe { std::fs::File::from_raw_fd(from_child[0]) };
     Ok((super::proc::ToolChild::from_child(child), writer, reader))
+}
+
+#[cfg(test)]
+mod tests {
+    //! The WebSocket port of the egress proxy, without a browser: refused while the gate is closed, and cut when it
+    //! closes. The browser side (every way a page can send) is in `tests/nti10_browser_agent.rs`.
+    use super::*;
+
+    /// Asks the proxy at `addr` for a tunnel to `target`; returns the stream and the status line's code.
+    fn connect(addr: SocketAddr, target: &str) -> (TcpStream, String) {
+        let mut c = TcpStream::connect(addr).unwrap();
+        c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        write!(c, "CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n").unwrap();
+        let mut head = Vec::new();
+        let mut b = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") && c.read(&mut b).unwrap_or(0) == 1 {
+            head.push(b[0]);
+        }
+        let text = String::from_utf8(head).unwrap();
+        (c, text.split(' ').nth(1).unwrap_or("").to_string())
+    }
+
+    #[test]
+    fn the_websocket_port_refuses_and_cuts_when_the_gate_closes() {
+        // An echo server that stands for the site.
+        let site = TcpListener::bind("127.0.0.1:0").unwrap();
+        let to = site.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for c in site.incoming().flatten() {
+                std::thread::spawn(move || pump(c.try_clone().unwrap(), c));
+            }
+        });
+        let policy = EgressPolicy {
+            allow_domains: vec!["shop.test".into()],
+            allow_plain_http: true,
+            private_exceptions: vec![("shop.test".into(), to)],
+        };
+        let hosts = [
+            ("shop.test".to_string(), vec![to.ip()]),
+            ("other.test".to_string(), vec![to.ip()]),
+        ];
+        let p = EgressProxy::start_ws(policy, Arc::new(MapResolver(hosts.into()))).unwrap();
+        let target = format!("shop.test:{}", to.port());
+        // Open gate: data flows both ways.
+        let (mut live, code) = connect(p.addr, &target);
+        assert_eq!(code, "200");
+        let mut b = [0u8; 4];
+        live.write_all(b"ping").unwrap();
+        live.read_exact(&mut b).unwrap();
+        assert_eq!(&b, b"ping");
+        // Closing the gate cuts it; the next attempts are refused and listed once.
+        p.set_ws_open(false);
+        assert_eq!(live.read(&mut b).unwrap_or(0), 0, "the connection was cut");
+        for _ in 0..2 {
+            assert_eq!(connect(p.addr, &target).1, "403");
+        }
+        // The allow-list still decides first, and only CONNECT is served on this port.
+        let other = format!("other.test:{}", to.port());
+        assert_eq!(connect(p.addr, &other).1, "403");
+        let line = format!("WebSocket {target}");
+        assert_eq!(p.take_ws_log(), (vec![line.clone()], vec![line]));
+        assert_eq!(p.take_ws_log(), (vec![], vec![]));
+        let why: Vec<_> = p.decisions().iter().map(|d| d.reason).collect();
+        assert_eq!(
+            why,
+            ["ok", "websocket_gate", "websocket_gate", "not_allow_listed"]
+        );
+        // Opened again for an approved action.
+        p.set_ws_open(true);
+        assert_eq!(connect(p.addr, &target).1, "200");
+    }
 }
