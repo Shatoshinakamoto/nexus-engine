@@ -378,25 +378,46 @@ fn check_think_budget(
     check_confidence(obj, upstream)?;
     // NXDB-PC-20: a picked NXDB store is checked at the same forward sites.
     check_nxdb_store(obj, upstream)?;
-    let Some(v) = obj.get("nexus_min_think_tokens") else {
-        return Ok(());
+    // BML-11: the thinking cap follows the same rule as the minimum (type, range, runtime-served models only).
+    let min = think_field(obj, upstream, "nexus_min_think_tokens")?;
+    let max = think_field(obj, upstream, "nexus_max_think_tokens")?;
+    if max > 0 && min > max {
+        return Err(ProxyError::BadRequest(
+            "nexus_max_think_tokens must not be below nexus_min_think_tokens".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+/// One thinking-budget field (`nexus_min_think_tokens`, MPX-7, or `nexus_max_think_tokens`, BML-11): absent or
+/// `null` is 0; otherwise a whole number in 0..=16384. A positive value for an Ollama-served model is refused.
+///
+/// # Security
+/// Allow-listed type and range at the proxy boundary (CWE-20, CWE-400); honest refusal instead of a silent no-op.
+fn think_field(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+    name: &str,
+) -> Result<u64, ProxyError> {
+    let Some(v) = obj.get(name) else {
+        return Ok(0);
     };
     let n = match v {
-        Value::Null => return Ok(()),
+        Value::Null => return Ok(0),
         Value::Number(n) => n.as_u64().filter(|&n| n <= MAX_MIN_THINK_TOKENS),
         _ => None,
     }
     .ok_or_else(|| {
         ProxyError::BadRequest(format!(
-            "nexus_min_think_tokens must be a whole number 0..={MAX_MIN_THINK_TOKENS}"
+            "{name} must be a whole number 0..={MAX_MIN_THINK_TOKENS}"
         ))
     })?;
     if n > 0 && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
-        return Err(ProxyError::BadRequest(
-            "nexus_min_think_tokens needs a model the NEXUS runtime serves".to_string(),
-        ));
+        return Err(ProxyError::BadRequest(format!(
+            "{name} needs a model the NEXUS runtime serves"
+        )));
     }
-    Ok(())
+    Ok(n)
 }
 
 /// CAP-358: `nexus_confidence` (per-span confidence colours of a streamed reply) must be a boolean, and `true` needs a
@@ -2382,6 +2403,19 @@ mod tests {
         assert!(check_think_budget(&body(json!(256)), &rt).is_ok());
         assert!(check_think_budget(&body(json!(0)), &ol).is_ok());
         assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+        // BML-11: the cap is checked the same way, and never below the minimum.
+        let cap = |min: Value, max: Value| {
+            json!({"model": "m", "nexus_min_think_tokens": min, "nexus_max_think_tokens": max})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        assert!(check_think_budget(&cap(json!(64), json!(256)), &rt).is_ok());
+        assert!(check_think_budget(&cap(Value::Null, json!(256)), &rt).is_ok());
+        assert!(check_think_budget(&cap(json!(256), json!(64)), &rt).is_err());
+        assert!(check_think_budget(&cap(json!(0), json!(16385)), &rt).is_err());
+        assert!(check_think_budget(&cap(json!(0), json!("9")), &rt).is_err());
+        assert!(check_think_budget(&cap(json!(0), json!(64)), &ol).is_err());
         // SECURITY: wrong types and out-of-range values are refused (CWE-20, CWE-400).
         for bad in [
             json!(-1),

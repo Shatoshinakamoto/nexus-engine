@@ -143,7 +143,7 @@ Nothing to turn on: the tiers are always active.
   WARNING: this command force-pushes and can overwrite remote commits. It may not be undoable.
   Command (no shell): ["git","push","--force","origin","feature"]
   Folder: the project folder
-  Sandbox: auto, no network
+  Sandbox: bubblewrap, no network
   Run this command? It force-pushes and can overwrite remote commits. [y/N]
   ```
 

@@ -167,6 +167,18 @@ runs.
 |---|---|---|---|---|
 | 2026-12-22 15:51:01 | local-only-http | `4405d09` | pass | [local-only-http](runs/2026-12-22_155101Z_local-only-http_4405d09/RUN.md) |
 | 2026-12-22 15:50:55 | release-chat-leak | `4976515` | fail | [release-chat-leak](runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md) |
+| 2026-12-22 15:40:31 | mcp-gateway | `75575ae` | pass | [Ask me first on read-only tools: gateway, CLI and live proxy check](runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md) |
+| 2026-12-22 15:40:09 | site | `6e6f1a6` | pass | [Site diagrams keep their signs, long formulas fit a phone](runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) |
+| 2026-12-22 15:38:11 | site | `8f6de58` | pass | [Site diagrams keep their < and > signs](runs/2026-12-22_153811Z_site_8f6de58/RUN.md) |
+| 2026-12-22 15:32:09 | claude-rust | `b2740c8` | pass | [Dialogs name the real protection; --sandbox on refuses without a sandbox](runs/2026-12-22_153209Z_claude-rust_b2740c8/RUN.md) |
+| 2026-12-22 15:30:41 | tools-mender | `e31bc61` | pass | [LTX-PC-1: the conflict mender on a Windows checkout with CRLF line ends](runs/2026-12-22_153041Z_tools-mender_e31bc61/RUN.md) |
+| 2026-12-22 15:23:26 | runtime-bml | `f511157` | pass | [BML-11: thinking cap on Anthropic requests, and keep-alives that reach dialect clients](runs/2026-12-22_152326Z_runtime-bml_f511157/RUN.md) |
+| 2026-12-22 15:23:26 | runtime-bml | `d2c5720` | fail | [BML-11: two earlier runs of the real-model tests, with the failures that led to fixes](runs/2026-12-22_152326Z_runtime-bml_d2c5720/RUN.md) |
+| 2026-12-22 15:21:39 | site | `c3fc33f` | pass | [Site and documentation checks after the documentation corrections](runs/2026-12-22_152139Z_site_c3fc33f/RUN.md) |
+| 2026-12-22 15:18:21 | site | `d8f6790` | pass | [Site and documentation checks after the documentation corrections](runs/2026-12-22_151821Z_site_d8f6790/RUN.md) |
+| 2026-12-22 15:14:40 | runtime-ltx-sana | `488b82f` | pass | [LTX-E31 step 0: Sana-Sprint 0.6B and Sana 0.6B against SD-Turbo in the reference code, on the CPU](runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f/RUN.md) |
+| 2026-12-22 15:10:53 | runtime-media-plan | `27b659c` | pass | [SD-Turbo streamed load, sliced attention and planner hook: full crate suite, a real picture request, repository checks,](runs/2026-12-22_151053Z_runtime-media-plan_27b659c/RUN.md) |
+| 2026-12-22 15:05:19 | docs | `32373e0` | pass | [Docs and site checks after two changes to the external IDE contract draft (FQK-43)](runs/2026-12-22_150519Z_docs_32373e0/RUN.md) |
 | 2026-12-22 14:54:40 | docs | `c6c20ec` | pass | [Docs and site checks for the external IDE contract draft (FQK-43)](runs/2026-12-22_145440Z_docs_c6c20ec/RUN.md) |
 | 2026-12-22 14:52:22 | front-matter-stays-local | `2a98adb` | pass | [Front matter: document text never reaches a proxy or a redirect target](runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb/RUN.md) |
 | 2026-12-22 14:34:47 | share | `0ad5296` | pass | [Community hub fit check on a real runtime: split models, picture encoders, adapters (CSH-44, CSH-59)](runs/2026-12-22_143447Z_share_0ad5296/RUN.md) |
@@ -183,6 +195,7 @@ runs.
 | 2026-12-22 14:03:26 | ci-rust-toolchain | `c0a1c1c` | pass | [Rust pin 1.100.1: a GitHub runner installs it by itself, and the checks again after merging main 2c61ee32](runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md) |
 | 2026-12-22 14:00:46 | docs | `d2d7b57` | pass | [Docs and site checks after the owner's licence decision (FQK) and the site rebuild](runs/2026-12-22_140046Z_docs_d2d7b57/RUN.md) |
 | 2026-12-22 13:58:25 | ci | `98a8f3e` | pass | [CI triggers and cancel rule: 12 checks and the roadmap census](runs/2026-12-22_135825Z_ci_98a8f3e/RUN.md) |
+| 2026-12-22 13:51:00 | runtime-media-plan | `061f08b` | pass | [LTX-E28..E30: SD-Turbo loader, attention kernels, decoders and planner hook compared on real pictures; 25-picture grid a](runs/2026-12-22_135100Z_runtime-media-plan_061f08b/RUN.md) |
 | 2026-12-22 13:50:16 | runtime-nxdb49-distil-real-pc | `3a42f9f` | pass | [PC-NXDB-49-2: distil savings with a 7B teacher (Qwen2.5-Coder-7B-Instruct) on the PC](runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md) |
 | 2026-12-22 13:50:16 | lcb-nxdb49-quick-model-pc | `3a42f9f` | pass | [PC-NXDB-49-1: store merge of Qwen2.5-1.5B base + Instruct vs both sources, LCB v6 easy 40 (PC answers, cloud grading)](runs/2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f/RUN.md) |
 | 2026-12-22 13:48:10 | front-matter-nti151-unit | `aba3e5a` | pass | [NTI-151 front-matter unit tests (title marks, title answer can only shorten a name)](runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a/RUN.md) |

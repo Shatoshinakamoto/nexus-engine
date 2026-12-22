@@ -25,7 +25,7 @@ Downloads the small public checkpoints the real-run tests need (tiny GGUF LMs, S
 Environment: `NEXUS_REAL_MODELS`; standard `HTTPS_PROXY`/`SSL_CERT_FILE` are honoured. Exit codes: 0 ok (skipped-licence and skipped-pickle count as ok), 1 failure (download, digest, licence), 2 usage error. Needs no privileges.
 
 ## How it is secure
-Only `https://huggingface.co` is contacted with TLS verification on (NIST SC-8), plus `https://raw.githubusercontent.com` for lock entries' `extra_files` whose `github.repo` is in `GITHUB_ALLOWED` (today only `cmusphinx/cmudict`, added 2026-12-06 for the OGEC-6c pronouncing dictionary), at a full 40-hex commit and with a required SHA-256 (CWE-494); digest mismatch deletes the file and fails closed (CWE-494, SI-7); file names come only from the lock and cannot leave the model folder (CWE-22); nothing is extracted, executed or unpickled (CWE-502, no `.bin` in the lock); per-file and per-run size caps (CWE-400); licence gate skips models whose licence is not in the allowed list (`apache-2.0`, `mit`, `bsd-3-clause`, `cc-by-4.0`, `openrail++`); no credentials are read or sent, gated models unsupported.
+Only `https://huggingface.co` is contacted with TLS verification on (NIST SC-8), plus `https://raw.githubusercontent.com` for lock entries' `extra_files` whose `github.repo` is in `GITHUB_ALLOWED` (today only `cmusphinx/cmudict`, added 2026-12-06 for the OGEC-6c pronouncing dictionary), at a full 40-hex commit and with a required SHA-256 (CWE-494); digest mismatch deletes the file and fails closed (CWE-494, SI-7); file names come only from the lock and cannot leave the model folder (CWE-22); nothing is extracted, executed or unpickled (CWE-502, no `.bin` in the lock); per-file and per-run size caps (CWE-400); licence gate skips models whose licence is not in the allowed list (`apache-2.0`, `mit`, `bsd-3-clause`, `cc-by-4.0`, `openrail++`); when one part of a repository is under stricter terms than its model card, the stricter licence is the one in the lock (`licence_stricter`, since 2026-12-22, first used for Sana's Gemma text encoder); no credentials are read or sent, gated models unsupported.
 
 ## Examples
 ```
@@ -56,6 +56,10 @@ python3 -I scripts/real/fetch_models.py fetch all-minilm-l6-v2-gguf all-minilm-l
 # 'lfm1.0': commercial use only below 10M USD annual revenue). Fetched for testing on the owner's decision; the
 # Hub card says 'other' and `pin` records its license_name.
 python3 -I scripts/real/fetch_models.py fetch lfm2-350m-gguf --accept-licence lfm2-350m-gguf
+# LTX-E31 (2026-12-22, owner decision): sana-sprint-0.6b (Sana-Sprint 0.6B with the Gemma-2 2B text encoder, 7.2 GB;
+# the model card says Apache-2.0, the text encoder is under the Gemma Terms of Use, and the stricter one decides) and
+# sana-600m-512 (Sana 0.6B, transformer and autoencoder only, 2.3 GB, Apache-2.0). For reference runs only.
+python3 -I scripts/real/fetch_models.py fetch sana-sprint-0.6b sana-600m-512 --allow-large --accept-licence sana-sprint-0.6b
 python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 ```
 

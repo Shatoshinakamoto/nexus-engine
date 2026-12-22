@@ -25,14 +25,21 @@ const env = {
 };
 
 describe('approval configuration', () => {
-  it('is off by default and needs a separate approver token for write or destructive tools only', () => {
+  it('is off by default, needs a separate approver token and lists allowed tools of any risk level', () => {
     assert.deepEqual(parseGatewayConfig(env).approvalTools, []);
     const on = parseGatewayConfig({ ...env, NEXUS_MCP_APPROVAL_TOOLS: 'fs:write_file', NEXUS_MCP_APPROVER_TOKEN: approver });
     assert.deepEqual(on.approvalTools, ['fs:write_file']);
     assert.throws(() => parseGatewayConfig({ ...env, NEXUS_MCP_APPROVAL_TOOLS: 'fs:write_file' }), /APPROVER_TOKEN/);
     assert.throws(() => parseGatewayConfig({ ...env, NEXUS_MCP_APPROVAL_TOOLS: 'fs:write_file', NEXUS_MCP_APPROVER_TOKEN: token }), /differ/);
-    assert.throws(() => parseGatewayConfig({ ...env, NEXUS_MCP_APPROVAL_TOOLS: 'fs:read_file', NEXUS_MCP_APPROVER_TOKEN: approver }), /write or destructive/);
-    assert.throws(() => parseGatewayConfig({ ...env, NEXUS_MCP_APPROVAL_TOOLS: 'fs:other', NEXUS_MCP_APPROVER_TOKEN: approver }), /write or destructive/);
+    // A read-only tool may wait for the owner too: the desktop offers "Ask me first" for every tool, and until
+    // 2026-12-22 that choice stopped the Gateway.
+    const read = parseGatewayConfig({ ...env, NEXUS_MCP_APPROVAL_TOOLS: 'fs:read_file,fs:write_file', NEXUS_MCP_APPROVER_TOKEN: approver });
+    assert.deepEqual(read.approvalTools, ['fs:read_file', 'fs:write_file']);
+    assert.equal(read.toolPolicies['fs:read_file'], 'readonly', 'the hold does not change the risk level');
+    // SECURITY: a name that is not allowed, or is listed twice, still stops the Gateway (CWE-20, CWE-636).
+    for (const bad of ['fs:other', 'fs:Read_file', 'fs:read_file,fs:read_file', 'fs:write_file,fs:other']) {
+      assert.throws(() => parseGatewayConfig({ ...env, NEXUS_MCP_APPROVAL_TOOLS: bad, NEXUS_MCP_APPROVER_TOKEN: approver }), /allowed tools, each once/, bad);
+    }
     assert.throws(() => parseGatewayConfig({ ...env, NEXUS_MCP_APPROVER_TOKEN: approver }), /lists no tool/);
   });
 });
@@ -126,6 +133,45 @@ describe('approval HTTP flow', () => {
       const changed = await call({ server: 'fs', tool: 'write_file', arguments: { ...args, content: 'other' }, approval_id: second.approval.id });
       assert.equal(changed.status, 403, 'a changed argument is not covered');
       assert.equal(ran.length, 2);
+    } finally {
+      await new Promise<void>((r) => server.close(() => r()));
+    }
+  });
+
+  it('holds a read-only tool too: nothing is read before the owner says yes, and a no stays a no', async () => {
+    const ran: unknown[] = [];
+    const pool = {
+      listTools: () => [],
+      isReady: () => true,
+      callTool: async (_s: string, t: string, args: Record<string, unknown>) => { ran.push([t, args]); return { ok: true }; },
+    } as unknown as McpHostPool;
+    const config = parseGatewayConfig({ ...env, NEXUS_MCP_APPROVAL_TOOLS: 'fs:read_file', NEXUS_MCP_APPROVER_TOKEN: approver });
+    const handler = createGatewayHttpHandler(pool, token, config.toolPolicies, {},
+      { queue: new ApprovalQueue(), approverToken: approver, tools: config.approvalTools });
+    const server = createServer((req, res) => { void handler(req, res); });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const post = (secret: string, path: string, body: unknown) => fetch(`${base}${path}`, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${secret}` }, body: JSON.stringify(body),
+    });
+    try {
+      const call = { server: 'fs', tool: 'read_file', arguments: { path: 'diary.txt' } };
+      const hold = async () => {
+        const r = await post(token, '/v1/tools/call', call);
+        assert.equal(r.status, 202);
+        return ((await r.json()) as { approval: { id: string } }).approval.id;
+      };
+      const declined = await hold();
+      assert.equal((await post(approver, '/v1/approvals/decide', { id: declined, decision: 'decline' })).status, 200);
+      assert.equal((await post(token, '/v1/tools/call', { ...call, approval_id: declined })).status, 403);
+      assert.deepEqual(ran, [], 'nothing was read');
+      const id = await hold();
+      assert.equal((await post(approver, '/v1/approvals/decide', { id, decision: 'approve' })).status, 200);
+      assert.equal((await post(token, '/v1/tools/call', { ...call, approval_id: id })).status, 200);
+      assert.deepEqual(ran, [['read_file', { path: 'diary.txt' }]]);
+      assert.equal((await post(token, '/v1/tools/call', { ...call, approval_id: id })).status, 403, 'used once');
+      // The tool that is not on the list runs as before.
+      assert.equal((await post(token, '/v1/tools/call', { server: 'fs', tool: 'write_file', arguments: {} })).status, 200);
     } finally {
       await new Promise<void>((r) => server.close(() => r()));
     }

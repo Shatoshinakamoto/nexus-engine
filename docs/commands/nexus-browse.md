@@ -77,7 +77,8 @@ The browser runs with a cleaned environment (no inherited secrets).
 stdout: the run report as pretty JSON (`task`, `answer`, `stop`, `steps[]` with `action`, `outcome`, `approval`,
 `url`, `blocked_writes`, then `approvals_asked`, `approvals_granted`, `writes_passed`, `popups_closed`,
 `downloads[]` as `[state, bytes, sha256]`, `model_calls`, and `replayed` = steps taken from `--memory` without a
-model call). Typed passwords appear as `***`.
+model call). Passwords typed into a password field appear as `***`.
+Never write a password into the task itself.
 With `--approval-pipe` the report is one line instead, wrapped as `{"type":"report","report":{...}}`, after the
 question lines.
 

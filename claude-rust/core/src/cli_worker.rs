@@ -11,7 +11,9 @@
 //!   list of files the worker changed, with SHA-256 digests so an apply is bound to exactly what the person saw;
 //! - the counting relay: a loopback HTTP server that forwards only the chat routes to the local NEXUS runtime,
 //!   counts the token usage each answer reports, and refuses further requests once the task's budget is spent.
-//! The bridge side (dialogs, sandboxed spawn, checks, board record) is in crate::bridge's cli_worker_bridge.rs.
+//! - the protection wording: what limits a run on this computer, said the same way in the dialog, the card and the
+//!   board record ([`protection`]).
+//! The bridge side (dialogs, spawn, checks, board record) is in crate::bridge's cli_worker_bridge.rs.
 //!
 //! Inputs and trust boundaries:
 //! - Item text comes from the board (person or model written): it reaches the CLI as one argv element and as the
@@ -68,6 +70,48 @@ pub const MAX_RELAY_BODY: usize = 8 * 1024 * 1024;
 pub const MAX_RELAY_CONNECTIONS: usize = 16;
 /// Bytes of each answer kept (start and end) to read the usage numbers from.
 const USAGE_WINDOW: usize = 64 * 1024;
+/// What really limits a worker run on this computer, in the words the dialog and the board record use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Protection {
+    /// `bubblewrap`, `seatbelt` or `none`. Not `windows-job`: worker runs are not put in a Job Object, and one would
+    /// limit neither files nor network.
+    pub label: &'static str,
+    /// Dialog: what the project folder can count on.
+    pub copy: &'static str,
+    /// Dialog: the tool itself.
+    pub tool: &'static str,
+    /// Dialog: the approved checks that run on the copy afterwards.
+    pub checks: &'static str,
+    /// Board note: how the checks ran.
+    pub checks_note: &'static str,
+}
+
+/// The [`Protection`] for the isolation found on this computer. Only bubblewrap and Seatbelt limit files and network
+/// ([`Isolation::confines`]); on Windows, and on Linux without bubblewrap, the tool and the checks run with the
+/// person's own rights (accepted risk, docs/features/cli-workers.md), so nothing there may say "sandboxed" or "no
+/// network".
+/// Security: the yes in the dialog must rest on what is true (CWE-451, CWE-693, NIST AC-3, SC-39).
+///
+/// [`Isolation::confines`]: crate::mcp_stdio::Isolation::confines
+pub fn protection(iso: &crate::mcp_stdio::Isolation) -> Protection {
+    if iso.confines() {
+        return Protection {
+            label: iso.label(),
+            copy: "your files do not change until you apply",
+            tool: "your home folder is hidden except the program folders on your PATH, and only the copy is writable. The network stays on: the relay is a local socket.",
+            checks: "Afterwards NEXUS runs the item's approved checks on the copy, in the same sandbox without network.",
+            checks_note: "in the sandbox, no network",
+        };
+    }
+    Protection {
+        label: "none",
+        copy: "NEXUS writes to your files only when you apply",
+        tool: "Warning: no sandbox on this computer. The tool runs as you: it can read and change any of your files, start other programs and use the network. Only its own settings tell it to stay in the copy.",
+        checks: "Afterwards NEXUS runs the item's approved checks on the copy. Warning: they run without a sandbox too, so they can read and change your files and use the network.",
+        checks_note: "no sandbox on this computer",
+    }
+}
+
 /// The name of the task file written into the scratch folder (NEXUS-TASK.md when the project has its own TASK.md).
 pub const TASK_FILE: &str = "TASK.md";
 pub const TASK_FILE_ALT: &str = "NEXUS-TASK.md";
@@ -119,8 +163,9 @@ pub struct Preset {
 /// The short system prompt of the "short instructions" mode. The tool still sends its own tool definitions.
 pub const LEAN_PROMPT: &str = "You are a coding agent working in the current folder. Use your tools to read and edit the files there. Do the task you are given, then reply with one short sentence saying what you changed.";
 
-/// The presets. Each one keeps the tool's own approvals at "edit files only": shell commands the tool would run
-/// are refused by the tool itself in headless mode, so a worker changes files and the coordinator runs the checks.
+/// The presets. Each one keeps the tool's own approvals at their edit-files setting: Qwen Code and Claude Code refuse
+/// shell commands themselves in headless mode, Codex runs them in its own workspace-write sandbox. These are the
+/// tools' own settings, not a control NEXUS enforces, so the dialogs never present them as one ([`protection`]).
 pub const PRESETS: [Preset; 3] = [
     Preset {
         id: "qwen-code",
@@ -983,6 +1028,32 @@ impl Drop for Relay {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Reported 2026-12-22: the dialog said "sandboxed, no network" about the checks on every computer. Without
+    /// bubblewrap or Seatbelt no line may claim a sandbox, a hidden home or a closed network (CWE-451, CWE-693).
+    #[test]
+    fn the_protection_wording_matches_the_isolation() {
+        use crate::mcp_stdio::Isolation;
+        for iso in [Isolation::WindowsJob, Isolation::WindowsLowIntegrity, Isolation::None] {
+            let p = protection(&iso);
+            assert_eq!(p.label, "none", "{iso:?}: worker runs are not in a Job Object");
+            let all = [p.copy, p.tool, p.checks, p.checks_note].join("\n");
+            for claim in ["sandboxed", "no network", "without network", "hidden", "same sandbox", "do not change until"] {
+                assert!(!all.contains(claim), "{iso:?} claims {claim:?}: {all}");
+            }
+            assert!(p.tool.starts_with("Warning: no sandbox") && p.tool.contains("use the network"), "{}", p.tool);
+            assert!(p.checks.contains("Warning") && p.checks.contains("use the network"), "{}", p.checks);
+        }
+        for (iso, label) in [
+            (Isolation::Bubblewrap("/usr/bin/bwrap".into()), "bubblewrap"),
+            (Isolation::Seatbelt("/usr/bin/sandbox-exec".into()), "seatbelt"),
+        ] {
+            let p = protection(&iso);
+            assert_eq!(p.label, label);
+            assert!(p.checks.contains("sandbox without network") && p.tool.contains("The network stays on"));
+            assert!(!p.tool.contains("Warning") && !p.checks.contains("Warning"));
+        }
+    }
 
     fn vars() -> Vars {
         Vars {

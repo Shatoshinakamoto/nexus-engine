@@ -75,7 +75,7 @@ pub struct Sources {
 /// One passage shown to the model, with its database id so a citation can open it.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct ShownPassage {
-    /// `S1`..`S4`, the label used in the answer.
+    /// `S1`..`S6` (see [`SHOWN`]), the label used in the answer.
     pub label: String,
     /// Passage id in this catdb (`nexus-catdb notebook passage ID`).
     pub id: i64,

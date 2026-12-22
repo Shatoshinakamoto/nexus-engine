@@ -1,0 +1,9 @@
+tree: f5111579c2aaa037006c0ec4eb8b77eb60fa37b6
+Python 3.13.18
+$ python3 -I tests/test_bench_line_endings.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.108s
+
+OK
+exit 0

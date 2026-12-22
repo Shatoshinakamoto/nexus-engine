@@ -77,7 +77,7 @@
 <tr>
 <td><strong>Information Disclosure</strong></td>
 <td>Compromised helper phones home or reads SSH keys; tool outputs leak API keys into prompts or <code>.nxmcp.json</code> exports</td>
-<td><code>UNX-RUN-21</code> blocks <code>AF_INET</code>/<code>AF_INET6</code> sockets and extra <code>openat</code> calls; <code>SecretRedactor</code> scrubs Bearer/<code>sk-</code>/<code>AKIA</code>/PEM tokens; <code>.nxmcp.json</code> normalizes secret env vars to keychain references</td>
+<td>helper programs run behind a system call filter (<code>UNX-RUN-21</code>), which reduces what they can reach but is not a full sandbox; <code>SecretRedactor</code> scrubs Bearer/<code>sk-</code>/<code>AKIA</code>/PEM tokens; <code>.nxmcp.json</code> normalizes secret env vars to keychain references</td>
 <td><code>CWE-200</code>, <code>CWE-532</code>, <code>CWE-798</code>, <code>NIST SC-7</code></td>
 </tr>
 <tr>
@@ -116,7 +116,7 @@
 </tr>
 <tr>
 <td><strong><code>UNX-RUN-21</code> Isolation (<code>supervisor.rs</code>)</strong></td>
-<td>Linux <code>seccomp-bpf</code> (<code>EACCES</code> on <code>socket</code>/<code>connect</code>/<code>openat</code>/<code>unlinkat</code>/<code>execve</code>), <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG(SIGKILL)</code>, <code>RLIMIT_AS</code>/<code>CPU</code>; Windows Job Object (<code>KILL_ON_JOB_CLOSE</code>, <code>JOB_MEMORY</code>, <code>ACTIVE_PROCESS = 1</code>) + AppContainer (no <code>internetClient</code>); <code>16 MiB</code> IPC frame cap</td>
+<td>Linux <code>seccomp-bpf</code> system call filter, <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG(SIGKILL)</code>, <code>RLIMIT_AS</code>/<code>CPU</code>; Windows Job Object (<code>KILL_ON_JOB_CLOSE</code>, <code>JOB_MEMORY</code>, <code>ACTIVE_PROCESS = 1</code>) + AppContainer (no <code>internetClient</code>); <code>16 MiB</code> IPC frame cap</td>
 <td><code>CWE-78</code>, <code>CWE-250</code>, <code>CWE-367</code>, <code>CWE-400</code>, <code>NIST SC-7</code>, <code>SC-39</code></td>
 </tr>
 <tr>

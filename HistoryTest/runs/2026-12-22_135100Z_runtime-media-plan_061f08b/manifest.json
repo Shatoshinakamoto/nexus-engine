@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d974c9caf91c1234bd85c54ab58a4985a70d2fd5bcfa6bb8af2cd0f0ef2ee45e",
+   "size": 3698
+  },
+  "command.txt": {
+   "sha256": "205dd6dcdc3907db49da35ae972a834a82bd7f655b767366a215b4b4e282b4b3",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "535e1e92ca3966534ec5cf7792195604546884cd7622d3ea9f48646505b3cd58",
+   "size": 191
+  },
+  "logs/logs/grid.log": {
+   "sha256": "c4d04fbf023aebedddc2fa7f3acb16acf914613f13e60b315c12a1a178457458",
+   "size": 1016
+  },
+  "logs/logs/run.sh.txt": {
+   "sha256": "f102ebc4d67cd9cf411ebe4e999d4821d36efb1bfe1586a6141899c2767eb0a0",
+   "size": 1422
+  },
+  "results/results/attention-large.jsonl": {
+   "sha256": "fc8223ec2a008eb94d8b3431d06a7dd46ee21f5c3a6e63e6a4eced8bada86c54",
+   "size": 1289
+  },
+  "results/results/attention-small.jsonl": {
+   "sha256": "87480b9dd67bb59906b429223bfbb19cdb057806caaf07244cbd46f2541d07ac",
+   "size": 963
+  },
+  "results/results/buffered.jsonl": {
+   "sha256": "d91c88cbec17a6ad7450ca18cb6f1969fd56fb2a970082c83d77e6fe4624b1af",
+   "size": 477
+  },
+  "results/results/cells.jsonl": {
+   "sha256": "0201ebb23e140095df06e401a1fe16f53b51619c9939c890b507986dfee857c4",
+   "size": 13345
+  },
+  "results/results/decoder.jsonl": {
+   "sha256": "c3bc12491ed71bdf7cb9306941b5311cb9fcb3a79f4fea1dc44148ee413f38e6",
+   "size": 952
+  },
+  "results/results/fit.json": {
+   "sha256": "11b4a1c85149defb5ed587bca6488d2809c5279cc058d270a2392b4e0e32bf52",
+   "size": 9316
+  },
+  "results/results/hook.jsonl": {
+   "sha256": "d7b1550edd7d626cb88abc0cbb89e40e773b8aefbd946d92558cb43cbfaaaa43",
+   "size": 993
+  },
+  "results/results/law.rs": {
+   "sha256": "20742cf61b4bd205f2ff5d9b788950891b9455fd4299bdacf5df92bb63a490c9",
+   "size": 1821
+  },
+  "results/results/loader.jsonl": {
+   "sha256": "2a6d47840fe5bfbe346f2f67e15b12a1be69dce71c5ecc31747971f8eeaf3daa",
+   "size": 744
+  },
+  "results/summary.txt": {
+   "sha256": "d317324173bb1a7b2a9df35c9a3a972720b83fa34d0367fbf863d4c2a30d50fe",
+   "size": 343
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4e6a674b136fdec5a853abb430b775df624405fcc34377825648ceb02189115e",
+  "run_id": "2026-12-22_135825Z_ci_98a8f3e"
+ },
+ "run": {
+  "area": "runtime-media-plan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T14:31:01Z",
+  "commit": "061f08bd",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:51:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_135100Z_runtime-media-plan_061f08b",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 39,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Bring LTX Desktop ideas into NEXUS (LTX-E28..E30)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTX-E28..E30: SD-Turbo loader, attention kernels, decoders and planner hook compared on real pictures; 25-picture grid a",
+  "verdict": "pass",
+  "verdict_reason": "Every picture finished; identical where identity is claimed and inside the stated tolerance (1 of 255) for sliced attention."
+ },
+ "schema": 1
+}

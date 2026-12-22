@@ -96,6 +96,29 @@ pub fn is_declared(id: &str) -> bool {
 // 1. Anthropic /v1/messages (`PAR-B3`)
 // =============================================================================
 
+/// BML-11: the thinking budget of an Anthropic request, `"thinking": {"type": "enabled", "budget_tokens": n}`.
+///
+/// `Ok(None)` when the request sets no budget: no `thinking`, another type (`disabled`, `adaptive`), or `enabled`
+/// without `budget_tokens`. The runtime uses the budget as a thinking cap when the model has a thinking block
+/// (`crate::server::OpenAiChatRequest`), so a model that reasons in circles still gives an answer.
+///
+/// # Errors
+/// A named refusal when `budget_tokens` is not a whole number above 0 (CWE-20). The caller's value is not repeated.
+pub fn anthropic_think_budget(body: &Value) -> Result<Option<usize>, String> {
+    let thinking = body.get("thinking").unwrap_or(&Value::Null);
+    if thinking.get("type").and_then(Value::as_str) != Some("enabled") {
+        return Ok(None);
+    }
+    match thinking.get("budget_tokens") {
+        None | Some(Value::Null) => Ok(None),
+        Some(n) => match n.as_u64() {
+            // A number that does not fit is more than any reply can use; the server lowers it to its own limit.
+            Some(n) if n > 0 => Ok(Some(usize::try_from(n).unwrap_or(usize::MAX))),
+            _ => Err("thinking.budget_tokens-must-be-a-whole-number-above-0".to_string()),
+        },
+    }
+}
+
 /// Translates an Anthropic messages request into the neutral chat body.
 /// Returns the body plus the notes (fields translated or ignored, named).
 /// Refusals are named, never silent.
@@ -340,7 +363,17 @@ pub fn translate_anthropic_messages(body: &Value) -> Result<(Value, Vec<String>)
     if body.get("metadata").is_some() {
         notes.push("metadata:ignored".to_string());
     }
-    for ignored in ["thinking", "context_management", "output_config"] {
+    // BML-11: a thinking budget is used, everything else in `thinking` is not. This function does not know the model, so
+    // the note names the condition; the reply carries `nexus_think` when the budget was used.
+    match anthropic_think_budget(body)? {
+        Some(_) => push_note(
+            &mut notes,
+            "thinking.budget_tokens:caps-thinking-if-the-model-has-a-thinking-block",
+        ),
+        None if body.get("thinking").is_some() => push_note(&mut notes, "thinking:ignored"),
+        None => {}
+    }
+    for ignored in ["context_management", "output_config"] {
         if body.get(ignored).is_some() {
             push_note(&mut notes, &format!("{ignored}:ignored"));
         }
@@ -1172,6 +1205,58 @@ mod tests {
         )
         .unwrap_err()
         .contains("message-role-unsupported:critic"));
+    }
+
+    #[test]
+    fn bml11_thinking_budget_is_read_and_checked() {
+        let with = |thinking: Value| {
+            json!({ "model": "m", "max_tokens": 64, "thinking": thinking,
+                    "messages": [ { "role": "user", "content": "hi" } ] })
+        };
+        // A budget is read, named in the notes and kept out of the neutral body.
+        let body = with(json!({ "type": "enabled", "budget_tokens": 1024 }));
+        assert_eq!(anthropic_think_budget(&body), Ok(Some(1024)));
+        let (neutral, notes) = translate_anthropic_messages(&body).expect("translates");
+        assert_eq!(
+            notes,
+            ["thinking.budget_tokens:caps-thinking-if-the-model-has-a-thinking-block"]
+        );
+        assert!(!neutral.to_string().contains("1024"), "{neutral}");
+        // Everything else in `thinking` sets no budget and is named as ignored, as before.
+        for other in [
+            json!({ "type": "adaptive" }),
+            json!({ "type": "disabled" }),
+            json!({ "type": "disabled", "budget_tokens": 1024 }),
+            json!({ "type": "enabled" }),
+            json!({ "type": "enabled", "budget_tokens": null }),
+            json!({ "budget_tokens": 1024 }),
+            json!("enabled"),
+        ] {
+            let body = with(other);
+            assert_eq!(anthropic_think_budget(&body), Ok(None), "{body}");
+            let (_, notes) = translate_anthropic_messages(&body).expect("translates");
+            assert_eq!(notes, ["thinking:ignored"], "{body}");
+        }
+        assert_eq!(anthropic_think_budget(&json!({})), Ok(None));
+        // SECURITY: a malformed budget is a named refusal that does not repeat the value (CWE-20, CWE-117).
+        for bad in [
+            json!(0),
+            json!(-5),
+            json!(1.5),
+            json!("1024\nx"),
+            json!(true),
+            json!([1024]),
+        ] {
+            let body = with(json!({ "type": "enabled", "budget_tokens": bad }));
+            assert_eq!(
+                translate_anthropic_messages(&body).unwrap_err(),
+                "thinking.budget_tokens-must-be-a-whole-number-above-0",
+                "{body}"
+            );
+        }
+        // The largest number JSON can carry is a budget too; the server lowers it.
+        let body = with(json!({ "type": "enabled", "budget_tokens": u64::MAX }));
+        assert!(anthropic_think_budget(&body).unwrap().is_some());
     }
 
     #[test]
