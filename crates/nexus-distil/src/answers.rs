@@ -128,6 +128,9 @@ mod tests {
         // The largest counts a record can hold do not overflow.
         assert!(clearly_more(u32::MAX, 0));
         assert!(!clearly_more(u32::MAX - 1, u32::MAX));
+        // 337 against 288 lies exactly on the bound: (49 * 100)^2 == 38416 * 625. Not above it, so not clear.
+        assert!(!clearly_more(337, 288));
+        assert!(clearly_more(338, 287));
     }
 
     #[test]
@@ -157,8 +160,8 @@ mod tests {
 
     #[test]
     fn rows_for_a_gain_follow_the_paired_test() {
-        // Checked against a simulation of the rule (plan section 4.6): about 80 % of the lessons with a true gain of
-        // that size came out as better at these row counts.
+        // Checked against a simulation of the rule (the test below, plan section 4.1): about 80 % of the lessons
+        // with a true gain of that size come out as better at these row counts.
         assert_eq!(rows_needed(50, 250, 80), Ok(783));
         assert_eq!(rows_needed(50, 350, 80), Ok(1097));
         assert_eq!(rows_needed(80, 250, 80), Ok(305));
@@ -174,5 +177,57 @@ mod tests {
         ] {
             assert_eq!(rows_needed(gain, differ, power), Err(code.to_string()));
         }
+    }
+
+    /// A small fixed-seed generator for the simulation below (xorshift64*). Test only: nothing secret is drawn, so
+    /// this is not a place for a CSPRNG, and a fixed seed keeps the test the same on every machine.
+    struct Rng(u64);
+
+    impl Rng {
+        /// The next number in 0..1.
+        fn unit(&mut self) -> f64 {
+            self.0 ^= self.0 >> 12;
+            self.0 ^= self.0 << 25;
+            self.0 ^= self.0 >> 27;
+            (self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 / (1u64 << 53) as f64
+        }
+    }
+
+    /// Share of `runs` simulated lessons for which `hit(wins, losses)` holds, when each of `rows` answers is won
+    /// with probability `win` and lost with probability `loss`.
+    fn share(rng: &mut Rng, runs: u32, rows: u32, win: f64, loss: f64, hit: impl Fn(u32, u32) -> bool) -> f64 {
+        let mut hits = 0u32;
+        for _ in 0..runs {
+            let (mut w, mut l) = (0u32, 0u32);
+            for _ in 0..rows {
+                let x = rng.unit();
+                if x < win {
+                    w += 1;
+                } else if x < win + loss {
+                    l += 1;
+                }
+            }
+            hits += u32::from(hit(w, l));
+        }
+        f64::from(hits) / f64::from(runs)
+    }
+
+    #[test]
+    fn a_simulation_agrees_with_the_row_counts() {
+        let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
+        // A true gain of 5 points with 25 % changed answers (15 % won, 10 % lost) on the 783 rows `rows_needed` names:
+        // about four lessons of five are called better.
+        let proven = share(&mut rng, 2000, 783, 0.15, 0.10, |w, l| verdict(w, l, 783) == "better");
+        assert!((0.76..=0.84).contains(&proven), "{proven}");
+        // The same lesson on 100 rows is proven in fewer than two runs of five.
+        let few = share(&mut rng, 2000, 100, 0.15, 0.10, |w, l| verdict(w, l, 100) == "better");
+        assert!(few < 0.35, "{few}");
+        // A lesson that changes answers without helping (10 % won, 10 % lost), 20 rows checked. Row by row it is
+        // dropped in fewer than 5 lessons of 100. Comparing the two totals, the rule before DST-14, dropped it
+        // whenever one more answer was lost than won: more than 30 of 100.
+        let dropped = share(&mut rng, 4000, 20, 0.10, 0.10, |w, l| verdict(w, l, 20) == "worse");
+        assert!(dropped < 0.05, "{dropped}");
+        let by_totals = share(&mut rng, 4000, 20, 0.10, 0.10, |w, l| l > w);
+        assert!(by_totals > 0.30, "{by_totals}");
     }
 }

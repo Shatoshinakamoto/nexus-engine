@@ -37,6 +37,7 @@ flowchart LR
 | Training order from the tier maths (ADR-052), pilot choice | `priority.rs`, `auto.rs` |
 | Records, chains, forks, confirmation, lineage | `record.rs`, `ledger.rs` |
 | Training text that repeats a benchmark | `overlap.rs` |
+| Answers compared row by row; how many rows a gain needs | `answers.rs` |
 | LoRA job record and data rule | `service.rs` |
 | Training and the keep-or-drop gate | `crates/nexus-runtime/src/distil_job.rs` |
 | One autonomous step | `crates/nexus-runtime/src/distil_auto.rs` |
@@ -49,6 +50,14 @@ well.
 **Order.** Pairs are sorted by the climbing cost they save: a small model that finishes more tasks alone saves the calls to
 bigger ones.
 
+**Keep or drop.** An adapter is kept when three checks hold, the cheap ones first. The student's loss on rows it never saw
+falls by at least 1 %. The adapter passes this node's own verifier, which allows no weight matrix to change by more than
+5 %. And the student's own answers, when they are checked, are not clearly worse: the same held-out questions are asked
+without and with the adapter, only answers that changed count, and the lesson is dropped when the lost answers are clearly
+more than the gained ones (the Wilson 95 % bound of the proof above, in whole numbers). One answer more or less never
+decides. The report also says whether the answers are proven `better`, by the rule that chooses a teacher. **Kept is not
+proven better:** with few questions most lessons end as `no_clear_difference`.
+
 **Ledger.** Every signer keeps one chain of records. Machines exchange records in any order and end with the same state.
 Two records at the same place in a chain prove that a signer rewrote history; that signer stops counting.
 
@@ -58,7 +67,8 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 |---|---|---|
 | Forged or changed scores and records | Ed25519, optional ML-DSA-65; canonical bytes only | CWE-347, NIST SI-7 |
 | Rewritten history | Chain per signer, fork proof, content ids | CWE-345, NIST AU-10 |
-| Claiming a gain that was not measured | A `kept` result whose numbers fail the gate is not a valid record; others can measure again | CWE-345 |
+| Claiming a gain that was not measured | A `kept` result whose numbers fail the gate is not a valid record; the answer counts must add up and are judged in whole numbers, alike in Rust and Go; others can measure again | CWE-345, CWE-190 |
+| Choosing the number of checked answers after the result | `dst_long_lesson.py` takes the number and the pass rule before training; `nexus-distil answer-rows` names the number | CWE-345 |
 | Learning the test | Rows that repeat benchmark items or held-out prompts are removed; `distil-auto` cannot run without this check | CWE-345 |
 | A swapped model file | `distil-auto` compares the content id with the benchmarked one | CWE-345 |
 | Forbidden teachers | Unknown licences and closed API models never teach | fail closed, CWE-636 |
@@ -76,6 +86,9 @@ Formal compliance with a named standard needs an assessment.
 4. Alone: write the [configuration](../commands/distil-auto.md#configuration), start with `"level": "suggest"`, then
    `"local"` and `nexus-runtime distil-auto --config auto.json --every-minutes 60`.
 5. Use a kept adapter: `nexus-runtime run small.gguf --chat --prompt "..." --adapter small.nxu`.
+6. Ask whether a lesson really helps: `nexus-distil answer-rows --gain-percent 5` names the number of held-out questions,
+   [`dst_rows_gsm8k.py`](../commands/dst-rows-gsm8k.md) writes the rows, and
+   [`dst_long_lesson.py`](../commands/dst-long-lesson.md) runs the lesson and judges it by a rule fixed beforehand.
 
 ## Measured
 
@@ -91,17 +104,37 @@ First run with real models, 2026-12-22, 4 cloud CPU cores, no GPU
 | Lesson | 60 steps in `logits` mode on 60 rows, 20.0 minutes, about 10 GB of memory |
 | Loss on 60 rows the student never saw | 0.8418 before, 0.7159 after (15 % lower) |
 | 20 answers the student wrote itself | 12 right before, 11 right after |
-| Decision | **Dropped**, reason `answers_got_worse`. No adapter file was written; the result is signed all the same |
+| Decision | **Dropped**, reason `answers_got_worse`, by the rule of that run: any lower total. No adapter file was written; the result is signed all the same |
 | Afterwards | The same scores start no second lesson; a second ledger accepted both records and refused a changed one |
 
 What this shows and what it does not:
 
 - The chain works alone from signed scores to a signed result, and it says no by itself.
 - **No accuracy gain is shown yet.** A 20-minute lesson on a CPU lowers the loss and leaves the answers where they were.
-  One answer of 20 is within chance, so this run proves neither harm nor help. A gain in answers needs far longer lessons,
-  which is a run for a PC with a GPU (plan section 13).
+  One answer of 20 is within chance, so this run proves neither harm nor help.
 - Size does not choose the teacher. Qwen2.5-Coder-1.5B, three times the size of the 0.5B, had 24 of its first 57 answers
   right where the 0.5B had 30. That measurement was stopped early, is not signed and decided nothing.
+
+Second run the same day, same models, rows and settings, with the answers compared row by row
+([run](../../HistoryTest/runs/2026-12-22_112026Z_distil_13f62b8/RUN.md)):
+
+| Step | Result |
+|---|---|
+| Lesson | The same 60 steps, 20.3 minutes |
+| Loss on the 60 held-out rows | 0.8418 before, 0.7159 after, as in the first run |
+| Size of the adapter | The largest change of a weight matrix is 2.1 %; the verifier allows 5 % |
+| The same 20 questions without and with the adapter | 12 right before, 11 after: 1 answer lost, none gained, 19 unchanged |
+| Verdict on the answers | `no_clear_difference` |
+| Decision | **Kept**, signed, stored switched off. Not proven better |
+
+- One changed answer of 20 no longer drops a lesson. It is not called an improvement either: this lesson changed almost
+  nothing in what the student answers.
+- **60 steps already use 43 % of the size a lesson may have.** At this learning rate the size cap ends a lesson long before
+  time does, so a long lesson needs a lower learning rate. How much a student can learn under the cap is the open question.
+- Whether a lesson makes the student answer better is still not shown. That takes a long lesson and enough questions to
+  tell: 1,000 held-out questions show a gain of 5 points in four of five runs as long as no more than a third of the
+  answers change. The number is fixed before the run; [`dst_long_lesson.py`](../commands/dst-long-lesson.md) is the
+  runner (plan section 13).
 
 ## Dependencies
 
@@ -111,9 +144,12 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 
 - Runs on one machine. Exchanging records over the network (DST-9) and letting other machines train (LTS-2..6) are open.
 - **A machine that trains for you can read your training data.** The plan (section 6.2) says what each placement protects.
-- The answer check compares two counts. With 20 answers, one answer more or less decides, and that can be chance (it
-  happened in the first real run). Check more answers with `check_answers`; a rule that compares the same answers pairwise
-  is plan row DST-14.
+- **Kept is not proven better.** The answer check drops a lesson only on a clear loss. With 20 checked answers no lesson
+  can be proven better (the rule needs 100), and showing a gain of 5 points takes about 500 to 1,100 held-out questions
+  ([how many](../commands/nexus-distil.md#how-many-answers-to-check)). A small loss of accuracy that chance could explain
+  passes; the signed counts let anyone ask for more.
+- A lesson may change no weight matrix by more than 5 %. How much a student can learn under that cap is not measured yet.
+- Records without `wins` and `losses` are judged by the older strict rule, a lower total fails.
 - A 0.5B student with a 1.5B teacher needs about 10 GB of memory while it trains.
 - An adapter for a model that is loaded straight from a GGUF file works with `run --adapter` and inside `distil`.
   `update verify`, the adapter library of `serve` and `generations` need a `.nexus` model.
@@ -135,6 +171,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | `own_chain_forked` | The key was used on two machines. Start a new key and ledger; the old records stay as evidence |
 | `dropped`, `norm_too_large` | The adapter would change a weight by more than 5 %. Lower `lr`, `steps` or `alpha` |
 | `dropped`, `loss_gain_too_small` | More steps or rows, or another teacher |
+| `dropped`, `answers_got_worse` | The lesson lost clearly more held-out answers than it gained. Fewer steps, a lower `lr`, or another teacher |
+| `kept`, answers `no_clear_difference` | Not proven better. Check more answers: `nexus-distil answer-rows` names the number for the gain you expect |
+| `bad_answers` | The answer counts of a record do not add up, or only one of `wins` and `losses` is there |
 
 ## Test evidence
 

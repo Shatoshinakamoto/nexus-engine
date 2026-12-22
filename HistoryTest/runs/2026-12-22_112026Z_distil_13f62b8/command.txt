@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env DST_STUDENT=/tmp/dst/bench/models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=/tmp/dst/bench/models/qwen2.5-1.5b-instruct-q4_k_m.gguf DST_RESULTS=/tmp/dst/bench/results DST_TRAIN=/tmp/dst/run/train.jsonl DST_HELDOUT=/tmp/dst/run/heldout.jsonl DST_ITEMS=/tmp/dst/bench/items/gsm8k/items.jsonl DST_STEPS=60 DST_CHECK_ANSWERS=20 DST_OUT=/tmp/dst/gate2_out NEXUS_RUNTIME_BIN=target/release/nexus-runtime NEXUS_DISTIL_BIN=target/debug/nexus-distil bash scripts/real/dst_distil_real.sh

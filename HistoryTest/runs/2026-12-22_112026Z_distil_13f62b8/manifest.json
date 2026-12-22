@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a0cd1c8827895d9cd9d6d56b25fe791612cdd8eaf8f5d43dc9ff78df7eeb754",
+   "size": 1428
+  },
+  "command.txt": {
+   "sha256": "50a7940fcec6f426d7e6db3d40a5e5ee998840ffc3758bbb733c6263f93c9ef8",
+   "size": 549
+  },
+  "environment.md": {
+   "sha256": "e15636b2b17a6b1a231c04e810e9b478f046f6fe249a7c438161ef6cf6584e06",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "0780936484bbed9df75840ce10d06518c0e0f503f144466b8bb784b364dd14ba",
+   "size": 1603
+  },
+  "results/summary.txt": {
+   "sha256": "485d2335336905e14601362418407099f76c497e76a2b3087153dc40b0c2daee",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fb40907120c7c94df7730b6d9d43e0213f05018a91ea34b130d66d979adae32d",
+  "run_id": "2026-12-22_105147Z_bench_13c75d5"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "13f62b8424963e807003148cc4e7d9927228b63a",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:20:26Z",
+  "dirty": false,
+  "duration_s": 1225.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_112026Z_distil_13f62b8",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "real gate with the row-by-row answer check: Qwen2.5 1.5B teaches Qwen2.5 0.5B, 60 steps, 20 held-out answers (13f62b84)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
