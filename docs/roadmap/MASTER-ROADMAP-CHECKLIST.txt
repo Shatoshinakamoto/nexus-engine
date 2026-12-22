@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-717 reachable local Markdown documents traced recursively from
+722 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -186,6 +186,7 @@ docs/commands/real-run-production-tests.md | checkbox-only | total=0 | source-cl
 docs/commands/retrieval-defaults.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/retrieval-settings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/script-sweep.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/site-check-ecosystem.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/site-tools.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/stage.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/swarm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -223,6 +224,7 @@ docs/configuration/nxdb-json.md | checkbox-only | total=0 | source-claimed compl
 docs/configuration/passive-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/retrieval-settings.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/router9-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/configuration/site-vercel.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/sitelearn-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/swarm-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/cross-project-index.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -418,6 +420,7 @@ docs/features/ram-ceiling.md | checkbox-only | total=0 | source-claimed complete
 docs/features/rea-developer-tool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/real-media-production.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/realtime-voice.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/remote-hands-presence.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/robust-aggregation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/route-tail-skip.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/router9.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -482,6 +485,7 @@ docs/files/settings-dictionary.md | checkbox-only | total=0 | source-claimed com
 docs/files/share-hub-files.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/share-package-format.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/signpath-artifact-configuration.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/site-ecosystem.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/site-publication-rules.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/sqlite-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/tool-card-schema.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -654,6 +658,7 @@ docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md | checkboxes + feature-plan task 
 docs/roadmap/DIAGNOSTICS-UPLOAD-DESIGN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md | checkboxes + feature-plan task rows | total=16 | source-claimed complete=16 | needs review=0 | independently verified=0 | not independently verified=16
 docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md | checkboxes + feature-plan task rows | total=47 | source-claimed complete=40 | needs review=7 | independently verified=0 | not independently verified=47
+docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/KALI-PENTEST-BUNDLE-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-IDEAS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/LATENCY-PLAN.md | checkboxes + feature-plan task rows | total=23 | source-claimed complete=20 | needs review=3 | independently verified=0 | not independently verified=23
@@ -2087,7 +2092,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] OGEC-7 | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:183 | source-claims-done | independently-verified=no | status=done 2026-12-01: release on idle timer or low free memory, status route; section 9.11
 [ ] OGEC-8 | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models.
-    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:184 | source-unchecked | independently-verified=no | status=todo (blocked on `NRT-7`)
+    source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:184 | source-unchecked | independently-verified=no | status=blocked: no DiT / flow-matching engine in the runtime (checked on main 2026-12-22; FLUX.1-schnell at 12 B parameters also does not fit the 15 GB cloud machine).
 [x] OGEC-9 | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:185 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): video loop built and measured (clips 7.7x, pan 2.3x, steadier than per-frame). remaining work: PRC-28 in the [closur
 [x] OGEC-9b | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:.

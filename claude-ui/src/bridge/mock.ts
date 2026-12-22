@@ -856,6 +856,11 @@ export function createMockBridge(): Bridge {
       case "privacyBrokerDraft":
       case "staffBotAction":
         return { ok: false, error: "Ecosystem actions run in the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
+      case "handsPresenceGet":
+      case "handsPresenceHere":
+      case "handsPresenceAway":
+        // Honest preview: no runtime, so there is no switch file to read or write.
+        return { ok: false, error: "The \"I'm here\" switch is kept by the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "embodbConfigSet":
         return { ok: false, error: "Embodied memory runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "sitesList":

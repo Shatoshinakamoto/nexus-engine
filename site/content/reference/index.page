@@ -27,7 +27,7 @@ so they cannot fall behind it.
 
 ## What is published and what is not
 
-The repository is private today and this site is public, so publishing is decided by an allow-list in the site builder
+The repository is public, but not every working file in it is written for readers, so what this site shows is decided by an allow-list in the site builder
 (`site/tools/lib/docs.mjs`). Working notes with unresolved findings, the security log and raw test logs stay in the repository.
 
 ```gen publication-report

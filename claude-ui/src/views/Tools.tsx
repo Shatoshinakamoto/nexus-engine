@@ -20,6 +20,7 @@ import registry from "../../../registry/mcp-toolkits.json";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtNumber, TableWrap } from "../components/ui";
 import { McpStudioCard } from "../components/McpStudioCard";
 import { EmbodiedMemory } from "../components/EmbodiedMemory";
+import { RemoteHands } from "../components/RemoteHands";
 import { ToolShare } from "../components/ToolShare";
 import { BrowserAgent } from "../components/BrowserAgent";
 import { DecepticonPanel } from "../components/DecepticonPanel";
@@ -474,6 +475,7 @@ function Toolkits() {
       </Dialog>
       <McpStudioCard />
       <EmbodiedMemory />
+      <RemoteHands />
     </>
   );
 }

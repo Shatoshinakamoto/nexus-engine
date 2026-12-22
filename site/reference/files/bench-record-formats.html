@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark record formats and data files (nexus-bench) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Benchmark record formats and data files (nexus-bench)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">44</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html" aria-current="page">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/share-package-format.html">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">thirdparty/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (78)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Benchmark record formats and data files (nexus-bench)</span></p>
+<article class="content prose">
+<h1 id="benchmark-record-formats-and-data-files-nexus-bench">Benchmark record formats and data files (<code>nexus-bench</code>)</h1>
+<blockquote>
+<p>Feature: <a href="../features/network-benchmark-scoring.html">network-benchmark-scoring</a>. Security: CWE-345/347 (signed
+canonical records), CWE-20/400 (strict limits), NIST SI-7, SI-10. Added 2026-12-21 (NBS-1, NBS-3, NBS-20), requested
+by the owner's network benchmark scoring ask (thread &quot;Plan network benchmark scoring and universal score&quot;).</p>
+</blockquote>
+<p>All records are canonical JSON (keys sorted, no spaces, integers only; the RFC 8785 subset in
+<code>nexus_share::canonical</code>). Raw values are stored as integers in <strong>millionths</strong> of the registry unit (<code>*_micro</code>),
+so one value has exactly one signed text. Signatures use the shared hybrid envelope (<code>sig.public_key</code>,
+<code>sig.signature</code>, optional <code>sig.pq_alg</code> = <code>ml-dsa-65</code>, <code>sig.pq_public_key</code>, <code>sig.pq_signature</code>) with the format id as
+the signing domain.</p>
+<h2 id="nexus-bench-result-v1-written-by-a-provider-after-a-run"><code>nexus-bench-result-v1</code> (written by a provider after a run)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td><code>nexus-bench-result-v1</code></td>
+</tr>
+<tr>
+<td><code>model_cid</code></td>
+<td>string</td>
+<td>CID of the exact artefact (one quantisation / merge / base + adapter)</td>
+</tr>
+<tr>
+<td><code>model_name</code></td>
+<td>string</td>
+<td>1..200 chars, no control characters</td>
+</tr>
+<tr>
+<td><code>benchmark</code></td>
+<td>string</td>
+<td>registry id <code>[a-z0-9-]</code>, ≤ 64</td>
+</tr>
+<tr>
+<td><code>benchmark_version</code></td>
+<td>string</td>
+<td>must equal the registry version to be scored</td>
+</tr>
+<tr>
+<td><code>data_sha256</code></td>
+<td>hex</td>
+<td>SHA-256 of the benchmark pack's item data</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td>object</td>
+<td><code>shots</code> ≤ 1000, <code>chain_of_thought</code>, <code>tools</code>, <code>thinking</code> (≤ 32), <code>temperature_milli</code> ≤ 5000, <code>seed</code>, <code>harness</code> id, <code>harness_version</code></td>
+</tr>
+<tr>
+<td><code>value_micro</code></td>
+<td>int</td>
+<td>|v| ≤ 10^15</td>
+</tr>
+<tr>
+<td><code>ci_low_micro</code>, <code>ci_high_micro</code></td>
+<td>int, optional</td>
+<td>both or neither; must contain the value</td>
+</tr>
+<tr>
+<td><code>n_items</code></td>
+<td>int</td>
+<td>1..10,000,000</td>
+</tr>
+<tr>
+<td><code>item_scores_micro</code></td>
+<td>int array, optional</td>
+<td>≤ 20,000 and exactly <code>n_items</code> long when present</td>
+</tr>
+<tr>
+<td><code>hardware</code></td>
+<td>string</td>
+<td>hardware class id (<code>cpu-avx2-16g</code>, <code>gpu-24g</code>)</td>
+</tr>
+<tr>
+<td><code>created_at</code></td>
+<td>string</td>
+<td><code>YYYY-MM-DDTHH:MM:SSZ</code></td>
+</tr>
+<tr>
+<td><code>usage</code></td>
+<td>object, optional</td>
+<td>speed and usage facts (NBS-12), signed with the record, never scored: <code>wall_ms</code> 1..30 days in ms, <code>prompt_tokens</code> and <code>completion_tokens</code> ≤ 10^12, optional <code>first_token_ms_p50</code> ≤ 30 days, optional <code>peak_memory_mib</code> 1..64 TiB; unknown keys refused</td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>object</td>
+<td>hybrid signature</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="nexus-bench-host-v1-host-card-a-nodes-own-results-on-its-hardware-nbs-43"><code>nexus-bench-host-v1</code> (host card: a node's own results on its hardware; NBS-43)</h2>
+<p>Written by <code>nexus-bench host sign</code>, read by <code>nexus-bench host check</code>. Canonical JSON, signed like a result record.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td><code>nexus-bench-host-v1</code></td>
+</tr>
+<tr>
+<td><code>node_key</code></td>
+<td>64 hex</td>
+<td>The provider's Ed25519 key; the card must be signed by it</td>
+</tr>
+<tr>
+<td><code>model_cid</code></td>
+<td>CID</td>
+<td>The one model the card is about</td>
+</tr>
+<tr>
+<td><code>hardware</code></td>
+<td>id, up to 48 characters</td>
+<td>Same coarse class as in the results; never a host name or serial number</td>
+</tr>
+<tr>
+<td><code>results</code></td>
+<td>1 to 64 CIDs</td>
+<td>The node's own result records, sorted, no repeats</td>
+</tr>
+<tr>
+<td><code>issued_at</code>, <code>expires_at</code></td>
+<td>UTC time</td>
+<td>At most 30 days apart</td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>object</td>
+<td>Ed25519, optionally with ML-DSA-65</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="nexus-bench-import-v1-written-by-an-importer-for-a-published-number"><code>nexus-bench-import-v1</code> (written by an importer for a published number)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td><code>nexus-bench-import-v1</code></td>
+</tr>
+<tr>
+<td><code>model_id</code></td>
+<td>string</td>
+<td>model as the source names it (≤ 200)</td>
+</tr>
+<tr>
+<td><code>model_cid</code></td>
+<td>string, optional</td>
+<td>catalog CID for open-weight models</td>
+</tr>
+<tr>
+<td><code>source_benchmark</code></td>
+<td>string</td>
+<td>the benchmark name exactly as the source writes it (≤ 120)</td>
+</tr>
+<tr>
+<td><code>benchmark</code>, <code>benchmark_version</code></td>
+<td>string</td>
+<td>mapped registry id; version as stated or <code>unstated</code></td>
+</tr>
+<tr>
+<td><code>value_micro</code>, <code>ci_low_micro</code>, <code>ci_high_micro</code>, <code>n_items</code></td>
+<td>int</td>
+<td>as for results; <code>n_items</code> optional</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td>object</td>
+<td>all optional: <code>shots</code>, <code>tools</code>, <code>thinking</code>, <code>pass_k</code> (1..1000), <code>judge</code>, <code>notes</code> (≤ 300)</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>object</td>
+<td><code>url</code> (https, no user info or port), <code>publisher</code>, <code>title</code>, <code>published</code> (<code>YYYY-MM-DD</code>, optional), <code>retrieved_at</code>, <code>sha256</code> of the fetched page or file, <code>locator</code> (table / row / quote), <code>licence</code></td>
+</tr>
+<tr>
+<td><code>tier</code></td>
+<td>string</td>
+<td><code>I1</code> independent, <code>I2</code> self-reported, <code>I3</code> community claim (never scored)</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>sig</code></td>
+<td></td>
+<td>as for results</td>
+</tr>
+</tbody>
+</table></div>
+<p>Citation text (<code>nexus-bench cite</code>): <code>Publisher, &quot;Title&quot;, published DATE, retrieved DATE, URL (licence; badge)</code>.</p>
+<h2 id="cratesnexus-benchdatabenchmarks-v1json-registry-compiled-in"><code>crates/nexus-bench/data/benchmarks-v1.json</code> (registry, compiled in)</h2>
+<p><code>{&quot;format&quot;:&quot;nexus-bench-registry-v1&quot;,&quot;scoring_version&quot;:&quot;NBS-2026.4&quot;,&quot;benchmarks&quot;:[...]}</code>; each entry: <code>id</code>,
+<code>version</code>, <code>title</code>, <code>axis</code> (one of 19 axes), <code>signatures</code> (model types), <code>metric</code> (<code>accuracy</code>, <code>error</code>, <code>rating</code>,
+<code>elo</code>, <code>winrate</code>), <code>floor</code>, <code>ceiling</code>, optional <code>human</code>, <code>tier</code> (<code>core</code>, <code>hard</code>, <code>extreme</code>, <code>preference</code>), <code>harness</code>
+(<code>import-only</code> when the network cannot run it), <code>url</code> (https), <code>quality_milli</code> (250..1000), <code>unit</code>.</p>
+<ul>
+<li><strong>Why each entry is there:</strong> the NBS suite v1 from the benchmark catalog
+(<a href="../research/benchmark-catalog-2026-12.html">benchmark-catalog-2026-12.md</a>), built from the 2026-12-21 Hugging Face
+card survey plus the hard and extreme lists; all 101 entries were added 2026-12-21 for NBS-1.</li>
+<li><strong>Changing it:</strong> any change of a floor, ceiling, quality factor or weight changes scores, so it needs a new
+<code>scoring_version</code> and a CHANGELOG entry; reviewers check the chance floor against the benchmark's paper. Entries
+are refused at load if bounds are not finite, equal, or in the wrong order for the metric (error metrics need
+floor &gt; ceiling &gt; 0), if the quality factor is outside 250..1000, or the URL is not https.</li>
+<li><strong>Risk of mistakes:</strong> a wrong floor inflates or deflates every model on that benchmark equally; a wrong axis moves
+weight between axes. The unit tests load the file, so a malformed edit fails the build.</li>
+</ul>
+<h2 id="cratesnexus-benchdataprofiles-v1json-weights-compiled-in"><code>crates/nexus-bench/data/profiles-v1.json</code> (weights, compiled in)</h2>
+<p><code>power_p_milli</code> (500 = p 0.5), <code>beta_milli</code> (250), <code>tau_milli</code> (500), the 8 breadth <code>families</code>, and per model type a
+<code>family</code> and axis weights in thousandths (0 = shown, not counted). Same change rules as the registry. Load refuses
+unknown types, axes or families, a type with no positive weight, and constants out of range (no division by zero,
+CWE-369).</p>
+<h2 id="cratesnexus-benchdatasource-map-v1json-importer-name-map-compiled-in"><code>crates/nexus-bench/data/source-map-v1.json</code> (importer name map, compiled in)</h2>
+<p><code>{&quot;format&quot;:&quot;nexus-bench-source-map-v1&quot;,&quot;sources&quot;:{&quot;&lt;source&gt;&quot;:{...}}}</code>. Per source: <code>publisher</code>, <code>title</code>, <code>url</code>
+(https), <code>licence</code>, <code>independent</code> (exact <code>Source</code> names or links of independent leaderboards: rows Epoch collected
+from them are I1, all other second-hand rows I2), and <code>benchmarks</code> (<code>name</code> as the source writes it, registry
+<code>benchmark</code> id, registry <code>version</code>). A unit test checks every mapped id and version against the registry and that no
+Artificial Analysis entry exists.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Entries (added 2026-12-21, NBS-21/24, network benchmark scoring thread)</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>epoch</code> (CC BY 4.0)</td>
+<td>GPQA diamond, FrontierMath-Tiers-1-3-v2-Private, Aider polyglot, ARC-AGI-2, BBH, GSM8K, HellaSwag, MMLU, Winogrande, TriviaQA, Terminal Bench</td>
+<td>Same benchmark as the registry entry; &quot;MATH level 5&quot;, &quot;SimpleQA Verified&quot; and others are different sets and stay unmapped</td>
+</tr>
+<tr>
+<td><code>epoch</code> independent list</td>
+<td>Stanford HELM, Stanford CRFM Leaderboard, Aider LLM Leaderboards (+ link), Terminal-Bench v2 Leaderboard (+ link)</td>
+<td>Leaderboards that run the models themselves</td>
+</tr>
+<tr>
+<td><code>huggingface</code> (quote with citation)</td>
+<td><code>dataset id#task id</code>: Idavidrein/gpqa#diamond, TIGER-Lab/MMLU-Pro#mmlu_pro, cais/hle#hle, SWE-bench/SWE-bench_Verified#swe_bench_%_resolved, MathArena/aime_2026, MathArena/hmmt_feb_2026, MMMU/MMMU_Pro#mmmu_pro_vision, harborframework/terminal-bench-2.0#terminalbench_2, allenai/IFBench_test#prompt_level_loose, likaixin/ScreenSpot-Pro#overall</td>
+<td>The most common entries in a 127-repo sample that match a registry benchmark; MTEB single tasks (ArguAna, ...) are not the registry's averages and stay unmapped</td>
+</tr>
+<tr>
+<td><code>huggingface</code> model-index (added 2026-12-22, NBS-21)</td>
+<td><code>mi:librispeech_asr|clean|test|wer</code>, <code>mi:librispeech_asr|other|test|wer</code></td>
+<td>The registry's LibriSpeech WER entries; the most common non-MTEB card results in a 100-repo sample of <code>model-index</code> cards (MTEB single tasks and Common Voice / FLEURS per-language results are not registry entries)</td>
+</tr>
+<tr>
+<td><code>lmarena</code> (CC BY 4.0)</td>
+<td>text, vision, text_to_image, image_edit, text_to_video</td>
+<td>The five arena configs that match registry entries; <code>overall</code> category only</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changing it: a new mapping must be the same item set as the registry entry (check the source's description); a
+wrong mapping puts another benchmark's numbers under our id. Adding a name to <code>independent</code> raises trust from 0.6 to
+0.85 for those rows, so it needs evidence that the leaderboard runs the evaluations itself.</p>
+<h2 id="nexus-bench-scores-v1-scores-export-for-catalog-search-nbs-26"><code>nexus-bench-scores-v1</code> (scores export for catalog search; NBS-26)</h2>
+<p>Written by <code>nexus-bench export</code>, read by the community hub index. Unsigned, derived data: accept it only from a
+local producer you trust (or re-run export from signed records). Strict reader <code>export::ScoresFile::parse</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td><code>&quot;nexus-bench-scores-v1&quot;</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>scoring_version</code></td>
+<td>text</td>
+<td>Registry scoring version used</td>
+</tr>
+<tr>
+<td><code>created_at</code></td>
+<td><code>YYYY-MM-DDTHH:MM:SSZ</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>models[].model</code></td>
+<td>text ≤ 200</td>
+<td>Artefact CID (matches the hub manifest CID) or <code>name:&lt;key&gt;</code> / <code>id:&lt;id&gt;</code></td>
+</tr>
+<tr>
+<td><code>models[].names</code></td>
+<td>≤ 16 texts</td>
+<td>Names the records use</td>
+</tr>
+<tr>
+<td><code>universal</code>, <code>universal_network</code>, <code>peak</code></td>
+<td>0..1000, optional</td>
+<td>All-evidence U, network-verified-only U, peak view</td>
+</tr>
+<tr>
+<td><code>quality_milli</code>, <code>breadth_milli</code>, <code>imported_milli</code></td>
+<td>0..1000</td>
+<td>Q, B, imported share</td>
+</tr>
+<tr>
+<td><code>benchmarks</code></td>
+<td>int</td>
+<td>Benchmarks counted</td>
+</tr>
+<tr>
+<td><code>types[]</code></td>
+<td>≤ 32 of <code>{signature, score, coverage_milli, provisional}</code></td>
+<td>Type scores</td>
+</tr>
+<tr>
+<td><code>score_per_gib</code>, <code>tokens_per_second</code></td>
+<td>number ≥ 0, optional</td>
+<td>Value view figures (NBS-12)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="hugging-face-eval_resultsyaml-export-nexus-bench-hf-eval-results-nbs-25">Hugging Face <code>.eval_results/*.yaml</code> export (<code>nexus-bench hf-eval-results</code>; NBS-25)</h2>
+<p>Written for a publisher's own Hugging Face pull request (format: https://huggingface.co/docs/hub/eval-results).
+A YAML list; every string is a JSON-quoted scalar (no anchors, tags or extra keys can be injected).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dataset.id</code>, <code>dataset.task_id</code></td>
+<td>From the reviewed <code>huggingface</code> entries of <code>source-map-v1.json</code> (<code>dataset#task_id</code>); never from a record</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>The run's value as a fraction (registry unit <code>fraction</code> only), up to six decimals</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>Run date <code>YYYY-MM-DD</code></td>
+</tr>
+<tr>
+<td><code>source.url</code>, <code>source.name</code></td>
+<td>The person's <code>--source-url</code>; <code>&quot;NEXUS network signed run&quot;</code></td>
+</tr>
+<tr>
+<td><code>notes</code></td>
+<td>Model CID, items scored, shots, chain of thought, tools, thinking, temperature, harness, hardware, item-data SHA-256, provider key</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not written: <code>verifyToken</code>, <code>dataset.revision</code>. Our own Hugging Face importer reads the file back as tier I2 (a repo
+owner's claim), which is how Hugging Face shows it too.</p>
+<h2 id="cratesnexus-benchdatamodel-aliases-v1json-nexus-bench-model-aliases-v1-compiled-in-nbs-24"><code>crates/nexus-bench/data/model-aliases-v1.json</code> (<code>nexus-bench-model-aliases-v1</code>, compiled in; NBS-24)</h2>
+<p>Read by <code>score::model_key_import</code> (via <code>aliases.rs</code>) to join imported models that have no CID.
+<code>{&quot;format&quot;:..., &quot;publisher_orgs&quot;:[{&quot;org&quot;,&quot;why&quot;}], &quot;aliases&quot;:[{&quot;name&quot;,&quot;same_as&quot;,&quot;why&quot;}]}</code>. An <code>org</code> is a plain
+Hugging Face owner name (letters, digits, <code>-_.</code>); a repo id <code>org/name</code> of a listed org is keyed by <code>name</code> alone.
+Aliases map one name key to another, one level only (a target may not itself be an alias), no duplicates.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Why</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>orgs <code>deepseek-ai</code>, <code>google</code>, <code>meta-llama</code>, <code>microsoft</code>, <code>mistralai</code>, <code>MiniMaxAI</code>, <code>moonshotai</code>, <code>nvidia</code>, <code>openai</code>, <code>Qwen</code>, <code>thinkingmachines</code>, <code>zai-org</code></td>
+<td>The original publishers' own Hugging Face orgs; 39 of 80 sampled eval-result repos only joined Epoch AI / LMArena names after dropping these owners</td>
+<td>2026-12-22, NBS-24, network benchmark scoring thread</td>
+</tr>
+<tr>
+<td><code>Llama 3 8B Instruct</code> → <code>Meta-Llama-3-8B-Instruct</code>, <code>Llama 3 70B Instruct</code> → <code>Meta-Llama-3-70B-Instruct</code></td>
+<td>LMArena drops the &quot;Meta-&quot; of Meta's release name</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>Llama 3.1 405B Instruct (BF16)</code> → <code>Llama-3.1-405B-Instruct</code></td>
+<td>Meta's official weights are BF16; the FP8 variant stays separate</td>
+<td>same</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changing it: add an org only when it is the model's original publisher (a fine-tuner's or re-uploader's org would
+merge different artefacts); add an alias only with evidence that both names are the same weights, date and setting.
+Risk: a wrong entry mixes two models' scores in one report.</p>
+<h2 id="cratesnexus-benchdatavendor-mapsjson-nexus-bench-vendor-map-v1-reviewed-vendor-page-mappings-nbs-22"><code>crates/nexus-bench/data/vendor-maps/*.json</code> (<code>nexus-bench-vendor-map-v1</code>, reviewed vendor-page mappings; NBS-22)</h2>
+<p>One file per vendor page. Read by <code>nexus-bench import vendor --map</code> and <code>scripts/research/nbs_fetch_vendor.py</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td><code>&quot;nexus-bench-vendor-map-v1&quot;</code></td>
+<td>yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td>slug <code>[a-z0-9-]{1,64}</code></td>
+<td>yes</td>
+<td>File name of the download and prefix of record names</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>https URL</td>
+<td>yes</td>
+<td>The page (pin a commit or dated version where the site allows it); the only URL the fetcher opens</td>
+</tr>
+<tr>
+<td><code>publisher</code>, <code>title</code></td>
+<td>text ≤ 120 / ≤ 300</td>
+<td>yes</td>
+<td>Citation</td>
+</tr>
+<tr>
+<td><code>published</code></td>
+<td><code>YYYY-MM-DD</code></td>
+<td>no</td>
+<td>Citation</td>
+</tr>
+<tr>
+<td><code>licence</code></td>
+<td>text ≤ 64</td>
+<td>yes</td>
+<td><code>quote-with-citation</code> for vendor pages (plan 7.3: store the number, link and hash, never a page copy)</td>
+</tr>
+<tr>
+<td><code>page_sha256</code></td>
+<td>64 lower-case hex</td>
+<td>yes</td>
+<td>Digest of the page the mapping was reviewed against; any other page is refused</td>
+</tr>
+<tr>
+<td><code>tables[]</code></td>
+<td>1..32</td>
+<td>yes</td>
+<td><code>label_header</code> (header of the column with row labels), <code>layout</code> (<code>benchmarks_in_rows</code> or <code>models_in_rows</code>), <code>models[]</code> (<code>name</code> as on the page, <code>model_id</code>, <code>tier</code> <code>I2</code> or <code>I3</code> — <code>I1</code> refused, optional <code>thinking</code>), <code>benchmarks[]</code> (<code>name</code> as on the page, registry <code>benchmark</code> and <code>version</code>, <code>scale</code> <code>percent</code> / <code>fraction</code> for fraction and win-rate units, <code>raw</code> for all others, optional <code>shots</code>, <code>pass_k</code>, <code>notes</code>), <code>ignore[]</code> (row labels and headers that are not scores)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Names are compared on letters and digits only, case-folded (<code>**DeepSeek R1**</code> = <code>DeepSeek-R1</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Entries</th>
+<th>Why</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>deepseek-r1-readme.json</code></td>
+<td>DeepSeek-R1 card at Hugging Face commit <code>56d4cbbb</code>: R1 and V3 columns of the main table (11 benchmarks, I2), the six R1-Distill rows of the distilled-model table (4 benchmarks, I2); competitor columns and rows ignored; DROP, FRAMES, AlpacaEval 2.0, ArenaHard (its GPT-4-1106 baseline differs from the registry's), Codeforces, CNMO, CLUEWSC, C-Eval and C-SimpleQA are not registry benchmarks and stay in the review queue; AIME cons@64 ignored (a different config from pass@1)</td>
+<td>First real vendor page; open model with both table layouts</td>
+<td>2026-12-22, NBS-22, network benchmark scoring thread</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changing a mapping: run <code>nexus-bench vendor tables</code> on the new page, check every mapped name is the same item set
+and config as the registry entry, update <code>page_sha256</code>, and have the change reviewed like code. Risks: a wrong
+column or row mapping attaches a vendor's number to the wrong model or benchmark; marking another vendor's model I2
+would count a third party's claim as self-reported (use I3 or ignore it).</p>
+<h2 id="nexus-bench-pack-v1-benchmark-pack-manifest-packjson-nbs-2"><code>nexus-bench-pack-v1</code> (benchmark pack manifest, <code>pack.json</code>; NBS-2)</h2>
+<p>A pack folder holds <code>pack.json</code> (canonical, signed by the pack publisher) and, when the dataset licence allows it,
+<code>items.jsonl</code>. A provider fetches both by CID before a job. <code>sealed.jsonl</code> is written only on the builder's machine
+(owner-only) and goes to the sealed item vault (NBS-19), never to peers.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td><code>nexus-bench-pack-v1</code></td>
+</tr>
+<tr>
+<td><code>benchmark</code>, <code>benchmark_version</code></td>
+<td>string</td>
+<td>registry id and exactly the registry version; <code>import-only</code> benchmarks are refused</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>string</td>
+<td>1..200 chars, no control characters</td>
+</tr>
+<tr>
+<td><code>dataset</code></td>
+<td>object</td>
+<td><code>source_url</code> + <code>licence_url</code> (https), <code>revision</code> (≤ 128), <code>sha256</code> of the source file as downloaded, <code>licence</code> (SPDX id on the licence list)</td>
+</tr>
+<tr>
+<td><code>harness</code></td>
+<td>object</td>
+<td><code>name</code> = the registry's harness, <code>version</code>, <code>source_url</code> (https), <code>commit</code> (40 or 64 hex), <code>licence</code> (allowed for harnesses)</td>
+</tr>
+<tr>
+<td><code>scorer</code></td>
+<td>object</td>
+<td><code>kind</code>: <code>exact_match</code>, <code>choice</code>, <code>numeric</code>, <code>regex</code>, <code>code_tests</code>, <code>judge</code>, <code>metric</code>; <code>params</code>: ≤ 32 text settings</td>
+</tr>
+<tr>
+<td><code>items</code></td>
+<td>object</td>
+<td><code>mode</code> <code>included</code> (with <code>cid</code>, the UnixFS CIDv1 of <code>items.jsonl</code>) or <code>pointer</code> (no <code>cid</code>); <code>count</code> 1..1,000,000; <code>bytes</code> ≤ 8 GiB; <code>sha256</code> of the normalised JSONL</td>
+</tr>
+<tr>
+<td><code>sealed</code></td>
+<td>object, optional</td>
+<td><code>count</code>, <code>sha256</code> of the sealed JSONL; refused for pointer-only licences</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>sig</code></td>
+<td></td>
+<td>as for results</td>
+</tr>
+</tbody>
+</table></div>
+<p>Items JSONL: one JSON object per line with a unique string <code>id</code> (1..128 chars, no control characters), at most
+1 MiB per line. The normal form is compact JSON with sorted keys and one <code>\n</code> per line; <code>pack verify</code> refuses a file
+that is not already in normal form, so one item set has exactly one digest. Pointer packs carry no items: the
+provider downloads the source at <code>dataset.revision</code>, checks <code>dataset.sha256</code>, rebuilds the items with the pinned
+harness and must reach <code>items.sha256</code>.</p>
+<p>Sealed share: with <code>--sealed-permille N</code> an item is held out when SHA-256(salt ‖ id) mod 1000 &lt; N, with a fresh
+random 32-byte salt that is never stored, so the held-out set cannot be predicted or recomputed from the ids.</p>
+<h2 id="nexus-bench-irt-v1-irt-fit-nexus-bench-irt-fit-nbs-14"><code>nexus-bench-irt-v1</code> (IRT fit, <code>nexus-bench irt fit</code>; NBS-14)</h2>
+<p>Unsigned and reproducible: anyone with the same records gets a byte-identical file. Integers only (millionths).
+<code>{&quot;format&quot;,&quot;fitter&quot;,&quot;input_sha256&quot;,&quot;axes&quot;:[{&quot;axis&quot;,&quot;anchors&quot;?:{&quot;low&quot;,&quot;high&quot;},&quot;iterations&quot;,&quot;converged&quot;, &quot;models&quot;:[{&quot;model&quot;,&quot;theta_micro&quot;,&quot;anchored_micro&quot;,&quot;n_items&quot;}],&quot;item_sets&quot;:[{&quot;set&quot;:{&quot;benchmark&quot;,&quot;data_sha256&quot;, &quot;n_items&quot;,&quot;seed&quot;},&quot;models&quot;,&quot;alpha_micro&quot;:[..],&quot;beta_micro&quot;:[..]}]}]}</code>. <code>input_sha256</code> is the SHA-256 of the
+canonical response matrix the fit used. Read back with checks: known axes, alpha in 0.05..8, beta in -12..12,
+theta in -8..8, anchored in 0..1, lists as long as <code>n_items</code>, at most 500 item sets and 20,000 items per set.</p>
+<h2 id="nexus-bench-irt-selection-v1-quick-items-nexus-bench-irt-select-nbs-14"><code>nexus-bench-irt-selection-v1</code> (Quick items, <code>nexus-bench irt select</code>; NBS-14)</h2>
+<p><code>{&quot;format&quot;,&quot;base&quot;:{&quot;benchmark&quot;,&quot;data_sha256&quot;,&quot;n_items&quot;,&quot;seed&quot;},&quot;indices&quot;:[ascending positions],&quot;seed&quot;,&quot;irt_sha256&quot;}</code>.
+<code>seed</code> = the first 6 bytes (big-endian, at least 1) of SHA-256 over the canonical JSON of <code>format</code>, <code>base</code>,
+<code>indices</code> and <code>irt_sha256</code>; a Quick run's record carries it in <code>config.seed</code>, which binds the record to these items.</p>
+<h2 id="nexus-bench-model-dates-v1-model-dates-for-the-quality-review-nbs-28"><code>nexus-bench-model-dates-v1</code> (model dates for the quality review; NBS-28)</h2>
+<p><code>{&quot;format&quot;:&quot;nexus-bench-model-dates-v1&quot;,&quot;models&quot;:{&quot;&lt;model key&gt;&quot;:&quot;YYYY-MM-DD&quot;}}</code>: the release date or stated
+training cut-off of each model (from the catalog or the model card). At most 100,000 models; keys 1..512 characters;
+dates checked (years 1990..2999). Pack items may carry an optional <code>date</code> (<code>YYYY-MM-DD</code>, e.g. a contest date);
+other values are ignored.</p>
+<h2 id="nexus-bench-quality-v1-quality-review-output-nbs-28"><code>nexus-bench-quality-v1</code> (quality review output; NBS-28)</h2>
+<p>Printed by <code>nexus-bench quality</code>; not signed and not a scoring input. See <a href="../commands/nexus-bench.html">nexus-bench</a>
+for the fields.</p>
+<h2 id="cratesnexus-benchdatarubrics-v1json-nexus-bench-rubrics-v1-judge-rubrics-compiled-in-nbs-13"><code>crates/nexus-bench/data/rubrics-v1.json</code> (<code>nexus-bench-rubrics-v1</code>, judge rubrics, compiled in; NBS-13)</h2>
+<p><code>rubrics[]</code>: <code>id</code>, <code>title</code>, <code>scale_lo</code>, <code>scale_hi</code> (whole numbers, span at most 100), <code>needs_reference</code>,
+<code>instruction</code>. Records bind the SHA-256 of a rubric's canonical JSON, so any wording change is a new rubric hash and
+old records stop verifying against it: change a rubric only by adding a new id (<code>-v2</code>). Entries (added 2026-12-22 for
+NBS-13, by the benchmark-scoring thread): <code>answer-correctness-v1</code> (final answer against a reference; GSM8K-style
+calibration), <code>helpfulness-v1</code> (single-answer 1-10), <code>creative-writing-v1</code> (creative writing benchmarks, NBS-5).</p>
+<h2 id="nexus-bench-judge-commit-v1-and-nexus-bench-judge-reveal-v1-judge-records-nbs-13"><code>nexus-bench-judge-commit-v1</code> and <code>nexus-bench-judge-reveal-v1</code> (judge records; NBS-13)</h2>
+<p>Commit (signed before the judge learns whose output it graded): <code>format</code>, <code>rubric</code>, <code>rubric_sha256</code>,
+<code>judge_model_cid</code>, <code>judge_family</code> (id, e.g. <code>qwen2</code>), <code>item</code> (id, 1-96), <code>output_sha256</code> (the graded text),
+<code>commitment</code> = SHA-256(<code>NEXUS-BENCH-JUDGE-COMMIT-V1\0</code> salt <code>\0</code> grade <code>\0</code> output_sha256 <code>\0</code> rubric_sha256 <code>\0</code>
+item <code>\0</code>), <code>created_at</code>, <code>sig</code>. Reveal: <code>format</code>, <code>commit_sha256</code> (SHA-256 of the commit's exact bytes), <code>score</code>,
+<code>salt</code> (64 hex, 32 CSPRNG bytes), <code>candidate_model_cid</code> (absent for calibration items), <code>candidate_family</code>
+(<code>calibration</code> exactly when the CID is absent), <code>created_at</code> (not before the commit's), <code>sig</code>. Both are canonical
+JSON signed like result records (v1 Ed25519 or v2 hybrid with the format as domain). A pair verifies only if one key
+signed both, the reveal names the commit's bytes and opens its commitment, the grade is on the rubric's scale and the
+judge's family differs from a named candidate's (NBS-D6). The judge's secret file (<code>commit_sha256</code>, <code>score</code>, <code>salt</code>)
+stays on the judge's machine, owner-only.</p>
+<h2 id="import-review-list-nbs-23-written-by-the-nexus-p2p-private-master-read-by---reviews">Import review list (NBS-23; written by the nexus-p2p-private master, read by <code>--reviews</code>)</h2>
+<p><code>{&quot;list&quot;: &quot;&lt;canonical JSON&gt;&quot;, &quot;sig&quot;: &quot;&lt;128 hex&gt;&quot;}</code>. <code>list</code> = <code>{&quot;approved&quot;: [digest, ...], &quot;issued_at&quot;: &lt;Unix ms&gt;, &quot;rejected&quot;: [{&quot;digest&quot;, &quot;reason&quot;}, ...], &quot;v&quot;: 1}</code>, sorted, canonical; <code>sig</code> = Ed25519 over
+<code>&quot;NEXUS-BENCH-IMPORT-REVIEWS-V1\n&quot; + list</code> with the master's hub authority key. <code>digest</code> = SHA-256 (hex) of an import
+record's canonical bytes. Reasons: <code>wrong_model</code>, <code>wrong_version</code>, <code>wrong_benchmark</code>, <code>wrong_config</code>, <code>wrong_value</code>,
+<code>bad_source</code>, <code>duplicate</code>, <code>other</code>. A digest in both lists, an unknown reason or field, or a non-canonical list is
+refused. At most 4 MiB. Any reviewer key can sign a list in this format; which keys count is each client's choice
+(<a href="bench-review-trust.html">bench-review-trust</a>, NBS-37).</p>
+<h2 id="cratesnexus-benchdatapack-licences-v1json-licence-gate-compiled-in"><code>crates/nexus-bench/data/pack-licences-v1.json</code> (licence gate, compiled in)</h2>
+<p><code>{&quot;format&quot;:&quot;nexus-bench-pack-licences-v1&quot;,&quot;licences&quot;:[{&quot;spdx&quot;,&quot;dataset&quot;,&quot;harness&quot;}]}</code>. <code>dataset</code> is <code>redistribute</code>
+(items may be packed and seeded) or <code>pointer</code> (only digests; items stay at the source). <code>harness</code> says whether code
+under that licence may be pinned and run by providers. A licence that is not listed is refused (fail closed).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entries (added 2026-12-21, NBS-2, network benchmark scoring thread)</th>
+<th><code>dataset</code></th>
+<th><code>harness</code></th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Apache-2.0, BSD-2-Clause, BSD-3-Clause, MIT, CC0-1.0, Unlicense</td>
+<td>redistribute</td>
+<td>yes</td>
+<td>Permissive; attribution is kept in the manifest</td>
+</tr>
+<tr>
+<td>CC-BY-4.0, CC-BY-SA-4.0, CDLA-Permissive-2.0, ODC-By-1.0</td>
+<td>redistribute</td>
+<td>no</td>
+<td>Data licences that allow sharing with attribution (SA: the pack keeps the same licence)</td>
+</tr>
+<tr>
+<td>CC-BY-NC-4.0, CC-BY-NC-SA-4.0</td>
+<td>pointer</td>
+<td>no</td>
+<td>Non-commercial: providers may earn credits, so the network does not redistribute the items</td>
+</tr>
+<tr>
+<td>CC-BY-ND-4.0</td>
+<td>pointer</td>
+<td>no</td>
+<td>Normalising the items could count as a derivative</td>
+</tr>
+<tr>
+<td>GPL-2.0/3.0 (-only, -or-later), AGPL-3.0 (-only, -or-later), MPL-2.0</td>
+<td>pointer</td>
+<td>yes</td>
+<td>Fine to run as harness code; datasets under them are fetched from the source rather than re-shared</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changing it: adding a licence, or moving one from <code>pointer</code> to <code>redistribute</code>, is a legal decision; it needs the
+licence text read and the owner's OK. Too broad an entry would let the network redistribute data it may not share.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/bench-record-formats.md"><code>docs/files/bench-record-formats.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/adapter-generations-store.html"><span>Previous</span>Adapter generations store (.nexus-generations/)</a><a class="pager-next" href="../../reference/files/claude-rust-capabilities.html"><span>Next</span>claude-rust window capability (capabilities/main.json)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#nexus-bench-result-v1-written-by-a-provider-after-a-run">nexus-bench-result-v1 (written by a provider after a run)</a></li><li class="toc-l2"><a href="#nexus-bench-host-v1-host-card-a-nodes-own-results-on-its-hardware-nbs-43">nexus-bench-host-v1 (host card: a node's own results on its hardware; NBS-43)</a></li><li class="toc-l2"><a href="#nexus-bench-import-v1-written-by-an-importer-for-a-published-number">nexus-bench-import-v1 (written by an importer for a published number)</a></li><li class="toc-l2"><a href="#cratesnexus-benchdatabenchmarks-v1json-registry-compiled-in">crates/nexus-bench/data/benchmarks-v1.json (registry, compiled in)</a></li><li class="toc-l2"><a href="#cratesnexus-benchdataprofiles-v1json-weights-compiled-in">crates/nexus-bench/data/profiles-v1.json (weights, compiled in)</a></li><li class="toc-l2"><a href="#cratesnexus-benchdatasource-map-v1json-importer-name-map-compiled-in">crates/nexus-bench/data/source-map-v1.json (importer name map, compiled in)</a></li><li class="toc-l2"><a href="#nexus-bench-scores-v1-scores-export-for-catalog-search-nbs-26">nexus-bench-scores-v1 (scores export for catalog search; NBS-26)</a></li><li class="toc-l2"><a href="#hugging-face-eval_resultsyaml-export-nexus-bench-hf-eval-results-nbs-25">Hugging Face .eval_results/*.yaml export (nexus-bench hf-eval-results; NBS-25)</a></li><li class="toc-l2"><a href="#cratesnexus-benchdatamodel-aliases-v1json-nexus-bench-model-aliases-v1-compiled-in-nbs-24">crates/nexus-bench/data/model-aliases-v1.json (nexus-bench-model-aliases-v1, compiled in; NBS-24)</a></li><li class="toc-l2"><a href="#cratesnexus-benchdatavendor-mapsjson-nexus-bench-vendor-map-v1-reviewed-vendor-page-mappings-nbs-22">crates/nexus-bench/data/vendor-maps/*.json (nexus-bench-vendor-map-v1, reviewed vendor-page mappings; NBS-22)</a></li><li class="toc-l2"><a href="#nexus-bench-pack-v1-benchmark-pack-manifest-packjson-nbs-2">nexus-bench-pack-v1 (benchmark pack manifest, pack.json; NBS-2)</a></li><li class="toc-l2"><a href="#nexus-bench-irt-v1-irt-fit-nexus-bench-irt-fit-nbs-14">nexus-bench-irt-v1 (IRT fit, nexus-bench irt fit; NBS-14)</a></li><li class="toc-l2"><a href="#nexus-bench-irt-selection-v1-quick-items-nexus-bench-irt-select-nbs-14">nexus-bench-irt-selection-v1 (Quick items, nexus-bench irt select; NBS-14)</a></li><li class="toc-l2"><a href="#nexus-bench-model-dates-v1-model-dates-for-the-quality-review-nbs-28">nexus-bench-model-dates-v1 (model dates for the quality review; NBS-28)</a></li><li class="toc-l2"><a href="#nexus-bench-quality-v1-quality-review-output-nbs-28">nexus-bench-quality-v1 (quality review output; NBS-28)</a></li><li class="toc-l2"><a href="#cratesnexus-benchdatarubrics-v1json-nexus-bench-rubrics-v1-judge-rubrics-compiled-in-nbs-13">crates/nexus-bench/data/rubrics-v1.json (nexus-bench-rubrics-v1, judge rubrics, compiled in; NBS-13)</a></li><li class="toc-l2"><a href="#nexus-bench-judge-commit-v1-and-nexus-bench-judge-reveal-v1-judge-records-nbs-13">nexus-bench-judge-commit-v1 and nexus-bench-judge-reveal-v1 (judge records; NBS-13)</a></li><li class="toc-l2"><a href="#import-review-list-nbs-23-written-by-the-nexus-p2p-private-master-read-by---reviews">Import review list (NBS-23; written by the nexus-p2p-private master, read by --reviews)</a></li><li class="toc-l2"><a href="#cratesnexus-benchdatapack-licences-v1json-licence-gate-compiled-in">crates/nexus-bench/data/pack-licences-v1.json (licence gate, compiled in)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
