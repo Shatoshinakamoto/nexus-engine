@@ -3,7 +3,8 @@
 //! step (signed scores, plan, trial of two teachers, training, signed result) and the reasons it refuses to train.
 //! Inputs: synthetic GGUF models and rows in private temp folders. Outputs: none kept.
 //! Security: checks CWE-345 (swapped model file, benchmark overlap), CWE-636 (unknown power, caps), CWE-59 (no
-//! overwrite), NIST SI-7 (the written adapter verifies against its base). NIST AU-10 (dropped runs are recorded).
+//! overwrite), CWE-400 (an unfinished lesson uses up the daily minutes), NIST SI-7 (the written adapter verifies against
+//! its base). NIST AU-10 (dropped runs are recorded).
 //! Dependencies: nexus-ollama's synthetic models, nexus-bench (record format), ring (test signer).
 
 use std::path::{Path, PathBuf};
@@ -326,6 +327,44 @@ fn one_step_goes_from_signed_scores_to_a_signed_result_alone() {
     }
     // The same scores never start the same lesson again.
     assert_eq!(step(&c).unwrap().state, "nothing_to_do");
+}
+
+/// A lesson that ends without a result (stopped, failed) uses up the minutes of its day. Until 2026-12-22 only a signed
+/// result counted, so every new start had the whole budget again.
+#[test]
+fn an_unfinished_lesson_uses_up_the_daily_minutes() {
+    let d = Dir::new("minutes");
+    score(&d, "student.gguf", 40);
+    score(&d, "teacher.gguf", 80);
+    let mut c = auto_config(&d);
+    c.max_minutes_per_day = 1;
+    let on = |c: &AutoConfig, day: &str| {
+        let now = format!("{day}T09:00:00Z");
+        tick(c, &free(), Some(true), &|| now.clone(), &|_, _, _| {})
+    };
+    // A step that does not train leaves no count.
+    let off_mains = tick(&c, &free(), Some(false), &|| NOW.into(), &|_, _, _| {});
+    assert_eq!(off_mains.unwrap().state, "on_battery");
+    assert!(!c.ledger.join(".minutes").exists());
+
+    // The lesson starts, its plan is signed, and it ends with an error before there is a result.
+    let rows = std::fs::read(d.at("heldout.jsonl")).unwrap();
+    std::fs::remove_file(d.at("heldout.jsonl")).unwrap();
+    assert!(on(&c, "2026-12-22").is_err());
+    {
+        let s = Store::open(&c.ledger, Default::default()).unwrap();
+        assert!(s.skipped.is_empty(), "the file is not taken for a record");
+        assert!(s.ledger.counted().any(|e| matches!(e.body, Body::Plan(_))));
+        assert!(!s
+            .ledger
+            .counted()
+            .any(|e| matches!(e.body, Body::Result(_))));
+    }
+    std::fs::write(d.at("heldout.jsonl"), rows).unwrap();
+    assert_eq!(on(&c, "2026-12-22").unwrap().state, "daily_budget_spent");
+    // The next day has its own minutes, and the lesson gets its result.
+    let t = on(&c, "2026-12-23").unwrap();
+    assert!(matches!(t.state, "kept" | "dropped"), "{}", t.state);
 }
 
 #[test]

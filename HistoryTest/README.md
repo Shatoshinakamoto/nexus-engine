@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 16:46:36 | runtime-bml | `b1e524c` | pass | [Q2_K files in place by default (BML-1), and a client's thinking budget through the 9router gateway (BML-11)](runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md) |
+| 2026-12-22 16:44:48 | runtime | `2b99292` | pass | [Category database on /api/chat, daily minutes of autonomous lessons](runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) |
 | 2026-12-22 16:27:22 | runtime | `dd65dea` | pass | [Library tests of every helper that runs in a sandbox, and of the list of system calls](runs/2026-12-22_162722Z_runtime_dd65dea/RUN.md) |
 | 2026-12-22 16:27:18 | runtime | `dd65dea` | pass | [The runtime's isolation, supervisor and converter tests after the sandbox fix](runs/2026-12-22_162718Z_runtime_dd65dea/RUN.md) |
 | 2026-12-22 16:25:29 | runtime | `dd65dea` | pass | [Sandbox refusals after the fix: every sandbox refuses what it promises, the helpers still work](runs/2026-12-22_162529Z_runtime_dd65dea/RUN.md) |

@@ -32,7 +32,7 @@ nexus-runtime distil-auto --config FILE.json [--every-minutes N] [--growth-limit
 | `demand` | no | every skill 1 | Share of your requests per skill, 0..1 |
 | `believe` | no | own key | Other signers whose finished runs count as done |
 | `require_ac_power` | no | `true` | No training on battery **or when the power state is unknown** (today every system but Linux) |
-| `max_minutes_per_day` | no | 240 | 1..=1440, counted from this key's own signed results of the day; a run that reaches it is stopped |
+| `max_minutes_per_day` | no | 240 | 1..=1440 per UTC day. Counts every minute from the start of a lesson, also of one that was stopped, failed or killed; a lesson that reaches the limit is stopped |
 | `pilot_steps` | no | 20 | Steps of each short trial when several teachers are allowed |
 | `max_resident_mb` | no | 3/4 of free memory | Memory for the student's weights |
 | `settings` | no | as [`distil`](distil.md) | `text`, `steps`, `batch`, `rank`, `alpha`, `lr`, `seed`, `top_k`, `max_seq`, `max_new`, `check_answers`, `lifetime_hours`. The plan decides `mode` |
@@ -110,5 +110,10 @@ DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-
 
 - "Idle" means mains power and the daily budget. The step does not watch other programs yet; run it when the machine is
   free.
-- A run that hits the daily limit is lost, so the limit should be longer than one run.
+- A run that hits the daily limit is lost, so the limit should be longer than one run. Its minutes stay used: the next
+  start on the same day says `daily_budget_spent`, and the lesson starts from the beginning on the next day.
+- The minutes of the day are in the file `.minutes` in the ledger folder (`{"day": "2026-12-22", "ms": 5400000}`),
+  written when a lesson starts, about every 15 seconds while it runs and when it ends. A killed program loses only the
+  time since the last write. The step uses the larger of this file and the signed results of the day. If the file is
+  damaged, nothing trains; delete the file to start the day's count again.
 - `level: network` does not exist yet (plan rows DST-9 and LTS-3).

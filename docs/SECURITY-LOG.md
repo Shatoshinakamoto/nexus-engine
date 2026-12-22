@@ -1,3 +1,23 @@
+## 2026-12-22 — Autonomous distillation: the daily time limit holds for lessons that never finish
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-636 (not failing securely)
+- **Severity:** no CVSS score assigned. Local only, and autonomous training is off by default. A lesson that crashed or was stopped again and again could keep the computer busy all day in spite of the limit.
+- **Affected:** `crates/nexus-runtime/src/distil_auto.rs` (`nexus-runtime distil auto`).
+- **What changed:** the time counts from the start of the training and is written to `.minutes` in the ledger folder at the start, about every 15 seconds and on every way out of the step. The step uses the larger of this file and the signed results of the day.
+- **Why it is secure now:** a killed program loses at most the time since the last write. A file that is a link, too large or damaged stops the step, and so does a write that fails (fail closed, NIST SC-5). The ledger lock covers the file for the whole step (CWE-362).
+- **Residual risk:** the file is not signed. A person or program that can write to the ledger folder can delete it; then only the finished lessons of the day count.
+- **Verification:** `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
+
+## 2026-12-22 — Category database context on `/api/chat`: one gate for both chat routes, the field checked at the proxy
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754 (a setting or field ignored without a word), CWE-20
+- **Severity:** no CVSS score assigned; the feature is opt-in and off by default.
+- **Affected:** `crates/nexus-runtime/src/server.rs`, `crates/nexus-proxy/src/routes/chat.rs`.
+- **What changed:** `/api/chat` adds the context of a category database through the same function as `/v1/chat/completions` (`add_catdb_chat_context`). The proxy accepts `nexus_catdb` only as a name and refuses it for models that Ollama serves.
+- **Why it is secure now:** the context passes the content gate as a whole before it reaches the model on both routes, as reference data in its own system message (OWASP LLM01, NIST SI-10). The proxy passes on a fixed sentence and an allow-listed code when the runtime refuses, never the runtime's text (CWE-117, CWE-209).
+- **What to know:** with `auto_bound` on, text in a bound database now also reaches the desktop's Chat view. Keep the switch off for a database that was filled from pages nobody reviewed.
+- **Verification:** `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
+
 ## 2026-12-22 — `Q2_K` files are read in place by default, and the gateway passes a client's thinking budget on (BML-1, BML-11)
 - **Type:** hardening (a changed default and a new request header, with their checks; no vulnerability was reported or found)
 - **CVE / CWE / advisory:** none. CWE-20 (exact values for the switches; one whole number from 1 to 1,000,000 in the header), CWE-190 (weights per type are added with saturating arithmetic), CWE-125 (every tensor is size-checked before a kernel reads it), CWE-704 (conversions do not follow the new default, so no older reader meets a type it does not know), CWE-113 (the header value is a number that the gateway writes itself), CWE-200 (no header to a provider with an API key or in the P2P network), CWE-400 (a budget only ends thinking earlier); NIST SP 800-53 SI-7, SI-10.
