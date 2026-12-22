@@ -44,6 +44,7 @@ use nexus_bench::record::{
 };
 use nexus_bench::registry::Registry;
 use nexus_bench::review::{Reviews, Verdict, MAX_REVIEWS_FILE};
+use nexus_bench::review_trust::{TrustSet, TrustedReviews, MAX_LISTS, MAX_TRUST_FILE};
 use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
@@ -79,6 +80,7 @@ const USAGE: &str = "usage:
   nexus-bench judge verify COMMIT REVEAL [--require-pq]
   nexus-bench judge calibrate DIR --gold FILE [--require-pq]
   nexus-bench reviews FILE --reviews-key HEX
+  nexus-bench reviews FILE... --reviews-trust TRUST
   nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
   nexus-bench queue verify FILE... [--require-pq]
   nexus-bench queue order PATH... [--witnesses K] [--require-pq]
@@ -86,7 +88,9 @@ const USAGE: &str = "usage:
                     [--exclude HEX[,HEX]] [--admitted HEX[,HEX]] [--result-cid CID --permille N] [--require-pq]
   nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
 every command that reads records also takes [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23):
-  imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports";
+  imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports.
+or [--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
+  reviewer keys and quorums (docs/files/bench-review-trust.md)";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -111,8 +115,23 @@ struct Args {
 
 const SWITCHES: &[&str] = &["--pq", "--require-pq", "--calibration", "--reviewed-only"];
 
-/// NBS-23: the verified review list and whether unreviewed imports are refused, set once in `main`.
-static REVIEWS: OnceLock<(Reviews, bool)> = OnceLock::new();
+/// Where review decisions come from: one pinned key (NBS-23) or the client's own reviewer set (NBS-37).
+enum ReviewSource {
+    Single(Reviews),
+    Trust(TrustedReviews),
+}
+
+impl ReviewSource {
+    fn verdict(&self, record: &[u8]) -> Verdict {
+        match self {
+            ReviewSource::Single(r) => r.verdict(record),
+            ReviewSource::Trust(t) => t.verdict(record),
+        }
+    }
+}
+
+/// NBS-23/37: the verified review decisions and whether unreviewed imports are refused, set once in `main`.
+static REVIEWS: OnceLock<(ReviewSource, bool)> = OnceLock::new();
 
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
@@ -141,6 +160,14 @@ impl Args {
             .rev()
             .find(|(f, _)| f == k)
             .and_then(|(_, v)| v.clone())
+    }
+    /// Every value of a repeatable flag, in command-line order.
+    fn all(&self, k: &str) -> Vec<String> {
+        self.flags
+            .iter()
+            .filter(|(f, _)| f == k)
+            .filter_map(|(_, v)| v.clone())
+            .collect()
     }
     fn req(&self, k: &str) -> String {
         self.one(k).unwrap_or_else(|| usage())
@@ -236,7 +263,7 @@ fn load_record(path: &Path, p: Policy) -> Result<Loaded, String> {
         Some(RESULT_FORMAT) => verify_result(&bytes, p).map(Loaded::Result),
         Some(IMPORT_FORMAT) => {
             let v = verify_import(&bytes, p)?;
-            // SECURITY: NBS-23 human review: a rejected import never counts; with --reviewed-only an unreviewed one
+            // SECURITY: NBS-23/37 human review: a rejected import never counts; with --reviewed-only an unreviewed one
             // does not either (CWE-345). The digest is over the verified canonical bytes, as on the master.
             if let Some((r, only)) = REVIEWS.get() {
                 match r.verdict(&bytes) {
@@ -315,9 +342,25 @@ fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Vec<s
     (reports, notes, refused)
 }
 
-/// Reads `--reviews FILE --reviews-key HEX [--reviewed-only]` (or the `reviews FILE` command) once.
+/// Reads a review list or trust file: a regular file of at most `max` bytes, links refused.
+/// Exits with `unreadable`, or with `code` when it is not a plain file or is too big.
+fn read_review_file(file: &str, max: usize, code: &str) -> Vec<u8> {
+    let path = Path::new(file);
+    // SECURITY: regular file, size-capped, links refused (CWE-59, CWE-400).
+    let m = std::fs::symlink_metadata(path).unwrap_or_else(|_| fail("unreadable"));
+    if !m.is_file() || m.len() > max as u64 {
+        fail(code);
+    }
+    std::fs::read(path).unwrap_or_else(|_| fail("unreadable"))
+}
+
+/// Reads the review flags once: `--reviews FILE --reviews-key HEX [--reviewed-only]` (NBS-23), or
+/// `--reviews FILE... --reviews-trust TRUST [--reviewed-only]` (NBS-37); `positional` = the `reviews FILE...` command.
 /// Security: fails closed: a list that does not verify stops the run instead of counting every import (CWE-636).
 fn load_reviews(a: &Args, positional: bool) {
+    if a.has("--reviews-trust") {
+        return load_trusted_reviews(a, positional);
+    }
     let file = if positional {
         a.pos.first().cloned()
     } else {
@@ -330,15 +373,50 @@ fn load_reviews(a: &Args, positional: bool) {
         return;
     };
     let key = a.req("--reviews-key");
-    let path = Path::new(&file);
-    // SECURITY: regular file, size-capped, links refused (CWE-59, CWE-400).
-    let m = std::fs::symlink_metadata(path).unwrap_or_else(|_| fail("unreadable"));
-    if !m.is_file() || m.len() > MAX_REVIEWS_FILE as u64 {
-        fail("reviews_not_a_file_or_too_big");
-    }
-    let bytes = std::fs::read(path).unwrap_or_else(|_| fail("unreadable"));
+    let bytes = read_review_file(&file, MAX_REVIEWS_FILE, "reviews_not_a_file_or_too_big");
     let r = Reviews::verify(&bytes, &key).unwrap_or_else(|e| fail(&format!("reviews_{e}")));
-    let _ = REVIEWS.set((r, a.has("--reviewed-only")));
+    let _ = REVIEWS.set((ReviewSource::Single(r), a.has("--reviewed-only")));
+}
+
+/// NBS-37: several signed lists judged by the client's own trust file (rules in `review_trust.rs`).
+fn load_trusted_reviews(a: &Args, positional: bool) {
+    let trust = a.all("--reviews-trust");
+    // SECURITY: one trust file, and never together with the single-key flag: which keys count must not be a guess
+    // about flag order (CWE-20).
+    if trust.len() != 1 || a.has("--reviews-key") || (positional && a.has("--reviews")) {
+        usage();
+    }
+    let files = if positional {
+        a.pos.clone()
+    } else {
+        a.all("--reviews")
+    };
+    if files.is_empty() {
+        usage();
+    }
+    // SECURITY: bound the number of files before any is read (CWE-400).
+    if files.len() > MAX_LISTS {
+        fail("reviews_too_many_lists");
+    }
+    let bytes = read_review_file(&trust[0], MAX_TRUST_FILE, "trust_not_a_file_or_too_big");
+    let set = TrustSet::parse(&bytes).unwrap_or_else(|e| fail(&format!("trust_{e}")));
+    let mut reviews = TrustedReviews::new(set);
+    for (i, f) in files.iter().enumerate() {
+        let b = read_review_file(f, MAX_REVIEWS_FILE, "reviews_not_a_file_or_too_big");
+        // The position (from 1) tells the user which file to remove; no path or content is echoed (CWE-209).
+        if let Err(e) = reviews.add(&b) {
+            fail(&format!("reviews_{e}:{}", i + 1));
+        }
+    }
+    reviews
+        .check_quorums()
+        .unwrap_or_else(|e| fail(&format!("reviews_{e}")));
+    let missing = reviews.missing();
+    if missing > 0 {
+        // SECURITY: a withheld list cannot be proven, but it must not go unnoticed (NIST SI-4).
+        eprintln!("warning: {missing} trusted reviewer(s) have no list here; their decisions are not counted");
+    }
+    let _ = REVIEWS.set((ReviewSource::Trust(reviews), a.has("--reviewed-only")));
 }
 
 fn main() {
@@ -352,11 +430,16 @@ fn main() {
     match cmd.as_str() {
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
-            let (r, _) = REVIEWS.get().unwrap_or_else(|| usage());
-            let (ap, rj) = r.counts();
-            print_json(
-                &serde_json::json!({"ok": true, "approved": ap, "rejected": rj, "issued_at": r.issued_at}),
-            );
+            let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
+            match src {
+                ReviewSource::Single(r) => {
+                    let (ap, rj) = r.counts();
+                    print_json(
+                        &serde_json::json!({"ok": true, "approved": ap, "rejected": rj, "issued_at": r.issued_at}),
+                    );
+                }
+                ReviewSource::Trust(t) => print_json(&t.summary()),
+            }
         }
         "registry" => {
             let r = Registry::builtin();
