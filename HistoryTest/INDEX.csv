@@ -2586,3 +2586,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_043611Z_bench_f31c69b,2026-12-22T04:36:11Z,bench,f31c69b,,cloud container,pass,50,0,0,"NBS-28 nexus-bench fmt, clippy, unit tests"
 2026-12-22_044515Z_bench_1304f41,2026-12-22T04:45:15Z,bench,1304f41,,cloud container,pass,,,,NBS-22 vendor-page importer gate (real DeepSeek-R1 model card)
 2026-12-22_044518Z_bench_1304f41,2026-12-22T04:45:18Z,bench,1304f41,,cloud container,pass,54,0,0,"NBS-22 nexus-bench fmt, clippy, unit tests + fetcher tests"
+2026-12-22_045803Z_bench_5b9de48,2026-12-22T04:58:03Z,bench,5b9de48,,cloud container,pass,,,,"NBS-24 model alias gate (real Epoch AI, LMArena, Hugging Face, DeepSeek card)"
+2026-12-22_050007Z_bench_5b9de48,2026-12-22T05:00:07Z,bench,5b9de48,,cloud container,pass,56,0,0,"NBS-24 nexus-bench fmt, clippy, unit tests"

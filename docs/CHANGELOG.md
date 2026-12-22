@@ -1,3 +1,13 @@
+## 2026-12-22 - NBS-24 model alias table
+
+### Added
+- `crates/nexus-bench/src/aliases.rs` + `data/model-aliases-v1.json`: imported models of original publishers'
+  Hugging Face orgs and reviewed aliases join across sources (47 joins on real data).
+- Gate `scripts/real/nbs_alias_real.sh` (optional `NBS_SRC_DIR` to reuse an earlier real download).
+
+### Changed
+- Plan rows NBS-24 done and NBS-16 (hub now queues Quick jobs); master row 12 / 5 / 15.
+
 ## 2026-12-22 - NBS-22 vendor-page importer
 
 ### Added

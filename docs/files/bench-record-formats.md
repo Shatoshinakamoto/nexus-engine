@@ -90,6 +90,23 @@ Changing it: a new mapping must be the same item set as the registry entry (chec
 wrong mapping puts another benchmark's numbers under our id. Adding a name to `independent` raises trust from 0.6 to
 0.85 for those rows, so it needs evidence that the leaderboard runs the evaluations itself.
 
+## `crates/nexus-bench/data/model-aliases-v1.json` (`nexus-bench-model-aliases-v1`, compiled in; NBS-24)
+
+Read by `score::model_key_import` (via `aliases.rs`) to join imported models that have no CID.
+`{"format":..., "publisher_orgs":[{"org","why"}], "aliases":[{"name","same_as","why"}]}`. An `org` is a plain
+Hugging Face owner name (letters, digits, `-_.`); a repo id `org/name` of a listed org is keyed by `name` alone.
+Aliases map one name key to another, one level only (a target may not itself be an alias), no duplicates.
+
+| Entry | Why | Added |
+|---|---|---|
+| orgs `deepseek-ai`, `google`, `meta-llama`, `microsoft`, `mistralai`, `MiniMaxAI`, `moonshotai`, `nvidia`, `openai`, `Qwen`, `thinkingmachines`, `zai-org` | The original publishers' own Hugging Face orgs; 39 of 80 sampled eval-result repos only joined Epoch AI / LMArena names after dropping these owners | 2026-12-22, NBS-24, network benchmark scoring thread |
+| `Llama 3 8B Instruct` → `Meta-Llama-3-8B-Instruct`, `Llama 3 70B Instruct` → `Meta-Llama-3-70B-Instruct` | LMArena drops the "Meta-" of Meta's release name | same |
+| `Llama 3.1 405B Instruct (BF16)` → `Llama-3.1-405B-Instruct` | Meta's official weights are BF16; the FP8 variant stays separate | same |
+
+Changing it: add an org only when it is the model's original publisher (a fine-tuner's or re-uploader's org would
+merge different artefacts); add an alias only with evidence that both names are the same weights, date and setting.
+Risk: a wrong entry mixes two models' scores in one report.
+
 ## `crates/nexus-bench/data/vendor-maps/*.json` (`nexus-bench-vendor-map-v1`, reviewed vendor-page mappings; NBS-22)
 
 One file per vendor page. Read by `nexus-bench import vendor --map` and `scripts/research/nbs_fetch_vendor.py`.

@@ -244,9 +244,17 @@ the workspace applies.
   preference axis, which has weight 0 for text models, so they are shown but do not move T→T.
 - Models without a CID are joined across sources by a **name key** (lowercase letters and digits only):
   `claude-3-5-sonnet-20241022` and `Claude 3.5 Sonnet (20241022)` become one model, while another date, size or
-  effort setting stays separate. Every report lists all `names` it joined. Names that differ by more than spelling
-  (`Llama-2-70b-hf` vs `Llama 2 70B`) stay apart until a reviewed alias table exists (rest of NBS-24). Real data
-  2026-12-21 (Epoch AI + LMArena): 143 models joined, 155 with both arena ratings and accuracy benchmarks.
+  effort setting stays separate. Every report lists all `names` it joined. Real data 2026-12-21 (Epoch AI + LMArena):
+  143 models joined, 155 with both arena ratings and accuracy benchmarks.
+- **Model alias table** (NBS-24, `aliases.rs`, `data/model-aliases-v1.json`, compiled in): Hugging Face repo ids
+  of a reviewed list of original publishers' orgs (`deepseek-ai/DeepSeek-R1`, `meta-llama/...`, `Qwen/...`) drop
+  their owner before the name key, and a short list of reviewed aliases joins names that differ by more than
+  spelling (`Llama 3 8B Instruct` = `Meta-Llama-3-8B-Instruct`; the BF16 405B = Meta's release; the FP8 variant
+  stays apart). Re-uploads by other owners (`unsloth/...`) are never joined. Real data 2026-12-22 (Epoch AI,
+  LMArena, 150 Hugging Face repos, the DeepSeek-R1 card): 1,377 plain name keys became 1,330 models (47 joins);
+  DeepSeek-R1 now carries Epoch AI, LMArena and DeepSeek's own numbers in one report. Names still split by
+  release-date spellings (`chatgpt-4o-03-27-2025` vs `ChatGPT-4o Latest (20250326)`) need an alias entry with
+  evidence before they are joined.
 - Epoch rows collected from elsewhere with no stated source are treated as self-reported (I2) on purpose.
 - Hugging Face eval results are mostly open pull requests (2026-12-21 sample of 127 repos: 2,405 of 2,638 entries,
   none verified), so they are mostly I3 and never scored; a card value between 0 and 1 for a percent benchmark would
@@ -284,6 +292,10 @@ the workspace applies.
   hostile files) and an adapter test for `--selection`: [`HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b/RUN.md). Real-data gate
   `scripts/real/nbs_irt_real.sh` (LiveBench pinned commit + SHA-256; deterministic fit; selection binding; IRT
   beats random items): [`HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b/RUN.md) (pass).
+- NBS-24: 2 alias unit tests (real pairs joined, re-uploads / FP8 / other dates kept apart, chains and duplicates
+  refused) [`HistoryTest/runs/2026-12-22_050007Z_bench_5b9de48`](../../HistoryTest/runs/2026-12-22_050007Z_bench_5b9de48/RUN.md); gate `scripts/real/nbs_alias_real.sh`
+  [`HistoryTest/runs/2026-12-22_045803Z_bench_5b9de48`](../../HistoryTest/runs/2026-12-22_045803Z_bench_5b9de48/RUN.md) (pass; LMArena from the 2026-12-21 download because the datasets
+  server answered 503).
 - NBS-22: 4 vendor unit tests (mapped cells, review queue, changed page, hostile maps, strict cells, bounded and
   HTML tables) and 4 fetcher URL/redirect tests [`HistoryTest/runs/2026-12-22_044518Z_bench_1304f41`](../../HistoryTest/runs/2026-12-22_044518Z_bench_1304f41/RUN.md); gate
   `scripts/real/nbs_vendor_real.sh` on the real DeepSeek-R1 model card (45 signed cells, spot values equal the

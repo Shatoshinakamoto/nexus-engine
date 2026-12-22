@@ -1,3 +1,12 @@
+## 2026-12-22 — Model joins only from reviewed data (NBS-24)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-345 / NIST CM-3 (models without a CID join only by name key, a reviewed list of original-publisher orgs and reviewed aliases; a record cannot borrow another model's scores by picking an owner name), CWE-20 (strict alias JSON, one level, no duplicates, org names without separators).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/aliases.rs`, `src/score.rs`, `data/model-aliases-v1.json`.
+- **What changed:** imported model keys apply the alias table.
+- **Why it is secure now:** joins are reviewable data with a reason per entry; re-uploads by other owners stay separate.
+- **Verification:** `HistoryTest/runs/2026-12-22_050007Z_bench_5b9de48` (fmt, clippy, 56 crate tests); `HistoryTest/runs/2026-12-22_045803Z_bench_5b9de48` (real-data gate pass).
+
 ## 2026-12-22 — Vendor-page importer: pinned pages, reviewed mappings, guarded fetcher (NBS-22)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-918 (fetcher opens only the URL of a reviewed mapping: https, host name only, no IP literal, port, user info or internal suffix; redirects only to https on the same host), CWE-345 / NIST CM-3 (a page must match the digest it was reviewed against; nothing unmapped is imported, it goes to a review queue), CWE-400 (8 MiB page, table/row/column/cell caps, regex-free scanners), CWE-20 (strict number cells; scale must fit the registry unit; fractions outside 0..1 refused), CWE-117 (cleaned record text), plan 7.1 (a vendor page can never produce an I1 record). Lock refresh: zstd 0.14.5, zstd-safe 8.4.0, zstd-sys 2.2.0+zstd.1.6.0 checked on OSV.dev 2026-12-22: no advisories.

@@ -1,0 +1,7 @@
+source epoch: downloaded now
+source lmarena: reused from NBS_SRC_DIR
+source huggingface: downloaded now
+distinct plain name keys 1377, models after joining 1330, joins 47
+DeepSeek-R1 sources: ['DeepSeek', 'Epoch AI', 'LMArena']
+NBS-24 joins checked
+NBS-24 alias gate: PASS
