@@ -1,3 +1,41 @@
+## 2026-12-22 - Desktop: sandboxed mission runs say what the proxy confirmed; UI smoke check follows PRC-67
+
+### Fixed
+- `claude-ui/tests/ui-smoke.mjs`: the check "sandboxed runs are shown off" failed on `main` in both themes (289
+  passed, 2 failed). It still asserted the placeholder switch of 2026-11-24 (`84c67bb17`), which could not be turned
+  on; PRC-67 (`101113474`, #488, 2026-12-16) made "Run missions in a sandbox" a working switch on purpose and did not
+  update the test. The check now asserts what the page shows for fresh demo data: a switch that can be used and is
+  not checked, the word "Off", and no warning.
+- `claude-ui/src/views/Workflows.tsx`, `claude-ui/src/shared/missions.ts`: with the switch on, the page said "On"
+  and could show a mission as passed although no step had been held back, because it never read the proxy's answer:
+  a `nexus-proxy` built before 2026-12-16 ignores `sandboxed: true`. A run is now called "Sandboxed" only when the
+  proxy's answer says `sandboxed: true`. Otherwise the run says "Not sandboxed", the card says "Not confirmed" with
+  a warning instead of "On", the mission is not passed (failed line "The proxy confirmed the sandbox for this run"),
+  a message says so at once, and the copied evidence record has a `Sandbox:` line. See
+  [`docs/SECURITY-LOG.md`](SECURITY-LOG.md).
+- `claude-ui/src/bridge/mock.ts`: the demo bridge ignored `sandboxed` too, so the browser preview ran a write step
+  in a run it called sandboxed. It now follows the proxy's rule: such a run pauses at the first step that is not
+  read-only, also at `virtual:task.update`, names the sandbox policy and answers `sandboxed: true`.
+
+### Added
+- Demo switch `?old-proxy`: the demo bridge answers workflow runs like a proxy built before PRC-67.
+- UI smoke flow "Sandboxed runs" (14 checks and 4 axe runs per theme: off, on, and a proxy that does not confirm
+  the sandbox) and `claude-ui/tests/sandboxed-runs.test.ts` (5 unit tests).
+
+### Changed
+- [`features/claude-desktop.md`](features/claude-desktop.md) still said the switch cannot be turned on. It now
+  describes sandboxed runs as built, the new messages, and the limits: a rule in the proxy, not an isolated
+  environment (the sandbox adapter of plan P23 does not exist), mission runs only, and the first run with an older
+  proxy is reported only afterwards. [`commands/claude-ui.md`](commands/claude-ui.md): the new smoke flow, its
+  screenshots and `?old-proxy`.
+
+### Tests
+- In `claude-ui/`: `npm run typecheck` clean; `npm test` 657 passed, 0 failed, 2 skipped (both need files made by
+  Rust); `npm run build && node tests/ui-smoke.mjs` 327 passed, 0 failed (before the change: 289 passed, 2 failed).
+  The new smoke checks fail against the page as it was (12 of them) and against each of 10 deliberately broken
+  variants of the page or the demo bridge. Not run against a real `nexus-proxy`; no `HistoryTest` run folder is
+  linked here because the archive is made in a separate step.
+
 ## 2026-12-22 - FocusQueue credit corrected: no licence published, ideas only (FQK-1)
 
 ### Fixed
