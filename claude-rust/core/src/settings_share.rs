@@ -341,7 +341,7 @@ pub async fn relay_put(
 ) -> Result<(), String> {
     let url = share_url(&relay.base, id)?;
     let r = relay
-        .auth(client()?.request(reqwest::Method::PUT, url))
+        .auth(client()?.put(url))
         .header("Content-Type", "application/octet-stream")
         .header("X-Share-Expires", expires_at.to_string())
         .header("X-Share-Max-Uses", max_uses.to_string())
@@ -391,7 +391,7 @@ pub async fn relay_get(relay: &Relay, id: &str) -> Result<Option<Vec<u8>>, Strin
 pub async fn relay_revoke(relay: &Relay, id: &str, revoke_token: &str) -> Result<bool, String> {
     let url = share_url(&relay.base, id)?;
     let r = relay
-        .auth(client()?.request(reqwest::Method::DELETE, url))
+        .auth(client()?.delete(url))
         .header("X-Share-Revoke-Token", revoke_token.trim())
         .send()
         .await

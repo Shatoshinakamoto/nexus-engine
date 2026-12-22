@@ -23,5 +23,4 @@ crates/nexus-p2p-core/src/master_list.rs | 1 | internet | Reads the public STUN 
 crates/nexus-runtime/src/fourth_mode_iii_v_closure.rs | 3 | internet | Model pulls from an allow-list of public hubs; sends no private text; local addresses are for tests only.
 crates/nexus-runtime/src/fourth_mode_sweep_finish.rs | 1 | internet | Reads pages of a public model file from object storage; every page is checked against signed hashes.
 crates/nexus-runtime/src/hub_lookup.rs | 1 | internet | Looks up model pages on allow-listed public hubs: https only, no redirects.
-crates/nexus-runtime/src/share_ipfs.rs | 2 | internet | Public IPFS gateways and the pinning service: no redirects; learned gateways must have public addresses.
 crates/nexus-sitelearn/src/fetch.rs | 1 | internet | Crawls the public site that the person names; pinned to a checked public address on every hop.
