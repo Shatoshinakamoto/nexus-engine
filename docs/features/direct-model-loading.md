@@ -182,6 +182,13 @@ projectors inside a llamafile are not used (text only).
   70,000 entries, links never followed) and does not list the partitions inside it. Choosing `.nexus`, `.nxm` or
   `.dbrt` writes it out (`convert_repack::repack_nxdb`): tensors the engine runs as stored are copied unchanged,
   others are transcoded with the chosen policy exactly as a direct GGUF load would.
+- **PC click-through fixes (2026-12-22)**: the runtime's listing (`/api/tags`, My Models) sizes an NXDB folder with
+  `layers/` and the projector folder (`nxdb_dir_size`: sizes only, links not followed or counted, 10,000 entries per
+  folder); it had counted the top level only (231 MB shown for 469 MB). The folder is named `<name>.nxdbm` without a
+  quantisation, and the quantisation picker is off for NXDB output, because nothing is re-packed. Writing a folder
+  back out re-packs the tensors NEXUS cannot run as stored (for example Q4_K_M) with the picked policy, `q8_0` by
+  default, so the file can be larger than the source; the page says this. The desktop scan also reads
+  `<data folder>/models`.
 - **Refusals**: a source that is not GGUF (a `.nexus`, `.nxm`, `.dbrt`, safetensors file) for NXDB output; an
   output folder that already exists (it is never touched: cleanup removes an output folder only if this job created
   it); an NXDB folder into NXDB again. Staging is removed on every path.

@@ -217,6 +217,10 @@ export function buildLaunchPlan(
     // PC finding 2026-12-13: the runtime lists the model library from the folder chosen in Settings (validated
     // absolute path, CWE-22); set only when chosen.
     const env = config.modelLibraryDir ? [{ name: "NEXUS_LIBRARY_DIR", value: config.modelLibraryDir, secret: false }] : [];
+    // PC finding 2026-12-22 (PRC-27): ask the runtime to load a model's signed speed profile from the file next to
+    // the model. SECURITY: a fixed value; the runtime verifies the signature against this installation's own key
+    // and leaves the gate off until the person sets it (CWE-345, CWE-347). Same as claude-rust/core/src/launch.rs.
+    env.push({ name: "NEXUS_NNS_NXN", value: "auto", secret: false });
     return { ok: true, plan: { service, program: svc.binary, args, env, cwd: paths.dataDir, port, healthUrl } };
   }
 

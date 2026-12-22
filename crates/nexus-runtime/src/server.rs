@@ -13084,6 +13084,15 @@ async fn handle_v1_nexus_neuro_set(
             );
         }
     }
+    // SECURITY: fail closed (CWE-20, CWE-754). PC finding 2026-12-22 (PRC-27): `profile` was accepted and shown as
+    // active for a model with no `.nxn` profile installed, although the gate then has no levels to use. Checked
+    // before anything changes, so the refused request leaves the gate and the expert mass as they were.
+    if matches!(mode, Some(crate::neuro_gate::GateMode::Profile)) && eng.gate_profile().is_none() {
+        return Err(RuntimeError::InvalidInput(
+            "this model has no signed profile installed; choose another gate setting".into(),
+        )
+        .into());
+    }
     if let Some(mode) = mode {
         let mut g = eng.activation_gate();
         g.mode = mode;

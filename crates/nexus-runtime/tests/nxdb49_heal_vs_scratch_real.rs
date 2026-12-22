@@ -62,7 +62,7 @@ fn rows(engine: &NexusEngine, texts: &[&str], max: usize) -> Vec<TrainExample> {
     let mut out = Vec::new();
     for t in texts {
         let ids = engine.tokenizer().encode(t, false);
-        for w in ids.chunks_exact(WINDOW) {
+        for w in ids.as_chunks::<WINDOW>().0 {
             out.push(TrainExample::prompt_answer(&w[..1], &w[1..]));
             if out.len() == max {
                 return out;
@@ -146,7 +146,7 @@ fn write_random(src: &Path, out: &Path) {
         let dst = &mut bytes[at..at + t.byte_len];
         match t.ggml_type_id {
             1 => {
-                for c in dst.chunks_exact_mut(2) {
+                for c in dst.as_chunks_mut::<2>().0 {
                     let v = half::f16::from_f32((0.02 * rng.normal()) as f32);
                     c.copy_from_slice(&v.to_bits().to_le_bytes());
                 }
@@ -157,7 +157,7 @@ fn write_random(src: &Path, out: &Path) {
                 } else {
                     0.0
                 };
-                for c in dst.chunks_exact_mut(4) {
+                for c in dst.as_chunks_mut::<4>().0 {
                     c.copy_from_slice(&v.to_le_bytes());
                 }
             }

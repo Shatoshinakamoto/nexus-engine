@@ -229,7 +229,12 @@ Delivered: frame reuse and streaming audio window reuse built and measured; patc
 
 Delivered: runtime routes and the Speed tab are built. Source: `docs/roadmap/NEURO-SYNAPTIC-PLAN.md:224`.
 
-- [ ] PRC-27 (PC) desktop click-through of the gate level and `.nxn` profile (section 7.20)
+- [x] PRC-27 (PC) desktop click-through of the gate level and `.nxn` profile (section 7.20). Run on the PC
+  2026-12-22 (NEXUS Desktop 9cc0d4cb8, record `2026-12-22_094146Z_neuro-speed-tab_9cc0d4c`): the level applies and
+  level 5 is refused. Three faults found and fixed the same day: the app's runtime never loaded a profile, `profile`
+  was accepted with none installed, and an externally started runtime showed as not running.
+- [ ] PRC-27b (PC) repeat the click-through with the fixes: profile shown for the app's own runtime, `profile`
+  refused without one, Runtime and Model Workshop usable with an external runtime
 
 ## OGEC-5
 
@@ -461,7 +466,10 @@ Delivered: `energy-measure`, `bench_archive.py` units and `--energy` wall-meter 
 
 Delivered: Diagnostics page built with claude-ui tests. Source: `docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md:83`.
 
-- [ ] PRC-62 (PC) real-window run in the full PC pass
+- [x] PRC-62 (PC) real-window run in the full PC pass. Passed on the PC 2026-12-22 (record
+  `2026-12-22_094147Z_diagnostics-page_9cc0d4c`): turn on, three chats recorded, preview, save, delete. Two small
+  notes fixed the same day: the table now refreshes itself and the confirmation text describes a log.
+- [ ] PRC-62b (PC) look once at the self-refreshing table and the new confirmation text
 
 ## SWP-R9
 

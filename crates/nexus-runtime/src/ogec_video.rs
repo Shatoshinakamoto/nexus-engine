@@ -1362,7 +1362,7 @@ mod tests {
                                 && (30 + t * 10..90 + t * 10).contains(&y)
                         };
                         let near_end = x + 24 >= 132 && y + 24 >= 110;
-                        if near_end || !(0..8).any(|t| under(t)) {
+                        if near_end || !(0..8).any(under) {
                             continue;
                         }
                         let i = (y * w + x) * 3;

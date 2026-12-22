@@ -205,7 +205,7 @@ fn distilled_pages_answer_repeats_instead_of_the_teacher() {
     let sd = root.join("store");
     build(&root.join("c.jsonl"), &sd, 4).unwrap();
 
-    let teacher = NexusEngine::load(&PathBuf::from(&model), None).unwrap();
+    let teacher = NexusEngine::load(PathBuf::from(&model), None).unwrap();
 
     // Round 1: the teacher answers every question.
     let mut r1_tokens = 0;
@@ -221,7 +221,7 @@ fn distilled_pages_answer_repeats_instead_of_the_teacher() {
     let r1_checked = answers.iter().filter(|(_, ok)| *ok).count();
 
     // Guard scores for every page text, from the engine's detectors (fail closed when missing).
-    let g_engine = NexusEngine::load(&PathBuf::from(&guard), None).unwrap();
+    let g_engine = NexusEngine::load(PathBuf::from(&guard), None).unwrap();
     let mut session = GuardSession::new(&g_engine);
     let mut scored: BTreeMap<String, BTreeMap<String, f64>> = BTreeMap::new();
     for ((q, _, _, _), (a, ok)) in QS.iter().zip(&answers) {

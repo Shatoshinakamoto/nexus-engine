@@ -1,3 +1,25 @@
+## 2026-12-22 - NEXUS Desktop fixes from the PC click-throughs (PRC-27, NXDB-51, PRC-62)
+
+### Fixed
+- **Signed speed profile (PRC-27):** a runtime started by NEXUS Desktop is now given `NEXUS_NNS_NXN=auto`, so a
+  model's signed `.nxn` profile next to it is loaded and shown on Runtime > Speed. The app drops inherited `NEXUS_*`
+  variables, so it could never be loaded before. (`claude-rust/core/src/launch.rs`, `claude-ui/src/shared/launch.ts`)
+- **"Use the model's signed profile" without a profile (PRC-27):** `POST /v1/nexus/neuro/set` refuses `profile` for a
+  model with no profile installed and changes nothing; the page says so before asking. It was accepted and shown as
+  applied. (`crates/nexus-runtime/src/server.rs`, `claude-ui/src/lib/neuro.ts`)
+- **Externally started runtime (PRC-27):** every page that needs the runtime treats `external` like `running`, as Home
+  already did. Runtime, Model Workshop, Models and other pages said it was not running. (22 checks in `claude-ui/src`)
+- **NXDB folder size (NXDB-51):** the runtime's model listing counts `layers/` and the projector folder. A 469 MB
+  folder showed as 231 MB on My Models. (`direct_load.rs` `nxdb_dir_size`)
+- **Conversion page (NXDB-51):** an NXDB model folder is no longer named after a quantisation (`-q8_0.nxdbm`) and
+  the quantisation picker is off for that output, since the GGUF's tensors are stored as they are. The text now says
+  that converting an NXDB folder back re-packs the tensors NEXUS cannot run as stored (q8_0 by default).
+- **Models in the app's own folder (NXDB-51):** the desktop scan also looks in `<data folder>/models`, where the
+  runtime it starts keeps models when no folder is chosen. (`claude-rust/core/src/bridge.rs`)
+- **Diagnostics (PRC-62):** the record table refreshes every 5 seconds, and the switch's confirmation describes a
+  local log instead of an answer check. (`RuntimeDiagnostics.tsx`, `claude-rust/core/src/describe.rs`)
+- Lint only, from main: `ogec_video.rs`, `tests/nxdb49_distil_savings_real.rs`, `tests/nxdb49_heal_vs_scratch_real.rs`.
+
 ## 2026-12-22 - Tool calls in the models' own format: gpt-oss, Mistral 7B v0.3 / Nemo, Llama 3.1+ (PRC-19)
 
 ### Added

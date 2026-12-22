@@ -1,3 +1,13 @@
+## 2026-12-22 — Desktop: signed profile loading, fail-closed profile gate, folder sizes without links (PRC-27, NXDB-51)
+- **Type:** hardening (one missing input check; one new fixed setting for the runtime the app starts)
+- **CVE / CWE / advisory:** none. CWE-20 and CWE-754 (gate request with no profile), CWE-345 and CWE-347 (profile origin), CWE-59 and CWE-400 (folder sizing), CWE-22 (scan folder).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/{server,direct_load}.rs`, `claude-rust/core/src/{launch,bridge,describe}.rs`, `claude-ui/src/shared/launch.ts`, `claude-ui/src/lib/neuro.ts`. No new dependencies.
+- **What changed:** `POST /v1/nexus/neuro/set` refuses the `profile` gate when the model has no installed profile, before anything is changed. NEXUS Desktop starts its runtime with the fixed value `NEXUS_NNS_NXN=auto`. The model listing sizes an NXDB folder including `layers/` and the projector. The desktop scan adds the app's own `<data folder>/models`. The diagnostics switch has its own confirmation text.
+- **Why it is secure now:** the gate request fails closed instead of reporting a setting that has nothing to apply. `auto` names only the file next to the model; the runtime loads it only if its signature verifies against this installation's own key (or a listed key), refuses a tampered or untrusted file while the model still loads, and leaves the gate off until the person sets it after a native confirmation. The value is fixed in code and cannot come from the window. Folder sizing reads sizes only, never follows a linked folder or counts a linked file, and looks at no more than 10,000 entries per folder. The extra scan folder is built from the app's data folder, not from window input.
+- **Accepted risk:** profile auto-loading was opt-in for every runtime and is now on for the one the desktop starts. The signature check and the gate staying off are the controls.
+- **Verification:** `cargo test -p nexus-runtime --test nns_server` (profile refused, gate and expert mass unchanged), `direct_load::tests::nxdb_folder_size_counts_layers_and_projector` (links not counted), `claude-rust-core` `launch::tests`, `describe::tests::diagnostics_log_switch_is_not_described_as_an_answer_check` and the parity test, `claude-ui` tests (634 run, 0 failed). Not yet rechecked in a real window on the PC. Formal compliance needs an assessment.
+
 ## 2026-12-22 — Native tool prompts keep caller text out of control positions (PRC-19)
 - **Type:** hardening (new prompt renderers and one missing input check)
 - **CVE / CWE / advisory:** none. CWE-74 and OWASP LLM01 (prompt structure), CWE-20 (roles, arguments), CWE-200 (reasoning text), CWE-674 and CWE-400 (bounded schema depth and reply length).
