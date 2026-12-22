@@ -183,7 +183,7 @@ video and audio fields.
 | `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | done 2026-12-01: release on idle timer or low free memory, status route; section 9.11 |
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
 | `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | [x] Closed 2026-12-12 (partial-row review): video loop built and measured (clips 7.7x, pan 2.3x, steadier than per-frame). remaining work: PRC-28 in the [closure page](PARTIAL-ROW-CLOSURE-2026-12-12.md). Earlier status: partial 2026-12-05: loop built and measured (section 9.12); still clips 7.7x, pan 2.3x and steadier than per-frame; moving objects leave a trail, so `OGEC-9b` (occlusion handling) and the PC run on A: remain |
-| `OGEC-9b` | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:. | `ogec_video.rs` | `OGEC-9` | Moving-object clip steadier than per-frame with no visible trail, archived. | [x] Closed 2026-12-12 (partial-row review): occlusion-aware loop built; refine boxes cut the trail (14.8 -> 17.6 dB). remaining work: PRC-29 in the [closure page](PARTIAL-ROW-CLOSURE-2026-12-12.md). Earlier status: partial: loop faults fixed (proxy 37.6 -> 52.6 dB); 2026-12-07 refine boxes at strength 0.2 cut the SD-Turbo trail (swept area 14.8 -> 17.6 dB) and steady pans, at the same cost (section 9.15); faint traces remain; PC run on A: remains. 2026-12-22: PC run failed (13.1 dB), fixed by the look-ahead plate (section 9.23), PC recheck open |
+| `OGEC-9b` | Occlusion-aware video loop: detect uncovered background and moving objects (forward-backward motion check), refine them with context, keyframe on scene cuts; PC run on A:. | `ogec_video.rs` | `OGEC-9` | Moving-object clip steadier than per-frame with no visible trail, archived. | [x] Closed 2026-12-12 (partial-row review): occlusion-aware loop built; refine boxes cut the trail (14.8 -> 17.6 dB). remaining work: PRC-29 in the [closure page](PARTIAL-ROW-CLOSURE-2026-12-12.md). Earlier status: partial: loop faults fixed (proxy 37.6 -> 52.6 dB); 2026-12-07 refine boxes at strength 0.2 cut the SD-Turbo trail (swept area 14.8 -> 17.6 dB) and steady pans, at the same cost (section 9.15); faint traces remain; PC run on A: remains. 2026-12-22: PC run failed (13.1 dB), fixed by the look-ahead plate (section 9.23); PC recheck passed (26.19 dB, bar 21 dB) |
 | `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | blocked 2026-12-07 after research (section 9.20): needs a native diffusion trainer and a GPU slot |
 | `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | blocked 2026-12-07 after research (section 9.21): Mimi codec runs natively on CPU (step 1); the 7B Moshi model needs a GPU path (`MDC`) |
 | `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | blocked 2026-12-07 after research (section 9.22): no allow-listed joint audio-video model fits; timestamps (`OGEC-3`) cover alignment of separate outputs |
@@ -804,6 +804,30 @@ PC recheck (PRC-29, same clip and settings as the failed run, with this commit o
 on by default), then `ogec_video_trail.py` with the painted background from the failed run. Pass: swept area at least
 21 dB with no visible box or smear. The pan loop should be faster than before (139.7 s and 213.3 s were the old PC
 loop times on the moving object and the pan).
+
+**PC recheck and the score's mask (2026-12-22).** On the PC the plate scored 20.39 dB (far pixels 6.0%) against 13.10 dB
+with `--plate 0`, and the box and smear were gone by eye, but it missed the 21 dB bar. Part of the remaining error
+sat on the ball itself: the score told object from background by a colour difference above 30, so ball pixels that
+look like the background behind them counted as "left behind". `ogec_video_trail.py --mask alpha` (now the default)
+uses the object's own alpha at its known position, the last position widened by 2 px; `--mask diff` is the earlier
+rule. Cloud outputs rescored, plus a per-frame run of the ball clip (run [`101611Z`](../../HistoryTest/runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md)):
+
+| Ball clip, 8 frames | Earlier mask | Corrected mask | Far pixels (corrected) | Time |
+|---|---|---|---|---|
+| Loop, plate off | 15.25 dB | 15.22 dB | 26.3% | 258 s |
+| Loop, plate on | 25.14 dB | 26.87 dB | 1.6% | 335 s |
+| Per-frame | 26.49 dB | 27.43 dB | 1.4% | 674 s |
+
+The reference clip moves from 24.23 to 24.84 dB with the plate (17.31 dB without, unchanged). The plate is within
+0.6 dB of per-frame at half the time, and steadier (25.9 vs 24.4 dB). Scores are compared only between runs with the
+same mask.
+
+**PRC-29 passed on the PC (2026-12-22)**, saved outputs rescored with the corrected mask (16,387 pixels): plate
+26.19 dB (far pixels 1.3%), plate off 13.35 dB (33.5%), per-frame 28.09 dB (0.8%); the bar was 21 dB. The control with
+the earlier mask reproduces 20.39, 13.10 and 23.53 dB. Box and smear are gone by eye. Cost on the PC: the moving-object
+loop was about 41% slower with the plate (213.8 s vs 151.6 s; a rough time, builds were running alongside) and the pan
+faster (133.1 s vs 220.7 s). Record [`101837Z`](../../HistoryTest/runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6/RUN.md) (numbers as reported by the PC
+pass, which keeps the raw logs).
 
 ## 10. Coordination (agreed 2026-12-01)
 

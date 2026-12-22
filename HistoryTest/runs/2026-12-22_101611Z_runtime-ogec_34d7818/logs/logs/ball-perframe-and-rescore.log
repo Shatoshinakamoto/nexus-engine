@@ -1,0 +1,9 @@
+{"clip_backend": "numpy"}
+{"summary":"perframe","trail_share":0.00891,"frames":8,"load_s":18.5,"total_s":674.0,"fps":0.0119,"mean_refined_share":1.0000,"keyframes":8,"temporal_psnr_db":24.44,"psnr_vs_source_db":16.78}
+{"video": "off", "swept_psnr_vs_background_db": 15.22, "swept_far_share": 0.2627, "swept_pixels": 14779, "mask": "alpha"}
+{"video": "plate", "swept_psnr_vs_background_db": 26.87, "swept_far_share": 0.0155, "swept_pixels": 14779, "mask": "alpha"}
+{"video": "perframe", "swept_psnr_vs_background_db": 27.43, "swept_far_share": 0.0142, "swept_pixels": 14779, "mask": "alpha"}
+{"video": "off", "swept_psnr_vs_background_db": 15.25, "swept_far_share": 0.263, "swept_pixels": 14665, "mask": "diff"}
+{"video": "plate", "swept_psnr_vs_background_db": 25.14, "swept_far_share": 0.0238, "swept_pixels": 14665, "mask": "diff"}
+{"video": "perframe", "swept_psnr_vs_background_db": 26.49, "swept_far_share": 0.0168, "swept_pixels": 14665, "mask": "diff"}
+PFDONE

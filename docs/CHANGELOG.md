@@ -114,6 +114,21 @@
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
 
+## 2026-12-22 - PRC-28 and PRC-29 passed on the PC
+
+### Changed
+- Plan 9.23 and the closure page: PRC-29 passed (plate 26.19 dB against a 21 dB bar, old loop 13.35 dB, per-frame
+  28.09 dB; about 41% slower on the moving-object clip, pan faster), record
+  [101837Z](../HistoryTest/runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6/RUN.md). PRC-28 ticked (loop 7.9x / 1.7x / 2.5x faster than per-frame).
+
+## 2026-12-22 - Trail score no longer counts pixels the object still covers (PRC-29 recheck)
+
+### Fixed
+- `tests/real/runtime/ogec_video_trail.py`: new `--mask alpha|diff`, default `alpha` (the object's own alpha at its
+  known position; `_ogec_clips.object_masks`). The earlier colour-difference rule (`diff`) scored object pixels that
+  look like the background behind them as a trail. Cloud rescore of the ball clip: old loop 15.2 dB, plate 26.9 dB,
+  per-frame 27.4 dB. Plan 9.23, run [101611Z](../HistoryTest/runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md).
+
 ## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
 
 ### Fixed

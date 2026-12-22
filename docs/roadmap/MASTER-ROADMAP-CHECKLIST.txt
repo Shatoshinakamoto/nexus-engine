@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140089.
+      field: only 3 item(s) are marked independently verified, not 140091.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -664,7 +664,7 @@ docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | tota
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
 docs/roadmap/OMASHEET-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=15 | needs review=4 | independently verified=0 | not independently verified=19
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=102 | source-claimed complete=55 | needs review=47 | independently verified=0 | not independently verified=102
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=102 | source-claimed complete=57 | needs review=45 | independently verified=0 | not independently verified=102
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=20 | needs review=0 | independently verified=0 | not independently verified=20
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=35 | needs review=7 | independently verified=0 | not independently verified=42
@@ -2985,7 +2985,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 
-===== Other linked document checkboxes | total=122661 | source-claimed complete=122517 | needs review=144 | independently verified=0 | not independently verified=122661 =====
+===== Other linked document checkboxes | total=122661 | source-claimed complete=122519 | needs review=142 | independently verified=0 | not independently verified=122661 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -23512,10 +23512,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:232 | source-checked | independently-verified=no | section=NNS-13
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:236 | PRC-27b (PC) repeat the click-through with the fixes: profile shown for the app's own runtime, `profile`
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:236 | source-unchecked | independently-verified=no | section=NNS-13
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:249 | PRC-28 (PC) video loop run on A:
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:249 | source-unchecked | independently-verified=no | section=OGEC-9
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:255 | PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone. Failed on the PC 2026-12-22 (13.1 dB, blurred box and smear); fixed in the cloud the same day by the look-ahead plate (`OGEC-9c`, plan 9.23: 15.3 -> 25.1 dB on a like clip); PC recheck open
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:255 | source-unchecked | independently-verified=no | section=OGEC-9b
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:249 | PRC-28 (PC) video loop run on A:. Passed 2026-12-22 (PC pass, main 3a67b478b, records in pc-pass-runs-2026-12-22c): loop 7.9x faster than per-frame on a still clip, 1.7x on a pan, 2.5x with a moving object
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:249 | source-checked | independently-verified=no | section=OGEC-9
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:255 | PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone. Passed 2026-12-22: first run failed (13.1 dB, blurred box and smear), fixed by the look-ahead plate (`OGEC-9c`, plan 9.23); recheck with the corrected score mask 26.19 dB against a 21 dB bar (off 13.35, per-frame 28.09), no box or smear; about 41% slower on this clip. Record `HistoryTest/runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6`
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:255 | source-checked | independently-verified=no | section=OGEC-9b
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:261 | PRC-30 (PC) desktop click-through (section 9.18)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:261 | source-unchecked | independently-verified=no | section=OGEC-14
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:267 | PRC-31 (PC) two machines with a real model (section 8a)

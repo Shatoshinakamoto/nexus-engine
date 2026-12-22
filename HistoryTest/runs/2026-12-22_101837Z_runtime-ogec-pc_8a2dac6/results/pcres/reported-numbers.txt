@@ -1,0 +1,9 @@
+PRC-29 on the PC, as reported to the OGEC thread on 2026-12-22 (numbers relayed in text; the PC pass keeps the raw logs
+in its own records). 512 px, 8 frames, numpy clips, SD-Turbo, CPU only, steps 2, strength 0.5, min box 256.
+
+First run, engine 3a67b478b (before the fix), mask diff: per-frame 23.53 dB, loop 13.11 dB (far 0.352), loop with memory + painted 13.33 dB.
+Recheck, engine 0bc2a8517 (with the look-ahead plate), mask diff (17,111 px): plate 20.39 dB (far 0.060), plate off 13.10 dB (0.353), per-frame 23.53 dB.
+Rescore of the same saved outputs with the scripts of 8a2dac62b, mask alpha (16,387 px): plate 26.19 dB (far 0.013), plate off 13.35 dB (0.335), per-frame 28.09 dB (0.008).
+By eye: blurred box and smear gone with the plate, still there without it.
+Time (rough, builds were running alongside): moving-object loop 213.8 s with the plate vs 151.6 s without (41% slower); pan 133.1 s vs 220.7 s.
+Bar: plate at least 21 dB. Result: pass.

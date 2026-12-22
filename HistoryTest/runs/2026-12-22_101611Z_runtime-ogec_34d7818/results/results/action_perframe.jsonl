@@ -1,0 +1,9 @@
+{"frame":0,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"plate_share":0.0000,"ms":82588}
+{"frame":1,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"plate_share":0.0000,"ms":86318}
+{"frame":2,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"plate_share":0.0000,"ms":81886}
+{"frame":3,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"plate_share":0.0000,"ms":83062}
+{"frame":4,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"plate_share":0.0000,"ms":85429}
+{"frame":5,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"plate_share":0.0000,"ms":88232}
+{"frame":6,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"plate_share":0.0000,"ms":84638}
+{"frame":7,"key":true,"refined_share":1.0000,"changed_share":1.0000,"predictable":0.0000,"restored_share":0.0000,"settled_share":0.0000,"plate_share":0.0000,"ms":81871}
+{"summary":"perframe","trail_share":0.00891,"frames":8,"load_s":18.5,"total_s":674.0,"fps":0.0119,"mean_refined_share":1.0000,"keyframes":8,"temporal_psnr_db":24.44,"psnr_vs_source_db":16.78}

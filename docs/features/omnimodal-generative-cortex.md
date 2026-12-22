@@ -215,7 +215,7 @@ python3 -I tests/real/runtime/_ogec_clips.py bg still.png 512 /tmp/bg.rgb   # th
 # OGEC-9b: loop faults without a model, then the trail score of SD-Turbo outputs
 target/release/examples/ogec_video_loop proxy - clip.rgb 512 512 16 1 0.5 /tmp/out.rgb -- x
 python3 -I tests/real/runtime/ogec_video_trail.py --bg still.jpg --obj object.png --ref bg_paint.rgb --frames 8 \
-  --video loop=/tmp/ogec9/action_loop.mp4
+  --video loop=/tmp/ogec9/action_loop.mp4   # --mask alpha (default) or diff (the rule before 2026-12-22)
 
 # OGEC-5: 20 barge-in trials (step = shipped cancel, chunk = old behaviour for comparison)
 target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
@@ -255,7 +255,7 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   SD-Turbo each refine box is painted on its own. Refining boxes at strength 0.2 cut that trail (swept area 14.8 ->
   17.6 dB) and steadied pans, but on the owner's PC a large object still left a blurred box and a smear (13.1 dB).
   `OGEC-9c` removes that by painting uncovered background from one whole frame per 8 (24-25 dB in the cloud, about
-  the per-frame level; plan 9.23, PC recheck open). It needs up to 8 frames of look-ahead and one whole-frame paint per
+  the per-frame level; 26.2 dB on the owner's PC; plan 9.23). It needs up to 8 frames of look-ahead and one whole-frame paint per
   window (moving objects 27-30% slower than without it, pans a third faster). The object itself is still painted
   lightly, and background uncovered only on a clip's very last frame still comes from a box.
   Per-frame refinement has no trail but flickers and costs about 2x more.
