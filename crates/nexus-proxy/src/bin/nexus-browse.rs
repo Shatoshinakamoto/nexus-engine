@@ -13,6 +13,8 @@
 // Outputs: the run report as JSON on stdout (and, with --report, in a new 0600 file);
 //          approval questions and warnings on stderr (on stdout as JSON lines with
 //          --approval-pipe); exit codes below.
+// Platform: Linux and macOS. The broker talks to Chromium over the DevTools pipe (file descriptors 3 and 4),
+//          which it has on Unix only; on Windows the program says so and ends before it does anything else.
 // Trust boundaries: web pages and the model's replies are untrusted; the person at the
 //          terminal is the only one who can approve a risky action.
 // Security controls:
@@ -45,6 +47,7 @@ use nexus_proxy::mcp_nx::browser_agent::{
     CardApprover, DenyAll, LoopbackPlanner, RiskKind,
 };
 use nexus_proxy::mcp_nx::browser_memory::RouteMemory;
+use nexus_proxy::mcp_nx::McpNxError;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, Read, Write};
 use std::net::{IpAddr, SocketAddr};
@@ -57,6 +60,7 @@ use std::time::Duration;
 #[command(
     name = "nexus-browse",
     about = "Run the native NEXUS browser agent on allowed sites with a local model (risky actions need your yes)",
+    after_help = "Runs on Linux and macOS. On Windows, run it inside WSL.",
     version
 )]
 struct Cli {
@@ -147,6 +151,41 @@ fn main() -> ExitCode {
 
 fn usage(msg: &str) -> (u8, String) {
     (EXIT_USAGE, msg.to_string())
+}
+
+/// Why the browser agent cannot run on this system; `None` where it can.
+/// `unix`: `cfg!(unix)`, a parameter so that both answers are tested on every system.
+fn platform_problem(unix: bool) -> Option<&'static str> {
+    (!unix).then_some(
+        "the browser agent does not run on Windows yet: it controls Chromium over a pipe that NEXUS has on Linux and macOS only. Run nexus-browse inside WSL, with a Chromium installed there",
+    )
+}
+
+/// The message for a browser that did not start: the broker's reason and what to check.
+/// `root`: this process is root and Chromium's sandbox is on, which Chromium refuses.
+///
+/// # Security
+/// The broker's reasons are fixed texts (no page content, no output of the browser; CWE-209).
+fn start_problem(reason: &McpNxError, root: bool) -> String {
+    let check = if root {
+        "Chromium does not start as root with its sandbox on: run nexus-browse as your normal user"
+    } else {
+        "check that --chromium is a Chromium, Chrome or chrome-headless-shell program that starts on this computer"
+    };
+    format!("the browser did not start ({reason}); {check}")
+}
+
+/// True when this process runs as root.
+fn is_root() -> bool {
+    #[cfg(unix)]
+    {
+        // SAFETY: geteuid has no preconditions and cannot fail.
+        unsafe { libc::geteuid() == 0 }
+    }
+    #[cfg(not(unix))]
+    {
+        false
+    }
 }
 
 /// Checks one `--allow` entry: lower-case DNS name, optional leading `*.`, no ports, no IP literals.
@@ -320,6 +359,10 @@ fn ask_pipe(n: &mut u64, card: &ApprovalCard, req: &ApprovalRequest) -> Option<A
 }
 
 fn run(cli: Cli) -> Result<u8, (u8, String)> {
+    // First of all, so that nobody corrects flags or makes folders for a program that cannot run here.
+    if let Some(why) = platform_problem(cfg!(unix)) {
+        return Err((EXIT_BACKEND, why.to_string()));
+    }
     if cli.task.trim().is_empty() || cli.task.chars().count() > 4_000 {
         return Err(usage("--task must be 1 to 4,000 characters"));
     }
@@ -370,10 +413,10 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
         .map(|(h, a)| (h.clone(), a.ip()))
         .collect();
     let mut session =
-        BrowserSession::launch(cfg, pol, Arc::new(PinnedResolver(pins))).map_err(|_| {
+        BrowserSession::launch(cfg, pol, Arc::new(PinnedResolver(pins))).map_err(|e| {
             (
                 EXIT_BACKEND,
-                "the browser did not start (check --chromium)".to_string(),
+                start_problem(&e, is_root() && !cli.insecure_no_sandbox),
             )
         })?;
     let agent = AgentConfig {
@@ -460,4 +503,30 @@ fn write_new_private(p: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut f = o.open(p)?;
     f.write_all(bytes)?;
     f.sync_all()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Windows answer, checked on every system: it names Windows and WSL and does not blame --chromium.
+    #[test]
+    fn windows_is_named_as_the_reason() {
+        assert_eq!(platform_problem(true), None);
+        let why = platform_problem(false).unwrap();
+        assert!(
+            why.contains("Windows") && why.contains("WSL") && !why.contains("--chromium"),
+            "{why}"
+        );
+    }
+
+    #[test]
+    fn a_failed_start_says_why() {
+        let e = McpNxError::Io("the browser ended".into());
+        let plain = start_problem(&e, false);
+        assert!(plain.contains("the browser ended") && plain.contains("--chromium"));
+        // As root the usual reason is Chromium's own refusal; turning the sandbox off is not suggested here.
+        let root = start_problem(&e, true);
+        assert!(root.contains("normal user") && !root.contains("insecure"));
+    }
 }

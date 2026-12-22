@@ -58,11 +58,14 @@ fn exe_name(name: &str) -> String {
     }
 }
 
-/// Finds a program shipped with NEXUS Desktop (NTI-43): next to this app, in its `bin/` resources folder (and
-/// `../Resources/bin` on macOS), else in absolute PATH folders. fast-anything also honours NEXUS_FAST_ANYTHING_BIN.
+/// Finds a program shipped with NEXUS Desktop (NTI-43): in the installed app's `bin/` folder, next to this app, else in
+/// absolute PATH folders. fast-anything also honours NEXUS_FAST_ANYTHING_BIN.
+/// @param bundled the installed app's `bin/` folder ([`Bridge::bundled_bin`]). On Linux it is not near the app's own
+/// program (`/usr/lib/NEXUS Desktop/bin` and `/usr/bin`), so it cannot be found from there. None in development.
 ///
-/// Security: only absolute candidates; relative PATH entries are skipped (CWE-426, CWE-427).
-pub(super) fn find_program(name: &str) -> Option<PathBuf> {
+/// Security: only absolute candidates; relative PATH entries are skipped (CWE-426, CWE-427). The shipped copy comes
+/// before one in a PATH folder.
+pub(super) fn find_program(name: &str, bundled: Option<&Path>) -> Option<PathBuf> {
     let file = exe_name(name);
     let exe = std::env::current_exe().ok();
     if name == "fast-anything" {
@@ -70,6 +73,9 @@ pub(super) fn find_program(name: &str) -> Option<PathBuf> {
             // SECURITY: an explicit setting must be an absolute path to a file; otherwise nothing is used.
             return crate::agent_fast::locate(Some(v), None, None).ok();
         }
+    }
+    if let Some(p) = bundled.filter(|d| d.is_absolute()).map(|d| d.join(&file)).filter(|p| p.is_file()) {
+        return Some(p);
     }
     if let Some(dir) = exe.as_deref().and_then(Path::parent).filter(|d| d.is_absolute()) {
         for cand in [
@@ -98,6 +104,11 @@ struct FastRun {
 }
 
 impl Bridge {
+    /// The installed app's `bin/` folder with the programs that ship with it; None in development builds.
+    pub(super) fn bundled_bin(&self) -> Option<&Path> {
+        self.deps.setup.env.bundled_dir.as_deref().map(Path::new)
+    }
+
     /// `develop.act fast*`: dispatch with the actor rule (model: fastStatus only).
     pub(super) async fn develop_fast(&self, action: &str, actor: Actor, p: &Value) -> Result<Value, BridgeError> {
         // SECURITY: deny by default for the model actor, Bypass or not (NIST AC-6).
@@ -121,7 +132,7 @@ impl Bridge {
 
     /// Runs fast-anything once in `root` with `args`.
     async fn fast_run(&self, root: &Path, args: &[String], secs: u64) -> Result<FastRun, Value> {
-        let Some(bin) = find_program("fast-anything") else {
+        let Some(bin) = find_program("fast-anything", self.bundled_bin()) else {
             return Err(json!({ "ok": false, "code": "E_UNAVAILABLE",
                 "error": "fast-anything is not installed. It ships with NEXUS Desktop, or build it with cargo install --locked --path third_party/fast-anything." }));
         };
@@ -320,7 +331,7 @@ impl Bridge {
             return Ok(json!({ "ok": false, "code": "E_UNAVAILABLE",
                 "error": "The NEXUS runtime is not running. Start it on Home so the local model can write the port." }));
         }
-        let nexus = find_program("nexus");
+        let nexus = find_program("nexus", self.bundled_bin());
         let agent = match kit::agent_spec(nexus.as_deref(), svc.port, &model) {
             Ok(a) => a,
             Err(e) => return Ok(bad(e)),

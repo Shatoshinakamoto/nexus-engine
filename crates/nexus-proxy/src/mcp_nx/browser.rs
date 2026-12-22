@@ -741,7 +741,7 @@ impl Cdp {
         bytes.push(0);
         self.writer
             .write_all(&bytes)
-            .map_err(|_| McpNxError::Io("browser pipe closed".into()))?;
+            .map_err(|_| McpNxError::Io("the browser ended".into()))?;
         let deadline = std::time::Instant::now() + timeout;
         loop {
             let left = deadline.saturating_duration_since(std::time::Instant::now());
@@ -766,7 +766,11 @@ impl Cdp {
                         self.events.push(v);
                     }
                 }
-                Err(_) => {
+                // The reader thread ends with the browser's pipe: the browser is gone, which is not a timeout.
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(McpNxError::Io("the browser ended".into()))
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {
                     return Err(McpNxError::Limit(format!(
                         "browser command {method} timed out"
                     )))

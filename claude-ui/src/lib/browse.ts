@@ -20,6 +20,17 @@ export const MAX_TASK_CHARS = 2000;
 export const MAX_SITES = 8;
 export const MAX_PRIVATE = 4;
 
+/**
+ * What the panel says before anything is typed where the browser agent cannot run; null where it can. The core refuses
+ * the start there too (claude-rust/core/src/browse_bridge.rs).
+ * @param platform `platform` of `app.info` ("win32", "linux", "darwin"; empty while it is not known yet).
+ */
+export function notHere(platform: string): string | null {
+  return /^win/i.test(platform)
+    ? "The browser agent runs on Linux and macOS for now. On this Windows computer, use the nexus-browse command inside WSL."
+    : null;
+}
+
 /** A site name as the core accepts it: lower-case DNS name, optional leading `*.`, no port, no address. */
 export function validSite(h: string): boolean {
   const name = h.startsWith("*.") ? h.slice(2) : h;

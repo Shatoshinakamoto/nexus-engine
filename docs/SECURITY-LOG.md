@@ -8,6 +8,16 @@
 - **Residual risk:** the confirmation shows the first 200 characters of a long text and its length; the whole text is in the preview. `nexus-settings import --apply` asks no question.
 - **Verification:** `HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d`.
 
+## 2026-12-22 — Desktop installers: the browser agent's program, the app's own copy first, every service program signed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-427 (uncontrolled search path element), CWE-347 (signature check), CWE-209
+- **Severity:** no CVSS score assigned. No attack is known. The signed Windows release (SignPath) already signed and checked `nexus-s2-converter`; only a build signed with `package.mjs --sign` left it out.
+- **Affected:** `claude-rust/core/src/fast_bridge.rs` and `browse_bridge.rs` (which program is started), `claude-rust/scripts/package.mjs`, `signing.mjs`, `service-programs.mjs` (what an installer carries), `crates/nexus-proxy/src/bin/nexus-browse.rs`, `mcp_nx/browser.rs`.
+- **What changed:** the desktop takes `nexus-browse`, `fast-anything` and the other shipped programs from the installed app's `bin/` folder before any `PATH` folder. The bundled programs are one fixed list per system, and the signing step uses the same list. `nexus-browse` is new in the Linux and macOS installers; it is not in the Windows one, where it cannot run.
+- **Why it is secure now:** a program of the same name in a `PATH` folder no longer comes before the shipped one (NIST CM-7, SI-7), and only absolute folders are searched. A service program cannot be in a signed installer without a signature. The new messages are fixed texts without the browser's output.
+- **What to know:** the installers carry one more program that opens web pages. It starts only after **Start** in the native dialog, with a cleared environment, and it needs a Chromium that the person installed.
+- **Verification:** `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 — Autonomous distillation: the daily time limit holds for lessons that never finish
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-636 (not failing securely)

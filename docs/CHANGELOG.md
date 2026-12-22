@@ -21,6 +21,22 @@
 Pages: [settings export and share](features/settings-export-and-share.md), [`nexus-settings`](commands/nexus-settings.md),
 [9router](features/router9.md). Run: `HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d`.
 
+## 2026-12-22 - The browser agent is in the installers, and says why it cannot start
+
+### Fixed
+- **NEXUS Desktop installers for Linux and macOS carry `nexus-browse`**, the program behind **Tools › Browser agent**.
+  Until now no installer had it, so the card could only answer that the program was not found.
+- NEXUS Desktop looks for its own programs in the installed app's `bin/` folder first. On Linux that folder
+  (`/usr/lib/NEXUS Desktop/bin`) is not near the app (`/usr/bin`), so shipped programs were not found there.
+- On **Windows** `nexus-browse` said only "the browser did not start". It now says that the browser agent does not run on
+  Windows yet and to use WSL, before it reads any other flag. The desktop card says the same and **Start** is off.
+- A browser that does not start is explained: it could not be started, it ended at once, or it was started as root. A
+  browser that ended was called a timeout before, also in `nexus-render` (now `render-failed`).
+- `package.mjs --sign` signs every service program in the installer. Before, it left out `nexus-s2-converter`.
+
+Pages: [browser agent](features/browser-agent.md), [`nexus-browse`](commands/nexus-browse.md),
+[packaging](commands/claude-rust-package.md). Run: `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 - An unfinished autonomous lesson uses up its daily minutes
 
 ### Fixed
