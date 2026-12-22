@@ -24,8 +24,9 @@ flowchart LR
   G[GGUF tensor, IQ3_XS / Q2_K / ...] -->|switch off| T[transcode to Q8_0 at load]
   G -->|NEXUS_LOWBIT_NATIVE=1| M[memory map, dtype LowBit kind]
   M --> K{kernel}
-  K -->|IQ2_* / IQ3_*| F[fused group kernel: grid bytes x scale, sign flip, x lanes; AVX2 or portable]
-  K -->|Q2_K / Q3_K / IQ1_* / IQ4_XS| D[decode block to 256 floats, then 8-lane dot]
+  K -->|AVX2, all ten kinds| F[unpack block to a small form, rebuild 16 weights at a time in registers, 8 lanes, 2 rows side by side]
+  K -->|portable, IQ2_* / IQ3_*| P[fused group kernel]
+  K -->|portable, the other kinds| D[decode block to 256 floats, then 8-lane dot]
 ```
 
 - `nexus-ollama`: new dtype `NexusTensorDtype::LowBit(LowBitKind)` with the ten kinds, their ggml type, block size
@@ -36,6 +37,12 @@ flowchart LR
   prefill chunks and batched verify) and `decode_row` (embedding lookup). Every kernel adds in 8 fixed lanes with plain
   multiply then add and one fixed reduction order, so the AVX2 and portable forms give the same bits, and the
   multi-input form gives each input the one-input bits (tested).
+- `nexus-runtime::lowbit_avx2` (`BML-1b`, 2026-12-22): the AVX2 kernels for all ten kinds. Q2_K and Q3_K compute the 4
+  or 8 possible weights of each 16-weight sub-block once and pick them by code with a permute; IQ4_XS looks its codebook
+  up with a byte shuffle; IQ1 uses `iq_dequant::iq1_groups` (signed grid bytes, delta, scale), which the IQ1 decoders
+  are now built on too. The one-input kernel runs two rows side by side, each with its own accumulator, so the CPU does
+  not wait for one addition at a time. **Exact bits, no tolerance:** every weight comes from the same float operations as
+  the shared block decoder and is added in the same order, so the result equals decode-then-dot bit for bit.
 - The engine routes `LowBit` tensors through the serial, row-sharded and batched matvec paths, embedding lookup and the
   shard planner (`RowEncoding::Blocks`). The NNS activation gate has no block-masked kernel for them and runs the plain
   matvec.
@@ -48,7 +55,7 @@ flowchart LR
 |---|---|---|
 | Malformed tensor sizes from an untrusted GGUF | rows, columns (a multiple of 256), and the exact byte length are checked with overflow-checked arithmetic before any byte is read; wrong lengths fail closed with an error (tested with hostile shapes) | CWE-20, CWE-125, CWE-190 |
 | Out-of-range codebook indexes in IQ blocks | grid and sign tables are indexed only through masks that keep every index inside the table (same code paths as the oracle-checked decoder) | CWE-129 |
-| Out-of-bounds SIMD loads | `unsafe` only inside the AVX2 module, behind a runtime AVX2 check; every load reads a 32-group array or a slice already checked above | CWE-125, CWE-787 |
+| Out-of-bounds SIMD loads | `unsafe` only inside the AVX2 module, behind a runtime AVX2 check; each block is converted to a fixed-size array (exact length or error) before any load, and permutes / shuffles cannot reach memory whatever the codes are; tested with fully random block bytes, including zero, huge, infinite and NaN scales | CWE-125, CWE-787 |
 | Silent change of results | both switches are off by default and accept exactly `1`; BML-3 changes only the read order (bit-identical, tested); BML-1 is checked against an F16 transcode and against LiveCodeBench below | NIST SI-7, CWE-20 |
 | Older readers meeting the new dtype | the dtype only appears in direct `.gguf` loads; the `.nexus` compiler refuses it as an encode target | CWE-704 |
 
@@ -84,7 +91,8 @@ Q8_0); "in place" is `NEXUS_LOWBIT_NATIVE=1 NEXUS_KQUANT_NATIVE=1`.
 | LiveCodeBench v6 smoke (20 easy, seed 1, greedy, 768 tokens), IQ3_XS | 6/20 (30 %) | 6/20 (30 %), same problems pass | Accuracy: equal |
 | Same, Q2_K | 8/20 (40 %) | 8/20 (40 %), same problems pass | Accuracy: equal |
 | Decode, IQ3_XS (two runs) | 10.1-11.5 tok/s | 4.9-5.2 tok/s (0.45-0.48x) | Speed: worse here |
-| Decode, Q2_K (two runs) | 11.8-13.9 tok/s | 2.0-2.5 tok/s (0.15-0.21x; Q2_K/Q3_K kernels not fused yet) | Speed: worse here |
+| Decode, Q2_K, first version (two runs) | 11.8-13.9 tok/s | 2.0-2.5 tok/s (0.15-0.21x) | Speed: worse here |
+| Decode, Q2_K, **BML-1b** (two quietest runs) | 11.1-14.5 tok/s | 10.2-11.3 tok/s (0.78-0.91x) | Speed: a little worse here |
 | Prefill, 13 tokens, IQ3_XS / Q2_K | 1.0 / 1.2 s | 2.8 / 6.3 s | Speed: worse here |
 | LCB end-to-end throughput (prefill + decode, 20 problems), IQ3_XS / Q2_K | 1 | 0.43x / 0.36x | Speed: worse here |
 
@@ -93,22 +101,45 @@ because the in-place weights are the file's exact weights, not a Q8_0 rounding o
 overlapped a test build for part of its time, so its throughput figure is pessimistic; the decode rows above were run
 on an idle box.
 
-Kernel speed, one thread, 1536 x 8960 matrix (Gweights/s, idle box): IQ2_XXS 3.45, IQ2_XS 3.40, IQ2_S 3.40,
-IQ3_XXS 3.07, IQ3_S 2.93 (fused group kernels, about 12x faster than the first block-decode version, same bits);
-Q2_K 0.99, Q3_K 0.86, IQ1_S 0.99, IQ1_M 0.80, IQ4_XS 1.21 (generic decode-then-dot, not yet fused).
+**BML-1b kernel speed**, one thread, 1536 x 8960 matrix, median of 5 alternating old/new runs (Gweights/s). The box is a
+shared VM, so single runs vary by up to 2x; the last column counts weight x input products with 8 inputs per call.
+
+| Kind | Before | After | Gain | After, 8 inputs at once |
+|---|---|---|---|---|
+| Q2_K | 0.95 | 6.58 | 6.9x | 15.6 |
+| Q3_K | 0.83 | 6.40 | 7.7x | 15.7 |
+| IQ4_XS | 1.27 | 7.17 | 5.6x | 16.8 |
+| IQ1_S | 0.96 | 4.79 | 5.0x | 12.4 |
+| IQ1_M | 0.72 | 3.89 | 5.4x | 12.6 |
+| IQ2_XXS / IQ2_XS / IQ2_S | 3.25 / 2.78 / 3.18 | 3.90 / 3.39 / 3.08 | 1.0-1.2x (within noise) | 11.4-12.6 |
+| IQ3_XXS / IQ3_S | 2.45 / 2.55 | 3.49 / 3.25 | 1.3-1.4x | 11.5-12.0 |
+
+**BML-1b real Q2_K model** (112 Q2_K + 56 Q3_K tensors), old and new binaries run alternately:
+
+| Box | Decode before | Decode after | After vs Q8_0 in the same run | Prefill, 13 tokens |
+|---|---|---|---|---|
+| Quietest (2 pairs) | 1.58, 1.82 tok/s | 10.19, 11.30 tok/s (6.2-6.4x) | 0.91x, 0.78x (before: 0.14x, 0.12x) | 7.1-8.1 -> 1.3-1.5 s |
+| Busy with other work (6 pairs) | 0.67-1.10 tok/s | 5.2-10.7 tok/s | 1.01-1.36x (before: 0.15-0.22x) | 9.5-19.1 -> 1.4-2.4 s |
+
+In place passes Q8_0 only while other programs compete for the machine, probably because it reads 2.45x fewer bytes; on a
+quiet box it is still a little slower. IQ3_XS decode went from 0.57x to 0.69-0.71x of Q8_0 (one old run, two new runs, busy box). Logit
+error against F16 is unchanged to the printed digits (Q2_K 2.83e-4, IQ3_XS 1.24e-3), as expected from exact bits.
 
 BML-3 on the synthetic packed MoE: a 4-token verify window costs 16 expert matvec passes token by token and 5 batched
 (3.2x fewer reads), logits bit-identical.
 
 Verdict under the owner's triangle rule: BML-1 is kept (opt-in) because it wins on Usage and Accuracy; it stays off by
-default because the cloud box is compute-bound and decode is slower there. The PC (memory-bound decode) decides
+default because the cloud box is compute-bound and decode is still somewhat slower there. BML-1b is kept because it
+improves Speed 5-8x for the kinds it targets, with the same bits and the same memory. The PC (memory-bound decode) decides
 whether reading 2.3x fewer bytes turns into speed. BML-3 is kept opt-in until it is measured on a MoE larger than RAM.
 
 ## 7. Limitations and known risks
 
-- Decode and prefill are slower on the compute-bound cloud box (0.45-0.48x decode for IQ3_XS, 0.15-0.21x for Q2_K).
-  Q2_K, Q3_K, IQ1_* and IQ4_XS still use the generic decode-then-dot path (0.8-1.2 Gweights/s); fused kernels for
-  them (row `BML-1b`) are the next step, worth doing first for Q2_K/Q3_K since `Q2_K` files mix in many Q3_K tensors.
+- Decode is still slower than Q8_0 on the quiet, compute-bound cloud box (0.78-0.91x for Q2_K, about 0.7x for IQ3_XS).
+- The BML-1b speed needs AVX2. Other CPUs (ARM, old x86) keep the portable path: Q2_K, Q3_K, IQ1_* and IQ4_XS there still
+  decode to floats first (about 1 Gweight/s or less). There is no AVX-512 version.
+- IQ1_* and IQ4_XS were measured with synthetic matrices only, not with a real model.
+- A NaN or infinite scale in a damaged file gives NaN outputs, as in the shared decoder; it cannot cause a bad read.
 - The numbers differ slightly from the default path, because the default Q8_0 copy is itself lossy; the in-place path is
   the closer one to the file's weights.
 - BML-3 was measured only on a synthetic model; it needs the PC (a MoE larger than RAM) to show wall-time gains.
@@ -128,3 +159,5 @@ whether reading 2.3x fewer bytes turns into speed. BML-3 is kept opt-in until it
   runtime suites): [`2026-12-22_070034Z_runtime-bml_ac93958`](../../HistoryTest/runs/2026-12-22_070034Z_runtime-bml_ac93958/RUN.md).
 - LiveCodeBench smoke, peak RAM, real-model accuracy and speed (IQ3_XS and Q2_K):
   [`2026-12-22_070047Z_runtime-bml_ac93958`](../../HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958/RUN.md).
+- BML-1b kernels: exactness tests, before/after kernel and real-model speed, F16 comparison:
+  [`2026-12-22_085916Z_runtime-bml_e2838af`](../../HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af/RUN.md).
