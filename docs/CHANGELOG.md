@@ -10,6 +10,9 @@
   bundled.
 - Recorded, not yet corrected: an engine registry entry and the public site credits page list FocusQueue as MIT,
   which is wrong (it has no licence). The correction is the first fix under plan row FQK-1.
+- Run: [docs tests](../HistoryTest/runs/2026-12-22_115610Z_docs_60ef7da/RUN.md), 5 of 6 pass. The one failure is
+  the roadmap index check on five distillation pages that are not linked from the roadmap yet; it fails the same way
+  without this change.
 
 ## 2026-12-22 - Desktop card "Score on this computer" (NBS-47)
 
