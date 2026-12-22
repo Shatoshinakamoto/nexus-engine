@@ -13,7 +13,7 @@
 
 ### Fixed
 - The formula of a lab breaks into lines on a narrow screen.
-- Run: [`SITE-RUN`](../HistoryTest/runs/SITE-RUN/RUN.md).
+- Run: [`2026-12-22_175701Z_site_ff01dab`](../HistoryTest/runs/2026-12-22_175701Z_site_ff01dab/RUN.md).
 
 ## 2026-12-22 - Public site: clearer start pages, and labs that follow the code
 
