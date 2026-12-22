@@ -480,6 +480,8 @@ pub mod sampler;
 pub mod sandbox_windows;
 pub mod sandboxed_converter;
 pub mod security_events;
+/// Which file a server model name stands for, its identity and how to open it (CSH-60).
+pub mod served_model;
 pub mod server;
 pub mod serving;
 mod shard_buffer;

@@ -1911,7 +1911,8 @@ enum GenerationsAction {
     List,
     /// Verify a `.nxu` against the model and store it as a generation.
     Add {
-        /// Model name in the models folder (a `.nexus` file).
+        /// Name of a model that `serve` can load: a file in the models folder, or a GGUF, safetensors, Ollama or
+        /// LM Studio model that loads directly.
         model: String,
         /// The `.nxu` update file.
         file: PathBuf,
@@ -2588,28 +2589,18 @@ fn run_generations(models_dir: &std::path::Path, action: GenerationsAction) -> R
             file,
             enable,
         } => {
-            use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+            use nexus_runtime::lora_overlay::NexusBase;
             use nexus_runtime::nxu;
             let clean =
                 nexus_runtime::server::validate_model_name(&model).map_err(|e| e.to_string())?;
-            let path = nexus_runtime::server::resolve_model_path(models_dir, &clean)
+            // Any model `serve` can load, also a GGUF or Ollama model (CSH-60).
+            let served = nexus_runtime::served_model::ServedModel::find(models_dir, &clean)
                 .map_err(|e| e.to_string())?;
-            if path
-                .extension()
-                .and_then(|e| e.to_str())
-                .map(|e| e.eq_ignore_ascii_case("nexus"))
-                != Some(true)
-            {
-                return Err("generations need a .nexus model".into());
-            }
             let (limits, _) = nexus_runtime::growth_limits::resolve(None, &Default::default())?;
             let bytes = nxu::read_update_file(&file, nxu::DEFAULT_MAX_UPDATE_BYTES)
                 .map_err(|r| r.code().to_string())?;
-            let engine = NexusEngine::load(&path, None).map_err(|e| e.to_string())?;
-            let base = NexusBase::new(
-                engine.file(),
-                file_sha256(&path).map_err(|e| e.to_string())?,
-            );
+            let file = served.open(models_dir).map_err(|e| e.to_string())?;
+            let base = NexusBase::new(&file, served.identity(models_dir)?);
             let g = store.add(
                 &clean,
                 &base,
