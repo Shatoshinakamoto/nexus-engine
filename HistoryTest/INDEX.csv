@@ -2807,5 +2807,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_181206Z_site_69c13e9,2026-12-22T18:12:06Z,site,69c13e9,,cloud container,pass,53,0,0,Public site and compose file after the build instructions were corrected
 2026-12-22_182555Z_runtime-media-plan_66a80cc,2026-12-22T18:25:55Z,runtime-media-plan,66a80cc,,cloud container,partial,3525,5,120,"LTX-E32: fast SD-Turbo kernels against the default, pictures, times and memory"
 2026-12-22_182840Z_runtime-bml_e58dae0,2026-12-22T18:28:40Z,runtime-bml,e58dae0,main,cloud container,pass,2745,0,17,"Big models whose memory copy does not fit run from the file (BML-12); IQ4_XS, Q3_K_M and IQ2_M measured"
+2026-12-22_184630Z_docs_58681df,2026-12-22T18:46:30Z,docs,58681df,,cloud container,pass,,,,Docs and site checks after the letter and plan update for the fork's Windows test build (FQK)
 2026-12-22_184755Z_distil_117a282,2026-12-22T18:47:55Z,distil,117a282,,cloud container,pass,,,,LTS-2: gate of the data hand-over with the real program and the GSM8K training rows
 2026-12-22_184809Z_distil_117a282,2026-12-22T18:48:09Z,distil,117a282,,cloud container,pass,5,0,0,"LTS-2: lock, format, tests and lint of nexus-distil, roadmap checks"

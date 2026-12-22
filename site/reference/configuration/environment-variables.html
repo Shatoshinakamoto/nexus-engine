@@ -1148,6 +1148,13 @@ variables in this version.</p>
 <td>Sliced needs about 3 GiB less working memory at 768 pixels (CWE-400). The picture differs by float rounding only (at most 1 of 255 per channel when measured, LTX-E29). With <code>NEXUS_SD_LOAD=buffered</code> a job that asks for it is refused (<code>sliced-attention-unavailable</code>), never silently run whole. (<a href="../features/media-job-planner.html">feature page</a>)</td>
 </tr>
 <tr>
+<td><code>NEXUS_SD_KERNELS</code></td>
+<td>nexus-runtime, when SD-Turbo loads</td>
+<td>unset (candle's kernels)</td>
+<td><code>fast</code> = NEXUS's own convolution, attention and activation kernels for every SD-Turbo picture; anything else = the default</td>
+<td>3.3 to 3.8 times faster with the full decoder on 4 cores, no extra memory, less working memory for large pictures (CWE-400). The picture differs by float rounding only (at most 1 of 255 per channel when measured, LTX-E32). An unknown value keeps the default, never fails open. The planner keeps separate proofs for it (<code>media_plan/state-fast.json</code>). (<a href="../features/media-job-planner.html">feature page</a> 2k)</td>
+</tr>
+<tr>
 <td><code>NEXUS_GEN_IDLE_SECS</code></td>
 <td>nexus-runtime server (<code>serve</code>), OGEC-7 release loop</td>
 <td><code>600</code></td>
