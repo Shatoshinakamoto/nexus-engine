@@ -22,6 +22,110 @@
   [run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md),
   [scores and records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md).
 
+## 2026-12-22 - NEXUS Desktop fixes from the PC click-throughs (PRC-27, NXDB-51, PRC-62)
+
+### Fixed
+- **Signed speed profile (PRC-27):** a runtime started by NEXUS Desktop is now given `NEXUS_NNS_NXN=auto`, so a
+  model's signed `.nxn` profile next to it is loaded and shown on Runtime > Speed. The app drops inherited `NEXUS_*`
+  variables, so it could never be loaded before. (`claude-rust/core/src/launch.rs`, `claude-ui/src/shared/launch.ts`)
+- **"Use the model's signed profile" without a profile (PRC-27):** `POST /v1/nexus/neuro/set` refuses `profile` for a
+  model with no profile installed and changes nothing; the page says so before asking. It was accepted and shown as
+  applied. (`crates/nexus-runtime/src/server.rs`, `claude-ui/src/lib/neuro.ts`)
+- **Externally started runtime (PRC-27):** every page that needs the runtime treats `external` like `running`, as Home
+  already did. Runtime, Model Workshop, Models and other pages said it was not running. (22 checks in `claude-ui/src`)
+- **NXDB folder size (NXDB-51):** the runtime's model listing counts `layers/` and the projector folder. A 469 MB
+  folder showed as 231 MB on My Models. (`direct_load.rs` `nxdb_dir_size`)
+- **Conversion page (NXDB-51):** an NXDB model folder is no longer named after a quantisation (`-q8_0.nxdbm`) and
+  the quantisation picker is off for that output, since the GGUF's tensors are stored as they are. The text now says
+  that converting an NXDB folder back re-packs the tensors NEXUS cannot run as stored (q8_0 by default).
+- **Models in the app's own folder (NXDB-51):** the desktop scan also looks in `<data folder>/models`, where the
+  runtime it starts keeps models when no folder is chosen. (`claude-rust/core/src/bridge.rs`)
+- **Diagnostics (PRC-62):** the record table refreshes every 5 seconds, and the switch's confirmation describes a
+  local log instead of an answer check. (`RuntimeDiagnostics.tsx`, `claude-rust/core/src/describe.rs`)
+- Lint only, from main: `ogec_video.rs`, `tests/nxdb49_distil_savings_real.rs`, `tests/nxdb49_heal_vs_scratch_real.rs`.
+
+## 2026-12-22 - Tool calls in the models' own format: gpt-oss, Mistral 7B v0.3 / Nemo, Llama 3.1+ (PRC-19)
+
+### Added
+- gpt-oss gets its tools as a Harmony `namespace functions` developer section, with calls and results on the
+  `commentary` channel; Llama 3.1, 3.2 and 3.3 get their template's JSON form. (`tool_calls.rs`, `tokenizer.rs`)
+- Golden prompts rendered from the models' own templates: `crates/nexus-runtime/tests/golden/tool_prompts/`.
+
+### Fixed
+- Mistral 7B v0.3, Nemo and 8x22B v0.3 chats use the `[INST]` control tokens. They fell back to plain `User:` lines, with or
+  without tools.
+- `<|eom_id|>` ends a Llama 3.1+ reply; a gpt-oss reasoning message no longer ends a reply that offers tools.
+- Quoted numbers and booleans in call arguments are unquoted when the schema asks for that type.
+- `/api/chat` keeps the `tool_calls` of earlier assistant messages, and refuses internal `nexus.` roles.
+
+### Documentation
+- PC results recorded: PRC-17, PRC-19, PRC-22b, PRC-46e, PRC-51b and SL-PC-6 closed; PRC-19b and PRC-22c opened.
+
+## 2026-12-22 - Tool-call attribute form parsed; layer profile from `bench` (PRC-19)
+
+### Fixed
+- `extract_tool_calls` now parses the attribute spelling `<tool_call name="fn" arguments={..}>` (and
+  `arguments="{..}"` with the arguments object as a quoted JSON string) that some Mistral-family builds emit
+  instead of JSON inside `<tool_call>..</tool_call>`. The PC PRC-19 pass (engine 3a67b478b) saw Mistral 7B score
+  4/5 only because one call came out in this attribute form and went unparsed as content. New
+  `extract_attr_tag_calls` helper; every parsed call still goes through `parse_tool_value` (declared-name,
+  `tool_choice` and schema checks). New unit test `extracts_attribute_form_tool_call_tag`.
+  (`crates/nexus-runtime/src/tool_calls.rs`, docs `features/native-tool-calls.md`.)
+- `nexus-runtime bench` now prints the `NEXUS_LAYER_PROFILE=1` NRT-4 per-part layer timings to stderr, as `run`
+  already did; previously the profile was only emitted from `run`. Counters only (no weights or text), so it does
+  not corrupt the JSON written to stdout. (`crates/nexus-runtime/src/main.rs`.)
+## 2026-12-22 - Benchmark records travel between computers without a gateway (NBS-34)
+
+### Added
+- Switch `share_bench` (off by default, needs `share_community`) and list `bench_known_keys` in `swarm.json`;
+  `nexus-runtime swarm set share_bench on`; desktop switch "Share benchmark results".
+- `crates/nexus-bench/src/swarm.rs`: record store, request protocol (types 50 and 51) and sync step.
+  `crates/nexus-runtime/src/bench_swarm.rs`: a round every minute over community sessions, and routes
+  `/v1/nexus/swarm/bench/status`, `/records` (GET, POST) and `/record`.
+- Docs: [benchmark-record-swarm](features/benchmark-record-swarm.md),
+  [nbs-bench-swarm-routes](commands/nbs-bench-swarm-routes.md). Runs: [2026-12-22_093827Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093827Z_bench_290f34b/RUN.md), [2026-12-22_093826Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093826Z_bench_290f34b/RUN.md).
+
+### Changed
+- `crates/nexus-swarm`: community sessions also carry request types 50 and 51; a record answer costs 512 KiB of the
+  shared upload cap. Types 48 and 49 are unchanged.
+
+
+## 2026-12-22 - Front matter authors: signer rules, set 4 gate not met (NTI-145)
+
+### Added
+- `crates/nexus-runtime/src/front_matter_signers.rs`: document rules for `nexus-docconv --front-matter`. Authors come
+  from contact and signer lines in seven languages when the model gives none; a job title glued to a name is cut; a
+  person who is only quoted is dropped; a missing or generic title ("Press release") becomes the document's headline.
+- `tests/fixtures/nti105/heldout4.py`: held-out set 4 (48 documents), committed before any code change.
+- Gate script: `--set 4`, `--runtime-pid` (CPU time and peak memory of the runtime), p50/p95 seconds per document.
+
+### Changed
+- Front matter prompt v3; Portuguese and Dutch month names; more honorifics (Councillor, Sir, Dame, "de heer" ...).
+- Spent set 3 (development): 82.6 to 95.8% overall, authors 50 to 95.5%.
+
+### Fixed
+- Gate script month table: Dutch "maart" (it flagged a correct date as ungrounded in the set 4 run).
+
+### Result
+- Gate on set 4 NOT met: overall 92.0% (target 90), authors 77.1% (target 85). 44.8 s per document on 4 cores, runtime
+  peak memory 13.2 GiB. Run `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15`. Next gate = row NTI-149 (new set 5).
+## 2026-12-22 - Sheprd concepts plan: worktrees, overlap, test rail, signed relay list
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
+  SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
+
+### Fixed
+- `ogec_video::run_loop`: background that a moving object uncovers was painted in small, light boxes and stayed behind
+  as a blurred box and a smear (13.1 dB on the owner's PC). It now comes from one whole painting of a frame up to
+  `plate_window` (8) frames ahead. Swept area at 512 px in the cloud: 15.3 -> 25.1 dB (large object) and 17.3 -> 24.2 dB
+  (earlier reference clip). Pans are 1.5x faster and steadier (33.4 -> 37.5 dB); moving objects cost 27-30% more time.
+  Plan 9.23, run [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). PC recheck open.
+
+### Added
+- `VideoSpec::plate_window`, `FrameReport::plate_share`, `OGEC_VIDEO_PLATE`, `ogec_video_measure.py --plate`
+  (0 turns the plate off).
 ## 2026-12-22 - NXDB-49: is building from existing models worth it (tests and helpers)
 
 ### Added

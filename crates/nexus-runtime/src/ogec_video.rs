@@ -20,6 +20,14 @@
 //!    size step SD-Turbo accepts) and pastes back only the changed patches;
 //!    when too much changed (`max_changed`) the frame becomes a new keyframe.
 //!
+//! OGEC-9c look-ahead plate (`plate_window`): background that a moving object
+//! uncovers, or that a pan brings in, is not painted box by box. Small boxes
+//! are painted lightly and each in a style of its own, which stays behind as a
+//! blurred box and a smear (PRC-29 on the owner's PC, 2026-12-22). Instead the
+//! last source frame of a short window is painted whole, once, and every
+//! uncovered pixel that is visible there takes that painting. Only what the
+//! window's last frame does not show (the moving object itself) still gets a box.
+//!
 //! The refine step is a closure, so the loop is tested without a model and the
 //! same code drives SD-Turbo in `examples/ogec_video_loop.rs`.
 //!
@@ -33,7 +41,8 @@
 //!   `VideoSpec::validate` bounds block, search radius, patch and thresholds;
 //!   every index is clamped inside the frame.
 //! * CWE-400: work per frame is bounded (`MAX_SIDE`, `MAX_RADIUS`), the refine
-//!   area never exceeds the frame, and a refine result of the wrong size is
+//!   area never exceeds the frame, at most one whole-frame plate is painted per
+//!   window (`MAX_PLATE_WINDOW` frames at most), and a refine result of the wrong size is
 //!   refused (`refine-shape`).
 //!
 //! Dependencies: std only.
@@ -46,6 +55,12 @@ pub const MAX_SIDE: usize = 2048;
 pub const MAX_RADIUS: usize = 32;
 /// Refine boxes are aligned to this many pixels (SD-Turbo sizes are multiples of 64).
 pub const ALIGN: usize = 64;
+
+/// Longest look-ahead window in frames.
+pub const MAX_PLATE_WINDOW: usize = 64;
+/// A pixel counts as visible in the plate when no channel differs by more than
+/// this from the plate's source (sensor noise passes, a moving object does not).
+pub const PLATE_TOLERANCE: u8 = 20;
 
 /// One RGB8 frame.
 #[derive(Debug, Clone, PartialEq)]
@@ -126,6 +141,10 @@ pub struct VideoSpec {
     /// in a style of its own, so neighbouring boxes do not match; with the
     /// painting around them it continues that painting instead.
     pub painted_context: bool,
+    /// OGEC-9c look-ahead plate: window length in frames (0 = off, at most
+    /// `MAX_PLATE_WINDOW`). The loop looks up to this many source frames ahead,
+    /// so a live stream is delayed by as much.
+    pub plate_window: usize,
 }
 
 impl Default for VideoSpec {
@@ -146,6 +165,7 @@ impl Default for VideoSpec {
             // Off by default: measured worse with SD-Turbo (re-painting a
             // painting drifts further, plan section 9.15), opt-in.
             painted_context: false,
+            plate_window: 8,
         }
     }
 }
@@ -165,6 +185,7 @@ impl VideoSpec {
             || !self.min_box.is_multiple_of(ALIGN)
             || !(0.0..=1.0).contains(&self.outlier_share)
             || self.settle_radius > 8
+            || self.plate_window > MAX_PLATE_WINDOW
         {
             return Err("video-spec-invalid".into());
         }
@@ -447,7 +468,8 @@ pub struct FrameReport {
     pub index: usize,
     /// Keyframe: refined whole.
     pub key: bool,
-    /// Share of the frame's pixels passed to the refine step.
+    /// Pixels passed to the refine step as a share of the frame (above 1 when
+    /// this frame also paid for the window's plate).
     pub refined_share: f32,
     /// Share of patches marked changed.
     pub changed_share: f32,
@@ -457,6 +479,8 @@ pub struct FrameReport {
     pub restored_share: f32,
     /// OGEC-9b: share of patches refined a second time by the settle pass.
     pub settled_share: f32,
+    /// OGEC-9c: share of patches that were changed and taken from the plate.
+    pub plate_share: f32,
     pub ms: f64,
 }
 
@@ -482,14 +506,25 @@ pub fn run_loop(
     let mut pending: Vec<(i64, i64)> = Vec::new();
     let p = spec.patch;
     let pw = w.div_ceil(p);
+    let mut steps = Steps::new(source.len());
+    // OGEC-9c: the painted last frame of the current window and its index, and
+    // the patches a box painted (or bled into) last frame, which take the
+    // plate as soon as their background is free again.
+    let mut plate: Option<(usize, Frame)> = None;
+    let mut dirty = vec![false; pw * h.div_ceil(p)];
+    // Plate pixels seen as free background by an earlier frame of the window
+    // that ends at `.0`; only the clip's last frame needs it (see below).
+    let mut seen: (usize, Vec<bool>) = (0, Vec::new());
     for (i, cur) in source.iter().enumerate() {
         let t = Instant::now();
+        let mut plate_share = 0.0f32;
+        let mut plate_cost = 0.0f32;
         let mut restored_share = 0.0f32;
         let mut settled_share = 0.0f32;
         let (frame, rep) = if i == 0 {
             (checked(refine(cur, i)?, w, h)?, (true, 1.0, 1.0, 0.0))
         } else {
-            let (motion, mut changed, pred) = changed_patches(&source[i - 1], cur, spec);
+            let (motion, mut changed, pred) = steps.get(source, i, spec).clone();
             let changed_share = 1.0 - pred.predictable;
             let mut next = warp(&outs[i - 1], &motion, spec.block);
             // OGEC-9b: paste remembered paintings back where the same source
@@ -498,6 +533,42 @@ pub fn run_loop(
                 mem.shift(dominant_motion(&motion));
                 let n = mem.restore(&mut next, cur, &mut changed, spec);
                 restored_share = n as f32 / changed.len().max(1) as f32;
+            }
+            // OGEC-9c: changed patches whose content the window's last frame
+            // shows are taken from the plate and need no box.
+            let touched = grow(&changed, pw);
+            let mut view: Option<PlateView> = None;
+            if spec.plate_window > 0 && changed.iter().any(|c| *c) {
+                let k = spec.plate_window;
+                let end = ((i / k + 1) * k).min(source.len() - 1);
+                if seen.0 != end {
+                    seen = (end, vec![false; w * h]);
+                }
+                let v = plate_view(source, &mut steps, i, end, spec, &mut seen.1);
+                let ready = plate.as_ref().is_some_and(|(e, _)| *e == end);
+                let hits = changed.iter().zip(&v.whole).filter(|(c, f)| **c && **f);
+                let hits = hits.count();
+                // Painting the plate for the clip's last frame alone would
+                // only repaint that frame whole; a box is cheaper there.
+                if ready || (hits > 0 && end > i) {
+                    if !ready {
+                        plate = Some((end, checked(refine(&source[end], end)?, w, h)?));
+                        plate_cost = 1.0;
+                    }
+                    plate_share = hits as f32 / changed.len().max(1) as f32;
+                    for (c, f) in changed.iter_mut().zip(&v.whole) {
+                        *c &= !*f;
+                    }
+                    // No settle pass for patches that take the plate.
+                    pending.retain(|&(x, y)| {
+                        x < 0
+                            || y < 0
+                            || x >= w as i64
+                            || y >= h as i64
+                            || !v.whole[(y as usize / p) * pw + x as usize / p]
+                    });
+                    view = Some(v);
+                }
             }
             let left = changed.iter().filter(|c| **c).count() as f32 / changed.len().max(1) as f32;
             // Settle candidates: pending patches with no changed patch nearby.
@@ -610,6 +681,17 @@ pub fn run_loop(
                         None => pending.extend(settle_pts),
                     }
                 }
+                // Last, so no box edge stays on free background: the plate
+                // fills every free pixel of the patches touched now or before.
+                if let (Some(v), Some((_, paint))) = (&view, &plate) {
+                    let mask: Vec<bool> =
+                        touched.iter().zip(&dirty).map(|(a, b)| *a || *b).collect();
+                    paste_plate(&mut next, paint, v, &mask, p);
+                    // Patches still partly covered wait for the next frame.
+                    let open: Vec<bool> =
+                        mask.iter().zip(&v.whole).map(|(m, f)| *m && !*f).collect();
+                    dirty = grow(&open, pw);
+                }
                 if let Some(mem) = memory.as_mut() {
                     // Remember the patches that were steady this step and moved
                     // with the background; a moving object never qualifies, so
@@ -622,6 +704,7 @@ pub fn run_loop(
         };
         if rep.0 {
             pending.clear();
+            dirty.fill(false);
         }
         if spec.memory && rep.0 {
             // A keyframe resets the memory to the whole new painting.
@@ -631,15 +714,219 @@ pub fn run_loop(
         reports.push(FrameReport {
             index: i,
             key: rep.0,
-            refined_share: rep.1,
+            refined_share: rep.1 + plate_cost,
             changed_share: rep.2,
             predictable: rep.3,
             restored_share,
             settled_share,
+            plate_share,
             ms: t.elapsed().as_secs_f64() * 1000.0,
         });
     }
     Ok((outs, reports))
+}
+
+/// What `changed_patches` returns for one source step.
+type Step = (Vec<Motion>, Vec<bool>, Predictability);
+
+/// Motion and changed mask of each source step, computed once and kept: the
+/// plate looks ahead at steps the loop reaches later.
+struct Steps(Vec<Option<Step>>);
+
+impl Steps {
+    fn new(n: usize) -> Self {
+        Steps((0..n).map(|_| None).collect())
+    }
+
+    /// The step from frame `i - 1` to frame `i` (`1 <= i < source.len()`).
+    fn get(&mut self, source: &[Frame], i: usize, spec: &VideoSpec) -> &Step {
+        self.0[i].get_or_insert_with(|| changed_patches(&source[i - 1], &source[i], spec))
+    }
+}
+
+/// OGEC-9c: how one frame sees the plate.
+struct PlateView {
+    /// Pixel offset: `(x, y)` here is `(x - off.0, y - off.1)` in the plate.
+    off: (i64, i64),
+    /// Weight of the plate per pixel: 1 on free background, fading to 0
+    /// towards pixels the plate does not show.
+    alpha: Vec<f32>,
+    /// Patches the plate shows whole.
+    whole: Vec<bool>,
+}
+
+/// Compares frame `i` with source frame `end`, moved by the camera motion in
+/// between (the dominant block motion of each step). A wrong motion only means
+/// fewer matches: a pixel is used only when its source agrees.
+///
+/// An object overlaps its own later position, and an even surface matches
+/// there too. Such islands are cut off from the background by the object's
+/// edges, so only large connected areas count as background; `seen` (one flag
+/// per plate pixel) collects them. The clip's last frame matches itself
+/// everywhere, so there `seen` tells background from object instead.
+fn plate_view(
+    source: &[Frame],
+    steps: &mut Steps,
+    i: usize,
+    end: usize,
+    spec: &VideoSpec,
+    seen: &mut [bool],
+) -> PlateView {
+    let (cur, last) = (&source[i], &source[end]);
+    let (w, h, p) = (cur.w, cur.h, spec.patch);
+    let mut off = (0i64, 0i64);
+    for t in i + 1..=end {
+        let d = dominant_motion(&steps.get(source, t, spec).0);
+        off = (off.0 + d.0 as i64, off.1 + d.1 as i64);
+    }
+    let pw = w.div_ceil(p);
+    let mut hidden = vec![0f32; w * h];
+    for y in 0..h {
+        for x in 0..w {
+            let (qx, qy) = (x as i64 - off.0, y as i64 - off.1);
+            // SECURITY: positions outside the plate count as hidden, never indexed (CWE-125).
+            let inside = qx >= 0 && qy >= 0 && qx < w as i64 && qy < h as i64;
+            let same = if i == end {
+                seen[y * w + x]
+            } else if !inside {
+                false
+            } else {
+                let (a, b) = ((y * w + x) * 3, (qy as usize * w + qx as usize) * 3);
+                (0..3).all(|c| cur.rgb[a + c].abs_diff(last.rgb[b + c]) <= PLATE_TOLERANCE)
+            };
+            if !same {
+                hidden[y * w + x] = 1.0;
+            }
+        }
+    }
+    if i < end {
+        drop_islands(&mut hidden, w, h);
+        for (k, _) in hidden.iter().enumerate().filter(|(_, v)| **v == 0.0) {
+            // Free pixels passed the inside check above, so the index is in range.
+            let (qx, qy) = ((k % w) as i64 - off.0, (k / w) as i64 - off.1);
+            seen[qy as usize * w + qx as usize] = true;
+        }
+    }
+    let mut wrong = vec![0u32; pw * h.div_ceil(p)];
+    for (k, _) in hidden.iter().enumerate().filter(|(_, v)| **v > 0.0) {
+        wrong[(k / w / p) * pw + (k % w) / p] += 1;
+    }
+    let whole = (0..wrong.len())
+        .map(|k| {
+            let cw = ((k % pw + 1) * p).min(w) - (k % pw) * p;
+            let ch = ((k / pw + 1) * p).min(h) - (k / pw) * p;
+            wrong[k] as f32 <= spec.outlier_share.min(0.01) * (cw * ch) as f32
+        })
+        .collect();
+    // Keep clear of hidden pixels (an object's soft rim), then fade.
+    let grown = slide(&hidden, w, h, 4, true);
+    let soft = slide(&grown, w, h, 4, false);
+    let alpha = soft.iter().map(|v| 1.0 - v).collect();
+    PlateView { off, alpha, whole }
+}
+
+/// Marks as hidden every free area (cut off by hidden pixels grown by 4 px)
+/// smaller than a quarter of the largest one. Each pixel is visited once.
+fn drop_islands(hidden: &mut [f32], w: usize, h: usize) {
+    let wall = slide(hidden, w, h, 4, true);
+    let mut label = vec![0u32; w * h];
+    let mut sizes = vec![0usize];
+    let mut stack = Vec::new();
+    for start in 0..w * h {
+        if wall[start] > 0.0 || label[start] != 0 {
+            continue;
+        }
+        let id = sizes.len() as u32;
+        sizes.push(0);
+        label[start] = id;
+        stack.push(start);
+        while let Some(k) = stack.pop() {
+            sizes[id as usize] += 1;
+            let (x, y) = (k % w, k / w);
+            let near = [
+                (x > 0).then(|| k - 1),
+                (x + 1 < w).then(|| k + 1),
+                (y > 0).then(|| k - w),
+                (y + 1 < h).then(|| k + w),
+            ];
+            for q in near.into_iter().flatten() {
+                if wall[q] == 0.0 && label[q] == 0 {
+                    label[q] = id;
+                    stack.push(q);
+                }
+            }
+        }
+    }
+    let least = sizes.iter().max().copied().unwrap_or(0) / 4;
+    for (k, l) in label.iter().enumerate() {
+        if *l != 0 && sizes[*l as usize] < least {
+            hidden[k] = 1.0;
+        }
+    }
+}
+
+/// Sliding window of `2 * r + 1` pixels over rows, then columns, clamped at
+/// the frame edge: the maximum (`max`) or the mean.
+fn slide(v: &[f32], w: usize, h: usize, r: usize, max: bool) -> Vec<f32> {
+    let one = |get: &dyn Fn(usize) -> f32, at: usize, n: usize| -> f32 {
+        let (lo, hi) = (at.saturating_sub(r), (at + r).min(n - 1));
+        if max {
+            (lo..=hi).map(get).fold(0.0, f32::max)
+        } else {
+            (lo..=hi).map(get).sum::<f32>() / (hi - lo + 1) as f32
+        }
+    };
+    let mut rows = vec![0f32; w * h];
+    for y in 0..h {
+        for x in 0..w {
+            rows[y * w + x] = one(&|k| v[y * w + k], x, w);
+        }
+    }
+    let mut out = vec![0f32; w * h];
+    for y in 0..h {
+        for x in 0..w {
+            out[y * w + x] = one(&|k| rows[k * w + x], y, h);
+        }
+    }
+    out
+}
+
+/// The patches of `mask` and their eight neighbours (`pw` patches per row).
+fn grow(mask: &[bool], pw: usize) -> Vec<bool> {
+    let ph = mask.len() / pw.max(1);
+    let mut out = mask.to_vec();
+    for (k, _) in mask.iter().enumerate().filter(|(_, m)| **m) {
+        let (x, y) = (k % pw, k / pw);
+        for qy in y.saturating_sub(1)..=(y + 1).min(ph - 1) {
+            for qx in x.saturating_sub(1)..=(x + 1).min(pw - 1) {
+                out[qy * pw + qx] = true;
+            }
+        }
+    }
+    out
+}
+
+/// Blends the plate's painting into the `mask` patches of `dst` (fading over
+/// half a patch outside them), only on pixels the plate shows.
+fn paste_plate(dst: &mut Frame, paint: &Frame, view: &PlateView, mask: &[bool], patch: usize) {
+    let (w, h) = (dst.w, dst.h);
+    let mut full = dst.clone();
+    for y in 0..h {
+        for x in 0..w {
+            let a = view.alpha[y * w + x];
+            let (qx, qy) = (x as i64 - view.off.0, y as i64 - view.off.1);
+            // SECURITY: the plate is read inside its own bounds only (CWE-125).
+            if a <= 0.0 || qx < 0 || qy < 0 || qx >= w as i64 || qy >= h as i64 {
+                continue;
+            }
+            let (d, s) = ((y * w + x) * 3, (qy as usize * w + qx as usize) * 3);
+            for c in 0..3 {
+                let v = a * paint.rgb[s + c] as f32 + (1.0 - a) * full.rgb[d + c] as f32;
+                full.rgb[d + c] = v.round() as u8;
+            }
+        }
+    }
+    blend_feather(dst, &full, mask, patch, (0, 0, w, h));
 }
 
 /// OGEC-9b: the `min_box`-sided, `ALIGN`-aligned box inside the frame that
@@ -1026,6 +1313,76 @@ mod tests {
         }
         .validate()
         .is_err());
+    }
+
+    /// OGEC-9c (PRC-29): a model that paints a small box differently from a
+    /// whole frame must not leave that difference on uncovered background,
+    /// also under a moving camera, and one plate per window is all it costs.
+    #[test]
+    fn uncovered_background_takes_the_plate_not_a_box() {
+        let (w, h) = (256usize, 256usize);
+        for pan in [0usize, 4] {
+            let clip: Vec<Frame> = (0..9)
+                .map(|n| {
+                    let mut f = pattern(w, h, (n * pan) as i32);
+                    // 60 px square, 14 px right and 10 px down per frame.
+                    let (ox, oy) = (20 + n * 14, 30 + n * 10);
+                    for y in oy..oy + 60 {
+                        for x in ox..ox + 60 {
+                            let i = (y * w + x) * 3;
+                            f.rgb[i..i + 3].copy_from_slice(&[250, 10, (y - oy) as u8 * 4]);
+                        }
+                    }
+                    f
+                })
+                .collect();
+            let run = |plate_window: usize| {
+                let mut whole = 0usize;
+                let mut refine = |f: &Frame, _: usize| -> Result<Frame, String> {
+                    let mut o = f.clone();
+                    if (f.w, f.h) == (w, h) {
+                        whole += 1;
+                    } else {
+                        // A box in "a style of its own": 60 levels darker.
+                        o.rgb.iter_mut().for_each(|v| *v = v.saturating_sub(60));
+                    }
+                    Ok(o)
+                };
+                let spec = VideoSpec {
+                    plate_window,
+                    ..VideoSpec::default()
+                };
+                let (outs, reps) = run_loop(&clip, &spec, &mut refine).unwrap();
+                // Share of swept background (clear of the object's rim) that is wrong.
+                let (mut n, mut bad) = (0usize, 0usize);
+                for y in 30..170 {
+                    for x in 20..192 {
+                        let under = |t: usize| {
+                            (20 + t * 14..80 + t * 14).contains(&x)
+                                && (30 + t * 10..90 + t * 10).contains(&y)
+                        };
+                        let near_end = x + 24 >= 132 && y + 24 >= 110;
+                        if near_end || !(0..8).any(under) {
+                            continue;
+                        }
+                        let i = (y * w + x) * 3;
+                        n += 1;
+                        bad += (0..3).any(|c| outs[8].rgb[i + c].abs_diff(clip[8].rgb[i + c]) > 30)
+                            as usize;
+                    }
+                }
+                (bad as f64 / n as f64, whole, reps)
+            };
+            let ((old, _, _), (new, whole, reps)) = (run(0), run(8));
+            assert!(new < 0.01 && old > 0.2, "pan {pan}: wrong {new}, was {old}");
+            assert_eq!(whole, 2, "one keyframe and one plate");
+            assert!(reps.iter().any(|r| r.plate_share > 0.0));
+        }
+        let too_long = VideoSpec {
+            plate_window: MAX_PLATE_WINDOW + 1,
+            ..VideoSpec::default()
+        };
+        assert!(too_long.validate().is_err());
     }
 
     #[test]

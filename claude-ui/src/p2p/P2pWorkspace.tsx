@@ -86,7 +86,7 @@ export function P2pMenu() {
 export function P2pStatusPill() {
   const bridge = useBridge();
   const role = useApp((s) => s.p2pRole);
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const node = useAsync(
     () => (runtimeUp ? asLoad(bridge.runtime.call<unknown>("p2pNodeStatus")) : Promise.resolve({ ok: false as const, error: "runtime stopped" })),
     [runtimeUp, bridge],

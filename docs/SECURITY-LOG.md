@@ -8,6 +8,72 @@
 - **Not covered:** a provider that trains on data can read it; a small hidden trigger in a stranger's adapter can pass the checks; paraphrased benchmark questions are not detected. Formal compliance needs an assessment.
 - **Verification:** 52 crate tests, 5 training tests and 9 runtime unit tests passed: [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md), [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md), [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md), [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md). Gate with two real models: all checks held, including a changed record refused by a second ledger and a report without a gain refused as kept ([run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md), [records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md)). In GitHub Actions `cargo fmt`, `cargo clippy --workspace --all-targets -- -D warnings` and the release build passed for commit c49bbb4f. No dependency scanner was run: the lock file gains no third-party package.
 
+## 2026-12-22 — Desktop: signed profile loading, fail-closed profile gate, folder sizes without links (PRC-27, NXDB-51)
+- **Type:** hardening (one missing input check; one new fixed setting for the runtime the app starts)
+- **CVE / CWE / advisory:** none. CWE-20 and CWE-754 (gate request with no profile), CWE-345 and CWE-347 (profile origin), CWE-59 and CWE-400 (folder sizing), CWE-22 (scan folder).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/{server,direct_load}.rs`, `claude-rust/core/src/{launch,bridge,describe}.rs`, `claude-ui/src/shared/launch.ts`, `claude-ui/src/lib/neuro.ts`. No new dependencies.
+- **What changed:** `POST /v1/nexus/neuro/set` refuses the `profile` gate when the model has no installed profile, before anything is changed. NEXUS Desktop starts its runtime with the fixed value `NEXUS_NNS_NXN=auto`. The model listing sizes an NXDB folder including `layers/` and the projector. The desktop scan adds the app's own `<data folder>/models`. The diagnostics switch has its own confirmation text.
+- **Why it is secure now:** the gate request fails closed instead of reporting a setting that has nothing to apply. `auto` names only the file next to the model; the runtime loads it only if its signature verifies against this installation's own key (or a listed key), refuses a tampered or untrusted file while the model still loads, and leaves the gate off until the person sets it after a native confirmation. The value is fixed in code and cannot come from the window. Folder sizing reads sizes only, never follows a linked folder or counts a linked file, and looks at no more than 10,000 entries per folder. The extra scan folder is built from the app's data folder, not from window input.
+- **Accepted risk:** profile auto-loading was opt-in for every runtime and is now on for the one the desktop starts. The signature check and the gate staying off are the controls.
+- **Verification:** `cargo test -p nexus-runtime --test nns_server` (profile refused, gate and expert mass unchanged), `direct_load::tests::nxdb_folder_size_counts_layers_and_projector` (links not counted), `claude-rust-core` `launch::tests`, `describe::tests::diagnostics_log_switch_is_not_described_as_an_answer_check` and the parity test, `claude-ui` tests (634 run, 0 failed). Not yet rechecked in a real window on the PC. Formal compliance needs an assessment.
+
+## 2026-12-22 — Native tool prompts keep caller text out of control positions (PRC-19)
+- **Type:** hardening (new prompt renderers and one missing input check)
+- **CVE / CWE / advisory:** none. CWE-74 and OWASP LLM01 (prompt structure), CWE-20 (roles, arguments), CWE-200 (reasoning text), CWE-674 and CWE-400 (bounded schema depth and reply length).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/{tokenizer,tool_calls,engine,server,embed_rerank}.rs`. No new dependencies.
+- **What changed:** gpt-oss, Mistral instruct and Llama 3.1+ tools are written in the models' own format. `/api/chat` accepted a client message with the internal role `nexus.tools`; it is now refused, as on `/v1/chat/completions`.
+- **Why it is secure now:** control tokens are inserted by id only, and user text, tool output, names, arguments and definitions are encoded as text. Description lines stay comments and unusual property names are quoted. Every parsed or unquoted call still passes the declared-name, `tool_choice` and schema checks. A gpt-oss reasoning channel is not returned as an answer.
+- **Verification:** `cargo test -p nexus-runtime --lib`, including `native_tool_prompts_cannot_be_forged_by_message_text`, `native_tool_prompts_match_the_models_own_templates`, `harmony_types_are_bounded_and_inert`, `history_tool_calls_are_kept`; workspace clippy and fmt. Formal compliance needs an assessment.
+
+## 2026-12-22 — Attribute-form tool-call parser keeps the same allow-list and JSON validation (PRC-19)
+- **Type:** hardening (parser surface added)
+- **CVE / CWE / advisory:** none. CWE-20 (every attribute-form call is routed through `parse_tool_value`, so the name must be a declared tool, `tool_choice` must allow it, and the arguments must match the declared schema — an undeclared `<tool_call name="rm_rf" ...>` stays inert content); CWE-74 (arguments are parsed with serde_json, never string-concatenated into a query or command, so embedded markup stays data); CWE-1333 / CWE-400 (linear `str::find` scans, no regex; at most `MAX_TOOL_CALLS_PER_TURN` calls). OWASP LLM07.
+- **Severity:** not scored (functional fix with a security-reviewed new input path).
+- **Affected:** `crates/nexus-runtime/src/tool_calls.rs` (`extract_attr_tag_calls`, `attr_quoted`, `attr_json`). No new dependencies.
+- **What changed:** the native-family parser now also recognises `<tool_call name="fn" arguments={..}>` / `arguments="{..}"`; the arguments value is parsed via serde_json's streaming reader so nested braces/quotes are handled exactly and the closing `>` inside a JSON string cannot mis-terminate the tag.
+- **Why it is secure now:** the new path reuses the existing allow-list/schema validation; no call reaches a caller unless its name is declared and its arguments parse as a JSON object. A bare `<tool_call name="...">` for an undeclared tool is returned as assistant content, not executed.
+- **Verification:** `cargo test -p nexus-runtime --lib tool_calls::` 9/9 (incl. `extracts_attribute_form_tool_call_tag`, which asserts the rogue undeclared-tool case stays content); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt -- --check` before push.
+## 2026-12-22 - Benchmark records from peers are verified, bounded and opt-in (NBS-34)
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-770, CWE-613, CWE-22, CWE-59, CWE-367, CWE-306, CWE-200
+- **Severity:** not scored. No new third-party dependencies, so no CVE lookup was needed.
+- **Affected:** `crates/nexus-bench/src/swarm.rs` (new), `crates/nexus-runtime/src/bench_swarm.rs` (new),
+  `share_node.rs`, `swarm_node.rs`, `swarm_api.rs`, `server.rs`, `main.rs`; `crates/nexus-swarm/src/community.rs`,
+  `discovery.rs`, `settings.rs`; desktop switch list.
+- **What changed:** peers can list and fetch signed benchmark records over community sessions. A record is stored only
+  after its bytes match the asked id and its signature verifies; a peer that sends a wrong one gets a strike. Caps for
+  the store, per signer and for unknown signers; every record has an end of life. The local routes need the management
+  token.
+- **Why it is secure now:** integrity before storage (NIST SI-7), deny by default with three switches plus consent and
+  kill switch on every request (NIST AC-3), bounded resources (NIST SC-5).
+- **Accepted risk:** valid records of unknown signers can fill half of the store until they expire; `bench_known_keys`
+  protects the other half. Records are readable by every peer that shares them.
+- **Verification:** [2026-12-22_093827Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093827Z_bench_290f34b/RUN.md), [2026-12-22_093826Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093826Z_bench_290f34b/RUN.md)
+
+
+## 2026-12-22 — Front matter signer rules read a bounded part of the document (NTI-145)
+- **Type:** hardening (opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-1333, CWE-400, CWE-20, OWASP LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter_signers.rs` (new), `front_matter.rs`
+- **What changed:** new rules fill authors and titles from the document. They use a hand-written tokenizer (no
+  regular expressions), read only the first 3,000 and last 1,500 characters, return at most 10 names, accept only 2 to
+  4 capitalised words of letters, and never return a mailbox, department or company.
+- **Why it is secure now:** cost does not grow with a hostile long document (CWE-400, CWE-1333); every value is a span
+  of the document, so rules cannot add facts (OWASP LLM09). No new dependency.
+- **Verification:** unit tests in `front_matter_signers.rs` (400,000-character input, multi-byte text); gate run
+  `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15` (accuracy gate not met; one date flagged by a gate-script gap, value correct).
+
+## 2026-12-22 — Video loop look-ahead plate keeps its work and reads bounded (OGEC-9c)
+- **Type:** hardening (quality fix in a development prototype; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-400 (bounded work), CWE-125 (no read outside a frame), CWE-20 (setting range).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/ogec_video.rs`, `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_measure.py`. No new dependencies. CPU only, no GPU work.
+- **What changed:** uncovered background is taken from one whole-frame painting per look-ahead window instead of small boxes.
+- **Why it is secure now:** `plate_window` is refused above 64 by `VideoSpec::validate`; at most one extra whole-frame refine per window; the plate is indexed only after an explicit inside-the-frame check; the area search visits each pixel once. No pixels or prompts are logged.
+- **Verification:** 5 unit tests of `ogec_video` (one new, including the out-of-range setting) and the measured clips: [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). Dependency scan not re-run: no dependency was added or changed.
 ## 2026-12-22 — NXDB-49 test helpers read downloaded model files with checked bounds
 - **Type:** hardening (new research scripts and tests; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 / CWE-125 (GGUF header counts, string lengths and tensor offsets capped and

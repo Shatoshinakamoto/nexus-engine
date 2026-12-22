@@ -557,7 +557,7 @@ function Tuning({ config, update }: SectionProps) {
 /** One switch for the whole runtime (`DR-28`): refused outbound bridge calls, confirmed natively. */
 function RuntimeOfflineSwitch() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const offline = useAsync(
     () =>
       runtimeUp

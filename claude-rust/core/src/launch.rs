@@ -310,11 +310,18 @@ pub fn build_launch_plan(
             // PC finding 2026-12-13: the runtime lists the NEXUS model library from the folder the person chose in
             // Settings (another drive), not only from `~/.cache/nexus/models`. Set only when chosen; the value is a
             // validated absolute folder path (config.rs model_library_dir_, CWE-22).
-            let env = config
+            let mut env: Vec<LaunchEnv> = config
                 .model_library_dir
                 .iter()
                 .map(|d| LaunchEnv { name: "NEXUS_LIBRARY_DIR".into(), value: d.clone(), secret: false })
                 .collect();
+            // PC finding 2026-12-22 (PRC-27): the runtime loads a model's signed speed profile (`<model>.nxn`) only
+            // when `NEXUS_NNS_NXN` asks for it, and children never inherit `NEXUS_*` from the app (crate::spawn), so
+            // a runtime started here could never show or use one. `auto` names only the file next to the model.
+            // SECURITY: a fixed value, not window input. The runtime still verifies the profile's signature against
+            // this installation's own key before loading it, refuses anything else, and leaves the gate off until
+            // the person sets it after a native confirmation (CWE-345, CWE-347; crates/nexus-runtime/src/nxn.rs).
+            env.push(LaunchEnv { name: "NEXUS_NNS_NXN".into(), value: "auto".into(), secret: false });
             Ok(LaunchPlan {
                 service,
                 program: svc.binary.clone(),
@@ -446,12 +453,17 @@ mod tests {
     fn runtime_gets_the_chosen_model_library_folder() {
         let paths = LaunchPaths { data_dir: "/data/".into(), ..Default::default() };
         let plan = launch_preview(&default_config(), ServiceKind::Runtime, &paths).unwrap();
-        assert!(plan.env.is_empty());
+        assert_eq!(plan.env.len(), 1, "only the profile setting without a library folder");
         let c = validate_config(&json!({"modelLibraryDir": "A:\\nexus-models"})).unwrap();
         assert_eq!(c.model_library(std::path::Path::new("/home/me")), std::path::PathBuf::from("A:\\nexus-models"));
         let plan = launch_preview(&c, ServiceKind::Runtime, &paths).unwrap();
-        assert_eq!(plan.env.len(), 1);
+        assert_eq!(plan.env.len(), 2);
         assert_eq!((plan.env[0].name.as_str(), plan.env[0].value.as_str()), ("NEXUS_LIBRARY_DIR", "A:\\nexus-models"));
+        // PRC-27 (PC 2026-12-22): the runtime is always asked to load a signed profile next to the model; nothing
+        // else is added, and without a library folder it is the only variable.
+        assert_eq!((plan.env[1].name.as_str(), plan.env[1].value.as_str(), plan.env[1].secret), ("NEXUS_NNS_NXN", "auto", false));
+        let plain = launch_preview(&default_config(), ServiceKind::Runtime, &paths).unwrap();
+        assert_eq!(plain.env.iter().map(|e| (e.name.as_str(), e.value.as_str())).collect::<Vec<_>>(), vec![("NEXUS_NNS_NXN", "auto")]);
         // Saved only when set, after `tuning` (earlier settings keep their exact form).
         assert_eq!(c.to_value().as_object().unwrap().keys().last().unwrap(), "modelLibraryDir");
         assert!(default_config().to_value().get("modelLibraryDir").is_none());

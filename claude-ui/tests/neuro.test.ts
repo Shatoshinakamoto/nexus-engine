@@ -24,6 +24,9 @@ test("neuroSet bodies use the runtime's ranges", () => {
   assert.deepEqual(neuroBody("qwen3-30b", "sffn", "0.5", "0.8"), { body: { model: "qwen3-30b", gate: "sffn=0.5", expert_mass: 0.8 } });
   assert.deepEqual(neuroBody("m", "off", "", ""), { body: { model: "m", gate: "off", expert_mass: null } });
   assert.deepEqual(neuroBody("m", "profile", "ignored", undefined), { body: { model: "m", gate: "profile" } });
+  // PRC-27 (PC 2026-12-22): `profile` is refused when the model has no signed profile installed.
+  assert.ok("error" in neuroBody("m", "profile", "", undefined, false));
+  assert.deepEqual(neuroBody("m", "sffn", "0.5", undefined, false), { body: { model: "m", gate: "sffn=0.5" } });
   assert.deepEqual(neuroBody("m", "tau", "2", undefined), { body: { model: "m", gate: "tau=2" } });
   assert.deepEqual(neuroBody("m", "pred", "0.75", undefined), { body: { model: "m", gate: "pred=0.75" } });
   assert.deepEqual(parseGate("pred=0.75"), { kind: "pred", value: "0.75" });

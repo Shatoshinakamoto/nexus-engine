@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/nxdb49_heal_vs_scratch_real.rs
+// Standards: NIST SI-7 (verified loaders), CWE-20 (checked results), CWE-400 (bounded work). Test only.
 // Purpose: NXDB-49 / PC-NXDB-49-3 on a REAL model: "quick model plus one Heal round vs the same compute training from
 //          scratch" (nexus-database plan row NXDB-49). The quick model is a depth Grow BUILT BY THE STORE
 //          (`nexus_nxdb::lineage::grow_depth`, layers [0,n) + [3n/4,n), kept by reference) and loaded through
@@ -61,7 +62,7 @@ fn rows(engine: &NexusEngine, texts: &[&str], max: usize) -> Vec<TrainExample> {
     let mut out = Vec::new();
     for t in texts {
         let ids = engine.tokenizer().encode(t, false);
-        for w in ids.chunks_exact(WINDOW) {
+        for w in ids.as_chunks::<WINDOW>().0 {
             out.push(TrainExample::prompt_answer(&w[..1], &w[1..]));
             if out.len() == max {
                 return out;
@@ -145,7 +146,7 @@ fn write_random(src: &Path, out: &Path) {
         let dst = &mut bytes[at..at + t.byte_len];
         match t.ggml_type_id {
             1 => {
-                for c in dst.chunks_exact_mut(2) {
+                for c in dst.as_chunks_mut::<2>().0 {
                     let v = half::f16::from_f32((0.02 * rng.normal()) as f32);
                     c.copy_from_slice(&v.to_bits().to_le_bytes());
                 }
@@ -156,7 +157,7 @@ fn write_random(src: &Path, out: &Path) {
                 } else {
                     0.0
                 };
-                for c in dst.chunks_exact_mut(4) {
+                for c in dst.as_chunks_mut::<4>().0 {
                     c.copy_from_slice(&v.to_le_bytes());
                 }
             }

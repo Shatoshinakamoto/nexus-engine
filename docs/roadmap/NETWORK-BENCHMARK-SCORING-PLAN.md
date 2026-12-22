@@ -607,9 +607,9 @@ providers, then media types.
 | NBS-31 | all | Docs: feature pages, file formats, commands, security log, HistoryTest runs | each row |
 | NBS-32 | engine | **Done 2026-12-22** (`decentral.rs`, `nexus-bench queue`; plus `nexus-bench-witness-v1`; the Go reader and vectors are built with NBS-35). Decentralized records (8.7): `nexus-bench-job-v1` (submitter-signed, CID = job id, peer order witnesses) and `nexus-bench-claim-v1` (provider-signed lease), signing, checking, Go reader vectors | 15, 20 |
 | NBS-33 | engine | **Partial 2026-12-22** (order, winner with admission list, signed verification draws, agreement built; local verdict and reputation tally open). Rules anyone can compute (8.7): queue order from job records, claim conflicts by rendezvous rank, verifiable verification selection, local verdict and reputation tally from records | 32, 18 |
-| NBS-34 | engine | Bench swarm transport: gossip job/claim/result records and seed results as CIDs over the CSH community swarm (message the CSH thread first: touches nexus-share/runtime share paths) | 32, CSH-12 |
-| NBS-35 | P2P-AI | Gateway as an optional relay: import/export of job, claim and result records between the gateway queue and the swarm | 32, 34 |
-| NBS-36 | P2P-AI | `p2pbench` decentralized mode: claim from the swarm or any relay, not one gateway URL | 33, 35 |
+| NBS-34 | engine | **Done 2026-12-22** (`nexus-bench` `swarm.rs`, runtime `bench_swarm.rs`, request types 50/51, switch `share_bench`; [page](../features/benchmark-record-swarm.md); lab test with real swarm managers). Open: desktop click-through on a PC. Bench swarm transport: gossip job/claim/result records and seed results as CIDs over the CSH community swarm (message the CSH thread first: touches nexus-share/runtime share paths) | 32, CSH-12 |
+| NBS-35 | P2P-AI | **Partial 2026-12-22** (result records both ways through a nexus-runtime on the gateway's machine, `GATEWAY_BENCH_SWARM`; nexus-p2p-network `docs/features/benchmark-swarm-relay.md`, real check against the runtime passed; open: job and claim records). Gateway as an optional relay: import/export of job, claim and result records between the gateway queue and the swarm | 32, 34 |
+| NBS-36 | P2P-AI | **Partial 2026-12-22** (`p2pbench swarm-publish` hands a provider's result records to the peer network; open: taking work from the peer network). `p2pbench` decentralized mode: claim from the swarm or any relay, not one gateway URL | 33, 35 |
 | NBS-37 | engine, Private | **Partial 2026-12-22** (client side done: `review_trust.rs`, `--reviews-trust` with the client's own keys, approve and reject quorums, gate `scripts/real/nbs_review_trust_check.sh`; open: a signing tool for reviewers other than the master, and fetching their lists). Reviewer trust lists: several reviewer keys, client-chosen trust set (NBS-23 hub key only a default) | 23 |
 | NBS-39 | P2P-AI | **Partial 2026-12-22** (nexus-p2p-network 948f2aeb `bench_hf.go`; scores in the answer, restart-safe and licence check done; open: reuse of existing results). Developer benchmark API for Hugging Face models (8.8): `POST /v1/bench/hf`, `GET /v1/bench/hf/{job}`, pinned revision resolve, gated/pickle/licence refusals, reuse of existing results | 32, 35 |
 | NBS-40 | engine, P2P-AI | **Partial 2026-12-22** (Go encoder and docs page; Rust encoder and shared vectors open). `nexus-bench-api-v1` JSON answer: schema, docs page, examples, Go and Rust encoders kept identical by vectors | 26, 39 |
@@ -657,6 +657,8 @@ providers, then media types.
   wrong vendor number raises a discrepancy flag.
 - Real gate: score two small Apache-2.0 models (Qwen2.5-Coder 0.5B and 1.5B, already used for LCB) on the Quick
   text suite in the cloud; check the 1.5B scores higher on coding and the result reproduces on a second run.
+- PC check for NBS-34: two computers on different networks, both with `share_bench` on, pass a signed record on (the cloud
+  can't test this: the real runtime refuses loopback peers); and the desktop switch "Share benchmark results".
 - PC checks: none needed for the plan itself; GPU-heavy suites (video, large image models) will list PC checks in their rows under the GPU display-safety rule.
 
 ## 15. Limitations and known risks

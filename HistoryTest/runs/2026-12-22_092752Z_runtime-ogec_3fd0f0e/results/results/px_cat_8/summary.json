@@ -1,0 +1,21 @@
+{
+ "pan_proxy": {
+  "summary": "proxy",
+  "frames": 16,
+  "total_s": 1.5,
+  "mean_refined_share": 0.1875,
+  "keyframes": 1,
+  "mean_psnr_vs_target_db": 45.53,
+  "worst_psnr_vs_target_db": 41.06
+ },
+ "action_proxy": {
+  "summary": "proxy",
+  "frames": 16,
+  "total_s": 1.67,
+  "mean_refined_share": 0.3906,
+  "keyframes": 1,
+  "mean_psnr_vs_target_db": 61.85,
+  "worst_psnr_vs_target_db": 37.59
+ },
+ "clip_backend": "numpy"
+}

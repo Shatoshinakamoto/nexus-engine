@@ -36,7 +36,9 @@ function saveText(name: string, text: string) {
 /** Runtime → Diagnostics tab. */
 export function Diagnostics() {
   const bridge = useBridge();
-  const got = useAsync(() => asLoad(bridge.runtime.call<unknown>("diagnosticsGet")), []);
+  // PC finding 2026-12-22 (PRC-62): new records appeared only after the tab was reopened. A read-only GET every 5 s
+  // while the window is visible (useAsync skips hidden windows); the answer holds counts and timings, no prompts.
+  const got = useAsync(() => asLoad(bridge.runtime.call<unknown>("diagnosticsGet")), [], 5_000);
   const [busy, setBusy] = useState<"toggle" | "export" | "delete" | "public" | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   if (got.loading && !got.data) return <Skeleton lines={6} />;

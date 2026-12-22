@@ -1546,6 +1546,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/manifest",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
+    // SECURITY: NBS-34 benchmark records show what this node collected and signed (CWE-200).
+    "/v1/nexus/swarm/bench/status",
+    "/v1/nexus/swarm/bench/records",
+    "/v1/nexus/swarm/bench/record",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -3731,6 +3735,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/swarm/share/fetch",
             post(crate::share_routes::handle_fetch),
         )
+        // NBS-34: benchmark records shared between peers (management token; share_community and share_bench on).
+        .route(
+            "/v1/nexus/swarm/bench/status",
+            get(crate::bench_swarm::handle_status),
+        )
+        .route(
+            "/v1/nexus/swarm/bench/records",
+            get(crate::bench_swarm::handle_list).post(crate::bench_swarm::handle_add),
+        )
+        .route(
+            "/v1/nexus/swarm/bench/record",
+            get(crate::bench_swarm::handle_get),
+        )
         // CSH-10: local listing index for the desktop Community card (management token).
         .route(
             "/v1/nexus/swarm/share/search",
@@ -4077,6 +4094,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
     // off whatever the settings say).
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
+    // NBS-34: pull benchmark records from peers; idle while the switches are off.
+    tokio::spawn(crate::bench_swarm::sync_loop());
     // NT-08: network training (does nothing until a model is enabled in network-training.json and the swarm's
     // share_nxu switch is on; NEXUS_NETWORK_TRAINING_LOOP=0 turns it off).
     tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
@@ -5037,7 +5056,8 @@ pub(crate) async fn handle_v1_chat_completions(
                                 "model": model_clone,
                                 "choices": [{
                                     "index": 0,
-                                    "delta": { "role": "assistant", "content": r.text },
+                                    // The cleaned text: a Harmony turn's reasoning is not sent as the answer (PRC-19).
+                                    "delta": { "role": "assistant", "content": content_opt },
                                     "finish_reason": serde_json::Value::Null
                                 }]
                             });
@@ -6028,6 +6048,10 @@ struct OllamaChatMessage {
     /// Base64 pictures (no data-URL prefix), as Ollama clients send them.
     #[serde(default)]
     images: Vec<String>,
+    /// An assistant message's earlier calls (`[{"function": {"name", "arguments"}}]`, PRC-19). Without this field
+    /// they were dropped, so the model saw a result but not the call it had made.
+    #[serde(default)]
+    tool_calls: Option<Vec<serde_json::Value>>,
 }
 
 /// Resolves a request's `nexus_adapter` (RCR-5 parts 2 and 3) to a verified adapter in `engine`'s library.
@@ -6301,13 +6325,30 @@ fn inject_tools_prompt_block(
     if tools.is_empty() || *tool_choice == crate::tool_calls::NormalizedToolChoice::None {
         return;
     }
-    let mistral_tools =
-        engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
-    if mistral_tools {
-        // NRT-6: the template's own `[AVAILABLE_TOOLS]` block, carried to the renderer by the internal last message.
+    // NRT-6 / PRC-19: templates whose tool text sits between control tokens get it through the internal last message,
+    // which their renderer places; Llama 3.1+ takes plain text inside its normal turns.
+    let native = match engine.tokenizer().tool_prompt_format() {
+        crate::tokenizer::ToolPromptFormat::Mistral => {
+            crate::tool_calls::tools_definition_json(tools)
+        }
+        crate::tokenizer::ToolPromptFormat::Harmony => {
+            crate::tool_calls::format_tools_harmony(tools, tool_choice)
+        }
+        crate::tokenizer::ToolPromptFormat::Llama3Json => {
+            crate::tool_calls::apply_llama3_tools(
+                messages,
+                tools,
+                tool_choice,
+                engine.tokenizer().uses_ollama_llama32_template(),
+            );
+            return;
+        }
+        _ => String::new(),
+    };
+    if !native.is_empty() {
         messages.push(ChatMessageInput {
             role: crate::tokenizer::TOOLS_DEFINITION_ROLE.to_string(),
-            content: crate::tool_calls::tools_definition_json(tools),
+            content: native,
         });
         return;
     }
@@ -6435,11 +6476,25 @@ async fn handle_api_chat(
     let mut messages: Vec<ChatMessageInput> = req
         .messages
         .into_iter()
-        .map(|m| ChatMessageInput {
-            role: m.role,
-            content: m.content,
+        .map(|m| {
+            // SECURITY: same rule as `/v1/chat/completions`: internal roles are refused (CWE-74).
+            if crate::tool_calls::is_internal_role(&m.role) {
+                return Err(RuntimeError::InvalidInput(
+                    "unsupported message role".into(),
+                ));
+            }
+            let content = crate::tool_calls::append_history_tool_calls(
+                &m.role,
+                m.content,
+                m.tool_calls.as_deref(),
+            )
+            .map_err(RuntimeError::InvalidInput)?;
+            Ok(ChatMessageInput {
+                role: m.role,
+                content,
+            })
         })
-        .collect();
+        .collect::<Result<_>>()?;
     // NXDB-39: store context (explicit `nexus_nxdb`, or auto-bound), the same hook as `/v1/chat/completions`.
     let nxdb_json = add_nxdb_chat_context(
         &state,
@@ -13048,6 +13103,15 @@ async fn handle_v1_nexus_neuro_set(
             );
         }
     }
+    // SECURITY: fail closed (CWE-20, CWE-754). PC finding 2026-12-22 (PRC-27): `profile` was accepted and shown as
+    // active for a model with no `.nxn` profile installed, although the gate then has no levels to use. Checked
+    // before anything changes, so the refused request leaves the gate and the expert mass as they were.
+    if matches!(mode, Some(crate::neuro_gate::GateMode::Profile)) && eng.gate_profile().is_none() {
+        return Err(RuntimeError::InvalidInput(
+            "this model has no signed profile installed; choose another gate setting".into(),
+        )
+        .into());
+    }
     if let Some(mode) = mode {
         let mut g = eng.activation_gate();
         g.mode = mode;
@@ -14287,6 +14351,7 @@ mod tests {
             "/v1/nexus/swarm/share/pack",
             "/v1/nexus/swarm/share/ipfs/fetch",
             "/v1/nexus/swarm/share/ipfs/pin",
+            "/v1/nexus/swarm/bench/records",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }
@@ -21344,6 +21409,34 @@ mod ollama_tool_call_tests {
         let args = f.get("arguments").expect("arguments");
         assert!(args.is_object(), "arguments must be an object, got {args}");
         assert_eq!(args.get("city").unwrap(), "Paris");
+    }
+
+    /// PRC-19: an Ollama client's earlier calls (object arguments) reach the prompt instead of being dropped.
+    #[test]
+    fn history_tool_calls_are_kept() {
+        let req: OllamaChatRequest = serde_json::from_value(serde_json::json!({"model": "m", "messages": [
+            {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": "f", "arguments": {"a": 1}}}]},
+            {"role": "tool", "content": "2"}
+        ]}))
+        .unwrap();
+        let m = &req.messages[0];
+        let text = crate::tool_calls::append_history_tool_calls(
+            &m.role,
+            m.content.clone(),
+            m.tool_calls.as_deref(),
+        )
+        .unwrap();
+        let (_, calls) = crate::tool_calls::split_rendered_history_calls(&text);
+        assert_eq!(calls, vec![("f".to_string(), "{\"a\": 1}".to_string())]);
+        assert!(req.messages[1].tool_calls.is_none());
+        assert!(crate::tool_calls::append_history_tool_calls(
+            "user",
+            String::new(),
+            m.tool_calls.as_deref()
+        )
+        .is_err());
+        assert!(crate::tool_calls::is_internal_role("Nexus.tools"));
+        assert!(!crate::tool_calls::is_internal_role("tool"));
     }
 
     #[test]

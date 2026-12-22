@@ -1,0 +1,28 @@
+{
+ "action_predict": {
+  "summary": "predict",
+  "mean_predictable": 0.9425
+ },
+ "action_proxy": {
+  "summary": "proxy",
+  "frames": 8,
+  "total_s": 0.9,
+  "mean_refined_share": 0.4688,
+  "keyframes": 1,
+  "mean_psnr_vs_target_db": 56.06,
+  "worst_psnr_vs_target_db": 46.76
+ },
+ "action_loop": {
+  "summary": "loop",
+  "trail_share": 0.01048,
+  "frames": 8,
+  "load_s": 10.5,
+  "total_s": 335.3,
+  "fps": 0.0239,
+  "mean_refined_share": 0.4688,
+  "keyframes": 1,
+  "temporal_psnr_db": 25.89,
+  "psnr_vs_source_db": 16.9
+ },
+ "clip_backend": "numpy"
+}

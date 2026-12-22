@@ -626,7 +626,7 @@ pub async fn serve_node_session_full(
     serve_node_session_community(session, slices, directory, topics, stages, None).await
 }
 
-/// [`serve_node_session_full`] that also answers community block requests (types 48 and 49, CSH-12) when
+/// [`serve_node_session_full`] that also answers community block requests (types 48 and 49, CSH-12) and benchmark record requests (50 and 51, NBS-34) when
 /// `community` is set.
 ///
 /// # Security
@@ -659,7 +659,7 @@ pub async fn serve_node_session_community(
                     Some(t) => t.handle(&peer, &req),
                     None => vec![Status::BadRequest as u8],
                 },
-                (crate::community::TYPE_BLOCK_HAVE | crate::community::TYPE_BLOCK_GET, _, _) => {
+                (crate::community::TYPE_BLOCK_HAVE..=crate::community::TYPE_BENCH_GET, _, _) => {
                     match &community {
                         Some(c) => c.handle(&peer, &req),
                         None => vec![Status::BadRequest as u8],

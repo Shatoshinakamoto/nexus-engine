@@ -9,7 +9,11 @@ settings): a trail shows as object-coloured paint there and lowers the PSNR. The
 from the reference by more than 64 (largest channel) is reported too.
 Inputs: --bg / --obj (photos), --ref (raw RGB24 reference painting), --side, --frames, and one or more
 --video NAME=PATH (MP4 outputs, or raw .rgb frames from the numpy backend), --backend auto|ffmpeg|numpy (as in
-ogec_video_measure.py; use the backend the clips were made with). Outputs: JSON on stdout, one line per video, and --png (optional new file) with the
+ogec_video_measure.py; use the backend the clips were made with), --mask alpha|diff (2026-12-22: how the object is
+told from the background. `alpha`, the default, uses the object's own alpha at its known position, widened by 2 px
+for the resampled rim; `diff` is the earlier rule, a colour difference above 30 between the clip and the background,
+which counts object pixels that look like the background behind them as "left behind". Scores are compared only
+between runs with the same mask). Outputs: JSON on stdout, one line per video, and --png (optional new file) with the
 last frames side by side above their swept-region difference maps.
 Security: argument lists only (no shell, CWE-78); sizes checked before reshaping (CWE-20); --png must not exist
 (no overwrite, CWE-73). Dependencies: Python standard library, numpy; ffmpeg on PATH or the numpy backend (`_ogec_clips.py`).
@@ -27,6 +31,7 @@ ap.add_argument("--frames", type=int, default=8)
 ap.add_argument("--video", action="append", required=True, help="NAME=PATH of an output MP4")
 ap.add_argument("--png")
 ap.add_argument("--backend", default="auto", choices=["auto", "ffmpeg", "numpy"])
+ap.add_argument("--mask", default="alpha", choices=["alpha", "diff"])
 a = ap.parse_args()
 W = H = a.side
 N = a.frames
@@ -61,9 +66,22 @@ ref = np.fromfile(a.ref, np.uint8)
 if ref.size != W * H * 3:
     sys.exit("reference size does not match --side")
 ref = ref.reshape(H, W, 3).astype(np.int16)
-obj = np.abs(clip - bg[None]).max(-1) > 30  # where the object is, per frame
-swept = obj[:-1].any(0) & ~obj[-1]
-res = {"swept_pixels": int(swept.sum())}
+if a.mask == "diff":
+    obj = np.abs(clip - bg[None]).max(-1) > 30  # where the object is, per frame (earlier rule)
+    swept = obj[:-1].any(0) & ~obj[-1]
+else:
+    obj = C.object_masks(a.obj, W, H, N)
+    last = obj[-1].copy()
+    # Widen the last position by 2 px (resampled rim): shifted copies, kept inside the frame.
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            ys, yd = (slice(dy, None), slice(None, H - dy)) if dy >= 0 else (slice(None, dy), slice(-dy, None))
+            xs, xd = (slice(dx, None), slice(None, W - dx)) if dx >= 0 else (slice(None, dx), slice(-dx, None))
+            last[yd, xd] |= obj[-1][ys, xs]
+    swept = obj[:-1].any(0) & ~last
+if not swept.any():
+    sys.exit("the object leaves no swept area in this clip")
+res = {"swept_pixels": int(swept.sum()), "mask": a.mask}
 tiles = []
 for spec in a.video:
     name, _, path = spec.partition("=")
