@@ -1,3 +1,35 @@
+## 2026-12-22 - Community hub: signed test records travel with an adapter or a model, and NEXUS says which ones count (CSH-28)
+
+### Added
+- **"What was measured"** on the Community card and on "My community items". An adapter or a model can carry the signed
+  records of its training, of a second measurement by somebody else, and of benchmark runs. The view shows the numbers,
+  how they were measured, whose key signed them and how many other keys agree. The publisher's own words are not used.
+- Records that do not count are listed with the reason, for example a check that the trainer signed about their own work.
+- Search switch **"Only items with signed test records"** (`with_proof=true`; `nexus-share search --with-proof`), and the
+  number of records on every listing.
+- Folder `evidence/` in `lora` and `model` packages
+  ([format, section 4d](files/share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28)). A
+  package with a changed, unsigned or foreign record can neither be packed nor installed.
+- Route `GET /v1/nexus/swarm/share/proof?cid=` and the terminal command `nexus share proof CID`
+  ([command page](commands/nexus-share-cli.md)).
+- `verify`, `install` and the review before publishing say how many records a package holds.
+- Gate `scripts/real/csh_proof_check.sh` ([page](commands/csh-proof-check.md)): a real 1.5B model teaches a real 0.5B
+  model, the lesson is repeated, the adapter is benchmarked, four keys sign, and another computer has to show the same
+  numbers.
+
+### Changed
+- `bench_known_keys` in [`swarm.json`](configuration/swarm-json.md) also marks the keys you know in "What was measured".
+- When packing fails, the working copy of your files is removed in every case. Before, a few kinds of error left it.
+- The benchmark score of a one-model package is also found when the package holds test records.
+
+### Known limits
+- A signature says who reported a number, not that the number is true, and one person can have several keys.
+- NEXUS builds before this version refuse an adapter package that holds test records.
+- A model package that used a folder `evidence/` for other files is refused now.
+
+Feature page: [community sharing hub, section 4h](features/community-sharing-hub.md#4h-what-was-measured-signed-test-records-csh-28).
+Security log: [2026-12-22](SECURITY-LOG.md).
+
 ## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
 
 ### Added

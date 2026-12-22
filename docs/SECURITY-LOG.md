@@ -1,3 +1,26 @@
+## 2026-12-22 — Signed test records in community packages: a number counts only with a genuine record about exactly this file (CSH-28)
+- **Type:** hardening (a new feature with its controls) and patch (a refused package left a copy of the person's files)
+- **CVE / CWE / advisory:** none. CWE-345 (a record about another file, or a check of one's own work, never counts), CWE-347 (own signature over one canonical text, format id inside the signed text), CWE-20 (four formats, one folder, allow-listed names), CWE-22 (no path is built from a record), CWE-200 and CWE-532 (a record with private details is refused, because it cannot be cleaned), CWE-400 and CWE-770 (32 records, 512 KiB each, 4 MiB together, before reading), CWE-451 (a key is never called a person; what does not count is shown with its reason), CWE-459 (the working copy is removed after every error), CWE-79 and CWE-150 (texts are cleaned and shown as text), CWE-209 (fixed codes); OWASP LLM09; NIST SP 800-53 AU-10, SI-7, SI-10, AC-3; NIST SP 800-218 PW.4.
+- **Severity:** not scored. The working copy that stayed behind after a few kinds of error lay in the output folder that the person had chosen, with the access rights of that folder.
+- **Affected:** new `crates/nexus-share/src/proof.rs` and `crates/nexus-runtime/src/share_proof.rs`; `crates/nexus-share/src/{kinds,publish,index,blocks,preview,lib}.rs` and `bin/nexus-share.rs`; `crates/nexus-runtime/src/{share_routes,share_use,server,lib}.rs`; `claude-rust/core/src/{endpoints,methods,share_cli}.rs`; `claude-ui/src` ("What was measured"). No new dependency.
+- **What changed:** a `lora` or `model` package may hold signed benchmark and distillation records in `evidence/`. They are checked when the package is made, when it arrives, and again with the verifiers of nexus-bench and nexus-distil when somebody reads them.
+- **Why it is secure now:**
+
+  | Threat | Control |
+  |---|---|
+  | The publisher puts the good results of another model beside this file | a record names its file by content id; the id must be that of a file in the signed list, or the package is invalid |
+  | A number is changed, or written without a measurement record | one canonical text per record with its own signature; the format id is signed too; unsigned text cannot lie in the folder |
+  | Numbers that do not add up, signed all the same | the reader recomputes what follows from them (did the lesson pass its test, does the check agree), and refuses the record |
+  | The trainer or the publisher confirms their own work | checks signed with one of these two keys never count; one key has one vote; a disagreement stands |
+  | Many keys of one person look like many people | the view says that keys are free, and how many of the keys are on the person's own list; it never calls a key a person |
+  | A record about training on another base model | the base file named in the training record must be the one the adapter states |
+  | A record gives away a home path or an address | the secret search covers records; a hit refuses the package |
+  | A record that was changed on the disk after the install | size and SHA-256 are compared with the signed list on every read (`files_changed`) |
+  | Too many or too large records | the caps are checked from the signed list before a file is opened |
+
+- **Residual risk:** a signature proves who reported a number, not that the measurement was honest. One person can sign with several keys, and a benchmark record about an adapter does not say which model answered. NEXUS does not repeat a measurement. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
+- **Verification:** RUNS_GO_HERE
+
 ## 2026-12-22 — Community items are used, stopped and removed by the runtime, each time after a full check (CSH-46, CSH-48, CSH-60)
 - **Type:** hardening (a new feature with its controls) and patch (one fault in the hub client, found by the new gate)
 - **CVE / CWE / advisory:** none. CWE-862 and CWE-829 (nothing from a stranger is used by itself, nothing is run), CWE-345 and CWE-494 (signature, withdrawal list and every file hash checked at each use), CWE-20 and CWE-754 (an adapter is carried over exactly or not at all), CWE-22 and CWE-59 (names from allow-lists, links never followed), CWE-362, CWE-367 and CWE-667 (one request at a time, copy and hash in one pass), CWE-400 and CWE-770 (limits before any reading), CWE-451 (the dialog says what changes), CWE-522 and CWE-918 (the key stays on this computer), CWE-636 (a damaged record stops changes), CWE-732 (owner-only, not executable); OWASP LLM03 and LLM04; NIST SP 800-53 AC-3, AU-2, CM-11, SI-7, SI-10; NIST SP 800-218 PW.4.

@@ -150,6 +150,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`csh_fit_check.sh`: adapter fit grades and search filters on a real runtime](../commands/csh-fit-check.md)
 - [`csh_hub_check.sh`: the community hub client against a real hub](../commands/csh-hub-check.md)
 - [`csh_keys_check.sh`: Windows line endings and the publisher key folder on a real runtime](../commands/csh-keys-check.md)
+- [`csh_proof_check.sh`: signed test records of a real lesson and a real benchmark run travel with an adapter](../commands/csh-proof-check.md)
 - [`csh_use_check.sh`: community items in use on a real runtime, with a real adapter against its merged model](../commands/csh-use-check.md)
 - [`nbs_tally_check.sh`: verdicts and standing from public benchmark records](../commands/nbs-tally-check.md)
 - [`nbs_hardware_export_check.sh`: scores per model and hardware class from signed records](../commands/nbs-hardware-export-check.md)

@@ -20,7 +20,8 @@ Also 2026-12-22 (plan part 2): fit grades in the desktop (CSH-44: "Check against
 listing, runtime route `/v1/nexus/swarm/share/fit`) and the full search filters in the desktop (CSH-45: licence,
 size, score, sort, post-quantum only, older versions and "only adapters that fit my models"); see section 4c. And the
 card "My community items": use, stop and remove what you installed, with adapters on every model you can load (CSH-46,
-CSH-48, CSH-60); see section 4g.
+CSH-48, CSH-60); see section 4g. And "What was measured": an adapter or a model can carry the signed records of its
+training and of benchmark runs, and NEXUS says which of them count (CSH-28); see section 4h.
 
 ## 1. Overview
 
@@ -35,6 +36,8 @@ This core makes those packages and checks them:
   and NEXUS checks every block itself.
 - **Kind checks** for each item kind, so a package that installs is one NEXUS can actually use.
 - **Publish step** that removes secrets and personal details, and by default stops and lists them.
+- **Signed test records**: an adapter or a model can carry what was measured about it, signed by the person who measured
+  it, so that a claim such as "better at sums" can be checked instead of believed.
 - **LoRA details and fit grades**: what base model an adapter states, which layers it changes with which sizes,
   and how well it fits each of the person's models (Exact, Same weights, Compatible variant, Reported working,
   Same family untested, Unknown, Incompatible).
@@ -57,7 +60,7 @@ flowchart LR
 Modules: `canonical.rs` (signed JSON text), `manifest.rs` (fields, checks, sign/verify), `cid.rs` + `unixfs.rs` +
 `car.rs` (content ids, DAGs, CAR), `kinds.rs` (per-kind checks), `publish.rs` (stage/redact, export, install),
 `tensors.rs` (header readers, HF<->GGUF layer names), `lora.rs` (adapter compat), `lineage.rs` (family/variant
-graph), `fit.rs` (model profiles, grades).
+graph), `fit.rs` (model profiles, grades), `proof.rs` (which signed test records a package may hold).
 
 **Fit grades.** Shapes decide first: every layer the adapter changes must exist in the model with the same input
 and output size (HF names such as `model.layers.0.self_attn.q_proj` and GGUF names such as `blk.0.attn_q` are mapped
@@ -175,6 +178,11 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | An item that takes the place of something of yours, or a name that leads elsewhere (T) | quorum ids, skill folders and model names are built from allow-listed words with a prefix of their own; only another version of the same package by the same key may replace what was made before; links are never followed | CWE-22, CWE-59, CWE-73 |
 | A shared quorum whose texts show something else than they say (S) | control and direction characters are taken out of its name, author, description, tags and every seat before it is saved, so what you read is what the model gets; the publisher's key stands behind the claimed author | CWE-451, CWE-150, CWE-290 |
 | A refused request that ends the running one (D) | the guard that gives the lock back exists only for the request that took it | CWE-362, CWE-667 |
+| Good numbers of another model beside this file (S, T) | a test record is accepted only when it names a file of the package by content id; a training result must also name the base model that the adapter states; the rule runs before packing, at every install, and again when the records are shown | CWE-345, NIST SI-7 |
+| Made-up or changed measurements (S, T) | every record carries its own signature over one canonical text, and the format is part of it; the readers of nexus-bench and nexus-distil recompute what follows from the numbers; unsigned text cannot lie in that folder at all | CWE-345, CWE-347, NIST AU-10 |
+| One person who confirms their own work with several keys (S) | checks by the trainer's and the publisher's key never count, one key has one vote, a disagreement stands, and the card says that keys are free and how many are on the person's own list; a key is never called a person | CWE-345, CWE-451, OWASP LLM09 |
+| Private details inside a test record (I) | the search of the publish step covers the records too; a hit refuses the package, because a cleaned record would have a broken signature | CWE-200, CWE-532 |
+| Too many or too large records (D) | 32 records, 512 KiB each, 4 MiB together, checked from the signed list before anything is read | CWE-400, CWE-770 |
 | Scripts in a shared skill (E) | copied without the executable bit, never started; Develop reads the folder only after you attach it | CWE-829, CWE-732 |
 | Losing your own changes when an item is stopped (D) | a quorum or skill folder that changed since is kept, and the answer names it | NIST SI-7, CP-9 |
 | A damaged record of what is in use (T) | an unknown field or a wrong form makes the whole record count as damaged; then nothing is replaced or deleted until you moved it away | CWE-636, CWE-20 |
@@ -607,13 +615,100 @@ bash scripts/real/csh_use_check.sh target/release/nexus-runtime target/release/n
   MODEL.gguf ADAPTER_DIR MERGED_DIR
 ```
 
+### 4h. What was measured: signed test records (CSH-28)
+
+The summary of an item is written by its publisher. A signed test record is another kind of statement: numbers that a
+program measured on exactly this file, signed with the key of the person who ran it. An adapter or a model can carry
+such records in its folder `evidence/`. They travel with the item, and NEXUS checks them on your computer.
+
+**On the Community card and on "My community items"**, an item with records has the badge "Has 3 signed test records".
+"What was measured" opens them:
+
+| Part | What it says |
+|---|---|
+| Scores | the benchmark, the result with its range, how many questions, how they were asked (worked examples in the prompt, thinking, tools, program), the hardware, the date, and the key that signed it |
+| Training | which model taught, on how many examples, and what was measured before and after on examples that were not part of the training: right answers, and the loss (how surprised the model is by the correct text; lower is better) |
+| Measured again | how many other keys repeated the same training run, how many of them agree, and how many of these keys are on your own list |
+| Records that do not count | each one with the reason; nothing is left out quietly |
+
+"More filters" has the switch "Only items with signed test records". When you publish an adapter or a model, the review
+shows how many signed test records go with it.
+
+**What counts.** Every record must have a valid signature and must be about a file of this package; a package that breaks
+one of these rules does not install at all. The runtime then reads each record with the program part that owns its
+format and counts it only when:
+
+| Record | It counts when |
+|---|---|
+| Benchmark result | the score lies inside its own range (lowest to highest) and is possible for this benchmark; for example, never more than all answers right |
+| Training result | the run passed its own test (the numbers are recomputed), and it used the base model that the adapter says it is for |
+| Measured again | it was signed with another key than the trainer's and the publisher's, on the same examples, about a training result that counts. One key has one vote, and a disagreement stands |
+| Plan (which model teaches which) | its training result counts. The names and licences in it are what the trainer stated |
+
+With `NEXUS_REQUIRE_PQ` set, a record without a post-quantum signature does not count either.
+
+**What a record cannot tell.** The signature says which key reported a number, not that the number is right. Everybody
+can make as many keys as they like, so several keys can belong to one person. Put the keys of people you know into
+`bench_known_keys` in [`swarm.json`](../configuration/swarm-json.md); the card then says how many of the agreeing keys
+are on your list. And a good score is about this benchmark, not about your own questions.
+
+```mermaid
+flowchart LR
+  B["nexus-bench sign-result"] --> E["evidence/*.json"]
+  D["nexus-distil export: plan, result, checks"] --> E
+  E -->|"pack: signed? about this file? nothing private?"| P[("signed package")]
+  P -->|"install: the same rules again"| I[("share/installed/&lt;address&gt;")]
+  I -->|"which ones count?"| R["runtime: share_proof"]
+  R --> C["What was measured"]
+```
+
+**Share your own records.** Put them into the folder `evidence/` of the adapter, then pack it as always (desktop, or
+`nexus-share pack`):
+
+```bash
+# The records of the lesson that made the adapter: the plan, the result, and checks by others.
+nexus-distil export --ledger ledger --out-dir records && mkdir -p my-adapter/evidence && cp records/*.json my-adapter/evidence/
+# A benchmark score of the adapter. Its model id is the id of the ADAPTER file, and the runtime that answers the questions
+# has to use this adapter with the model it is for.
+nexus-share cid my-adapter/my-adapter.nxu
+nexus-bench sign-result result.unsigned.json --key-dir ~/.nexus/bench-keys --out my-adapter/evidence/gsm8k.json
+```
+
+A record cannot be cleaned, because its signature would break. If the search for private details finds something in one,
+the package is refused and you leave that record out.
+
+**From the terminal and the API** (management token; reads only):
+
+```bash
+nexus share proof bafkrei...
+curl -s -H "Authorization: Bearer $NEXUS_API_KEY" "http://127.0.0.1:11434/v1/nexus/swarm/share/proof?cid=bafkrei..."
+curl -s -H "Authorization: Bearer $NEXUS_API_KEY" "http://127.0.0.1:11434/v1/nexus/swarm/share/search?with_proof=true"
+```
+
+| Field of the answer | Meaning |
+|---|---|
+| `listed` | how many records the signed file list names |
+| `read` | `false` when the files are not on this computer yet; then only `listed` is known |
+| `scores[]` | `file`, `about` (the measured file), `benchmark`, `title`, `unit`, `lower_is_better`, `value_micro`, `low_micro`, `high_micro` (millionths), `items`, `shots`, `thinking`, `tools`, `harness`, `hardware`, `created_at`, `signer` |
+| `trainings[]` | `file`, `about`, `mode`, `teacher`, `student` (`name`, `licence`), `train_rows`, `heldout_rows`, `loss_before_micro`, `loss_after_micro`, `answers` (`n`, `before`, `after`, `verdict`), `overlap_checked` (the training text was searched for benchmark questions), `base_checked`, `hardware`, `created_at`, `signer`, `agree`, `agree_known`, `disagree`, `checks[]` |
+| `signer` | `key`, `publisher` (the same key signed the package), `known` (the key is on your list) |
+| `not_counted[]` | `file` and `code`; the codes are in section 7 |
+
+Errors: 422 `bad_cid`, `too_many_proofs`, `proofs_too_big`; 404 `not_listed`; 409 `files_changed`, `no settings folder`;
+500 `listing_unavailable`.
+
+The rules of the folder and the records are in
+[share-package-format, section 4d](../files/share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28).
+The gate [csh-proof-check](../commands/csh-proof-check.md) checks this section with a real lesson between two real models.
+
 ## 5. Dependencies
 
 The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
 FTS5; added to this crate for CSH-8, already pinned for nexus-catdb), and the workspace crates
 nexus-pq-sign and nexus-redact (all already pinned in Cargo.lock). Kubo 0.39.0 is used only as a test oracle
 (release tarball, SHA-512 checked) and is not a dependency. CVE status: no change to the dependency set; the
-workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) adds no dependency either.
+workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) adds no dependency either, and neither do
+the signed test records (section 4h): the runtime already contained the readers of nexus-bench and nexus-distil.
 
 ## 6. Limitations and known risks
 
@@ -691,6 +786,16 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
 - NEXUS builds before this version do not know the mark of a community adapter. They refuse the whole adapter list of
   such a model and answer with the plain model.
 - Router setups, settings, MCP toolkits, prompts and packs have no button yet; the card shows their folder.
+- Signed test records (section 4h) say who reported a number, not whether it is true. NEXUS does not repeat the
+  measurement. The count in a listing ("Has 3 signed test records") is what the signed file list names; what the records
+  say is checked when the package is packed, verified, installed or opened.
+- A record names one file. A model saved in several files has no single id, so a benchmark result of such a model names
+  one of its files, or it does not fit the package. A single GGUF file and every adapter are fine.
+- A benchmark result about an adapter carries the adapter's id, and nothing in it says which model answered. It is
+  understood as "this adapter on the model it is for". The program that asks the questions does not look whether an
+  adapter is in use, so the person who measures has to give the right id.
+- Older NEXUS builds refuse an adapter package that holds test records (`file_not_allowed`). A model package that used a
+  folder `evidence/` for other files is refused by this version; name the folder differently.
 - The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
   still be described as a model without the layer.
 
@@ -758,6 +863,18 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
   `nexus share remove <address>`.
 - An adapter says "Not used" with "The file of the model has changed since the adapter was fitted to it": the model file
   was replaced or converted again. Stop using the adapter, then use it with this model again.
+- "What was measured" lists a record under "Records that do not count". The codes of the API and the terminal:
+  `own_check` (signed with the trainer's or the publisher's key), `other_rows` (measured on other examples than the
+  training result), `other_base` (the training used another base model than the adapter states), `run_not_counted` (the
+  training result it belongs to is missing or does not count), `bad_value` (outside the range of the benchmark),
+  `pq_required` (this computer asks for post-quantum signatures), `gate_not_passed` and the other codes of
+  [nexus-distil](../commands/nexus-distil.md) and [nexus-bench](../commands/nexus-bench.md) (the numbers do not fit
+  together).
+- "You can read them when the item is on this computer": the records are inside the package. Get the item first.
+- `bad_proof:<file>:<why>` or `proof_of_another_file:<file>` when you pack: this record is changed, unsigned, or about
+  another file. An adapter that was converted or signed again is another file with another id: measure that one.
+- `proof_of_another_base:<file>` when you publish from the desktop: the training result is about another base model than
+  the one the adapter states.
 - An adapter says "Starts at the next load": the model is not loaded right now. Chat with it once.
 - "This model is loaded straight from its own file, and that is switched off": switch on "Direct loading" under
   Runtime › Model formats.
