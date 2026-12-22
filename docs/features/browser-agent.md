@@ -114,8 +114,9 @@ sequenceDiagram
    an optional model (empty = the default chat model) and the most steps (1 to 50). For a dev server, they add
    `site=IP:port` private addresses and may allow plain `http://`.
 2. `browse.start` checks every field again (unknown keys refused), needs the NEXUS runtime to be running (the model
-   runs there), finds `nexus-browse` next to the app (or at `NEXUS_BROWSE_BIN`) and Chromium (`NEXUS_CHROMIUM` or
-   `chromium`, `chromium-browser`, `google-chrome`, `chrome-headless-shell` in absolute `PATH` folders).
+   runs there), finds `nexus-browse` in the installed app's `bin/` folder, next to the app or in absolute `PATH` folders
+   (or at `NEXUS_BROWSE_BIN`), and Chromium (`NEXUS_CHROMIUM` or `chromium`, `chromium-browser`, `google-chrome`,
+   `chrome-headless-shell` in absolute `PATH` folders).
 3. If any site has no private address, Offline Mode is read from the runtime: on, the dialog says the run is a
    one-time exception; unreadable, nothing starts.
 4. Only after **Start** in the native dialog does the program start, with `--approval-pipe` and each value joined to
@@ -290,10 +291,11 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   (2026-12-13; see Route memory). The desktop panel exists (`NTI-78`), but there is no
   runtime route and no MCP-NX tool yet (`NTI-110`): an agent in chat cannot start a browser run. JavaScript-rendered site learning
   is `NTI-11`.
-- Desktop (`NTI-78`): Linux and macOS only (on Windows, use `nexus-browse` inside WSL); downloads are always refused;
+- Desktop (`NTI-78`): Linux and macOS only. On Windows the card says so and **Start** is off (use `nexus-browse` inside
+  WSL), and the Windows installer does not carry the program. On every system: downloads are always refused;
   one run at a time; the panel shows the report after the run, not each step live; the `NTI-PC-78` click-through on a
   real desktop is still to do.
-- Linux/macOS only (the broker uses the DevTools pipe on fds 3/4); Windows is refused.
+- Linux/macOS only (the broker uses the DevTools pipe on fds 3/4); on Windows `nexus-browse` says so and ends.
 
 ## 7. Troubleshooting
 
@@ -312,7 +314,10 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | A repeated task still asks the model every step | The steps type text, submit forms or click risky buttons (never replayed), the page layout changed, or the task text or start URL differ from the first run. |
 | A repeated task keeps giving the same wrong answer | Run it once with `--forget-route`. |
 | Desktop: "Start the NEXUS runtime on Home first" | The model runs on the NEXUS runtime; start it on Home, then press Start again. |
-| Desktop: "The nexus-browse program was not found" | Build `nexus-browse` from this repository (`cargo build --release -p nexus-proxy --bin nexus-browse`) and set `NEXUS_BROWSE_BIN` to its absolute path, or put the program next to NEXUS Desktop. |
+| Desktop on Windows: "The browser agent runs on Linux and macOS for now" | Use `nexus-browse` inside WSL, with a Chromium installed there. |
+| "the browser did not start (the browser ended)" | The program at `--chromium` started and ended at once: it is not a Chromium, a library is missing, or Chromium was started as root. Start it by hand once to see its own message. |
+| "the browser did not start (could not start the browser)" | The file at `--chromium` cannot be run on this computer (wrong processor type, or not a program). |
+| Desktop: "The nexus-browse program was not found" | Installers for Linux and macOS made with `--services` carry it since 2026-12-22, so install a newer one. Otherwise build `nexus-browse` from this repository (`cargo build --release -p nexus-proxy --bin nexus-browse`) and set `NEXUS_BROWSE_BIN` to its absolute path, or put the program next to NEXUS Desktop. |
 | Desktop: "No Chromium was found" | Install Chromium, or set `NEXUS_CHROMIUM` to the browser's absolute path. |
 | Desktop: "The runtime did not say whether Offline Mode is on" | Restart the runtime on Home; a run that only uses private addresses does not need this answer. |
 | Desktop: run "Failed", "sent something this app does not understand" | The `nexus-browse` program is older than the app (no `--approval-pipe`); install the matching version. |
@@ -349,6 +354,7 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d` | `no_page_script_sends_around_the_write_gate`, `a_websocket_waits_for_the_persons_yes_like_any_other_write`, the report without the task, and the other browser tests, in the headless shell and in full Chrome 159; whole `nexus-proxy` suite | pass (5 model gates ignored) |
 | `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
+| `HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9` | Why a browser does not start (real `nexus-browse`), Windows named as the reason, the app's own `bin/` folder searched first, the installer's program list; the browser tests again with a real Chromium | pass; Windows, macOS and a finished installer not run |
 
 The 20-task gate is met since `NTI-132` (18/20, 2026-12-13); the second held-out set is not (0/10, row `NTI-134`), and the third held-out set written for `NTI-134` is not either (0/10 on 2026-12-22, `gate_held_out_three_ten_tasks_with_a_local_model`).
 Earlier: 16/20 and held-out 6/10 after `NTI-87`. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the

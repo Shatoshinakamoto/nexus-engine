@@ -47,7 +47,7 @@ One JSON object, at most 64 KiB. Unknown fields are refused.
   the egress proxy refused (host not allowed, or not a public address).
 - Refusal codes: `render-bad-request`, `render-no-browser` (no browser at that path, or it did not start),
   `render-no-sandbox-refused`, `render-refused` (the broker refused the address or the navigation), `render-timeout`,
-  `render-failed`, `render-unavailable-platform` (not Unix).
+  `render-failed` (also a browser that ended by itself), `render-unavailable-platform` (not Unix).
 
 Exit codes: `0` an answer was written (ok or a refusal), `1` the answer could not be written, `2` bad argument or
 request, `3` the watchdog ended a run that went past its budget (a `render-timeout` answer is written first).

@@ -6055,6 +6055,24 @@ mod tests {
         })
     }
 
+    /// The programs that ship with the app are found in its `bin/` folder: on Linux that folder is not near the app's
+    /// own program, so until 2026-12-22 a shipped nexus-browse would not have been found.
+    #[tokio::test]
+    async fn shipped_programs_are_found_in_the_apps_bin_folder() {
+        let s = setup("bridge-shipped", vec![]);
+        let find = |dir: Option<&std::path::Path>| super::fast_bridge::find_program("nexus-browse", dir);
+        let bin = s.dir.join("bin");
+        assert_eq!(s.bridge.bundled_bin(), Some(bin.as_path()));
+        let file = bin.join(format!("nexus-browse{}", std::env::consts::EXE_SUFFIX));
+        assert_ne!(find(Some(bin.as_path())), Some(file.clone()), "nothing is there yet");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(&file, "x").unwrap();
+        assert_eq!(find(Some(bin.as_path())), Some(file.clone()));
+        // SECURITY: a relative folder is never searched (CWE-426), and a development build has none.
+        assert_ne!(find(Some(std::path::Path::new("bin"))), Some(file.clone()));
+        assert_ne!(find(None), Some(file));
+    }
+
     /// NTI-78: a run starts only after "Start", each risky action is relayed to the native dialog and the answer
     /// goes back for that question only; the program gets a fixed argument list and a cleared environment.
     #[cfg(unix)]
