@@ -1,3 +1,16 @@
+## 2026-12-22 - Plan: concepts from FocusQueue and Kairos-IDE, and a two-IDE choice (FQK)
+
+### Added
+- [`docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md`](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): 42 plan rows
+  (`FQK-1`..`FQK-42`) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge, the "Choose your IDE" design
+  (P2P-AI-IDE stays the default; Kairos is an optional separate program that the person installs), an open hand-off
+  folder, and a draft letter to the author. Docs only: no product code, `NOTICE` or `third_party/` change.
+- `CREDITS.md` and `docs/files/credits-and-citations.md`: a FocusQueue and Kairos-IDE entry. FocusQueue publishes no
+  licence and Kairos-IDE is AGPL-3.0-only, so both are credited for ideas only; no code was copied and nothing is
+  bundled.
+- Recorded, not yet corrected: an engine registry entry and the public site credits page list FocusQueue as MIT,
+  which is wrong (it has no licence). The correction is the first fix under plan row FQK-1.
+
 ## 2026-12-22 - Desktop card "Score on this computer" (NBS-47)
 
 ### Added
