@@ -54,7 +54,8 @@ export interface LaunchPaths {
   nodePath?: string;
   /**
    * True when the data folder was chosen with `--nexus-data-dir` (a portable copy or a test copy). The runtime of
-   * such a copy keeps the community hub's publisher keys in the data folder, not in `~/.nexus/share-keys`.
+   * such a copy keeps the community hub's publisher keys and its peer swarm (settings, node identity, hub settings,
+   * shared packages) in the data folder, not in `~/.nexus/share-keys` and the usual swarm folder.
    */
   separateDataDir?: boolean;
 }
@@ -77,6 +78,9 @@ const MASK = "••••";
 
 /** Folder of the community hub's publisher keys inside a separate data folder (`LaunchPaths.separateDataDir`). */
 export const SHARE_KEYS_DIR = "share-keys";
+
+/** Folder of the peer swarm inside a separate data folder: `swarm.json`, and beside it the runtime's `swarm` folder. */
+export const PEER_SWARM_DIR = "peer-swarm";
 
 function join(paths: LaunchPaths, ...parts: string[]): string {
   const sep = paths.sep ?? "/";
@@ -232,7 +236,12 @@ export function buildLaunchPlan(
     // PC finding 2026-12-22 (CSH-PC-3b): a copy started with `--nexus-data-dir` keeps its own publisher keys; the
     // usual data folder sets nothing, so the keys in `~/.nexus/share-keys` are still used. SECURITY: built from the
     // data folder, never from window input (CWE-73); a path, not a credential. Same as claude-rust/core/src/launch.rs.
-    if (paths.separateDataDir) env.push({ name: "NEXUS_SHARE_KEY_DIR", value: join(paths, SHARE_KEYS_DIR), secret: false });
+    if (paths.separateDataDir) {
+      env.push({ name: "NEXUS_SHARE_KEY_DIR", value: join(paths, SHARE_KEYS_DIR), secret: false });
+      // PEER-SWARM-PLAN SWM-20: such a copy also gets its own peer swarm folder, which starts like a fresh install
+      // (off until someone accepts it there). The usual folder is not moved, copied or deleted.
+      env.push({ name: "NEXUS_SWARM_SETTINGS", value: join(paths, PEER_SWARM_DIR, "swarm.json"), secret: false });
+    }
     return { ok: true, plan: { service, program: svc.binary, args, env, cwd: paths.dataDir, port, healthUrl } };
   }
 

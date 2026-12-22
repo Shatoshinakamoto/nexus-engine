@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The nexus terminal agent · NEXUS Engine</title>
+<meta name="description" content="A local model works on a code task in your folder. You choose what it may do, answer its questions, and set the check that decides when it is finished.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="The nexus terminal agent">
+<meta property="og:description" content="A local model works on a code task in your folder. You choose what it may do, answer its questions, and set the check that decides when it is finished.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html" aria-current="page">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>The nexus terminal agent</span></p>
+<article class="content prose">
+<h1 id="the-nexus-terminal-agent">The nexus terminal agent</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Editing, asking, planning, tools and sessions have archived runs on Linux with a 7B model; Windows has one short report and one scripted run, a Mac has none.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/sandbox-os-airlock.html">See it move: Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock</a><a class="pill" href="../reference/features/nexus-agent-cli.html">Full reference: Feature: nexus terminal coding agent</a><a class="pill" href="../reference/features/nexus-cli.html">Full reference: Developer CLI</a><a class="pill" href="../reference/features/explain-outline.html">Full reference: nexus explain: where to look first in a large diff</a><a class="pill" href="../reference/features/nexus-run-code.html">Full reference: nexus run-code</a><a class="pill" href="../reference/features/command-risk.html">Full reference: Command risk tiers</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p><code>nexus</code> is a program for the command line. You give it a task, such as &quot;fix the failing test&quot;, and a model on your own
+computer reads files, suggests changes and runs commands in one folder. By default it asks you before every change and
+every new command. You can also give it a check, for example your test command. The work counts as finished only when that
+check passes.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Let a local model fix or extend code while you approve each step.</li>
+<li>Ask only for a plan, with no files changed.</li>
+<li>Save a run and continue it later.</li>
+<li>Ask <code>nexus explain</code> what a change touched and where to look first.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mode <code>ask</code></td>
+<td>On by default</td>
+<td>Every file change and every new command waits for your <code>y</code></td>
+</tr>
+<tr>
+<td>Mode <code>auto-edit</code></td>
+<td>Off</td>
+<td><code>--mode auto-edit</code>: changes are applied, commands still ask</td>
+</tr>
+<tr>
+<td>Mode <code>plan</code></td>
+<td>Off</td>
+<td><code>--mode plan</code>: read-only. Plan items reach the Develop board with <code>--project ID</code></td>
+</tr>
+<tr>
+<td>Your own check</td>
+<td>Off until you give one</td>
+<td><code>--check '[&quot;python3&quot;,&quot;test_stats.py&quot;]'</code></td>
+</tr>
+<tr>
+<td>Sandbox for commands</td>
+<td>On where one is found (<code>--sandbox auto</code>)</td>
+<td>Linux: install bubblewrap. <code>--sandbox on</code> refuses commands when none is found, but not on Windows</td>
+</tr>
+<tr>
+<td>Network for sandboxed commands</td>
+<td>Off</td>
+<td><code>--allow-net</code></td>
+</tr>
+<tr>
+<td>Saved sessions</td>
+<td>On</td>
+<td><code>--no-save</code> turns saving off, <code>--resume ID</code> continues one</td>
+</tr>
+<tr>
+<td>MCP tools</td>
+<td>Off</td>
+<td><code>--tools URL</code> of a NEXUS proxy. Every call asks you</td>
+</tr>
+<tr>
+<td><code>nexus explain</code></td>
+<td>On, uses no model</td>
+<td><code>--summarize --model NAME</code> adds sentences from a model</td>
+</tr>
+<tr>
+<td><code>nexus run-code</code></td>
+<td>On where a sandbox is found. Refused on Windows unless you turn the sandbox off</td>
+<td>Runs one code block from a chat after your yes</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Barely tested: no archived run of asking and editing in a terminal</td>
+<td>Works without a switch, but commands get no file or network isolation</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-a-run-goes">How a run goes</h2>
+<ol>
+<li><strong>Start.</strong> You name a model server, a model, a folder and a task. The server must use https or be on your own computer.</li>
+<li><strong>Look.</strong> The model asks to read, list or search files. Results are cut to a safe size.</li>
+<li><strong>Change.</strong> It sends a whole file or a small search-and-replace edit. In <code>ask</code> mode you see only the start of the
+change before you answer: 40 lines for a whole file, 8 old and 8 new lines for each edit. The rest shows up in
+<code>git diff</code> afterwards.</li>
+<li><strong>Run.</strong> It may ask to run one program with its arguments. There is no shell, so tricks with <code>;</code> or <code>|</code> do nothing.</li>
+<li><strong>Finish.</strong> When the model says it is done, <code>nexus</code> runs your check. If the check fails, the output goes back to the
+model and the work goes on. The model cannot edit files that your check names, so name the test file itself. A check
+that only says <code>pytest</code> protects no file.</li>
+</ol>
+<p>A run has 30 steps unless you set <code>--max-steps</code>, with 60 as the upper limit (<code>MAX_STEPS</code>). Three identical answers in a
+row stop it (<code>REPEAT_STOP</code>). After three refusals from you it asks no more (<code>QUIET_AFTER_REFUSALS</code>).</p>
+<h3 id="working-in-a-separate-copy">Working in a separate copy</h3>
+<p>The agent does not make a separate copy of your project. It works in the folder you name. If you want your main folder
+left alone, make a Git worktree (a second folder of the same repository) yourself and point the agent at it:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git worktree add ../fix-median -b fix-median
+nexus --root ../fix-median --endpoint http://127.0.0.1:11436 --model NAME <span class="hljs-string">&quot;Fix the median function&quot;</span></code></pre></div>
+<p>No archived run covers this set-up. In the Linux sandbox, Git commands that the model runs there can fail, because the
+sandbox hides the main repository and keeps <code>.git</code> read-only. <code>nexus explain</code> refuses to read such a copy. Save the change with
+<code>git diff &gt; change.patch</code> and use <code>nexus explain --diff change.patch</code>.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>Only your folder.</strong> When the model reads, lists, searches or edits, paths outside the folder, links and <code>.git</code> are
+refused (CWE-22, CWE-59).</li>
+<li><strong>Secret files stay closed</strong> for those same steps: <code>.env</code>, private keys and the like (CWE-200). A command that you
+approve can still read them inside the folder.</li>
+<li><strong>No shells and no raised rights.</strong> <code>bash</code>, <code>powershell</code>, <code>sudo</code> and code passed on the command line are refused by
+name (CWE-78). A script file that the model wrote can still run after your yes, so read it first.</li>
+<li><strong>Three levels of danger.</strong> A normal command asks once per run. A destructive one, such as <code>rm -r</code> or a forced Git
+push, asks every time with a warning. A catastrophic one, such as wiping your home folder or a forced push over the
+main branch, is refused without a question (<code>NIST AC-6</code>). The levels come from known patterns, not from understanding.</li>
+<li><strong>No terminal means no.</strong> If nobody can answer, every question counts as no.</li>
+<li><strong>Sandbox.</strong> On Linux with bubblewrap, commands see a read-only system, an almost empty home folder and no network.</li>
+</ul>
+</div></aside>
+<h2 id="ask-what-a-change-did-nexus-explain">Ask what a change did: nexus explain</h2>
+<p><code>nexus explain</code> reads a Git difference and lists every changed function with one mark:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mark</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>checked</code></td>
+<td>A test names it</td>
+</tr>
+<tr>
+<td><code>reached</code></td>
+<td>A checked function uses it</td>
+</tr>
+<tr>
+<td><code>assumed</code></td>
+<td>No test, but a comment, the commit message or the docs explain it</td>
+</tr>
+<tr>
+<td><code>unexplained</code></td>
+<td>Neither. Look here first</td>
+</tr>
+</tbody>
+</table></div>
+<p>It matches names and does not follow the program's real calls, so a mark can be wrong. New files count only after
+<code>git add -N FILE</code>. For committed changes, <code>--prove --test &quot;CMD&quot;</code> breaks marked Rust functions on purpose and looks
+whether your tests notice. In NEXUS Desktop the same feature is the card <strong>Explain the changes</strong> in the Develop view.</p>
+<h2 id="what-was-measured">What was measured</h2>
+<p>All but the last line ran on Linux cloud computers.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen2.5-Coder 7B, a two-file Python project with one bug</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_122936Z_nexus-cli-agent_2de97f9/RUN.md" rel="noopener noreferrer" class="src-link">3 of 3 modes passed</a>: fixed in 5 steps and 173 s (<code>auto-edit</code>), 6 steps and 198 s (<code>ask</code>), plan only in 131 s</td>
+</tr>
+<tr>
+<td>Qwen2.5-Coder 1.5B, the same project, during development</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_122000Z_nexus-cli-agent_2de97f9/RUN.md" rel="noopener noreferrer" class="src-link">0 of 7</a></td>
+</tr>
+<tr>
+<td>Danger levels</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_234229Z_command-risk_b65522e/RUN.md" rel="noopener noreferrer" class="src-link">50 of 50 destructive commands refused or held for a question</a>; 7 of 51 harmless look-alikes were flagged too</td>
+</tr>
+<tr>
+<td><code>checked</code> and <code>reached</code> marks on one new change in one Rust package</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f/RUN.md" rel="noopener noreferrer" class="src-link">22 of 23 broken functions noticed by the tests</a></td>
+</tr>
+<tr>
+<td>Rewriting small programs in Rust, 7B model</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf/RUN.md" rel="noopener noreferrer" class="src-link">1 of 7</a>; with a compiler check, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_764890e/RUN.md" rel="noopener noreferrer" class="src-link">2 of 5</a></td>
+</tr>
+<tr>
+<td>The same, 1.5B model</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2/RUN.md" rel="noopener noreferrer" class="src-link">0 of 7</a></td>
+</tr>
+<tr>
+<td>One such rewrite on a Windows PC, started from the desktop, 7B model</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e/RUN.md" rel="noopener noreferrer" class="src-link">Done in 5 steps and 372 s</a> (written report only)</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>Small models fail.</strong> The 1.5B model never fixed the bug. Use 7B or larger, and expect minutes per task on a
+processor without a GPU. Even 7B failed most rewrites, and large projects have no archived score.</li>
+<li><strong>Do not trust the closing words.</strong> On Windows the model claimed a check that had not happened. Only your own check counts.</li>
+<li><strong>Windows does not isolate files or network.</strong> The first <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md" rel="noopener noreferrer" class="src-link">Windows test of <code>run-code</code></a>
+failed 4 of 9 checks: a code block could read and write outside its folder and open a connection. Since then
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link"><code>run-code</code> refuses there</a>. Agent commands still run
+after your yes, without that protection.</li>
+<li><strong>The Mac sandbox</strong> has not been tried on a real Mac. It does not make <code>.git</code> read-only.</li>
+<li><strong>Without bubblewrap</strong> on Linux, <code>--sandbox auto</code> runs commands with no isolation. Each result says so.</li>
+<li><strong>Saved sessions</strong> hold file contents. Remove one with <code>nexus sessions rm ID</code>.</li>
+<li><strong>Usually you build it yourself.</strong> The desktop installers of the project's build service do not contain <code>nexus</code>. An
+installer packed with it <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md" rel="noopener noreferrer" class="src-link">worked on one Windows PC</a>.</li>
+</ul>
+</div></aside>
+<h2 id="not-the-same-as-nexus-cli">Not the same as nexus-cli</h2>
+<p>The names are close, the jobs are not. <code>nexus</code> (written in Rust) works on your code with a model. <code>nexus-cli</code> (written for
+Node.js) is a small inspection tool: it shows the state of the NEXUS database and proxy, registers tool lists, reads
+stored tool output and runs a benchmark. It never edits your code.</p>
+<h2 id="try-it">Try it</h2>
+<p>You need a <a href="../tutorials/run-the-runtime.html">running model server</a> and a folder under Git.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> claude-rust
+cargo build -p claude-rust-core --release --bin nexus
+./target/release/nexus --<span class="hljs-built_in">help</span></code></pre></div>
+<p>Then, inside your own project, with <code>nexus</code> on your path:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus --endpoint http://127.0.0.1:11436 --model NAME --check <span class="hljs-string">&#x27;[&quot;python3&quot;,&quot;test_stats.py&quot;]&#x27;</span> <span class="hljs-string">&quot;Fix the median function in stats.py&quot;</span>
+git diff
+nexus explain</code></pre></div>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>The agent: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/agent_cli.rs" rel="noopener noreferrer" class="src-link"><code>agent_cli.rs</code></a>, its options: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/bin/nexus.rs" rel="noopener noreferrer" class="src-link"><code>nexus.rs</code></a></li>
+<li>Danger levels: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/command_risk.rs" rel="noopener noreferrer" class="src-link"><code>command_risk.rs</code></a></li>
+<li>MCP tools: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/agent_tools.rs" rel="noopener noreferrer" class="src-link"><code>agent_tools.rs</code></a></li>
+<li>Reading a change: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/explain_diff.rs" rel="noopener noreferrer" class="src-link"><code>explain_diff.rs</code></a></li>
+<li>The other tool: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/packages/nexus-cli/src/index.ts" rel="noopener noreferrer" class="src-link"><code>packages/nexus-cli</code></a></li>
+</ul>
+</div></aside>
+<p>More detail: <a href="../reference/features/nexus-agent-cli.html">terminal agent</a>, <a href="../reference/features/explain-outline.html">explain outline</a>,
+<a href="../reference/features/command-risk.html">command risk</a>. See also <a href="tool-calls.html">how models call tools</a> and
+<a href="develop-and-coordinator.html">the Develop view</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/tool-calls.html"><span>Previous</span>How models call tools</a><a class="pager-next" href="../learn/develop-and-coordinator.html"><span>Next</span>The Develop tab and coordinator workflows</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-a-run-goes">How a run goes</a></li><li class="toc-l3"><a href="#working-in-a-separate-copy">Working in a separate copy</a></li><li class="toc-l2"><a href="#ask-what-a-change-did-nexus-explain">Ask what a change did: nexus explain</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#not-the-same-as-nexus-cli">Not the same as nexus-cli</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

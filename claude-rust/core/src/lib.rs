@@ -34,6 +34,7 @@ pub mod config;
 pub mod config_diff;
 pub mod csp;
 pub mod describe;
+pub mod describe_share;
 pub mod endpoints;
 pub mod errors;
 pub mod js;

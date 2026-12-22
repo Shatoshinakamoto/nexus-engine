@@ -1,3 +1,105 @@
+## 2026-12-22 - Front matter: document text no longer goes to a proxy or a redirect target
+
+### Security
+- `nexus-docconv --front-matter` ignores proxy settings and follows no redirect. Before this fix a set `HTTP_PROXY` or
+  a redirect from the model's address received the text. An endpoint that answers with a redirect now makes
+  the conversion fail (exit 2). Test: `crates/nexus-runtime/tests/front_matter_stays_local.rs`, run
+  [here](../HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb/RUN.md). Details: `docs/SECURITY-LOG.md`.
+## 2026-12-22 - Draft contract for opening a separate IDE on Windows, and an updated letter (FQK-43)
+
+### Added
+- [External IDE contract](files/external-ide-contract.md) (`nexus-external-ide`, version 1, draft): how NEXUS Desktop
+  will find an IDE that is a separate program, ask for its version and state, and open it. The first use is a Windows
+  build of the owner's unofficial Kairos-IDE fork. The IDE brings a small control program with three commands. Each
+  state has its own exit code. The option names, reason words and numbers from 10 upwards are our own. Opening the
+  IDE starts no new agent work; interrupted agents may go on only if the person switched that on in the IDE. Nothing
+  is built.
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): section 4.7, row FQK-43, two new owner decisions (8.2 items 13
+  and 14) and PC check FQK-PC-9.
+
+### Changed
+- The letter to the author (plan 9.3, ready and not sent; only the owner sends it) now says that the fork's Windows
+  plan is public as a draft, where the contract page came from, which rule the agents follow, and what happens without
+  an answer.
+
+## 2026-12-22 - Community hub: a separate data folder is its own peer, confirmations in plain words, split models and picture encoders named right (SWM-20, CSH-59, CSH-PC-3b)
+
+The rest of what the PC check of the hub on Windows 11 found (engine `5e7e037e5`), and one wider fault that turned up
+while fixing it.
+
+### Changed
+- **NEXUS Desktop started with `--nexus-data-dir` keeps its peer swarm in its own data folder** (`SWM-20`,
+  `SWM-D12`). Until now such a copy (portable, or a test copy) used the person's usual swarm folder: the same peer
+  identity, the same consent, the same shared packages and the same saved hub key. The runtime launch plan now also
+  sets `NEXUS_SWARM_SETTINGS=<data folder>/peer-swarm/swarm.json` when, and only when, the data folder came from that
+  option (Rust `launch.rs`, TypeScript `launch.ts`). A new copy starts like a fresh install: swarm off until someone
+  accepts the consent text there. **With the usual data folder nothing changes, and nothing in the usual swarm folder
+  is moved, copied or deleted.**
+- **If you already use a copy with `--nexus-data-dir` regularly**: after this update it has a new peer identity (people
+  who trust your computer by its node id must add the new one), its swarm is off and its Community page is empty. How
+  to keep using the old folder, or to give the copy the old identity for good, is in
+  [commands/claude-rust.md](commands/claude-rust.md#a-copy-with-its-own-data-folder).
+- A swarm settings folder that `NEXUS_SWARM_SETTINGS` or `--settings` names outside the usual place is made readable
+  by its owner only when the runtime or the command makes it. A folder that exists keeps its permissions.
+- `nexus-share pack --kind model`, `verify` and `install` accept one split GGUF model per folder, and a picture or
+  sound encoder beside a model. Two different models are still refused (`several_gguf`); a split model with a missing
+  file is refused as `split_incomplete`.
+
+### Fixed
+- Community confirmations of the desktop (check or sign a folder, get a package from the hub, list on the hub, publish
+  on public IPFS) ended with the request as program text, for a download with a whole signed manifest in it. All eight
+  community actions now ask in plain sentences and labelled lines (`claude-rust/core/src/describe_share.rs`); offering
+  to peers, downloading from peers or IPFS and adding a listing had no text of their own before.
+- "Check against my models" said "it has fewer layers" for picture encoders (`mmproj` files) and for the later files of
+  a split model. They are now named for what they are, a model without the adapter's block says which blocks it has, and
+  **a model split into several files is read and shown as one model** (CSH-59): one row, the size of all files, the
+  layers of every file.
+- The hub status said that the access key came from the environment when `NEXUS_SHARE_HUB_KEY` was set but empty, while
+  the saved key was used. The key and the status word now come from one decision; a variable that holds no usable key is
+  refused and never replaced by the saved key.
+- The peer swarm's node key file is owner-only on Windows by itself. Before, it relied on the permissions of the user
+  profile, which do not cover a settings folder on another drive.
+
+### Added
+- `nexus-share profile` prints `role` (`whole`, `projector`, `adapter`, or which part of how many) and `split_files`.
+- `scripts/real/csh_keys_check.sh` grew from 34 to 59 checks (own swarm folder, unchanged usual folder, link to the old
+  folder, hub key sources) and `scripts/real/csh_fit_check.sh` from 46 to 60 (64 with a real model header).
+- Tests for the swarm folder, the node key, the launch plan (Rust, TypeScript, parity), the eight confirmations with
+  hostile listings, split models, encoders and the hub key decision.
+- Docs: feature page sections 2, 4b, 4e and 4f; a section on copies with their own data folder in
+  [commands/claude-rust.md](commands/claude-rust.md); `SWM-20`, `SWM-D12` and `SWM-SR-11` in
+  [roadmap/PEER-SWARM-PLAN.md](roadmap/PEER-SWARM-PLAN.md).
+
+### Documented, not changed
+- NEXUS Desktop does not pass `NEXUS_SHARE_HUB_KEY` on to the runtime it starts. That is on purpose: the app drops every
+  inherited `NEXUS_*` variable (CWE-15, CWE-454). With the desktop, type the key into the hub form; the variable works
+  for a runtime you start yourself.
+
+### Known limits
+- Growth limits, retrieval settings and 9router settings are still per account and shared by all copies.
+- A split model has no single file hash, so "Check for an exact match" is not offered for it.
+- `nexus-share` builds older than this refuse a `model` package with a split GGUF model or an encoder beside the model.
+
+Test records: section 8 of [features/community-sharing-hub.md](features/community-sharing-hub.md).
+
+## 2026-12-22 - Public site: 13 new guides for features that had none
+
+### Added
+- Learn, new group "Agents and tools": how models call tools, the terminal agent, the Develop tab and coordinator
+  workflows, the browser agent and remote hands, reading documents and the notebook, what NEXUS can remember and
+  learn, the quality hub and the documenter.
+- Learn, new group "Scores, sharing and licences": benchmark scores, the community hub, settings export and share
+  codes, licences and routing with the 9router tab.
+- Learn, existing groups: distillation, and running big models with less memory (low-bit weights, expert tier,
+  slices, RAM ceiling).
+- Every guide has a table of what is on and off by default, a box "What does not work yet", and a link to the
+  archived run behind each number. They were written from the code and then checked against it a second time; the
+  bad results are on the pages too (for example the browser agent: 0 of 10 on two sets of new tasks).
+  Run: [2026-12-22_143159Z_site_16f2ba6](../HistoryTest/runs/2026-12-22_143159Z_site_16f2ba6/RUN.md)
+
+### Fixed
+- `site/tools/lib/docs.mjs`: titles of reference pages lost their underscores ("Structured output (responseformat)").
+
 ## 2026-12-22 - Fix: a benchmark question set has the same SHA-256 on Windows as on Linux
 
 ### Fixed

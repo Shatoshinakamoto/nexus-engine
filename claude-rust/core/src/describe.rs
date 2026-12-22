@@ -462,6 +462,10 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
     let b = o(call.body.as_ref());
     let act = format!("runtime.{action}");
     let body = call.to_value();
+    // Community sharing has its own file: its confirmations read a listing's text (PC finding CSH-PC-3b).
+    if let Some(request) = crate::describe_share::describe(action, &act, &body, &b) {
+        return request;
+    }
     let empty = s("");
     match action {
         "safeguardsToggle" => {
@@ -1119,26 +1123,6 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Fork branch",
         ),
-        "sharePack" => {
-            // SECURITY: the folder comes from the page, so the person sees exactly which one before it is read (CWE-451).
-            let review = b.get("dry_run") == Some(&Value::Bool(true));
-            req(
-                act,
-                body,
-                quote_value(nullish_or(b.get("name"), Some(&s("package"))), 80),
-                if review { "Check this folder for publishing?".into() } else { "Sign this folder as a community package?".into() },
-                vec![
-                    format!("Folder: {}", quote_value(nullish_or(b.get("source"), Some(&empty)), FULL)),
-                    if review {
-                        "NEXUS reads its files and lists secrets and personal details it would remove. Nothing is written or sent.".into()
-                    } else {
-                        "NEXUS makes a cleaned, signed copy on this computer. Your folder is not changed and nothing is sent until you choose Seed.".into()
-                    },
-                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
-                ],
-                if review { "Check folder" } else { "Sign package" },
-            )
-        }
         "shareHubSettings" => {
             // SECURITY: the access key is never shown; the dialog says only whether one is saved (CWE-532). The
             // address decides who receives it, so it is shown in full (CWE-451).
@@ -1177,43 +1161,6 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             "Get new listings from your community hub?".into(),
             vec!["NEXUS asks the hub for signed listings and checks every signature. The hub sees your address and your access key. No package is downloaded.".into()],
             "Get listings",
-        ),
-        "shareHubFetch" => req(
-            act,
-            body,
-            "hub".into(),
-            "Download this package from your community hub?".into(),
-            vec![
-                "NEXUS downloads the hub's copy and installs it only if the signature and every file match. The hub sees which package you ask for.".into(),
-                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
-            ],
-            "Download",
-        ),
-        "shareHubPublish" => req(
-            act,
-            body,
-            quote_value(nullish_or(b.get("package"), Some(&s("package"))), 80),
-            "List this package on your community hub?".into(),
-            vec![
-                if b.get("files") == Some(&Value::Bool(true)) {
-                    "The signed listing and the package files are sent to the hub. Everyone who uses the hub can then download them, and copies cannot be taken back.".into()
-                } else {
-                    "The signed listing (title, summary, licence, file list) is sent to the hub and shown to everyone who uses it. The files are not sent.".into()
-                },
-                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
-            ],
-            "List on hub",
-        ),
-        "shareIpfsPin" => req(
-            act,
-            body,
-            quote_value(nullish_or(b.get("package"), Some(&s("package"))), 80),
-            "Publish this package on public IPFS?".into(),
-            vec![
-                "Asks your pinning service or your own IPFS node to host it. Anyone can then download it, and public copies cannot be taken back.".into(),
-                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
-            ],
-            "Publish on IPFS",
         ),
         _ => req(
             act,

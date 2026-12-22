@@ -300,7 +300,7 @@ pub struct SupervisorOptions {
     /// default `node`, so no separately installed Node.js is needed (plan section 11.2 step N1).
     pub gateway_program: Option<String>,
     /// True when the data folder was chosen with `--nexus-data-dir`: the runtime then keeps its community-hub
-    /// publisher keys inside it (crate::launch::LaunchPaths::separate_data_dir).
+    /// publisher keys and its peer swarm inside it (crate::launch::LaunchPaths::separate_data_dir).
     pub separate_data_dir: bool,
     pub timings: Timings,
 }

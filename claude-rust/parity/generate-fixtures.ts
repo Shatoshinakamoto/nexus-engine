@@ -872,7 +872,8 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
   }
 }
 // CSH-PC-3b launch cases (fixed values, no seeded choices): a data folder chosen with `--nexus-data-dir` gives the
-// runtime, and only the runtime, its own publisher key folder; the usual data folder sets nothing.
+// runtime, and only the runtime, its own publisher key folder and peer swarm (SWM-20); the usual data folder sets
+// nothing.
 {
   const r = validateConfig({ modelLibraryDir: "A:\\nexus-models" });
   if (!r.ok) throw new Error(r.error);
