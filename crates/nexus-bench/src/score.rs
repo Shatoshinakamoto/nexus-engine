@@ -196,7 +196,8 @@ pub fn model_key_result(r: &VerifiedResult) -> String {
 pub fn model_key_import(i: &VerifiedImport) -> String {
     match &i.record.model_cid {
         Some(c) => c.clone(),
-        None => match name_key(&i.record.model_id) {
+        // NBS-24: publisher-org owners dropped and reviewed aliases applied (see aliases.rs).
+        None => match crate::aliases::Aliases::builtin().key(&i.record.model_id) {
             k if k.is_empty() => format!("id:{}", i.record.model_id),
             k => format!("name:{k}"),
         },
