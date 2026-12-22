@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b9a4edaaaccdaab595eb24ef2ce6a4a72c3cd9ca149f551325ae20d81bae026c",
+   "size": 2061
+  },
+  "command.txt": {
+   "sha256": "b8f986d5dc7b26c953094785981e6eaab7b292c08320ba36fb35a70d20fe7354",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "98917d00a4533095f3d980ee599c1d4d1dea086527fbdc51a439f169178faffd",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "612907be251fc66c98e06228d8a4f8fa124a9a1819521d1d631a85a580e799b6",
+   "size": 174
+  },
+  "results/summary.txt": {
+   "sha256": "b360521f7bd41db80436a5dfa1188eb35cce42001fee44d2650c09a1e418e07c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fb40907120c7c94df7730b6d9d43e0213f05018a91ea34b130d66d979adae32d",
+  "run_id": "2026-12-22_105147Z_bench_13c75d5"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "claude/project-thread-y2fgpw",
+  "collected_utc": "",
+  "commit": "1031fccc7e8c5844774e086627a659a6ae774bd1",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:12:09Z",
+  "dirty": false,
+  "duration_s": 11.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_111209Z_site_1031fcc",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site checks after linking the NEXUS sites from one list",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
