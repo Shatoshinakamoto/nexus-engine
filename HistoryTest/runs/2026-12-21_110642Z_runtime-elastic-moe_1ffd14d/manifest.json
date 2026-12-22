@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4f29204ca377606894a506d68e67b665889b78995a1210794fb529d448e34c08",
+   "size": 1738
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "98d54c2595f59f7f95cf255b08706634cf8eaa4cfc2c9d905639a5aeaa3b7efc",
+   "size": 140
+  },
+  "logs/mrg5-summary.txt": {
+   "sha256": "21b18373c84643a03a004bb84e3dadd321ac2716627bf9301d48a1e769c4a77e",
+   "size": 2580
+  },
+  "results/summary.txt": {
+   "sha256": "81c97ed839ff5c69d8f1663c440f320df199d0d6b4e1aacf5ccd37395be7b983",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "197b1a1cd1a306523a3d64d02e6903131d0a4c9a4c0919934a00e8fc7dccb1da",
+  "run_id": "2026-12-21_100618Z_sheet_bf76780"
+ },
+ "run": {
+  "area": "runtime-elastic-moe",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T11:06:43Z",
+  "commit": "1ffd14d2bf294e344dc87caee1e82d5d930bd5eb",
+  "count_unit": "",
+  "date_utc": "2026-12-21T11:06:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_110642Z_runtime-elastic-moe_1ffd14d",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-MRG-5: 3-bit against 2-bit expert copies on Granite 4 Tiny",
+  "verdict": "pass",
+  "verdict_reason": "Decide the default copy format for Q4_0 experts."
+ },
+ "schema": 1
+}

@@ -90,17 +90,34 @@ pub fn plan(f: &AutoFacts, k: Knobs) -> Result<Vec<AutoSetting>, &'static str> {
     }
     let mut out = Vec::new();
     // Threads (MDC-2 / RTM-14).
+    // SECURITY: thread count is derived from measured hardware facts and
+    // clamped (CWE-20); it never comes from untrusted request input.
     let physical = f.physical_cores.clamp(1, 64);
-    let speed_threads = if physical > 4 { physical - 1 } else { physical };
+    // PRC-08/PRC-51 (PC A/B, 2026-12-21): CPU decode throughput plateaus by
+    // ~8 threads and regresses past it — on a 12-core/24-thread machine,
+    // one-thread-per-core (11) ran a dense model ~3 % slower than 8, and 24
+    // threads 14-20 % slower. Cap the speed recommendation at the engine's
+    // own `min(cpus, 8)` default instead of over-subscribing to physical-1.
+    const SPEED_THREAD_CAP: usize = 8;
+    let per_core = if physical > 4 { physical - 1 } else { physical };
+    let speed_threads = per_core.min(SPEED_THREAD_CAP);
     if k.speed >= 0.5 {
-        out.push(set(
-            "NEXUS_MATVEC_THREADS",
-            Some(speed_threads.to_string()),
+        let reason = if per_core > speed_threads {
+            format!(
+                "speed {:.1}: {speed_threads} threads — decode throughput plateaus by ~{SPEED_THREAD_CAP} threads and regresses past it (measured), so capped at {SPEED_THREAD_CAP} of {physical} cores; hyper-threads add no decode speed",
+                k.speed
+            )
+        } else {
             format!(
                 "speed {:.1}: one thread per physical core ({physical}){}; hyper-threads add no decode speed",
                 k.speed,
                 if physical > 4 { ", minus one so the desktop stays responsive" } else { "" }
-            ),
+            )
+        };
+        out.push(set(
+            "NEXUS_MATVEC_THREADS",
+            Some(speed_threads.to_string()),
+            reason,
         ));
         out.push(set("NEXUS_ECO", None, "speed first: Eco off".into()));
     } else {
@@ -241,11 +258,55 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(get(&s, "NEXUS_MATVEC_THREADS"), Some("11"));
+        // PRC-08/PRC-51: capped at 8 even though physical-1 == 11, because
+        // decode throughput regresses past ~8 threads (measured on the PC).
+        assert_eq!(get(&s, "NEXUS_MATVEC_THREADS"), Some("8"));
         assert_eq!(get(&s, "NEXUS_SPECULATIVE"), Some("prompt-lookup"));
         assert_eq!(get(&s, "NEXUS_EXACT_TRANSPOSED_HSUM"), Some("rows"));
         assert_eq!(get(&s, "NEXUS_RESIDENCY_BUDGET_MB"), None);
         assert!(s.iter().all(|x| !x.reason.is_empty()));
+    }
+
+    #[test]
+    fn speed_threads_capped_at_eight_but_per_core_below_cap() {
+        let k = Knobs {
+            quality: 0.5,
+            speed: 0.9,
+            memory: 0.2,
+        };
+        // Big machine: physical-1 == 11 is capped to 8 (PRC-08/PRC-51).
+        let big = plan(
+            &AutoFacts {
+                physical_cores: 12,
+                logical_cpus: 24,
+                ..facts()
+            },
+            k,
+        )
+        .unwrap();
+        assert_eq!(get(&big, "NEXUS_MATVEC_THREADS"), Some("8"));
+        // Small machine: 6 cores -> 5 (per-core minus one), below the cap.
+        let small = plan(
+            &AutoFacts {
+                physical_cores: 6,
+                logical_cpus: 12,
+                ..facts()
+            },
+            k,
+        )
+        .unwrap();
+        assert_eq!(get(&small, "NEXUS_MATVEC_THREADS"), Some("5"));
+        // Exactly-8-core machine: 7 threads, still below the cap.
+        let eight = plan(
+            &AutoFacts {
+                physical_cores: 8,
+                logical_cpus: 16,
+                ..facts()
+            },
+            k,
+        )
+        .unwrap();
+        assert_eq!(get(&eight, "NEXUS_MATVEC_THREADS"), Some("7"));
     }
 
     #[test]
@@ -351,7 +412,7 @@ mod tests {
             reason: "no".into(),
         });
         let e = env_lines(&s);
-        assert!(e.contains("NEXUS_MATVEC_THREADS=11\n"));
+        assert!(e.contains("NEXUS_MATVEC_THREADS=8\n"));
         assert!(!e.contains("rm -rf"));
         assert!(!e.contains("PATH="));
         assert!(e

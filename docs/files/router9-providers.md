@@ -20,6 +20,7 @@ JSON, schema `nexus.router9.providers/v1`. Top-level: `schema`, `generated`, `no
 | `key_env` | string or null | Suggested environment variable NAME for the key. Never a key. |
 | `max_output_tokens` | integer, optional | Most output tokens the provider accepts; copied into a config when the entry is added (2026-12-12, `NTI-28`). Set to 4096 on `nexus-runtime` and `nexus-runtime-openai` (the native runtime refuses more). |
 | `local` | bool | Runs on this machine. |
+| `network` | bool, optional | A nexus-p2p-network gateway; copied into the config when the entry is added (2026-12-21, NSR-40). |
 | `website` | string | Provider home page. |
 | `example_models` | string[] | A few model ids, when 9router listed them. |
 | `source` | string | Where the entry came from (`9router v0.5.128` or `NEXUS addition`). |
@@ -45,6 +46,7 @@ NEXUS can support), by the thread "Port 9router routing into NEXUS Engine".
 | `nexus-runtime-openai` | NEXUS runtime (native, OpenAI-compatible API) | `openai` | `http://127.0.0.1:11436/v1` | — | yes | NEXUS addition 2026-12-06: same runtime through its OpenAI API, for clients/combos that prefer it |
 | `ollama-local` | Ollama Local | `ollama` | `http://127.0.0.1:11434` | — | yes | In 9router v0.5.128's API-key / free-tier provider list |
 | `vllm` | vLLM | `openai` | `http://127.0.0.1:8000/v1` | — | yes | NEXUS addition: local server people run next to NEXUS |
+| `nexus-p2p` | NEXUS P2P network (nexus-p2p-network gateway) | `openai` | `http://127.0.0.1:8080/v1` | `NEXUS_P2P_API_KEY` | no | Added 2026-12-21 (NSR-40, owner asked 2026-12-19 for nexus-p2p-network support in the 9router tab, thread "Plan network model selection and 9router support"). `network: true`. Point the base URL at your gateway; use https for a gateway on another machine. |
 | `agnes` | Agnes AI | `openai` | `https://apihub.agnes-ai.com/v1` | `AGNES_API_KEY` | no | In 9router v0.5.128's API-key / free-tier provider list |
 | `alicode` | Alibaba | `openai` | `https://coding.dashscope.aliyuncs.com/v1` | `ALICODE_API_KEY` | no | In 9router v0.5.128's API-key / free-tier provider list |
 | `alicode-intl` | Alibaba Coding | `openai` | `https://coding-intl.dashscope.aliyuncs.com/v1` | `ALICODE_INTL_API_KEY` | no | In 9router v0.5.128's API-key / free-tier provider list |

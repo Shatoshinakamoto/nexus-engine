@@ -18,7 +18,8 @@ import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
-import { activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { splitThinking } from "../lib/develop";
+import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
@@ -36,6 +37,63 @@ const QUICK_MODES = [
   { value: "fourth_mode", label: "Fourth" },
 ] as const;
 const QUICK_TIERS = ["low", "medium", "high", "ultra"] as const;
+
+/**
+ * NXDB-PC-26: a reply's <think> part folded (as in Develop), then the answer. The model's raw thinking was shown
+ * inline before. Security: thinking is shown as plain text (no Markdown, no links); the answer renders as before.
+ */
+function ThinkingAndAnswer({ turn }: { turn: ChatTurn }) {
+  const bridge = useBridge();
+  const { thinking, answer } = splitThinking(turn.content);
+  return (
+    <>
+      {thinking ? (
+        <details className="thinking">
+          <summary className="small muted">{turn.streaming && !answer ? "Thinking…" : "Thinking"}</summary>
+          <div className="small muted" style={{ whiteSpace: "pre-wrap" }}>{thinking}</div>
+        </details>
+      ) : null}
+      <Markdown
+        text={answer}
+        onLink={(url) => void bridge.app.openExternal(url)}
+        // NTI-89: code blocks of a finished answer can run in the sandbox after the native dialog's "Run".
+        onRunCode={turn.streaming ? undefined : (lang, code) => bridge.code.run(lang, code)}
+      />
+    </>
+  );
+}
+
+/** NXDB-PC-26: says that a reply stopped at its token limit, and when nothing but thinking came out. */
+function LimitNote({ turn }: { turn: ChatTurn }) {
+  const { thinking, answer } = splitThinking(turn.content);
+  const tokens = turn.stats?.completionTokens ? ` (${fmtNumber(turn.stats.completionTokens)} tokens)` : "";
+  const text = thinking && !answer.trim()
+    ? `Stopped at the reply limit${tokens} while still thinking, so there is no answer. Ask again, or ask for a shorter answer.`
+    : `Stopped at the reply limit${tokens}; the answer may be cut off.`;
+  return <div className="callout warn small" style={{ marginTop: 6 }}>{text}</div>;
+}
+
+/**
+ * NXDB-PC-26: the sources an NXDB store gave this reply, numbered as the reply cites them (`[n]`). Security: labels
+ * come cleaned from the shell and are shown as text only, never as links or HTML (CWE-79).
+ */
+function NxdbSourceList({ nxdb }: { nxdb: NonNullable<ChatTurn["nxdb"]> }) {
+  if (nxdb.skipped)
+    return (
+      <div className="callout warn small" style={{ marginTop: 6 }}>{`Store ${nxdb.store} could not be used (${nxdb.skipped.replace(/_/g, " ")}), so this answer has no store context. Check it in Model Workshop › NXDB stores.`}</div>
+    );
+  if (nxdb.sources.length === 0) return <div className="small muted" style={{ marginTop: 6 }}>{`Store ${nxdb.store}: nothing matched this question, so no context was added.`}</div>;
+  return (
+    <div className="small" style={{ marginTop: 6 }} aria-label="Sources">
+      <div className="muted">{`Sources from store ${nxdb.store}`}</div>
+      <ol style={{ margin: "2px 0 0", paddingLeft: 0, listStyle: "none" }}>
+        {nxdb.sources.map((s) => (
+          <li key={s.n} style={{ overflowWrap: "anywhere" }}>{`[${s.n}] ${s.label}`}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 function ReceiptChips({ turn, onInspect }: { turn: ChatTurn; onInspect: () => void }) {
   const r = turn.receipt;
@@ -108,7 +166,10 @@ function Inspector({ turn, prompt, savingsSeries, onClose }: { turn: ChatTurn | 
           <>
             <KeyValues
               items={[
-                ["Model", turn.model ?? "—"],
+                ["Requested model", turn.model ?? "—"],
+                // NSR-17: what the proxy says really answered, and which backend it was.
+                ["Served model", turn.servedModel ?? "— (not reported)"],
+                ["Answered by", turn.upstream ?? "— (not reported)"],
                 ["Original tokens", fmtNumber(turn.receipt?.originalTokens)],
                 ["Packed tokens", fmtNumber(turn.receipt?.packedTokens)],
                 ["Tokens saved", fmtNumber(turn.receipt?.tokensSaved)],
@@ -222,7 +283,6 @@ function ConfidenceText({ text, spans }: { text: string; spans: EpiSpan[] }) {
 }
 
 function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit }: MessageProps) {
-  const bridge = useBridge();
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
   const assistant = turn.role === "assistant";
   return (
@@ -232,7 +292,11 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
       </div>
       <div className="msg-body">
         <div className="msg-role">
-          {assistant ? turn.model ?? "Assistant" : "You"} <span className="muted small">{fmtRelative(turn.ts)}</span>
+          {assistant ? turn.servedModel ?? turn.model ?? "Assistant" : "You"}{" "}
+          {/* NSR-17: say so when the answer came from another model than the one asked for, or from the demo backend. */}
+          {assistant && turn.servedModel && turn.model && turn.servedModel !== turn.model ? <span className="muted small">(asked for {turn.model}) </span> : null}
+          {assistant && turn.upstream === "mock" ? <Badge tone="warn">demo reply</Badge> : null}{" "}
+          <span className="muted small">{fmtRelative(turn.ts)}</span>
         </div>
         <div className="msg-content">
           {assistant ? (
@@ -240,14 +304,11 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
               {turn.epistemic?.length ? (
                 <ConfidenceText text={turn.content} spans={turn.epistemic} />
               ) : (
-                <Markdown
-                  text={turn.content}
-                  onLink={(url) => void bridge.app.openExternal(url)}
-                  // NTI-89: code blocks of a finished answer can run in the sandbox after the native dialog's "Run".
-                  onRunCode={turn.streaming ? undefined : (lang, code) => bridge.code.run(lang, code)}
-                />
+                <ThinkingAndAnswer turn={turn} />
               )}
               {turn.streaming ? <span className="cursor" aria-label="Writing" /> : null}
+              {turn.cutAtLimit && !turn.streaming ? <LimitNote turn={turn} /> : null}
+              {turn.nxdb && !turn.streaming ? <NxdbSourceList nxdb={turn.nxdb} /> : null}
             </>
           ) : (
             <div style={{ whiteSpace: "pre-wrap" }}>{turn.content}</div>
@@ -322,6 +383,9 @@ export function ChatView() {
   const [blindOpen, setBlindOpen] = useState(false);
   // CAP-358: ask the native runtime for confidence colours (direct runtime models only).
   const [confidenceOn, setConfidenceOn] = useState(false);
+  // NXDB-PC-20 finding 2: the NXDB store whose context this chat's replies get ("" = none; the runtime may still add
+  // a store bound to the model when its auto_bound switch is on).
+  const [nxdbStore, setNxdbStore] = useState("");
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
   const [quickMode, setQuickMode] = useState(activeMode);
   const [quickTier, setQuickTier] = useState(activeTier);
@@ -352,22 +416,55 @@ export function ChatView() {
     return { ok: true as const, data: list.map((m) => String(m.name ?? "")).filter(Boolean) };
   }, [proxyState, modelsVersion]);
 
+  // Registered NXDB stores that can be read (shown only when NXDB stores are on in Settings and one is registered).
+  // NXDB-PC-26: also which store the runtime adds by itself for a model, so the picker can say so.
+  const nxdbStores = useAsync(async () => {
+    const r = await bridge.runtime.call<Parameters<typeof nxdbChoices>[0]>("nxdbList", {});
+    return { ok: true as const, data: nxdbChoices(r.ok ? r.data : null) };
+  }, [proxyState]);
+
   const modelOptions = useMemo(() => {
     const names = new Set(models.data ?? []);
     if (conv?.model) names.add(conv.model);
     return [...names].map((n) => ({ value: n, label: directNames.has(n) ? `${n} (direct)` : n }));
   }, [models.data, conv?.model, directNames]);
 
-  // A chat that still names a model the proxy no longer serves (for example a demo model after demo replies were
-  // turned off) would fail its first send with 404: move it to the first model that is there (F7).
-  useEffect(() => {
+  // NSR-15: a chat that names a model the proxy no longer serves (for example a demo model after demo replies were
+  // turned off) would fail its next send with 404 (F7). The chat's model is the one source of truth, so it is never
+  // changed behind the person's back: a banner names the gap and offers a one-click switch instead.
+  const missingModel = useMemo(() => {
     const served = models.data;
-    if (!conv || !served || served.length === 0 || streaming) return;
+    if (!conv || !served || served.length === 0) return null;
     const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
-    if (served.some((n) => bare(n) === bare(conv.model))) return;
-    setConversationModel(conv.id, served[0]);
-    toast("info", `Model changed to ${served[0]}`, `${conv.model} is not available from the proxy now.`);
-  }, [models.data, conv?.id, conv?.model, streaming]);
+    if (served.some((n) => bare(n) === bare(conv.model))) return null;
+    return { model: conv.model, suggestion: initialChatModel(defaultModel, served) };
+  }, [models.data, conv?.id, conv?.model, defaultModel]);
+  const startModel = initialChatModel(defaultModel, models.data);
+
+  // NSR-16: what the proxy has in memory right now (Ollama /api/ps shape), refreshed on window focus, after each
+  // turn ends and every 30 s. Only names are read; sizes are not shown here.
+  const loaded = useAsync(async () => {
+    const r = await bridge.proxy.call<{ models?: { name?: string; model?: string }[] }>("ps");
+    if (!r.ok) return { ok: false as const, error: r.error };
+    return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? m.model ?? "")).filter(Boolean) };
+  }, [proxyState], 30_000);
+  const refreshLoaded = loaded.refresh;
+  useEffect(() => {
+    const onFocus = () => refreshLoaded();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshLoaded]);
+  const wasStreaming = useRef(false);
+  useEffect(() => {
+    if (wasStreaming.current && !streaming) refreshLoaded();
+    wasStreaming.current = streaming;
+  }, [streaming, refreshLoaded]);
+  const loadState: "loaded" | "loading" | "unloaded" | "unknown" = (() => {
+    if (!loaded.data) return loaded.loading ? "loading" : "unknown";
+    const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
+    if (loaded.data.some((n) => bare(n) === bare(selectedModel))) return "loaded";
+    return streaming ? "loading" : "unloaded";
+  })();
 
   // LC-43: load the chosen model while the person is still typing (once per model per app run).
   useEffect(() => {
@@ -423,7 +520,7 @@ export function ChatView() {
       return;
     }
     if (!text || streaming) return;
-    const id = conv?.id ?? newConversation(modelOptions[0]?.value || defaultModel);
+    const id = conv?.id ?? newConversation(startModel);
     // The note keeps the chat history readable; the pictures themselves are sent as PNG (lib/images.ts).
     const imgPrefix = attachedImages.length > 0 ? `[Attached images: ${attachedImages.map((x) => `${x.name} (${Math.round(x.bytes / 1024)} KiB)`).join(", ")}]\n` : "";
     const parsedTopP = Number(topP);
@@ -436,6 +533,7 @@ export function ChatView() {
       systemPrompt: systemPrompt.trim() || undefined,
       images: images.length ? images : undefined,
       confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
+      nxdbStore: nxdbStore && (nxdbStores.data?.names ?? []).includes(nxdbStore) ? nxdbStore : undefined,
     });
   };
 
@@ -448,7 +546,7 @@ export function ChatView() {
     setQuickMode(mode);
     setQuickTier(tier);
     const r = await bridge.proxy.call("configSet", { active_model_mode: mode, quality_tier: tier });
-    if (r.ok) toast("ok", `Applied ${mode.replace(/_/g, " ")} · ${tier}`);
+    if (r.ok) toast("ok", `Saved preference ${mode.replace(/_/g, " ")} · ${tier}`);
     else if (r.declined) {
       // The person said no in the approval dialog: show what is really in force, not the button they pressed (F8).
       setQuickMode(before.mode);
@@ -490,7 +588,7 @@ export function ChatView() {
       <aside className="chat-list" aria-label="Conversations">
         <div className="chat-list-head">
           <Input placeholder="Search chats" aria-label="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <Button icon="plus" label="New chat" onClick={() => newConversation(modelOptions[0]?.value || defaultModel)} />
+          <Button icon="plus" label="New chat" onClick={() => newConversation(startModel)} />
         </div>
         {!vaultAvailable ? <div className="small muted" style={{ padding: "0 12px 8px" }}>History is kept in memory only (secure storage unavailable).</div> : null}
         <ul>
@@ -543,8 +641,28 @@ export function ChatView() {
             </>
           ) : null}
         </div>
+        {missingModel && conv ? (
+          // NSR-15: the switch is the person's choice; nothing changes until they press the button.
+          <div className="row" role="status" style={{ padding: "6px 16px", borderBottom: "1px solid var(--border)", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <Badge tone="warn" icon="alert">Model not available</Badge>
+            <span className="small">{missingModel.model} is not served by the proxy now, so the next message would fail.</span>
+            {missingModel.suggestion !== missingModel.model ? (
+              <Button size="sm" variant="primary" onClick={() => setConversationModel(conv.id, missingModel.suggestion)}>
+                Switch to {missingModel.suggestion}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="row" style={{ padding: "6px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface-2)", gap: 6, flexWrap: "wrap", alignItems: "center" }} role="group" aria-label="Quick 4-Mode Auto-Run Bar">
-          <span className="small muted" id="chat-mode-label">Mode:</span>
+          {/* NSR-16: is the chosen model in memory now? */}
+          <span title="From the proxy's list of loaded models; refreshed on focus and after each answer.">
+            <Badge tone={loadState === "loaded" ? "ok" : loadState === "loading" ? "info" : "neutral"}>
+              {selectedModel}: {loadState === "loaded" ? "Loaded" : loadState === "loading" ? "Loading…" : loadState === "unloaded" ? "Not loaded" : "Unknown"}
+            </Badge>
+          </span>
+          {/* NSR-18: the proxy stores these two choices but routing does not read them yet, so they are labelled as
+              saved preferences rather than shown as if they switched the engine. */}
+          <span className="small muted" id="chat-mode-label" title="Saved in the proxy settings. Routing does not use it yet; the runtime's own mode is set in Runtime Studio." style={{ marginLeft: 8 }}>Mode preference:</span>
           <span role="group" aria-label="Chat mode" style={{ display: "contents" }}>
           {QUICK_MODES.map((m) => (
             <Button key={m.value} size="sm" aria-pressed={quickMode === m.value} variant={quickMode === m.value ? "primary" : "ghost"} onClick={() => void applyQuickAuto(m.value, quickTier)}>
@@ -552,7 +670,7 @@ export function ChatView() {
             </Button>
           ))}
           </span>
-          <span className="small muted" style={{ marginLeft: 8 }}>Tier:</span>
+          <span className="small muted" style={{ marginLeft: 8 }} title="Saved in the proxy settings. Routing does not use it yet.">Tier preference:</span>
           <span role="group" aria-label="Quality tier" style={{ display: "contents" }}>
           {QUICK_TIERS.map((tier) => (
             <Button key={tier} size="sm" aria-pressed={quickTier === tier} variant={quickTier === tier ? "primary" : "ghost"} onClick={() => void applyQuickAuto(quickMode, tier)}>
@@ -604,7 +722,7 @@ export function ChatView() {
             <DocumentAnswer
               initialQuestion={draft.trim()}
               onAnswer={(question, text, model) => {
-                const id = conv?.id ?? newConversation(modelOptions[0]?.value || defaultModel);
+                const id = conv?.id ?? newConversation(startModel);
                 appendDocumentAnswer(bridge, id, question, text, model);
                 setDraft("");
                 setDocumentOpen(false);
@@ -691,7 +809,8 @@ export function ChatView() {
                 });
               }}
             />
-            <div className="composer-row">
+            {/* NXDB-PC-26: the row wraps, so Stop / Send stay in view when a reply adds its streaming controls. */}
+            <div className="composer-row" style={{ flexWrap: "wrap" }}>
               <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision (DR-15)"}>
                 Image
               </Button>
@@ -701,6 +820,17 @@ export function ChatView() {
                   <input type="checkbox" checked={confidenceOn} onChange={(e) => setConfidenceOn(e.target.checked)} /> Confidence colours
                 </label>
               ) : null}
+              {(nxdbStores.data?.names ?? []).length > 0 ? (
+                <Select
+                  aria-label="Store context"
+                  title="Add context from an NXDB store to each reply (NEXUS runtime models)"
+                  value={nxdbStore}
+                  onChange={(e) => setNxdbStore(e.target.value)}
+                  // NXDB-PC-26: a fixed width (the shared .select style is width 100 %), so Send / Stop stay in view.
+                  style={{ width: 190, maxWidth: "30%", flex: "0 0 auto" }}
+                  options={nxdbPickerOptions(nxdbStores.data ?? { names: [], auto: {} }, selectedModel)}
+                />
+              ) : null}
               <span style={{ flex: 1 }} />
               {streaming && injectMode ? (
                 <>
@@ -709,6 +839,8 @@ export function ChatView() {
                   </Badge>
                   <Select
                     aria-label="How to add your message"
+                    // NXDB-PC-26: fixed width (the shared .select style is 100 % wide).
+                    style={{ width: 190, maxWidth: "40%", flex: "0 0 auto" }}
                     value={injectMode !== "native" && addKind === "boundary" ? "now" : addKind}
                     onChange={(e) => setAddKind(e.target.value as AddKind)}
                     options={[

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "feb6ad19e2b800a8780052ed82a0ef28751093f093cfc9a3fe5c49cbabdeaaa0",
+   "size": 1649
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a6b35052d4c1074bdc987cca327d172280d5da8da4651668dbbbfd36ed705727",
+   "size": 135
+  },
+  "logs/mrg1-native.txt": {
+   "sha256": "eb6e21e008f77f4d4344d42770a0b1e96305f07f2f47e59861824e19883c5062",
+   "size": 2770
+  },
+  "results/summary.txt": {
+   "sha256": "9e9acf509845a76d5053ae21f08116c67926f4904491bd2fc7b7aeb1ecca1c2b",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "197b1a1cd1a306523a3d64d02e6903131d0a4c9a4c0919934a00e8fc7dccb1da",
+  "run_id": "2026-12-21_100618Z_sheet_bf76780"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T11:06:19Z",
+  "commit": "1ffd14d2bf294e344dc87caee1e82d5d930bd5eb",
+  "count_unit": "",
+  "date_utc": "2026-12-21T11:06:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_110619Z_runtime-mirage_1ffd14d",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-MRG-1 native half: Mirage on Windows against stored official output",
+  "verdict": "partial",
+  "verdict_reason": "Mirage PC rows."
+ },
+ "schema": 1
+}

@@ -2555,5 +2555,25 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_102448Z_share-cli_e0dd5e9,2026-12-21T10:24:48Z,share-cli,e0dd5e9,,cloud container,pass,3,0,0,CSH-11: nexus share CLI
 2026-12-21_103003Z_runtime-image-regress_d3b3a20,2026-12-21T10:30:03Z,runtime-image-regress,d3b3a20,,cloud container,invalid,,,,"INVALID (cargo rejected two positional test filters (command error, no test ran); re-run with the filters after --): Image and video unit tests after the DDIM resume refactor (NXDB-41-3)"
 2026-12-21_103016Z_runtime-image-regress_d3b3a20,2026-12-21T10:30:16Z,runtime-image-regress,d3b3a20,,cloud container,pass,69,0,2,Image and video unit tests after the DDIM resume refactor (NXDB-41-3)
+2026-12-21_105301Z_router9_bb42b4b,2026-12-21T10:53:01Z,router9,bb42b4b,,cloud container,pass,65,0,0,"NSR-40..42 network provider: selector headers, config rules, bench network models"
+2026-12-21_110619Z_runtime-mirage_1ffd14d,2026-12-21T11:06:19Z,runtime-mirage,1ffd14d,,user PC (Windows),partial,5,4,2,PC-MRG-1 native half: Mirage on Windows against stored official output
+2026-12-21_110642Z_runtime-elastic-moe_1ffd14d,2026-12-21T11:06:42Z,runtime-elastic-moe,1ffd14d,,user PC (Windows),pass,7,0,0,PC-MRG-5: 3-bit against 2-bit expert copies on Granite 4 Tiny
+2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3,2026-12-21T11:20:38Z,runtime-nxdb41-sd,ab1f3f3,,user PC (Windows),pass,2,0,0,PC-NXDB-41-2 and 41-3: SD 2.1 frames and resume from NXDB
+2026-12-21_112910Z_runtime-elastic_ab1f3f3,2026-12-21T11:29:10Z,runtime-elastic,ab1f3f3,,cloud container,pass,36,0,1,CQ3 default for Q4_0 experts: unit + nns_moe tests
+2026-12-21_113028Z_bench_f6e33f8,2026-12-21T11:30:28Z,bench,f6e33f8,,cloud container,invalid,,,,"INVALID (Recorder misuse: --env only records variables, so the gate ran without NBS_ENDPOINT and stopped at its first check; re-run with env in the command): NBS-4/12 adapters real gate on the native"
+2026-12-21_113039Z_bench_f6e33f8,2026-12-21T11:30:39Z,bench,f6e33f8,,cloud container,pass,17,0,0,NBS-4/12 adapters real gate on the native runtime (3 items each)
+2026-12-21_113259Z_bench_f6e33f8,2026-12-21T11:32:59Z,bench,f6e33f8,,cloud container,pass,,,,NBS-4 wave 1 full runs: Qwen2.5-0.5B-Instruct Q4_K_M on the native runtime
+2026-12-21_113657Z_sitelearn-nxdb-chat_ab1f3f3,2026-12-21T11:36:57Z,sitelearn-nxdb-chat,ab1f3f3,,user PC (Windows),partial,3,0,1,NXDB-PC-20 remainder: chat cites a site learned into NXDB
+2026-12-21_120409Z_runtime-mirage_3813f96,2026-12-21T12:04:09Z,runtime-mirage,3813f96,,user PC (Windows),partial,13,5,1,PC-MRG-1 native half with the repo fixtures
+2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96,2026-12-21T12:04:09Z,sitelearn-nxdb-chat,3813f96,,user PC (Windows),pass,3,0,0,NXDB-PC-20 recheck: relevance floor in NXDB chat context
+2026-12-21_120410Z_runtime-elastic-moe_3813f96,2026-12-21T12:04:10Z,runtime-elastic-moe,3813f96,,user PC (Windows),pass,4,0,0,PC-MRG-5 follow-up: 4-bit against 3-bit copies on Q8_0 experts
+2026-12-21_125048Z_notebook-nti146_ed83083,2026-12-21T12:50:48Z,notebook-nti146,ed83083,,cloud container,fail,,,,"Notebook window gate on new 28-question set, Qwen2.5-7B"
+2026-12-21_192433Z_runtime-mirage_e3a94e3,2026-12-21T19:24:33Z,runtime-mirage,e3a94e3,,user PC (Windows),partial,12,6,0,PC-MRG-1 and PC-MRG-4: NEXUS Mirage beside the official Cactus engine
+2026-12-21_192433Z_runtime-mirage_e3a94e3-2,2026-12-21T19:24:33Z,runtime-mirage,e3a94e3,,user PC (Windows),pass,10,0,0,PC-MRG-6 official half: Mirage HTTP route with both engines
+2026-12-21_193944Z_runtime-mirage_961fb4a,2026-12-21T19:39:44Z,runtime-mirage,961fb4a,,user PC (Windows),partial,14,56,0,"PC-MRG-3: five own pictures, NEXUS Mirage beside the official engine"
+2026-12-21_194459Z_runtime-mirage_9ba19b0,2026-12-21T19:44:59Z,runtime-mirage,9ba19b0,,cloud container,pass,32,0,1,Mirage official adapter offline + fixed error hints; strict route check
+2026-12-21_200047Z_runtime-mirage_212d255,2026-12-21T20:00:47Z,runtime-mirage,212d255,,user PC (Windows),pass,2,0,0,PC-MRG-7: official Mirage object count against its options
+2026-12-21_200057Z_runtime-mirage_212d255,2026-12-21T20:00:57Z,runtime-mirage,212d255,,user PC (Windows),pass,11,0,0,"Official Mirage engine offline by default, strict web route check"
+2026-12-22_040422Z_docs_3a67b47,2026-12-22T04:04:22Z,docs,3a67b47,,cloud container,partial,,,,Docs checks for the A2A-4b/4c status row
 2026-12-22_040658Z_runtime-nxdb45-bundle-real_593baa5,2026-12-22T04:06:58Z,runtime-nxdb45-bundle-real,593baa5,,cloud container,fail,0,1,0,"NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores"
 2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5,2026-12-22T04:18:32Z,runtime-nxdb45-bundle-real,593baa5,,cloud container,pass,1,0,0,"NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores"

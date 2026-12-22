@@ -149,6 +149,36 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
         }
         s.push('\n');
     }
+    // Speed and usage beside the scores, never in them (NBS-12, owner triangle rule).
+    let used: Vec<_> = r
+        .benchmarks
+        .iter()
+        .take(MAX_ROWS)
+        .filter_map(|b| b.usage.as_ref().map(|u| (b, u)))
+        .collect();
+    if !used.is_empty() {
+        s.push_str(
+            "### Speed and usage (shown beside the scores, not part of them)\n\n\
+             | Benchmark | Hardware | Tokens per second | Tokens per item | Tokens per solved item | Wall time |\n\
+             |---|---|---|---|---|---|\n",
+        );
+        for (b, u) in used {
+            let title = reg
+                .get(&b.benchmark)
+                .map_or(b.benchmark.as_str(), |x| x.title.as_str());
+            s.push_str(&format!(
+                "| {} | {} | {:.1} | {:.0} | {} | {:.0} s |\n",
+                esc(title, 80),
+                esc(&u.hardware, 48),
+                u.tokens_per_second,
+                u.tokens_per_item,
+                u.tokens_per_solved
+                    .map_or("-".into(), |t| format!("{t:.0}")),
+                u.wall_seconds
+            ));
+        }
+        s.push('\n');
+    }
     if !nearest.is_empty() {
         s.push_str("### Compared with the nearest models\n\n| Model | Universal | Peak | Best type score |\n|---|---|---|---|\n");
         let row = |x: &Report| {
@@ -252,6 +282,7 @@ mod tests {
             provenance: p,
             source: src.into(),
             model_name: name.into(),
+            usage: None,
         };
         let obs = vec![
             o("mmlu-pro", 0.7),
@@ -289,6 +320,50 @@ mod tests {
             let cells = line.matches(" | ").count();
             assert!(cells == 4 || cells == 3 || cells == 5, "{line}");
         }
+    }
+
+    #[test]
+    fn usage_is_shown_beside_scores_and_never_changes_them() {
+        let reg = Registry::builtin();
+        let prof = Profiles::builtin();
+        let facts = crate::record::UsageFacts {
+            wall_ms: 120_000,
+            prompt_tokens: 9_000,
+            completion_tokens: 24_000,
+            first_token_ms_p50: None,
+            peak_memory_mib: Some(900),
+        };
+        let mk = |usage: Option<crate::score::UsageView>| {
+            let o = Observation {
+                benchmark: "gsm8k".into(),
+                value: 0.5,
+                ci: None,
+                n_items: Some(100),
+                items: vec![],
+                provenance: Provenance::N1,
+                source: "result:ab".into(),
+                model_name: "m".into(),
+                usage,
+            };
+            score_model(&reg, &prof, "m", &[o], View::AllEvidence, 0).unwrap()
+        };
+        let u = crate::score::UsageView::new(&facts, "cpu|<b>x</b>", 100, Some(50.0)).unwrap();
+        assert!((u.tokens_per_second - 200.0).abs() < 1e-9);
+        assert!((u.tokens_per_solved.unwrap() - 480.0).abs() < 1e-9);
+        let with = mk(Some(u));
+        let without = mk(None);
+        assert_eq!(with.types, without.types);
+        assert_eq!(with.universal, without.universal);
+        let md = block(&reg, &with, &[]);
+        assert!(md.contains("Speed and usage"), "{md}");
+        assert!(md.contains("| 200.0 | 240 | 480 | 120 s |"), "{md}");
+        assert!(!md.contains("<b>"), "{md}");
+        assert!(!block(&reg, &without, &[]).contains("Speed and usage"));
+        // Nothing solved: no tokens-per-solved figure.
+        assert!(crate::score::UsageView::new(&facts, "cpu", 100, Some(0.0))
+            .unwrap()
+            .tokens_per_solved
+            .is_none());
     }
 
     #[test]

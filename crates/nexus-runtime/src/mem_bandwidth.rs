@@ -34,9 +34,39 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 use std::time::Instant;
 
-/// Smallest and largest probe buffer in MiB (larger than any L3 so reads hit DRAM).
+/// Smallest and largest caller-requestable probe buffer, MiB.
+///
+/// `MAX_MIB` (256) is larger than any shipping CPU L3 — the biggest today are
+/// ~128 MiB (AMD X3D / some EPYC), and a Ryzen 9 5900X is 64 MiB — so a 256 MiB
+/// read sweep spills past L3 and measures true DRAM bandwidth. `MIN_MIB` (16) is
+/// only a floor for callers that deliberately want a small (cache-resident)
+/// sweep; it is NOT large enough to clear L3 on high-cache parts, so it must not
+/// be used for the default "memory bandwidth" figure (see `DEFAULT_MIB`).
 const MIN_MIB: usize = 16;
 const MAX_MIB: usize = 256;
+/// Default buffer for the process-wide `cached()` sweep (PRC-38b, 2026-12-21).
+///
+/// SECURITY/accuracy (CWE-1390 — a measurement reported as "memory bandwidth"
+/// must actually measure memory): the previous default of 64 MiB equalled the
+/// 64 MiB L3 of a Ryzen 9 5900X (and undershot 128 MiB X3D/EPYC L3), so the
+/// "archived bandwidth" was partly L3-cache bandwidth, not DRAM. 256 MiB clears
+/// every current L3, so the default figure is honest. Within the module's
+/// documented "allocates up to 256 MiB" envelope.
+const DEFAULT_MIB: usize = MAX_MIB;
+/// Largest L3 on any shipping CPU today, MiB. The default sweep buffer must stay
+/// strictly above this so the probe reads DRAM, not cache (invariant, PRC-38b).
+const MAX_KNOWN_L3_MIB: usize = 128;
+// SECURITY/accuracy (CWE-1390): enforce the PRC-38b invariant at COMPILE TIME so a
+// future edit that shrinks the default back below a known L3 (turning the figure into
+// cache bandwidth again) fails the build rather than slipping through. A const block is
+// evaluated by the compiler, so this costs nothing at runtime and needs no test harness.
+const _: () = {
+    assert!(
+        DEFAULT_MIB > MAX_KNOWN_L3_MIB,
+        "default sweep buffer must exceed the largest known L3 to measure DRAM, not cache"
+    );
+    assert!(DEFAULT_MIB <= MAX_MIB, "default must stay within the clamp");
+};
 /// Upper bound on probe threads.
 const MAX_THREADS: usize = 64;
 
@@ -65,15 +95,18 @@ pub fn env_enabled() -> bool {
     )
 }
 
-/// Process-wide cached sweep (64 MiB, threads up to the logical CPU count).
-/// The first caller pays the probe; later callers get the same value.
+/// Process-wide cached sweep (`DEFAULT_MIB` = 256 MiB, threads up to the logical
+/// CPU count). The first caller pays the probe; later callers get the same value.
+///
+/// The buffer is 256 MiB, not the old 64 MiB, so the sweep spills past L3 and
+/// measures DRAM bandwidth rather than cache bandwidth on high-L3 CPUs (PRC-38b).
 pub fn cached() -> &'static MemBandwidth {
     static CELL: OnceLock<MemBandwidth> = OnceLock::new();
     CELL.get_or_init(|| {
         let cpus = std::thread::available_parallelism()
             .map(|n| n.get())
             .unwrap_or(1);
-        measure(64, cpus)
+        measure(DEFAULT_MIB, cpus)
     })
 }
 
@@ -162,6 +195,12 @@ pub fn measure(mib: usize, max_threads: usize) -> MemBandwidth {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // PRC-38b note: the default `cached()` sweep buffer must clear any shipping L3 so
+    // the archived figure is DRAM bandwidth, not cache bandwidth. That invariant
+    // (DEFAULT_MIB > MAX_KNOWN_L3_MIB, and <= MAX_MIB) is now enforced at COMPILE TIME
+    // by the `const _: () = { assert!(..) }` block near the top of this module, so a
+    // regression fails the build rather than only a test run.
 
     #[test]
     fn knee_rule_picks_fewest_threads_at_90_percent() {

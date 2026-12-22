@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b95576d20b00232071a1ed6099e0cb9eec83876e732ae47d53f660530f9f7f88",
+   "size": 2091
+  },
+  "command.txt": {
+   "sha256": "77917727cf134caca6ae9deb8a5dd56f23a5fb298cb46f053448db11f2abeba2",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "0ffe205f0dfbf379bae4a9d7e7f204988d788f0703b57e5ec40a62041548920a",
+   "size": 204
+  },
+  "logs/cli_official_error.txt": {
+   "sha256": "34a50ca18c6e81c10081d3c8a85c85fb5cfb5ea3586cfcbfe12b888c4d566667",
+   "size": 149
+  },
+  "logs/output.log": {
+   "sha256": "84bf9417e880b1febf4bd450b103e9dddce5a3fdf6d35b4067cbabd45a1110ee",
+   "size": 151
+  },
+  "logs/route.log": {
+   "sha256": "491cf7fafd1bda36754906e6396ab98ed16da4607ff8b64a7cc7d913f7659ffa",
+   "size": 323
+  },
+  "logs/route_ok_neg.log": {
+   "sha256": "7f397b8e8881ebd77283e13e03a358a81838a0f54915602dce3a9892148693a4",
+   "size": 625
+  },
+  "results/summary.txt": {
+   "sha256": "fafb4459d2aa9d4df448d4ab13b317b5d5dd0f9ae01205b01d956b0a9ef3475e",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "78a13881f3867326593925248a859f61e291e3a16d9d17816db435a0b2c2a717",
+  "run_id": "2026-12-21_193944Z_runtime-mirage_961fb4a"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9ba19b0ee5685355a0de0e83e93fd523ac3f6bf6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T19:44:59Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_194459Z_runtime-mirage_9ba19b0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mirage official adapter offline + fixed error hints; strict route check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

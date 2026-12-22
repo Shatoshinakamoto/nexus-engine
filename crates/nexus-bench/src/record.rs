@@ -73,6 +73,57 @@ pub struct RunConfig {
     pub harness_version: String,
 }
 
+/// Speed and resource facts of one run (NBS-12, plan section 6.9).
+///
+/// Shown beside the capability score and never folded into it (owner triangle rule 2026-12-13: Speed,
+/// Accuracy and Usage are each kept visible). All fields are whole numbers so the record stays in canonical
+/// JSON without floats.
+///
+/// Security: every field is range-checked in [`UsageFacts::check`] so a hostile record cannot carry absurd
+/// values into a division or a rendered table (CWE-20, CWE-369).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UsageFacts {
+    /// Wall-clock time spent on model calls for all items, in milliseconds.
+    pub wall_ms: u64,
+    /// Prompt tokens sent to the model over all items (as the runtime counts them).
+    pub prompt_tokens: u64,
+    /// Tokens the model generated over all items.
+    pub completion_tokens: u64,
+    /// Median time to first token, in milliseconds, when the runner measured it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_token_ms_p50: Option<u64>,
+    /// Peak resident memory of the model process, in MiB, when the runner measured it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peak_memory_mib: Option<u64>,
+}
+
+/// Upper bound for a run's wall time: 30 days.
+const MAX_WALL_MS: u64 = 30 * 24 * 3_600_000;
+/// Upper bound for token counts in one record (a trillion).
+const MAX_TOKENS: u64 = 1_000_000_000_000;
+
+impl UsageFacts {
+    /// Range checks.
+    ///
+    /// # Errors
+    /// `bad_usage` when a field is zero where it must not be, or out of range.
+    pub fn check(&self) -> Result<(), String> {
+        let ok = self.wall_ms > 0
+            && self.wall_ms <= MAX_WALL_MS
+            && self.prompt_tokens <= MAX_TOKENS
+            && self.completion_tokens <= MAX_TOKENS
+            && self.first_token_ms_p50.is_none_or(|v| v <= MAX_WALL_MS)
+            // SECURITY: 64 TiB cap keeps the value meaningful and bounded (CWE-20).
+            && self.peak_memory_mib.is_none_or(|v| v > 0 && v <= 64 * 1024 * 1024);
+        if ok {
+            Ok(())
+        } else {
+            Err("bad_usage".into())
+        }
+    }
+}
+
 /// A network benchmark result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -102,6 +153,9 @@ pub struct ResultRecord {
     pub hardware: String,
     /// `YYYY-MM-DDTHH:MM:SSZ`.
     pub created_at: String,
+    /// Speed and usage facts (NBS-12); optional so records made before it still verify.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usage: Option<UsageFacts>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sig: Option<SigFields>,
 }
@@ -388,6 +442,9 @@ impl ResultRecord {
         if !time_ok(&self.created_at) {
             return e("bad_created_at");
         }
+        if let Some(u) = &self.usage {
+            u.check()?;
+        }
         Ok(())
     }
 
@@ -578,6 +635,7 @@ pub(crate) mod tests {
             item_scores_micro: vec![],
             hardware: "cpu-avx2-16g".into(),
             created_at: "2026-12-21T09:00:00Z".into(),
+            usage: None,
             sig: None,
         }
     }
@@ -660,6 +718,60 @@ pub(crate) mod tests {
         r.model_cid = "not-a-cid".into();
         assert_eq!(r.sign(&k, None).unwrap_err(), "bad_model_cid");
         assert_eq!(to_micro(f64::NAN).unwrap_err(), "bad_value");
+    }
+
+    #[test]
+    fn usage_facts_are_signed_and_checked() {
+        let k = key();
+        let mut r = result("livecodebench", 0.25);
+        r.usage = Some(UsageFacts {
+            wall_ms: 61_500,
+            prompt_tokens: 4_000,
+            completion_tokens: 1_200,
+            first_token_ms_p50: Some(180),
+            peak_memory_mib: None,
+        });
+        let bytes = r.sign(&k, None).unwrap();
+        let v = verify_result(&bytes, Policy::default()).unwrap();
+        assert_eq!(v.record.usage.as_ref().unwrap().completion_tokens, 1_200);
+        // Usage is covered by the signature.
+        let t = String::from_utf8(bytes).unwrap().replace("61500", "1500");
+        assert_eq!(
+            verify_result(t.as_bytes(), Policy::default()).unwrap_err(),
+            "bad_signature"
+        );
+        // Zero wall time (would divide by zero) and absurd memory are refused.
+        let mut r = result("livecodebench", 0.25);
+        r.usage = Some(UsageFacts {
+            wall_ms: 0,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            first_token_ms_p50: None,
+            peak_memory_mib: None,
+        });
+        assert_eq!(r.sign(&k, None).unwrap_err(), "bad_usage");
+        let mut r = result("livecodebench", 0.25);
+        r.usage = Some(UsageFacts {
+            wall_ms: 1,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            first_token_ms_p50: None,
+            peak_memory_mib: Some(u64::MAX),
+        });
+        assert_eq!(r.sign(&k, None).unwrap_err(), "bad_usage");
+        // Unknown usage fields are refused, not ignored.
+        let mut r = result("livecodebench", 0.25);
+        r.usage = Some(UsageFacts {
+            wall_ms: 5,
+            prompt_tokens: 1,
+            completion_tokens: 1,
+            first_token_ms_p50: None,
+            peak_memory_mib: None,
+        });
+        let b = String::from_utf8(r.sign(&k, None).unwrap())
+            .unwrap()
+            .replace("\"wall_ms\":5", "\"wall_ms\":5,\"x\":1");
+        assert!(verify_result(b.as_bytes(), Policy::default()).is_err());
     }
 
     #[test]

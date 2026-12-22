@@ -77,7 +77,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.2 Review loop
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [ ] |
+| SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I core built 2026-12-22 |
 | SHP-7 | B | E | **Annotate a page for the agent** in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send | [ ] |
 | SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [ ] |
 | SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [ ] |
@@ -93,14 +93,14 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.4 Budgets, usage and failover
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [ ] |
+| SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I core built 2026-12-22 |
 | SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [ ] |
 | SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [ ] |
 
 ### 4.5 Fleet and machines
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [ ] |
+| SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [~] N built 2026-12-22 (SHP-N5, gateway coordinator queues) |
 | SHP-18 | B | E, I, N | **Teleport a worktree** (unpushed commits + uncommitted changes, secret-scanned) to another machine over `nexus-swarm`; **smart dispatch** picks the machine from free capacity (dev-orchestrator slots) | [ ] |
 | SHP-19 | C | E | **Needs-you overview across machines**: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens) | [ ] |
 
@@ -130,7 +130,7 @@ What Sheprd adds is a **personal fleet** layer on top: "my machines" as one work
 | SHP-N2 | A | **Dial allow-list on the relay.** A node registers with the relay under the SHA-256 of its key and gives the relay the public keys of the devices allowed to dial it; any other dialer hears "offline", exactly as if the node were not there. Revoking a device ends its sessions at once. No accounts on the relay, memory-only state, per-address / per-route / bandwidth / idle-time caps, metrics with no address or payload | turn relay, reach rendezvous | [ ] |
 | SHP-N3 | B | **End-to-end tunnel inside relayed streams with a post-quantum hybrid handshake** (X25519 + ML-KEM-768, FIPS 203) so the relay only ever sees ciphertext; TLS to the relay protects metadata only. Use a vetted library (rustls/aws-lc-rs hybrid groups already chosen in NTI-92), never our own Noise implementation | NTI-92 nexus-tls, post-quantum .nxu v2 | [ ] |
 | SHP-N4 | B | **Signed relay directory with pinned certificates.** One signed `relays.json`; a node listens on every relay it knows, a dialer dials the *target's* relays (relays never forward to each other); a relay whose certificate does not match its pin is refused; people can replace the public list with their own relays | decentralized directory, signed gateway adverts | [ ] |
-| SHP-N5 | A | **Person-first machine leases.** Extend shared leases with priority classes Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers and a visible wait queue. Applies to remote hands, sandbox sessions, borrowed GPUs and the owner's PC test queue (SHP-17) | `shared_leases.go`, embodied remote-hands scopes, coordinator queues | [ ] |
+| SHP-N5 | A | **Person-first machine leases.** Extend shared leases with priority classes Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers and a visible wait queue. Applies to remote hands, sandbox sessions, borrowed GPUs and the owner's PC test queue (SHP-17) | `shared_leases.go`, embodied remote-hands scopes, coordinator queues | [x] built 2026-12-22 on coordinator queues (`coord_priority.go`) |
 | SHP-N6 | B | **Smart dispatch across my fleet.** "Where should this run?" ranks my machines by free slots, hardware claims, fit card and network path, then starts the job or agent there | dev-orchestrator slots, node hardware claims, fit-card routing | [ ] |
 | SHP-N7 | B | **Teleport a workspace between my machines.** Move a checkout with unpushed commits and uncommitted changes, secret-scanned, refusing symlinks and submodules, re-checking the source right before retiring it | node workspace sync, sync fabric | [ ] |
 | SHP-N8 | B | **Borrow a sandbox or VM on another of my machines** with the same claim commands as a local one, when the local slots are full | sandbox sessions, native sandbox, container engines | [ ] |
@@ -162,6 +162,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-21: SHP-1 core (`core/src/agent_locks.rs`) and SHP-2 core (`core/src/checkpoints.rs`) built in
   nexus-p2p-ide with tests; see that repo's `docs/features/agent-path-locks.md`,
   `docs/features/turn-checkpoints.md` and `HistoryTest/`. UI wiring and the engine/TandemForge ports stay open.
+* 2026-12-22: SHP-6 review notes (`core/src/review_notes.rs`) and SHP-14 task budgets (`core/src/budgets.rs`) built in
+  nexus-p2p-ide core; SHP-N5 person-first machine leases built in nexus-p2p-network (`coord_priority.go`: classes,
+  take-over, emergency disconnect, watchers), which is the network half of SHP-17.
 
 ## 7. PC checks
 

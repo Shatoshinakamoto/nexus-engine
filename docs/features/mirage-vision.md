@@ -76,6 +76,7 @@ flowchart LR
 | Malicious picture | decoded by the shared NEXUS image codec (PNG/JPEG only, pixel caps); text strips capped at 10,000 px; at most 64 objects and 32 text lines | CWE-400, CWE-20 |
 | Command injection through the official path | no shell; fixed argv `-I -c SCRIPT`; image path and options sent as JSON on stdin; script text is a constant (unit-tested) | CWE-78, CWE-94 |
 | Third-party usage telemetry from the official package | cactus-compute reports anonymous usage to its vendor's server by default (found on the PC pass 2026-12-12). Every child NEXUS starts gets `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1`, and an inherited `CACTUS_TELEMETRY_URL` is removed (unit-tested). If you use the package outside NEXUS, set `CACTUS_TELEMETRY=0` yourself | NIST SP 800-53 PT-2, SC-7; CWE-359 |
+| Per-use network contact by the official package | online, the package re-downloads a small `config.json` from Hugging Face on every start (PC pass 2026-12-21). Since 2026-12-21 every child also gets `HF_HUB_OFFLINE=1`, so it uses only its local cache; `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1` lifts this for the one-time fetch or an upgrade. The PC pass saw no telemetry connection, no telemetry id file and no DNS entry for the telemetry host (polled, so very short connections could be missed). The engine library the package fetches is unsigned; its SHA-256 is pinned by the package | NIST SP 800-53 SC-7, PT-2; CWE-359 |
 | Planted Python module next to the picture | Python isolated mode `-I` (no cwd on sys.path, PYTHON* ignored); `NEXUS_MIRAGE_PYTHON` must be an absolute path | CWE-427 |
 | Unbounded official engine | stdout capped at 16 MB, wall-clock timeout (default 300 s, 1..3600) kills the child | CWE-400 |
 | Information leak in errors | fixed error codes; the child's stderr is discarded | CWE-209 |
@@ -148,8 +149,25 @@ Unknown fields are refused. The model is loaded once and cached.
   - Masks on that picture: IoU 0.83-0.97 against the official masks where the boxes agree.
   - Checked and ruled out: JPEG decoding (Chromium and NEXUS decode identical pixels) and client-side resizing (the
     sandbox only shrinks pictures over 1024 px).
-  - The remaining gap needs the official Python package for a layer-by-layer comparison (PC-MRG-4).
+  - PC-MRG-4 (2026-12-21, official engine 4.2.2 via cactus-compute 4.3.1 on the owner's PC): the gap is the same
+    against the real package. Pole: official box 487,407,534,984 vs native 224,406,810,984 (IoU 0.08); larger tree
+    IoU 0.943, score 0.626 vs 0.561; street light mask IoU 0.673; building box IoU 0.552. The engine library exposes
+    no intermediate tensors, so no layer-by-layer comparison is possible without reverse engineering (not done, by
+    rule). The gap is recorded as a known limit (MRG-6 closed as "cannot locate further").
+  - Official builds disagree with each other too: on the synthetic picture the PC engine reads "OPEN 24 HOURS" where
+    the browser (WASM) build and NEXUS read "OPEN 24HOURS", and on the grey picture the PC engine reads a stray "S"
+    that NEXUS does not. NEXUS matches the browser build 6/6 there.
 - Native finds one extra low-score whole-picture box on the synthetic test picture.
+- Many more boxes than the official engine on busy screenshots (PC-MRG-3, 2026-12-21, five game screenshots):
+  NEXUS 109 objects vs official 39 (official returns 5-9 per picture). Where both find an object, boxes agree well
+  (31 of 39 official boxes at IoU >= 0.5). The extra boxes score up to 0.59 and do not overlap each other, so they are
+  not duplicates. PC-MRG-7 (2026-12-21) ruled out an output cap and NMS: `max_objects=64` and `nms` true/false give
+  the same counts. `conf` changes the counts a lot, but not in step with the reported scores (an object reported at
+  0.55 disappears at `conf=0.5`, and `max_objects=1` can return nothing). So the official engine filters on a
+  different, unreported score, most likely in its unpublished decoder, which names every object it keeps. NEXUS cannot
+  copy that filter without the decoder (MRG-5 closed, no reverse engineering), so this stays a known difference and
+  no cap was added. Workaround: raise `conf` (for example 0.4) on busy pictures. Text: each engine misreads some small or slanted text,
+  in different places.
 - No object names, scene text or relations natively (see section 1). `merged` mask format not offered.
 - CPU only. About 0.4 s encode and 0.04 s per text line on the cloud machine.
 - The official engine downloads its own binaries and weights. Pin the package version and review it before use.
@@ -158,8 +176,9 @@ Unknown fields are refused. The model is loaded once and cached.
     the three test pictures.
   - PC-MRG-2: Windows build and timing.
   - PC-MRG-3: real camera pictures.
-  - PC-MRG-4: compare the official engine's intermediate outputs, where the package exposes them.
+  - PC-MRG-4: done 2026-12-21, gap recorded (no intermediate tensors exposed).
   - PC-MRG-5: `bits=3` elastic copies on a real MoE model.
+  - All PC-MRG checks (1-7) were done by 2026-12-21; see the PC list for results.
 
 ## 7. Troubleshooting
 
@@ -169,8 +188,14 @@ Unknown fields are refused. The model is loaded once and cached.
 | `mirage-official-off` (HTTP 403) | the route's official engine is off; set `NEXUS_MIRAGE_OFFICIAL=1` on the server only if the package is installed and reviewed |
 | `mirage-model-not-found`, `mirage-model-name-invalid` | route: no `mirage*` folder with `config.json` + `mirage.safetensors` under `--models-dir`, or a bad `model` name |
 | `masks-invalid`, `threshold-invalid`, `engine-invalid` | route: value outside the allow-list (table in section 4) |
-| `mirage-official-failed` | official engine not installed or failed. Install `cactus-compute`, or set `NEXUS_MIRAGE_PYTHON` to an absolute interpreter path |
-| `mirage-official-timeout` | raise `--timeout` (first call downloads the engine) |
+| `mirage-official-python-missing` | no interpreter: set `NEXUS_MIRAGE_PYTHON` to an absolute path |
+| `mirage-official-package-missing` | `cactus-compute` is not installed in that interpreter: `pip install cactus-compute==4.3.1` in the venv (pip-audit it first) |
+| `mirage-official-files-missing` | since 2026-12-21 the official engine runs offline (`HF_HUB_OFFLINE=1`); its engine/weights are not in the local cache yet. Run once with `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1` |
+| `mirage-official-out-of-memory` | the official engine ran out of memory |
+| `mirage-official-failed` | any other failure of the official engine; run the venv's python by hand to see its own error (NEXUS never shows it, CWE-209) |
+| `mirage-official-timeout` | raise `--timeout` (the first call with downloads on fetches the engine) |
+
+Every error code also comes with a fixed `hint` sentence in `--engine both` / `engine: "both"` answers and in the CLI message.
 | `mirage-config-unsupported`, `mirage-weights-unexpected` | the folder is not the pinned Mirage revision (geometry or tensor shapes differ) |
 | `mirage-file-missing`, `mirage-file-refused` | `config.json` / `mirage.safetensors` missing, a symlink, not a regular file or over 400 MB |
 | `mirage-options-invalid`, `mirage-image-refused` | official path: an option outside the allow-list, or the picture is not an existing regular file |
@@ -188,3 +213,14 @@ Unknown fields are refused. The model is loaded once and cached.
   - HTTP route live check 9/9: [`2026-12-12_130545Z`](../../HistoryTest/runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md).
 - CQ codec vs released `mirage.cact` (99.995% identical codes):
   [`2026-12-08_202255Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_202255Z_runtime-mirage_33249fe/RUN.md)
+- 2026-12-21 PC: native engine on Windows matches the cloud on COCO 231049 (5/9 strict), run
+  [`2026-12-21_110619Z`](../../HistoryTest/runs/2026-12-21_110619Z_runtime-mirage_1ffd14d/RUN.md); CQ3 copies on a real
+  MoE (PC-MRG-5), run [`2026-12-21_110642Z`](../../HistoryTest/runs/2026-12-21_110642Z_runtime-elastic-moe_1ffd14d/RUN.md).
+- 2026-12-21 PC with the official engine: PC-MRG-1/4 [`2026-12-21_192433Z`](../../HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3/RUN.md)
+  (synth 5/6 vs the PC engine, 6/6 vs the browser capture; grey 2/3; COCO 5/9), PC-MRG-6 official half 9/9
+  [`2026-12-21_192433Z-2`](../../HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3-2/RUN.md).
+- PC-MRG-7 [`2026-12-21_200047Z`](../../HistoryTest/runs/2026-12-21_200047Z_runtime-mirage_212d255/RUN.md) and the
+  offline/strict-route recheck [`2026-12-21_200057Z`](../../HistoryTest/runs/2026-12-21_200057Z_runtime-mirage_212d255/RUN.md)
+  (offline `--engine both` works, empty cache gives `mirage-official-files-missing` and downloads nothing, route 9/9
+  with `EXPECT_OFFICIAL=ok`).
+- Comparison pictures and official answers: [`scripts/research/mirage/fixtures/`](../../scripts/research/mirage/fixtures/README.md).

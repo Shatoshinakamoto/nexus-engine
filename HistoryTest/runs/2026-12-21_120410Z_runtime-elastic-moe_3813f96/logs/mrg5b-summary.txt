@@ -1,0 +1,10 @@
+program nns_moe-fdf84bd094320fa2.exe built 12/21/2026 05:26:07
+granite-k budget=2,bits=4 1024 tokens: exit 0
+NNS_ELASTIC {"model":"granite-k.nexus","ms_per_token":355.17524541015626,"peak_rss_mib":0.0,"ppl":6.873907420236385,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"budget=2,bits=4","stats":{"bits":4,"budget_bytes":2147483648,"cold_runs":106305,"copies_built":33023,"copies_evicted":32214,"copy_bytes":1073627136,"hot_experts":428,"hot_runs":139455,"released_bytes":102784585728,"sidecar_runs":0},"tokens":1024}
+granite-k budget=2,bits=3 1024 tokens: exit 0
+NNS_ELASTIC {"model":"granite-k.nexus","ms_per_token":330.457392578125,"peak_rss_mib":0.0,"ppl":7.036804757996866,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"budget=2,bits=3","stats":{"bits":3,"budget_bytes":2147483648,"cold_runs":106451,"copies_built":17785,"copies_evicted":16620,"copy_bytes":1073664000,"hot_experts":428,"hot_runs":139309,"released_bytes":64964136960,"sidecar_runs":0},"tokens":1024}
+granite-q4 budget=2,bits=3 512 tokens: exit 0
+NNS_ELASTIC {"model":"granite-q4.nexus","ms_per_token":230.11661152343748,"peak_rss_mib":0.0,"ppl":9.836432938049803,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"budget=2,bits=3","stats":{"bits":3,"budget_bytes":2147483648,"cold_runs":30461,"copies_built":5660,"copies_evicted":4495,"copy_bytes":1073664000,"hot_experts":809,"hot_runs":92419,"released_bytes":17205633024,"sidecar_runs":0},"tokens":512}
+granite-q4 budget=2,bits=2 512 tokens: exit 0
+NNS_ELASTIC {"model":"granite-q4.nexus","ms_per_token":691.2816306640625,"peak_rss_mib":0.0,"ppl":9.949341279192481,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"budget=2,bits=2","stats":{"bits":2,"budget_bytes":2147483648,"cold_runs":30600,"copies_built":5362,"copies_evicted":4149,"copy_bytes":1073184768,"hot_experts":809,"hot_runs":92280,"released_bytes":16829517824,"sidecar_runs":0},"tokens":512}
+granite-k holds Q8_0 experts. Test program built at 1ffd14d2b (the archive commit is later). The first bits=3 Q8_0 run (501 ms) overlapped other work on the PC; 330 ms is the quiet figure.

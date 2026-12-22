@@ -146,11 +146,24 @@ fn run() -> Result<serde_json::Value, (u8, String)> {
                         out.insert("official".into(), r);
                     }
                     // In side-by-side mode a missing official engine must not hide the native answer: report the
-                    // short error code (never the engine's stderr, which is discarded) next to the native result.
+                    // short error code and its fixed hint (never the engine's stderr) next to the native result.
                     Err(e) if engine == "both" => {
-                        out.insert("official".into(), serde_json::json!({ "error": e, "available": official::is_available() }));
+                        out.insert(
+                            "official".into(),
+                            serde_json::json!({
+                                "error": e,
+                                "hint": official::error_hint(&e),
+                                "available": official::is_available(),
+                            }),
+                        );
                     }
-                    Err(e) => return Err((1, e)),
+                    Err(e) => {
+                        let msg = match official::error_hint(&e) {
+                            Some(h) => format!("{e} ({h})"),
+                            None => e,
+                        };
+                        return Err((1, msg));
+                    }
                 }
             }
             Ok(serde_json::Value::Object(out))

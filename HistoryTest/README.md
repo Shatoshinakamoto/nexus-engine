@@ -167,6 +167,26 @@ runs.
 |---|---|---|---|---|
 | 2026-12-22 04:18:32 | runtime-nxdb45-bundle-real | `593baa5` | pass | [NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores](runs/2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5/RUN.md) |
 | 2026-12-22 04:06:58 | runtime-nxdb45-bundle-real | `593baa5` | fail | [NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores](runs/2026-12-22_040658Z_runtime-nxdb45-bundle-real_593baa5/RUN.md) |
+| 2026-12-22 04:04:22 | docs | `3a67b47` | partial | [Docs checks for the A2A-4b/4c status row](runs/2026-12-22_040422Z_docs_3a67b47/RUN.md) |
+| 2026-12-21 20:00:57 | runtime-mirage | `212d255` | pass | [Official Mirage engine offline by default, strict web route check](runs/2026-12-21_200057Z_runtime-mirage_212d255/RUN.md) |
+| 2026-12-21 20:00:47 | runtime-mirage | `212d255` | pass | [PC-MRG-7: official Mirage object count against its options](runs/2026-12-21_200047Z_runtime-mirage_212d255/RUN.md) |
+| 2026-12-21 19:44:59 | runtime-mirage | `9ba19b0` | pass | [Mirage official adapter offline + fixed error hints; strict route check](runs/2026-12-21_194459Z_runtime-mirage_9ba19b0/RUN.md) |
+| 2026-12-21 19:39:44 | runtime-mirage | `961fb4a` | partial | [PC-MRG-3: five own pictures, NEXUS Mirage beside the official engine](runs/2026-12-21_193944Z_runtime-mirage_961fb4a/RUN.md) |
+| 2026-12-21 19:24:33 | runtime-mirage | `e3a94e3` | pass | [PC-MRG-6 official half: Mirage HTTP route with both engines](runs/2026-12-21_192433Z_runtime-mirage_e3a94e3-2/RUN.md) |
+| 2026-12-21 19:24:33 | runtime-mirage | `e3a94e3` | partial | [PC-MRG-1 and PC-MRG-4: NEXUS Mirage beside the official Cactus engine](runs/2026-12-21_192433Z_runtime-mirage_e3a94e3/RUN.md) |
+| 2026-12-21 12:50:48 | notebook-nti146 | `ed83083` | fail | [Notebook window gate on new 28-question set, Qwen2.5-7B](runs/2026-12-21_125048Z_notebook-nti146_ed83083/RUN.md) |
+| 2026-12-21 12:04:10 | runtime-elastic-moe | `3813f96` | pass | [PC-MRG-5 follow-up: 4-bit against 3-bit copies on Q8_0 experts](runs/2026-12-21_120410Z_runtime-elastic-moe_3813f96/RUN.md) |
+| 2026-12-21 12:04:09 | sitelearn-nxdb-chat | `3813f96` | pass | [NXDB-PC-20 recheck: relevance floor in NXDB chat context](runs/2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96/RUN.md) |
+| 2026-12-21 12:04:09 | runtime-mirage | `3813f96` | partial | [PC-MRG-1 native half with the repo fixtures](runs/2026-12-21_120409Z_runtime-mirage_3813f96/RUN.md) |
+| 2026-12-21 11:36:57 | sitelearn-nxdb-chat | `ab1f3f3` | partial | [NXDB-PC-20 remainder: chat cites a site learned into NXDB](runs/2026-12-21_113657Z_sitelearn-nxdb-chat_ab1f3f3/RUN.md) |
+| 2026-12-21 11:32:59 | bench | `f6e33f8` | pass | [NBS-4 wave 1 full runs: Qwen2.5-0.5B-Instruct Q4_K_M on the native runtime](runs/2026-12-21_113259Z_bench_f6e33f8/RUN.md) |
+| 2026-12-21 11:30:39 | bench | `f6e33f8` | pass | [NBS-4/12 adapters real gate on the native runtime (3 items each)](runs/2026-12-21_113039Z_bench_f6e33f8/RUN.md) |
+| 2026-12-21 11:30:28 | bench | `f6e33f8` | invalid | [INVALID (Recorder misuse: --env only records variables, so the gate ran without NBS_ENDPOINT and stopped at its first check; re-run with env in the command): NBS-4/12 adapters real gate on the native](runs/2026-12-21_113028Z_bench_f6e33f8/RUN.md) |
+| 2026-12-21 11:29:10 | runtime-elastic | `ab1f3f3` | pass | [CQ3 default for Q4_0 experts: unit + nns_moe tests](runs/2026-12-21_112910Z_runtime-elastic_ab1f3f3/RUN.md) |
+| 2026-12-21 11:20:38 | runtime-nxdb41-sd | `ab1f3f3` | pass | [PC-NXDB-41-2 and 41-3: SD 2.1 frames and resume from NXDB](runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md) |
+| 2026-12-21 11:06:42 | runtime-elastic-moe | `1ffd14d` | pass | [PC-MRG-5: 3-bit against 2-bit expert copies on Granite 4 Tiny](runs/2026-12-21_110642Z_runtime-elastic-moe_1ffd14d/RUN.md) |
+| 2026-12-21 11:06:19 | runtime-mirage | `1ffd14d` | partial | [PC-MRG-1 native half: Mirage on Windows against stored official output](runs/2026-12-21_110619Z_runtime-mirage_1ffd14d/RUN.md) |
+| 2026-12-21 10:53:01 | router9 | `bb42b4b` | pass | [NSR-40..42 network provider: selector headers, config rules, bench network models](runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) |
 | 2026-12-21 10:30:16 | runtime-image-regress | `d3b3a20` | pass | [Image and video unit tests after the DDIM resume refactor (NXDB-41-3)](runs/2026-12-21_103016Z_runtime-image-regress_d3b3a20/RUN.md) |
 | 2026-12-21 10:30:03 | runtime-image-regress | `d3b3a20` | invalid | [INVALID (cargo rejected two positional test filters (command error, no test ran); re-run with the filters after --): Image and video unit tests after the DDIM resume refactor (NXDB-41-3)](runs/2026-12-21_103003Z_runtime-image-regress_d3b3a20/RUN.md) |
 | 2026-12-21 10:24:48 | share-cli | `e0dd5e9` | pass | [CSH-11: nexus share CLI](runs/2026-12-21_102448Z_share-cli_e0dd5e9/RUN.md) |

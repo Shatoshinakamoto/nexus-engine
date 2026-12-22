@@ -1,0 +1,10 @@
+PASS native-with-masks (HTTP 200)
+PASS native-bitmap (HTTP 200)
+PASS official-off-by-default (HTTP 403)
+PASS bad-model-name (HTTP 422)
+PASS bad-threshold (HTTP 400)
+PASS bad-mask-format (HTTP 400)
+PASS not-an-image (HTTP 422)
+PASS unknown-field-refused (HTTP 422)
+FAIL opt-in-both-keeps-native (HTTP 200): {"native":{"encode_ms":547,"engine":"nexus-native","licence_note":"native NEXUS code; Mirage weights (c) Cactus Compute, Apache-2.0","objects":[{"bbox":[100,424,346,752],"score":0.8090000152587891},{"bbox":[586,264,881,619],"score":0.7179999947547913},{"bbox":[56,92,582,162],"score":0.60500001907348
+passed=8 failed=1

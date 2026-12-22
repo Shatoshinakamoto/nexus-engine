@@ -39,7 +39,7 @@ measured it; see "Later PC pass" in [`NATIVE-FORMAT-LOADING-PLAN.md`](../roadmap
 | Malformed tensor sizes from an untrusted GGUF | rows, columns, block alignment (256 for K-quants, 8 for BF16) and the exact byte length are checked with overflow-checked arithmetic before any byte is read; the shard planner refuses zero block sizes | CWE-20, CWE-125, CWE-190, CWE-369 |
 | Out-of-bounds SIMD loads | `unsafe` only in the AVX2 module, behind a runtime AVX2 check; every load is inside a slice the checks above validated | CWE-125, CWE-787 |
 | Silent change of results | off by default; when on, logits stay within 9.3e-4 of an F16 transcode on Qwen 0.5B with every argmax equal; AVX2 and portable forms are bit-identical | NIST SI-7 |
-| Older readers meeting new dtypes | a `.nexus` written while the switch is on records the new dtype names; older runtimes refuse the file instead of misreading it | CWE-704 |
+| Older readers meeting new dtypes | the switch only affects direct `.gguf` loads; `nexus-ollama compile` always writes the chosen policy's types (checked on the PC 2026-12-21: `--policy q8_0` re-encodes Q4_K_M to Q8_0 with the switch on). Any K-quant dtype found in a `.nexus` from another writer is decoded by name, and unknown names are refused instead of misread | CWE-704 |
 
 ## 4. How to use it
 

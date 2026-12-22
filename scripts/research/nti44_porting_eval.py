@@ -57,11 +57,14 @@ APPS: dict[str, tuple[list[str], str]] = {
 }
 ENV_KEEP = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "CARGO_HOME", "RUSTUP_HOME", "GOPATH", "GOCACHE", "GOMODCACHE",
             "JAVA_HOME", "JAVA_TOOL_OPTIONS", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE",
-            "CARGO_HTTP_CAINFO", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE")
+            "CARGO_HTTP_CAINFO", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE",
+            # Windows Node ports: napi-build wants libnode.dll on windows-gnu, which official Node lacks; set
+            # RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc so cargo builds for msvc (NTI-PC-4, 2026-12-20).
+            "RUSTUP_TOOLCHAIN")
 
 
 # Windows only (NTI-PC-4 finding, 2026-12-20): without SYSTEMROOT a child cannot start Winsock (Python WinError 10106,
-# so the mock never started; Node opens no sockets either, which is the likely cause of the TypeScript "0 calls").
+# so the mock never started; Node opens no sockets either. The TypeScript failure was a different cause: see RUSTUP_TOOLCHAIN above).
 # These hold paths and system directories only, never credentials. Names are compared case-insensitively because
 # Windows environment names are.
 ENV_KEEP_WINDOWS = ("SYSTEMROOT", "WINDIR", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PATHEXT", "COMSPEC", "TEMP",

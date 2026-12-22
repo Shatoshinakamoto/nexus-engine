@@ -321,8 +321,9 @@ pub fn import_epoch(map: &SourceMap, dir: &Path, retrieved_at: &str) -> Result<B
             r.config.shots = c_shots
                 .and_then(|i| row[i].trim().parse::<u32>().ok())
                 .filter(|s| *s <= 1000);
-            let order_key;
-            if internal {
+            // SECURITY/clarity: initialise at the point of use via an if-expression
+            // (clippy::needless_late_init) so the binding is never read before set (CWE-457).
+            let order_key = if internal {
                 notes.push("Epoch AI's own run".into());
                 if let Some(se) = c_stderr.and_then(|i| parse_num(&row[i])) {
                     set_interval(&mut r, value, 1.96 * se * scale);
@@ -331,7 +332,7 @@ pub fn import_epoch(map: &SourceMap, dir: &Path, retrieved_at: &str) -> Result<B
                 if started.len() >= 10 && started.as_bytes()[4] == b'-' {
                     r.source.published = Some(started[..10].to_string());
                 }
-                order_key = started;
+                started
             } else {
                 let stated = c_source.map(|i| clean(&row[i], 200)).unwrap_or_default();
                 let link = c_link
@@ -360,8 +361,8 @@ pub fn import_epoch(map: &SourceMap, dir: &Path, retrieved_at: &str) -> Result<B
                     "collected second-hand; treated as self-reported".to_string()
                 });
                 // External rows keep the first occurrence: empty order key sorts first and is never replaced.
-                order_key = String::new();
-            }
+                String::new()
+            };
             r.config.notes = Some(clean(&notes.join("; "), 300));
             if r.check().is_err() {
                 batch.skip("record_check_failed");

@@ -238,7 +238,10 @@ pub async fn handle_v1_nexus_vision_mirage(
             let _ = std::fs::remove_file(&path);
             match r {
                 Ok(v) => out["official"] = v,
-                Err(e) if engine == "both" => out["official"] = serde_json::json!({ "error": e }),
+                Err(e) if engine == "both" => {
+                    let hint = crate::vision_mirage_official::error_hint(&e);
+                    out["official"] = serde_json::json!({ "error": e, "hint": hint })
+                }
                 Err(e) => return Err(e),
             }
         }

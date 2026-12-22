@@ -1,0 +1,3093 @@
+cactus-compute 4.3.1, engine 4.2.2 (libcactus.dll sha256 b0e7cdb1258a7463c450376f642ca235fc630e2472ba1b6bf5585a31f86c5841, unsigned), weights sha256 matches the package pin
+one online step to fetch the pinned files, then HF_HUB_OFFLINE=1, CACTUS_TELEMETRY=0, DO_NOT_TRACK=1
+no connection seen from the process tree in 4 / 13 / 6 polls; runs last 2-4 s, so a very short connection could be missed; no telemetry id file, no DNS cache entry for the telemetry host
+nexus-mirage.exe built at 1ffd14d2b
+=== synth1.png both answers
+{
+  "native": {
+    "encode_ms": 174,
+    "engine": "nexus-native",
+    "licence_note": "native NEXUS code; Mirage weights (c) Cactus Compute, Apache-2.0",
+    "load_ms": 293,
+    "objects": [
+      {
+        "bbox": [
+          100,
+          424,
+          346,
+          752
+        ],
+        "mask": [
+          [
+            105,
+            427,
+            102,
+            745,
+            340,
+            750,
+            344,
+            432
+          ]
+        ],
+        "score": 0.8090000152587891
+      },
+      {
+        "bbox": [
+          586,
+          264,
+          881,
+          619
+        ],
+        "mask": [
+          [
+            684,
+            262,
+            637,
+            304,
+            602,
+            370,
+            594,
+            432,
+            594,
+            474,
+            602,
+            505,
+            633,
+            568,
+            652,
+            593,
+            684,
+            614,
+            793,
+            612,
+            829,
+            578,
+            866,
+            516,
+            874,
+            484,
+            875,
+            432,
+            874,
+            391,
+            865,
+            359,
+            824,
+            292,
+            785,
+            262
+          ]
+        ],
+        "score": 0.7179999947547913
+      },
+      {
+        "bbox": [
+          56,
+          92,
+          582,
+          162
+        ],
+        "mask": [
+          [
+            363,
+            99,
+            354,
+            141,
+            363,
+            156,
+            434,
+            156,
+            449,
+            144,
+            465,
+            156,
+            480,
+            156,
+            496,
+            144,
+            504,
+            156,
+            566,
+            156,
+            577,
+            141,
+            574,
+            109,
+            566,
+            101,
+            535,
+            109,
+            520,
+            99,
+            496,
+            103,
+            488,
+            98,
+            449,
+            108,
+            426,
+            100,
+            379,
+            106
+          ],
+          [
+            129,
+            98,
+            105,
+            107,
+            74,
+            104,
+            63,
+            130,
+            74,
+            153,
+            98,
+            155,
+            105,
+            147,
+            121,
+            156,
+            145,
+            136,
+            152,
+            136,
+            160,
+            156,
+            235,
+            151,
+            236,
+            120,
+            230,
+            101,
+            191,
+            104,
+            176,
+            98,
+            152,
+            105
+          ],
+          [
+            262,
+            103,
+            262,
+            156,
+            285,
+            156,
+            301,
+            147,
+            324,
+            156,
+            336,
+            141,
+            324,
+            100,
+            316,
+            99,
+            301,
+            116,
+            277,
+            100
+          ]
+        ],
+        "score": 0.6050000190734863
+      },
+      {
+        "bbox": [
+          481,
+          811,
+          583,
+          861
+        ],
+        "mask": [
+          [
+            488,
+            813,
+            488,
+            864,
+            586,
+            859,
+            582,
+            814,
+            551,
+            813,
+            527,
+            822
+          ]
+        ],
+        "score": 0.42399999499320984
+      },
+      {
+        "bbox": [
+          6,
+          20,
+          992,
+          974
+        ],
+        "mask": [
+          [
+            12,
+            21,
+            12,
+            979,
+            992,
+            974,
+            988,
+            21
+          ],
+          [
+            176,
+            575,
+            161,
+            599,
+            176,
+            625,
+            191,
+            630,
+            187,
+            651,
+            152,
+            690,
+            137,
+            697,
+            113,
+            684,
+            110,
+            724,
+            113,
+            730,
+            184,
+            734,
+            113,
+            738,
+            105,
+            745,
+            199,
+            751,
+            331,
+            745,
+            235,
+            734,
+            301,
+            724,
+            308,
+            703,
+            300,
+            672,
+            293,
+            663,
+            270,
+            688,
+            238,
+            675,
+            223,
+            657,
+            194,
+            589
+          ],
+          [
+            707,
+            533,
+            701,
+            557,
+            705,
+            578,
+            730,
+            587,
+            737,
+            578,
+            737,
+            547,
+            715,
+            528
+          ],
+          [
+            113,
+            438,
+            113,
+            451,
+            121,
+            454,
+            131,
+            443
+          ],
+          [
+            535,
+            837,
+            535,
+            854,
+            544,
+            839
+          ],
+          [
+            738,
+            597,
+            740,
+            599
+          ]
+        ],
+        "score": 0.4129999876022339
+      }
+    ],
+    "precision": "Deploy2Bit",
+    "read_ms": 25,
+    "text": [
+      {
+        "bbox": [
+          56,
+          84,
+          581,
+          169
+        ],
+        "score": 0.574999988079071,
+        "string": "OPEN 24HOURS"
+      },
+      {
+        "bbox": [
+          463,
+          794,
+          599,
+          877
+        ],
+        "score": 0.5630000233650208,
+        "string": "Exit"
+      }
+    ],
+    "weights_sha256": "6ba97c5c1bef661c9b0c80782135682b38b4312fb33e0b645c93c10604bb16cd"
+  },
+  "official": {
+    "attribution": "Mirage model, weights and Cactus engine (c) Cactus Compute, Apache-2.0 - https://huggingface.co/Cactus-Compute/mirage",
+    "engine": "cactus-official",
+    "licence": "Apache-2.0",
+    "result": {
+      "events": [],
+      "objects": [
+        {
+          "bbox": [
+            56,
+            92,
+            582,
+            162
+          ],
+          "id": 1,
+          "mask": [
+            [
+              480,
+              99,
+              473,
+              106,
+              465,
+              101,
+              457,
+              102,
+              449,
+              108,
+              426,
+              100,
+              402,
+              105,
+              395,
+              101,
+              387,
+              101,
+              379,
+              106,
+              363,
+              100,
+              359,
+              109,
+              358,
+              130,
+              355,
+              141,
+              358,
+              151,
+              363,
+              156,
+              379,
+              152,
+              387,
+              156,
+              395,
+              156,
+              402,
+              152,
+              418,
+              156,
+              434,
+              156,
+              449,
+              145,
+              460,
+              151,
+              465,
+              156,
+              480,
+              156,
+              496,
+              141,
+              504,
+              156,
+              520,
+              153,
+              527,
+              156,
+              566,
+              156,
+              577,
+              141,
+              577,
+              130,
+              573,
+              120,
+              574,
+              109,
+              566,
+              101,
+              559,
+              99,
+              535,
+              109,
+              520,
+              99,
+              512,
+              98,
+              496,
+              104,
+              488,
+              98
+            ],
+            [
+              129,
+              98,
+              113,
+              105,
+              105,
+              107,
+              90,
+              102,
+              74,
+              104,
+              63,
+              120,
+              64,
+              141,
+              74,
+              153,
+              82,
+              156,
+              98,
+              155,
+              105,
+              147,
+              121,
+              156,
+              129,
+              152,
+              137,
+              139,
+              152,
+              133,
+              156,
+              141,
+              156,
+              151,
+              160,
+              156,
+              230,
+              156,
+              235,
+              151,
+              237,
+              141,
+              235,
+              109,
+              230,
+              100,
+              215,
+              104,
+              199,
+              101,
+              191,
+              105,
+              176,
+              98,
+              152,
+              105
+            ],
+            [
+              262,
+              103,
+              258,
+              109,
+              259,
+              120,
+              263,
+              130,
+              258,
+              141,
+              258,
+              151,
+              262,
+              156,
+              285,
+              156,
+              301,
+              146,
+              309,
+              149,
+              316,
+              156,
+              324,
+              156,
+              336,
+              141,
+              335,
+              130,
+              324,
+              101,
+              316,
+              99,
+              309,
+              105,
+              301,
+              116,
+              293,
+              116,
+              285,
+              103,
+              277,
+              100
+            ]
+          ],
+          "name": "text",
+          "score": 0.607
+        },
+        {
+          "bbox": [
+            586,
+            265,
+            881,
+            619
+          ],
+          "id": 2,
+          "mask": [
+            [
+              684,
+              262,
+              676,
+              270,
+              668,
+              272,
+              637,
+              304,
+              626,
+              318,
+              617,
+              339,
+              610,
+              349,
+              609,
+              359,
+              602,
+              370,
+              600,
+              391,
+              595,
+              401,
+              594,
+              422,
+              595,
+              474,
+              601,
+              495,
+              602,
+              505,
+              608,
+              516,
+              609,
+              526,
+              616,
+              536,
+              619,
+              547,
+              633,
+              568,
+              652,
+              593,
+              684,
+              614,
+              785,
+              614,
+              793,
+              612,
+              801,
+              604,
+              809,
+              601,
+              829,
+              578,
+              858,
+              536,
+              860,
+              526,
+              866,
+              516,
+              870,
+              495,
+              874,
+              484,
+              875,
+              432,
+              874,
+              391,
+              869,
+              380,
+              865,
+              359,
+              850,
+              328,
+              824,
+              292,
+              801,
+              271,
+              793,
+              269,
+              785,
+              262
+            ]
+          ],
+          "name": "circle",
+          "score": 0.715
+        },
+        {
+          "bbox": [
+            102,
+            433,
+            345,
+            749
+          ],
+          "id": 3,
+          "mask": [
+            [
+              105,
+              438,
+              102,
+              443,
+              102,
+              484,
+              102,
+              745,
+              105,
+              750,
+              340,
+              750,
+              344,
+              745,
+              344,
+              557,
+              344,
+              443,
+              340,
+              438
+            ]
+          ],
+          "name": "circle",
+          "score": 0.807
+        },
+        {
+          "bbox": [
+            481,
+            811,
+            583,
+            861
+          ],
+          "id": 4,
+          "mask": [
+            [
+              488,
+              813,
+              484,
+              818,
+              485,
+              859,
+              488,
+              864,
+              551,
+              864,
+              566,
+              862,
+              582,
+              864,
+              586,
+              859,
+              586,
+              828,
+              585,
+              818,
+              582,
+              814,
+              551,
+              813,
+              543,
+              818,
+              527,
+              822,
+              504,
+              813
+            ]
+          ],
+          "name": "text",
+          "score": 0.418
+        }
+      ],
+      "reasoning": "lang: en | black text top left, green and red circles, blue text bottom center | circles are geometric shapes used in graphic design | text on plain background is a design element | cannot read the text content",
+      "regions": [],
+      "relations": [],
+      "scene": {
+        "background": "plain",
+        "style": "graphic design"
+      },
+      "text": [
+        {
+          "bbox": [
+            55,
+            83,
+            582,
+            169
+          ],
+          "score": 0.577,
+          "string": "OPEN 24 HOURS"
+        },
+        {
+          "bbox": [
+            463,
+            794,
+            599,
+            877
+          ],
+          "score": 0.56,
+          "string": "Exit"
+        }
+      ]
+    }
+  }
+}
+
+=== synth1.png compared with the official engine on this PC
+{
+ "image": "synth1.png",
+ "rows": [
+  {
+   "kind": "object",
+   "official_bbox": [
+    56,
+    92,
+    582,
+    162
+   ],
+   "official_score": 0.607,
+   "native_bbox": [
+    56,
+    92,
+    582,
+    162
+   ],
+   "native_score": 0.605,
+   "iou": 1.0,
+   "mask_iou": 0.942,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    586,
+    265,
+    881,
+    619
+   ],
+   "official_score": 0.715,
+   "native_bbox": [
+    586,
+    264,
+    881,
+    619
+   ],
+   "native_score": 0.718,
+   "iou": 0.997,
+   "mask_iou": 0.988,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    102,
+    433,
+    345,
+    749
+   ],
+   "official_score": 0.807,
+   "native_bbox": [
+    100,
+    424,
+    346,
+    752
+   ],
+   "native_score": 0.809,
+   "iou": 0.952,
+   "mask_iou": 0.952,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    481,
+    811,
+    583,
+    861
+   ],
+   "official_score": 0.418,
+   "native_bbox": [
+    481,
+    811,
+    583,
+    861
+   ],
+   "native_score": 0.424,
+   "iou": 1.0,
+   "mask_iou": 0.884,
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    55,
+    83,
+    582,
+    169
+   ],
+   "official_score": 0.577,
+   "native_bbox": [
+    56,
+    84,
+    581,
+    169
+   ],
+   "native_score": 0.575,
+   "iou": 0.985,
+   "official_string": "OPEN 24 HOURS",
+   "native_string": "OPEN 24HOURS",
+   "match": false
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    463,
+    794,
+    599,
+    877
+   ],
+   "official_score": 0.56,
+   "native_bbox": [
+    463,
+    794,
+    599,
+    877
+   ],
+   "native_score": 0.563,
+   "iou": 1.0,
+   "official_string": "Exit",
+   "native_string": "Exit",
+   "match": true
+  }
+ ],
+ "native_extra_boxes": 1,
+ "all_match": false
+}
+
+=== synth1.png compared with the browser capture
+{
+ "image": "synth1.png",
+ "rows": [
+  {
+   "kind": "object",
+   "official_bbox": [
+    55,
+    92,
+    582,
+    162
+   ],
+   "official_score": 0.606,
+   "native_bbox": [
+    56,
+    92,
+    582,
+    162
+   ],
+   "native_score": 0.605,
+   "iou": 0.998,
+   "mask_iou": 0.942,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    586,
+    265,
+    881,
+    619
+   ],
+   "official_score": 0.716,
+   "native_bbox": [
+    586,
+    264,
+    881,
+    619
+   ],
+   "native_score": 0.718,
+   "iou": 0.997,
+   "mask_iou": 0.988,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    102,
+    434,
+    345,
+    749
+   ],
+   "official_score": 0.808,
+   "native_bbox": [
+    100,
+    424,
+    346,
+    752
+   ],
+   "native_score": 0.809,
+   "iou": 0.949,
+   "mask_iou": 0.952,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    481,
+    811,
+    583,
+    861
+   ],
+   "official_score": 0.419,
+   "native_bbox": [
+    481,
+    811,
+    583,
+    861
+   ],
+   "native_score": 0.424,
+   "iou": 1.0,
+   "mask_iou": 0.884,
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    54,
+    83,
+    583,
+    169
+   ],
+   "official_score": 0.576,
+   "native_bbox": [
+    56,
+    84,
+    581,
+    169
+   ],
+   "native_score": 0.575,
+   "iou": 0.981,
+   "official_string": "OPEN 24HOURS",
+   "native_string": "OPEN 24HOURS",
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    463,
+    794,
+    599,
+    877
+   ],
+   "official_score": 0.56,
+   "native_bbox": [
+    463,
+    794,
+    599,
+    877
+   ],
+   "native_score": 0.563,
+   "iou": 1.0,
+   "official_string": "Exit",
+   "native_string": "Exit",
+   "match": true
+  }
+ ],
+ "native_extra_boxes": 1,
+ "all_match": true
+}
+
+=== gray.png both answers
+{
+  "native": {
+    "encode_ms": 181,
+    "engine": "nexus-native",
+    "licence_note": "native NEXUS code; Mirage weights (c) Cactus Compute, Apache-2.0",
+    "load_ms": 310,
+    "objects": [
+      {
+        "bbox": [
+          946,
+          978,
+          1000,
+          1000
+        ],
+        "mask": [
+          [
+            996,
+            987,
+            993,
+            996
+          ]
+        ],
+        "score": 0.335999995470047
+      }
+    ],
+    "precision": "Deploy2Bit",
+    "read_ms": 23,
+    "text": [
+      {
+        "bbox": [
+          886,
+          64,
+          907,
+          77
+        ],
+        "score": 0.3930000066757202,
+        "string": "."
+      },
+      {
+        "bbox": [
+          845,
+          76,
+          896,
+          132
+        ],
+        "score": 0.34599998593330383,
+        "string": ""
+      },
+      {
+        "bbox": [
+          849,
+          869,
+          885,
+          905
+        ],
+        "score": 0.32199999690055847,
+        "string": "."
+      }
+    ],
+    "weights_sha256": "6ba97c5c1bef661c9b0c80782135682b38b4312fb33e0b645c93c10604bb16cd"
+  },
+  "official": {
+    "attribution": "Mirage model, weights and Cactus engine (c) Cactus Compute, Apache-2.0 - https://huggingface.co/Cactus-Compute/mirage",
+    "engine": "cactus-official",
+    "licence": "Apache-2.0",
+    "result": {
+      "events": [],
+      "objects": [],
+      "reasoning": "lang: en | gray and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and and",
+      "regions": [],
+      "relations": [],
+      "scene": {},
+      "text": [
+        {
+          "bbox": [
+            845,
+            76,
+            897,
+            132
+          ],
+          "score": 0.342,
+          "string": "S"
+        },
+        {
+          "bbox": [
+            886,
+            64,
+            907,
+            77
+          ],
+          "score": 0.396,
+          "string": "."
+        },
+        {
+          "bbox": [
+            849,
+            869,
+            885,
+            905
+          ],
+          "score": 0.321,
+          "string": "."
+        }
+      ]
+    }
+  }
+}
+
+=== gray.png compared with the official engine on this PC
+{
+ "image": "gray.png",
+ "rows": [
+  {
+   "kind": "text",
+   "official_bbox": [
+    845,
+    76,
+    897,
+    132
+   ],
+   "official_score": 0.342,
+   "native_bbox": [
+    845,
+    76,
+    896,
+    132
+   ],
+   "native_score": 0.346,
+   "iou": 0.981,
+   "official_string": "S",
+   "native_string": "",
+   "match": false
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    886,
+    64,
+    907,
+    77
+   ],
+   "official_score": 0.396,
+   "native_bbox": [
+    886,
+    64,
+    907,
+    77
+   ],
+   "native_score": 0.393,
+   "iou": 1.0,
+   "official_string": ".",
+   "native_string": ".",
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    849,
+    869,
+    885,
+    905
+   ],
+   "official_score": 0.321,
+   "native_bbox": [
+    849,
+    869,
+    885,
+    905
+   ],
+   "native_score": 0.322,
+   "iou": 1.0,
+   "official_string": ".",
+   "native_string": ".",
+   "match": true
+  }
+ ],
+ "native_extra_boxes": 1,
+ "all_match": false
+}
+
+=== gray.png compared with the browser capture
+{
+ "image": "gray.png",
+ "rows": [
+  {
+   "kind": "text",
+   "official_bbox": [
+    845,
+    76,
+    897,
+    132
+   ],
+   "official_score": 0.34,
+   "native_bbox": [
+    845,
+    76,
+    896,
+    132
+   ],
+   "native_score": 0.346,
+   "iou": 0.981,
+   "official_string": "S",
+   "native_string": "",
+   "match": false
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    886,
+    64,
+    907,
+    77
+   ],
+   "official_score": 0.396,
+   "native_bbox": [
+    886,
+    64,
+    907,
+    77
+   ],
+   "native_score": 0.393,
+   "iou": 1.0,
+   "official_string": ".",
+   "native_string": ".",
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    849,
+    869,
+    885,
+    905
+   ],
+   "official_score": 0.324,
+   "native_bbox": [
+    849,
+    869,
+    885,
+    905
+   ],
+   "native_score": 0.322,
+   "iou": 1.0,
+   "official_string": ".",
+   "native_string": ".",
+   "match": true
+  }
+ ],
+ "native_extra_boxes": 1,
+ "all_match": false
+}
+
+=== coco_231049.jpg both answers
+{
+  "native": {
+    "encode_ms": 177,
+    "engine": "nexus-native",
+    "licence_note": "native NEXUS code; Mirage weights (c) Cactus Compute, Apache-2.0",
+    "load_ms": 299,
+    "objects": [
+      {
+        "bbox": [
+          374,
+          237,
+          646,
+          437
+        ],
+        "mask": [
+          [
+            451,
+            243,
+            378,
+            293,
+            375,
+            379,
+            454,
+            434,
+            568,
+            436,
+            643,
+            387,
+            642,
+            285,
+            568,
+            241
+          ]
+        ],
+        "score": 0.5989999771118164
+      },
+      {
+        "bbox": [
+          275,
+          213,
+          395,
+          368
+        ],
+        "mask": [
+          [
+            322,
+            219,
+            293,
+            230,
+            300,
+            270,
+            316,
+            285,
+            305,
+            301,
+            316,
+            316,
+            322,
+            353,
+            345,
+            321,
+            359,
+            316,
+            346,
+            293,
+            347,
+            277,
+            357,
+            270,
+            381,
+            282,
+            392,
+            270,
+            381,
+            259,
+            357,
+            269,
+            346,
+            246,
+            349,
+            230,
+            334,
+            219
+          ],
+          [
+            322,
+            358,
+            322,
+            365
+          ]
+        ],
+        "score": 0.5649999976158142
+      },
+      {
+        "bbox": [
+          368,
+          0,
+          979,
+          441
+        ],
+        "mask": [
+          [
+            369,
+            0,
+            364,
+            35,
+            383,
+            43,
+            402,
+            82,
+            451,
+            109,
+            474,
+            111,
+            515,
+            137,
+            486,
+            156,
+            426,
+            176,
+            441,
+            184,
+            448,
+            199,
+            474,
+            189,
+            521,
+            200,
+            556,
+            178,
+            568,
+            178,
+            580,
+            188,
+            603,
+            178,
+            613,
+            191,
+            604,
+            246,
+            611,
+            254,
+            638,
+            269,
+            662,
+            259,
+            685,
+            264,
+            697,
+            255,
+            731,
+            262,
+            732,
+            304,
+            777,
+            332,
+            763,
+            355,
+            785,
+            363,
+            787,
+            371,
+            802,
+            356,
+            861,
+            348,
+            872,
+            334,
+            931,
+            325,
+            950,
+            309,
+            978,
+            302,
+            978,
+            0
+          ],
+          [
+            439,
+            230,
+            440,
+            230
+          ]
+        ],
+        "score": 0.5609999895095825
+      },
+      {
+        "bbox": [
+          8,
+          74,
+          255,
+          377
+        ],
+        "mask": [
+          [
+            18,
+            79,
+            13,
+            277,
+            29,
+            315,
+            41,
+            309,
+            64,
+            320,
+            88,
+            312,
+            158,
+            321,
+            193,
+            310,
+            205,
+            335,
+            217,
+            328,
+            240,
+            330,
+            248,
+            301,
+            233,
+            270,
+            248,
+            262,
+            234,
+            254,
+            254,
+            230,
+            247,
+            168,
+            256,
+            145,
+            135,
+            121,
+            127,
+            105,
+            76,
+            79
+          ],
+          [
+            181,
+            318,
+            181,
+            325
+          ]
+        ],
+        "score": 0.5370000004768372
+      },
+      {
+        "bbox": [
+          224,
+          406,
+          810,
+          984
+        ],
+        "mask": [
+          [
+            228,
+            407,
+            225,
+            895,
+            310,
+            922,
+            345,
+            924,
+            365,
+            918,
+            366,
+            902,
+            390,
+            863,
+            390,
+            840,
+            407,
+            801,
+            409,
+            715,
+            423,
+            699,
+            412,
+            691,
+            325,
+            684,
+            369,
+            677,
+            416,
+            641,
+            406,
+            629,
+            352,
+            621,
+            353,
+            613,
+            372,
+            605,
+            361,
+            598,
+            373,
+            590,
+            431,
+            574,
+            450,
+            551,
+            423,
+            527,
+            381,
+            512,
+            383,
+            504,
+            326,
+            496,
+            326,
+            488,
+            362,
+            480,
+            363,
+            473,
+            268,
+            457,
+            339,
+            441,
+            323,
+            426,
+            324,
+            410
+          ],
+          [
+            708,
+            471,
+            680,
+            480,
+            679,
+            488,
+            701,
+            504,
+            697,
+            511,
+            635,
+            520,
+            637,
+            527,
+            612,
+            543,
+            636,
+            559,
+            631,
+            590,
+            723,
+            598,
+            751,
+            605,
+            649,
+            629,
+            641,
+            660,
+            648,
+            668,
+            754,
+            676,
+            647,
+            691,
+            635,
+            746,
+            658,
+            816,
+            647,
+            832,
+            651,
+            848,
+            638,
+            887,
+            644,
+            918,
+            622,
+            941,
+            631,
+            965,
+            626,
+            975,
+            610,
+            980,
+            802,
+            984,
+            807,
+            621,
+            802,
+            601,
+            790,
+            598,
+            807,
+            590,
+            806,
+            480,
+            802,
+            470
+          ],
+          [
+            509,
+            437,
+            494,
+            457,
+            502,
+            793,
+            492,
+            910,
+            521,
+            924,
+            534,
+            457,
+            529,
+            441
+          ],
+          [
+            263,
+            941,
+            240,
+            961,
+            228,
+            961,
+            228,
+            981,
+            240,
+            976,
+            252,
+            981,
+            322,
+            981,
+            350,
+            973,
+            294,
+            949,
+            287,
+            935,
+            275,
+            944
+          ],
+          [
+            509,
+            955,
+            509,
+            967,
+            521,
+            966,
+            521,
+            956
+          ],
+          [
+            228,
+            916,
+            228,
+            945,
+            234,
+            941
+          ],
+          [
+            802,
+            441,
+            799,
+            441
+          ]
+        ],
+        "score": 0.5059999823570251
+      },
+      {
+        "bbox": [
+          86,
+          330,
+          167,
+          374
+        ],
+        "mask": [
+          [
+            88,
+            330,
+            88,
+            368,
+            157,
+            371,
+            163,
+            340,
+            153,
+            332
+          ]
+        ],
+        "score": 0.4860000014305115
+      },
+      {
+        "bbox": [
+          17,
+          650,
+          1000,
+          990
+        ],
+        "mask": [
+          [
+            18,
+            650,
+            18,
+            675,
+            53,
+            669,
+            88,
+            679,
+            111,
+            673,
+            143,
+            684,
+            18,
+            683,
+            12,
+            691,
+            12,
+            988,
+            444,
+            988,
+            431,
+            973,
+            445,
+            941,
+            474,
+            931,
+            493,
+            902,
+            492,
+            652
+          ],
+          [
+            544,
+            649,
+            536,
+            652,
+            530,
+            730,
+            529,
+            934,
+            543,
+            980,
+            536,
+            988,
+            989,
+            992,
+            995,
+            652
+          ]
+        ],
+        "score": 0.3799999952316284
+      },
+      {
+        "bbox": [
+          864,
+          330,
+          1000,
+          432
+        ],
+        "mask": [
+          [
+            966,
+            331,
+            943,
+            350,
+            896,
+            349,
+            872,
+            371,
+            872,
+            428,
+            991,
+            426,
+            990,
+            332
+          ]
+        ],
+        "score": 0.35600000619888306
+      },
+      {
+        "bbox": [
+          12,
+          322,
+          52,
+          385
+        ],
+        "mask": [
+          [
+            18,
+            321,
+            15,
+            371,
+            20,
+            379,
+            41,
+            382,
+            44,
+            324
+          ]
+        ],
+        "score": 0.3190000057220459
+      },
+      {
+        "bbox": [
+          63,
+          301,
+          105,
+          373
+        ],
+        "mask": [
+          [
+            76,
+            301,
+            62,
+            309,
+            62,
+            355,
+            67,
+            363,
+            88,
+            369,
+            103,
+            363,
+            104,
+            316,
+            100,
+            308
+          ]
+        ],
+        "score": 0.3109999895095825
+      }
+    ],
+    "precision": "Deploy2Bit",
+    "read_ms": 8,
+    "text": [
+      {
+        "bbox": [
+          367,
+          296,
+          654,
+          380
+        ],
+        "score": 0.8109999895095825,
+        "string": "ARRET"
+      }
+    ],
+    "weights_sha256": "6ba97c5c1bef661c9b0c80782135682b38b4312fb33e0b645c93c10604bb16cd"
+  },
+  "official": {
+    "attribution": "Mirage model, weights and Cactus engine (c) Cactus Compute, Apache-2.0 - https://huggingface.co/Cactus-Compute/mirage",
+    "engine": "cactus-official",
+    "licence": "Apache-2.0",
+    "result": {
+      "events": [],
+      "objects": [
+        {
+          "bbox": [
+            10,
+            71,
+            248,
+            380
+          ],
+          "id": 1,
+          "mask": [
+            [
+              17,
+              79,
+              13,
+              82,
+              11,
+              90,
+              12,
+              230,
+              15,
+              285,
+              23,
+              316,
+              17,
+              323,
+              17,
+              335,
+              40,
+              318,
+              60,
+              324,
+              62,
+              328,
+              67,
+              324,
+              97,
+              316,
+              108,
+              320,
+              131,
+              319,
+              165,
+              326,
+              176,
+              322,
+              191,
+              332,
+              199,
+              339,
+              210,
+              338,
+              222,
+              328,
+              244,
+              324,
+              248,
+              316,
+              248,
+              301,
+              245,
+              285,
+              248,
+              262,
+              245,
+              246,
+              248,
+              230,
+              243,
+              207,
+              249,
+              184,
+              250,
+              145,
+              244,
+              141,
+              222,
+              137,
+              199,
+              139,
+              153,
+              125,
+              142,
+              125,
+              136,
+              121,
+              126,
+              105,
+              108,
+              93,
+              97,
+              86,
+              85,
+              84,
+              74,
+              78
+            ],
+            [
+              28,
+              378,
+              28,
+              379
+            ]
+          ],
+          "name": "tree",
+          "score": 0.539
+        },
+        {
+          "bbox": [
+            380,
+            0,
+            956,
+            441
+          ],
+          "id": 1,
+          "mask": [
+            [
+              381,
+              0,
+              375,
+              4,
+              375,
+              35,
+              388,
+              51,
+              391,
+              66,
+              415,
+              90,
+              426,
+              92,
+              449,
+              109,
+              472,
+              109,
+              482,
+              113,
+              512,
+              137,
+              510,
+              145,
+              506,
+              148,
+              483,
+              156,
+              472,
+              157,
+              460,
+              164,
+              449,
+              166,
+              426,
+              176,
+              445,
+              184,
+              446,
+              199,
+              449,
+              201,
+              472,
+              189,
+              494,
+              198,
+              506,
+              198,
+              517,
+              201,
+              528,
+              196,
+              536,
+              191,
+              551,
+              177,
+              563,
+              175,
+              574,
+              187,
+              585,
+              190,
+              595,
+              176,
+              608,
+              175,
+              614,
+              184,
+              615,
+              207,
+              613,
+              230,
+              606,
+              238,
+              604,
+              246,
+              609,
+              254,
+              619,
+              263,
+              642,
+              271,
+              664,
+              262,
+              687,
+              247,
+              710,
+              249,
+              744,
+              259,
+              752,
+              270,
+              754,
+              285,
+              744,
+              296,
+              736,
+              301,
+              742,
+              309,
+              759,
+              316,
+              774,
+              332,
+              767,
+              340,
+              765,
+              348,
+              764,
+              355,
+              767,
+              360,
+              778,
+              363,
+              784,
+              371,
+              790,
+              372,
+              793,
+              371,
+              796,
+              363,
+              801,
+              359,
+              816,
+              355,
+              816,
+              348,
+              824,
+              346,
+              835,
+              338,
+              858,
+              331,
+              869,
+              334,
+              926,
+              328,
+              933,
+              324,
+              939,
+              316,
+              951,
+              309,
+              954,
+              293,
+              954,
+              4,
+              949,
+              0,
+              687,
+              1,
+              665,
+              4,
+              631,
+              0
+            ]
+          ],
+          "name": "tree",
+          "score": 0.626
+        },
+        {
+          "bbox": [
+            269,
+            212,
+            390,
+            368
+          ],
+          "id": 2,
+          "mask": [
+            [
+              324,
+              220,
+              292,
+              230,
+              296,
+              246,
+              285,
+              254,
+              281,
+              262,
+              280,
+              270,
+              296,
+              277,
+              297,
+              285,
+              293,
+              293,
+              293,
+              301,
+              301,
+              305,
+              316,
+              316,
+              318,
+              324,
+              309,
+              340,
+              324,
+              351,
+              335,
+              336,
+              358,
+              327,
+              363,
+              316,
+              365,
+              293,
+              381,
+              284,
+              384,
+              277,
+              383,
+              262,
+              381,
+              258,
+              371,
+              262,
+              358,
+              272,
+              347,
+              263,
+              341,
+              254,
+              345,
+              238,
+              342,
+              230,
+              335,
+              224
+            ]
+          ],
+          "name": "street light",
+          "score": 0.562
+        },
+        {
+          "bbox": [
+            87,
+            328,
+            167,
+            375
+          ],
+          "id": 3,
+          "mask": [
+            [
+              97,
+              330,
+              93,
+              332,
+              92,
+              348,
+              93,
+              363,
+              97,
+              366,
+              119,
+              373,
+              153,
+              374,
+              159,
+              371,
+              160,
+              363,
+              166,
+              348,
+              162,
+              340,
+              153,
+              332,
+              142,
+              329
+            ]
+          ],
+          "name": "car",
+          "score": 0.499
+        },
+        {
+          "bbox": [
+            377,
+            238,
+            643,
+            436
+          ],
+          "id": 4,
+          "mask": [
+            [
+              449,
+              244,
+              428,
+              262,
+              415,
+              268,
+              378,
+              293,
+              375,
+              309,
+              376,
+              379,
+              449,
+              429,
+              460,
+              434,
+              483,
+              435,
+              517,
+              434,
+              574,
+              435,
+              604,
+              418,
+              631,
+              395,
+              646,
+              387,
+              647,
+              293,
+              642,
+              286,
+              619,
+              273,
+              574,
+              242,
+              551,
+              240,
+              472,
+              241
+            ]
+          ],
+          "name": "stop sign",
+          "score": 0.638
+        },
+        {
+          "bbox": [
+            848,
+            367,
+            993,
+            434
+          ],
+          "id": 5,
+          "mask": [
+            [
+              881,
+              369,
+              858,
+              376,
+              854,
+              379,
+              854,
+              426,
+              858,
+              429,
+              881,
+              429,
+              903,
+              433,
+              926,
+              428,
+              937,
+              428,
+              960,
+              434,
+              983,
+              435,
+              985,
+              434,
+              988,
+              418,
+              988,
+              371,
+              983,
+              368
+            ]
+          ],
+          "name": "building",
+          "score": 0.351
+        },
+        {
+          "bbox": [
+            487,
+            407,
+            534,
+            984
+          ],
+          "id": 6,
+          "mask": [
+            [
+              506,
+              438,
+              502,
+              441,
+              500,
+              457,
+              500,
+              816,
+              493,
+              840,
+              493,
+              879,
+              497,
+              887,
+              499,
+              902,
+              493,
+              910,
+              505,
+              926,
+              507,
+              934,
+              504,
+              941,
+              512,
+              949,
+              516,
+              957,
+              528,
+              963,
+              529,
+              957,
+              520,
+              949,
+              519,
+              941,
+              523,
+              918,
+              525,
+              848,
+              524,
+              762,
+              526,
+              730,
+              532,
+              707,
+              533,
+              668,
+              533,
+              465,
+              530,
+              449,
+              523,
+              441,
+              517,
+              437
+            ]
+          ],
+          "name": "pole",
+          "score": 0.571
+        },
+        {
+          "bbox": [
+            0,
+            656,
+            1000,
+            986
+          ],
+          "id": 7,
+          "mask": [
+            [
+              142,
+              660,
+              165,
+              664,
+              176,
+              663,
+              187,
+              667,
+              178,
+              676,
+              176,
+              684,
+              170,
+              676,
+              165,
+              675,
+              164,
+              684,
+              142,
+              686,
+              40,
+              687,
+              17,
+              686,
+              6,
+              682,
+              0,
+              691,
+              1,
+              980,
+              6,
+              984,
+              290,
+              984,
+              426,
+              984,
+              449,
+              981,
+              513,
+              980,
+              506,
+              965,
+              506,
+              957,
+              511,
+              949,
+              508,
+              934,
+              506,
+              932,
+              494,
+              930,
+              491,
+              926,
+              493,
+              918,
+              504,
+              902,
+              500,
+              879,
+              503,
+              855,
+              500,
+              840,
+              500,
+              691,
+              499,
+              684,
+              493,
+              676,
+              491,
+              668,
+              494,
+              660,
+              483,
+              657,
+              381,
+              656,
+              256,
+              657
+            ],
+            [
+              540,
+              657,
+              534,
+              660,
+              536,
+              676,
+              533,
+              684,
+              532,
+              707,
+              528,
+              730,
+              528,
+              777,
+              514,
+              816,
+              517,
+              832,
+              512,
+              855,
+              520,
+              879,
+              519,
+              902,
+              529,
+              926,
+              529,
+              957,
+              521,
+              965,
+              523,
+              973,
+              528,
+              977,
+              536,
+              980,
+              597,
+              984,
+              949,
+              984,
+              994,
+              984,
+              1000,
+              980,
+              1000,
+              676,
+              998,
+              660,
+              994,
+              658,
+              915,
+              659,
+              892,
+              656
+            ],
+            [
+              6,
+              657,
+              1,
+              660,
+              6,
+              671,
+              28,
+              668,
+              40,
+              669,
+              51,
+              666,
+              85,
+              666,
+              108,
+              662,
+              114,
+              660,
+              108,
+              659
+            ]
+          ],
+          "name": "grass",
+          "score": 0.426
+        }
+      ],
+      "reasoning": "lang: en | red octagonal stop sign on black pole, bare trees, green grass, white car, gray building | stop signs are octagonal and mount on posts | bare trees indicate winter or early spring | stop sign not traffic sign: octagon shape | cannot know the driver or the exact location",
+      "regions": [],
+      "relations": [
+        {
+          "object": 6,
+          "predicate": "attached_to",
+          "subject": 4
+        }
+      ],
+      "scene": {
+        "atmosphere": "calm",
+        "background": "trees and buildings",
+        "lighting": "daylight",
+        "location": "street",
+        "setting": "suburban street",
+        "sky": "blue",
+        "surface": "pavement and grass",
+        "time_of_day": "day",
+        "weather": "clear"
+      },
+      "text": [
+        {
+          "bbox": [
+            364,
+            297,
+            657,
+            379
+          ],
+          "score": 0.87,
+          "string": "ARRET"
+        }
+      ]
+    }
+  }
+}
+
+=== coco_231049.jpg compared with the official engine on this PC
+{
+ "image": "coco_231049.jpg",
+ "rows": [
+  {
+   "kind": "object",
+   "official_bbox": [
+    10,
+    71,
+    248,
+    380
+   ],
+   "official_score": 0.539,
+   "native_bbox": [
+    8,
+    74,
+    255,
+    377
+   ],
+   "native_score": 0.537,
+   "iou": 0.946,
+   "mask_iou": 0.933,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    380,
+    0,
+    956,
+    441
+   ],
+   "official_score": 0.626,
+   "native_bbox": [
+    368,
+    0,
+    979,
+    441
+   ],
+   "native_score": 0.561,
+   "iou": 0.943,
+   "mask_iou": 0.922,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    269,
+    212,
+    390,
+    368
+   ],
+   "official_score": 0.562,
+   "native_bbox": [
+    275,
+    213,
+    395,
+    368
+   ],
+   "native_score": 0.565,
+   "iou": 0.907,
+   "mask_iou": 0.673,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    87,
+    328,
+    167,
+    375
+   ],
+   "official_score": 0.499,
+   "native_bbox": [
+    86,
+    330,
+    167,
+    374
+   ],
+   "native_score": 0.486,
+   "iou": 0.925,
+   "mask_iou": 0.834,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    377,
+    238,
+    643,
+    436
+   ],
+   "official_score": 0.638,
+   "native_bbox": [
+    374,
+    237,
+    646,
+    437
+   ],
+   "native_score": 0.599,
+   "iou": 0.968,
+   "mask_iou": 0.974,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    848,
+    367,
+    993,
+    434
+   ],
+   "official_score": 0.351,
+   "native_bbox": [
+    864,
+    330,
+    1000,
+    432
+   ],
+   "native_score": 0.356,
+   "iou": 0.552,
+   "mask_iou": 0.611,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    487,
+    407,
+    534,
+    984
+   ],
+   "official_score": 0.571,
+   "native_bbox": [
+    224,
+    406,
+    810,
+    984
+   ],
+   "native_score": 0.506,
+   "iou": 0.08,
+   "mask_iou": 0.077,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    0,
+    656,
+    1000,
+    986
+   ],
+   "official_score": 0.426,
+   "native_bbox": [
+    17,
+    650,
+    1000,
+    990
+   ],
+   "native_score": 0.38,
+   "iou": 0.955,
+   "mask_iou": 0.92,
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    364,
+    297,
+    657,
+    379
+   ],
+   "official_score": 0.87,
+   "native_bbox": [
+    367,
+    296,
+    654,
+    380
+   ],
+   "native_score": 0.811,
+   "iou": 0.957,
+   "official_string": "ARRET",
+   "native_string": "ARRET",
+   "match": true
+  }
+ ],
+ "native_extra_boxes": 2,
+ "all_match": false
+}
+
+=== coco_231049.jpg compared with the browser capture
+{
+ "image": "coco_231049.jpg",
+ "rows": [
+  {
+   "kind": "object",
+   "official_bbox": [
+    10,
+    71,
+    248,
+    380
+   ],
+   "official_score": 0.536,
+   "native_bbox": [
+    8,
+    74,
+    255,
+    377
+   ],
+   "native_score": 0.537,
+   "iou": 0.946,
+   "mask_iou": 0.932,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    380,
+    0,
+    956,
+    441
+   ],
+   "official_score": 0.624,
+   "native_bbox": [
+    368,
+    0,
+    979,
+    441
+   ],
+   "native_score": 0.561,
+   "iou": 0.943,
+   "mask_iou": 0.923,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    269,
+    212,
+    390,
+    368
+   ],
+   "official_score": 0.56,
+   "native_bbox": [
+    275,
+    213,
+    395,
+    368
+   ],
+   "native_score": 0.565,
+   "iou": 0.907,
+   "mask_iou": 0.675,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    87,
+    328,
+    167,
+    375
+   ],
+   "official_score": 0.499,
+   "native_bbox": [
+    86,
+    330,
+    167,
+    374
+   ],
+   "native_score": 0.486,
+   "iou": 0.925,
+   "mask_iou": 0.834,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    377,
+    238,
+    643,
+    436
+   ],
+   "official_score": 0.639,
+   "native_bbox": [
+    374,
+    237,
+    646,
+    437
+   ],
+   "native_score": 0.599,
+   "iou": 0.968,
+   "mask_iou": 0.974,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    848,
+    367,
+    993,
+    434
+   ],
+   "official_score": 0.352,
+   "native_bbox": [
+    864,
+    330,
+    1000,
+    432
+   ],
+   "native_score": 0.356,
+   "iou": 0.552,
+   "mask_iou": 0.611,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    487,
+    407,
+    534,
+    984
+   ],
+   "official_score": 0.566,
+   "native_bbox": [
+    224,
+    406,
+    810,
+    984
+   ],
+   "native_score": 0.506,
+   "iou": 0.08,
+   "mask_iou": 0.077,
+   "match": false
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    1,
+    655,
+    1000,
+    987
+   ],
+   "official_score": 0.426,
+   "native_bbox": [
+    17,
+    650,
+    1000,
+    990
+   ],
+   "native_score": 0.38,
+   "iou": 0.961,
+   "mask_iou": 0.919,
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    364,
+    297,
+    657,
+    379
+   ],
+   "official_score": 0.87,
+   "native_bbox": [
+    367,
+    296,
+    654,
+    380
+   ],
+   "native_score": 0.811,
+   "iou": 0.957,
+   "official_string": "ARRET",
+   "native_string": "ARRET",
+   "match": true
+  }
+ ],
+ "native_extra_boxes": 2,
+ "all_match": false
+}
+

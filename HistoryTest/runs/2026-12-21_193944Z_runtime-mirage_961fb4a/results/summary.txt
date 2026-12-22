@@ -1,0 +1,11 @@
+id: 2026-12-21_193944Z_runtime-mirage_961fb4a
+verdict: partial
+verdict_reason: Open Mirage row; screenshots instead of camera photos at the owner's request.
+passed: 14
+failed: 56
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 961fb4a498ebf952c8b1bdfaa406d1d346514db1
+machine: pc

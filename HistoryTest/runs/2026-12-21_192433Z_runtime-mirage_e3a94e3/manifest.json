@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80b6a2812eee8144965c376cb6b988612a7a07970b430cb230440ed9a98e09b4",
+   "size": 1718
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c59ff60679a4d8a87d381f2a71367f3a708818bc3ab43c0f367618ac6d57032c",
+   "size": 135
+  },
+  "logs/mrg1-official.txt": {
+   "sha256": "ee7a80572ac88589fb17d0f9b590eb213dfb710917ad6dbc7c826dbf78d7f6c1",
+   "size": 59663
+  },
+  "results/summary.txt": {
+   "sha256": "14d3b6a58d1f0efce174526625404f103760db8f27279d103fa08c44c4933352",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "895283c91aa6964c10471389435eb0e0ca5f394e69ef45570a5f757d79e0a291",
+  "run_id": "2026-12-21_125048Z_notebook-nti146_ed83083"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T19:24:33Z",
+  "commit": "e3a94e3b4294976f3d93391cf236fca41882c32c",
+  "count_unit": "",
+  "date_utc": "2026-12-21T19:24:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 6,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_192433Z_runtime-mirage_e3a94e3",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 12,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-MRG-1 and PC-MRG-4: NEXUS Mirage beside the official Cactus engine",
+  "verdict": "partial",
+  "verdict_reason": "Official half, approved by the owner."
+ },
+ "schema": 1
+}

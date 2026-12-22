@@ -1,0 +1,41 @@
+   Compiling nxdb v0.1.0 (A:\nexus-tests\pc2\nexus-database\crates\nxdb)
+   Compiling nexus-router9 v0.1.0 (A:\nexus-tests\pc2\wt\crates\nexus-router9)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> A:\nexus-tests\pc2\nexus-database\crates\nxdb\src\mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+   Compiling nexus-nxdb v0.1.0 (A:\nexus-tests\pc2\wt\crates\nexus-nxdb)
+   Compiling nexus-sitelearn v0.1.0 (A:\nexus-tests\pc2\wt\crates\nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (A:\nexus-tests\pc2\wt\crates\nexus-runtime)
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 5m 02s
+     Running tests\nxdb41_sd_partitions_real.rs (A:\nexus-tests\pc2\target-clean\release\deps\nxdb41_sd_partitions_real-6faae1dfa571f3b9.exe)
+
+running 2 tests
+recompute: 204.3 s, stored 3 latents, cache 221184 bytes
+resume from step 15: 61.4 s (30 % of recompute), differing bytes 0, max diff 0
+PC-NXDB-41-3 PASS: resume byte-identical
+test sd21_latent_cache_resume_matches_recompute ... ok
+imported text_encoder/model.fp16.safetensors: 373 tensors, 649 MiB in 1.2 s
+imported unet/diffusion_pytorch_model.fp16.safetensors: 686 tensors, 1652 MiB in 2.5 s
+imported vae/diffusion_pytorch_model.fp16.safetensors: 248 tensors, 160 MiB in 0.3 s
+import: 2461 MiB in 4.0 s
+frame 0: differing bytes 0 of 196608, max diff 0
+frame 1: differing bytes 0 of 196608, max diff 0
+frame 2: differing bytes 0 of 196608, max diff 0
+frame 3: differing bytes 0 of 196608, max diff 0
+video 4 frames 256x256 12 steps: safetensors 104.5 s, nxdb 107.1 s, joint steps 11
+PC-NXDB-41-2 PASS: 4 frames byte-identical
+test sd21_video_from_nxdb_partitions_is_frame_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 500.51s
+

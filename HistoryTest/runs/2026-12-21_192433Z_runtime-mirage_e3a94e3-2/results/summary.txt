@@ -1,0 +1,11 @@
+id: 2026-12-21_192433Z_runtime-mirage_e3a94e3-2
+verdict: pass
+verdict_reason: Official half, approved by the owner.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e3a94e3b4294976f3d93391cf236fca41882c32c
+machine: pc

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "498f3af1fea21c1f4fbcf11376f61cfa59d7678e6a15d2fbd6f9026e4b85baf8",
+   "size": 1717
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bbab3c46cd25921713a5f74feeaf66c696569d50e11d6445b4819b65ec6ae7ae",
+   "size": 135
+  },
+  "logs/mrg3.txt": {
+   "sha256": "722b6dca37bbdac956caf0f9fc6e9837f41990814c6aa657443aae17ceb83f9b",
+   "size": 1785
+  },
+  "results/summary.txt": {
+   "sha256": "850b078e92046bfb77d8f71bc6571df1f9979f96bc2a370b1df13cc72d78b3a5",
+   "size": 325
+  }
+ },
+ "previous": {
+  "manifest_sha256": "895283c91aa6964c10471389435eb0e0ca5f394e69ef45570a5f757d79e0a291",
+  "run_id": "2026-12-21_125048Z_notebook-nti146_ed83083"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T19:39:44Z",
+  "commit": "961fb4a498ebf952c8b1bdfaa406d1d346514db1",
+  "count_unit": "",
+  "date_utc": "2026-12-21T19:39:44Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 56,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_193944Z_runtime-mirage_961fb4a",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-MRG-3: five own pictures, NEXUS Mirage beside the official engine",
+  "verdict": "partial",
+  "verdict_reason": "Open Mirage row; screenshots instead of camera photos at the owner's request."
+ },
+ "schema": 1
+}

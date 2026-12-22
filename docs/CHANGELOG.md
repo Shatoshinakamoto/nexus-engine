@@ -1,3 +1,305 @@
+## 2026-12-22 - NBS-18 marked done
+
+### Changed
+- `docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md`: NBS-18 (verification) done in nexus-p2p-network
+  (`bench_verify.go`, real two-provider end to end); master roadmap row counts 8 done, 6 partial, 18 open.
+
+## 2026-12-22 - Sheprd concepts plan: statuses
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: SHP-6 and SHP-14 core built in nexus-p2p-ide, SHP-N5 built in
+  nexus-p2p-network (network half of SHP-17); MASTER-UNIFIED row now 40/1/5/34.
+
+## 2026-12-21 - Auto-plan: cap speed-path thread recommendation at 8 (PRC-51); PC findings PRC-05/10
+
+### Changed
+- `auto_plan::plan` (`crates/nexus-runtime/src/auto_plan.rs`) now caps the speed-first `NEXUS_MATVEC_THREADS`
+  recommendation at 8 (`SPEED_THREAD_CAP`) instead of one-thread-per-physical-core (physical − 1). PC A/B (PRC-51,
+  engine 1c2ba1fd5) showed the old 11-thread pick ran a dense model ~3 % slower than 8, matching PRC-08 (decode best
+  at 4–6, engine default `min(cpus, 8)`, 24 threads 14–20 % slower). Machines with ≤8 physical cores are unchanged
+  (still per-core − 1). Reason strings explain the cap; unit tests updated and a boundary test added.
+
+### Verified
+- PRC-05 (Windows low-integrity start) PASS 8/8 on the PC: own-folder writes allowed, other-folder/`Documents`
+  writes refused, Job-Object close ends a program in ~50 ms. Documented the folder-label error-5 setup requirement
+  in `docs/features/develop-tab.md`.
+- PRC-10 (`NEXUS_KQUANT_NATIVE` default-on decision): keep **off** by default — native skips load transcode
+  (one-off ~2× faster) but decodes ~18 % slower on dense models; stays opt-in. Recorded on the roadmap page.
+- PRC-51 drafting (`nexus-fit --auto`): PARTIAL — worth it for copy-heavy work, 2–5 % cost on ordinary text; kept
+  switchable.
+## 2026-12-21 - Residency estimate adds a per-model private working-set allowance (PRC-46d)
+
+### Fixed
+- `TierPlanner::plan` now adds `max(160 MiB, disk/5)` per model on top of the weight set + streamed scratch,
+  covering the private (anonymous) working set — KV baseline, activation/compute scratch, quantiser buffers,
+  allocator + process share — that the weights-only estimate omitted. The PC pass (PRC-46c) measured it at
+  ~95–147 MiB and found that at a 1500 MB budget two models that each individually fit both stayed admitted
+  while the combined RSS ran ~105 MiB over. With the allowance the 1500 MB case correctly refuses the second
+  model. New test `test_footprint_includes_private_working_set_allowance`; residency_budget tests still 3/3.
+  (`crates/nexus-runtime/src/hardware.rs`.) Re-verify on the PC at 1500 MB = PRC-46e.
+
+## 2026-12-21 - Ollama-parity decode/prefill durations; nexus-fit probe help; PC topology & fit-pick checks
+
+### Fixed
+- `/api/chat` and `/api/generate` (Ollama shape) now report `prompt_eval_duration` (prefill) and `eval_duration`
+  (decode) alongside `total_duration`, on both the non-streamed body and the final streamed frame. Without them
+  the P2P-AI gateway's fit-router divided tokens by whole-job time and rated NEXUS lanes at ~5–17 tok/s vs ~47 real
+  decode, sinking their routing rank. `prompt_eval_duration = ttft`, `eval_duration = total − ttft` (floored at 0),
+  nanoseconds. New test `crates/nexus-runtime/tests/api_ollama_durations_http.rs`. See
+  [`ollama-generation-timings.md`](features/ollama-generation-timings.md).
+- `nexus-fit --hardware` / `--kernel-pick` help and the `auto_main` doc comment said the bandwidth probe is 64 MiB;
+  it has been 256 MiB since PRC-38b. Corrected (no behaviour change). (PRC-40 PC finding.)
+
+### Verified (PC, Ryzen 9 5900X)
+- PRC-07: CPU topology (sockets, cores, logical CPUs, L1d/L2/L3, NUMA node count, total memory) matches Windows.
+  Known minor gap: per-NUMA-node `ram_bytes` reports 0 (Windows path sets 0 in code).
+- PRC-40: `nexus-fit` recommendation equalled the measured best in 9/9 (8 models × 3 knob settings); all 12
+  unmeasured-speed predictions inside the 80% interval.
+
+## 2026-12-21 - Residency estimate ignores advisory GPU placement (PRC-46b); PC bandwidth & kernel checks
+
+### Fixed
+- `TierPlanner::plan` no longer subtracts GPU-assigned bytes from `estimated_ram_footprint_bytes`. The
+  `LayerResidency::GpuCompute` tier is advisory compute placement (gated behind an `ExecutionGate` that defaults
+  closed; the Q8 offload keeps the host weight copy), so it never relocates weight bytes off host RAM. On a host
+  that merely has a GPU but executes on CPU (`gpu_q8_matvecs == 0`) the previous `disk_footprint − GPU-resident`
+  form under-counted straight back to the pre-PRC-46 numbers, letting a 1200 MB budget evict nothing. The estimate
+  is now the full on-disk weight set + one streamed layer's scratch, independent of GPU presence. New unit test
+  exercises `wgpu_available = true` with CPU execution. (`crates/nexus-runtime/src/hardware.rs`.)
+
+### Verified (PC, Ryzen 9 5900X)
+- PRC-38c: bandwidth probe at the 256 MiB buffer peaked 25.3–29.8 GB/s (knee at 2 threads), all below the
+  DDR4-2133 max of 34.1 GB/s — the old 64 MiB probe read 41–61 GB/s (above the ceiling), confirming it measured
+  L3, not DRAM. The PRC-38b fix is validated.
+- PRC-43b: keep the `exact` default. `fast`-vs-`exact` speed ratios 1.005–1.019 (within noise), greedy tokens
+  identical, perplexity equal. (Roadmap row's variable name corrected: `fast`/`exact` is a `NEXUS_CPU_KERNELS`
+  value, not `NEXUS_EXACT_TRANSPOSED_HSUM`.)
+
+## 2026-12-21 - Mirage: all PC checks done
+
+### Verified
+- PC-MRG-7: the official engine's smaller object count is not a cap or NMS; it filters on an unreported score (likely
+  its decoder). Recorded as a known difference; no change to NEXUS. Offline default and strict route check pass on the
+  PC. Runs `2026-12-21_200047Z_runtime-mirage_212d255`, `2026-12-21_200057Z_runtime-mirage_212d255`.
+
+## 2026-12-21 - Mirage official engine: offline by default, clear errors, strict route check
+
+### Changed
+- Official engine child now gets `HF_HUB_OFFLINE=1` (it re-downloaded a `config.json` from Hugging Face on every
+  start, PC pass 2026-12-21). New `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1` lifts it for the one-time fetch.
+- Official failures map to fixed codes `mirage-official-package-missing`, `-files-missing`, `-out-of-memory` (else
+  `-failed`) with a fixed `hint`; the child's stderr is read (capped 64 KiB) only to pick the code, never shown.
+- `scripts/research/mirage/route_check.sh`: the official step checks the answer's shape (`EXPECT_OFFICIAL=ok|error`).
+
+### Verified
+- PC-MRG-1 official half, PC-MRG-4 (gap recorded, no intermediate tensors) and PC-MRG-6 official half 9/9 on the PC:
+  runs `2026-12-21_192433Z_runtime-mirage_e3a94e3`, `-2`.
+
+## 2026-12-21 - Residency budget counts mmap'd (file-backed) weights (PRC-46)
+### Fixed
+- The multi-model residency budget (RTM-9) evicts and admits on `tier_plan().estimated_ram_footprint_bytes`, which
+  counted only the pinned private weight copy and dropped the `StreamedMmap` layers. Those mmap'd weight pages are
+  resident in host RAM (file-backed page cache) while the model runs, so a mostly-streamed small model reported a
+  footprint ~10x below its real working set — on the owner's PC (PRC-46, engine `6d62d2a78`) a 642 MB Qwen2.5 0.5B
+  estimated 275 MiB vs ~734 MiB resident, and a 1200 MB budget evicted nothing while the Qwen pair's working set hit
+  1,607 MiB. The estimate is now the full host-resident weight set (`disk_footprint − GPU-resident`, plus one
+  layer's decode scratch); only GPU-resident layers leave host RAM. KV-cache/activations stay bounded separately.
+  `crates/nexus-runtime/src/hardware.rs`; new unit test `test_footprint_counts_streamed_mmap_weights_not_only_pinned`;
+  residency-budget integration tests unchanged (they scale off the live estimate) and still pass.
+- Roadmap: PRC-46 closed with the PC finding + fix; opened PRC-46b (PC re-measure with the corrected estimate). See
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md) and
+  [features/model-residency-budget.md](features/model-residency-budget.md).
+- Lint (no behaviour change): carried the inherited main-side `-D warnings` clippy fixes that otherwise block the
+  workspace gate for this branch's CI — `nexus-bench importers.rs` (needless_late_init), `nexus-runtime sd_resume.rs`
+  (chunks_exact→as_chunks, manual is_multiple_of), `nexus-runtime tests/nxdb_api_chat_http.rs` (last→rfind). Each is
+  a clippy-suggested rewrite; they no-op once a lower-numbered PR merges the same fixes to main.
+
+## 2026-12-21 - Bandwidth probe measures DRAM, not L3 (PRC-38b)
+### Fixed
+- `mem_bandwidth::cached()` (the process-wide "memory read bandwidth" used by the fit/tune planners) read a
+  64 MiB buffer by default — exactly the L3 of a Ryzen 9 5900X, and under the 128 MiB L3 of X3D/EPYC parts — so the
+  archived figure was partly L3-cache bandwidth, not DRAM (found on the owner's PC, PRC-38 PC run 2026-12-21). The
+  default buffer is now 256 MiB (`DEFAULT_MIB`), which clears every shipping L3, within the module's already
+  documented "allocates up to 256 MiB" envelope. A compile-time `const` assertion locks the invariant that the
+  default buffer stays above the largest known L3 and within the clamp, so the regression cannot silently return.
+- Roadmap: closed PRC-08 (thread-curve → keep default `min(CPUs, 8)`), PRC-38 (bandwidth archived), PRC-43 (auto
+  kernel pick = `1`), PRC-45c (batch-width PASS, pick 24) from the 2026-12-21 PC run; opened PRC-38c (re-measure at
+  256 MiB) and PRC-43b (`fast` default) as the remaining PC items. See
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md).
+- Docs: [features/cpu-topology-and-bandwidth.md](features/cpu-topology-and-bandwidth.md) buffer note updated.
+- Lint (no behaviour change): rewrote `nexus-bench importers.rs` `order_key` late-init into an if-expression to
+  satisfy `clippy::needless_late_init -D warnings` (inherited main-side drift; the workspace clippy gate must pass
+  for this branch's CI). Same fix as on the Ollama-think branch.
+
+## 2026-12-21 - Real prompt cache-hit telemetry on the native runtime (NR-9)
+### Added
+- The native runtime now reports how many of a request's prompt tokens were served from the KV prefix cache, as a
+  new `prompt_cache_hit_tokens` field on `/api/chat` and `/api/generate` (non-streamed body and streamed final
+  event) and as `nexus_telemetry.cached_prompt_tokens`. Backs the P2P gateway's OpenAI Responses `cached_tokens`
+  with a real measured value instead of a hard-coded `0`.
+- [features/prompt-cache-telemetry.md](features/prompt-cache-telemetry.md): overview, data flow, security, usage.
+### Changed
+- `GenerationResult` gains `cached_prompt_tokens` (`#[serde(default)]`, clamped to `prompt_tokens`); `GenSession`
+  records the cache-hit count at every prefix-attach site (construction, media, late lookup, flight adopt).
+### Verified
+- `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4: a cold prompt reports 0 and a prompt
+  sharing a 48-token prefix reports exactly 48 (matching `prefix_cache_stats().reused_tokens`). fmt --check clean;
+  clippy -p nexus-runtime --lib -D warnings exit 0.
+## 2026-12-21 - Honour Ollama `think` reasoning control on `/api/chat` (NR-8b)
+### Added
+- `POST /api/chat` now accepts Ollama's `think` field. `think: false` turns reasoning OFF **server-side**: the
+  prompt is built with the model's `enable_thinking=false` chat-template form (a closed `<think></think>` block in
+  the prompt), so a reasoning model (Qwen3/3.5 and kin) produces no `<think>` block in its output — matching Ollama.
+  `true` / `"low"`/`"medium"`/`"high"` keep reasoning on; absent/`null` keeps the model's default. Previously the
+  field was dropped silently and the runtime leaked an (often empty) `<think></think>` prefix a client had to strip
+  (confirmed by the P2P-AI parity gate on the owner's PC). Honoured on streamed and non-streamed requests, with and
+  without tools. New `tokenizer::ChatmlThinkGuard` (request-scoped thread-local, same pattern as the response-format
+  and adapter guards) and `server::parse_ollama_think`. Docs: [features/ollama-think-control.md](features/ollama-think-control.md).
+## 2026-12-21 - Network benchmark scoring: network rows NBS-15/16/17 status
+
+### Changed
+- [NETWORK-BENCHMARK-SCORING-PLAN](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md): NBS-15 (durable signed benchmark queue)
+  and NBS-17 (`p2pbench` provider that keeps nothing) marked done, NBS-16 (scheduler: crypto-random provider offers,
+  signed capability adverts, automatic Quick jobs ordered by catalog posting time) partial until the CSH-14 hub calls
+  it. The code and evidence live in nexus-p2p-network (`docs/features/benchmark-queue.md`, runs
+  `2026-12-21_120243Z_bench_6abb33e`). Master roadmap row: 7 done, 6 partial, 19 open.
+
+## 2026-12-21 - NXDB desktop chat: second PC-26 recheck fixes
+
+### Changed
+- A store added automatically (`auto_bound`) that cannot be used (folder moved, helper missing, ...) no longer
+  fails every chat of its model: the chat answers without store context and `nexus_nxdb` says
+  `{"store": ..., "skipped": "<code>", "sources": []}`; the window shows "Store <name> could not be used ...". A store
+  asked for by name (`nexus_nxdb`) still fails, as before. The proxy passes the runtime's store refusal text whether
+  or not the request named the store.
+
+### Fixed
+- While a reply streamed, the Chat view's composer row (Adds live, add-kind select, Add, Keep going, Stop) ran past
+  the window and scrolled sideways, hiding Stop; the row now wraps and the add-kind select has a fixed width.
+
+## 2026-12-21 - NXDB desktop chat: PC-26 recheck fixes
+
+### Fixed
+- The Chat view's store picker took the composer's whole width (the shared `.select` style is 100 % wide) and pushed
+  Send / Stop out of view; it now has a fixed width (190 px, at most 30 %).
+- A reply that ran out of tokens (often all spent thinking) ended with no answer and no reason; the window now says
+  "Stopped at the reply limit ...", and when only thinking came out, that there is no answer. The shell passes
+  `stopReason: "length"` (fixed word only) from `done_reason`.
+- `Cargo.lock` again holds `zstd` 0.14.5 and `zstd-safe` 8.4.0 (needed by nexus-database since its zstd chunks):
+  `b14f2314a` ("Cargo.lock refresh from build") had dropped them, probably by building against an older
+  nexus-database checkout, so `cargo build --locked` failed on the PC. Checksums match nexus-database's own lock;
+  OSV lists no advisories for either. CI's `cargo metadata --locked` step (from `10971fb52`) catches this on GitHub.
+
+## 2026-12-21 - NXDB store in the desktop chat: PC check NXDB-PC-26 fixes
+
+### Added
+- Under each answer the Chat view lists the NXDB store's sources (`[n]` and the page address or `nxdb:` id), or says
+  that nothing matched. The shell passes them in the chat's `done` event (`nxdb`), cleaned.
+- The store picker's empty choice reads "Store: <name> (automatic)" when the runtime adds a store by itself.
+
+### Fixed
+- An unknown or unusable store gave `502 Upstream Ollama /api/chat returned HTTP 400`; the proxy now answers
+  `400 the NXDB store was refused: <code>` (streamed chats end with that error).
+- `GET /v1/models` on the proxy failed with 502 while Ollama was off although `/api/tags` listed the runtime's
+  models; it now lists them (`owned_by: nexus-runtime`). Without a runtime the answer is unchanged.
+- The store picker narrowed to about 45 px while a reply streamed (now at least 160 px).
+- A reply's raw `<think>` text showed inline; it is now folded under "Thinking", as in Develop.
+- Off-topic questions still got passages (2 of 4 on the PC): fixed in nexus-database e3cf6c1 (the relevance floor now
+  checks documents found by a one-word run too).
+
+## 2026-12-21 - Elastic copies: Q8_0 default confirmed on the PC
+
+### Verified
+- PC-MRG-5 follow-up: Q8_0 experts keep `Q4_0` copies at `bits=4` (ppl 6.874 vs CQ3 7.037); Q4_0 CQ3 default
+  confirmed in reverse order (9.836 / 230 ms vs Q2A 9.949 / 691 ms). Earlier Q8_0 `bits=3` time 501 ms corrected to 330 ms.
+- PC-MRG-1 native half on the repo fixtures equals the cloud (6/6, 2/3, 5/9). Runs `2026-12-21_120409Z_runtime-mirage_3813f96`,
+  `2026-12-21_120410Z_runtime-elastic-moe_3813f96`.
+## 2026-12-21 - NXDB store picker in the desktop chat (PC check NXDB-PC-20 finding 2)
+
+### Added
+- NEXUS Desktop Chat view: a store picker ("No store" / "Store: <name>") listing enabled, readable NXDB stores; the
+  pick goes with each message as `nxdbStore` and reaches the runtime as `nexus_nxdb`.
+- Runtime `POST /api/chat` honours `nexus_nxdb` and `auto_bound` like `/v1/chat/completions` (shared
+  `add_nxdb_chat_context`); the report is on the answer or the final streamed frame.
+
+### Fixed
+- The desktop chat path (`/api/chat`) never added NXDB context, so a store could only be used through
+  `/v1/chat/completions`.
+
+### Security
+- Shell and proxy accept the store pick only as a name `[a-z0-9_-]{1,48}`; the proxy refuses it for Ollama
+  upstreams. Test `crates/nexus-runtime/tests/nxdb_api_chat_http.rs` (needs `NXDB_BIN`).
+
+## 2026-12-21 - NXDB chat context: relevance floor (PC check NXDB-PC-20 finding)
+
+### Added
+- `nxdb.json` key `min_overlap` (default 0.5, 0 = off; route `POST /v1/nexus/nxdb/config` accepts it, `GET`
+  shows it): passed to the helper as `nxdb compose --min-overlap`, so passages that share too few of the prompt's
+  content words are left out. On the PC an auto-bound store had put 7+ semver.org passages into "What is the capital
+  of France?" (11.8 s to the first token on CPU). Measured in nexus-database (`docs/research/nxdb-relevance-floor.md`):
+  same on-topic hits, off-topic context 974 -> 159 estimated tokens.
+
+## 2026-12-21 - Speed and usage facts in benchmark results (NBS-12)
+
+- `nexus-bench-result-v1` gains an optional signed `usage` object (wall time, prompt and completion tokens, optional
+  median time to first token and peak memory). Older records without it still verify.
+- The scorer derives tokens per second, per item and per solved item; `nexus-bench block` shows a "Speed and usage"
+  table beside the scores. Usage never changes any score.
+- `scripts/bench/nbs_adapters.py` writes `usage` in every result; the adapters gate checks it end to end.
+
+## 2026-12-21 - Mirage/elastic: CQ3 is the default copy for Q4_0 experts; PC results; test pictures
+
+### Changed
+- `NEXUS_NNS_ELASTIC` default `bits=4`: `Q4_0` and K-quant experts now get `CQ3` copies (was `Q2A`, K-quant: none) when
+  every input width is a whole 128-group. Measured on the PC (PC-MRG-5): Q4_0 ppl 7.046 vs 7.332, 351 vs 811 ms per
+  token. `bits=2` still selects `Q2A`; `Q8_0` experts keep `Q4_0` copies.
+
+### Fixed
+- Docs: `NEXUS_KQUANT_NATIVE` only affects direct `.gguf` loads; `nexus-ollama compile` always re-encodes to the
+  chosen policy (environment-variables.md, native-kquant-kernels.md).
+
+### Added
+- `scripts/research/mirage/fixtures/`: synth1.png, gray.png and the official answers, for PC-MRG-1/4.
+- HistoryTest: PC runs `2026-12-21_110619Z_runtime-mirage_1ffd14d`, `2026-12-21_110642Z_runtime-elastic-moe_1ffd14d`.
+
+## 2026-12-21 - 9router tab: P2P network provider (NSR-40..42)
+### Added
+- `nexus-router9` network providers (`network: true`, `network_defaults`): models written `model#selector` reach a
+  nexus-p2p-network gateway as the bare name plus `X-P2P-*` routing headers (`src/p2p.rs`). Catalogue entry
+  `nexus-p2p`. 9router tab: P2P network badge, routing-defaults field, selector help.
+- Setup benchmark `network_models` (up to 6): scores network models on the same single tasks; report and tab show
+  them. The approval dialog names them as real network requests.
+### Changed
+- The warm pool refuses network models (nothing to load on this computer).
+### Security
+- Selector values allow-listed and capped; bad selectors fail before sending (CWE-20, CWE-113, CWE-400); benchmark
+  network models must name a saved, enabled network provider (CWE-918).
+- Tests: [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) (65 pass), claude-ui 613 pass, claude-rust-core all pass.
+## 2026-12-21 - Benchmark adapters wave 1 (NBS-4 part)
+
+- `scripts/bench/nbs_adapters.py`: pinned-source `fetch`, `items` (items.jsonl + pack spec) and `run` (verified pack
+  -> endpoint -> per-item scores -> unsigned `nexus-bench-result-v1`) for GSM8K, MATH-500, BBH (27 tasks), MMLU-Pro
+  and IFEval. `scripts/bench/ifeval_checks.py`: the 25 IFEval instruction checkers (standard library only).
+- Gate `scripts/real/nbs_adapters_real.sh`; command page `docs/commands/nbs-adapters.md`.
+
+## 2026-12-21 - Chat shows which model really answered (NSR-15..18)
+### Added
+- `nexus-proxy` chat answers carry `x-nexus-upstream` (ollama | runtime | mock) and `x-nexus-served-model`; the
+  desktop Chat stores both on each turn and shows the served model in the turn header ("asked for X" when it
+  differs, a "demo reply" badge for mock answers) and in the Turn inspector (NSR-17).
+- Chat toolbar chip: Loaded / Loading… / Not loaded for the chosen model, from the proxy's loaded-model list,
+  refreshed on window focus, after each answer and every 30 s (NSR-16).
+### Changed
+- A chat whose model the proxy no longer serves is no longer switched silently: a banner names the gap and offers
+  "Switch to …" (NSR-15). New chats start on the Settings default model when the proxy serves it, else the first
+  served model.
+- The chat Mode/Tier bar is labelled "Mode preference" / "Tier preference": the proxy saves these but routing does
+  not read them yet (NSR-18). The runtime's own mode stays in Runtime Studio.
+### Security
+- Header values are allow-listed before they are stored or shown (model names `[A-Za-z0-9._:/@+-]{1,200}`,
+  upstream `[a-z0-9_-]` with an optional `:name`); React renders them as text (CWE-20, CWE-79, CWE-113).
+- Checks: claude-ui typecheck, `npm test` 613 pass / 0 fail (new tests/chat-served-model.test.ts), root JS job,
+  `cargo test -p nexus-proxy` all pass, clippy (nexus-proxy, -D warnings) clean, fmt clean, e2e tiers 1-2 same
+  failures as main before the change.
 ## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
 ### Added
 - `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
@@ -64,6 +366,13 @@
 
 ### Changed
 - `SdPipeline::generate_with_plan` now delegates to a private `run_steps` that can start from a saved latent; behaviour of existing calls is unchanged.
+
+## 2026-12-21 (NTI-146 notebook window)
+### Changed
+- `nexus-catdb` notebook: a passage longer than 1,000 characters is shown as the window around the sentence that shares the
+  most words with the question (numbers count double; a leading heading is kept), not its first 1,000 characters. New test
+  `nti146_window_keeps_the_sentence_with_the_asked_number`. 7B gate on a new set: 20/24 (83%), not the 90% target; run
+  `HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083`. Follow-up row NTI-148. Gate script gained `--set 146`.
 
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 
@@ -372,6 +681,13 @@
   APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
   credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
   TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
+## 2026-12-20 (NTI-PC-4 TypeScript cause)
+### Fixed
+- `scripts/research/nti44_porting_eval.py` keeps `RUSTUP_TOOLCHAIN`. The PC TypeScript port failed at build, not at recording
+  (1 of 1 call recorded): napi-build 2.7.0 panics "libnode.dll not found" on the windows-gnu target and official Node for
+  Windows ships no libnode.dll. Run the eval with `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` (msvc delay-loads node.exe).
+  The vendored fast-anything is not edited (manifest-pinned). Product follow-up: row NTI-147 (fast_kit card builds on a gnu host).
+
 ## 2026-12-20 - NXDB-44: models load from an NXDB component of a `.nxm` v2.1 composite
 ### Added
 - `direct_load::open_nxm_nxdb_model`: opens the model stored as a declared `nxdb-folder-v1` component of a `.nxm`

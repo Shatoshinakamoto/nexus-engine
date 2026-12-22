@@ -1,3 +1,211 @@
+## 2026-12-21 - Auto-plan speed-path thread cap (PRC-51)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400 considered)
+- **Severity:** low; a resource-use/efficiency correction, not an exploitable flaw
+- **Affected:** crates/nexus-runtime/src/auto_plan.rs
+- **What changed:** the speed-first `NEXUS_MATVEC_THREADS` recommendation is capped at 8 (`SPEED_THREAD_CAP`). The
+  value is still derived only from measured hardware facts (`physical_cores`, clamped 1..64) and never from request
+  input; the cap keeps the recommendation in the range PRC-08 measured as fastest and prevents over-subscription
+  that wastes CPU and power past the decode knee.
+- **Why it is secure now:** input remains measured-and-clamped (CWE-20); bounding thread count avoids needless
+  resource consumption on many-core hosts (CWE-400, NIST SC-5 spirit). No new trust boundary or external input.
+- **Verification:** `cargo test -p nexus-runtime --lib auto_plan` — 7/7 pass (new
+  `speed_threads_capped_at_eight_but_per_core_below_cap`; updated `speed_first_uses_cores_and_lookup`,
+  `env_lines_are_shell_safe`). PC A/B record `pc-pass-runs-2026-12-21u.zip` (PRC-51).
+
+## 2026-12-21 - Mirage official engine runs offline by default
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-359, CWE-209, CWE-400 considered)
+- **Severity:** low; a per-start network contact by a third-party package, no data beyond a file request seen
+- **Affected:** crates/nexus-runtime/src/vision_mirage_official.rs, vision_mirage_route.rs, bin/nexus-mirage.rs
+- **What changed:** every official-engine child gets `HF_HUB_OFFLINE=1` unless `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1`. The
+  child's stderr, previously discarded, is drained into a 64 KiB capped buffer (rest dropped) and only matched against
+  fixed markers to choose a fixed error code and hint; no stderr text reaches callers.
+- **Why it is secure now:** network off by default for the third-party child (NIST SC-7, PT-2); errors stay fixed
+  codes (CWE-209); stderr cannot fill memory or block the child (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --lib -- vision_mirage` (new `failures_map_to_fixed_codes_with_hints`,
+  telemetry test checks `HF_HUB_OFFLINE`); PC observation in HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3.
+
+## 2026-12-21 — Residency estimate includes a per-model private working-set allowance (PRC-46d)
+- **Type:** patch (resource-accounting accuracy / anti-DoS; completes PRC-46/46b)
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits); NIST SC-5, SSDF PW.4; honest-metrics rule.
+- **Severity:** low–moderate; with `NEXUS_RESIDENCY_BUDGET_MB` set, two models could both be admitted while their combined RSS ran over the budget (~105 MiB over at 1500 MB on the PC), risking host memory pressure.
+- **Affected:** crates/nexus-runtime/src/hardware.rs (`TierPlanner::plan`, `estimated_ram_footprint_bytes`).
+- **What changed:** the resident estimate adds `max(160 MiB, disk/5)` per model for the private (anonymous) working set — KV baseline, activation/compute scratch, quantiser buffers, allocator + process share — that sits above the mmap'd weight pages. The PC pass measured this at ~95–147 MiB; the weights-only estimate under-admitted. The allowance is a conservative floor-plus-fraction (over-counting is the safe direction for an anti-OOM admission budget).
+- **Why it is secure now:** the admission budget is driven by an estimate that no longer under-counts a loaded model's true RSS, so the budget cannot silently over-admit into host memory pressure (CWE-400/CWE-770, NIST SC-5). Documented as a heuristic: operators should keep headroom below physical RAM.
+- **Verification:** `cargo +stable test -p nexus-runtime --lib hardware::` (14/14, incl. new `test_footprint_includes_private_working_set_allowance`); `cargo +stable test -p nexus-runtime --test residency_budget` (3/3, they scale budgets off the dynamic footprint); full `cargo +stable clippy --workspace --all-targets -- -D warnings` and `cargo +stable fmt -- --check`. PC re-verify at 1500 MB tracked as PRC-46e.
+
+## 2026-12-21 — Honest per-phase generation durations on the Ollama endpoints (NR)
+- **Type:** patch (truthful telemetry / resource-aware routing integrity)
+- **CVE / CWE / advisory:** none. CWE-20 (incomplete output contract), CWE-532/CWE-200 (no text in telemetry considered); NIST SP 800-53 SI-10, SSDF PW.4; honest-metrics rule.
+- **Severity:** low; no data exposure. Integrity impact: a downstream scheduler (the P2P fit-router) made resource-skewed routing decisions from an incomplete timing contract, under-ranking healthy nodes.
+- **Affected:** crates/nexus-runtime/src/server.rs (`/api/chat` and `/api/generate`, streamed-final and non-streamed response builders); crates/nexus-runtime/src/bin/nexus-fit.rs (help text only).
+- **What changed:** both endpoints now emit `prompt_eval_duration` (prefill = time-to-first-token) and `eval_duration` (decode = total − ttft, floored at 0) in nanoseconds, matching Ollama, so a consumer computes decode tok/s as `eval_count / eval_duration` instead of dividing by whole-job `total_duration`. Additive only; no field removed or renamed; durations carry counts/times, never prompt or output text. nexus-fit help corrected to state the 256 MiB probe (PRC-38b) instead of 64 MiB.
+- **Why it is secure now:** the telemetry a scheduler relies on is complete and honest, so routing cannot be skewed by a missing field (SI-10); no text is placed in timing fields (CWE-532/CWE-200); the contract is additive and backward-compatible (CWE-20).
+- **Verification:** `cargo +stable test -p nexus-runtime --test api_ollama_durations_http` (real loopback HTTP, non-streamed + streamed, both endpoints: fields present, nanoseconds, `prompt_eval_duration + eval_duration ≈ total_duration`, decode time non-zero for >1 token); full `cargo +stable clippy --workspace --all-targets -- -D warnings` and `cargo +stable fmt -- --check`.
+
+## 2026-12-21 — Residency estimate no longer discounts advisory GPU placement (PRC-46b)
+- **Type:** patch (resource-accounting accuracy / anti-DoS; corrects the PRC-46 fix)
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits); NIST SC-5 (DoS protection), SP 800-218 PW.4; the project's honest-metrics rule.
+- **Severity:** low–moderate; a GPU-equipped host could still over-admit models and hit host memory pressure despite a set `NEXUS_RESIDENCY_BUDGET_MB`.
+- **Affected:** crates/nexus-runtime/src/hardware.rs (`TierPlanner::plan`, `estimated_ram_footprint_bytes`).
+- **What changed:** the PRC-46 fix computed the resident footprint as `disk_footprint − GPU-resident`, subtracting every layer the planner marked `LayerResidency::GpuCompute`. But that tier is advisory: real GPU execution is gated behind an `ExecutionGate` (owner consent + parity proof + per-device safety, all default false; `placement_executor.rs`) and even under a satisfied gate the Q8 matvec offload keeps the authoritative weight copy in host RAM. A host that merely has a GPU present (CPU execution, `gpu_q8_matvecs == 0`) therefore saw 24 small-model layers marked GpuCompute and the estimate collapsed back to the pre-PRC-46 under-count (a 642 MB model at ~275 MiB), so a 1200 MB budget evicted nothing. The footprint now counts the full on-disk weight set + one streamed layer's scratch and does not subtract advisory GPU bytes; GPU presence no longer changes it.
+- **Why it is secure now:** the anti-OOM budget is driven by a conservative (never under-counting) resident estimate (CWE-400/CWE-770, NIST SC-5); advisory planning output no longer relaxes a safety limit, keeping the control fail-safe (NIST SP 800-218 PW.4).
+- **Verification:** `cargo +stable test -p nexus-runtime --lib hardware::` (13/13, incl. the rewritten `test_footprint_counts_streamed_mmap_weights_not_only_pinned` which now asserts a `wgpu_available = true` CPU-execution plan keeps the full footprint and equals the CPU-only plan); `cargo +stable test -p nexus-runtime --test residency_budget` (3/3); full `cargo +stable clippy --workspace --all-targets -- -D warnings` and `cargo +stable fmt -- --check`. PC re-measure tracked as PRC-46c.
+
+## 2026-12-21 — Residency budget counts mmap'd (file-backed) weights (PRC-46)
+- **Type:** patch (resource-accounting accuracy / anti-DoS)
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits); NIST SC-5 (DoS protection), SP 800-218 PW.4/PW.5; the project's honest-metrics rule.
+- **Severity:** no CVSS (internal accounting bug, not a remote vuln). Operational impact: a residency budget could be silently overshot, risking cross-model memory-pressure / page-cache thrashing (a disk read per token) and eventual OOM on a shared host.
+- **Affected:** `crates/nexus-runtime/src/hardware.rs` (`TierPlanner::plan` → `TierPlan.estimated_ram_footprint_bytes`); consumed by the residency budget and memory arbiter in `crates/nexus-runtime/src/server.rs`.
+- **What changed:** the estimate was `pinned_bytes + stream_overhead`, counting only the pinned private weight copy and omitting `StreamedMmap` (mmap'd, file-backed) weight pages that are resident in host RAM while the model runs. It is now `disk_footprint − GPU-resident + one-layer decode scratch`, i.e. every weight byte not on the GPU. Saturating arithmetic throughout (CWE-190).
+- **Why it is secure now:** the budget that refuses/evicts models to bound total RAM (RTM-9) now sees a truthful resident footprint, so it cannot be silently overshot by mostly-streamed small models. File-backed pages are kernel-reclaimable, so the figure is a conservative upper bound (the safe direction for an anti-OOM budget).
+- **Verification:** found by the owner's PC run 2026-12-21 (PRC-46, engine `6d62d2a78`, record `pc-pass-runs-2026-12-21h.zip`: 642 MB model estimated 275 MiB vs ~734 MiB resident; 1200 MB budget evicted nothing). `cargo +stable test -p nexus-runtime --lib hardware::` → 13/13 (incl. new `test_footprint_counts_streamed_mmap_weights_not_only_pinned`); `--test residency_budget` → 3/3; `cargo +stable clippy --workspace --all-targets -- -D warnings` → exit 0; `cargo +stable fmt --check` → exit 0. PC re-measure tracked as PRC-46b.
+
+## 2026-12-21 — Memory-bandwidth probe measures DRAM, not L3 (PRC-38b)
+- **Type:** patch (measurement-accuracy / truthful-metric fix)
+- **CVE / CWE / advisory:** none. CWE-1390 (a value reported as "memory bandwidth" must actually measure memory, not cache). NIST SSDF PW.4/PW.5; the project's standing truthful-metrics rule (the audit theme).
+- **Severity:** not scored. Material property: the archived host bandwidth, which feeds the fit/tune planners, now reflects DRAM throughput instead of partly L3-cache throughput on high-L3 CPUs.
+- **Affected:** `crates/nexus-runtime/src/mem_bandwidth.rs` (`cached()` default buffer; new `DEFAULT_MIB`/`MAX_KNOWN_L3_MIB` constants and invariant test).
+- **What changed:** the default process-wide sweep buffer was raised from 64 MiB to 256 MiB. 64 MiB equalled a Ryzen 9 5900X's 64 MiB L3 (and undershot 128 MiB X3D/EPYC L3), so the sweep was partly cache-resident; 256 MiB clears every shipping L3. The existing clamp (16–256 MiB) and the documented "allocates up to 256 MiB" envelope are unchanged.
+- **Why it is secure now:** the measurement is honest — a compile-time `const { assert!(DEFAULT_MIB > MAX_KNOWN_L3_MIB && DEFAULT_MIB <= MAX_MIB) }` block in `mem_bandwidth.rs` fails the build if the default buffer is ever shrunk back below the largest known L3 (128 MiB) or above the clamp, so the regression cannot silently return.
+- **Verification:** `cargo +stable test -p nexus-runtime --lib mem_bandwidth` → 3/3 pass (the invariant is enforced by the compiler, so no runtime test is needed); `cargo +stable clippy --workspace --all-targets -- -D warnings` → exit 0; `cargo +stable fmt --check` → exit 0. Found by the owner's 2026-12-21 PC bandwidth run (PRC-38) on a 5900X where the probe buffer == L3.
+
+## 2026-12-21 — Real prompt cache-hit telemetry replaces a fabricated zero (NR-9)
+- **Type:** hardening (truthful telemetry)
+- **CVE / CWE / advisory:** none; CWE-20 (improper input validation / integer soundness), CWE-200 (information
+  exposure, considered and bounded)
+- **Severity:** low (read-only telemetry; no new trust boundary); no CVSS
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession`, `GenerationResult`),
+  `crates/nexus-runtime/src/server.rs` (`/api/chat`, `/api/generate`, `telemetry_json`)
+- **What changed:** the runtime now measures how many prompt tokens were served from the KV prefix cache and
+  reports it as `prompt_cache_hit_tokens` / `cached_prompt_tokens`, so the P2P gateway can surface a real
+  `cached_tokens` instead of a hard-coded `0`. The value is clamped to the prompt length and stays `0` when the
+  cache was off, missed, or the backend does not report it.
+- **Why it is secure now:** only an integer count is exposed — never cached text or another session's data; it is a
+  count of this prompt's own leading tokens (CWE-20). It replaces a fabricated zero with an honest measured value
+  and still reports `0` when nothing came from cache (CISA Secure by Design — truthful telemetry; NIST SSDF
+  PW.4/PW.5). The additive field is absent on upstream Ollama, so no existing contract changes.
+- **Verification:** `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4 (cold=0, 48-token
+  shared-prefix=48, count ≤ prompt_tokens); fmt --check clean; clippy -p nexus-runtime --lib -D warnings exit 0.
+## 2026-12-21 — Honour Ollama `think` reasoning control honestly on `/api/chat` (NR-8b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74 (improper neutralization of special elements — prompt construction),
+  CWE-668 (exposure of resource to wrong sphere — cross-request thread-local leak), OWASP LLM01
+- **Severity:** low; no CVSS (local/self-hosted inference control)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`OllamaChatRequest.think`, `parse_ollama_think`,
+  `handle_api_chat` streamed + non-streamed), `crates/nexus-runtime/src/tokenizer.rs` (`ChatmlThinkGuard`,
+  `chatml_generation_extra_ids`)
+- **What changed:** `/api/chat` honours `think: false` by rendering the model's own `enable_thinking=false` chat
+  template form (a closed `<think></think>` block in the prompt) so the model produces no reasoning, rather than
+  the client having to strip a leaked block. A request-scoped thread-local guard carries the choice to the
+  generation thread and restores the previous value on drop.
+- **Why it is secure now:** reasoning is controlled through the prompt the model is given, never by deleting output
+  it already produced (honest reporting); the `think` value only selects between two template-authored prefixes and
+  is never concatenated as text (CWE-74); the guard cannot leak between requests on a reused worker thread
+  (CWE-668); a non-reacting template fails safe to the model's default (matches Ollama). Standard: NIST SSDF PW.5.
+- **Verification:** `cargo test -p nexus-runtime --lib chatml` 6/6 (incl.
+  `chatml_think_guard_disables_reasoning_for_reacting_templates`) and `--lib ollama_tool_call` 5/5;
+  `rustfmt --edition 2021 --check` clean; `cargo clippy -p nexus-runtime --lib -- -D warnings` exit 0.
+## 2026-12-21 — NXDB store pick from the desktop chat
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, OWASP LLM01
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`add_nxdb_chat_context`, `/api/chat`), `crates/nexus-proxy/src/routes/chat.rs` (`check_nxdb_store`), `claude-rust/core/src/chat.rs` (`nxdbStore`), `claude-ui` Chat view
+- **What changed:** a new chat input (the store pick) crosses window -> shell -> proxy -> runtime. Each hop checks it
+  as a bare name `[a-z0-9_-]{1,48}` (shell, proxy) and the runtime resolves it only against `nxdb.json`; a bad value
+  is refused, never passed on or turned into a path; the proxy refuses it for Ollama upstreams, which would ignore it.
+  `/api/chat` now runs the same composed-context path, content gate and relevance floor as `/v1/chat/completions`.
+- **Why it is secure now:** allow-list input validation at every trust boundary (ASVS V5.1, NIST SI-10); no path from
+  callers (CWE-22); retrieved text keeps the existing gate (OWASP LLM01).
+- **Verification:** `nxdb_api_chat_http` 1 passed (real helper), proxy `routes::chat` 30 passed (incl.
+  `nxdb_store_field_is_checked_and_refused_for_ollama`), claude-rust-core `an_nxdb_store_pick_is_a_name_only`,
+  claude-ui `nxdb-store-pick.test.ts`.
+
+## 2026-12-21 — Automatic NXDB store failure: reported, not blocking
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754, CWE-209, CWE-117
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`chat_context_with`), `server.rs` (`add_nxdb_chat_context`), proxy `routes/{chat,inject}.rs`, shell `chat::nxdb_report`
+- **What changed:** an unusable automatic store is skipped with a fixed code in the answer (`skipped`), shown in the
+  window; explicit stores still fail closed. Only the runtime's allow-listed codes travel to the window.
+- **Why it is secure now:** the failure is visible, not silent (CWE-754) and no internal text is reflected
+  (CWE-209); asked-for context still fails closed.
+- **Verification:** `nxdb_routes` unit tests 21 passed; `nxdb_api_chat_http` (moved store folder) passed; proxy 37,
+  claude-rust-core chat 13, claude-ui 616 passed.
+
+## 2026-12-21 — NXDB sources in the desktop chat; store refusals
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-209, CWE-400
+- **Severity:** low; no CVSS
+- **Affected:** `claude-rust/core/src/chat.rs` (`nxdb_report`), `claude-ui` Chat view (`cleanNxdb`, `NxdbSourceList`), `crates/nexus-proxy/src/routes/{chat,inject,tags}.rs`
+- **What changed:** new data path runtime -> proxy -> shell -> window for the sources of an answer: allow-listed
+  store name, bounded numbers, labels without control characters (300 characters, 32 sources), `http(s)` addresses
+  only, shown as plain text. The proxy turns a runtime store refusal into `400` with a fixed text plus an
+  allow-listed code, reading at most 8 KiB of the upstream body. `/v1/models` lists runtime models when Ollama is
+  off, without passing Ollama's error on.
+- **Why it is secure now:** untrusted text is validated at each boundary and never rendered as markup (ASVS V5.1,
+  V5.3; NIST SI-10); error text from upstreams is not reflected (CWE-209); bounded reads (NIST SC-5).
+- **Verification:** proxy `runtime_store_refusal_passes_only_an_allow_listed_code`,
+  `runtime_store_refusal_and_models_without_ollama`; claude-rust-core `nxdb_sources_are_cleaned_for_the_window`;
+  claude-ui `tests/nxdb-store-pick.test.ts`.
+
+## 2026-12-21 — NXDB chat context relevance floor
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-88; OWASP LLM01 (less unrelated retrieved text)
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`NxdbConfig::min_overlap`, `ConfigPatch`, `compose_via_helper`)
+- **What changed:** new config key, range-checked 0..=1 (`bad_min_overlap`, NaN refused); the helper gets it as a
+  number the runtime formats (never caller text) after the fixed arguments; off-topic prompts no longer receive
+  unrelated store passages by default.
+- **Why it is secure now:** less untrusted text reaches the model per turn and prompt time is bounded better (NIST
+  SC-5); argv stays fixed in shape (CWE-88).
+- **Verification:** `nxdb_routes` unit tests (helper argv check for the floor, refusals), nexus-database
+  `compose` tests and study.
+
+## 2026-12-21 — Range-checked speed and usage facts in benchmark records (NBS-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-369, CWE-79, CWE-345
+- **Severity:** none (new optional field); no CVSS
+- **Affected:** `crates/nexus-bench/src/record.rs` (`UsageFacts`), `score.rs` (`UsageView`), `markdown.rs`
+- **What changed:** the new `usage` object is covered by the record signature, refuses unknown keys, and every field
+  is range-checked (wall time 1 ms to 30 days, tokens ≤ 10^12, memory 1 MiB to 64 TiB), so derived rates can never
+  divide by zero or show absurd values. The hardware text is escaped in the Markdown table like every other cell.
+  Usage is shown beside scores and never used in them, so a provider cannot raise a model's score by reporting speed.
+- **Why it is secure now:** input validation at the record boundary (CWE-20, ASVS V5.1), no division by zero
+  (CWE-369), output encoding (CWE-79), integrity of the reported facts (NIST SI-7 via the hybrid signature).
+- **Verification:** `cargo test -p nexus-bench` (40 pass, incl. `usage_facts_are_signed_and_checked` and
+  `usage_is_shown_beside_scores_and_never_changes_them`); adapters real gate
+  `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8` (pass).
+
+## 2026-12-21 — 9router network selectors fail closed (NSR-40..42)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-113, CWE-400, CWE-918 (no CVE)
+- **Severity:** none known; new input path (client model names become gateway request headers)
+- **Affected:** crates/nexus-router9 (p2p.rs, upstream.rs, config.rs, bench.rs), claude-rust core describe/endpoints, claude-ui Router9 tab
+- **What changed:** `model#selector` on a network provider is parsed with fixed word lists and an allow-listed tier
+  name pattern, capped (200 chars, 8 tiers, 256-byte route), and refused on any bad, repeated or contradictory item
+  before a request is sent. Benchmark `network_models` must name an enabled network provider from the saved config
+  (max 6); the approval dialog says they are real network requests. Network models cannot join the warm pool.
+- **Why it is secure now:** no client text reaches a header unless it matches a fixed value (OWASP ASVS V5.1, NIST SI-10);
+  the benchmark cannot be pointed at a host the person did not configure (NIST AC-3).
+- **Verification:** `cargo test -p nexus-router9` (hostile selectors incl. CR/LF injection), run [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md): 65 pass.
+## 2026-12-21 — Benchmark adapters: pinned sources and linear-time answer checks (NBS-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-494, CWE-1333, CWE-400, CWE-532, CWE-22
+- **Severity:** none (new tooling); no CVSS
+- **Affected:** `scripts/bench/nbs_adapters.py`, `scripts/bench/ifeval_checks.py`, `scripts/real/nbs_adapters_real.sh`
+- **What changed:** every benchmark source file is accepted only with its pinned SHA-256; `run` verifies the signed
+  pack before reading items; model output is capped at 64 KiB and checked only with linear scans. Three patterns of
+  the IFEval reference that are quadratic on hostile text (`\[.*?\]`, `<<[^\n]+>>`, leading `\s*`) were replaced
+  by linear code with the same result (a unit test timed the old form at about 70 s on 200 KB of hostile text);
+  deeply nested JSON is caught (`RecursionError`). API keys only from an environment variable; output paths are
+  fixed names inside the chosen folder.
+- **Why it is secure now:** supply-chain integrity of benchmark data (NIST SI-7, SR-4), ReDoS-free parsing of
+  untrusted text (CWE-1333), no secrets in outputs (CWE-532).
+- **Verification:** `python3 -I -m unittest discover -s scripts/bench` (17 pass); real gate
+  `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8` and full runs `HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8`.
+
 ## 2026-12-21 — Latent-cache resume treats cached latents as untrusted (NXDB-41-3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-532, CWE-400 (no CVE)

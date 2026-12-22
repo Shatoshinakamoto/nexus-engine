@@ -1,0 +1,136 @@
+{
+  "notes": [],
+  "refused": [],
+  "reports": [
+    {
+      "benchmarks": [
+        {
+          "axis": "reasoning",
+          "benchmark": "bbh",
+          "differs_from": [],
+          "g": 0.0,
+          "not_counted": 0,
+          "provenance": "N1",
+          "source": "result:02b1a0c9cc00fa30",
+          "usage": {
+            "completion_tokens": 30506,
+            "hardware": "cpu-cloud",
+            "tokens_per_item": 225.97037037037038,
+            "tokens_per_second": 29.972813618539796,
+            "tokens_per_solved": 1051.9310344827586,
+            "wall_seconds": 1017.789
+          },
+          "value": 0.214815,
+          "weight": 0.45
+        },
+        {
+          "axis": "math",
+          "benchmark": "gsm8k",
+          "differs_from": [],
+          "g": 0.51,
+          "not_counted": 0,
+          "provenance": "N1",
+          "source": "result:02b1a0c9cc00fa30",
+          "usage": {
+            "completion_tokens": 29903,
+            "hardware": "cpu-cloud",
+            "tokens_per_item": 299.03,
+            "tokens_per_second": 36.32368321637633,
+            "tokens_per_solved": 586.3333333333334,
+            "wall_seconds": 823.237
+          },
+          "value": 0.51,
+          "weight": 0.45
+        },
+        {
+          "axis": "instruction",
+          "benchmark": "ifeval",
+          "differs_from": [],
+          "g": 0.366667,
+          "not_counted": 0,
+          "provenance": "N1",
+          "source": "result:02b1a0c9cc00fa30",
+          "usage": {
+            "completion_tokens": 24528,
+            "hardware": "cpu-cloud",
+            "tokens_per_item": 408.8,
+            "tokens_per_second": 27.88359553780621,
+            "tokens_per_solved": 1114.909090909091,
+            "wall_seconds": 879.657
+          },
+          "value": 0.366667,
+          "weight": 0.54
+        },
+        {
+          "axis": "math",
+          "benchmark": "math-500",
+          "differs_from": [],
+          "g": 0.283333,
+          "not_counted": 0,
+          "provenance": "N1",
+          "source": "result:02b1a0c9cc00fa30",
+          "usage": {
+            "completion_tokens": 31350,
+            "hardware": "cpu-cloud",
+            "tokens_per_item": 522.5,
+            "tokens_per_second": 37.031918324243684,
+            "tokens_per_solved": 1844.1176470588234,
+            "wall_seconds": 846.567
+          },
+          "value": 0.283333,
+          "weight": 0.54
+        },
+        {
+          "axis": "knowledge",
+          "benchmark": "mmlu-pro",
+          "differs_from": [],
+          "g": 0.01851888888888889,
+          "not_counted": 0,
+          "provenance": "N1",
+          "source": "result:02b1a0c9cc00fa30",
+          "usage": {
+            "completion_tokens": 26969,
+            "hardware": "cpu-cloud",
+            "tokens_per_item": 449.48333333333335,
+            "tokens_per_second": 27.236297018943915,
+            "tokens_per_solved": 3852.714285714286,
+            "wall_seconds": 990.186
+          },
+          "value": 0.116667,
+          "weight": 0.9
+        }
+      ],
+      "bootstrap_rounds": 200,
+      "breadth_milli": 23,
+      "imported_milli": 0,
+      "model": "bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa",
+      "names": [
+        "Qwen2.5-0.5B-Instruct Q4_K_M"
+      ],
+      "peak": null,
+      "quality_milli": 92,
+      "scoring_version": "NBS-2026.4",
+      "types": [
+        {
+          "axes": {
+            "instruction": 367,
+            "knowledge": 19,
+            "math": 386,
+            "reasoning": 0
+          },
+          "benchmarks": 5,
+          "ci_high": 440,
+          "ci_low": 27,
+          "coverage_milli": 457,
+          "family": "language",
+          "provisional": true,
+          "score": 92,
+          "signature": "t2t"
+        }
+      ],
+      "universal": null,
+      "universal_ci": null,
+      "view": "all_evidence"
+    }
+  ]
+}

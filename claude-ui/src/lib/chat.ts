@@ -15,7 +15,7 @@ import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types
 import { cleanSpan, mergeSpans, spansByTurn, trimSpans, type EpiSpan } from "./confidence";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
-import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation } from "./store";
+import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation, type NxdbSources } from "./store";
 
 export const MAX_PROMPT_CHARS = 100_000;
 const MAX_CONVERSATIONS = 200;
@@ -231,7 +231,7 @@ export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean } = {},
+  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string } = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -273,6 +273,8 @@ export async function sendMessage(
     ...(options.thinkTokens ? { thinkTokens: options.thinkTokens } : {}),
     // CAP-358: confidence colours, only when the caller says the model is a NEXUS runtime model.
     ...(options.confidence ? { confidence: true } : {}),
+    // NXDB-PC-20: the NXDB store picked for this chat (the shell checks the name; the runtime adds its context).
+    ...(options.nxdbStore ? { nxdbStore: options.nxdbStore } : {}),
   });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });
@@ -533,6 +535,36 @@ function applyRollback(streamId: string, keepChars: number): void {
   live.set(streamId, { ...l, turn: last.turn, parts, received: keep });
 }
 
+// SECURITY: header values come from the proxy (or anything it relays); only plain model-name characters are kept,
+// and React renders them as text, so a hostile value can neither inject markup nor grow the store (CWE-20, CWE-79).
+const SERVED_MODEL_RE = /^[A-Za-z0-9._:/@+-]{1,200}$/;
+const UPSTREAM_RE = /^[a-z0-9_-]{1,32}(:[A-Za-z0-9._-]{1,64})?$/;
+
+/**
+ * NSR-17: reads `x-nexus-served-model` and `x-nexus-upstream` from an answer's headers.
+ * @param headers the x-nexus-* headers the shell passed on (may be undefined).
+ * @returns the fields that passed the allow-lists; missing or malformed values are left out.
+ */
+export function servedFacts(headers: Record<string, string> | undefined): { servedModel?: string; upstream?: string } {
+  const out: { servedModel?: string; upstream?: string } = {};
+  const model = headers?.["x-nexus-served-model"]?.trim();
+  const upstream = headers?.["x-nexus-upstream"]?.trim();
+  if (model && SERVED_MODEL_RE.test(model)) out.servedModel = model;
+  if (upstream && UPSTREAM_RE.test(upstream)) out.upstream = upstream;
+  return out;
+}
+
+/**
+ * NSR-15: the model a new chat starts on. The Settings default wins when the proxy serves it; else the first
+ * served model; else the default (the send then reports the proxy error instead of switching silently).
+ */
+export function initialChatModel(defaultModel: string, served: readonly string[] | null | undefined): string {
+  const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
+  if (!served || served.length === 0) return defaultModel;
+  const hit = served.find((n) => bare(n) === bare(defaultModel));
+  return hit ?? served[0];
+}
+
 /** Applies one streamed chat event from the shell. */
 export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
   const target = live.get(event.streamId);
@@ -543,7 +575,9 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
   switch (event.type) {
     case "meta": {
       const receipt = parseReceipt(event.headers);
-      patchTurn(target.conv, target.turn, { headers: event.headers, receipt });
+      // NSR-17: keep what the proxy says really answered, so the turn never claims the requested model did.
+      const served = servedFacts(event.headers);
+      patchTurn(target.conv, target.turn, { headers: event.headers, receipt, ...served });
       recordSavings(receipt, bridge);
       break;
     }
@@ -588,7 +622,7 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
     case "injected":
       break;
     case "done": {
-      patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats, injectMode: null });
+      patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats, injectMode: null, nxdb: cleanNxdb(event.nxdb), cutAtLimit: event.stopReason === "length" });
       live.delete(event.streamId);
       // MPX-5: follow-ups are attached only when the answer ends normally; say which were not sent.
       const left = target.queued ?? [];
@@ -609,6 +643,57 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
       persist(bridge);
       break;
   }
+}
+
+/**
+ * NXDB-PC-26: keeps a reply's NXDB sources only in the shape the shell sends (store name, whole `n`, short text
+ * labels); anything else is dropped. Security: defence in depth for data from the shell, shown as text only (CWE-20).
+ */
+export function cleanNxdb(v: unknown): NxdbSources | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as { store?: unknown; sources?: unknown };
+  if (typeof o.store !== "string" || !/^[a-z0-9_-]{1,48}$/.test(o.store)) return null;
+  const sources = (Array.isArray(o.sources) ? o.sources : [])
+    .filter((x): x is { n: number; label: string } => {
+      const s = x as { n?: unknown; label?: unknown };
+      return Number.isInteger(s?.n) && (s.n as number) >= 1 && (s.n as number) <= 256 && typeof s.label === "string" && s.label.length > 0 && s.label.length <= 300;
+    })
+    .slice(0, 32)
+    .map((s) => ({ n: s.n, label: s.label }));
+  const skipped = (v as { skipped?: unknown }).skipped;
+  return typeof skipped === "string" && /^[a-z_]{1,48}$/.test(skipped) ? { store: o.store, sources, skipped } : { store: o.store, sources };
+}
+
+/** NXDB-PC-26: stores the Chat picker offers, and which store the runtime adds by itself for a model. */
+export interface NxdbChoices {
+  names: string[];
+  /** Model (bare name, as the runtime compares it) -> store added automatically; empty when automatic use is off. */
+  auto: Record<string, string>;
+}
+
+/** The runtime's model-name comparison (`nxdb_routes::bare_model`): trimmed, one container suffix removed. */
+function bareModel(name: string): string {
+  const n = name.trim();
+  for (const suf of [".nexus", ".nxm", ".dbrt"]) if (n.endsWith(suf)) return n.slice(0, -suf.length);
+  return n;
+}
+
+/** Reads the runtime's `nxdbList` answer into picker choices (readable stores only; nothing while the feature is off). */
+export function nxdbChoices(data: { enabled?: boolean; auto_bound?: boolean; stores?: { name?: string; ok?: boolean; model?: string | null }[] } | null | undefined): NxdbChoices {
+  if (!data?.enabled) return { names: [], auto: {} };
+  const ok = (data.stores ?? []).filter((s) => s.ok && typeof s.name === "string" && /^[a-z0-9_-]{1,48}$/.test(s.name));
+  const auto: Record<string, string> = {};
+  if (data.auto_bound) for (const s of ok) if (s.model && !(bareModel(s.model) in auto)) auto[bareModel(s.model)] = s.name as string;
+  return { names: ok.map((s) => s.name as string), auto };
+}
+
+/**
+ * The picker's options for `model`: the empty choice says what really happens (the store the runtime adds by itself,
+ * or none), so the picker never reads "No store" while a store is in use (NXDB-PC-26).
+ */
+export function nxdbPickerOptions(c: NxdbChoices, model: string): { value: string; label: string }[] {
+  const auto = c.auto[bareModel(model)];
+  return [{ value: "", label: auto ? `Store: ${auto} (automatic)` : "No store" }, ...c.names.map((n) => ({ value: n, label: `Store: ${n}` }))];
 }
 
 /** Exports one conversation as Markdown (idea 44); receipts included, nothing else. */

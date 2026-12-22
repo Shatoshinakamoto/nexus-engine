@@ -24,7 +24,7 @@ use sha2::{Digest, Sha256};
 
 use crate::normalize::gap_closed;
 use crate::profile::Profiles;
-use crate::record::{from_micro, ImportTier, VerifiedImport, VerifiedResult};
+use crate::record::{from_micro, ImportTier, UsageFacts, VerifiedImport, VerifiedResult};
 use crate::registry::{MetricKind, Registry};
 
 /// Most observations one model may bring to one scoring run (CWE-400).
@@ -108,6 +108,65 @@ pub struct Observation {
     pub source: String,
     /// The model's name as this record states it (shown, so a reader sees which names were joined).
     pub model_name: String,
+    /// Speed and usage of the run (network results that carried them; NBS-12). Never used in any score.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usage: Option<UsageView>,
+}
+
+/// Speed and usage of one run, as shown beside a score (plan section 6.9). Never part of U (owner triangle rule).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct UsageView {
+    /// Hardware class the provider advertised for the run.
+    pub hardware: String,
+    pub wall_seconds: f64,
+    pub completion_tokens: u64,
+    /// Generated tokens per wall-clock second over the whole run.
+    pub tokens_per_second: f64,
+    /// Generated tokens per item.
+    pub tokens_per_item: f64,
+    /// Generated tokens per solved item (`None` when the benchmark has no per-item 0/1 scores or nothing was solved).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tokens_per_solved: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_token_ms_p50: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub peak_memory_mib: Option<u64>,
+}
+
+impl UsageView {
+    /// Derives the shown numbers from checked facts.
+    ///
+    /// `n_items` must be above zero and `facts.wall_ms` above zero (both guaranteed by the record checks); the
+    /// guards below repeat that so no division by zero is possible here either (CWE-369).
+    /// `solved` is the sum of per-item scores when the record carried them.
+    #[must_use]
+    pub fn new(
+        facts: &UsageFacts,
+        hardware: &str,
+        n_items: u32,
+        solved: Option<f64>,
+    ) -> Option<Self> {
+        if facts.wall_ms == 0 || n_items == 0 {
+            return None;
+        }
+        // Token counts are capped at 1e12 by the record check, so the f64 conversion is exact enough.
+        #[allow(clippy::cast_precision_loss)]
+        let toks = facts.completion_tokens as f64;
+        #[allow(clippy::cast_precision_loss)]
+        let secs = facts.wall_ms as f64 / 1000.0;
+        Some(Self {
+            hardware: hardware.to_string(),
+            wall_seconds: secs,
+            completion_tokens: facts.completion_tokens,
+            tokens_per_second: toks / secs,
+            tokens_per_item: toks / f64::from(n_items),
+            tokens_per_solved: solved
+                .filter(|s| s.is_finite() && *s >= 1.0)
+                .map(|s| toks / s),
+            first_token_ms_p50: facts.first_token_ms_p50,
+            peak_memory_mib: facts.peak_memory_mib,
+        })
+    }
 }
 
 /// Something the collector or scorer set aside or wants shown.
@@ -246,6 +305,17 @@ pub fn collect(
                     provenance: Provenance::N1,
                     source: format!("result:{}", &key[..key.len().min(16)]),
                     model_name: r.record.model_name.clone(),
+                    usage: r.record.usage.as_ref().and_then(|u| {
+                        let solved =
+                            (unit_items && !r.record.item_scores_micro.is_empty()).then(|| {
+                                r.record
+                                    .item_scores_micro
+                                    .iter()
+                                    .map(|v| from_micro(*v))
+                                    .sum::<f64>()
+                            });
+                        UsageView::new(u, &r.record.hardware, r.record.n_items, solved)
+                    }),
                 }
             })
             .collect();
@@ -293,6 +363,7 @@ pub fn collect(
             },
             source: rec.citation(),
             model_name: rec.model_id.clone(),
+            usage: None,
         });
     }
     (out, notes)
@@ -314,6 +385,9 @@ pub struct BenchmarkScore {
     pub differs_from: Vec<String>,
     /// Number of observations not counted (lower trust, or I3).
     pub not_counted: usize,
+    /// Speed and usage of the chosen run, when it carried them (NBS-12). Shown, never scored.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usage: Option<UsageView>,
 }
 
 /// One type (signature) score.
@@ -588,6 +662,7 @@ pub fn score_model(
             source: o.source.clone(),
             differs_from,
             not_counted,
+            usage: o.usage.clone(),
         });
     }
 
@@ -778,6 +853,7 @@ mod tests {
             provenance: p,
             source: src.into(),
             model_name: "m".into(),
+            usage: None,
         }
     }
 

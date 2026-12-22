@@ -1,0 +1,11 @@
+id: 2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96
+verdict: pass
+verdict_reason: Recheck of the relevance fix.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3813f965aa8221d7e6f894a804167f8310de23c3
+machine: pc

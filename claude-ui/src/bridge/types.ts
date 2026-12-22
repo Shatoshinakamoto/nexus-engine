@@ -507,6 +507,11 @@ export interface ChatRequest {
   thinkTokens?: number;
   /** CAP-358: ask the native runtime for per-span confidence colours (`epistemic` events). */
   confidence?: boolean;
+  /**
+   * NXDB-PC-20 finding 2 (2026-12-21): name of a registered NXDB store whose context the runtime adds to this reply
+   * (`nexus_nxdb`). A name only, `[a-z0-9_-]{1,48}`; the shell refuses anything else.
+   */
+  nxdbStore?: string;
 }
 
 /** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */
@@ -529,7 +534,8 @@ export type ChatEvent =
   | { streamId: string; type: "meta"; headers: Record<string, string> }
   | { streamId: string; type: "delta"; content: string }
   /** `followUpsDropped` (MPX-5): queued follow-ups that were not sent because the answer did not end normally. */
-  | { streamId: string; type: "done"; stats: ChatStats; followUpsDropped?: number }
+  /** `nxdb` (NXDB-PC-26): the NXDB store and sources the runtime used for this reply, cleaned by the shell. */
+  | { streamId: string; type: "done"; stats: ChatStats; followUpsDropped?: number; stopReason?: "length"; nxdb?: { store: string; sources: { n: number; label: string }[]; skipped?: string } }
   | { streamId: string; type: "error"; error: string }
   /** MPI-12: the reply accepts added messages from now on. */
   | { streamId: string; type: "inject-ready"; mode: InjectMode }

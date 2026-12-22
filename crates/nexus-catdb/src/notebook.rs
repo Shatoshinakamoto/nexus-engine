@@ -508,7 +508,7 @@ impl CatDb {
             question: question.to_string(),
             refused: true,
             sentences: Vec::new(),
-            shown: shown_from(&cands, &top),
+            shown: shown_from(&cands, &top, question),
             model: model.to_string(),
         })
     }
@@ -546,7 +546,7 @@ impl CatDb {
             question: OVERVIEW_QUESTION.to_string(),
             refused: true,
             sentences: Vec::new(),
-            shown: shown_from(&cands, &picked),
+            shown: shown_from(&cands, &picked, OVERVIEW_QUESTION),
             model: model.to_string(),
         })
     }
@@ -574,8 +574,104 @@ pub fn notebook_finish(
     Ok(ans)
 }
 
+/// The part of a long passage shown to the model (NTI-146). A passage over `max` chars used to be cut at its start, so
+/// the sentence holding the asked number or name could be dropped although the right passage was picked. Now the
+/// window is built around the sentence that shares the most words with the question (a number or a code word the
+/// question names counts double), keeps a leading heading line, and stays in the original order. A short passage is
+/// returned unchanged; with no overlap the start is kept (the old behaviour).
+///
+/// Security: pure string work on already-stored text, output capped at `max` chars (CWE-400); no new text is made.
+pub fn window(text: &str, query: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_string();
+    }
+    // Segments: lines, then sentences inside a line (split after ". ", "! ", "? ").
+    let mut segs: Vec<&str> = Vec::new();
+    for line in text.split_inclusive('\n') {
+        let mut start = 0;
+        let b = line.as_bytes();
+        for i in 0..b.len().saturating_sub(1) {
+            if matches!(b[i], b'.' | b'!' | b'?') && b[i + 1] == b' ' {
+                segs.push(&line[start..=i + 1]);
+                start = i + 2;
+            }
+        }
+        if start < line.len() {
+            segs.push(&line[start..]);
+        }
+    }
+    let q = words(query);
+    let score = |seg: &str| -> usize {
+        let w = words(seg);
+        q.iter()
+            .filter(|x| w.contains(x))
+            .map(|x| {
+                if x.chars().any(|c| c.is_ascii_digit()) {
+                    2
+                } else {
+                    1
+                }
+            })
+            .sum()
+    };
+    let (best, top) = segs
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (i, score(s)))
+        .fold((0, 0), |a, b| if b.1 > a.1 { b } else { a });
+    if top == 0 {
+        return text.chars().take(max).collect();
+    }
+    let heading = segs
+        .first()
+        .filter(|s| s.trim_start().starts_with('#') && best > 0)
+        .copied();
+    let mut budget = max.saturating_sub(heading.map_or(0, |h| h.chars().count()));
+    let (mut lo, mut hi) = (best, best + 1);
+    let len = |i: usize| segs[i].chars().count();
+    if len(best) > budget {
+        let cut: String = segs[best].chars().take(budget).collect();
+        return format!("{}{cut}", heading.unwrap_or(""));
+    }
+    budget -= len(best);
+    loop {
+        let before = if lo > 0 && !(heading.is_some() && lo == 1) {
+            Some(lo - 1)
+        } else {
+            None
+        };
+        let after = if hi < segs.len() { Some(hi) } else { None };
+        match (before, after) {
+            (Some(b), Some(a))
+                if len(a) <= budget && (len(b) > budget || score(segs[a]) >= score(segs[b])) =>
+            {
+                budget -= len(a);
+                hi += 1;
+            }
+            (Some(b), _) if len(b) <= budget => {
+                budget -= len(b);
+                lo -= 1;
+            }
+            (_, Some(a)) if len(a) <= budget => {
+                budget -= len(a);
+                hi += 1;
+            }
+            _ => break,
+        }
+    }
+    let body: String = segs[lo..hi].concat();
+    match heading {
+        Some(h) if lo > 0 => format!("{h}{body}"),
+        _ => body,
+    }
+}
+
 /// Builds the shown passages (labels `S1`..) from candidate indexes.
-fn shown_from(cands: &[(i64, String, String, String)], idx: &[usize]) -> Vec<ShownPassage> {
+fn shown_from(
+    cands: &[(i64, String, String, String)],
+    idx: &[usize],
+    query: &str,
+) -> Vec<ShownPassage> {
     idx.iter()
         .enumerate()
         .map(|(n, &i)| {
@@ -585,7 +681,7 @@ fn shown_from(cands: &[(i64, String, String, String)], idx: &[usize]) -> Vec<Sho
                 id: *id,
                 source: src.clone(),
                 category: cat.clone(),
-                text: text.chars().take(PASSAGE_CHARS).collect(),
+                text: window(text, query, PASSAGE_CHARS),
             }
         })
         .collect()
@@ -900,5 +996,19 @@ mod tests {
         let spoken = overview_speech_text(&ans);
         assert!(spoken.contains("Pack estimates tokens."));
         assert!(spoken.contains("Not checked: This extra claim has no citation."));
+    }
+
+    #[test]
+    fn nti146_window_keeps_the_sentence_with_the_asked_number() {
+        let filler = "Some general background about the tool. ".repeat(40);
+        let text = format!("# Limits\n{filler}The cap is 4096 tokens per request. {filler}");
+        let w = window(&text, "What is the cap in tokens per request?", 1000);
+        assert!(w.chars().count() <= 1000);
+        assert!(w.contains("4096 tokens"));
+        assert!(w.starts_with("# Limits"));
+        // Short text and no-overlap questions behave as before.
+        assert_eq!(window("short text", "anything", 1000), "short text");
+        let w2 = window(&text, "zebra", 1000);
+        assert_eq!(w2, text.chars().take(1000).collect::<String>());
     }
 }

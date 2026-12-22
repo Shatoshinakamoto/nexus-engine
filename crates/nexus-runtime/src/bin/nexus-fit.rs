@@ -720,7 +720,7 @@ fn recommend_main(args: &[String]) -> i32 {
 ///
 /// # Security
 /// Knobs range-checked (CWE-20); `--emit env` prints only allow-listed names with digit / word values
-/// (`auto_plan::env_lines`, CWE-78); probes are bounded (64 MiB, 64 threads).
+/// (`auto_plan::env_lines`, CWE-78); probes are bounded (256 MiB default, 16..=1024 MiB, 64 threads).
 fn auto_main(args: &[String]) -> i32 {
     use nexus_runtime::auto_plan::{self, AutoFacts};
     let (Some(q), Some(sp), Some(me)) = (
@@ -921,9 +921,9 @@ fn usage() -> ! {
                 nexus-fit --auto [--quality Q] [--speed S] [--memory M] [--emit json|env] [--with-card F...]\n\
                 nexus-fit --confirm PLAN.json --plan-sha HEX --pair BASE.json,NOMINEE.json...\n\
          --hardware prints the HardwareProfile JSON with CPU topology and measured bandwidth\n\
-           (MDC-1 / RTM-1); about a second, 64 MiB.\n\
+           (MDC-1 / RTM-1); about a second, 256 MiB probe (PRC-38b: clears L3 for a true DRAM figure).\n\
          --kernel-pick times the exact decode kernel variants on this machine and prints the\n\
-           NEXUS_EXACT_TRANSPOSED_HSUM value to use (0, 1 or rows); about a second, 64 MiB.\n\
+           NEXUS_EXACT_TRANSPOSED_HSUM value to use (0, 1 or rows); about a second, 256 MiB probe.\n\
          --bw-gbs skips the probe and uses the given read bandwidth (GB/s).\n\
          --eta is this machine's measured efficiency (actual / roofline), from one real run."
     );
