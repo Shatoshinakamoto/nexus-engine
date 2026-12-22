@@ -1,3 +1,16 @@
+## 2026-12-22 - Agent steps work on a P2P-AI node with a NEXUS runtime (NBS-57)
+
+### Fixed
+- `POST /api/chat` with tools and `"stream": true` is answered: one line with the complete message, then the last line
+  with the counts. It was refused before, and P2P-AI nodes always stream, so every agent step on a node with
+  `nexus-runtime` ended as an error ([how it works](features/native-tool-calls.md)). Requests without tools and
+  requests that are not streamed answer as before.
+
+### Tests
+- `crates/nexus-runtime/tests/ollama_tools_stream_http.rs` and one unit test; the real check is
+  `scripts/min_score_e2e.sh` in nexus-p2p-ide.
+  RUNS_PLACEHOLDER
+
 ## 2026-12-22 - A second model for the unsure answers, named or chosen by its signed score (NBS-48, second half; NXDB-74)
 
 ### Added
