@@ -34,7 +34,7 @@ jobs were pointed at the new paths.
 
 | Job id | Name in GitHub | Runner | Timeout | Needs | What it runs |
 |---|---|---|---|---|---|
-| `rust` | Rust build & unit tests | `ubuntu-latest` | 60 min | | `cargo fmt --check` and `cargo clippy -D warnings` (both informational, `continue-on-error: true`), `cargo build --release --workspace`, `cargo test --workspace`, the deprecated desktop crate tests (see below), then stages `nexus-proxy`, `nexus-runtime`, `nexus-ollama`, `nexus-ir` and `nexus-ternary` and uploads them as the `nexus-binaries` artifact (7 days). |
+| `rust` | Rust build & unit tests | `ubuntu-latest` | 120 min | | The lock check `cargo metadata --locked`, then `cargo fmt -- --check` and `cargo clippy --workspace --all-targets -- -D warnings` (both fail the job since 2026-12-19), `cargo build --release --workspace`, `cargo test --workspace`, the deprecated desktop crate tests (see below), then stages `nexus-proxy`, `nexus-runtime`, `nexus-ollama`, `nexus-ir` and `nexus-ternary` and uploads them as the `nexus-binaries` artifact (7 days). |
 | `js` | TypeScript build & tests | `ubuntu-latest` | 20 min | | `npm ci --no-audit --no-fund`, `npm run build`, `npm test` (all root workspaces, including `deprecated/nexus-desktop`), the deprecated Electron tests, `scripts/coverage-audit.py --check`, `scripts/verify-fourth-mode-checklist.py`, and `--help` of the CLI and the benchmark runner. |
 | `desktop` | NEXUS Desktop tests (claude-ui, claude-rust) | `ubuntu-24.04` | 30 min | | The tests of the default desktop app. Every step is in the next section. |
 | `windows-build` | Windows TypeScript build & validation tests | `windows-latest` | 20 min | | `npm ci`, `npm run build`, `npm test`, the deprecated Electron tests in PowerShell, and the Python tests `tests.test_live_model_validation` and `tests.test_e2e_regressions`. |
@@ -43,6 +43,23 @@ jobs were pointed at the new paths.
 | `e2e` | E2E tier 1 to 4 (matrix `tier: [1, 2, 3, 4]`, `fail-fast: false`) | `ubuntu-latest` | 45 min each | `rust`, `js`, `e2e-validate` | Installs Node.js, Python, Rust and the Track 2 Python packages, downloads the runtime binaries, builds the JavaScript workspaces and runs `tests/e2e/run_e2e.py --tier <n>`. Uploads the tier report and log (14 days, also on failure). |
 | `container-smoke` | Container build & health smoke test | `ubuntu-latest` | 45 min | | `docker build --pull`, generates a temporary token with `scripts/gen-container-token.sh` and mounts it read-only at `/run/secrets/nexus_p2p_token`, starts the image in mock mode bound to `127.0.0.1:11435` only, checks `/health`, verifies `/api/tags` returns `401` without a token and `200` with the bearer token, checks `--help` of all four binaries and Python imports, then stops the container. |
 | `release-gate` | Release gate | `ubuntu-latest` | none set (GitHub's default of 360 min) | `rust`, `js`, `desktop`, `bridge-integration`, `e2e-validate`, `e2e`, `container-smoke` | Runs always (`if: always()`) and fails unless every listed job succeeded. The job results reach the shell as environment variables, not as `${{ }}` text inside the script, so no job output is pasted into shell code (CWE-78). |
+
+## Which Rust the jobs use
+
+Since 2026-12-22 the Rust release is pinned in one place, [`rust-toolchain.toml`](rust-toolchain.md) (1.100.1 on
+that day). No job names a version of its own:
+
+- `rust`, `e2e` and `release.yml` still run the step `dtolnay/rust-toolchain@stable`. It installs the newest stable
+  release and sets `CARGO_INCREMENTAL=0`, but every `cargo` call runs inside the checkout, where rustup takes the
+  release from `rust-toolchain.toml` and downloads it first if needed. If that download fails, the step fails; no
+  other compiler is used.
+- `desktop` has no install step. The runner's rustup follows the same file.
+- `fuzz` sets `RUSTUP_TOOLCHAIN: nightly` on its two fuzz steps, on purpose: `cargo fuzz` needs the nightly compiler.
+- `container-smoke` builds with the Rust of the builder image in `Dockerfile`, which does not read the file.
+
+So a new clippy lint reaches CI only in the commit that raises the pin. How and how often to raise it is on the
+[`rust-toolchain.toml` page](rust-toolchain.md); `python3 -I scripts/rust_toolchain.py freshness`
+([command page](../commands/rust-toolchain.md)) tells when the pin is behind.
 
 ## The `desktop` job, step by step
 
@@ -59,7 +76,7 @@ app crate itself, which needs the WebKitGTK packages, is built and tested in `cl
 | Install npm dependencies from the lock files | `set -euo pipefail`; `npm --prefix claude-ui ci --ignore-scripts --no-audit --no-fund`; the same for `claude-rust` | `npm ci` installs only what each lock file lists and checks every integrity hash; it fails when `package.json` and the lock file disagree. `--ignore-scripts` runs no install script from any package (CWE-829, CWE-494, SLSA build integrity). `set -euo pipefail` stops the step at the first failed command. `--no-audit --no-fund` only skip npm's network reports; the dependency audit is a separate task (see Limitations). |
 | Interface type check and tests (claude-ui) | `npm --prefix claude-ui run typecheck`, then `npm --prefix claude-ui test`, under `set -euo pipefail` | Type errors and failing interface tests, including the tests of the shared security rules in `claude-ui/src/shared/`, fail the job. |
 | Packaging and signing script tests (claude-rust) | `npm --prefix claude-rust test` | Tests the packaging, update signing and external signing scripts with Node.js's test runner. These scripts decide what a signed installer must contain, so a failure here is a security failure too. |
-| Core crate tests and parity (claude-rust-core) | `working-directory: claude-rust`, `cargo test --locked -p claude-rust-core` | `--locked` makes Cargo refuse to change `claude-rust/Cargo.lock`, so only the locked, checksum-checked crates are built (CWE-494). The parity test checks that the Rust core gives the same answers as the TypeScript rules. The core crate has no web view dependency, so it builds without WebKitGTK. Rust comes from the runner image's `rustup`, which follows the repository's `rust-toolchain.toml` (`channel = "stable"`). |
+| Core crate tests and parity (claude-rust-core) | `working-directory: claude-rust`, `cargo test --locked -p claude-rust-core` | `--locked` makes Cargo refuse to change `claude-rust/Cargo.lock`, so only the locked, checksum-checked crates are built (CWE-494). The parity test checks that the Rust core gives the same answers as the TypeScript rules. The core crate has no web view dependency, so it builds without WebKitGTK. Rust comes from the runner image's `rustup`, which follows the repository's `rust-toolchain.toml` (one exact release since 2026-12-22, see [`rust-toolchain.md`](rust-toolchain.md)). |
 
 Results of these checks measured on 2026-11-24 in the cloud, after the move (not a CI run): `claude-ui` 131 of 131
 tests pass, the `claude-ui` type check is clean, the `claude-rust` script tests pass 27 of 27, and the
@@ -136,7 +153,9 @@ desktop:
   moved to other code by whoever controls that repository, and that code would then run in these jobs (CWE-829,
   SLSA, NIST SP 800-161 SR-3). `dtolnay/rust-toolchain` is a third-party action and `@stable` is a branch, not a
   release. The read-only token and the absence of secrets limit what such code could do, but it could still change
-  test results and the `nexus-binaries` artifact that later jobs download.
+  test results and the `nexus-binaries` artifact that later jobs download. Since 2026-12-22 the compiler that builds
+  is the one pinned in `rust-toolchain.toml`, not the one this step installs; the action's own code is still not
+  pinned.
   TODO(security): pin every action to a full commit SHA with its tag in a comment, as the `desktop` job and
   `claude-desktop.yml` do, and keep the pins current with Dependabot or Renovate.
 - **These jobs also keep the checkout token.** The other jobs do not set `persist-credentials: false`. The token is
@@ -153,8 +172,13 @@ desktop:
   Python installs use `pip install -r` without `--require-hashes`.
 - **No dependency audit in this workflow.** `--no-audit` turns off npm's report, and no job runs `npm audit`,
   `cargo audit`, `pip-audit` or `osv-scanner`. Those scans are run and archived separately (`HistoryTest/runs/*_security-scan_*`).
-- **Informational lint.** `cargo fmt` and `cargo clippy` in the `rust` job use `continue-on-error: true`, so
-  formatting and lint problems in the root workspace do not fail CI.
+- **Rust version outside the pin.** `cargo fmt` and `cargo clippy` fail the `rust` job since 2026-12-19, and the
+  release they come from is pinned since 2026-12-22. Three things still move by themselves: the nightly compiler of
+  the `fuzz` job, the builder image `rust:1-bookworm` of the container build, and the pin itself grows old unless
+  someone raises it. Nothing runs `scripts/rust_toolchain.py freshness` on a schedule yet (see the
+  [`rust-toolchain.toml` page](rust-toolchain.md), Limitations).
+  TODO(security): a weekly scheduled run of the freshness check; the pinned release, by digest, for the builder
+  images.
 - **No Tauri app build here.** The `desktop` job tests the core crate only. The Tauri app crate and its end-to-end
   test run only in `claude-desktop.yml`, which runs on a manual start or a `desktop-v*` tag, not on every push.
 

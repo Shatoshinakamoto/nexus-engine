@@ -44,8 +44,9 @@ docker compose exec ollama ollama pull llama3.2
 
 ### Option B — native
 
-Prerequisites: **Rust 1.89+**, **Node.js 22.5+** (native `node:sqlite`),
-**Python 3.10+** (tests and Track 2).
+Prerequisites: **Rust through [rustup](https://rustup.rs)** (rustup installs the release pinned in
+`rust-toolchain.toml` on the first `cargo` call; the workspace needs Rust 1.95 or newer),
+**Node.js 22.5+** (native `node:sqlite`), **Python 3.10+** (tests and Track 2).
 
 ```bash
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
