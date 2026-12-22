@@ -20,6 +20,7 @@ pub mod markdown;
 pub mod normalize;
 pub mod pack;
 pub mod profile;
+pub mod quality;
 pub mod record;
 pub mod registry;
 pub mod score;

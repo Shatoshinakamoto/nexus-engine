@@ -35,6 +35,7 @@ use nexus_bench::pack::{
     Licences, PackManifest, PackSpec, Sealed, ITEMS_FILE, MANIFEST_FILE, PACK_FORMAT, SEALED_FILE,
 };
 use nexus_bench::profile::Profiles;
+use nexus_bench::quality::{self, ModelDates, PackItems, ReviewOptions};
 use nexus_bench::record::{
     time_ok, verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport,
     VerifiedResult, IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
@@ -60,7 +61,8 @@ const USAGE: &str = "usage:
   nexus-bench pack verify DIR [--require-pq]
   nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
   nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
-  nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]";
+  nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
+  nexus-bench quality PATH... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -456,6 +458,7 @@ fn main() {
                 "source": which, "written": written, "already_present": existing, "skipped": batch.skipped,
             }));
         }
+        "quality" => quality_review(&a),
         "irt" => match a.pos.first().map(String::as_str) {
             Some("fit") => irt_fit(&a),
             Some("select") => irt_select(&a),
@@ -800,4 +803,85 @@ fn irt_estimate(a: &Args) {
     print_json(&serde_json::json!({
         "model": nexus_bench::score::model_key_result(&v), "estimate": e, "producer_key": v.producer_key,
     }));
+}
+
+/// Reads every pack under `--packs` (one folder per pack, one level deep): manifest verified, items checked against
+/// the manifest digest before their ids and dates are read (CWE-345, CWE-400). Pointer packs give digests only.
+fn read_packs(dir: &Path, p: Policy) -> Vec<PackItems> {
+    let (reg, lic) = (Registry::builtin(), Licences::builtin());
+    let mut subs: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap_or_else(|_| fail("unreadable"))
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|x| std::fs::symlink_metadata(x).is_ok_and(|m| m.is_dir()))
+        .collect();
+    subs.sort();
+    if subs.len() > 1000 {
+        fail("too_many_packs");
+    }
+    let mut out = Vec::new();
+    for d in subs {
+        let Ok(bytes) = read_capped(&d.join(MANIFEST_FILE)) else {
+            continue;
+        };
+        let v = verify_manifest(&bytes, p, &reg, &lic).unwrap_or_else(|e| fail(&e));
+        let items = d.join(ITEMS_FILE);
+        if v.manifest.items.mode == ItemsMode::Included && items.exists() {
+            let s = check_items(std::io::BufReader::new(open_plain(&items)))
+                .unwrap_or_else(|e| fail(&e));
+            if s.sha256 != v.manifest.items.sha256 {
+                fail("items_digest_mismatch");
+            }
+            out.push(
+                quality::read_pack_items(&v, std::io::BufReader::new(open_plain(&items)))
+                    .unwrap_or_else(|e| fail(&e)),
+            );
+        } else {
+            out.push(PackItems {
+                benchmark: v.manifest.benchmark.clone(),
+                public_sha256: v.manifest.items.sha256.clone(),
+                sealed_sha256: v.manifest.sealed.as_ref().map(|x| x.sha256.clone()),
+                ids: vec![],
+                dates: vec![],
+            });
+        }
+    }
+    out
+}
+
+/// `quality`: the benchmark quality review for the next scoring version (NBS-28). Prints JSON; changes nothing.
+fn quality_review(a: &Args) {
+    let p = policy(a);
+    let mut opt = ReviewOptions::default();
+    if let Some(v) = a.one("--min-models") {
+        opt.min_models = v
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=100_000).contains(n))
+            .unwrap_or_else(|| usage());
+    }
+    let packs = a
+        .one("--packs")
+        .map(|d| read_packs(Path::new(&d), p))
+        .unwrap_or_default();
+    let irt = a.one("--irt").map(|f| read_irt(Path::new(&f)).0);
+    let dates = match a.one("--model-dates") {
+        Some(f) => {
+            let raw = read_capped_large(Path::new(&f));
+            let md: ModelDates =
+                serde_json::from_slice(&raw).unwrap_or_else(|_| fail("bad_model_dates"));
+            md.check().unwrap_or_else(|e| fail(&e));
+            md.models
+        }
+        None => Default::default(),
+    };
+    let mut results = Vec::new();
+    for f in expand(&a.pos) {
+        if let Ok(Loaded::Result(v)) = load_record(&f, p) {
+            results.push(v);
+        }
+    }
+    let (reports, _, refused) = score_all_full(a, false);
+    let reg = Registry::builtin();
+    let r = quality::review(&reg, &reports, &results, &packs, &dates, irt.as_ref(), &opt);
+    print_json(&serde_json::json!({"review": r, "refused": refused}));
 }
