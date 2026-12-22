@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8ee008164b81934c7a973356148257417eb49b4e43c10abfbdf4b1e9cf4b1b2d",
+   "size": 2365
+  },
+  "command.txt": {
+   "sha256": "a10d7b591f0ab0aba826279924e2a70f0dc644cb43bd0eb942d121d9988101df",
+   "size": 145
+  },
+  "environment.md": {
+   "sha256": "29ac93a5dc79af921a12d442699cdf99a7586785cfa7f8b54a29b07518600f88",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "be688db1a809f048f739a9aa7a8c3e2cd047997e6497645adc24b7c5d27b4c27",
+   "size": 428
+  },
+  "results/summary.txt": {
+   "sha256": "8ca8f4bff2c6b1adc94c5e90cd3a1b66cf92fac46c406628780ee75852eb522c",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bfd65c7c304f93cb442b1b831a025d7cb77f81869e71044a2006cdf778ff4920",
+  "run_id": "2026-12-22_121218Z_bench_a5d0512"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a5d0512806f3139c91fdbe6f8f09dc9aeed3dd32",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:12:23Z",
+  "dirty": true,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_121223Z_bench_a5d0512",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gate nbs_tally_check.sh: verdicts and standing with the real nexus-bench binary, final tree (NBS-33)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
