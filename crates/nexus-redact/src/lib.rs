@@ -109,6 +109,21 @@ pub fn redact(text: &str) -> String {
     out
 }
 
+/// Masks keys, tokens and passwords only, and leaves addresses, user names, mail addresses and folders readable.
+///
+/// For a question that a person answers: what they decide about must stay readable, and only a key must not stand on
+/// the screen. Logs and reports use [`redact`].
+pub fn redact_keys(text: &str) -> String {
+    // The first three rules: authorization headers, token shapes, name=value pairs whose name says secret.
+    let mut out = MORE_TOKENS
+        .replace_all(text, "[REDACTED_TOKEN]")
+        .into_owned();
+    for (pattern, replacement) in &RULES[..3] {
+        out = pattern.replace_all(&out, *replacement).into_owned();
+    }
+    out
+}
+
 static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----.*?-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----")
         .expect("static pattern")
@@ -280,6 +295,20 @@ mod tests {
             format!("sk_live_{}", a(24)),
             format!("eyJ{}.eyJ{}.{}", a(20), a(30), a(43)),
         ]
+    }
+
+    /// A question keeps what the person decides about readable, and hides keys only.
+    #[test]
+    fn redact_keys_leaves_addresses_and_folders() {
+        let kept =
+            "http://192.168.1.20:11434 and nas.local, me@example.org, C:\\Users\\Ann\\models";
+        assert_eq!(redact_keys(kept), kept);
+        assert_ne!(redact(kept), kept);
+        let key = format!("ghp_{}", "a1B2".repeat(9));
+        assert!(!redact_keys(&format!("token {key} here")).contains(&key));
+        assert!(!redact_keys("Authorization: Bearer abcdef0123456789abcdef")
+            .contains("abcdef0123456789"));
+        assert!(!redact_keys("DB_PASSWORD=hunter2hunter2").contains("hunter2"));
     }
 
     #[test]
