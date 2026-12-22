@@ -7,7 +7,7 @@
 - **Why it is secure now:** `private` data and local jobs never produce a package; requester and provider both run the signed job's rule; job, both parties, data key and size are bound into the key; the opened file gets its name only with the SHA-256 the job signed.
 - **Accepted risks:** the provider that trains can read the data; deletion there cannot be proven; the package format has had no outside review; X25519 and the library build used are not a FIPS 140-3 validated configuration; no forward secrecy beyond replacing the data key.
 - **Dependencies:** OSV.dev asked 2026-12-22 for `aws-lc-rs` 1.20.0, `aws-lc-sys` 0.48.0 and `zeroize` 1.9.2: no advisory.
-- **Verification:** the recorded runs follow in the next commit
+- **Verification:** `cargo test -p nexus-distil` 67 unit and 7 program tests passed, clippy without warnings: `HistoryTest/runs/2026-12-22_184809Z_distil_117a282`; gate with the GSM8K training rows and six attacks on the package: `HistoryTest/runs/2026-12-22_184755Z_distil_117a282`. Windows is not checked yet (LTS-PC-1).
 
 ## 2026-12-22 — New picture kernels: no raw memory access of their own, and proofs that do not cross kernel sets (LTX-E32)
 - **Type:** hardening (new opt-in code path; no vulnerability was reported or found)

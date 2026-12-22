@@ -180,3 +180,26 @@ No new crate enters the build. Only OSV.dev was asked; no scanner was run over t
 | `part_exists` | `<out>.part` is left from a run that was killed | Remove it (it may hold plain data), then try again |
 | `not_this_jobs_data` | `data-wipe` on a file that is not this job's data | Point it at the file `data-open` wrote |
 | `pq_required` | The policy wants ML-DSA signatures and a file has none | Sign with `--pq`, or drop `--require-pq` |
+
+## Measured
+
+Run [2026-12-22_184755Z_distil_117a282](../../HistoryTest/runs/2026-12-22_184755Z_distil_117a282/RUN.md) (cloud, 4 vCPU, release build,
+[gate](../commands/lts-handover-real.md)):
+
+| Data | Sealed | Opened | Package larger by |
+|---|---|---|---|
+| 1,970,841 bytes: 3,000 GSM8K training rows | 0.07 s | 0.07 s | 3,437 bytes |
+| 256 MiB of random bytes | 0.55 s | 0.69 s | 68,479 bytes (0.03 %) |
+
+Six changes to the package (a bit in a chunk, in a tag, in the header; one byte cut; one byte added; a header length of
+4 GiB) were refused and left no file behind. Another machine, a machine without a data key, a provider the job does not name,
+a missing yes, private data and the old package after a key change were refused.
+
+## Test evidence
+
+| Run | What | Verdict |
+|---|---|---|
+| [2026-12-22_184755Z_distil_117a282](../../HistoryTest/runs/2026-12-22_184755Z_distil_117a282/RUN.md) | The gate above | pass |
+| [2026-12-22_184809Z_distil_117a282](../../HistoryTest/runs/2026-12-22_184809Z_distil_117a282/RUN.md) | Lock, format, lint, 67 unit tests (13 of them for the hand-over) and 7 tests of the real program, roadmap checks | pass |
+
+Not checked yet: Windows (plan check LTS-PC-1).
