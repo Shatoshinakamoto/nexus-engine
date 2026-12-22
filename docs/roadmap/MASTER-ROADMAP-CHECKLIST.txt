@@ -248500,46 +248500,46 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=RELEASE_CHECKLIST.md:169 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
 [ ] RELEASE_CHECKLIST.md:170 | Release notes mention the dual license and security reporting path
     source=RELEASE_CHECKLIST.md:170 | source-unchecked | independently-verified=no | section=Gate 10 — Tag and publish
-[ ] docs/RELEASE-VALIDATION.md:238 | `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; 2026-12-07 cloud attempt in a fresh clone stopped inside `docker build` because the cloud's TLS proxy is not trusted in the build container, recorded as invalid in `HistoryTest/runs/2026-12-07_212006Z_release_bda41c2`; on the PC pass list)*
-    source=docs/RELEASE-VALIDATION.md:238 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:239 | `docs/README.md` index links resolve *(verified by `T2-F20-04` and `coverage-audit.py --check` on 2026-11-22)*
-    source=docs/RELEASE-VALIDATION.md:239 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:240 | `LICENSE-MIT` and `LICENSE-APACHE` present (dual license, matches `license = "MIT OR Apache-2.0"` in `Cargo.toml`)
-    source=docs/RELEASE-VALIDATION.md:240 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:241 | `SECURITY.md` reporting path verified
+[ ] docs/RELEASE-VALIDATION.md:240 | `README.md` quick start works verbatim on a clean machine *(verified via unit/E2E suites; 2026-12-07 cloud attempt in a fresh clone stopped inside `docker build` because the cloud's TLS proxy is not trusted in the build container, recorded as invalid in `HistoryTest/runs/2026-12-07_212006Z_release_bda41c2`; on the PC pass list)*
+    source=docs/RELEASE-VALIDATION.md:240 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:241 | `docs/README.md` index links resolve *(verified by `T2-F20-04` and `coverage-audit.py --check` on 2026-11-22)*
     source=docs/RELEASE-VALIDATION.md:241 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:242 | `CONTRIBUTING.md` instructions match the actual toolchain versions (Rust >= 1.75, Node >= 22.5, Python >= 3.10)
+[x] docs/RELEASE-VALIDATION.md:242 | `LICENSE-MIT` and `LICENSE-APACHE` present (dual license, matches `license = "MIT OR Apache-2.0"` in `Cargo.toml`)
     source=docs/RELEASE-VALIDATION.md:242 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[ ] docs/RELEASE-VALIDATION.md:243 | `docs/CHANGELOG.md` has the final `0.1.0` release tag entry *(currently tracks `[Unreleased]` and `[0.1.0-m4]` prior to tagging `v0.1.0`)*
-    source=docs/RELEASE-VALIDATION.md:243 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:244 | no machine-specific Antigravity paths remain in tracked source/docs: `grep -RInE '/home/antigravity|jetski/scratch' --exclude-dir=.git --exclude-dir=.agents --exclude-dir=node_modules --exclude-dir=target --exclude-dir=e2e-reports --exclude-dir=scratch --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results
+[x] docs/RELEASE-VALIDATION.md:243 | `SECURITY.md` reporting path verified
+    source=docs/RELEASE-VALIDATION.md:243 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:244 | `CONTRIBUTING.md` instructions match the actual toolchain versions (Rust >= 1.75, Node >= 22.5, Python >= 3.10)
     source=docs/RELEASE-VALIDATION.md:244 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:245 | no secrets or `.env` values committed *(verified by `T2-F20-03` on 2026-11-22)*
-    source=docs/RELEASE-VALIDATION.md:245 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[ ] docs/RELEASE-VALIDATION.md:246 | `cargo audit` results recorded in `docs/SECURITY-LOG.md` *(2026-12-07: cargo-audit 0.22.0 over all four lockfiles, 0 vulnerabilities after the serde_json/cookie/pin-project-lite updates, `HistoryTest/runs/2026-12-07_211205Z_security-scan_d794d28` and SECURITY-LOG 2026-12-07; release-tag gate remains open until `cargo-audit` runs against the final `v0.1.0` tag; interim lockfile coverage is archived in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus `osv-scanner` 2.3.1 over `site/tools/package-lock.json` on 2026-12-01)*
-    source=docs/RELEASE-VALIDATION.md:246 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:247 | `npm audit` and `npm audit --omit=dev` report zero findings (`found 0 vulnerabilities` verified on 2026-11-22); remediation and verification are in `docs/SECURITY-LOG.md`
+[ ] docs/RELEASE-VALIDATION.md:245 | `docs/CHANGELOG.md` has the final `0.1.0` release tag entry *(currently tracks `[Unreleased]` and `[0.1.0-m4]` prior to tagging `v0.1.0`)*
+    source=docs/RELEASE-VALIDATION.md:245 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:246 | no machine-specific Antigravity paths remain in tracked source/docs: `grep -RInE '/home/antigravity|jetski/scratch' --exclude-dir=.git --exclude-dir=.agents --exclude-dir=node_modules --exclude-dir=target --exclude-dir=e2e-reports --exclude-dir=scratch --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .` returns no results
+    source=docs/RELEASE-VALIDATION.md:246 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:247 | no secrets or `.env` values committed *(verified by `T2-F20-03` on 2026-11-22)*
     source=docs/RELEASE-VALIDATION.md:247 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:295 | MCP allow-list defaults (fail-closed empty list), empty/duplicate/case-confusable entries, and authorization bypass attempts (`mcp-gateway` `96/96` + `run_gateway_proxy_integration.mjs`).
-    source=docs/RELEASE-VALIDATION.md:295 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:296 | Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy (`tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution` + live bridge).
-    source=docs/RELEASE-VALIDATION.md:296 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:297 | stdio child-process environment leakage (platform essentials only; no cloud/API secrets or `NODE_OPTIONS`).
+[ ] docs/RELEASE-VALIDATION.md:248 | `cargo audit` results recorded in `docs/SECURITY-LOG.md` *(2026-12-07: cargo-audit 0.22.0 over all four lockfiles, 0 vulnerabilities after the serde_json/cookie/pin-project-lite updates, `HistoryTest/runs/2026-12-07_211205Z_security-scan_d794d28` and SECURITY-LOG 2026-12-07; release-tag gate remains open until `cargo-audit` runs against the final `v0.1.0` tag; interim lockfile coverage is archived in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` scanning 795 packages with 0 new vulnerabilities and 0 secrets on 2026-11-27, plus `osv-scanner` 2.3.1 over `site/tools/package-lock.json` on 2026-12-01)*
+    source=docs/RELEASE-VALIDATION.md:248 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:249 | `npm audit` and `npm audit --omit=dev` report zero findings (`found 0 vulnerabilities` verified on 2026-11-22); remediation and verification are in `docs/SECURITY-LOG.md`
+    source=docs/RELEASE-VALIDATION.md:249 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
+[x] docs/RELEASE-VALIDATION.md:297 | MCP allow-list defaults (fail-closed empty list), empty/duplicate/case-confusable entries, and authorization bypass attempts (`mcp-gateway` `96/96` + `run_gateway_proxy_integration.mjs`).
     source=docs/RELEASE-VALIDATION.md:297 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:298 | Filesystem sandbox traversal, absolute paths, symlink escapes (`nexus-desktop` & proxy tests), and path normalization.
+[x] docs/RELEASE-VALIDATION.md:298 | Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy (`tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution` + live bridge).
     source=docs/RELEASE-VALIDATION.md:298 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:299 | Mock-mode environment parsing and invalid configuration fail-closed behavior (`T2-F20-05`, `nexus-desktop` env/CLI validation).
+[x] docs/RELEASE-VALIDATION.md:299 | stdio child-process environment leakage (platform essentials only; no cloud/API secrets or `NODE_OPTIONS`).
     source=docs/RELEASE-VALIDATION.md:299 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:300 | Proxy exposure checks: loopback defaults (`127.0.0.1`), Studio CSP/CSRF/SSRF guards (`CWE-918`).
+[x] docs/RELEASE-VALIDATION.md:300 | Filesystem sandbox traversal, absolute paths, symlink escapes (`nexus-desktop` & proxy tests), and path normalization.
     source=docs/RELEASE-VALIDATION.md:300 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:301 | Oversized JSON/tool outputs, bounded RE2 regex, SSE event limits, and rate-limiter key cardinality (`mcp-gateway` `96/96`).
+[x] docs/RELEASE-VALIDATION.md:301 | Mock-mode environment parsing and invalid configuration fail-closed behavior (`T2-F20-05`, `nexus-desktop` env/CLI validation).
     source=docs/RELEASE-VALIDATION.md:301 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:302 | SQLite injection/FTS edge cases, WAL recovery, session-scoped `ToolCache` isolation (`T2-F13-04`, `T4-04`), idempotency rejection, and provenance/approval bypass attempts (`33/33` `nexus-proxy` + `17/17` `nexus-store` + `14/14` `nexus-airlock` contracts & `verifier.rs` local `#/` `$ref`/composition/RE2 `pattern`).
+[x] docs/RELEASE-VALIDATION.md:302 | Proxy exposure checks: loopback defaults (`127.0.0.1`), Studio CSP/CSRF/SSRF guards (`CWE-918`).
     source=docs/RELEASE-VALIDATION.md:302 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:303 | GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions (`T2-F17-*`, `T2-F18-*`, `T2-F19-*`, `test_gguf_reader.py`).
+[x] docs/RELEASE-VALIDATION.md:303 | Oversized JSON/tool outputs, bounded RE2 regex, SSE event limits, and rate-limiter key cardinality (`mcp-gateway` `96/96`).
     source=docs/RELEASE-VALIDATION.md:303 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[ ] docs/RELEASE-VALIDATION.md:304 | Full container-based runtime isolation + `cargo-audit` CVE report recorded prior to final tagged `v0.1.0` public release *(open until `v0.1.0` tagging; interim dependency coverage is logged in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` across 795 packages with 0 new vulnerabilities and 0 secrets)*.
-    source=docs/RELEASE-VALIDATION.md:304 | source-unchecked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:304 | SQLite injection/FTS edge cases, WAL recovery, session-scoped `ToolCache` isolation (`T2-F13-04`, `T4-04`), idempotency rejection, and provenance/approval bypass attempts (`33/33` `nexus-proxy` + `17/17` `nexus-store` + `14/14` `nexus-airlock` contracts & `verifier.rs` local `#/` `$ref`/composition/RE2 `pattern`).
+    source=docs/RELEASE-VALIDATION.md:304 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:305 | GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions (`T2-F17-*`, `T2-F18-*`, `T2-F19-*`, `test_gguf_reader.py`).
+    source=docs/RELEASE-VALIDATION.md:305 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[ ] docs/RELEASE-VALIDATION.md:306 | Full container-based runtime isolation + `cargo-audit` CVE report recorded prior to final tagged `v0.1.0` public release *(open until `v0.1.0` tagging; interim dependency coverage is logged in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` across 795 packages with 0 new vulnerabilities and 0 secrets)*.
+    source=docs/RELEASE-VALIDATION.md:306 | source-unchecked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
 
 ===== Historical/deprecated checkboxes | total=27 | source-claimed complete=27 | needs review=0 | independently verified=0 | not independently verified=27 =====
 [x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:32 | Create Google Drive project workspace (`NEXUS-Engine-Project`) and core specification documents.

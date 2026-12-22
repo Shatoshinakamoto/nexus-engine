@@ -10,7 +10,7 @@
   `docker compose up --build` had nothing to copy it from. `docker compose config` shows the folder now; the image was not
   built for this change. The [deployment guide](user-guide/deployment-and-security.md) names the folder and sends the
   token with the request that lists the models.
-- Run: [`SITE-RUN`](../HistoryTest/runs/SITE-RUN/RUN.md).
+- Run: [`2026-12-22_181206Z_site_69c13e9`](../HistoryTest/runs/2026-12-22_181206Z_site_69c13e9/RUN.md).
 
 ### Changed
 - The credits page of the site says in plain words which projects gave ideas, which were written again in our own code and
