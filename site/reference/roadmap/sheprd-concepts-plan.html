@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">54</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and the LoRA training service (DST and …</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/community-sharing-hub-plan.html">Community sharing hub</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/network-benchmark-scoring-plan.html">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omasheet-concepts-plan.html">Omasheet concepts for NEXUS (OMS plan)</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/rustyfiles-loop-crypto-network-plan.html">RustyFiles MCP, Loop Engineering, Crypto Network &amp; P2P Sync Plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sheprd-concepts-plan.html" aria-current="page">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</span></p>
+<article class="content prose">
+<h1 id="sheprd-concepts-for-nexus-p2p-ai-ide-and-tandemforge-shp-ids">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</h1>
+<p><strong>Requested by:</strong> Pheonix, 2026-12-21 (&quot;go over and brainstorm on how we can improve nexus-engine and our
+nexus-p2p-ide or tandemforge ... utilizing Sheprd ... take concepts rather than directly using source code&quot;).
+<strong>Status:</strong> plan written 2026-12-21; first rows built in P2P-AI-IDE the same day (section 6).
+<strong>Same file in four repositories:</strong> <code>nexus-engine/docs/roadmap/SHEPRD-CONCEPTS-PLAN.md</code> (master copy),
+<code>nexus-p2p-ide/docs/roadmap/SHEPRD-CONCEPTS-PLAN.md</code>, <code>nexus-p2p-network/docs/roadmap/SHEPRD-CONCEPTS-PLAN.md</code> and
+<code>TandemForge/docs/sheprd-concepts-plan.md</code>. Edit the master, then copy.</p>
+<h2 id="1-source-and-licence">1. Source and licence</h2>
+<ul>
+<li>Upstream: <a href="https://github.com/sheprd-labs/sheprd" rel="noopener noreferrer" class="ext">https://github.com/sheprd-labs/sheprd</a> (read at the default branch on 2026-12-21, about 60 Rust crates
+and 90 design pages under <code>docs/</code>), and the launch post
+<a href="https://pen.so/2026/12/19/sheprd-a-native-workspace-for-coding-agents/" rel="noopener noreferrer" class="ext">https://pen.so/2026/12/19/sheprd-a-native-workspace-for-coding-agents/</a>.</li>
+<li>Licence: <strong>Apache-2.0</strong> (<code>LICENSE</code>, <code>NOTICE</code>, copyright 2026 Fabien Penso; parts adapted from Herdr, also
+Apache-2.0). Apache-2.0 would allow copying with notice, but the owner asked for <strong>concepts, not code</strong>. Every SHP
+row below is a clean-room design written from Sheprd's public <em>documentation</em> and behaviour. No Sheprd source file
+is copied. Credit goes in each repo's <code>CREDITS.md</code> as &quot;ideas only&quot;.</li>
+<li>Sheprd depends on Zed's GPUI and on Herdr. We take neither (section 5.1 explains why).</li>
+</ul>
+<h2 id="2-sheprd-in-one-page">2. Sheprd in one page</h2>
+<p>Sheprd is a native (Rust + GPUI) desktop workspace for running <strong>many coding agents in parallel</strong> (Claude Code,
+Codex, Gemini, OpenCode and others through ACP or a terminal). Its six pillars and the mechanisms behind them:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pillar</th>
+<th>Mechanisms worth studying (Sheprd doc)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native and fast</td>
+<td>GPUI renderer on Metal/Vulkan/DirectX; own terminal emulator with OSC 133 command marks and OSC 9;4 progress (<code>crate-map.md</code>)</td>
+</tr>
+<tr>
+<td>Daemon-owned, never lost</td>
+<td>herdr-core / <code>sheprd-acp daemon</code> owns PTYs and chats; the GUI is a client. <strong>Durable turns</strong>: after a crash the interrupted prompt and the queue come back <em>held for review</em>, with a <code>dispatch_uncertain</code> flag (<code>acp-durable-turns.md</code>)</td>
+</tr>
+<tr>
+<td>Parallel by default</td>
+<td>Git worktree per agent; <strong>file locks</strong>: path-scoped advisory leases, atomic multi-path claims, FIFO starvation barrier, exact wait-for-graph deadlock detection, turn-scoped locks released by a <code>Stop</code> hook (<code>cli.md</code> &quot;File locks&quot;); <strong>virtual pods</strong>: agents announce <code>plan PATH SYMBOL</code>, overlaps across worktrees and hosts are reported, <code>pod staged</code> checks the index before commit; <strong>repository memory</strong> shared across worktrees (<code>memory-plan.md</code>)</td>
+</tr>
+<tr>
+<td>Close the review loop</td>
+<td>Line-anchored <strong>review notes</strong> batched into one prompt, &quot;send only new or edited&quot;, withdraw while queued (<code>review.md</code>); <strong>browser annotate</strong>: pick element or region, selector + snippet + screenshot go to the agent; a page may queue a <code>send(summary, data)</code> result (300 chars / 8 KB caps) (<code>browser.md</code>); <strong>turn checkpoints</strong> as hidden Git refs incl. untracked files, newest 50 per branch, restore saves the current state first (<code>review.md</code>); <strong>rewind</strong> and <strong>fork into a worktree</strong> (<code>acp-rewind.md</code>, <code>acp-isolated-forks.md</code>); PR checks and external review services over an MCP review protocol</td>
+</tr>
+<tr>
+<td>One workspace, every machine</td>
+<td>SSH, WSL, cloud boxes, VMs, phones in one fleet; LAN, Tailscale or E2E relays (hybrid Noise IKpsk2 + ML-KEM-768); <strong>Teleport</strong> a worktree with unpushed commits; <strong>Smart Dispatch</strong> finds capacity; <strong>machine broker</strong> with exclusive driver leases and a priority queue <em>Human &gt; Agent &gt; Automation</em>, human take-over, emergency disconnect, read-only watchers (<code>machine-broker-plan.md</code>)</td>
+</tr>
+<tr>
+<td>Programmable and inspectable</td>
+<td>Sandboxed Luau <strong>mods</strong> (UI described as plain tables, drawn in the app theme, 64 files / 256 KiB each); deterministic <strong>automations</strong> with token and time caps, approval per script revision, last 50 run records, secret-filtered logs (<code>automations.md</code>); <strong>event stream</strong> with an <code>INSTANCE:SEQ</code> cursor and <code>wait</code> commands; nearly every feature on the <code>sheprd</code> CLI and MCP</td>
+</tr>
+</tbody>
+</table></div>
+<p>Other ideas found while reading: <strong>task budgets</strong> (turns / tokens / seconds, pause, extend, child chats inherit the
+root's ledger) (<code>acp-budgets.md</code>); <strong>quota failover</strong> that only <em>proposes</em> switching provider after a real
+usage-limit error and never resubmits tool calls (<code>acp-quota-failover.md</code>); <strong>Traces</strong>, a redacted FTS5 index of agent
+session files answering &quot;which session edited this file&quot; (<code>traces.md</code>); <strong>coordinator bots</strong> with <code>SOUL.md</code>,
+<code>MEMORY.md</code>, work items, one-shot waits and nightly &quot;dreaming&quot; (<code>bots-v2-plan.md</code>); a <strong>local merge queue</strong> that
+assembles offered commits into a replaceable &quot;future branch&quot; and runs one check per group, with measured baselines
+(<code>queue-plan.md</code>, <code>queue-implementation.md</code>); <strong>chat rail</strong> panels such as <code>rail run -- cargo test</code> that parse test
+counts live (<code>cli.md</code>); <strong>demo mode</strong>, a scripted fake core with a journal of what requests <em>would</em> have done
+(<code>demo-mode-plan.md</code>); <strong>secret vault injection</strong> into a <code>0600</code> file that never enters the model context.</p>
+<h2 id="3-what-we-already-have-so-we-grow-on-it-not-beside-it">3. What we already have (so we grow on it, not beside it)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sheprd idea</th>
+<th>Closest existing piece (verified 2026-12-21)</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daemon owns sessions</td>
+<td>engine <code>claude-rust/core/src/supervisor.rs</code>, <code>coord.rs</code> store; IDE <code>long_run.rs</code></td>
+<td>Develop threads and <code>nexus</code> agent turns do not survive the desktop closing; no held-for-review recovery</td>
+</tr>
+<tr>
+<td>File locks</td>
+<td>IDE <code>core/src/workspace_lock.rs</code> (one window's lease on a folder)</td>
+<td>No per-path locks between <em>agents</em>; no deadlock detection</td>
+</tr>
+<tr>
+<td>Checkpoints</td>
+<td>IDE <code>mission_snapshot.rs</code> (file contents of one mission), <code>edit_hunks.rs</code> (undo after accept)</td>
+<td>No per-turn, whole-tree, cheap Git-ref checkpoints; no diff between two checkpoints</td>
+</tr>
+<tr>
+<td>Review notes</td>
+<td>IDE per-hunk accept (<code>edit_hunks.rs</code>); engine Develop diff cards (DEV-19)</td>
+<td>No line notes batched into one prompt</td>
+</tr>
+<tr>
+<td>Browser annotate</td>
+<td>engine <code>nexus-browse</code> native browser agent (NTI-10)</td>
+<td>No person-to-agent annotation path</td>
+</tr>
+<tr>
+<td>Test rail</td>
+<td>IDE <code>core/src/testparse.rs</code>; engine Develop side panels</td>
+<td>No live per-run rail fed by a wrapped command</td>
+</tr>
+<tr>
+<td>Budgets</td>
+<td>engine <code>work_loop.rs</code> budgets; TandemForge <code>crates/core/src/missions.rs</code></td>
+<td>One ledger per root task across delegated children is missing</td>
+</tr>
+<tr>
+<td>Coordinator / bots</td>
+<td>engine <code>coord.rs</code> (CWF), held tool calls (NTI-86), experience memory (LRN)</td>
+<td>No nightly consolidation pass; no one-shot waits</td>
+</tr>
+<tr>
+<td>Fleet, teleport</td>
+<td><code>nexus-swarm</code> (QUIC, STUN, relay), post-quantum TLS (NTI-92), P2P-AI dev-orchestrator slots (IDE <code>dev_orch.rs</code>)</td>
+<td>No &quot;move this worktree to that machine&quot; job; no person-first machine lease queue</td>
+</tr>
+<tr>
+<td>Automations</td>
+<td>engine <code>schedule.rs</code>, Develop checks bound to SHA-256 of argv + workdir</td>
+<td>No scripted multi-step automations with explicit caps and per-revision approval</td>
+</tr>
+<tr>
+<td>Traces</td>
+<td>engine <code>usage.rs</code>, credits ledger</td>
+<td>No searchable index of agent sessions and the files they edited</td>
+</tr>
+<tr>
+<td>Merge queue</td>
+<td>owner rule &quot;prove CI locally before push&quot; (ci-local-replay)</td>
+<td>Each thread replays CI alone; no shared future branch</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-rows">4. Rows</h2>
+<p>Status key: <code>[ ]</code> open, <code>[~]</code> partial, <code>[x]</code> done with archived test evidence. Repo: <strong>E</strong> nexus-engine (Desktop,
+Develop, <code>nexus</code> CLI), <strong>I</strong> nexus-p2p-ide, <strong>T</strong> TandemForge, <strong>N</strong> nexus-p2p-network (its own rows: section 4.7). Rank: A = build first
+(large win, small risk), B = next, C = later or needs an owner decision.</p>
+<h3 id="41-parallel-agents-without-collisions">4.1 Parallel agents without collisions</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SHP-1</td>
+<td>A</td>
+<td>I, then E, T</td>
+<td><strong>Agent path locks.</strong> Path-scoped advisory leases (a path conflicts with itself and its component-prefix ancestors only: <code>src/foo</code> vs <code>src/foobar</code> do not conflict), atomic multi-path claim, idle expiry (15 min default), FIFO waiters so a big claim is not starved, <strong>exact wait-for-graph cycle check</strong> that refuses a deadlocking wait at once, turn-scoped locks released at turn end, force-unlock only by the person. Agent tools check the lock before each write</td>
+<td>[~] I built incl. UI 2026-12-22 (Path locks panel, person-only force unlock; the chat agent claims before each proposal and on Accept, releases at turn end); E, T open</td>
+</tr>
+<tr>
+<td>SHP-2</td>
+<td>A</td>
+<td>I, E</td>
+<td><strong>Turn checkpoints as hidden Git refs</strong> (<code>refs/nexus/checkpoints/&lt;branch&gt;/&lt;n&gt;</code>): a temporary index captures tracked + untracked non-ignored files without touching the person's index; newest 50 per branch; diff between two; restore saves the current state first and refuses during merge/rebase</td>
+<td>[~] I built incl. UI 2026-12-22 (Checkpoints in Source Control; automatic checkpoints around agent turns, opt-in per folder; likely secrets left out, restore never touches an unsaved file); E open</td>
+</tr>
+<tr>
+<td>SHP-3</td>
+<td>B</td>
+<td>I, E</td>
+<td><strong>Agent worktrees.</strong> &quot;New worktree for this agent / mission&quot; (git worktree add under the app's data folder, never inside the repo), one branch per agent, cleanup on finish; Develop threads and IDE missions can each own one</td>
+<td>[~] I built incl. UI 2026-12-22 (Source Control &gt; Agent worktrees; removal only after a report and a second click); Missions wiring and E open</td>
+</tr>
+<tr>
+<td>SHP-4</td>
+<td>B</td>
+<td>I, E</td>
+<td><strong>Overlap reports (&quot;pods&quot;).</strong> Each agent announces <code>plan PATH [SYMBOL]</code>; the store reports other agents (other worktrees, and via swarm other machines) touching the same path or symbol; <code>staged</code> check before commit. Hint only, never permission</td>
+<td>[~] I built incl. UI 2026-12-22 (plans shared by a repository's worktrees, staged check, chat agent announces its proposed paths); other machines over swarm, Missions and E open</td>
+</tr>
+<tr>
+<td>SHP-5</td>
+<td>B</td>
+<td>E, I</td>
+<td><strong>Repository memory shared across worktrees.</strong> Markdown is the source of truth, SQLite FTS index rebuildable; scoped reads (an unscoped query is refused); <code>MEMORY.md</code> injected with its own character budget and per-turn recall with a <em>separate</em> budget (Sheprd's notes on Moltis's bug: recall pushed out by a long MEMORY.md). Reuse catdb / NXDB as the index</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-review-loop">4.2 Review loop</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SHP-6</td>
+<td>A</td>
+<td>I, E, T</td>
+<td><strong>Line-anchored review notes → one prompt.</strong> Notes on diff lines or files, numbered; &quot;Send to agent&quot; builds one prompt (<code>path:line</code>, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question</td>
+<td>[~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy)</td>
+</tr>
+<tr>
+<td>SHP-7</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Annotate a page for the agent</strong> in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-8</td>
+<td>B</td>
+<td>I, E</td>
+<td><strong>Test rail.</strong> <code>nexus rail run -- &lt;cmd&gt;</code> (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing <code>testparse.rs</code> parsers; exit status is the command's</td>
+<td>[~] I built 2026-12-22 (Run and test side panel, <code>docs/features/test-rail.md</code> in nexus-p2p-ide); E (<code>nexus rail</code>) open</td>
+</tr>
+<tr>
+<td>SHP-9</td>
+<td>B</td>
+<td>E, I</td>
+<td><strong>Rewind and fork.</strong> Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-10</td>
+<td>C</td>
+<td>E</td>
+<td><strong>Review service over MCP.</strong> Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-sessions-that-survive">4.3 Sessions that survive</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SHP-11</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Durable turns.</strong> Journal each agent turn and queue (prompt, attachment paths, origin) before dispatch; after a crash everything recovered is <strong>held for review</strong>, with <code>dispatch_uncertain</code> set when a send may already have happened. Fits held tool calls (NTI-86)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-12</td>
+<td>C</td>
+<td>E</td>
+<td><strong>Session daemon.</strong> Move Develop work loops and <code>nexus</code> agent sessions into a per-user daemon (<code>supervisor.rs</code> grows a session role) so closing the desktop does not stop agents; the desktop and IDE become clients</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-13</td>
+<td>B</td>
+<td>E, I</td>
+<td><strong>Event stream with cursors.</strong> <code>INSTANCE:SEQ</code> cursors and <code>wait</code> commands over the coord / Develop stores so scripts and agents never poll (matches the owner's no-poll rule)</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="44-budgets-usage-and-failover">4.4 Budgets, usage and failover</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SHP-14</td>
+<td>A</td>
+<td>E, T, I</td>
+<td><strong>Task budgets with one root ledger.</strong> turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger</td>
+<td>[~] I built incl. UI 2026-12-22 (Budget bar in Agent chat; reserve/release/settle in core <code>agent_turn.rs</code>, tested against a fake gateway; tokens estimated); Missions, plain chat, E, T open</td>
+</tr>
+<tr>
+<td>SHP-15</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Proposed provider failover.</strong> When a provider returns a real usage-limit error (typed, not text-matched), offer &quot;switch and share context with X&quot; or &quot;stay&quot;; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-16</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Traces.</strong> Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with &quot;which session edited this file&quot;, per-day activity and receipts export</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="45-fleet-and-machines">4.5 Fleet and machines</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SHP-17</td>
+<td>A</td>
+<td>E, N</td>
+<td><strong>Person-first machine lease queue.</strong> Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human &gt; Agent &gt; Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today</td>
+<td>[~] N built 2026-12-22 (SHP-N5, gateway coordinator queues)</td>
+</tr>
+<tr>
+<td>SHP-18</td>
+<td>B</td>
+<td>E, I, N</td>
+<td><strong>Teleport a worktree</strong> (unpushed commits + uncommitted changes, secret-scanned) to another machine over <code>nexus-swarm</code>; <strong>smart dispatch</strong> picks the machine from free capacity (dev-orchestrator slots)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-19</td>
+<td>C</td>
+<td>E</td>
+<td><strong>Needs-you overview across machines</strong>: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens)</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="46-programmable-and-inspectable">4.6 Programmable and inspectable</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SHP-20</td>
+<td>B</td>
+<td>E, T</td>
+<td><strong>Capped automations.</strong> Declarative steps (pull, run check, start agent with prompt) with required token and time caps, approval bound to the SHA-256 of the script revision (same idea as Develop checks), last 50 run records, secret-filtered logs. Start declarative (TOML/JSON, no interpreter); an embedded sandboxed language only if declarative proves too small (owner decision)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-21</td>
+<td>C</td>
+<td>E</td>
+<td><strong>Declarative UI mods.</strong> A folder of JSON describing status items, side panels and palette commands, drawn in the app theme; no code runs; size caps. Same panel JSON as SHP-8 rails</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-22</td>
+<td>B</td>
+<td>E</td>
+<td><strong>One command catalog.</strong> One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-23</td>
+<td>C</td>
+<td>E, I, T</td>
+<td><strong>Demo mode</strong> with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-24</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Local merge queue for many threads.</strong> Threads <em>offer</em> commits; a private checkout assembles a replaceable future branch and runs the local CI replay once per group; failures go back to the thread that caused them. Directly serves the owner's &quot;prove CI locally before push&quot; rule</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-25</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Nightly consolidation (&quot;dreaming&quot;)</strong> for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="47-nexus-p2p-network-one-workspace-every-machine-added-2026-12-21-at-the-owners-request">4.7 nexus-p2p-network: &quot;one workspace, every machine&quot; (added 2026-12-21 at the owner's request)</h3>
+<p>Sheprd's fleet pillar, read from <code>fleet-v2-plan.md</code>, <code>relay-plan.md</code>, <code>public-relays-plan.md</code>,
+<code>relay-security-roadmap.md</code>, <code>machine-broker-plan.md</code>, <code>remote-machines-plan.md</code>, <code>hosts-without-ssh-plan.md</code>,
+<code>remote-control-plan.md</code>, <code>apns-relay-plan.md</code>, <code>session-sharing-plan.md</code> and <code>self-hosted-runners.md</code>. The network
+already has most of the transport (verified 2026-12-21 in <code>docs/features/</code>): NAT traversal, reach rendezvous and
+port mapping, turn relay, P2P-AI STUNs, LAN discovery, node pairing, shared leases (<code>shared_leases.go</code>), coordinator
+queues, gateway replicas with the signed Redis relay, node workspace sync, sandbox sessions, remote hands, federation.
+What Sheprd adds is a <strong>personal fleet</strong> layer on top: &quot;my machines&quot; as one workspace, with the person first.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Row</th>
+<th>Builds on</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SHP-N1</td>
+<td>A</td>
+<td><strong>My fleet: a signed membership log.</strong> Each of a person's machines and phones signs add / remove / label operations with its node key; every machine keeps the log; removals win and travel first (a stolen laptop is cut off even while other parts are down); whoever carries the log (gateway, relay, LAN) can delay it but never forge or reorder it. Device labels (<code>work</code>, <code>personal</code>) filter every fleet view</td>
+<td>node keys, contributor accounts with MFA, node approval</td>
+<td>[~] built 2026-12-22: library <code>internal/fleet</code> + gateway carrier <code>fleet_log.go</code> (<code>GATEWAY_FLEET_LOG</code>, <code>/v1/fleet/log</code>, <code>/v1/fleet/devices</code>) + node signer <code>p2pnode --fleet-op</code> (<code>internal/fleet</code> copy, <code>fleet_sign.go</code>, shared vector); desktop/phone signers and LAN/relay gossip still open (nexus-p2p-network <code>docs/features/fleet-membership-log.md</code>)</td>
+</tr>
+<tr>
+<td>SHP-N2</td>
+<td>A</td>
+<td><strong>Dial allow-list on the relay.</strong> A node registers with the relay under the SHA-256 of its key and gives the relay the public keys of the devices allowed to dial it; any other dialer hears &quot;offline&quot;, exactly as if the node were not there. Revoking a device ends its sessions at once. No accounts on the relay, memory-only state, per-address / per-route / bandwidth / idle-time caps, metrics with no address or payload</td>
+<td>turn relay, reach rendezvous</td>
+<td>[x] built 2026-12-22 in the Go relay (<code>internal/reach/relayallow.go</code>, opt-in <code>p2preach relay --dial-allow-list on</code>); see <code>docs/features/relay-dial-allow-list.md</code>. Also in the gateway's volunteer relay (<code>GATEWAY_REACH_RELAY_DIAL_ALLOWLIST</code>) and in-process agent (<code>GATEWAY_REACH_SERVE_DIAL_ALLOW_FILE</code>), and <code>p2preach serve --dial-allow-fleet</code> takes the SHP-N1 log. Device-key dialing in the Go node and p2pegress since SHP-N4. Open: the Python node, direct paths</td>
+</tr>
+<tr>
+<td>SHP-N3</td>
+<td>B</td>
+<td><strong>End-to-end tunnel inside relayed streams with a post-quantum hybrid handshake</strong> (X25519 + ML-KEM-768, FIPS 203) so the relay only ever sees ciphertext; TLS to the relay protects metadata only. Use a vetted library (rustls/aws-lc-rs hybrid groups already chosen in NTI-92), never our own Noise implementation</td>
+<td>NTI-92 nexus-tls, post-quantum .nxu v2</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N4</td>
+<td>B</td>
+<td><strong>Signed relay directory with pinned certificates.</strong> One signed <code>relays.json</code>; a node listens on every relay it knows, a dialer dials the <em>target's</em> relays (relays never forward to each other); a relay whose certificate does not match its pin is refused; people can replace the public list with their own relays</td>
+<td>decentralized directory, signed gateway adverts</td>
+<td>[x] built 2026-12-22 in <code>p2preach</code> (<code>internal/reach/relaylist.go</code>, <code>relaymulti.go</code>; <code>relays keygen/pin/sign/show</code>, <code>serve</code>/<code>dial --relays-file</code>); see <code>docs/features/relay-directory.md</code>. The Go node and p2pegress can dial with a device key. Open: the list in the gateway agent, node.json and p2pegress; fetching it over HTTPS</td>
+</tr>
+<tr>
+<td>SHP-N5</td>
+<td>A</td>
+<td><strong>Person-first machine leases.</strong> Extend shared leases with priority classes Human &gt; Agent &gt; Automation, immediate human take-over, emergency disconnect, read-only watchers and a visible wait queue. Applies to remote hands, sandbox sessions, borrowed GPUs and the owner's PC test queue (SHP-17)</td>
+<td><code>shared_leases.go</code>, embodied remote-hands scopes, coordinator queues</td>
+<td>[x] built 2026-12-22 on coordinator queues (<code>coord_priority.go</code>)</td>
+</tr>
+<tr>
+<td>SHP-N6</td>
+<td>B</td>
+<td><strong>Smart dispatch across my fleet.</strong> &quot;Where should this run?&quot; ranks my machines by free slots, hardware claims, fit card and network path, then starts the job or agent there</td>
+<td>dev-orchestrator slots, node hardware claims, fit-card routing</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N7</td>
+<td>B</td>
+<td><strong>Teleport a workspace between my machines.</strong> Move a checkout with unpushed commits and uncommitted changes, secret-scanned, refusing symlinks and submodules, re-checking the source right before retiring it</td>
+<td>node workspace sync, sync fabric</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N8</td>
+<td>B</td>
+<td><strong>Borrow a sandbox or VM on another of my machines</strong> with the same claim commands as a local one, when the local slots are full</td>
+<td>sandbox sessions, native sandbox, container engines</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N9</td>
+<td>B</td>
+<td><strong>Phone and browser remote control.</strong> Pair with a code both sides confirm (dual approval); follow agents, answer their questions and approvals from the phone; push notifications sealed end to end through a push relay that sees nothing, &quot;generic&quot; (no text on the lock screen) by default; pushing code or opening PRs needs the host's opt-in</td>
+<td>P2P-AI-Web, mutual opt-in handshake, held tool calls</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N10</td>
+<td>C</td>
+<td><strong>Typed host API when SSH is off.</strong> A host whose SSH is disabled by policy is still reachable for chats, terminals and files through the node's authenticated API over the relay; SSH stays first when it answers. Treat this as equal to SSH access in the threat model</td>
+<td>node command envelopes, node workspace tools</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N11</td>
+<td>B</td>
+<td><strong>Fleet-wide traces and usage.</strong> Agent session index and token / credit usage replicated across my machines, bound to the host id proven in the authenticated handshake (never by host name), filterable by device label</td>
+<td>contributor credits, receipt log verifier</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N12</td>
+<td>C</td>
+<td><strong>Shared workspace layout per node.</strong> One small document per node (bounded size and counts) listing its workspaces and agent tabs, so every client of that node shows the same ones</td>
+<td>node manager, projects and workspaces</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N13</td>
+<td>C</td>
+<td><strong>Read-only session sharing.</strong> A live link or a fixed snapshot of an agent conversation for a guest, end-to-end encrypted, admission per guest, revocable</td>
+<td>settings-shares relay, turn relay</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N14</td>
+<td>B</td>
+<td><strong>My fleet as local CI runners.</strong> Idle machines of my fleet take queued local-CI replay jobs (the owner's &quot;prove CI locally before push&quot; rule) and the SHP-24 merge-queue groups, with per-job caps and results signed by the runner</td>
+<td>local CI, gateway scheduler, foreman run grants</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>SHP-N15</td>
+<td>C</td>
+<td><strong>Forward a listening port</strong> of a remote agent's dev server to my machine over the tunnel, loopback only, opt-in per port, shown in the UI with who opened it</td>
+<td>reach portmap, egress proxy</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<p>Network-side decisions: SHP-N1/N2/N5 first (they turn existing transport into a safe personal fleet); keep every
+relay blind and stateless; never add a relay path that bypasses the existing node approval and grants; Offline Mode
+(on by default) keeps all of section 4.7 off until the person turns the network on.</p>
+<h2 id="5-decisions-taken-owner-standing-rule-go-with-the-recommended-option">5. Decisions taken (owner standing rule: go with the recommended option)</h2>
+<ol>
+<li><strong>Keep Tauri + webview, do not port to GPUI</strong> (recommended). Our UI is shared React (<code>claude-ui</code>) across
+Desktop and IDE; a GPUI rewrite would fork it. Revisit only for a terminal-heavy view if a measured frame-time or
+memory problem appears (owner's Speed/Accuracy/Usage triangle).</li>
+<li><strong>No Luau interpreter now.</strong> SHP-20/21 start declarative; an interpreter is a new dependency and attack surface
+(CWE-94). Revisit with measurements.</li>
+<li><strong>Concepts only, clean room.</strong> No Sheprd file is copied; Apache-2.0 credited as ideas in <code>CREDITS.md</code>.</li>
+<li><strong>Locks and pods are hints for cooperating agents, not a security boundary.</strong> Writes still go through the
+existing workspace confinement and approvals.</li>
+</ol>
+<h2 id="6-build-log">6. Build log</h2>
+<ul>
+<li>2026-12-21: SHP-1 core (<code>core/src/agent_locks.rs</code>) and SHP-2 core (<code>core/src/checkpoints.rs</code>) built in
+nexus-p2p-ide with tests; see that repo's <code>docs/features/agent-path-locks.md</code>,
+<code>docs/features/turn-checkpoints.md</code> and <code>HistoryTest/</code>. UI wiring and the engine/TandemForge ports stay open.</li>
+<li>2026-12-22: SHP-6 review notes (<code>core/src/review_notes.rs</code>) and SHP-14 task budgets (<code>core/src/budgets.rs</code>) built in
+nexus-p2p-ide core; SHP-N5 person-first machine leases built in nexus-p2p-network (<code>coord_priority.go</code>: classes,
+take-over, emergency disconnect, watchers), which is the network half of SHP-17.</li>
+<li>2026-12-22: SHP-1, SHP-6 and SHP-14 wired into the nexus-p2p-ide app: Path locks panel in the Agent workspace with
+a person-only two-click force unlock; Review notes beside every diff (prompt into the Agent chat box, held while an
+answer runs, Copy only while an approval waits); Budget bar in Agent chat with reserve before dispatch, release on
+a refused turn, settle after, Extend/Resume by the person. Still open: IDE agent tools claiming locks and
+<code>may_write</code>, budgets for plain chat and Missions, and the engine/TandemForge ports (rows stay <code>[~]</code>). Evidence:
+nexus-p2p-ide <code>HistoryTest/runs/2026-12-22_073833Z_ide-app_87f9284/</code>.</li>
+<li>2026-12-22: SHP-N2 relay dial allow-list built in nexus-p2p-network (<code>P2P-AI-Nodes/Go/internal/reach/relayallow.go</code>,
+<code>p2preach relay --dial-allow-list on</code>, <code>serve --dial-allow</code>, <code>dial --dialer-key-file --to-key</code>): route = SHA-256 of
+the node key, signed dial proofs, identical &quot;offline&quot; for absent and unlisted, revocation closes live sessions,
+memory-only, caps, address-free counters. Runs <code>2026-12-22_073928Z_reach_e2915ab</code>, <code>2026-12-22_074141Z_gateway_e2915ab</code>.
+Open: the Go gateway's volunteer relay and in-process agent, SHP-N1 fleet log as the list source, direct paths.</li>
+<li>2026-12-22: SHP-N1 signed fleet membership log built in nexus-p2p-network as a library and gateway carrier
+(<code>internal/fleet</code>, <code>fleet_log.go</code>, off by default); node / desktop signers and gossip are the open half. Run
+<code>HistoryTest/runs/2026-12-22_074002Z_gateway_e0d2c34</code> and <code>2026-12-22_074911Z_gateway_e9812ab</code>.</li>
+<li>2026-12-22: SHP-2 checkpoints wired into nexus-p2p-ide Source Control (take, compare, restore after a second click).
+Evidence: nexus-p2p-ide <code>HistoryTest/runs/2026-12-22_041814Z_ide-app_3da371a/</code>.</li>
+<li>2026-12-22: SHP-1, SHP-2 and SHP-14 gaps closed in nexus-p2p-ide: the chat agent claims path locks (before each proposal
+and on Accept), automatic checkpoints around agent turns behind a per-folder switch (default off), and the budget hook
+moved to core and tested against an HTTP fake gateway (two counting faults fixed). Rows stay <code>[~]</code> for the engine and
+TandemForge ports and budgets of Missions and plain chat. Evidence: nexus-p2p-ide <code>HistoryTest/runs/2026-12-22_080837Z_ide-app_f10731d/</code>.</li>
+<li>2026-12-22: SHP-N1 node signer and SHP-N2 gateway wiring built in nexus-p2p-network. <code>p2pnode --fleet-op</code> verifies the
+log locally, shows the exact signed text, signs genesis/add/remove/label and syncs with the gateway; the rules file is
+byte-identical in both Go modules with a shared vector. The gateway's volunteer relay and in-process agent have the
+opt-in dial allow-list; <code>p2preach serve --dial-allow-fleet</code> takes its list from a verified fleet log, removals close
+sessions. Open: desktop/phone signers, gossip, node in-process device-key dialing, direct paths. Runs
+<code>2026-12-22_081849Z_fleet_fa66789</code>, <code>2026-12-22_082516Z_fleet_fa66789</code>.</li>
+<li>2026-12-22: SHP-2 in nexus-p2p-ide leaves untracked likely secrets out of checkpoints (asked by hand, never automatic),
+records them, and a restore changes only files the safety checkpoint holds. Tests added for the <code>budget_set</code> and
+folder-switch fixes. An engine port should take over the same restore rule. Evidence: nexus-p2p-ide <code>HistoryTest/runs/2026-12-22_085955Z_ide-app_2d05cb1/</code>.</li>
+<li>2026-12-22: SHP-3 agent worktrees and SHP-4 overlap reports built in nexus-p2p-ide (<code>core/src/agent_worktrees.rs</code>,
+<code>core/src/overlap.rs</code>, Source Control). <code>scm::Repo::open</code> accepts linked worktrees with a two-way link check and now
+refuses a <code>.git</code> folder that sends git to settings elsewhere through <code>commondir</code>. Open: engine ports, Missions owning a
+worktree and announcing, cross-machine reports. Evidence: nexus-p2p-ide <code>HistoryTest/runs/2026-12-22_090521Z_ide-app_bdfc937/</code>.</li>
+<li>2026-12-22: SHP-8 test rail built in nexus-p2p-ide: <code>core/src/test_rail.rs</code> reads results from the output of the local
+runners while a run is going and Run and test lists them in a side panel; the exit status stays the verdict. The
+gateway sandbox gives its output only at the end. Open: the engine's <code>nexus rail</code> command. Evidence: nexus-p2p-ide <code>HistoryTest/runs/2026-12-22_091627Z_ide-app_8badb87/</code>.</li>
+<li>2026-12-22: SHP-N4 signed relay directory built in nexus-p2p-network: one <code>relays.json</code> (Ed25519, own signature domain,
+SPKI pins, rising version with the highest one remembered, expiry), <code>p2preach relays keygen|pin|sign|show</code>, <code>serve</code> on
+every relay of the list with independent reconnect, <code>dial</code> through the target's relays, dial allow-list and revocation on
+all of them. Also a device key for the Go node's own dialer and p2pegress (open under SHP-N2), and the first run of
+<code>serve --dial-allow-fleet</code> with the real binaries. Runs <code>2026-12-22_085331Z_reach_ba5f99f</code> (58 of 59 packages; the failure
+was an older race in the gateway, fixed), <code>2026-12-22_091734Z_reach_dea5875</code> (59 of 59 on newest main), <code>2026-12-22_091010Z_gateway_548337d</code>, <code>2026-12-22_091515Z_reach_548337d</code>.</li>
+</ul>
+<h2 id="7-pc-checks">7. PC checks</h2>
+<ul>
+<li>SHP-PC-1: IDE checkpoints on a Windows checkout (paths with spaces, CRLF files, long paths). First PC run
+2026-12-22 (nexus-p2p-ide 43af463): partial, a restore turned LF into CRLF under <code>core.autocrlf=true</code> and a
+366-character path was left out. Fixed the same day (settings pinned per call); PC recheck pending.</li>
+<li>SHP-PC-2: lock files shared by two IDE windows on Windows (file replace semantics). First PC run 2026-12-22:
+fail, two processes wrote the same temporary file and damaged the table. Fixed the same day (unique temporary
+names, OS file lock around load-change-save, damaged table set aside); PC recheck pending.</li>
+<li>SHP-PC-3: make, open and finish an agent worktree on Windows (long paths, a file open in another program, CRLF).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/SHEPRD-CONCEPTS-PLAN.md"><code>docs/roadmap/SHEPRD-CONCEPTS-PLAN.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/db-self-learning-plan.html"><span>Previous</span>Self-learning database</a><a class="pager-next" href="../../reference/roadmap/sweep-modes-roadmap.html"><span>Next</span>Sweep modes and selective retrieval — roadmap and TODO</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-source-and-licence">1. Source and licence</a></li><li class="toc-l2"><a href="#2-sheprd-in-one-page">2. Sheprd in one page</a></li><li class="toc-l2"><a href="#3-what-we-already-have-so-we-grow-on-it-not-beside-it">3. What we already have (so we grow on it, not beside it)</a></li><li class="toc-l2"><a href="#4-rows">4. Rows</a></li><li class="toc-l3"><a href="#41-parallel-agents-without-collisions">4.1 Parallel agents without collisions</a></li><li class="toc-l3"><a href="#42-review-loop">4.2 Review loop</a></li><li class="toc-l3"><a href="#43-sessions-that-survive">4.3 Sessions that survive</a></li><li class="toc-l3"><a href="#44-budgets-usage-and-failover">4.4 Budgets, usage and failover</a></li><li class="toc-l3"><a href="#45-fleet-and-machines">4.5 Fleet and machines</a></li><li class="toc-l3"><a href="#46-programmable-and-inspectable">4.6 Programmable and inspectable</a></li><li class="toc-l3"><a href="#47-nexus-p2p-network-one-workspace-every-machine-added-2026-12-21-at-the-owners-request">4.7 nexus-p2p-network: "one workspace, every machine" (added 2026-12-21 at the owner's request)</a></li><li class="toc-l2"><a href="#5-decisions-taken-owner-standing-rule-go-with-the-recommended-option">5. Decisions taken (owner standing rule: go with the recommended option)</a></li><li class="toc-l2"><a href="#6-build-log">6. Build log</a></li><li class="toc-l2"><a href="#7-pc-checks">7. PC checks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

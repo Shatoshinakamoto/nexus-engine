@@ -29,16 +29,17 @@
     </div>
   </div>
 </header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (78)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
@@ -64,6 +65,18 @@
 <tr>
 <td><a href="../features/public-website.html"><code>docs/features/public-website.md</code></a></td>
 <td>The public website (<code>site/</code>): sections, generators, live panels, real-stack example apps, security controls, dependencies. Commands: <a href="../commands/site-tools.html"><code>commands/site-tools.md</code></a> (build, check, serve, vendor, capture). Publication rules: <a href="../files/site-publication-rules.html"><code>files/site-publication-rules.md</code></a>.</td>
+</tr>
+<tr>
+<td><a href="../files/site-ecosystem.html"><code>docs/files/site-ecosystem.md</code></a></td>
+<td><code>site/tools/ecosystem.json</code>: the list of public NEXUS sites every page links to, every entry and both allow-lists.</td>
+</tr>
+<tr>
+<td><a href="../commands/site-check-ecosystem.html"><code>docs/commands/site-check-ecosystem.md</code></a></td>
+<td><code>site/tools/check-ecosystem.mjs</code>: checks the links between the NEXUS sites, offline or with <code>--live</code>.</td>
+</tr>
+<tr>
+<td><a href="../configuration/site-vercel.html"><code>docs/configuration/site-vercel.md</code></a></td>
+<td><code>site/vercel.json</code>: which branches deploy, when a deployment is skipped, redirects and every security header.</td>
 </tr>
 <tr>
 <td><a href="../user-guide/getting-started.html"><code>docs/user-guide/getting-started.md</code></a></td>
@@ -250,6 +263,10 @@
 <td>Sweep modes and selective retrieval roadmap/TODO (<code>SWP-*</code>): data-slice modes, three-level retrieval config, research and weight-slice items, benchmarks.</td>
 </tr>
 <tr>
+<td><a href="../research/tpu-big-model-lessons.html"><code>docs/research/tpu-big-model-lessons.md</code></a></td>
+<td>BML study (2026-12-22): what the &quot;321B on a free TPU&quot; video and its JAX engine (kaggle-tpu-lab) do for big-model speed, what NEXUS lacks (IQ/Q2_K/Q3_K transcoded to Q8_0 at load, no distinct-expert verify), ranked rows BML-1..11.</td>
+</tr>
+<tr>
 <td><a href="../research/selective-retrieval-plan.html"><code>docs/research/selective-retrieval-plan.md</code></a></td>
 <td>Cited forward plan for smarter selective retrieval: BM25, HyDE, ColBERT, Mamba, RAPTOR, Quest, Self-RAG, CALM, LayerSkip, MoE offloading; experiments EXP-SWP-01..06.</td>
 </tr>
@@ -340,6 +357,38 @@
 <tr>
 <td><a href="../features/chat-template-fidelity.html"><code>docs/features/chat-template-fidelity.md</code></a></td>
 <td>Chat-template rendering fidelity and bounded template verification.</td>
+</tr>
+<tr>
+<td><a href="../features/prompt-cache-telemetry.html"><code>docs/features/prompt-cache-telemetry.md</code></a></td>
+<td>Real prompt cache-hit telemetry (NR-9): the runtime reports how many prompt tokens were served from the KV prefix cache (<code>prompt_cache_hit_tokens</code>), backing the gateway's <code>cached_tokens</code> with a measured value instead of a hard-coded 0 (CWE-20/CWE-200, truthful telemetry).</td>
+</tr>
+<tr>
+<td><a href="../features/ollama-generation-timings.html"><code>docs/features/ollama-generation-timings.md</code></a></td>
+<td>Ollama-parity <code>prompt_eval_duration</code> (prefill) and <code>eval_duration</code> (decode) on <code>/api/chat</code> and <code>/api/generate</code>, so the P2P fit-router rates nodes by true decode speed instead of whole-job time (SI-10, truthful telemetry).</td>
+</tr>
+<tr>
+<td><a href="../features/mdns-dns-sd.html"><code>docs/features/mdns-dns-sd.md</code></a></td>
+<td>mDNS/DNS-SD service discovery codec (roadmap P02, audit #7): RFC 6762/6763 wire format + DNS-SD helpers for <code>_nexus._udp.local</code>, fail-closed parsing of untrusted multicast (pointer-loop/size/count bounded). Codec only; socket I/O is the P02-IO follow-up.</td>
+</tr>
+<tr>
+<td><a href="../features/lan-tofu-pinning.html"><code>docs/features/lan-tofu-pinning.md</code></a></td>
+<td>LAN peer Ed25519 key pinning / trust-on-first-use (roadmap P02, audit #8): SSH-known_hosts-style pin store, fail-closed on key change (CWE-295/322/345), size/ref-bounded JSON, symlink-refused 0600 atomic persistence.</td>
+</tr>
+<tr>
+<td><a href="../features/lan-discovery-wiring.html"><code>docs/features/lan-discovery-wiring.md</code></a></td>
+<td>LAN discovery wired end to end (roadmap P02): mDNS/DNS-SD announce + browse on the hardened <code>discovery::lan_socket</code>, pinning discovered peers' keys via TOFU; untrusted-multicast receive path is source/size/rate-guarded (CWE-400/770) and a key change fails closed (CWE-295/345).</td>
+</tr>
+<tr>
+<td><a href="../features/quantization-drift-bounds.html"><code>docs/features/quantization-drift-bounds.md</code></a></td>
+<td>Property-based quantization drift bounds (roadmap D12, audit #22): seeded-random proof of the ternary quantizer's per-element and matvec error bounds + CPU/SIMD backend equivalence. Test-only.</td>
+</tr>
+<tr>
+<td><a href="../features/evidence-gate.html"><code>docs/features/evidence-gate.md</code></a></td>
+<td>Evidence-Before-Done gate (roadmap D08, audit #20): fail-closed verifier that a &quot;done&quot; claim is backed by a verified passing test run and/or a hash-verified artifact within a freshness window.</td>
+</tr>
+<tr>
+<td><a href="../features/guard-override-ttl.html"><code>docs/features/guard-override-ttl.md</code></a></td>
+<td>TTL-expiring safeguard overrides + inspector (roadmap D05/D10, audit #21): a switchable guard can be relaxed only for a bounded window, then is re-imposed (ON) automatically — fail-closed (CWE-613).</td>
 </tr>
 <tr>
 <td><a href="../features/lean-checker.html"><code>docs/features/lean-checker.md</code></a></td>
@@ -530,6 +579,10 @@
 <td>Opt-in run-level agent guardrail (<code>mcp_nx::guardrail</code>, 2026-12-08): deny-by-default scope/argv/budget/noise/approval with a hash-chained audit trail; and the arm's-length ARTEX adapter (<code>artex.rs</code>). Plan <a href="../roadmap/artex-integration-plan.html"><code>roadmap/ARTEX-INTEGRATION-PLAN.md</code></a>.</td>
 </tr>
 <tr>
+<td><a href="../features/artex-isolated-agpl.html"><code>docs/features/artex-isolated-agpl.md</code></a></td>
+<td>ARTEX as an isolated AGPL-3.0 dependency (<code>ARX-11</code>, 2026-12-19): pinned, licence-tracked, arm's-length — no ARTEX source vendored/linked/compiled, so NEXUS stays Apache-2.0 OR MIT; the honest AGPL §13 trade-off; checker <a href="../commands/artex-upstream.html"><code>commands/artex-upstream.md</code></a>.</td>
+</tr>
+<tr>
 <td><a href="../features/nxrepro-capsule.html"><code>docs/features/nxrepro-capsule.md</code></a></td>
 <td>Fourth mode <code>.nxrepro</code> replay capsule (CAP-426, 2026-12-07): record a generation step and replay it token-for-token.</td>
 </tr>
@@ -612,6 +665,114 @@
 <tr>
 <td><a href="../commands/nexus-get.html"><code>docs/commands/nexus-get.md</code></a></td>
 <td><code>nexus get</code> (NTI-129): search and download a model from any supported source into the NEXUS library, same checks as Discover.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-a2a.html"><code>docs/commands/nexus-a2a.md</code></a></td>
+<td><code>nexus a2a</code> (A2A-2, opt-in): hand tasks to allow-listed Agent2Agent 1.0 agents with pinned, signed Agent Cards; every flag, env, exit codes.</td>
+</tr>
+<tr>
+<td><a href="../features/community-sharing-hub.html"><code>docs/features/community-sharing-hub.md</code></a></td>
+<td>Community sharing hub: signed <code>nexus-share-v1</code> packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades and lineage (CSH-1..7).</td>
+</tr>
+<tr>
+<td><a href="../files/share-hub-files.html"><code>docs/files/share-hub-files.md</code></a></td>
+<td>Community hub settings, sync position and held revocation list of the desktop runtime.</td>
+</tr>
+<tr>
+<td><a href="../files/share-package-format.html"><code>docs/files/share-package-format.md</code></a></td>
+<td>The <code>nexus-share-v1</code> manifest, canonical JSON, signature domain, CID and CAR layout.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-share-cli.html"><code>docs/commands/nexus-share-cli.md</code></a></td>
+<td><code>nexus share</code> (CSH-11): community status/seed/fetch through the runtime, other share commands through the nexus-share tool.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-share.html"><code>docs/commands/nexus-share.md</code></a></td>
+<td><code>nexus-share</code> CLI: cid, pack, verify, install, inspect-lora, profile, fit.</td>
+</tr>
+<tr>
+<td><a href="../features/network-benchmark-scoring.html"><code>docs/features/network-benchmark-scoring.md</code></a></td>
+<td>Network benchmark scoring core (<code>crates/nexus-bench</code>, NBS-1/3/20): benchmark registry, signed result and import records with citations, gap-closed / axis / type scores and the NEXUS Universal Score.</td>
+</tr>
+<tr>
+<td><a href="../features/autonomous-distillation.html"><code>docs/features/autonomous-distillation.md</code></a></td>
+<td>Autonomous distillation (DST-1..7, LTS-1): who teaches whom, the training gate, the ledger, limits and risks.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-distil.html"><code>docs/commands/nexus-distil.md</code></a></td>
+<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap.</td>
+</tr>
+<tr>
+<td><a href="../commands/distil.html"><code>docs/commands/distil.md</code></a></td>
+<td><code>nexus-runtime distil</code>: one model teaches another; the adapter is kept only when the student improves on held-out rows.</td>
+</tr>
+<tr>
+<td><a href="../commands/distil-auto.html"><code>docs/commands/distil-auto.md</code></a></td>
+<td><code>nexus-runtime distil-auto</code>: one autonomous step or a timer, and its configuration file.</td>
+</tr>
+<tr>
+<td><a href="../files/distil-record-formats.html"><code>docs/files/distil-record-formats.md</code></a></td>
+<td><code>nexus-distil-plan-v1</code>, <code>-result-v1</code>, <code>-check-v1</code> and <code>nexus-lora-job-v1</code> record fields.</td>
+</tr>
+<tr>
+<td><a href="../commands/nbs-bench-swarm-routes.html"><code>docs/commands/nbs-bench-swarm-routes.md</code></a></td>
+<td><code>scripts/real/nbs_bench_swarm_routes.sh</code>: real check of the benchmark record routes in the built runtime (NBS-34).</td>
+</tr>
+<tr>
+<td><a href="../commands/nbs-runtime-pick-routes.html"><code>docs/commands/nbs-runtime-pick-routes.md</code></a></td>
+<td><code>scripts/real/nbs_runtime_pick_routes.sh</code>: real check of <code>GET /v1/nexus/bench/pick</code> in the built runtime, with a real model (NBS-47)</td>
+</tr>
+<tr>
+<td><a href="../commands/nbs-local-pick-check.html"><code>docs/commands/nbs-local-pick-check.md</code></a></td>
+<td><code>scripts/real/nbs_local_pick_check.sh</code>: real check of <code>nexus-bench host pick</code>, the smallest installed model that meets a minimum score on this computer (NBS-47)</td>
+</tr>
+<tr>
+<td><a href="../features/benchmark-record-swarm.html"><code>docs/features/benchmark-record-swarm.md</code></a></td>
+<td>Benchmark records between peers without a gateway (NBS-34): <code>share_bench</code>, request types 50/51, local routes, limits.</td>
+</tr>
+<tr>
+<td><a href="../files/bench-record-formats.html"><code>docs/files/bench-record-formats.md</code></a></td>
+<td><code>nexus-bench-result-v1</code> and <code>nexus-bench-import-v1</code> record fields, the benchmark registry and weight profile files.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-bench.html"><code>docs/commands/nexus-bench.md</code></a></td>
+<td><code>nexus-bench</code> CLI: registry, profiles, sign-result, sign-import, verify, score, cite.</td>
+</tr>
+<tr>
+<td><a href="../features/nxs-sheets.html"><code>docs/features/nxs-sheets.md</code></a></td>
+<td><code>.nxs</code> plain-text sheets (<code>crates/nexus-sheet</code>, OMS-E1): typed columns with units, column formulas, exact arithmetic, uncertainty, all errors at once.</td>
+</tr>
+<tr>
+<td><a href="../files/nxs-sheet-format.html"><code>docs/files/nxs-sheet-format.md</code></a></td>
+<td>The <code>.nxs</code> sheet format spec (OMS-X1): lines, cells, units, uncertainty, formulas, limits.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-sheet.html"><code>docs/commands/nexus-sheet.md</code></a></td>
+<td><code>nexus-sheet</code> CLI: lint, print, eval, <code>--exact</code>; the agent check loop.</td>
+</tr>
+<tr>
+<td><a href="../files/bench-record-formats.html"><code>docs/files/bench-record-formats.md</code></a></td>
+<td><code>nexus-bench-result-v1</code>, <code>nexus-bench-import-v1</code> and <code>nexus-bench-pack-v1</code> fields, the benchmark registry, weight profiles, importer name map and pack licence list.</td>
+</tr>
+<tr>
+<td><a href="../files/bench-review-trust.html"><code>docs/files/bench-review-trust.md</code></a></td>
+<td><code>nexus-bench-review-trust-v1</code> (NBS-37): your own trusted reviewer keys and quorums for imported benchmark scores, the decision rule, risks.</td>
+</tr>
+<tr>
+<td><a href="../commands/nbs-adapters.html"><code>docs/commands/nbs-adapters.md</code></a></td>
+<td><code>scripts/bench/nbs_adapters.py</code>: benchmark adapters (NBS-4): pinned source fetch, items + pack spec, run on an endpoint, unsigned result record (GSM8K, MATH-500, BBH; IFEval items).</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-bench.html"><code>docs/commands/nexus-bench.md</code></a></td>
+<td><code>nexus-bench</code> CLI: registry, profiles, sign-result, sign-import, verify, score, cite, block, import, pack build/verify.</td>
+</tr>
+<tr>
+<td><a href="../features/a2a-client.html"><code>docs/features/a2a-client.md</code></a></td>
+<td>A2A client: how <code>nexus a2a</code> checks cards, gates on <code>NEXUS_A2A_CLIENT</code> and Offline Mode, and treats remote output as untrusted.</td>
+</tr>
+<tr>
+<td><a href="../features/a2a-protocol-support.html"><code>docs/features/a2a-protocol-support.md</code></a></td>
+<td>A2A evaluation, threat model, owner decisions D1-D8 and plan A2A-0..4 across the repositories.</td>
 </tr>
 <tr>
 <td><a href="../commands/nti128-import-gate.html"><code>docs/commands/nti128-import-gate.md</code></a></td>
@@ -844,6 +1005,30 @@
 <tr>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/review/data/README.md" rel="noopener noreferrer" class="src-link"><code>docs/roadmap/universal-nxm/review/data/README.md</code></a></td>
 <td>The raw research records of the 2026-11-24 review thread (model production; the second software pass), with how to read them.</td>
+</tr>
+<tr>
+<td><a href="../roadmap/community-sharing-hub-plan.html"><code>docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md</code></a></td>
+<td>Plan (2026-12-21, CSH ids): decentralized community sharing hub for every NEXUS item kind (quorums, LoRA adapters with model-fit grades and lineage, skills, router setups, redacted settings, packs, model files), Markdown previews, categories and search, provider tiers with temporary leases and optional IPFS. Nothing built yet.</td>
+</tr>
+<tr>
+<td><a href="../roadmap/network-benchmark-scoring-plan.html"><code>docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md</code></a></td>
+<td>Plan (2026-12-21, NBS ids): opt-in network benchmarking of every catalog model (posting-time FIFO queue, ephemeral provider storage, verification), imported published scores with citations, per-type scores and the NEXUS Universal Score, automatic benchmark section in model descriptions, search by score. Built: NBS-1/3/20 (<code>crates/nexus-bench</code>).</td>
+</tr>
+<tr>
+<td><a href="../roadmap/autonomous-distillation-and-lora-service-plan.html"><code>docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md</code></a></td>
+<td>Plan (2026-12-22, DST and LTS ids): a proven better model teaches a weaker one, chosen from benchmark evidence and the tier maths, with signed decentralized records; LoRA training as a local and network service, and who can read the training data.</td>
+</tr>
+<tr>
+<td><a href="../roadmap/omasheet-concepts-plan.html"><code>docs/roadmap/OMASHEET-CONCEPTS-PLAN.md</code></a></td>
+<td>Plan (2026-12-21, OMS ids): concepts studied from omasheet (plain-text typed sheets, units, exact numbers, uncertainty, live Markdown reports, agent check loop) mapped to rows in nexus-engine, nexus-database, nexus-p2p-network, nexus-p2p-ide and TandemForge. Built: OMS-E1 (<code>crates/nexus-sheet</code>).</td>
+</tr>
+<tr>
+<td><a href="../roadmap/network-benchmark-scoring-plan.html"><code>docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md</code></a></td>
+<td>Plan (2026-12-21, NBS ids): opt-in network benchmarking of every catalog model (posting-time FIFO queue, ephemeral provider storage, verification), imported published scores with citations, per-type scores and the NEXUS Universal Score, automatic benchmark section in model descriptions, search by score. Built: NBS-1/2/3/20 (<code>crates/nexus-bench</code>), NBS-21/24/25 partial.</td>
+</tr>
+<tr>
+<td><a href="../roadmap/sheprd-concepts-plan.html"><code>docs/roadmap/SHEPRD-CONCEPTS-PLAN.md</code></a></td>
+<td>Plan (2026-12-21, SHP ids): concepts from the Sheprd agent workspace (Apache-2.0, ideas only) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE, TandemForge (SHP-1..25) and nexus-p2p-network's personal fleet (SHP-N1..N15). Built: SHP-1 agent path locks and SHP-2 turn checkpoints in P2P-AI-IDE core.</td>
 </tr>
 </tbody>
 </table></div>
@@ -1089,6 +1274,10 @@
 <td>Direct model loading (<code>NFL-1</code>): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no <code>.nxm</code> conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30).</td>
 </tr>
 <tr>
+<td><a href="../features/iq-quant-dequant.html"><code>docs/features/iq-quant-dequant.md</code></a></td>
+<td>IQ-quantization dequantizer: real ggml decode for all nine IQ GGUF formats (IQ1/IQ2/IQ3/IQ4), grid codebooks transcribed from ggml, validated byte-for-byte against a ggml oracle (replaces a made-up decoder, audit finding #6, 2026-12-20).</td>
+</tr>
+<tr>
 <td><a href="../features/gpu-safety.html"><code>docs/features/gpu-safety.md</code></a></td>
 <td>GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path.</td>
 </tr>
@@ -1154,7 +1343,7 @@
 </tr>
 <tr>
 <td><a href="../features/nxdb-chat-context.html"><code>docs/features/nxdb-chat-context.md</code></a></td>
-<td>Opt-in NXDB store (nexus-database format) as chat context: <code>nexus_nxdb</code> on chat requests, the <code>nxdb</code> helper in a read-only jail, numbered sources in the response. Config <a href="../configuration/nxdb-json.html"><code>nxdb.json</code></a>, eval <a href="../commands/nxdb-chat-eval.html"><code>nxdb-chat-eval</code></a>.</td>
+<td>Opt-in NXDB store (nexus-database format) as chat context: <code>nexus_nxdb</code> on chat requests, the <code>nxdb</code> helper in a read-only jail, numbered sources in the response; NXDB-52 <code>/v1/nexus/nxdb/op</code> store reads and writes (writes in a Landlock jail confined to the store). Config <a href="../configuration/nxdb-json.html"><code>nxdb.json</code></a>, eval <a href="../commands/nxdb-chat-eval.html"><code>nxdb-chat-eval</code></a>.</td>
 </tr>
 <tr>
 <td><a href="../features/catdb-context.html"><code>docs/features/catdb-context.md</code></a></td>
@@ -1193,6 +1382,10 @@
 <td>Accuracy modes (ACC rows, 2026-12-13): <code>nexus-develop work --candidates N</code> best-of-N on the approved check, and <code>scripts/lcb/accuracy_modes.py</code> (bestof, repair, escalate).</td>
 </tr>
 <tr>
+<td><a href="../research/benchmark-catalog-2026-12.html"><code>docs/research/benchmark-catalog-2026-12.md</code></a></td>
+<td>Benchmark catalog (2026-12-21, NBS-0): Hugging Face model card survey across 35 model types, evaluation harnesses, NBS suite v1 per type with tiers, extreme/rare benchmarks, how other leaderboards aggregate scores, sources.</td>
+</tr>
+<tr>
 <td><a href="../research/accuracy-retest-dropped-items.html"><code>docs/research/accuracy-retest-dropped-items.md</code></a></td>
 <td>Retest of every dropped or parked item for accuracy gains (owner rule 2026-12-13, Speed/Accuracy/Usage triangle): inventory, LCB results, what came back, PC list.</td>
 </tr>
@@ -1206,7 +1399,7 @@
 </tr>
 <tr>
 <td><a href="../configuration/embodb-json.html"><code>docs/configuration/embodb-json.md</code></a></td>
-<td><code>embodb.json</code>: opt-in runtime routes over the embodied databases (<code>enabled</code>, <code>allow_write</code>, both off by default).</td>
+<td><code>embodb.json</code>: opt-in runtime routes over the embodied databases (<code>enabled</code>, <code>allow_write</code>, both off by default; <code>backend</code> <code>embodb</code> or <code>nxdb</code> body).</td>
 </tr>
 <tr>
 <td><a href="../features/dbrt-container.html"><code>docs/features/dbrt-container.md</code></a></td>
@@ -1409,7 +1602,10 @@
 <li><a href="../features/auto-tuning.html"><code>features/auto-tuning.md</code></a> - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: <a href="../commands/passive.html#tune-id"><code>commands/passive.md</code></a>.</li>
 <li><a href="../features/fit-predictor.html"><code>features/fit-predictor.md</code></a> - experimental fit predictor (bandwidth probe + GGUF header facts predict memory fit and decode speed) and the Q8 kernel lab (roadmap RTM-1..3, RTM-5). Command: <a href="../commands/nexus-fit.html"><code>commands/nexus-fit.md</code></a>.</li>
 <li><a href="../features/native-tool-calls.html"><code>features/native-tool-calls.md</code></a> - OpenAI tool loops on the native runtime: per-family call parsing (Qwen, Mistral, Llama 3.x, Harmony), Hermes/Mistral tool rendering, task-set scores (plan NRT-6).</li>
+<li><a href="../features/ollama-think-control.html"><code>features/ollama-think-control.md</code></a> - honours Ollama's <code>think</code> field on <code>/api/chat</code>: <code>think:false</code> suppresses a reasoning model's <code>&lt;think&gt;</code> block server-side via the template's <code>enable_thinking=false</code> prompt form (NR-8b).</li>
+<li><a href="../features/ollama-generation-timings.html"><code>features/ollama-generation-timings.md</code></a> - reports <code>prompt_eval_duration</code> (prefill) and <code>eval_duration</code> (decode) on <code>/api/chat</code> and <code>/api/generate</code> so the P2P fit-router rates nodes by true decode speed, not whole-job time (NR).</li>
 <li><a href="../features/native-kquant-kernels.html"><code>features/native-kquant-kernels.md</code></a> - opt-in native Q4_K / Q6_K / BF16 matvec for GGUF models (<code>NEXUS_KQUANT_NATIVE=1</code>, plan NFL-2).</li>
+<li><a href="../features/native-lowbit-kernels.html"><code>features/native-lowbit-kernels.md</code></a> - opt-in in-place IQ1-IQ4 / Q2_K / Q3_K GGUF weights with block-decode kernels (<code>NEXUS_LOWBIT_NATIVE=1</code>, BML-1) and batched short verify windows for models larger than RAM (<code>NEXUS_BATCHED_VERIFY=1</code>, BML-3).</li>
 <li><a href="../features/native-prequant-safetensors.html"><code>features/native-prequant-safetensors.md</code></a> - GPTQ / AWQ / MLX / FP8 safetensors checkpoints decoded at load (plan NFL-4).</li>
 <li><a href="../features/cpu-kernel-modes.html"><code>features/cpu-kernel-modes.md</code></a> - faster CPU matvec kernels (<code>NEXUS_CPU_KERNELS</code>, default bit-identical <code>exact</code>) and the batched Q8_0 kernel for prompts and parallel chats (roadmap RTM-5..7).</li>
 <li><a href="../features/cpu-topology-and-bandwidth.html"><code>features/cpu-topology-and-bandwidth.md</code></a> - CPU topology (sockets, cores, caches, NUMA) and measured memory bandwidth in <code>HardwareProfile</code>; used by Tune for my device (roadmap MDC-1, RTM-1).</li>
@@ -1554,6 +1750,10 @@
 <tr>
 <td><a href="../commands/basalt-upstream.html"><code>docs/commands/basalt-upstream.md</code></a></td>
 <td><code>scripts/upstream/basalt_upstream.py</code>: report Basalt upstream commits since the pin per <code>BSL</code> item, licence-change check, move the pin after review.</td>
+</tr>
+<tr>
+<td><a href="../commands/artex-upstream.html"><code>docs/commands/artex-upstream.md</code></a></td>
+<td><code>scripts/upstream/artex_upstream.py</code>: report ARTEX upstream commits since the pin, verify the AGPL-3.0 LICENSE hash, move the pin after review; never copies ARTEX code.</td>
 </tr>
 <tr>
 <td><a href="../commands/bsl19-serve-identity.html"><code>docs/commands/bsl19-serve-identity.md</code></a></td>
@@ -1816,6 +2016,14 @@
 <td>The secret-scan ignore list (<code>.gitleaksignore</code>): format, every reviewed finding with its date and reason, and how to change it safely.</td>
 </tr>
 <tr>
+<td><a href="../files/egress-allowlist.html"><code>docs/files/egress-allowlist.md</code></a></td>
+<td>Zero-telemetry network-I/O surface allowlist (roadmap D12, audit #22a): the reviewed set of <code>crates/*/src</code> files allowed to open sockets, each with its reason; enforced by the <code>egress_surface_audit</code> test so new egress fails CI.</td>
+</tr>
+<tr>
+<td><a href="../files/e2e-tracked-file-exceptions.html"><code>docs/files/e2e-tracked-file-exceptions.md</code></a></td>
+<td>E2E Tier 2 static-scan exceptions: the exact-path public test certificate allowed under <code>.pem</code>, the reviewed <code>SECURITY: ... (CWE-89)</code> marker rule for SQL builders, and the per-language scope of the weak-crypto/eval scan.</td>
+</tr>
+<tr>
 <td><a href="../files/nxz-format.html"><code>docs/files/nxz-format.md</code></a></td>
 <td><code>.nxz</code> compressed-update wrapper: layout, codecs, reason codes.</td>
 </tr>
@@ -1875,7 +2083,7 @@
 </table></div>
 
 </article>
-<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/README.md"><code>docs/README.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/README.md"><code>docs/README.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/credits.html"><span>Previous</span>Credits</a><a class="pager-next" href="../../reference/project/test-infrastructure.html"><span>Next</span>End-to-end test infrastructure</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#0-end-user-guides-start-here">0. End-User Guides (Start Here)</a></li><li class="toc-l3"><a href="#01-unified-multi-modal-nxm-plan">0.1 Unified multi-modal .nxm plan</a></li><li class="toc-l2"><a href="#1-core-project-logs">1. Core Project Logs</a></li><li class="toc-l2"><a href="#2-exported-architecture--roadmap-specifications-docsspecs">2. Exported Architecture &amp; Roadmap Specifications (docs/specs/)</a></li><li class="toc-l2"><a href="#3-feature-documentation-docsfeatures">3. Feature Documentation (docs/features/)</a></li><li class="toc-l2"><a href="#4-command-documentation-docscommands">4. Command Documentation (docs/commands/)</a></li><li class="toc-l2"><a href="#5-configuration-documentation-docsconfiguration">5. Configuration Documentation (docs/configuration/)</a></li><li class="toc-l2"><a href="#6-supporting-files--schemas-docsfiles">6. Supporting Files &amp; Schemas (docs/files/)</a></li></ul></nav>
@@ -1888,7 +2096,7 @@
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
     <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
-    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">
