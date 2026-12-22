@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ## 2026-12-22 — Front matter signer rules read a bounded part of the document (NTI-145)
 - **Type:** hardening (opt-in feature)
 - **CVE / CWE / advisory:** none; CWE-1333, CWE-400, CWE-20, OWASP LLM09
@@ -12,7 +11,6 @@
 - **Verification:** unit tests in `front_matter_signers.rs` (400,000-character input, multi-byte text); gate run
   `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15` (accuracy gate not met; one date flagged by a gate-script gap, value correct).
 
-=======
 ## 2026-12-22 — NXDB-49 test helpers read downloaded model files with checked bounds
 - **Type:** hardening (new research scripts and tests; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 / CWE-125 (GGUF header counts, string lengths and tensor offsets capped and
@@ -91,7 +89,6 @@
 - **Why it is secure now:** a swapped source model or partition cannot be loaded under a composed model's name
   (NIST SI-7); the caller names the folders, the record holds no paths (CWE-22).
 - **Verification:** `tests/nxdb47_lineage_real.rs` 2/2 pass with real models (HistoryTest run linked in the changelog).
->>>>>>> origin/main
 ## 2026-12-22 — In-place low-bit GGUF kernels and batched short verify windows (BML-1, BML-3)
 - **Type:** hardening (new opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 (switches accept exactly `1`), CWE-125 / CWE-787 (every tensor's rows, columns, 256-alignment and exact byte length are checked with overflow-checked arithmetic before any read; `unsafe` only in the AVX2 module behind a runtime feature check, reading only validated slices or fixed 32-group arrays), CWE-129 (IQ grid indexes masked into their tables), CWE-190, CWE-704 (the `.nexus` compiler refuses the new dtype as an encode target), NIST SI-7 (outputs checked against an F16 transcode and LiveCodeBench; BML-3 bit-identical).

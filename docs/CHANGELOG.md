@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ## 2026-12-22 - Front matter authors: signer rules, set 4 gate not met (NTI-145)
 
 ### Added
@@ -18,7 +17,6 @@
 ### Result
 - Gate on set 4 NOT met: overall 92.0% (target 90), authors 77.1% (target 85). 44.8 s per document on 4 cores, runtime
   peak memory 13.2 GiB. Run `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15`. Next gate = row NTI-149 (new set 5).
-=======
 ## 2026-12-22 - NXDB-49: is building from existing models worth it (tests and helpers)
 
 ### Added
@@ -135,7 +133,6 @@
   `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
   (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d. Run:
   [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) (2/2 pass).
->>>>>>> origin/main
 
 ## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
 
