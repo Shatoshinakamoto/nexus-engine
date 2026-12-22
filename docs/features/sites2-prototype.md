@@ -242,7 +242,9 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
 
 All runs were made on 2026-12-22 in the cloud container, on the files added with this page. The first six rows
 are the runs made when the site was built; the rows marked "Follow-up" were made after `vercel.json` gained
-`git.deploymentEnabled: false`. Past runs are never rewritten, so both sets are kept.
+`git.deploymentEnabled: false`; the rows marked "After a merge" were made each time `main` was merged into the
+branch. One of those failed and found a fault in the prototype, which the last row shows fixed. Past runs are
+never rewritten, so all of them are kept.
 
 | What | Result | Run |
 |---|---|---|
@@ -257,6 +259,9 @@ are the runs made when the site was built; the rows marked "Follow-up" were made
 | Follow-up: the browser suite again, because the preview server reads its headers from the changed `vercel.json` | pass: 127 of 127 | [`2026-12-22_120147Z_sites2-browser_74d2846`](../../HistoryTest/runs/2026-12-22_120147Z_sites2-browser_74d2846/RUN.md) |
 | Follow-up: repository docs, roadmap inventory and suite checks after `main` linked the five pages from other work | pass: 7 of 7 commands; the roadmap index check now passes (the tier-1 tests that need a compiled binary are not part of this run) | [`2026-12-22_120846Z_sites2-docs_74d2846`](../../HistoryTest/runs/2026-12-22_120846Z_sites2-docs_74d2846/RUN.md) |
 | Follow-up: secret scan (gitleaks 8.30.1) over `sites2/`, the docs pages and the four follow-up run folders | pass: 11 targets, no leaks | [`2026-12-22_120926Z_sites2-secret-scan_74d2846`](../../HistoryTest/runs/2026-12-22_120926Z_sites2-secret-scan_74d2846/RUN.md) |
+| After a merge of `main` (at `fe9c163e`, then at `2b776ccb`): site, checker, docs and suite checks | partial, both runs: 10 of 11 commands; the roadmap index check failed for three pages that `main` had brought in (linked on `main` since) | [`2026-12-22_121635Z_sites2-merge-checks_9596849`](../../HistoryTest/runs/2026-12-22_121635Z_sites2-merge-checks_9596849/RUN.md), [`2026-12-22_121958Z_sites2-merge-checks_e0c67ad`](../../HistoryTest/runs/2026-12-22_121958Z_sites2-merge-checks_e0c67ad/RUN.md) |
+| After a merge of `main` (at `d3b16b64`): the same checks. **This run found a fault:** `build.mjs --check` reported every page as out of date, because the builder counted the folders in `HistoryTest/runs/` and the count had reached 2,700 | fail: 10 of 11 commands. The record's own result text and counts are wrong (they were written before the commands ran); its dated note gives what the log shows | [`2026-12-22_123232Z_sites2-merge-checks_4983143`](../../HistoryTest/runs/2026-12-22_123232Z_sites2-merge-checks_4983143/RUN.md) |
+| After the fix (fixed lower bounds in `src/facts.mjs`, the count check, seven new checker tests) and a merge of `main` (at `a4f105ab`): every check, the full unit test discovery and the conflict-marker check | pass: 13 of 13 commands; 12,778 single checks in `check.mjs`; `test-check.mjs` 52 of 52; 220 unit tests (6 skipped); the browser suite was not run again because no served file changed | [`2026-12-22_125048Z_sites2-merge-checks_28ca26e`](../../HistoryTest/runs/2026-12-22_125048Z_sites2-merge-checks_28ca26e/RUN.md) |
 
 Not tested: a deployment on the host (none was made), real phones and tablets (sizes were emulated in Chromium
 only), Firefox and Safari, and a screen reader session with a person. These are listed in section 6.

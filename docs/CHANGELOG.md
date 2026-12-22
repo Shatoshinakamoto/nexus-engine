@@ -141,7 +141,9 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   fails if a `<number>+` label is not one of the two bounds beside the thing it counts (CWE-345).
   `test-check.mjs` has six new broken copies for this and one new case that rebuilds in a copy of the repository
   with 150 more test runs and 15 more feature pages and expects the pages to stay up to date. The pages
-  themselves did not change ("2,600+" and "220+" as before).
+  themselves did not change ("2,600+" and "220+" as before). Found by run
+  `HistoryTest/runs/2026-12-22_123232Z_sites2-merge-checks_4983143` (fail); fixed tree checked in run
+  `HistoryTest/runs/2026-12-22_125048Z_sites2-merge-checks_28ca26e` (pass).
   (`sites2/src/facts.mjs`, `sites2/tools/build.mjs`, `sites2/tools/check.mjs`, `sites2/tools/test-check.mjs`)
 
 ### Documentation
@@ -160,6 +162,11 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   `2026-12-22_120307Z_sites2-checker_74d2846` (45 of 45), `2026-12-22_120147Z_sites2-browser_74d2846` (127 of 127),
   `2026-12-22_120846Z_sites2-docs_74d2846` (docs and inventory checks, pass),
   `2026-12-22_120926Z_sites2-secret-scan_74d2846` (gitleaks, no leaks).
+- Test runs after each merge of `main` into the branch: `2026-12-22_121635Z_sites2-merge-checks_9596849` and
+  `2026-12-22_121958Z_sites2-merge-checks_e0c67ad` (partial: the roadmap index check failed for three pages from
+  `main`), `2026-12-22_123232Z_sites2-merge-checks_4983143` (fail: found the live-count fault; its result text is
+  corrected by a dated note), `2026-12-22_125048Z_sites2-merge-checks_28ca26e` (pass: 13 of 13 commands,
+  `test-check.mjs` 52 of 52, 220 unit tests).
 - Roadmap index and inventory: the six new pages are linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`;
   `MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated.
 
