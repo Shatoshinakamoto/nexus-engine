@@ -10255,6 +10255,8 @@ impl NexusEngine {
             answer_start: 0,
             pending_answer_mark: None,
             min_think: 0,
+            max_think: 0,
+            think_caps: 0,
             think_markers: self.tokenizer.think_markers(),
             in_think: false,
             think_tokens: 0,
@@ -11222,6 +11224,10 @@ pub struct GenSession<'e> {
     answer_start: usize,
     /// MPX-7 think longer: minimum tokens inside a thinking block before `</think>` is accepted (0 = off).
     min_think: usize,
+    /// BML-11 thinking cap: most tokens inside a thinking block before `</think>` is forced (0 = off).
+    max_think: usize,
+    /// BML-11: times the cap closed a thinking block in this answer.
+    think_caps: usize,
     /// MPX-7: `(<think>, </think>)` ids of this model, when it has a thinking block.
     think_markers: Option<(u32, u32)>,
     /// MPX-7: generation is inside a thinking block (opened in the prompt or by the model).
@@ -11729,6 +11735,8 @@ impl<'e> GenSession<'e> {
             self.ttft_ms = self.start.elapsed().as_secs_f64() * 1000.0;
         }
         tok = self.think_longer(tok);
+        // BML-11: a thinking block at its cap is closed here, so the model goes on to the answer.
+        tok = self.think_cap(tok, sampled);
         // CAP-358: the emitted token's own probability for the confidence colours (only while a TokenProbGuard is
         // set on this thread; a forced token has no sampling distribution of its own, so it is recorded as unknown).
         crate::confidence::record_token(sampled.then_some(self.last_logits.as_slice()), tok);
@@ -11751,7 +11759,9 @@ impl<'e> GenSession<'e> {
         // MPX-7: no drafts while the thinking budget is enforced or a cue is being written: a drafted `</think>`
         // would enter the context before the budget check could replace it.
         // UNX-RUN-05: no drafts under a JSON constraint either (a draft token is not checked against the schema).
+        // BML-11: the same holds under a thinking cap (a drafted token past the cap would skip the forced close).
         let think_guard = (self.min_think > 0 && (self.in_think || !self.forced.is_empty()))
+            || (self.max_think > 0 && self.in_think)
             || self.json.is_some();
         // AR-10: stop drafting for the rest of the session once its drafts keep failing (same tokens, less work).
         if (self.drafter.is_some()
@@ -12010,6 +12020,9 @@ impl<'e> GenSession<'e> {
         if self.min_think > 0 {
             next.set_min_think_tokens(self.min_think)?;
         }
+        if self.max_think > 0 {
+            next.set_max_think_tokens(self.max_think)?;
+        }
         *self = next;
         Ok(k)
     }
@@ -12172,6 +12185,8 @@ impl<'e> GenSession<'e> {
         self.live_updates = old.live_updates;
         self.base_params = old.base_params;
         self.min_think = old.min_think;
+        self.max_think = old.max_think;
+        self.think_caps = old.think_caps;
         self.think_markers = old.think_markers;
         self.in_think = old.in_think;
         self.think_tokens = old.think_tokens;
@@ -12292,6 +12307,12 @@ impl<'e> GenSession<'e> {
                 "min_think_tokens must be set before generation starts".into(),
             ));
         }
+        // BML-11: a minimum above the cap could never be met.
+        if self.max_think > 0 && min_tokens > self.max_think {
+            return Err(RuntimeError::InvalidInput(
+                "min_think_tokens must not be above max_think_tokens".into(),
+            ));
+        }
         // A template that opens the block itself (DeepSeek-R1, Qwen3 with thinking on in some renderers) leaves
         // an unclosed `<think>` at the end of the prompt.
         let last_open = self.prompt_ids.iter().rposition(|&t| t == open);
@@ -12304,6 +12325,95 @@ impl<'e> GenSession<'e> {
         self.think_tokens = 0;
         self.min_think = min_tokens;
         Ok(())
+    }
+
+    /// BML-11 thinking cap: once the current thinking block holds `max_tokens` tokens, the next token is replaced by
+    /// the model's own end-of-thinking token, so a model that reasons in circles still reaches its answer inside the
+    /// request's `max_tokens` (and a long silent stretch behind a tunnel ends). `0` turns it off. The forced token is
+    /// the model's own marker, so the rest of the output is ordinary model text. Call before the first step: the
+    /// cap is part of the request, so a recomputed (preempted) request reproduces the same output.
+    ///
+    /// # Errors
+    /// `InvalidInput` when the model has no thinking block, generation already started, `max_tokens` is over
+    /// [`MAX_MIN_THINK_TOKENS`], it is below a minimum set with [`Self::set_min_think_tokens`], or the answer is
+    /// JSON-constrained (`json_constraint`).
+    ///
+    /// # Security
+    /// Bounded value from an allow-listed range (`CWE-20`); it can only shorten work, never extend a request
+    /// (`CWE-400`). The forced token is a fixed model marker, never client text (`CWE-74`).
+    pub fn set_max_think_tokens(&mut self, max_tokens: usize) -> Result<()> {
+        if max_tokens == 0 {
+            self.max_think = 0;
+            return Ok(());
+        }
+        if max_tokens > MAX_MIN_THINK_TOKENS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "max_think_tokens must be 0..={MAX_MIN_THINK_TOKENS}"
+            )));
+        }
+        if self.min_think > max_tokens {
+            return Err(RuntimeError::InvalidInput(
+                "max_think_tokens must not be below min_think_tokens".into(),
+            ));
+        }
+        // A JSON-constrained answer is checked token by token against its grammar, and a template that opens the
+        // thinking block itself makes every JSON token count as thinking. A marker forced into that answer would
+        // break the JSON, so the pair is refused instead of returning broken output (CWE-754).
+        if self.json.is_some() {
+            return Err(RuntimeError::InvalidInput(
+                "max_think_tokens cannot be combined with a JSON-constrained answer".into(),
+            ));
+        }
+        let Some((open, close)) = self.think_markers else {
+            return Err(RuntimeError::InvalidInput(
+                "this model has no thinking block (<think> ... </think>)".into(),
+            ));
+        };
+        if self.step > 0 {
+            return Err(RuntimeError::InvalidInput(
+                "max_think_tokens must be set before generation starts".into(),
+            ));
+        }
+        // Same rule as the minimum: a template may leave an unclosed `<think>` at the end of the prompt.
+        let last_open = self.prompt_ids.iter().rposition(|&t| t == open);
+        let last_close = self.prompt_ids.iter().rposition(|&t| t == close);
+        self.in_think = match (last_open, last_close) {
+            (Some(o), Some(c)) => o > c,
+            (Some(_), None) => true,
+            _ => false,
+        };
+        self.think_tokens = 0;
+        self.max_think = max_tokens;
+        Ok(())
+    }
+
+    /// BML-11: times the thinking cap closed a block in this answer.
+    pub fn think_caps(&self) -> usize {
+        self.think_caps
+    }
+
+    /// BML-11: replaces the token after a full thinking block with `</think>`.
+    ///
+    /// `sampled` is false for a token taken from the forced queue (a "think longer" cue token). Such a token is
+    /// written as it is, so a cue is never cut in the middle; the close then replaces the next sampled token.
+    fn think_cap(&mut self, tok: u32, sampled: bool) -> u32 {
+        let Some((_, close)) = self.think_markers else {
+            return tok;
+        };
+        // A "think longer" cue is written out first, both its queued tokens (`!sampled`) and the first one, which
+        // `think_longer` has just put in place of `tok` (`forced` not empty). Because min <= max, this delays the
+        // close by the length of the cue at most.
+        if self.max_think == 0
+            || !sampled
+            || !self.in_think
+            || tok == close
+            || self.think_tokens < self.max_think
+            || !self.forced.is_empty()
+        {
+            return tok;
+        }
+        self.think_caps += 1;
+        close
     }
 
     /// MPX-7: thinking tokens counted so far in the current (or last) thinking block, and cues written.

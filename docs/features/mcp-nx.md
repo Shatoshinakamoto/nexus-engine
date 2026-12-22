@@ -10,8 +10,11 @@ and `fourth_mode_mcp_nx_profiles.rs` (profile rows), all in the FM-V evidence `T
 Domain VIII of the [fourth-mode encyclopedia](../track2/fourth-mode-500-plus-capabilities-encyclopedia.md) describes
 "MCP-NX": a tool layer that keeps large tool payloads out of the prompt, refuses tools that change under you, stops
 untrusted tool output from steering privileged calls, and can undo what tools did. Before this work, two of its 1,117
-ids were verified. MCP-NX is an **opt-in library** inside `nexus-proxy`. Nothing is wired into the default request
-path: `/nexus/tools/execute`, the cache, the verifier and every route behave as before. Callers use the types directly.
+ids were verified. MCP-NX is an **opt-in library** inside `nexus-proxy`. By default nothing changes on the request path:
+`/nexus/tools/execute`, the cache, the verifier and every route behave as before. Callers use the types directly. Two
+switches bring parts of it onto `/nexus/tools/execute`: `NEXUS_MCP_NX_EXEC=1` (confirmation cards for tools that write
+or destroy, plus the management gate) and `NEXUS_GUARDRAIL=1` (budgets per session and an audit log,
+[agent-guardrail.md](agent-guardrail.md)).
 
 ## 2. How it works
 
@@ -176,8 +179,9 @@ already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) fo
 
 ## 6. Limitations and known risks
 
-- Library only: no HTTP route or gateway wiring into `/nexus/tools/execute` (that would change default behaviour). The
-  desktop's tool cards and macros run tools through the existing `toolsExecute` path and its policy.
+- Off by default: `/nexus/tools/execute` uses only the confirmation cards (`NEXUS_MCP_NX_EXEC=1`) and the budget and
+  audit gate (`NEXUS_GUARDRAIL=1`, or the first switch). The other parts have no wiring there. The desktop's tool cards
+  and macros run tools through the existing `toolsExecute` path and its policy, and do not show the cards.
 - Telemetry reaches the SSE stream only where the host installs the sink (the runtime bus); the standalone proxy
   binary has no telemetry route.
 - CAP-314 on Windows (Job Object) is compile- and clippy-checked from Linux only; it is tested on the owner's PC

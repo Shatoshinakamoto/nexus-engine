@@ -1,0 +1,11 @@
+id: 2026-12-22_152326Z_runtime-bml_f511157
+verdict: pass
+verdict_reason: Every check of the change passes, and the fault was reproduced before the fix and is gone after it.
+passed: 93
+failed: 0
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f5111579c2aaa037006c0ec4eb8b77eb60fa37b6
+machine: cloud
