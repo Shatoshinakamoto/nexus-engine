@@ -10,8 +10,9 @@ Also built: block stores, the block request protocol and a resumable multi-peer 
 provider leases with availability counts (CSH-13). Runtime seeding/fetch over live swarm sessions (CSH-12b), the
 gateway hub routes (P2P-AI CSH-14..17) and the model-kind licence checks (CSH-22: registry lookup, licence file for
 attribution licences, pointer-only for unknown or no-redistribute licences, no seeding of pointer-only items, size
-limits from the signed file sizes) are built. Not built yet: the optional IPFS network client (CSH-20/21) and
-datasets (CSH-26). The desktop Community card (CSH-10) was added 2026-12-22. No network code is in this crate.
+limits from the signed file sizes) are built, and so are datasets (CSH-26: off unless `NEXUS_SHARE_DATASETS=on`,
+JSONL/CSV/TSV plus a datasheet, personal-data screen, same licence rules as models). Not built yet: the optional
+IPFS network client (CSH-20/21). The desktop Community card (CSH-10) was added 2026-12-22. No network code is in this crate.
 
 ## 1. Overview
 
@@ -242,7 +243,11 @@ workspace OSV check of 2026-12-21 applies.
   lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
   feeding is the desktop/runtime wiring row.
 - `.nxm` models have no header reader here yet: their profile is `unknown` (shapes not checked).
-- The `dataset` kind is refused (`kind_not_enabled`) until CSH-26. `embodied-pack` and `nxdb-pack` (CSH-24) carry one
+- The `dataset` kind (CSH-26) is off unless `NEXUS_SHARE_DATASETS=on`. Its personal-data screen catches phone
+  numbers, US social security numbers, payment cards and e-mails only; names, postal addresses and free-text
+  personal details are not detected, so the publisher still owns the datasheet's privacy statement. Parquet is
+  not accepted yet, and the redaction pass reads each text file whole (very large JSONL files need that much RAM).
+- `embodied-pack` and `nxdb-pack` (CSH-24) carry one
   signed embodied pack checked by the existing verifiers against the pack's own key; importing it into an embodied
   database or NXDB body still needs that key to be trusted there (the share signature does not make it trusted).
 - Redaction is best effort (same rules as logs); the publisher still reviews the staged copy.
@@ -252,6 +257,8 @@ workspace OSV check of 2026-12-21 applies.
 - `licence_pointer_only:licence_unknown` / `licence_pointer_only:licence_no_host` when packing a model: the licence
   does not allow full copies. Publish with `--pointer-only --source-url https://...` instead.
 - `licence_file_missing`: an attribution licence needs `LICENSE` or `NOTICE` at the package root.
+- `kind_not_enabled` for a dataset: set `NEXUS_SHARE_DATASETS=on` (both when packing and installing).
+- `dataset_pii:<file>:<line>:<what>`: remove or mask that personal data and pack again; there is no override.
 - `pointer_only` from `seed`: pointer-only listings have no content to seed; the original source serves it.
 
 | Error | Meaning | Fix |

@@ -44,7 +44,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `pack` | source folder | - | Copies to `DIR/content` (staging), redacts, checks the kind, signs `DIR/manifest.json`, writes `DIR/content.car` and `DIR/redaction-report.json`, then removes the staging copy. The package is only `manifest.json` + `content.car` | source folder never changed |
 | `--keep-staged` | - | off | Keep `DIR/content`, the unsigned staged copy, to review what was redacted. `verify`/`install` never read it | **unsigned working data, not the package** |
 | `--out` | new folder | required | Output folder; must not exist | no overwrite |
-| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack` (`dataset` is refused for now) | per-kind file allow-list |
+| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset` (`dataset` only with `NEXUS_SHARE_DATASETS=on`) | per-kind file allow-list |
 | `--name` / `--version` / `--title` / `--summary` / `--licence` | text | required | Manifest fields ([format](../files/share-package-format.md)) | validated |
 | `--key-dir` | folder | required | Holds `share-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` | keep private; refused if readable by others |
 | `--pq` | - | off | Also sign with ML-DSA-65 (hybrid, both required) | post-quantum ready |
@@ -98,7 +98,8 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--note` | text, at most 280 characters | none | Short plain-text note | control characters refused (`bad_note`) |
 | `votes` | vote files | - | Verifies votes for this exact item version and prints `tally` (per `with`: works, broken, Wilson `score`) and `rejected` | publisher's own votes and wrong-item votes never count |
 
-Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). Output: pretty JSON on
+Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). `NEXUS_SHARE_DATASETS`
+(`on/1/true` enables the `dataset` kind for pack, verify, install and fetch; anything else keeps it off, CSH-26). Output: pretty JSON on
 stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),
 2 usage.
 

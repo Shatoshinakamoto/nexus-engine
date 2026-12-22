@@ -1,3 +1,15 @@
+## 2026-12-22 - CSH-26 dataset kind (off by default)
+
+### Added
+- `crates/nexus-share/src/dataset.rs`: the `dataset` kind packs, verifies and installs only with
+  `NEXUS_SHARE_DATASETS=on`: JSONL (objects), CSV or TSV plus a required `README.md` datasheet; every line goes
+  through a personal-data screen (phone, US SSN, Luhn-valid card, e-mail) that refuses the package
+  (`dataset_pii:<file>:<line>:<what>`); strict compat block (format, files, rows, `nexus-share-pii-v1`).
+
+### Changed
+- Datasets follow the model licence rules (registry lookup, notice file, pointer-only for unknown/no-host).
+- `kinds::check_content_with(kind, dir, datasets)` takes the switch explicitly; `check_content` reads the env.
+
 ## 2026-12-22 - CSH-22 model kind licence rules and size limits
 
 ### Added

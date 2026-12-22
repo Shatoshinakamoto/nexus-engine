@@ -96,7 +96,8 @@ pub fn check_full_copy<'a>(
     licence: &str,
     mut paths: impl Iterator<Item = &'a str>,
 ) -> Result<(), String> {
-    if kind != Kind::Model {
+    // CSH-22 models and CSH-26 datasets carry third-party content whose licence decides redistribution.
+    if !matches!(kind, Kind::Model | Kind::Dataset) {
         return Ok(());
     }
     match redistribution(licence) {

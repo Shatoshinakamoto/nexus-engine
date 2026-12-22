@@ -14,6 +14,7 @@ pub mod blocks;
 pub mod canonical;
 pub mod car;
 pub mod cid;
+pub mod dataset;
 pub mod exchange;
 pub mod fit;
 pub mod index;

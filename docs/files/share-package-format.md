@@ -101,9 +101,9 @@ plus docs. `embodied-pack` is checked with nexus-embodb's verifier, `nxdb-pack` 
 
 Install verifies the pack again and requires the re-derived block to equal the signed one.
 
-## 4b. Model licence rules (`model`, CSH-22)
+## 4b. Model and dataset licence rules (`model`, `dataset`, CSH-22 / CSH-26)
 
-The `licence` field is looked up in the licence registry `registry/unx-license-flags.json` (the same file the
+These rules apply to `model` and `dataset` packages. The `licence` field is looked up in the licence registry `registry/unx-license-flags.json` (the same file the
 desktop Discover filters use, built into the binary).
 
 | Licence | Full copy (`content.car` with the weights) | Pointer-only listing (`--pointer-only --source-url`) | Seeding |
@@ -117,6 +117,23 @@ Pointer-only packages are never seeded (`pointer_only`): `nexus-share seed` and 
 manifest and apply these rules before any block is stored or offered. Install, verify and fetch size their limits
 from the signed file sizes (total + 2 % + 64 MiB, at most 4 TiB) unless `--max-bytes` is given, so large models fetch
 without guessing a cap while a package still cannot unpack to more than it signed for.
+
+## 4c. Dataset compat block (`dataset`, CSH-26)
+
+The kind is **off by default**: packing, verifying and installing a dataset fail with `kind_not_enabled` unless
+`NEXUS_SHARE_DATASETS=on` (`1`, `true`) is set on that machine. Content: a `README.md` datasheet (required), data
+files `*.jsonl` (one JSON object per non-empty line), `*.csv` or `*.tsv` (strict UTF-8, lines at most 1 MiB), and
+docs. Parquet and other binary formats are refused for now. Every line is screened for personal data the shared
+redaction does not remove: phone numbers (10 to 15 digits with `+` or North American layout), US social security
+numbers (valid ranges), payment card numbers (Luhn valid) and e-mail addresses; any hit refuses the package with
+`dataset_pii:<file>:<line>:<what>` (no override). Install runs the same screen.
+
+| Field | Rule |
+|---|---|
+| `format` | `jsonl`, `csv`, `tsv`, or `mixed` |
+| `files` | number of data files, 1 to 100,000 |
+| `rows` | non-empty data lines (CSV/TSV header included) |
+| `pii_scan` | `nexus-share-pii-v1` (the screen's rule-set id) |
 
 ## 5. Index snapshot pages (`nexus-share-index-v1`)
 

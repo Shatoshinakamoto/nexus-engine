@@ -76,7 +76,7 @@ Honest starting point. Several pieces already do part of the job; the hub should
 | `nxdb-pack` | NXDB body pack | NXDB pack | Existing `body_pack::verify` |
 | `model` | Model weights | GGUF, safetensors, `.nxm`/`.nexus`, NXDB partitions | Format allow-list (no pickle), digest, licence redistribution check (section 9) |
 | `workflow` | Develop/coordinator workflow, agent recipe | JSON + Markdown | Schema check |
-| `dataset` | Training or eval data | JSONL/Parquet | **Later** (CSH-D7): needs PII scan + licence; off at first |
+| `dataset` | Training or eval data | JSONL/CSV/TSV (Parquet later) | **Built, off by default** (CSH-26, `NEXUS_SHARE_DATASETS=on`): PII screen + licence |
 
 New kinds are added by registering a validator; the manifest, storage, search and preview are shared.
 
@@ -292,7 +292,7 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-23 | IDE | **Partial 2026-12-22** (IDE `core/src/community.rs`, `CommunityPanel.tsx`): search, signed item view, hash-checked text installs into the workspace; LoRA/model/pack kinds open in NEXUS. Open: publish from the workspace. Community panel (skills, MCP, prompts, workflows, quorums) + publish from workspace | 10 |
 | CSH-24 | engine | **Done 2026-12-22** (`packs.rs`: nexus-embodb verifier for `embodied-pack`, nxdb `body_pack::verify` for `nxdb-pack`; pack compat block). Embodied-pack and NXDB-pack kinds wired to existing verifiers | 3 |
 | CSH-25 | engine | **Done 2026-12-22** (`vote.rs`, `nexus-share vote` and `votes`; format in share-package-format.md 7a). Gateway vote routes are CSH-14. Votes and "works with" reports (signed, one per key/item/version, Wilson score) | 8, 14 |
-| CSH-26 | engine | Dataset kind (PII scan + licence), off by default | 4 |
+| CSH-26 | engine | **Done 2026-12-22** (`dataset.rs`: `NEXUS_SHARE_DATASETS` switch, JSONL/CSV/TSV + README datasheet, PII screen, licence rules shared with models). Dataset kind (PII scan + licence), off by default | 4 |
 | CSH-27 | all | Docs: feature pages, file formats, commands, security log, HistoryTest runs | each row |
 
 ## 12. Owner decisions (auto-decided with the recommended option; easy to change later)

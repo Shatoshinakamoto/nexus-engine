@@ -1,3 +1,12 @@
+## 2026-12-22 — Dataset share packages: off by default, personal-data screen, licence rules (CSH-26)
+- **Type:** hardening (a refused kind is now accepted only behind a switch and checks)
+- **CVE / CWE / advisory:** none. CWE-359 / CWE-200 / NIST PT-2, SI-12 (personal-data screen refuses the package, no override), CWE-20 / CWE-434 (only JSONL objects, CSV, TSV, docs; datasheet required), CWE-400 (lines at most 1 MiB, streamed), CWE-1333 (linear-time regex), CWE-636 (kind off unless `NEXUS_SHARE_DATASETS=on`, on install too).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/dataset.rs` (new), `kinds.rs`, `licence.rs`, `lib.rs`. No new dependencies.
+- **What changed:** `dataset` no longer always fails with `kind_not_enabled`; with the switch on it packs and installs after the content, PII and licence checks.
+- **Why it is secure now:** personal data the shared redaction misses (phone, SSN, payment card) stops publishing and installing; the screen is best effort (names and addresses are not detected) and is documented as such. Formal compliance needs an assessment.
+- **Verification:** HistoryTest run for this change (area `share`).
+
 ## 2026-12-22 — Model share packages follow licence rules; seeding refuses pointer-only items (CSH-22)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-636 (unlisted or unknown licences fail closed to pointer-only), CWE-345 (seed verifies the signed manifest before serving any block), CWE-400 / CWE-409 (install limits come from the signed sizes plus a small margin, capped at 4 TiB; a package cannot unpack past what it signed), NIST SA-4 / SR-4 (licence provenance of redistributed weights).
