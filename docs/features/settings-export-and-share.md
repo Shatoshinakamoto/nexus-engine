@@ -220,4 +220,4 @@ saved P2P-AI connection as a relay when Connections are on.
 - Dictionary v2 bench: [`2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`](../../HistoryTest/runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md)
 - Home network lookup over loopback, 6/6: [`2026-12-07_075534Z_settings-lan_c03aaf6`](../../HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md)
 - End to end with gateway restart persistence, 24/24: [`2026-12-07_075539Z_settings-share-e2e_c03aaf6`](../../HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md)
-- The plan names every change, long plans in parts, redacted values kept: [`@RUN@`](../../HistoryTest/runs/@RUN@/RUN.md)
+- The plan names every change, long plans in parts, redacted values kept: [`2026-12-22_170404Z_claude-rust_56b7b4d`](../../HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d/RUN.md)

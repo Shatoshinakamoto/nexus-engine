@@ -19,7 +19,7 @@
   `docs/project-memory/`. `nexus-settings` with `--memory-dir` does. A project's memory notes travel with Projects.
 
 Pages: [settings export and share](features/settings-export-and-share.md), [`nexus-settings`](commands/nexus-settings.md),
-[9router](features/router9.md). Run: `HistoryTest/runs/@RUN@`.
+[9router](features/router9.md). Run: `HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d`.
 
 ## 2026-12-22 - An unfinished autonomous lesson uses up its daily minutes
 

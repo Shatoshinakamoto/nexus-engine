@@ -6,7 +6,7 @@
 - **What changed:** the settings plan is made by a trial run on copies of the stores (`settings_plan.rs`) and names every difference, also the tool servers' variables. The questions no longer stop after a number of entries or characters. A question that does not fit is split into parts (settings) or refused. The 9router question names the key each provider gets and decides "Local" from the parsed host. A placeholder of a redacted file never replaces a path, folder or address.
 - **Why it is secure now:** the list comes from the change itself, so it cannot say less than what happens (NIST AC-3, CM-5). Nothing is cut without saying so; what does not fit fails closed (CWE-636). Text from the file is cleaned of control and bidirectional characters (CWE-150), and steering text is quoted (OWASP LLM01).
 - **Residual risk:** the confirmation shows the first 200 characters of a long text and its length; the whole text is in the preview. `nexus-settings import --apply` asks no question.
-- **Verification:** `HistoryTest/runs/@RUN@`.
+- **Verification:** `HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d`.
 
 ## 2026-12-22 — Autonomous distillation: the daily time limit holds for lessons that never finish
 - **Type:** patch
