@@ -1,0 +1,11 @@
+id: 2026-12-22_155527Z_runtime_012e10d
+verdict: pass
+verdict_reason: not recorded
+passed: 38
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 660.0
+commit: 012e10df07f90437093f2c7477c4d0e976db7f19
+machine: cloud

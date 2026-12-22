@@ -224,11 +224,14 @@ run("evidence-check", code=2)
 run("evidence-check", lines_file, lines_file, code=2)
 # An option the command does not take stops it: a mistyped --require-pq must not drop the requirement, and must
 # not take the next file name as its value. The same for the model option given twice.
-for args in (["evidence", "--requir-pq", r1, r2], ["evidence", r1, "--model", model],
-             ["evidence", rm, "--model-file", other, "--model-file", model], ["evidence", r1, "--now", "x"],
-             ["evidence-check", lines_file, "--require-pq"]):
+for args, why in ((["evidence", "--requir-pq", r1, r2], 'unknown option "--requir-pq"'),
+                  (["evidence", r1, "--model", model], 'unknown option "--model"'),
+                  (["evidence", rm, "--model-file", other, "--model-file", model],
+                   'option "--model-file" given more than once'),
+                  (["evidence", r1, "--now", "x"], 'unknown option "--now"'),
+                  (["evidence-check", lines_file, "--require-pq"], 'unknown option "--require-pq"')):
     out, err = run(*args, code=2)
-    assert out == "" and err.startswith("error: unknown or repeated option"), (args, out, err)
+    assert out == "" and err.startswith(f"error: {why}\n"), (args, out, err)
 # A file name with a terminal escape sequence comes back escaped, never as raw control bytes.
 evil = write("bad\x1b[31m.json", "not a record")
 err = refused("bad_json", "evidence", evil)

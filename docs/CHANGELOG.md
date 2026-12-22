@@ -1,3 +1,54 @@
+## 2026-12-22 - `nexus-bench` stops at an option it does not take (NBS-56)
+
+### Changed
+- Every `nexus-bench` command now has a list of the options and the number of files it takes. Anything else stops the
+  tool with exit code 2 before a file is read, a key is made or a record is signed; the error names the mistake and
+  shows the help lines of that command ([commands/nexus-bench.md](commands/nexus-bench.md)). Before, the older
+  commands skipped an unknown option together with the word after it.
+- Also refused now: an option without its value (`--out --pq` wrote a file named `--pq`, without the post-quantum
+  signature), an option given twice (one value was dropped), a word with a single dash (`cite FILE -require-pq`), a
+  second file where a command reads one, a second list with `--reviews-key`, `judge reveal --calibration` with a named
+  candidate, two `irt fit --anchor` for the same axis, and `host check --admitted` or `--tolerance` without
+  `--confirmed` (`missing_confirmed`).
+- A script that passed an option which did nothing now fails; remove that option. None of the 29 check scripts that call
+  the tool (24 here, 5 in nexus-p2p-network) did; only `nbs_evidence_check.sh` changed, because it compares the text of
+  the message.
+- `evidence` and `evidence-check` no longer accept the review list options: they never read import records.
+
+### Added
+- `crates/nexus-bench/src/cli.rs` (table and check, 4 unit tests that try every option on every command) and
+  `crates/nexus-bench/tests/cli_options.rs` (3 tests with the real program).
+  Runs: `HistoryTest/runs/2026-12-22_151130Z_bench_125f885` (234 tests of nexus-bench and nexus-share),
+  `2026-12-22_151158Z_bench_125f885` (22 check scripts, 21 passed), `2026-12-22_151529Z_bench_da3b86c`,
+  `2026-12-22_153000Z_bench_da3b86c` and `2026-12-22_153554Z_bench_da3b86c` (the other ones). Each of the 29 scripts
+  passed; what failed at first, and why, stands in the notes of the runs.
+- `host sign` lists `--now` and `--require-pq` in its help text; both worked before.
+
+### Fixed
+- `docs/commands/nexus-bench.md`: the synopsis is the tool's own help text, kept equal by a test; two rows of the
+  options table had a cell too many; `sign-result` prints the public key as `key`, not `public_key`.
+
+## 2026-12-22 - Fix: a model posted with its licence text shows its benchmark score in the catalog (NBS-26)
+
+### Fixed
+- `nexus-share index-scores` and the score filters of `nexus-share search` found a score measured for a model file only
+  when the package held exactly that one file. Since CSH-22 a full copy of an Apache-2.0 or MIT model must carry its
+  licence text, so such a model showed no score. Documents (`.md`, `.txt`, `LICENSE`, `NOTICE`) are no longer counted.
+  A package with a config, a tokenizer or a second weights file still doesn't show the score of one of its files. An
+  existing index is corrected when it is next opened; manifests and the scores file are unchanged
+  ([commands/nexus-share.md](commands/nexus-share.md)).
+  Runs: `HistoryTest/runs/2026-12-22_151130Z_bench_125f885` (unit test `a_model_with_its_licence_text_shows_its_score`)
+  and `2026-12-22_151158Z_bench_125f885` (`nbs_index_scores_real.sh`: the real model with its licence, 833 real models);
+  on the merged tree `2026-12-22_155527Z_runtime_012e10d` (38 runtime tests) and `2026-12-22_155948Z_bench_c8d56c6`.
+- `scripts/real/nbs_index_scores_real.sh` packs the real model with its licence text, as the catalog requires.
+- `scripts/real/nbs_import_real.sh`, `nbs_pack_real.sh`, `nbs_adapters_real.sh` and `nbs_score_check.sh` could fail by
+  chance with "Broken pipe": `grep -q` closes a pipe at the first match, while the tool still writes.
+
+### Added
+- `NBS_SRC_DIR` in `nbs_export_real.sh`, `nbs_import_real.sh`, `nbs_index_scores_real.sh`, `nbs_model_index_real.sh` and
+  `nbs_quality_real.sh`: reuse an earlier real download of the published scores, as `nbs_alias_real.sh` does. The sites
+  answer 429 when several checks fetch the same files in a row.
+
 ## 2026-12-22 - Public site: guides follow the new sandbox questions and "Ask me first" for Read only tools
 
 ### Changed

@@ -1,0 +1,30 @@
+683809717b8c3e7fc3e7f9e74999e321811678d41e762baca996e43fa6a9f8b2  /home/user/nbs56-engine/target/debug/nexus-bench
+nexus-p2p-network bce0201cfee63df2758bd3a032cd6902450e3a9f, with these changed scripts:
+ scripts/real/nbs_own_score_e2e.sh  | 5 ++++-
+ scripts/real/nbs_swarm_work_e2e.sh | 5 +++++
+ 2 files changed, 9 insertions(+), 1 deletion(-)
+PASS p2p-own (130 s)
+FAIL p2p-hf
+PASS p2p-work (101 s)
+--- p2p-own
+before any score: refused, no_card: 2
+real score of qwen2.5-0.5b-instruct-q4_k_m: 0.50 on 6 questions, hardware cpu-provider
+floor met: three answers, all from the scored node
+floor above the score: refused, below_minimum: 1, no_card: 1
+a job during scoring stopped the run, nothing left behind
+own-model scoring end to end: PASS
+--- p2p-work
+job 1: a rival ranked ahead by the Rust rule had claimed it; we witnessed it, saw we could not win, signed no claim and ran nothing
+job 2: witnessed, claimed, won against an earlier rival claim, ran 4 real questions, published
+nexus-bench agrees: both jobs ordered by our witnesses, the winners are the rival (job 1) and our key (job 2), result 0.75 on 4 questions for the model file
+third pass: both jobs already done, nothing run, scratch folder empty
+job 3 (another model): skipped; still one result
+p2pbench swarm-work against the real runtime: PASS
+--- p2p-hf
+asked for HuggingFaceTB/SmolLM2-135M-Instruct at 12fd25f77366
+provider without a pack declined, refusals: 1
+shard run 1 finished, nothing kept
+shard run 2 finished, nothing kept
+2026/12/22 15:33:33 bench: running job bj_4e3671545f643464c4231eccebc9f6b0 shard 2 (gsm8k, standard)
+2026/12/22 15:33:33 bench: model not fetched: Hugging Face answered HTTP 429; shard released
+model servers before [1998 ] after [1998 ]
