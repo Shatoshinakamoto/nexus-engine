@@ -1,0 +1,111 @@
+== default limits (30 days, 100 items)
+{
+  "cards": 0,
+  "classes": 1,
+  "format": "nexus-bench-hardware-v1",
+  "left_out": {
+    "classes_cut": 0,
+    "not_admitted": 0,
+    "not_on_card": 0,
+    "other_version": 0,
+    "stale": 0,
+    "superseded": 0,
+    "too_few_items": 3,
+    "unknown_benchmark": 0
+  },
+  "models": 1,
+  "results": 5,
+  "rows": 2,
+  "skipped_files": 0,
+  "written": "/tmp/tmp.W82vUVpUgP/hw.json"
+}
+{
+  "admitted_only": false,
+  "cards_only": false,
+  "classes": 1,
+  "created_at": "2026-12-22T12:45:00Z",
+  "format": "nexus-bench-hardware-v1",
+  "max_age_days": 30,
+  "min_items": 100,
+  "models": 1,
+  "ok": true,
+  "rows": 2,
+  "scoring_version": "NBS-2026.4"
+}
+{
+  "format": "nexus-bench-hardware-v1",
+  "scoring_version": "NBS-2026.4",
+  "created_at": "2026-12-22T12:45:00Z",
+  "max_age_days": 30,
+  "min_items": 100,
+  "admitted_only": false,
+  "cards_only": false,
+  "models": [
+    {
+      "model": "bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa",
+      "hardware": [
+        {
+          "class": "cpu-cloud",
+          "hosts": 1,
+          "hosts_with_card": 0,
+          "memory_hosts": 0,
+          "benchmarks": [
+            {
+              "benchmark": "bbh",
+              "title": "BIG-Bench Hard",
+              "unit": "fraction",
+              "lower_is_better": false,
+              "hosts": 1,
+              "value_micro": 214815,
+              "gap_milli": 0,
+              "worst_micro": 214815,
+              "best_micro": 214815,
+              "min_items": 135,
+              "newest": "2026-12-21T11:15:27Z",
+              "tokens_per_second": 29.973,
+              "speed_hosts": 1
+            },
+            {
+              "benchmark": "gsm8k",
+              "title": "GSM8K",
+              "unit": "fraction",
+              "lower_is_better": false,
+              "hosts": 1,
+              "value_micro": 510000,
+              "gap_milli": 510,
+              "worst_micro": 510000,
+              "best_micro": 510000,
+              "min_items": 100,
+              "newest": "2026-12-21T11:15:27Z",
+              "tokens_per_second": 36.324,
+              "speed_hosts": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+== --min-items 60 (lets the 60-item IFEval run in)
+{
+  "cards": 0,
+  "classes": 1,
+  "format": "nexus-bench-hardware-v1",
+  "left_out": {
+    "classes_cut": 0,
+    "not_admitted": 0,
+    "not_on_card": 0,
+    "other_version": 0,
+    "stale": 0,
+    "superseded": 0,
+    "too_few_items": 0,
+    "unknown_benchmark": 0
+  },
+  "models": 1,
+  "results": 5,
+  "rows": 5,
+  "skipped_files": 0,
+  "written": "/tmp/tmp.W82vUVpUgP/hw60.json"
+}
+cpu-cloud hosts 1 [('bbh', 214815, 0, 135, 29.973), ('gsm8k', 510000, 510, 100, 36.324), ('ifeval', 366667, 367, 60, 27.884), ('math-500', 283333, 283, 60, 37.032), ('mmlu-pro', 116667, 19, 60, 27.236)]
+REAL-EXPORT-OK

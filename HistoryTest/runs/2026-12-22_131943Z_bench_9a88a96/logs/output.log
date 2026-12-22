@@ -1,0 +1,167 @@
+    Finished `test` profile [unoptimized] target(s) in 0.54s
+     Running unittests src/lib.rs (target/debug/deps/nexus_bench-2039f298323dd01c)
+
+running 125 tests
+test csv::tests::quoted_multiline_and_escapes ... ok
+test decentral::tests::agreement_rule ... ok
+test aliases::tests::bad_tables_are_refused ... ok
+test aliases::tests::builtin_table_is_valid_and_joins_real_names ... ok
+test csv::tests::hostile_input_is_refused ... ok
+test decentral::tests::claims_are_shape_checked ... ok
+test decentral::tests::job_round_trip_cid_and_tamper ... ok
+test decentral::tests::unix_secs_matches_known_times ... ok
+test decentral::tests::claim_winner_is_lowest_rank_live_admitted_and_self_signed ... ok
+test decentral::tests::order_needs_k_witnesses_and_ignores_the_submitter ... ok
+test evidence::tests::a_verified_result_gives_its_line ... ok
+test evidence::tests::an_error_metric_is_marked_lower ... ok
+test evidence::tests::the_longest_line_this_writer_can_make_fits ... ok
+test evidence::tests::the_model_hash_is_printed_only_for_the_records_own_model ... ok
+test evidence::tests::the_reader_refuses_what_is_not_a_good_line ... ok
+test decentral::tests::utc_text_is_the_inverse_of_unix_secs ... ok
+test evidence::tests::unknown_fields_are_ignored_and_long_lines_refused ... ok
+test evidence::tests::what_does_not_verify_gets_no_line ... ok
+test export::tests::export_round_trips_and_separates_views ... ok
+test evidence::tests::the_settings_hash_follows_the_confirmation_rule ... ok
+test hardware::tests::bad_rules_are_refused ... ok
+test hardware::tests::classes_speed_and_memory ... ok
+test hardware::tests::one_voice_per_key_and_the_newest_decides ... ok
+test evidence::tests::a_large_model_is_read_once_for_both_ids ... ok
+test hardware::tests::admitted_keys_and_cards ... ok
+test hardware::tests::small_runs_count_for_nobody ... ok
+test hardware::tests::stale_future_other_version_and_unknown_results_do_not_count ... ok
+test hardware::tests::the_middle_host_decides_and_of_two_the_worse ... ok
+test hardware::tests::the_same_records_in_any_order_give_the_same_file ... ok
+test hardware::tests::the_reader_refuses_what_it_can_not_trust ... ok
+test hfexport::tests::exports_newest_mapped_network_results_only ... ok
+test host::tests::a_stated_value_above_its_items_does_not_pass_the_interval ... ok
+test host::tests::a_worse_newer_run_cannot_be_hidden ... ok
+test host::tests::error_metrics_are_lower_is_better ... ok
+test hardware::tests::only_the_classes_with_the_most_hosts_are_kept ... ok
+test host::tests::hostile_cards_are_refused ... ok
+test host::tests::confirmation_needs_admitted_peers_with_the_same_test ... ok
+test host::tests::minimum_is_inclusive_and_the_interval_is_stricter ... ok
+test host::tests::own_score_needs_no_card_and_ignores_other_signers ... ok
+test host::tests::old_future_and_expired_evidence_is_refused ... ok
+test importers::tests::clean_text ... ok
+test importers::tests::epoch_internal_and_external_rows ... ok
+test importers::tests::epoch_refuses_paths_from_metadata ... ok
+test importers::tests::huggingface_card_model_index ... ok
+test importers::tests::huggingface_eval_results ... ok
+test importers::tests::lmarena_pages ... ok
+test host::tests::the_smallest_model_that_meets_the_floor_is_picked ... ok
+test importers::tests::source_map_points_at_registry_entries ... ok
+test host::tests::scores_belong_to_one_node_model_and_hardware ... ok
+test irt::tests::degenerate_data_stays_finite_and_bounded ... ok
+test irt::tests::hostile_files_are_refused ... ok
+test irt::tests::anchors_map_low_to_zero_and_high_to_one ... ok
+test judge::tests::calibration_and_agreement ... ok
+test judge::tests::commit_reveal_checks ... ok
+test judge::tests::rubrics_prompt_and_score_parsing ... ok
+test markdown::tests::escaping ... ok
+test markdown::tests::hostile_names_and_citations_are_inert ... ok
+test markdown::tests::markers_are_filled_and_nothing_else_changes ... ok
+test markdown::tests::nearest_shares_the_strongest_type ... ok
+test markdown::tests::usage_is_shown_beside_scores_and_never_changes_them ... ok
+test markdown::tests::versus_base_compares_only_shared_benchmarks ... ok
+test normalize::tests::accuracy_uses_the_chance_floor ... ok
+test normalize::tests::elo_and_winrate ... ok
+test normalize::tests::error_metrics_are_log_scaled ... ok
+test pack::tests::builtin_licences_load ... ok
+test pack::tests::hostile_items_are_refused ... ok
+test pack::tests::licence_gate ... ok
+test pack::tests::registry_binding ... ok
+test pack::tests::sign_verify_and_tamper ... ok
+test pack::tests::split_normalises_and_seals_deterministically_per_salt ... ok
+test profile::tests::bad_profiles_are_refused ... ok
+test profile::tests::builtin_profiles_cover_every_signature ... ok
+test quality::tests::dated_window_splits_items_by_the_models_date ... ok
+test quality::tests::hostile_inputs ... ok
+test quality::tests::run_order_matches_the_python_adapter ... ok
+test quality::tests::saturation_lowers_q_and_marks_legacy ... ok
+test quality::tests::sealed_gap_is_flagged_only_when_large_and_clear ... ok
+test record::tests::import_round_trip_and_citation ... ok
+test record::tests::result_checks ... ok
+test record::tests::result_round_trip_and_tamper ... ok
+test record::tests::usage_facts_are_signed_and_checked ... ok
+test registry::tests::bad_entries_are_refused ... ok
+test registry::tests::builtin_loads_and_covers_every_signature ... ok
+test review::tests::master_vector_verifies ... ok
+test review::tests::verifies_and_decides ... ok
+test review_trust::tests::hostile_trust_files_are_refused ... ok
+test review_trust::tests::one_reviewer_counts_once_and_the_newest_list_wins ... ok
+test review_trust::tests::one_trusted_key_with_quorum_one_equals_the_single_key_reader ... ok
+test review_trust::tests::quorum_edges_and_conflicts ... ok
+test review_trust::tests::summary_counts_the_quorum_result_and_shows_missing_reviewers ... ok
+test review_trust::tests::two_lists_for_one_instant_merge_fail_closed_in_any_order ... ok
+test review_trust::tests::unknown_tampered_and_malformed_lists_are_never_counted ... ok
+test score::tests::full_report_for_a_text_model ... ok
+test score::tests::imports_count_in_default_view_only_and_i3_never ... ok
+test score::tests::items_drive_the_interval ... ok
+test score::tests::name_keys_join_spelling_not_versions ... ok
+test score::tests::network_wins_and_disagreement_is_flagged ... ok
+test score::tests::non_finite_and_unknown_values_are_ignored ... ok
+test score::tests::provenance_order_and_trust ... ok
+test score::tests::same_family_counts_once_in_breadth ... ok
+test score::tests::thin_evidence_is_provisional_and_gives_no_universal ... ok
+test score::tests::worked_examples_from_the_plan ... ok
+test swarm::tests::a_changed_file_is_not_served_and_not_kept ... ok
+test swarm::tests::a_linked_folder_is_refused ... ok
+test swarm::tests::a_restarted_peer_is_read_from_the_start_again ... ok
+test swarm::tests::bad_peers_are_named_and_store_nothing_wrong ... ok
+test irt::tests::quick_selection_estimates_full_score_better_than_random_items ... ok
+test swarm::tests::odd_requests_get_a_short_answer ... ok
+test swarm::tests::old_and_future_records_do_not_stay ... ok
+test swarm::tests::records_travel_and_a_third_node_gets_them_without_the_first ... ok
+test swarm::tests::unknown_signers_cannot_fill_the_store ... ok
+test tally::tests::a_producer_the_peer_does_not_admit_is_no_voice_for_itself ... ok
+test tally::tests::a_rejection_needs_reruns_that_agree_with_each_other ... ok
+test irt::tests::recovers_abilities_and_difficulties ... ok
+test tally::tests::same_records_in_any_order_give_the_same_tally ... ok
+test tally::tests::tiebreak_decides_and_strikes_the_losing_side ... ok
+test tally::tests::unchecked_confirmed_and_tolerance ... ok
+test tally::tests::votes_that_must_not_count ... ok
+test vendor::tests::cells_parse_strictly ... ok
+test vendor::tests::changed_page_and_bad_maps_are_refused ... ok
+test vendor::tests::imports_mapped_cells_and_queues_the_rest ... ok
+test vendor::tests::tables_are_bounded_and_html_is_read ... ok
+test tally::tests::claims_that_cannot_be_paired_or_come_too_many ... ok
+test decentral::tests::draws_are_unforgeable_checkable_and_near_the_rate ... ok
+test swarm::tests::long_lists_come_in_pages ... ok
+
+test result: ok. 125 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+
+     Running unittests src/bin/nexus-bench.rs (target/debug/deps/nexus_bench-634aa08b8d9086a5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/evidence_vectors.rs (target/debug/deps/evidence_vectors-f1564432a53b06c7)
+
+running 2 tests
+test the_writer_refuses_what_the_vectors_must_never_contain ... ok
+test evidence_vectors_match_the_committed_file ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/hardware_export.rs (target/debug/deps/hardware_export-8a0c502577928323)
+
+running 2 tests
+test a_reader_must_refuse_an_example_with_one_more_field ... ok
+test the_committed_example_passes_the_reader_and_comes_back_byte_for_byte ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/host_vectors.rs (target/debug/deps/host_vectors-7ae9ea52adee4111)
+
+running 1 test
+test vectors_are_current ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Doc-tests nexus_bench
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

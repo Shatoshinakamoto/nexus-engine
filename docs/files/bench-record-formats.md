@@ -123,6 +123,107 @@ local producer you trust (or re-run export from signed records). Strict reader `
 | `types[]` | ≤ 32 of `{signature, score, coverage_milli, provisional}` | Type scores |
 | `score_per_gib`, `tokens_per_second` | number ≥ 0, optional | Value view figures (NBS-12) |
 
+## `nexus-bench-hardware-v1` (scores per model and hardware class; NBS-55)
+
+Written by `nexus-bench host export`, read by catalog pages that show "this model on hardware like mine" (asked by
+the community hub, its row CSH-31). A second export beside `nexus-bench-scores-v1`, in its own file, because readers
+of the scores file refuse unknown fields. Unsigned, derived data: accept it only from a local producer you trust, or
+run the export again from signed records. Reference reader: `hardware::HardwareFile::parse`
+(`nexus-bench host export-check FILE`). Example, written by the real binary and checked byte for byte by
+`scripts/real/nbs_hardware_export_check.sh`: `crates/nexus-bench/tests/data/hardware-export-v1.json`. No signer key,
+record id, host name or address is in the file.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `format` | `"nexus-bench-hardware-v1"` | |
+| `scoring_version` | text ≤ 32 | Registry scoring version used |
+| `created_at` | `YYYY-MM-DDTHH:MM:SSZ` | The clock that ages and card expiry were measured against |
+| `max_age_days` | 1..3650 | A signer's newest result older than this counted for nobody |
+| `min_items` | 1..10,000,000 | A signer's newest result with fewer items than this counted for nobody |
+| `admitted_only` | bool | `true`: only signers on the producer's admitted list counted. `false`: every signer counted, so host numbers and middle values can be moved with fresh keys |
+| `cards_only` | bool | `true`: only results listed on a live host card of their signer counted |
+| `models[]` | ≤ 200,000, sorted by `model`, each once | |
+| `models[].model` | CID | Model CID as in the results (matches the hub manifest CID) |
+| `models[].hardware[]` | 1..64, most `hosts` first, then by `class`; each class once | The classes with the most hosts are kept |
+| `hardware[].class` | `[a-z0-9-]{1,48}`, no leading `-` | The hardware text of the results (`gpu-24g`). Each provider sets it; match it as text |
+| `hardware[].hosts` | int ≥ 1 | Different signer keys with at least one counted result on this class |
+| `hardware[].hosts_with_card` | 0..`hosts` | Of those, signers with a live host card for this model and class that lists a counted result. Equals `hosts` when `cards_only` |
+| `hardware[].peak_memory_mib` | 1..67108864, optional | Peak memory of the middle host among those that reported one (each host's largest over its counted results); of two the larger. A claim |
+| `hardware[].memory_hosts` | 0..`hosts` | Hosts that reported a peak memory; `peak_memory_mib` is present exactly when this is above 0 |
+| `hardware[].benchmarks[]` | 1..4096, sorted by `benchmark`, each once | |
+| `benchmarks[].benchmark` | registry id | |
+| `benchmarks[].title`, `unit` | text ≤ 200 / ≤ 32, no control characters | From the registry, for display |
+| `benchmarks[].lower_is_better` | bool | `true` for error metrics (WER, FID) |
+| `benchmarks[].hosts` | 1..class `hosts` | Signers whose newest result counts for this benchmark |
+| `benchmarks[].value_micro` | int, millionths of the unit | The middle host's value; with an even number of hosts the worse middle one |
+| `benchmarks[].gap_milli` | 0..1000 | `value_micro` on the registry's scale from floor to ceiling, more is always better (plan 6.2). One bar scale for every kind of metric |
+| `benchmarks[].worst_micro`, `best_micro` | int | Worst and best host value; `value_micro` lies between them |
+| `benchmarks[].min_items` | file `min_items`..10,000,000 | Fewest items any counted result of this row has; treat small runs as noisy |
+| `benchmarks[].newest` | time, not after `created_at` + 5 min | Newest counted result |
+| `benchmarks[].tokens_per_second` | number 0..1e15, three decimals, optional | Generated tokens per wall-clock second of the middle host among those that signed usage facts; of two the slower. A claim |
+| `benchmarks[].speed_hosts` | 0..`hosts` | Hosts that signed usage facts; `tokens_per_second` is present exactly when this is above 0 |
+
+Rules a reader can rely on (the reference reader enforces them): unknown fields are refused at every level; every
+list is sorted and free of doubles as stated; counts never exceed the counts above them. Change = new format name.
+
+How entries get in: one signer is one host. Of a signer's results for the same model, class and benchmark only the
+newest counts (at the same second the worse one, the rule of `host check`); if that one is too old, dated in the
+future, has too few items, or (with `cards_only`) is not on a live card, the signer does not count for that
+benchmark. Results on another
+version of a benchmark than the registry's, and benchmarks the registry does not know, are left out.
+
+Risks of misreading it: `hosts` of 1 or 2, or `admitted_only: false`, is weak evidence, so show such rows as
+provisional; speed and memory are provider claims that nobody can re-run, so never route by them; the class text is
+the provider's own, so `gpu-24g` on two hosts need not be the same card. To change who counts, the producer changes
+its `--admitted` list and runs the export again; the file itself is never edited by hand.
+
+## `nexus-bench-evidence-v1` (one line per verified result, for records kept elsewhere; NBS-48)
+
+Written by `nexus-bench evidence`, read by stores that keep their own records about models and want to cite a
+benchmark result without copying the signature check (asked by nexus-database for model lineage, its row NXDB-73).
+One JSON object per line (JSON Lines), at most **4,096 bytes** per line, no line break inside a line. Unsigned,
+derived data: a line is only as good as whoever ran the command, so trust a line your own `nexus-bench` made, or
+fetch the signed record it names and run `evidence` on it again. Reference reader: `evidence::EvidenceLine::parse`
+(`nexus-bench evidence-check FILE`). Shared examples, good and refused, for readers written elsewhere:
+`crates/nexus-bench/tests/data/evidence-vectors.json` (written by this crate, compared byte for byte with the real
+binary by `scripts/real/nbs_evidence_check.sh`).
+
+| Key | Type | Meaning |
+|---|---|---|
+| `format` | `"nexus-bench-evidence-v1"` | A reader refuses any other value |
+| `kind` | `"result"` | A result record measured by its signer. Other kinds may follow under this format; a reader refuses a kind it does not know |
+| `record_sha256` | 64 lower-case hex | SHA-256 of the signed record file, byte for byte. The proof: anyone holding the record can check the line |
+| `record_id` | CID (raw codec) | The same bytes as the rest of nexus-bench names them (host cards, queue records). Must carry `record_sha256` |
+| `signer` | 64 lower-case hex | Ed25519 public key that signed the record |
+| `model_cid` | CID | Content id of the benchmarked model file (what `nexus-share cid` prints) |
+| `benchmark` | registry id, `[a-z0-9-]{1,64}`, no leading `-` | |
+| `value_micro` | whole number, -10^15..10^15 | Raw value in millionths of the benchmark's unit (`510000` = 0.51). Never a fraction |
+| `direction` | `"higher"` or `"lower"` | Which way is better; `lower` for error metrics (WER, FID) |
+| `items` | 1..10,000,000 | Items the value was measured on; treat small runs as noisy |
+| `hardware_class` | `[a-z0-9-]{1,48}`, no leading `-` | The signer's own text (`gpu-24g`), not something that was measured |
+| `time_ms` | 0..253402300799000 | Time the record states, milliseconds since 1970-01-01 UTC, always whole seconds. The signer's own clock |
+| `benchmark_version` | text 1..32 | Version of the benchmark; always the version the writer's registry scores |
+| `settings_sha256` | 64 lower-case hex | SHA-256 over the canonical JSON of `{"format":"nexus-bench-settings-v1","benchmark","benchmark_version","data_sha256","config"}` of the record. Equal values = same items and same run settings: compare two values only then |
+| `model_sha256` | 64 lower-case hex, optional | Plain SHA-256 of the model file. Present only when the writer was given the file (`--model-file`) **and** its content id equals `model_cid`. Without it the entry is not bound to a file |
+
+Rules a reader can rely on (the reference reader enforces them): every key above except `model_sha256` is present;
+numbers are whole; a known key appears once; `record_id` and `record_sha256` name the same bytes. **Unknown keys
+are ignored**, so a later writer may add a key. A key is never removed or given another meaning, and no value rule
+is loosened, without a new format name.
+
+The vector file (`nexus-bench-evidence-vectors-v1`) is test data, not a wire format: `line_format`,
+`max_line_bytes`, `cases[]` (`name`, `record` = the signed result as text, `model_file_text` = the model file's
+content when the case binds one, `line` = the exact line the writer gives), `line_with_an_unknown_field` (`line`,
+`reads_like_case`: a reader must accept it and read the same values as that case) and `refused_lines[]` (`name`,
+`line`, `error` = the reference reader's code). Its keys are throwaway test keys made from fixed seeds. It changes
+only together with the writer (`NBS_WRITE_EVIDENCE_VECTORS=1 cargo test -p nexus-bench --test evidence_vectors`),
+and readers elsewhere are told first.
+
+What a line does not say: that the value was confirmed by another node (see `queue tally`), that the signer is one
+you admit, or that the hardware text is true. Risks of misreading it: a line without `model_sha256` names the model
+only by content id, so a store that knows files by SHA-256 must show it as not bound; two lines with different
+`settings_sha256` are different measurements, not a change of the model.
+
 ## Hugging Face `.eval_results/*.yaml` export (`nexus-bench hf-eval-results`; NBS-25)
 
 Written for a publisher's own Hugging Face pull request (format: https://huggingface.co/docs/hub/eval-results).

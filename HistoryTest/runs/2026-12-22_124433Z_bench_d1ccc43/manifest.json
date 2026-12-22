@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d88a47c19b8303084679b35eff0e1f722116b6e51c2e8497f0297391e3127cb",
+   "size": 2051
+  },
+  "command.txt": {
+   "sha256": "13b7f29be133377bc89ff1c0805530de48b85f8f09fbc74ddc780c05ef0f77f3",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "3f5d8258182a727a09c34876ff9ed1fa1e830415a642d918c727edfa74505ac8",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5cebf3bb6cbd0deb8a6e79f2a1c89f72e6a6cf4f0aea505c68d4962f061f018a",
+   "size": 8664
+  },
+  "results/summary.txt": {
+   "sha256": "d7af180ba9224a0e6b0346a9af68f941437163a6d8903232f29b1f4c10e37e4e",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d893c8b3297d4907010f58fd06c5c0965e3e0d719a2bf47df0cbd1613ddbd451",
+  "run_id": "2026-12-22_121615Z_runtime-fmt_c457acb"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d1ccc4335c840ff7453aefd9d155da08e72b047f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T12:44:33Z",
+  "dirty": false,
+  "duration_s": 9.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_124433Z_bench_d1ccc43",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 119,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan decentralized network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-bench crate tests with the hardware export (NBS-55)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

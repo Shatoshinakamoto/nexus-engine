@@ -116,7 +116,7 @@ fn now_ms() -> i64 {
 /// # Security
 /// The file is private before the first byte is written (CWE-732, CWE-377), and readers see the old or the new file,
 /// never half of one.
-fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let dir = path.parent().ok_or("write_failed")?;
     std::fs::create_dir_all(dir).map_err(|_| "write_failed")?;
     let tmp = dir.join(format!(
@@ -139,7 +139,7 @@ fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 /// Reads a regular file of at most `cap` bytes; `None` when it does not exist.
-fn read_small(path: &Path, cap: usize) -> Result<Option<Vec<u8>>, String> {
+pub(crate) fn read_small(path: &Path, cap: usize) -> Result<Option<Vec<u8>>, String> {
     use std::io::Read;
     match std::fs::symlink_metadata(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),

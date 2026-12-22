@@ -287,6 +287,30 @@ async function run(theme) {
   check(`[${theme}] community: "Show README" has visible text`, !!box && box.width > 60 && (await showReadme.innerText()).trim() === "Show README");
   await showReadme.click();
   check(`[${theme}] community: the README opens and the button turns to Hide`, (await shows(page.getByText("Ask for a query in plain words."))) && (await shows(page.getByRole("button", { name: "Hide README" }))));
+  // CSH-44/45: the extra search filters open, and an adapter listing is graded against the person's own models.
+  await page.getByRole("button", { name: "More filters", exact: true }).click();
+  check(
+    `[${theme}] community: "More filters" shows the fit switch, the sort list and the size cap`,
+    (await shows(page.getByRole("switch", { name: "Only adapters that fit my models" }))) && (await shows(page.getByLabel("Sort", { exact: true }))) && (await shows(page.getByLabel("Largest size", { exact: true }))),
+  );
+  await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] community: "fits my models" leaves only the adapter and counts as one set filter`, (await hides(page.getByText("Invoice app screen atlas"))) && (await shows(page.getByText("SQL adapter").first())));
+  await page.getByRole("button", { name: "Fewer filters", exact: true }).click();
+  check(`[${theme}] community: the closed filter button says how many filters are set`, await shows(page.getByRole("button", { name: "More filters (1 set)", exact: true })));
+  await page.getByRole("button", { name: "Check against my models" }).click();
+  check(
+    `[${theme}] community: an adapter is graded against each model, with the reason`,
+    (await shows(page.getByText("Compatible variant", { exact: true }))) && (await shows(page.getByText("Does not fit this model", { exact: true }))) && (await shows(page.getByText("layer blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter"))),
+  );
+  await page.getByRole("button", { name: /^Check for an exact match/ }).first().click();
+  check(`[${theme}] community: reading the model file once turns the grade into "Made for this model"`, await shows(page.getByText("Made for this model", { exact: true })));
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-fit.png`), fullPage: true });
+  // Back to every listing for the steps below.
+  await page.getByRole("button", { name: "More filters (1 set)", exact: true }).click();
+  await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await shows(page.getByText("Invoice app screen atlas"));
   await page.getByRole("button", { name: "Get this" }).first().click();
   await shows(page.getByLabel("Signed manifest"));
   // No button on the page is an empty box, and each one's text stands out from its background (WCAG 1.4.3, 4.5:1).

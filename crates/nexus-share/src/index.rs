@@ -130,6 +130,9 @@ pub enum SortBy {
     TypeScore,
     /// Score per GiB of peak memory (value view), highest first.
     Value,
+    /// Smallest package first (CSH-32): with a score floor this answers "the smallest listed model that is good
+    /// enough".
+    Smallest,
 }
 
 /// Benchmark scores shown on a search result (from the last loaded scores file).
@@ -1015,6 +1018,8 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
                 sql.push_str(" AND t.signature = ?) DESC, items.created_at DESC, items.cid");
                 args.push(SqlValue::Text(q.score_type.clone().unwrap_or_default()));
             }
+            // SECURITY: a fixed SQL fragment; no request text reaches the ORDER BY (CWE-89).
+            SortBy::Smallest => sql.push_str(" ORDER BY items.bytes ASC, items.created_at DESC, items.cid"),
             SortBy::Newest => {
                 if q.text.as_deref().and_then(fts_query).is_some() {
                     sql.push_str(" ORDER BY bm25(items_fts), items.created_at DESC, items.cid");
@@ -1074,6 +1079,45 @@ mod tests {
         };
         m.compat = Some(serde_json::to_value(c).unwrap());
         m.sign(k, None).unwrap()
+    }
+
+    #[test]
+    fn smallest_first_sort_orders_by_signed_size() {
+        // CSH-32: with a size sort (and, when scores are loaded, a score floor) the first row is the smallest
+        // listing that is good enough.
+        let k = key();
+        let mut ix = Index::in_memory().unwrap();
+        for (name, bytes) in [("big", 9_000u64), ("small", 7), ("middle", 512)] {
+            let mut m = sample();
+            m.name = name.into();
+            m.files[0].bytes = bytes;
+            ix.add(&m.sign(&k, None).unwrap(), Policy::default(), T)
+                .unwrap();
+        }
+        let r = ix
+            .search(&Query {
+                sort: SortBy::Smallest,
+                ..Query::default()
+            })
+            .unwrap();
+        assert_eq!(
+            r.iter()
+                .map(|l| (l.name.as_str(), l.bytes))
+                .collect::<Vec<_>>(),
+            [("small", 7), ("middle", 512), ("big", 9_000)]
+        );
+        // The size cap and the sort work together.
+        let r = ix
+            .search(&Query {
+                sort: SortBy::Smallest,
+                max_bytes: Some(600),
+                ..Query::default()
+            })
+            .unwrap();
+        assert_eq!(
+            r.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(),
+            ["small", "middle"]
+        );
     }
 
     #[test]
