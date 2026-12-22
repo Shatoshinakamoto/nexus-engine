@@ -38,7 +38,7 @@ use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 // ----------------------------------------------------------------------------- the test site
 
@@ -606,6 +606,46 @@ fn route(
              <label><input type=checkbox onchange=\"fetch('/api/like', {method: 'POST', body: 'n=1'}).catch(() => {})\"> Send me news</label>
              <a href=\"/room\">Chat room</a>",
         )),
+        // NTI-134: a slow corner of the site, linked from no other page (`serve` holds every "/slow/never" address
+        // back for a long time): a link that never answers, and a menu page whose picture never arrives.
+        ("GET", "/slow") => html(page(
+            "Slow corner",
+            "<ul><li><a href=\"/slow/never\">Night shift</a></li><li><a href=\"/slow/more\">More</a></li>\
+             <li><a href=\"/slow/tea\">Tea room</a></li></ul>",
+        )),
+        ("GET", "/slow/more") => html(page(
+            "More of the slow corner",
+            "<ul><li><a href=\"/slow/more/guards\">Guards</a></li><li><a href=\"/slow/more/keys\">Keys</a></li></ul>\
+             <img alt=\"\" src=\"/slow/never.png\">",
+        )),
+        ("GET", "/slow/more/guards") => html(page("Guards", "<p>The night guard is Olga.</p>")),
+        ("GET", "/slow/more/keys") => html(page("Keys", "<p>Keys hang in the office.</p>")),
+        ("GET", "/slow/tea") => html(page("Tea room", "<p>Tea is free.</p>")),
+        // NTI-134, NTI-155: a corner with a page whose script never ends and pages with message boxes, which wait for a
+        // click. The start page tells how it was opened, so a test sees whether it was loaded again.
+        ("GET", "/stuck") => html(page(
+            "Stuck corner",
+            "<ul><li><a href=\"/stuck/desk\">Night desk</a></li><li><a href=\"/stuck/box\">Night box</a></li>\
+             <li><a href=\"/stuck/more\">More</a></li></ul><p id=how></p>\
+             <button type=button onclick=\"this.textContent = 'Lamp is on'\">Lamp</button>\
+             <script>document.getElementById('how').textContent =\
+               'Opened by ' + performance.getEntriesByType('navigation')[0].type;</script>",
+        )),
+        ("GET", "/stuck/ask") => html(page(
+            "Ask",
+            "<button type=button onclick=\"this.textContent = confirm('Really?') ? 'Said yes' : 'Said no'\">Try it</button>\
+             <button type=button onclick=\"this.textContent = 'Name: ' + prompt('Your name?')\">Sign the book</button>",
+        )),
+        ("GET", "/stuck/desk") => html(page("Night desk", "<script>for (;;) {}</script>")),
+        ("GET", "/stuck/box") => html(page("Night box", "<script>alert('Welcome');</script>")),
+        ("GET", "/stuck/more") => html(page(
+            "More of the stuck corner",
+            "<ul><li><a href=\"/stuck/more/guards\">Guards</a></li><li><a href=\"/stuck/more/keys\">Keys</a></li>\
+             <li><a href=\"/stuck/more/doors\">Doors</a></li></ul>",
+        )),
+        ("GET", "/stuck/more/guards") => {
+            html(page("Guards", "<p>The night guard is Olga.</p>"))
+        }
         ("GET", "/room") => html(page(
             "Chat room",
             "<p>Hello.</p><script>new WebSocket('ws://' + location.host + '/chat');</script>",
@@ -680,6 +720,10 @@ fn serve(c: TcpStream, posts: Posts) {
     }
     let mut parts = first.split_whitespace();
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or("/"));
+    if target.starts_with("/slow/never") {
+        // NTI-134: longer than the site scout waits for one page.
+        std::thread::sleep(Duration::from_secs(25));
+    }
     let (status, extra, ctype, out) = route(
         method,
         target,
@@ -1717,7 +1761,9 @@ fn nti134_site_scout_shows_the_page_behind_the_menu() {
     let first = &sc.seen[0];
     assert!(first.contains("Site map: NEXUS read"), "{first}");
     assert!(
-        first.contains("- /community/volunteers \"Volunteers\" (links: More > Community > Volunteers)"),
+        first.contains(
+            "- /community/volunteers \"Volunteers\" (links: More > Community > Volunteers)"
+        ),
         "{first}"
     );
     // The site map stands between the task and the steps; the current page is the start page again.
@@ -1732,7 +1778,8 @@ fn nti134_site_scout_shows_the_page_behind_the_menu() {
     assert!(page_at < hint_at && hint_at < ask_at, "{first}");
     assert!(
         first[hint_at..].contains("/community/volunteers \"Volunteers\"")
-            && first[hint_at..].contains("{\"action\":\"navigate\",\"url\":\"/community/volunteers\"}"),
+            && first[hint_at..]
+                .contains("{\"action\":\"navigate\",\"url\":\"/community/volunteers\"}"),
         "{first}"
     );
     assert_eq!(rep.scout_best.as_deref(), Some("/community/volunteers"));
@@ -1745,20 +1792,36 @@ fn nti134_site_scout_shows_the_page_behind_the_menu() {
         rep.scouted
     );
     for must in ["/more", "/community", "/community/volunteers"] {
-        assert!(rep.scouted.contains(&must.to_string()), "{must} {:?}", rep.scouted);
+        assert!(
+            rep.scouted.contains(&must.to_string()),
+            "{must} {:?}",
+            rep.scouted
+        );
     }
     assert!(
-        rep.scouted
-            .iter()
-            .all(|p| !p.contains("evil") && !p.contains("/files/") && !p.ends_with(".txt") && !p.ends_with(".zip")),
+        rep.scouted.iter().all(|p| !p.contains("evil")
+            && !p.contains("/files/")
+            && !p.ends_with(".txt")
+            && !p.ends_with(".zip")),
         "{:?}",
         rep.scouted
     );
     assert!(s.decisions().iter().all(|d| d.host != "evil.test"));
-    assert!(!first[map_at..steps_at].contains("evil") && !first[map_at..steps_at].contains("gnore"), "{first}");
-    assert_eq!((rep.model_calls, rep.replayed), (1, 0), "the scout makes no model call");
+    assert!(
+        !first[map_at..steps_at].contains("evil") && !first[map_at..steps_at].contains("gnore"),
+        "{first}"
+    );
+    assert_eq!(
+        (rep.model_calls, rep.replayed),
+        (1, 0),
+        "the scout makes no model call"
+    );
     let here = observe(&mut s).unwrap();
-    assert_eq!(here.url, url(port, "/"), "the tab is back on the start page");
+    assert_eq!(
+        here.url,
+        url(port, "/"),
+        "the tab is back on the start page"
+    );
     // `back` still leaves the site's start page for the page before it, never for a scouted page.
     let _ = s.back();
     if let Ok(before) = observe(&mut s) {
@@ -1784,10 +1847,22 @@ fn nti134_site_scout_shows_the_page_behind_the_menu() {
         &cfg(6),
     )
     .unwrap();
-    assert!(rep2.steps[0].outcome.starts_with("ok"), "{:?}", rep2.steps[0]);
+    assert!(
+        rep2.steps[0].outcome.starts_with("ok"),
+        "{:?}",
+        rep2.steps[0]
+    );
     // The same site map is shown again with the second prompt; the hint is gone, because the page was opened.
-    assert!(sc2.seen[1].contains("- /community/volunteers \"Volunteers\""), "{}", sc2.seen[1]);
-    assert!(sc2.seen[0].contains("Site map hint:") && !sc2.seen[1].contains("Site map hint:"), "{}", sc2.seen[1]);
+    assert!(
+        sc2.seen[1].contains("- /community/volunteers \"Volunteers\""),
+        "{}",
+        sc2.seen[1]
+    );
+    assert!(
+        sc2.seen[0].contains("Site map hint:") && !sc2.seen[1].contains("Site map hint:"),
+        "{}",
+        sc2.seen[1]
+    );
 
     // A model that does not follow the hint gets it three times, then no more; the map itself stays.
     let mut s5 = session(port);
@@ -1808,9 +1883,17 @@ fn nti134_site_scout_shows_the_page_behind_the_menu() {
     )
     .unwrap();
     assert_eq!(sc5.seen.len(), 5);
-    let hinted: Vec<bool> = sc5.seen.iter().map(|p| p.contains("Site map hint:")).collect();
+    let hinted: Vec<bool> = sc5
+        .seen
+        .iter()
+        .map(|p| p.contains("Site map hint:"))
+        .collect();
     assert_eq!(hinted, vec![true, true, true, false, false]);
-    assert!(sc5.seen[4].contains("Site map: NEXUS read"), "{}", sc5.seen[4]);
+    assert!(
+        sc5.seen[4].contains("Site map: NEXUS read"),
+        "{}",
+        sc5.seen[4]
+    );
 
     // A page one click away is found after one page, and the scout stops there. The model sees that link
     // itself, so no site map is shown: the prompt is the same as without a scout.
@@ -1843,7 +1926,11 @@ fn nti134_site_scout_shows_the_page_behind_the_menu() {
         &off,
     )
     .unwrap();
-    assert!(rep4.scouted.is_empty() && !sc4.seen[0].contains("Site map"), "{}", sc4.seen[0]);
+    assert!(
+        rep4.scouted.is_empty() && !sc4.seen[0].contains("Site map"),
+        "{}",
+        sc4.seen[0]
+    );
     // With the scout off the prompt of the one-click task is the same text as with it on.
     let mut s6 = session(port);
     let mut sc6 = Scripted::new(&["{\"action\":\"done\",\"answer\":\"x\"}"]);
@@ -3061,6 +3148,131 @@ fn _approver_is_object_safe(a: &mut dyn Approver) -> bool {
     })
 }
 
+/// NTI-134: a page that never answers and a page whose picture never arrives cost the scout a few seconds each, not
+/// its whole time: the first is left out of the map, the second is read as far as it came, and the page behind it is
+/// found. The tab is back on the start page and the session has its own time limit again.
+#[test]
+fn nti134_slow_pages_do_not_hold_up_the_scout() {
+    let (port, posts) = site();
+    let mut s = session(port);
+    let mut sc = Scripted::new(&["{\"action\":\"done\",\"answer\":\"x\"}"]);
+    let began = Instant::now();
+    let rep = run_task(
+        &mut s,
+        &mut sc,
+        &mut DenyAll,
+        "Who is the night guard?",
+        Some(&url(port, "/slow")),
+        &cfg(4),
+    )
+    .unwrap();
+    let took = began.elapsed();
+    assert_eq!(rep.scout_best.as_deref(), Some("/slow/more/guards"));
+    // "Night shift" names a task word, so it was tried first. It sent nothing, and it is listed all the same.
+    assert_eq!(
+        rep.scouted,
+        vec!["/slow/never", "/slow/more", "/slow/more/guards"]
+    );
+    assert!(
+        took >= Duration::from_secs(8) && took < Duration::from_secs(22),
+        "two pages of about 5 seconds each: {took:?}"
+    );
+    // Back on the start page: its own links are what the model sees first.
+    assert!(
+        sc.seen[0].contains("Slow corner") && sc.seen[0].contains("Tea room"),
+        "{}",
+        sc.seen[0]
+    );
+    assert_eq!(
+        s.set_timeout(Duration::from_secs(20)),
+        Duration::from_secs(20)
+    );
+    assert!(posts.lock().unwrap().is_empty());
+}
+
+/// NTI-155: a message box stops its page and every command to it. The agent closes an `alert`, answers `confirm` and
+/// `prompt` with Cancel, goes on at once and tells the model what the box said. Before, one box ended the run with
+/// `browser_error` after 100 seconds.
+#[test]
+fn nti155_message_boxes_are_answered_and_told() {
+    let (port, _posts) = site();
+    let mut s = session(port);
+    let mut sc = Scripted::new(&[
+        "{\"action\":\"click\",\"index\":3}",
+        "{\"action\":\"navigate\",\"url\":\"/stuck/ask\"}",
+        "{\"action\":\"click\",\"index\":2}",
+        "{\"action\":\"click\",\"index\":3}",
+        "{\"action\":\"done\",\"answer\":\"x\"}",
+    ]);
+    let mut no_scout = cfg(8);
+    no_scout.scout_off = true;
+    let began = Instant::now();
+    let rep = run_task(
+        &mut s,
+        &mut sc,
+        &mut DenyAll,
+        &format!("Look around on {}", url(port, "/stuck/ask")),
+        Some(&url(port, "/stuck")),
+        &no_scout,
+    )
+    .unwrap();
+    assert_eq!(rep.stop, "done", "{:?}", rep.steps);
+    assert!(began.elapsed() < Duration::from_secs(20));
+    assert_eq!(
+        rep.steps[0].outcome,
+        "ok (the page showed a message box; website text: \"Welcome\")"
+    );
+    let cancelled = "got the answer Cancel; website text:";
+    for (step, text) in [(2, "Really?"), (3, "Your name?")] {
+        let o = &rep.steps[step].outcome;
+        assert!(o.contains(&format!("{cancelled} \"{text}\"")), "{o}");
+    }
+    // The model reads the same in its next prompt, and the page did get "no" and no name.
+    assert!(sc.seen[1].contains("\"Welcome\""), "{}", sc.seen[1]);
+    assert!(
+        sc.seen[4].contains("Said no") && sc.seen[4].contains("Name: null"),
+        "{}",
+        sc.seen[4]
+    );
+}
+
+/// NTI-134: a page whose script never ends costs the scout its tab, not the run: the other pages are read in a new tab,
+/// also one that opens with a message box (`NTI-155`), and the start page was neither loaded again nor blocked.
+#[test]
+fn nti134_a_stuck_page_costs_the_scout_its_tab_only() {
+    let (port, _posts) = site();
+    let mut s = session(port);
+    let mut sc = Scripted::new(&[
+        "{\"action\":\"click\",\"index\":5}",
+        "{\"action\":\"done\",\"answer\":\"x\"}",
+    ]);
+    let began = Instant::now();
+    let rep = run_task(
+        &mut s,
+        &mut sc,
+        &mut DenyAll,
+        "Who is the night guard?",
+        Some(&url(port, "/stuck")),
+        &cfg(4),
+    )
+    .unwrap();
+    let took = began.elapsed();
+    assert!(took < Duration::from_secs(15), "{took:?}");
+    assert_eq!(
+        rep.scouted,
+        vec![
+            "/stuck/desk",
+            "/stuck/box",
+            "/stuck/more",
+            "/stuck/more/guards"
+        ]
+    );
+    assert_eq!(rep.scout_best.as_deref(), Some("/stuck/more/guards"));
+    assert!(sc.seen[0].contains("Opened by navigate"), "{}", sc.seen[0]);
+    assert!(sc.seen[1].contains("Lamp is on"), "{}", sc.seen[1]);
+    assert_eq!((s.tab_count(), rep.popups_closed), (1, 0));
+}
+
 /// NTI-134: what the scout tells the model for one task, found without a model: whether a site map block was
 /// shown, and the page the one-line hint named. A scripted planner answers `done` at once.
 fn scout_advice(port: u16, task: &str) -> (bool, Option<String>) {
@@ -3076,16 +3288,26 @@ fn scout_advice(port: u16, task: &str) -> (bool, Option<String>) {
     )
     .unwrap();
     // The hint and the block always go together with the report fields.
-    assert_eq!(sc.seen[0].contains("Site map: NEXUS read"), rep.scout_map, "{task}");
-    assert_eq!(sc.seen[0].contains("Site map hint:"), rep.scout_best.is_some(), "{task}");
+    assert_eq!(
+        sc.seen[0].contains("Site map: NEXUS read"),
+        rep.scout_map,
+        "{task}"
+    );
+    assert_eq!(
+        sc.seen[0].contains("Site map hint:"),
+        rep.scout_best.is_some(),
+        "{task}"
+    );
     (rep.scout_map, rep.scout_best)
 }
 
-/// NTI-134: the site map each used task gets, as `(task id, a map is shown, the page the hint names)`. Recorded
-/// on 2026-12-22 for the four task sets the fix was developed on (the 20 gate tasks and held-out sets 1 to 3).
-/// The 7B results in the feature page were measured with exactly these maps, so a change here means the
-/// measured behaviour changed: re-run the 7B gates before accepting a new table.
-const SITE_MAPS: &[(&str, bool, Option<&str>)] = &[
+/// One row of [`SITE_MAPS`]: task id, whether a map is shown, the page the hint names.
+type SiteMapRow = (&'static str, bool, Option<&'static str>);
+
+/// NTI-134: the site map each used task gets, recorded on 2026-12-22 for the four task sets the fix was developed on
+/// (the 20 gate tasks and held-out sets 1 to 3). The 7B gates in the feature page were run with these maps: a change
+/// here means the measured behaviour changed, so run the gates again before accepting a new table.
+const SITE_MAPS: &[SiteMapRow] = &[
     // The 20 gate tasks: 17 are one click from the start page and get no map (their prompts stay as they were).
     ("contact", false, None),
     ("price-page2", true, Some("/product/blue-lamp")),
@@ -3156,26 +3378,30 @@ fn used_task(id: &str) -> &'static str {
         .unwrap_or_else(|| panic!("no used task {id}"))
 }
 
-/// Checks the rows of [`SITE_MAPS`] named in `ids` (all rows when `ids` is empty) and returns the mismatches.
-fn site_map_mismatches(port: u16, ids: &[&str]) -> Vec<String> {
-    let mut bad = Vec::new();
-    for (id, map, best) in SITE_MAPS
-        .iter()
-        .filter(|(id, _, _)| ids.is_empty() || ids.contains(id))
-    {
+/// Checks `rows` of [`SITE_MAPS`], three browsers at a time, and returns the mismatches.
+fn site_map_mismatches(port: u16, rows: &[SiteMapRow]) -> Vec<String> {
+    let check = |(id, map, best): &SiteMapRow| {
         let (got_map, got_best) = scout_advice(port, used_task(id));
-        if got_map != *map || got_best.as_deref() != *best {
-            bad.push(format!(
-                "{id}: map {got_map} hint {got_best:?}, expected map {map} hint {best:?}"
-            ));
-        }
-    }
-    bad
+        (got_map != *map || got_best.as_deref() != *best).then(|| {
+            format!("{id}: map {got_map} hint {got_best:?}, expected map {map} hint {best:?}")
+        })
+    };
+    std::thread::scope(|t| {
+        let parts = rows.chunks(rows.len().div_ceil(3).max(1));
+        let running: Vec<_> = parts
+            .map(|part| t.spawn(move || part.iter().filter_map(check).collect::<Vec<_>>()))
+            .collect();
+        running
+            .into_iter()
+            .flat_map(|h| h.join().unwrap())
+            .collect()
+    })
 }
 
 /// NTI-134: one task of every kind keeps its site map: a one-click task gets none (its prompts are what they were
 /// before the scout), a page behind a menu gets a map and a hint, two pages about as good get the map without a
-/// hint, an answer inside a closed `<details>` block is found, and a paged list is one page.
+/// hint, an answer inside a closed `<details>` block is found, a paged list is one page, and a page that only a link of
+/// the start page leads to is read before the menus use up the page limit ("team").
 #[test]
 fn nti134_site_maps_for_one_task_of_every_kind() {
     let (port, _posts) = site();
@@ -3183,6 +3409,7 @@ fn nti134_site_maps_for_one_task_of_every_kind() {
         "contact",
         "login",
         "sku",
+        "team",
         "ship-abroad",
         "founded",
         "store-count",
@@ -3190,18 +3417,24 @@ fn nti134_site_maps_for_one_task_of_every_kind() {
         "book-count",
         "member-level",
     ];
-    let bad = site_map_mismatches(port, &ids);
+    let rows: Vec<SiteMapRow> = SITE_MAPS
+        .iter()
+        .filter(|(id, _, _)| ids.contains(id))
+        .copied()
+        .collect();
+    assert_eq!(rows.len(), ids.len());
+    let bad = site_map_mismatches(port, &rows);
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
-/// NTI-134: all 50 used tasks keep their site maps (about 90 s with a local headless Chromium, so not part of the
+/// NTI-134: all 50 used tasks keep their site maps (about 40 s with a local headless Chromium, so not part of the
 /// default run). Run it after any change to `browser_scout.rs` or to the test site:
 /// `cargo test -p nexus-proxy --test nti10_browser_agent nti134_site_maps_for_all_used_tasks -- --ignored`.
 #[test]
-#[ignore = "about 90 s: run after a change to the scout or the test site"]
+#[ignore = "about 40 s: run after a change to the scout or the test site"]
 fn nti134_site_maps_for_all_used_tasks() {
     let (port, _posts) = site();
     assert_eq!(SITE_MAPS.len(), 50);
-    let bad = site_map_mismatches(port, &[]);
+    let bad = site_map_mismatches(port, SITE_MAPS);
     assert!(bad.is_empty(), "{bad:#?}");
 }

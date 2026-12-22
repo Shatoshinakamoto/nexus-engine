@@ -474,6 +474,14 @@ pub fn observe(session: &mut BrowserSession) -> Result<PageState> {
     Ok(st)
 }
 
+/// [`observe`]; a page that was just changing is left to settle once and read again.
+fn look(session: &mut BrowserSession) -> Result<PageState> {
+    observe(session).or_else(|_| {
+        let _ = session.wait_settled();
+        observe(session)
+    })
+}
+
 // ----------------------------------------------------------------------------- actions
 
 /// One action the model may choose (the whole action set).
@@ -1107,14 +1115,16 @@ pub struct RunReport {
     /// NTI-77: steps replayed from route memory without a model call.
     pub replayed: usize,
     /// NTI-134: the pages the agent opened by itself before the first model call (read only), as paths, so the
-    /// person can see everything that was opened (NIST AU-2). Empty when the scout was off or not needed.
+    /// person can see everything that was opened (NIST AU-2), also a page that did not answer. Empty when the scout
+    /// was off or not needed.
     pub scouted: Vec<String>,
     /// NTI-134: whether a site map block was shown to the model (`browser_scout::SiteMap::advice`).
     pub scout_map: bool,
     /// NTI-134: the path of the page the one-line hint named as the best match, when there was a clear one.
     pub scout_best: Option<String>,
-    /// NTI-134: what pages opened by the scout tried to send by themselves (`METHOD URL`). The write gate refused
-    /// every one, because a scout approves nothing; they are listed so the person can see them (NIST AU-2).
+    /// NTI-134: what pages tried to send by themselves while the scout was reading (`METHOD URL`): the pages it opened,
+    /// or the start page. The write gate refused every one, because a scout approves nothing; they are listed so the
+    /// person can see them (NIST AU-2).
     pub scout_blocked_writes: Vec<String>,
 }
 
@@ -1316,8 +1326,22 @@ pub const CYCLE_VISITS: usize = 3;
 const MAX_SEEN_URLS: usize = 2_000;
 /// NTI-134: most seconds one site scout may take (CWE-400); never more than a fifth of the run's time left.
 const SCOUT_SECONDS: u64 = 30;
-/// NTI-134: most different refused writes of scouted pages listed in one report (CWE-400).
+/// NTI-134: most seconds the site scout waits for one page. A page that shows its text but still loads something
+/// (a slow picture, a counter) is read as it is then; a page that has sent nothing by then is left out.
+const SCOUT_PAGE_SECONDS: u64 = 5;
+/// NTI-134: least time for each command that reads an opened page. A page that works answers in milliseconds.
+const SCOUT_READ_SECONDS: u64 = 1;
+/// NTI-134: most different refused writes listed for one scout (CWE-400).
 const MAX_SCOUT_WRITES: usize = 50;
+/// NTI-134: what became of one page the site scout opened.
+enum Opened {
+    /// The page as it shows, and its text with closed `<details>` blocks.
+    Page(Box<PageState>, Option<String>),
+    /// Nothing to read: refused, unreachable, or nothing came in time.
+    Nothing,
+    /// The page answers no command (a script that never ends, a site that sends nothing).
+    Stuck,
+}
 /// NTI-132: most start-page links listed for the model after a refused guess or a missing page.
 const MAX_START_LINKS: usize = 15;
 
@@ -1789,7 +1813,8 @@ impl Run<'_> {
     }
 
     /// After an action that began at `began`: closes stray tabs, collects the write log, keeps or clears the pending
-    /// page write and adds the blocked-write note to `outcome`. Returns the writes the browser blocked.
+    /// page write and adds the notes on blocked writes and on message boxes to `outcome`. Returns the writes the browser
+    /// blocked.
     ///
     /// Only a write that this action caused on the page it ran on can be approved by a repeat. What a page tried before
     /// the action, or a page tried that the action opened, says nothing about the action: a yes to "click this link"
@@ -1803,6 +1828,15 @@ impl Run<'_> {
         outcome: &mut String,
     ) -> Vec<String> {
         let _ = self.session.close_stray_tabs();
+        // NTI-155: the model has to know that a box came up and that a question got Cancel, or it repeats the step.
+        for (kind, text) in self.session.take_boxes() {
+            let text = display_safe(&self.secrets.clean(&text), 120);
+            outcome.push_str(&if kind == "alert" {
+                format!(" (the page showed a message box; website text: \"{text}\")")
+            } else {
+                format!(" (the page asked in a message box and got the answer Cancel; website text: \"{text}\")")
+            });
+        }
         let log = self.session.write_log();
         self.report.writes_passed.extend(log.passed);
         self.report.popups_closed += log.popups;
@@ -1854,38 +1888,90 @@ impl Run<'_> {
         blocked
     }
 
-    /// NTI-134: reads a bounded number of same-site pages itself (read only, no model call), then puts the tab
-    /// back on the start page. Returns the site map, or `None` when no page could be read.
-    ///
-    /// - `start`: the start page as observed (the agent itself opened it, so no page state of the person is lost).
-    /// - `topic`: the task's words (`browser_scout::topic_words`).
-    /// - `pages`: every link the scout saw joins `pages.seen`, so the model may `navigate` to it.
-    /// - `budget`: most time the scout may take.
+    /// NTI-134: opens `url` in the current tab and reads it, in at most `limit`; each command that reads the opened
+    /// page gets at least [`SCOUT_READ_SECONDS`]. `shown` is the address the tab showed before, and shows afterwards.
     ///
     /// # Errors
-    /// Only when the tab could not be put back on the start page.
+    /// `Io` when the browser ended.
+    ///
+    /// # Security
+    /// SECURITY: no page can hold the scout up: every command has its own end (CWE-400).
+    fn scout_page(
+        &mut self,
+        url: &str,
+        shown: &mut Option<String>,
+        limit: Duration,
+    ) -> Result<Opened> {
+        let end = Instant::now() + limit;
+        let rest = || {
+            end.saturating_duration_since(Instant::now())
+                .max(Duration::from_secs(SCOUT_READ_SECONDS))
+        };
+        self.session.set_timeout(rest());
+        let loaded = match self.session.navigate(url) {
+            Ok(()) => true,
+            // Out of time: what the page shows by now is still read.
+            Err(McpNxError::Limit(_)) => false,
+            Err(e @ McpNxError::Io(_)) => return Err(e),
+            Err(_) => return Ok(Opened::Nothing),
+        };
+        self.session.set_timeout(rest());
+        let mut seen = observe(self.session);
+        if loaded && seen.is_err() {
+            // The page was changing (a script sent it on): let it settle once.
+            let _ = self.session.wait_settled();
+            self.session.set_timeout(rest());
+            seen = observe(self.session);
+        }
+        let st = match seen {
+            Ok(st) => st,
+            Err(e @ McpNxError::Io(_)) => return Err(e),
+            Err(McpNxError::Limit(_)) => return Ok(Opened::Stuck),
+            Err(_) => return Ok(Opened::Nothing),
+        };
+        // A page that sent nothing in time: the tab still shows the page before it.
+        let landed = normalize_url(&st.url);
+        let old = !loaded && landed == *shown;
+        *shown = landed;
+        if old {
+            return Ok(Opened::Nothing);
+        }
+        // The page's text including closed <details> blocks, for matching only (bounded; never shown).
+        let full = self
+            .session
+            .call_fn(EXTRACT_FN, &json!({"max": MAX_EXTRACT_TEXT}))
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_string));
+        Ok(Opened::Page(Box::new(st), full))
+    }
+
+    /// NTI-134: reads a bounded number of same-site pages itself (read only, no model call) in a tab of its own, which
+    /// it closes at the end: the start page keeps what it shows and its `back`. Returns the site map, or `None` when no
+    /// page could be read.
+    ///
+    /// - `start`: the start page as observed.
+    /// - `topic`: the task's words (`browser_scout::topic_words`).
+    /// - `pages`: every link the scout saw joins `pages.seen`, so the model may `navigate` to it.
+    /// - `budget`: most time the scout may take. The page that is open when it ends is still read, and the tab closed.
     ///
     /// # Security
     /// SECURITY: GET navigation only, through the broker's allow-list and egress proxy (CWE-918), and only to
     /// links of the start page's own scheme, host and port that pass `browser_scout::scoutable` (no downloads,
-    /// purchases, new tabs, action words or odd query strings: OWASP LLM06, CWE-352). The write gate stays on,
-    /// so a scouted page cannot send data. At most `browser_scout::MAX_PAGES` pages and `budget` (CWE-400).
-    /// Nothing is clicked, typed or approved. The start page's history entry is restored, so `back` is unchanged,
-    /// and every opened page and every write a scouted page tried is listed in the report (NIST AU-2).
+    /// purchases, new tabs, action words or odd query strings: OWASP LLM06, CWE-352). The tab stands behind the write
+    /// gate, so a scouted page cannot send data. At most `browser_scout::MAX_PAGES` pages, [`SCOUT_PAGE_SECONDS`] a
+    /// page and `budget` in all (CWE-400). Nothing is clicked, typed or approved. Every opened page and every refused
+    /// write is listed in the report (NIST AU-2).
     fn scout(
         &mut self,
         start: &PageState,
         topic: &[String],
         pages: &mut RunPages,
         budget: Duration,
-    ) -> Result<Option<super::browser_scout::SiteMap>> {
+    ) -> Option<super::browser_scout::SiteMap> {
         use super::browser_scout as sc;
-        let Some(start_norm) = normalize_url(&start.url) else {
-            return Ok(None);
-        };
-        let Ok(mark) = self.session.history_mark() else {
-            return Ok(None);
-        };
+        let start_norm = normalize_url(&start.url)?;
+        let home = self.session.current_tab();
+        let mut tab = self.session.empty_tab().ok()?;
         let began = Instant::now();
         let mut map = sc::SiteMap::default();
         // The address without its query: "/stores?page=2" is the same list as "/stores?page=1".
@@ -1926,69 +2012,58 @@ impl Run<'_> {
         };
         // The start page's links are not menu links by position: the model sees them itself.
         add_links(&mut map, start, &start_norm, None, 0, false);
+        // The session's own limit for one command; the scout works with shorter ones and puts it back below.
+        let page_limit = Duration::from_secs(SCOUT_PAGE_SECONDS);
+        let usual = self.session.set_timeout(page_limit);
         let mut opened = 0;
+        let mut shown: Option<String> = None;
         while opened < sc::MAX_PAGES && began.elapsed() < budget {
             let Some(i) = map.next_unread() else { break };
             opened += 1;
             let url = map.nodes[i].url.clone();
-            let depth = map.nodes[i].depth;
-            match self.session.navigate(&url) {
-                Ok(()) => {}
-                // The browser ended: no other page can be read (putting the tab back below reports it).
-                Err(McpNxError::Io(_)) => break,
-                Err(_) => {
-                    map.nodes[i].barred = true;
-                    continue;
-                }
-            }
-            let st = match observe(self.session) {
-                Ok(s) => s,
-                Err(_) => {
-                    // A page mid-navigation: settle once and try again.
-                    let _ = self.session.wait_settled();
-                    match observe(self.session) {
-                        Ok(s) => s,
-                        Err(_) => {
-                            map.nodes[i].barred = true;
-                            continue;
-                        }
+            // SECURITY: every page the agent asks for by itself is in the report, read or not (NIST AU-2).
+            self.report.scouted.extend(link_path(&url));
+            let limit = page_limit.min(budget.saturating_sub(began.elapsed()));
+            // A page that could not be read is not part of the map; neither is a link that led to another site, or to a
+            // page that says it does not exist.
+            map.nodes[i].barred = true;
+            match self.scout_page(&url, &mut shown, limit) {
+                Ok(Opened::Page(st, full)) => {
+                    if shown.as_deref().map(origin_of) != Some(origin_of(&start_norm))
+                        || looks_missing(&st)
+                    {
+                        continue;
+                    }
+                    map.nodes[i].barred = false;
+                    map.read_page(i, &st, full.as_deref(), topic);
+                    // Links found at the deepest level are added only when they page the same list (see `add_links`);
+                    // `next_unread` never picks a link below MAX_DEPTH.
+                    let (depth, hub) = (map.nodes[i].depth, map.nodes[i].menu);
+                    add_links(&mut map, &st, &url, Some(i), depth, hub);
+                    if map.covered(topic) {
+                        break;
                     }
                 }
-            };
-            // A link that led to another site, or to a page that says it does not exist, is not part of the map.
-            let landed = normalize_url(&st.url);
-            if landed.as_deref().map(origin_of) != Some(origin_of(&start_norm)) || looks_missing(&st)
-            {
-                map.nodes[i].barred = true;
-                continue;
-            }
-            // The page's text including closed <details> blocks, for matching only (bounded; never shown).
-            let full = self
-                .session
-                .call_fn(EXTRACT_FN, &json!({"max": MAX_EXTRACT_TEXT}))
-                .ok()
-                .and_then(|v| v.as_str().map(str::to_string));
-            map.read_page(i, &st, full.as_deref(), topic);
-            if let Some(path) = link_path(&url) {
-                self.report.scouted.push(path);
-            }
-            // Links found at the deepest level are added only when they page the same list (see `add_links`);
-            // `next_unread` never picks a link below MAX_DEPTH.
-            let hub = map.nodes[i].menu;
-            add_links(&mut map, &st, &url, Some(i), depth, hub);
-            if map.covered(topic) {
-                break;
+                Ok(Opened::Nothing) => {}
+                Ok(Opened::Stuck) => {
+                    // The next pages would wait behind it, so they get a new tab.
+                    self.session.set_timeout(page_limit);
+                    let _ = self.session.close_tab(tab);
+                    shown = None;
+                    match self.session.empty_tab() {
+                        Ok(t) => tab = t,
+                        Err(_) => break,
+                    }
+                }
+                // The browser ended: the run's next look at the start page reports it.
+                Err(_) => break,
             }
         }
-        // Put the tab back on the start page (history entry restored; plain navigation if that fails).
-        if self.session.history_restore(mark).is_err() {
-            self.session.navigate(&start.url)?;
-        }
-        // SECURITY: the write gate refused anything a scouted page tried to send by itself (a scout approves
-        // nothing, so nothing can have passed). The refusals go into the report under their own name (NIST
-        // AU-2) instead of being blamed on the model's first step; closed pop-ups are counted as usual. Should
-        // the gate ever report a write as passed here, it is shown with the run's other passed writes, not
-        // hidden. `RunReport::mask` cleans and shortens the lines at the end of the run, like every other field.
+        // SECURITY: the write gate refused anything a page tried to send meanwhile (a scout approves nothing, so
+        // nothing can have passed). The refusals go into the report under their own name (NIST AU-2) instead of being
+        // blamed on the model's first step; closed pop-ups are counted as usual. Should the gate ever report a write as
+        // passed here, it is shown with the run's other passed writes, not hidden. `RunReport::mask` cleans and shortens
+        // the lines at the end of the run, like every other field.
         let _ = self.session.close_stray_tabs();
         let log = self.session.write_log();
         for (_, line) in log.refused {
@@ -2000,12 +2075,18 @@ impl Run<'_> {
         }
         self.report.writes_passed.extend(log.passed);
         self.report.popups_closed += log.popups;
+        // What scouted pages said in message boxes is no news about the model's first step.
+        let _ = self.session.take_boxes();
+        // `tab` is the last one opened, so the number of the start page's tab has not changed.
+        let _ = self.session.close_tab(tab);
+        let _ = self.session.switch_tab(home);
+        self.session.set_timeout(usual);
         for n in map.nodes.iter().filter(|n| !n.barred) {
             if pages.seen.len() < MAX_SEEN_URLS {
                 pages.seen.insert(n.url.clone());
             }
         }
-        Ok((map.pages_read() > 0).then_some(map))
+        (map.pages_read() > 0).then_some(map)
     }
 
     /// An action failed in a way that ends the run: closes the gate, keeps the step and stops with `browser_error`, so
@@ -2359,18 +2440,11 @@ pub fn run_task_with_memory(
             run.report.stop = "time_budget".into();
             break;
         }
-        let state = match observe(run.session) {
+        let state = match look(run.session) {
             Ok(s) => s,
             Err(_) => {
-                // A page mid-navigation: settle once and try again.
-                let _ = run.session.wait_settled();
-                match observe(run.session) {
-                    Ok(s) => s,
-                    Err(_) => {
-                        run.report.stop = "browser_error".into();
-                        break;
-                    }
-                }
+                run.report.stop = "browser_error".into();
+                break;
             }
         };
         let k = run.report.steps.len() + 1;
@@ -2406,7 +2480,7 @@ pub fn run_task_with_memory(
                 && !topic.is_empty()
                 && !budget.is_zero()
             {
-                if let Some(map) = run.scout(&state, &topic, &mut pages, budget)? {
+                if let Some(map) = run.scout(&state, &topic, &mut pages, budget) {
                     match map.advice(&topic) {
                         super::browser_scout::Advice::Nothing => {}
                         super::browser_scout::Advice::Menus(block) => site_block = Some(block),
@@ -2420,14 +2494,12 @@ pub fn run_task_with_memory(
                     }
                     run.report.scout_map = site_block.is_some();
                 }
-                if !run.report.scouted.is_empty() {
-                    // The tab is back on the start page: read it again, so element numbers are fresh.
-                    match observe(run.session) {
-                        Ok(s) => state = s,
-                        Err(_) => {
-                            run.report.stop = "browser_error".into();
-                            break;
-                        }
+                // Some seconds later: look at the start page again, so the element numbers are fresh.
+                match look(run.session) {
+                    Ok(s) => state = s,
+                    Err(_) => {
+                        run.report.stop = "browser_error".into();
+                        break;
                     }
                 }
             }

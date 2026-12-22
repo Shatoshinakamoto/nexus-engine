@@ -732,7 +732,12 @@ struct Cdp {
     passed: Vec<String>,
     /// Pop-up windows closed before they could run.
     popups_closed: usize,
+    /// NTI-155: message boxes of pages that were answered since the last `take_boxes`: (kind, text).
+    boxes: Vec<(String, String)>,
 }
+
+/// NTI-155: most message boxes kept between two reads (CWE-400).
+const MAX_BOXES: usize = 8;
 
 /// Most write-log lines kept between two reads (CWE-400).
 const MAX_WRITE_LOG: usize = 256;
@@ -792,6 +797,8 @@ impl Cdp {
     ///
     /// - `Fetch.requestPaused` (write gate on): GET/HEAD/OPTIONS continue; any other method continues only
     ///   while `writes_allowed` is set, otherwise it fails with `BlockedByClient` and is logged.
+    /// - `Page.javascriptDialogOpening`: a message box stops its page and every command to it, so it is answered here:
+    ///   an alert is closed, a question gets Cancel, a page that is being left may be left (`NTI-155`).
     /// - `Target.attachedToTarget` from a tab's auto-attach (sent on the tab's or frame's session, a new target
     ///   still paused): a pop-up page is closed before it runs a single line; a cross-site frame gets the same write
     ///   gate and the same auto-attach (for the frames inside it) and is then resumed; anything else is resumed.
@@ -848,6 +855,25 @@ impl Cdp {
                         "Fetch.failRequest",
                         json!({"requestId": id, "errorReason": "BlockedByClient"}),
                     );
+                }
+                true
+            }
+            Some("Page.javascriptDialogOpening") => {
+                let p = &v["params"];
+                let kind = p["type"].as_str().unwrap_or("").to_string();
+                // SECURITY: a site never gets an OK that no person gave: `confirm` and `prompt` are answered with
+                // Cancel, also while an approved action runs (OWASP LLM06, NIST AC-3). An alert has one button.
+                let ok = matches!(kind.as_str(), "alert" | "beforeunload");
+                self.post(
+                    session.as_deref(),
+                    "Page.handleJavaScriptDialog",
+                    json!({"accept": ok}),
+                );
+                if kind != "beforeunload" && self.boxes.len() < MAX_BOXES {
+                    let text = p["message"].as_str().unwrap_or("");
+                    // Long enough for the reader to blank a typed password before the text is shortened (CWE-532).
+                    self.boxes
+                        .push((kind, text.chars().take(MAX_LOG_URL).collect()));
                 }
                 true
             }
@@ -1038,6 +1064,8 @@ pub struct BrowserSession {
 
 /// Most tabs one session may open (CWE-400).
 pub const MAX_TABS: usize = 8;
+/// Longest wait for a closed tab to be gone. The browser gives a page about a second to end by itself.
+const TAB_CLOSE_WAIT: Duration = Duration::from_secs(3);
 /// Largest download kept after an approved download; bigger ones are cancelled (CWE-400).
 pub const MAX_DOWNLOAD_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -1156,6 +1184,7 @@ impl BrowserSession {
                     page_since: BTreeMap::new(),
                     passed: Vec::new(),
                     popups_closed: 0,
+                    boxes: Vec::new(),
                 },
                 cfg,
                 policy,
@@ -1354,34 +1383,11 @@ impl BrowserSession {
         Ok(true)
     }
 
-    /// NTI-134: the id of the current history entry, so a read-only scout of other pages can put the tab back on
-    /// this page afterwards ([`Self::history_restore`]) without leaving the scouted pages as "back" targets.
-    ///
-    /// # Errors
-    /// `Invalid` when the browser reports no current entry.
-    pub fn history_mark(&mut self) -> Result<i64> {
-        let h = self.page("Page.getNavigationHistory", json!({}))?;
-        let cur = h["currentIndex"].as_u64().unwrap_or(0) as usize;
-        h["entries"]
-            .as_array()
-            .and_then(|a| a.get(cur))
-            .and_then(|e| e["id"].as_i64())
-            .ok_or_else(|| McpNxError::Invalid("history".into()))
-    }
-
-    /// NTI-134: goes to the history entry `id` (taken from [`Self::history_mark`]) and waits for the page.
-    ///
-    /// # Security
-    /// SECURITY: the entry was admitted when it was first visited and the proxy checks every connection again, so
-    /// this cannot reach a host outside the allow-list (CWE-918), the same as [`Self::back`]. The id is a number
-    /// the browser gave for this tab; a wrong id is refused by the browser.
-    pub fn history_restore(&mut self, id: i64) -> Result<()> {
-        let _ = self.call_fn(
-            "() => { document.documentElement.setAttribute('data-nexus-mark', '1'); return true; }",
-            &json!(null),
-        );
-        self.page("Page.navigateToHistoryEntry", json!({"entryId": id}))?;
-        self.wait_settled()
+    /// NTI-134: sets how long one browser command or page load may take and returns the value from before. The
+    /// site scout uses a short limit, so that one page that never finishes cannot use up its whole time (CWE-400);
+    /// it puts the old value back when it is done.
+    pub fn set_timeout(&mut self, timeout: Duration) -> Duration {
+        std::mem::replace(&mut self.cfg.timeout, timeout)
     }
 
     /// Opens `url` in a new tab of this session's private context and makes it the current tab.
@@ -1390,10 +1396,21 @@ impl BrowserSession {
     /// # Errors
     /// `Limit` past [`MAX_TABS`]; `Refused` when the URL fails [`Self::check_url`].
     pub fn open_tab(&mut self, url: &str) -> Result<usize> {
+        self.check_url(url)?;
+        let n = self.empty_tab()?;
+        self.navigate(url)?;
+        Ok(n)
+    }
+
+    /// Opens an empty tab in this session's private context, behind the write gate when that is on, and makes it the
+    /// current tab. Returns its number (0-based).
+    ///
+    /// # Errors
+    /// `Limit` past [`MAX_TABS`].
+    pub(crate) fn empty_tab(&mut self) -> Result<usize> {
         if self.tabs.len() >= MAX_TABS {
             return Err(McpNxError::Limit("too many tabs".into()));
         }
-        self.check_url(url)?;
         let t = self.cfg.timeout;
         let ctx = self.context.clone();
         // SECURITY: the tab opens in this session's own browser context (no cookies from anywhere else).
@@ -1418,8 +1435,43 @@ impl BrowserSession {
         self.tabs.push((target, sid.clone()));
         self.session = sid;
         self.cur = self.tabs.len() - 1;
-        self.navigate(url)?;
         Ok(self.cur)
+    }
+
+    /// NTI-134: closes tab `n` (not the first one). The tab before it becomes the current one when `n` was. The browser
+    /// ends a page that does not answer any more as well.
+    ///
+    /// # Errors
+    /// `NotFound` for the first tab or a number that does not exist; the browser's own error when it refuses. The tab
+    /// is off this session's list in every case, so [`Self::close_stray_tabs`] closes it at the latest.
+    pub(crate) fn close_tab(&mut self, n: usize) -> Result<()> {
+        if n == 0 || n >= self.tabs.len() {
+            return Err(McpNxError::NotFound("tab".into()));
+        }
+        let (target, sid) = self.tabs.remove(n);
+        if self.cur >= n {
+            self.cur -= 1;
+            self.session = self.tabs[self.cur].1.clone();
+        }
+        self.cdp.page_since.remove(&sid);
+        let t = self.cfg.timeout;
+        self.cdp
+            .send(None, "Target.closeTarget", json!({"targetId": target}), t)?;
+        // The browser says when the page is gone. Until then `close_stray_tabs` would take it for a pop-up.
+        let end = Instant::now() + t.min(TAB_CLOSE_WAIT);
+        while Instant::now() < end {
+            let left = end.saturating_duration_since(Instant::now());
+            let gone = self.cdp.take_events("Target.detachedFromTarget", left)?;
+            if gone
+                .iter()
+                .any(|e| e["params"]["sessionId"] == sid.as_str())
+            {
+                break;
+            }
+        }
+        // What the closed tab still had to say is of no use to the others (CWE-400).
+        self.cdp.events.retain(|e| e["sessionId"] != sid.as_str());
+        Ok(())
     }
 
     /// Makes tab `n` (0-based) the current tab.
@@ -1565,6 +1617,12 @@ impl BrowserSession {
             passed,
             popups: std::mem::take(&mut self.cdp.popups_closed),
         }
+    }
+
+    /// NTI-155: returns and clears the message boxes that pages showed: (kind, text). Every one was answered when it
+    /// opened: `alert` closed, `confirm` and `prompt` with Cancel. The text is website content and not shortened yet.
+    pub(crate) fn take_boxes(&mut self) -> Vec<(String, String)> {
+        std::mem::take(&mut self.cdp.boxes)
     }
 
     /// Sets what happens to downloads in this session's context: `None` refuses them (what the browser agent
