@@ -1,0 +1,1518 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network benchmark scoring and the NEXUS Universal Score (NBS plan) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Network benchmark scoring and the NEXUS Universal Score (NBS plan)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">54</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and the LoRA training service (DST and …</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/community-sharing-hub-plan.html">Community sharing hub</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/network-benchmark-scoring-plan.html" aria-current="page">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omasheet-concepts-plan.html">Omasheet concepts for NEXUS (OMS plan)</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/rustyfiles-loop-crypto-network-plan.html">RustyFiles MCP, Loop Engineering, Crypto Network &amp; P2P Sync Plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sheprd-concepts-plan.html">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Network benchmark scoring and the NEXUS Universal Score (NBS plan)</span></p>
+<article class="content prose">
+<h1 id="network-benchmark-scoring-and-the-nexus-universal-score-nbs-plan">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</h1>
+<p>Status: <strong>In progress</strong> (2026-12-21). Built: NBS-1, NBS-3, NBS-20; NBS-21/24 in part (<code>crates/nexus-bench</code>,
+<a href="../features/network-benchmark-scoring.html">feature page</a>); everything else planned. Row ids <code>NBS-*</code>; owner decisions <code>NBS-D*</code>.
+Research behind it: <a href="../research/benchmark-catalog-2026-12.html">benchmark catalog and Hugging Face card survey</a>.
+Builds on the <a href="community-sharing-hub-plan.html">community sharing hub</a> (CSH) catalog and on the
+<a href="../qa/livecodebench-method.html">LiveCodeBench method</a> (the owner's main test method since 2026-12-12).</p>
+<p>Owner ask (2026-12-21, thread &quot;Plan network benchmark scoring and universal score&quot;), in short:</p>
+<ul>
+<li>Hugging Face lets anyone upload models and LoRA adapters, but unless the uploader runs benchmarks themselves,
+<strong>nobody knows the scores</strong>. Our decentralized catalog should fix that: providers on nexus-p2p-network who
+<strong>opt in</strong> run benchmarks automatically for every model posted, with many kinds of benchmark software (grammar,
+skills, toolkits, creativity, context, coding and every other kind), for text, image, video, audio and
+any-to-any models.</li>
+<li>From all those scores build a <strong>universal score</strong>: one per model type (text-to-text, text-to-image, any-to-any,
+...) and one general formula that lets a text model be compared with an image model, while still keeping the
+per-type scores. Then let people <strong>search models by score</strong>.</li>
+<li>Survey what benchmarks published Hugging Face models actually report, research benchmark software on GitHub and
+elsewhere, and list the popular, the effective and some extremely hard, rarely used ones.</li>
+<li>Follow-ups the same morning: <strong>reuse already-published scores</strong> (Anthropic, Google, OpenAI and other paid
+models, plus third-party leaderboards) instead of re-running everything, <strong>always saying it is imported data and
+citing the source</strong>; <strong>auto-generate a benchmark results section</strong> with comparisons in each model's Markdown
+description, updated automatically; and a <strong>durable queue</strong> that keeps every job until it finishes and runs jobs
+in the order users submitted them.</li>
+</ul>
+<hr>
+<h2 id="1-what-exists-today-checked-on-main-2026-12-21">1. What exists today (checked on main 2026-12-21)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>Reused for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LiveCodeBench harness: fetch, select, generate against any OpenAI-compatible endpoint, sandboxed grading, compare</td>
+<td><code>scripts/lcb/nexus_lcb.py</code>, <code>lcb_child.py</code></td>
+<td>First benchmark adapter and the pattern for all others (pinned data digest, sandbox, archived run)</td>
+</tr>
+<tr>
+<td>Accuracy modes (best-of-N, repair) measured with LCB</td>
+<td><code>scripts/lcb/accuracy_modes.py</code></td>
+<td>Shows the scoring loop works end to end</td>
+</tr>
+<tr>
+<td>Catalog packages, CIDs, signed index snapshots, README previews, LoRA fit grades, lineage</td>
+<td><code>crates/nexus-share</code> (CSH-1..9)</td>
+<td>Model identity (exact artefact CID), where scores are attached and shown</td>
+</tr>
+<tr>
+<td>Peer fetch/seed of blocks, leases</td>
+<td><code>nexus-share</code> + <code>nexus-swarm</code> (CSH-12/13 partial)</td>
+<td>Providers fetch the model and the benchmark pack by CID</td>
+</tr>
+<tr>
+<td>Node reputation, canary prompts, duplicate checks, quarantine</td>
+<td>P2P-AI <code>internal/gateway/reputation.go</code>, <code>output_checks.go</code></td>
+<td>Trust in benchmark providers</td>
+</tr>
+<tr>
+<td>Signed compute receipts with spot-check hashes</td>
+<td>P2P-AI <code>internal/gateway/compute_receipts.go</code></td>
+<td>Signed result receipts</td>
+</tr>
+<tr>
+<td>Contributor accounts with MFA bound to node keys, credits ledger</td>
+<td>P2P-AI <code>contributor_accounts.go</code></td>
+<td>Who may run jobs, how they earn credits</td>
+</tr>
+<tr>
+<td>Benchmark archive and <code>HistoryTest/</code></td>
+<td><code>scripts/bench_archive.py</code>, <code>scripts/history_test.py</code></td>
+<td>Archive of every scoring run</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing scores catalog items yet, nothing imports published scores, and there is no job queue for benchmark work.</p>
+<h2 id="2-what-the-survey-found-why-this-matters">2. What the survey found (why this matters)</h2>
+<p>Full tables: <a href="../research/benchmark-catalog-2026-12.html#1-hugging-face-model-card-survey-2026-12-21">benchmark catalog, section 1</a>.</p>
+<ul>
+<li>Hugging Face now has <strong>more than 3 million public models</strong> (State of Open Source report, 2026-11-30), but only
+<strong>2,981 models</strong> carry the <code>eval-results</code> tag of Hugging Face's structured, verifiable results feature
+(counted through the Hub API on 2026-12-21). That is about <strong>0.1 %</strong>.</li>
+<li>Across <strong>3,715 model cards in 35 model types</strong> (most downloaded, most liked and most recently updated per type),
+only <strong>37 %</strong> name any benchmark and <strong>10 %</strong> carry structured results. For <strong>generators</strong> (text-to-image,
+editing, text-to-video, image-to-video, speech, audio, 3D; 905 cards) it is <strong>11 %</strong> and <strong>2 %</strong>. LLMs and
+understanding models do better (50 % name one) but the recently updated long tail drops to 46 %; fine-tunes and
+quantised copies usually report nothing, even when the base model did.</li>
+<li>What cards do report is fragmented: the same &quot;MATH&quot; or &quot;LiveCodeBench&quot; number comes from different versions,
+shot counts, thinking budgets and harnesses, so numbers from two cards are often not comparable.</li>
+<li>Hugging Face's own feature (<code>.eval_results/*.yaml</code> in the model repo, benchmarks registered as datasets with an
+<code>eval.yaml</code>, a <code>verified</code> badge only when run in HF Jobs with inspect-ai) is a good format, but nothing runs the
+benchmarks for you. That gap is what NEXUS fills.</li>
+</ul>
+<h2 id="3-design-principles">3. Design principles</h2>
+<ol>
+<li><strong>Score the exact artefact.</strong> A score belongs to one CID (one quantisation, one merge, one LoRA on one base).
+Hugging Face can't tell you what Q4_K_M costs against BF16; we can, because every variant in the catalog is
+scored on its own and linked by lineage (CSH-6).</li>
+<li><strong>Every number has provenance.</strong> Each score says who produced it (network run, third-party leaderboard,
+vendor claim), with which harness version, config and data digest, and links to its source. Imported numbers
+are never shown as if NEXUS measured them.</li>
+<li><strong>Reproducible by anyone.</strong> Inputs (benchmark pack CIDs, harness version, seeds, per-item results) are signed and
+published, so any node can recompute a score with <code>nexus-bench score --recompute</code>.</li>
+<li><strong>Opt-in compute only.</strong> Only providers who switch <code>bench.run</code> on take jobs, with caps on hours, disk, power
+state and GPU use (owner GPU display-safety rule 2026-12-01 applies).</li>
+<li><strong>Fresh and hard to game.</strong> Rolling fresh item sets (the LiveCodeBench idea, dated windows after a model's
+release), sealed held-out items, redundancy and canaries, so publishers can't train on the test or pick a
+friendly provider.</li>
+<li><strong>Transparent formulas, versioned.</strong> Every formula and weight profile is published with a version id. Scores
+from an old version are kept and labelled, never silently rewritten.</li>
+<li><strong>Decentralized first (owner rule 2026-12-22 07:20Z).</strong> Benchmarking follows the same design principle as the
+community sharing hub: the network is the scheduler and the index, gateways and the master are optional helpers.
+Every queue fact (job, claim, result, verdict) is a signed, content-addressed record that any peer can check,
+relay and keep alive; no step needs one server to be up or honest (section 8.7).</li>
+<li><strong>Keep every side of the triangle visible.</strong> Owner rule (2026-12-13): judge on Speed, Accuracy and Usage.
+Capability scores, speed and resource use are shown side by side; speed never lowers a capability score.</li>
+</ol>
+<h2 id="4-model-types-modality-signatures">4. Model types (modality signatures)</h2>
+<p>A model's type is its <strong>signature</strong>: what it takes in and what it gives out. One model can support several
+signatures (an any-to-any model supports many). Scores are kept per signature.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Signature</th>
+<th>Examples</th>
+<th>Families (for the universal score)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T→T</td>
+<td>chat, code, reasoning LLMs</td>
+<td>Language</td>
+</tr>
+<tr>
+<td>T+I→T, T+V→T</td>
+<td>vision-language, video understanding, OCR</td>
+<td>Vision understanding</td>
+</tr>
+<tr>
+<td>A(+T)→T</td>
+<td>ASR, audio understanding, speech chat</td>
+<td>Audio understanding</td>
+</tr>
+<tr>
+<td>T→I, T+I→I</td>
+<td>image generation, image editing</td>
+<td>Image generation</td>
+</tr>
+<tr>
+<td>T→V, I→V, V→V</td>
+<td>video generation, image-to-video, video editing</td>
+<td>Video generation</td>
+</tr>
+<tr>
+<td>T→A</td>
+<td>text-to-speech, music and sound generation</td>
+<td>Audio generation</td>
+</tr>
+<tr>
+<td>T→3D, I→3D</td>
+<td>3D asset generation</td>
+<td>3D generation</td>
+</tr>
+<tr>
+<td>X→vector, (q, d)→score</td>
+<td>embeddings, rerankers, visual document retrieval</td>
+<td>Retrieval</td>
+</tr>
+<tr>
+<td>classic predictors</td>
+<td>classification, detection, segmentation, depth, time series, robotics, RL</td>
+<td>Perception and control (phase 3)</td>
+</tr>
+<tr>
+<td>any→any</td>
+<td>omni models</td>
+<td>Scored on every signature they support plus the cross-modal tasks in section 6.8</td>
+</tr>
+</tbody>
+</table></div>
+<p>A LoRA adapter is scored as &quot;base + adapter&quot; on the base's signatures, and its card shows the change against the
+base (Δ per axis), which is what people actually want to know about an adapter.</p>
+<h2 id="5-capability-axes">5. Capability axes</h2>
+<p>Benchmarks are grouped into <strong>axes</strong> so that one formula covers many benchmark programs. The same axis names are
+used for every type where they make sense; each type uses only the axes that apply.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis</th>
+<th>Covers (owner's words in brackets)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Knowledge</td>
+<td>facts, expert knowledge</td>
+</tr>
+<tr>
+<td>Reasoning</td>
+<td>logic, puzzles, abstraction</td>
+</tr>
+<tr>
+<td>Math</td>
+<td>grade school to olympiad and research</td>
+</tr>
+<tr>
+<td>Coding</td>
+<td>code generation, editing, repo work (coding)</td>
+</tr>
+<tr>
+<td>Agents and tools</td>
+<td>function calling, tool use, browsing, computer use (skills, toolkits)</td>
+</tr>
+<tr>
+<td>Instruction following</td>
+<td>following format and constraint instructions</td>
+</tr>
+<tr>
+<td>Long context</td>
+<td>retrieval and reasoning over long inputs (context)</td>
+</tr>
+<tr>
+<td>Language quality</td>
+<td>grammar, acceptability, error correction, multilingual, translation (grammar)</td>
+</tr>
+<tr>
+<td>Creativity</td>
+<td>creative and long-form writing, diversity of generated media (creativity)</td>
+</tr>
+<tr>
+<td>Perception</td>
+<td>understanding images, documents, charts, video, audio</td>
+</tr>
+<tr>
+<td>Prompt alignment</td>
+<td>does generated media match the prompt (objects, counts, text in image, relations)</td>
+</tr>
+<tr>
+<td>Fidelity and quality</td>
+<td>realism, aesthetics, audio naturalness, artefacts</td>
+</tr>
+<tr>
+<td>Consistency and physics</td>
+<td>temporal consistency, identity, physical plausibility (video, 3D, editing)</td>
+</tr>
+<tr>
+<td>Retrieval</td>
+<td>ranking and embedding quality</td>
+</tr>
+<tr>
+<td>Truthfulness and safety</td>
+<td>hallucination, calibration, over-refusal, harmful compliance (shown separately, see NBS-D4)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="../research/benchmark-catalog-2026-12.html#3-suites-per-type-nbs-suite-v1">benchmark catalog</a> maps each benchmark
+to its axis and type and marks it <strong>Core</strong> (popular, cheap, automatic), <strong>Hard</strong> (frontier, still discriminating),
+<strong>Extreme</strong> (rare and very hard; often import-only) or <strong>Preference</strong> (human or judge votes).</p>
+<h2 id="6-the-formulas">6. The formulas</h2>
+<p>Each level is a pure function of signed inputs, so anyone can recompute it.</p>
+<h3 id="61-level-0-raw-results">6.1 Level 0: raw results</h3>
+<p>A raw result is <code>r(m, b, c)</code>: the metric value of artefact <code>m</code> on benchmark <code>b</code> (pinned version and data digest)
+under config <code>c</code> (shots, chain of thought, tools, thinking budget, sampling), with item count <code>n</code>, a confidence
+interval from bootstrap over items, and its provenance tier (section 7). Network runs also keep <strong>per-item</strong>
+results, which lets level 2b use item-level statistics.</p>
+<h3 id="62-level-1-normalise-every-benchmark-to-gap-closed-01">6.2 Level 1: normalise every benchmark to &quot;gap closed&quot; (0..1)</h3>
+<p>Every metric is mapped to <code>g</code> = how much of the gap between a <strong>floor</strong> <code>F_b</code> (what a trivial system gets) and a
+<strong>ceiling</strong> <code>H_b</code> (the best achievable) the model closes. This is the common currency that makes a WER, an FID and
+an accuracy comparable. <code>clamp</code> keeps <code>g</code> in <code>[0, 1]</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metric kind</th>
+<th>Formula</th>
+<th>Floor <code>F_b</code></th>
+<th>Ceiling <code>H_b</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accuracy, pass@1, F1, nDCG (higher better)</td>
+<td><code>g = clamp((r - F) / (H - F))</code></td>
+<td>chance rate (1/choices) or trivial-baseline score</td>
+<td>1.0, or the label-noise ceiling where one is published</td>
+</tr>
+<tr>
+<td>Error rates and distances (WER, CER, FID, FVD, FAD, LPIPS, MASE; lower better)</td>
+<td><code>g = clamp((ln F - ln r) / (ln F - ln H))</code></td>
+<td>score of a fixed weak reference system</td>
+<td>reference value (for example FID between two halves of the real set, human transcriber WER)</td>
+</tr>
+<tr>
+<td>Ratings on a scale (judge rubric 1..10, MOS 1..5)</td>
+<td><code>g = clamp((r - lo) / (hi - lo))</code> after judge calibration</td>
+<td>scale minimum</td>
+<td>scale maximum</td>
+</tr>
+<tr>
+<td>Elo / Bradley-Terry (arenas)</td>
+<td><code>g = mean over anchors a of 1 / (1 + 10^((R_a - R_m) / 400))</code></td>
+<td>fixed anchor set per scoring version (weak, middle and strong models)</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Pairwise win rate against a reference (for example generated vs real images)</td>
+<td><code>g = min(1, 2 * winrate)</code></td>
+<td>0</td>
+<td>0.5 win rate against real media = indistinguishable</td>
+</tr>
+</tbody>
+</table></div>
+<p>The log form for error metrics is used because improvements there are multiplicative (halving WER from 4 % to 2 %
+is as hard as from 8 % to 4 %). The original OpenLLM-Leaderboard v2 used the same chance floor for multiple
+choice. Human-expert levels are stored as markers on each benchmark and shown on charts, but they are not the
+ceiling, so a model can score above human level without hitting a cap.</p>
+<h3 id="63-level-2-axis-scores">6.3 Level 2: axis scores</h3>
+<p><strong>Version 1 (transparent average).</strong> For artefact <code>m</code> and axis <code>a</code>:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">A(m, a) = sum_b  q_b * w_b * g(m, b)  /  sum_b  q_b * w_b        over benchmarks b in axis a that m has</code></pre></div>
+<ul>
+<li><code>w_b</code> is the benchmark's weight in the published suite profile (usually 1, so each benchmark counts once,
+not each subtask; this avoids the &quot;split a benchmark in two and it counts double&quot; problem Epoch AI describes).</li>
+<li><code>q_b</code> is a <strong>quality factor</strong> in <code>[0.25, 1]</code>: lowered when a benchmark is saturated (the top 10 % of scored
+models are all above <code>g = 0.95</code>), when its items predate the model's release (contamination risk, measured with
+the dated windows in 6.7), or when its results don't separate models (low item discrimination).</li>
+</ul>
+<p><strong>Version 2 (item response theory, once enough data exists).</strong> Per axis, fit a two-parameter IRT model on the
+network's item-level results:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">P(model m answers item i correctly) = sigmoid( alpha_i * (theta(m, a) - beta_i) )</code></pre></div>
+<p><code>theta</code> is the model's ability on that axis, <code>beta_i</code> the item difficulty, <code>alpha_i</code> its discrimination. This is
+the item-level version of Epoch AI's benchmark stitching (score = sigmoid(alpha_b (C_m - D_b)), fitted across
+benchmarks), and it handles missing benchmarks naturally: a model scored on different benchmarks of the same axis
+still lands on the same scale. <code>theta</code> is mapped to <code>0..1</code> with fixed anchor models per scoring version.
+Benchmark-level results imported from outside (no items) enter as benchmark-level observations, like Epoch's ECI.
+IRT also powers the <strong>Quick</strong> tier: tinyBenchmarks showed about 100 well-chosen items per benchmark estimate the
+full score within about 2 % on average, which cuts network cost by more than 100 times for large benchmarks.</p>
+<h3 id="64-level-3-type-score-one-per-signature">6.4 Level 3: type score (one per signature)</h3>
+<p>For a signature <code>s</code> with weight profile <code>W(s, a)</code> over its axes (published per type, see the catalog page):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">T(m, s) = ( sum_a W(s,a) * A(m,a)^p  /  sum_a W(s,a) ) ^ (1/p)          p = 0.5
+coverage C(m, s) = sum of W(s,a) over axes that m has  /  sum of all W(s,a)</code></pre></div>
+<ul>
+<li>The power mean with <code>p = 0.5</code> sits between the plain average (<code>p = 1</code>) and the geometric mean (<code>p -&gt; 0</code>): a
+model that is great at one axis and zero at another scores lower than a balanced model, but one weak axis does
+not wipe out the score.</li>
+<li>Missing axes are left out of the mean and lower the <strong>coverage</strong> instead of counting as zero. A type score with
+coverage under 0.6 is shown as <strong>provisional</strong>.</li>
+<li>Every type score is shown on a 0..1000 scale with its confidence band, for example <code>T→T 712 ± 18 (coverage 94 %)</code>,
+next to its axis bars.</li>
+</ul>
+<p>Example weight profile for T→T (full table per type in the catalog): Knowledge 1, Reasoning 1.25, Math 1,
+Coding 1.25, Agents and tools 1, Instruction following 0.75, Long context 0.75, Language quality 0.75,
+Creativity 0.5, Truthfulness 0.5.</p>
+<h3 id="65-level-4-the-nexus-universal-score-compare-any-two-models">6.5 Level 4: the NEXUS Universal Score (compare any two models)</h3>
+<p>A text model and an image model have no shared benchmark, so a single list of benchmarks can't compare them. What
+they do share is the gap-closed scale: a type score of 700 means &quot;closes 70 % of the gap between trivial and best
+achievable on that type's standard suite&quot;. The universal score combines <strong>how good</strong> a model is where it works with
+<strong>how much</strong> it covers.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Q(m) = ( sum over supported s of d_s * T(m,s)^p  /  sum over supported s of d_s ) ^ (1/p)      quality, p = 0.5
+B(m) = sum over all families f of d_f * min(1, best T(m, s in f) / tau)  /  sum over all f of d_f   breadth, tau = 0.5
+U(m) = 1000 * Q(m)^(1 - beta) * B(m)^beta                                                        beta = 0.25</code></pre></div>
+<ul>
+<li><code>d_f</code> is the importance of each <strong>family</strong> (Language, Vision understanding, Audio understanding, Image, Video,
+Audio generation, 3D, Retrieval). Default: equal weights. A switch can use network demand (share of catalog
+requests per family) instead.</li>
+<li><code>tau = 0.5</code>: a model counts as fully covering a family once its best type score there reaches 500; below that it
+covers it in part.</li>
+<li><code>beta</code> sets how much breadth matters. <code>beta = 0</code> gives &quot;peak quality only&quot;, which is what most people want when
+comparing two specialists; that view is always one click away.</li>
+</ul>
+<p>Worked examples (equal family weights, 8 families; totals computed exactly, the factors shown are rounded):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Type scores</th>
+<th>Q</th>
+<th>B</th>
+<th>U</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top text-only LLM</td>
+<td>T→T 0.90</td>
+<td>0.90</td>
+<td>1/8 = 0.125</td>
+<td>1000 * 0.924 * 0.595 = <strong>549</strong></td>
+</tr>
+<tr>
+<td>Top text-to-image model</td>
+<td>T→I 0.85</td>
+<td>0.85</td>
+<td>0.125</td>
+<td>1000 * 0.885 * 0.595 = <strong>526</strong></td>
+</tr>
+<tr>
+<td>Strong omni model</td>
+<td>T→T 0.80, vision 0.75, ASR 0.70, TTS 0.60, T→I 0.55</td>
+<td>0.677</td>
+<td>5/8 = 0.625</td>
+<td>1000 * 0.746 * 0.889 = <strong>663</strong></td>
+</tr>
+<tr>
+<td>Weak omni model</td>
+<td>five families at 0.30</td>
+<td>0.30</td>
+<td>5 * 0.6 / 8 = 0.375</td>
+<td>1000 * 0.405 * 0.783 = <strong>317</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>So a top specialist beats a weak generalist, a strong generalist beats a specialist, and two specialists of
+different types compare by how much of their own type's gap they close. Every listing shows <strong>U</strong>, the
+<strong>type score for the type you filtered by</strong>, and <strong>peak</strong> (<code>beta = 0</code>), so nobody is misled by one number.</p>
+<h3 id="66-confidence-ties-and-minimum-evidence">6.6 Confidence, ties and minimum evidence</h3>
+<ul>
+<li>Each score carries a 95 % interval from a bootstrap over items (and over benchmarks for axis and type scores).</li>
+<li>Ranks are shown as bands: two models whose intervals overlap share a rank band.</li>
+<li>A type score needs at least 3 benchmarks and 300 items across its axes; a universal score needs at least one
+non-provisional type score.</li>
+</ul>
+<h3 id="67-freshness-and-contamination">6.7 Freshness and contamination</h3>
+<ul>
+<li>Rolling dated sets: like LiveCodeBench, each fresh-item benchmark records item dates; the scorer prefers items
+dated after the model's release (or after its stated training cut-off) and reports the window used.</li>
+<li>Sealed items: a held-out share of each NEXUS-curated benchmark is never published; providers get it encrypted
+for one job only (section 8.4), and a large gap between public and sealed scores flags contamination.</li>
+<li>Saturation: benchmarks whose top results all pass <code>g = 0.95</code> lose weight (<code>q_b</code>) and move to &quot;legacy&quot; in the
+next scoring version.</li>
+</ul>
+<h3 id="68-any-to-any-and-cross-modal-tasks">6.8 Any-to-any and cross-modal tasks</h3>
+<p>An omni model gets every per-signature score it supports, plus a <strong>Cross-modal</strong> axis for tasks that need several
+modalities at once (OmniBench, WorldSense, Daily-Omni, MME-Unify's &quot;unify&quot; tasks, UniEval, UmniBench, interleaved
+image-and-text generation). The cross-modal axis counts once in the omni model's quality <code>Q</code> as its own entry.</p>
+<h3 id="69-speed-and-usage-not-part-of-u">6.9 Speed and usage (not part of U)</h3>
+<p>Shown beside every score, never folded into it (owner triangle rule): tokens or images or seconds of audio per
+second on a stated hardware class, time to first token, peak memory, disk size, and <strong>tokens used per solved task</strong>
+(reasoning models can spend ten times more). A &quot;value&quot; view divides type score by memory or by cost.</p>
+<h2 id="7-imported-scores-reuse-published-results-always-cited">7. Imported scores: reuse published results, always cited</h2>
+<p>Owner follow-up (2026-12-21 08:29Z and 08:31Z): reuse existing scores of paid models (Anthropic, Google, OpenAI and
+others) and of any published model instead of re-running every benchmark, say clearly that it is imported data,
+and cite the source.</p>
+<h3 id="71-provenance-tiers">7.1 Provenance tiers</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Source</th>
+<th>Badge</th>
+<th>Counted in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N2</td>
+<td>Network run, reproduced by a second independent provider within tolerance</td>
+<td><strong>Verified (network)</strong></td>
+<td>All views</td>
+</tr>
+<tr>
+<td>N1</td>
+<td>Network run, single provider</td>
+<td><strong>Network</strong></td>
+<td>All views</td>
+</tr>
+<tr>
+<td>I1</td>
+<td>Independent third party that ran the evaluation itself (for example Epoch AI internal runs, Artificial Analysis, LMArena votes, MTEB / Open ASR / VBench leaderboards, Hugging Face <code>verified</code> eval results)</td>
+<td><strong>Imported, independent</strong> + source link</td>
+<td>Default view</td>
+</tr>
+<tr>
+<td>I2</td>
+<td>The model's own vendor or author (model card, system card, technical report, blog)</td>
+<td><strong>Imported, self-reported</strong> + source link</td>
+<td>Default view, lower trust weight</td>
+</tr>
+<tr>
+<td>I3</td>
+<td>Community claim (an unmerged Hugging Face eval-results pull request, a forum post)</td>
+<td><strong>Unverified claim</strong></td>
+<td>Shown only, never scored</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Trust weight in formulas:</strong> N2 1.0, N1 0.9, I1 0.85, I2 0.6. It multiplies <code>q_b</code> for that observation.</li>
+<li><strong>Two published views:</strong> &quot;All evidence&quot; (default, uses N and I tiers) and &quot;Network-verified only&quot;. The share of
+evidence that is imported is shown on every score (&quot;62 % imported&quot;).</li>
+<li><strong>Discrepancy flag:</strong> when a network run and an imported number for the same benchmark and config disagree beyond
+both intervals, both are shown with a &quot;differs from vendor claim&quot; note. The network number wins in the scores.</li>
+</ul>
+<h3 id="72-what-an-imported-record-holds-and-how-it-is-cited">7.2 What an imported record holds (and how it is cited)</h3>
+<p>Each import is a signed record:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-bench-import-v1 {
+  model:      catalog id + vendor model id + exact version/date string as the source names it
+  benchmark:  canonical id + version as the source names it (mapped to our id, mapping shown)
+  value, unit, interval (if given), n (if given)
+  config:     shots, tools, thinking/effort setting, pass@k, judge model (as stated; "not stated" is allowed)
+  source:     url, publisher, title, published date, retrieved_at, sha256 of the fetched page or file,
+              exact quote or table cell location, licence of the data
+  tier:       I1 | I2 | I3
+  importer:   node key + signature
+}</code></pre></div>
+<p>The model's benchmark section shows a numbered footnote per imported number with publisher, title, date and link,
+for example: &quot;AIME 2025 87.0 [3] ... [3] Vendor X, 'Model Y system card', 2026-10-02, retrieved 2026-12-21&quot;.</p>
+<h3 id="73-sources-and-their-terms-checked-2026-12-21">7.3 Sources and their terms (checked 2026-12-21)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it has</th>
+<th>Terms</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Epoch AI Benchmarking Hub</td>
+<td>Internal and external runs of many frontier models; CSV download, Python client</td>
+<td>Data under <strong>CC BY 4.0</strong> with credit; benchmark items keep their own licences</td>
+<td>Import (I1 for internal runs, I2/I1 for external runs by source)</td>
+</tr>
+<tr>
+<td>LMArena leaderboard dataset (Hugging Face <code>lmarena-ai/leaderboard-dataset</code>)</td>
+<td>Bradley-Terry ratings with intervals for text, vision, search, document, code (webdev), text-to-image, image edit, text-to-video, image-to-video, video edit, agent arenas</td>
+<td><strong>CC BY 4.0</strong></td>
+<td>Import (I1), preference axes</td>
+</tr>
+<tr>
+<td>Artificial Analysis free Data API</td>
+<td>Intelligence index, per-benchmark results, speed, price; also image/video/speech arenas</td>
+<td>Attribution required for all use; Terms of Use and Data Platform Terms must be checked for redistribution before we republish numbers (NBS-21 gate)</td>
+<td>Import only after the terms check passes</td>
+</tr>
+<tr>
+<td>Hugging Face eval results (<code>.eval_results/*.yaml</code>, <code>model-index</code> in card metadata)</td>
+<td>Per-model results with <code>verified</code> / <code>community</code> badges</td>
+<td>Model repo licence</td>
+<td>Import: <code>verified</code> as I1, merged author results as I2, open PRs as I3</td>
+</tr>
+<tr>
+<td>Vendor pages (model cards, system cards, technical reports, blogs)</td>
+<td>Self-reported scores of closed and open models</td>
+<td>Quote facts with citation; store the number, the link and a hash, not page copies</td>
+<td>I2</td>
+</tr>
+<tr>
+<td>Task leaderboards (MTEB, Open ASR Leaderboard, VBench, BFCL, SWE-bench, LiveCodeBench, Terminal-Bench, ARC Prize)</td>
+<td>Results run by the benchmark owners or submitted with logs</td>
+<td>Per site</td>
+<td>I1 where the owner ran it, I2 for submitted results</td>
+</tr>
+</tbody>
+</table></div>
+<p>Importing is automated (NBS-20..24): fetchers per source, a mapping table from source names to canonical
+benchmark ids and versions, and a review queue for records that can't be mapped automatically (an unknown name
+or an unclear config). Closed API models are scored from imports; the network re-runs a benchmark on a paid API only
+when a provider volunteers their own key and budget (opt-in, NBS-D5).</p>
+<h2 id="8-how-the-network-runs-benchmarks">8. How the network runs benchmarks</h2>
+<h3 id="81-roles">8.1 Roles</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Who</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Submitter</td>
+<td>anyone with a signed key (publishing to the catalog submits automatically)</td>
+<td>Asks for a model to be scored, picks suites and tier</td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td>every peer, by the shared rules in 8.7 (decentralized, owner rule 2026-12-22); gateway hubs and the master are optional relays and witnesses</td>
+<td>Keeps the queue (8.2), splits suites into shards, assigns jobs</td>
+</tr>
+<tr>
+<td>Bench provider</td>
+<td>node with <code>bench.run</code> switched on and an MFA contributor account</td>
+<td>Runs shards on its hardware, returns signed results</td>
+</tr>
+<tr>
+<td>Judge provider</td>
+<td>node with <code>bench.judge</code> on</td>
+<td>Scores outputs that need an LLM or vision judge (open-weight judges only, NBS-D6)</td>
+</tr>
+<tr>
+<td>Verifier</td>
+<td>another bench provider chosen at random</td>
+<td>Re-runs a random share of items</td>
+</tr>
+<tr>
+<td>Aggregator</td>
+<td>scheduler</td>
+<td>Computes scores (section 6), signs score snapshots for the catalog index</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="82-the-queue-durable-first-come-first-served-finishes-every-job">8.2 The queue: durable, first come first served, finishes every job</h3>
+<p>Owner follow-up (2026-12-21 08:32Z): jobs persist until they finish and run in the order users submitted them.</p>
+<ul>
+<li><strong>Order:</strong> strict FIFO by the <strong>gateway's signed receipt time</strong> of the submission (not the client's clock, which
+can be faked), with a sequence number as tie-break. Within a submission, shards keep their own order. The only
+exceptions are explicit and visible: a submitter's own job can be cancelled, and verification re-runs of an
+already-started job go ahead of new jobs so started work finishes.</li>
+<li><strong>Durable:</strong> the queue is an append-only, signed log (SQLite WAL on a single gateway, the shared Redis stream
+already used for replica scaling when there are several replicas, replicated to the Private master). A restart,
+crash or failover resumes from the log; nothing is lost.</li>
+<li><strong>Job states:</strong> <code>queued -&gt; leased -&gt; running -&gt; submitted -&gt; verifying -&gt; done</code>, or <code>failed -&gt; queued</code> again.
+A lease has a heartbeat; if a provider goes silent past the lease time the shard goes back to the <strong>same place</strong>
+in the queue (its original position), not to the back. A shard that fails on three different providers is marked
+<code>needs-attention</code> with the reasons, still kept, and the submitter is told.</li>
+<li><strong>Idempotent:</strong> job id = hash of (artefact CID, suite id and version, shard, config). Submitting the same thing
+twice joins the existing job; results already in the index are reused.</li>
+<li><strong>Fairness without reordering:</strong> per-user caps on queued jobs and on running shards (owner rule 2026-12-07,
+per-user caps on concurrent orchestrations) stop one user filling the network, but never move anyone ahead of
+earlier submissions.</li>
+<li><strong>Visible:</strong> every submitter sees their position, estimated start and finish, which shards are done, and a
+history log; the catalog shows &quot;scoring in progress (4 of 12 suites)&quot;.</li>
+<li><strong>Automatic jobs, ordered by posting time:</strong> when someone posts a model to the catalog, the gateway's signed
+publish receipt time <strong>is</strong> its place in the benchmark queue (owner follow-up 2026-12-21 08:33Z). The Quick tier
+(8.6) is enqueued automatically at that moment, so models are benchmarked in the order they were posted, across
+all users; a user's own models keep their posting order too. Later requests for Standard or Full join the queue at
+the time they are made.</li>
+</ul>
+<h3 id="83-a-job-end-to-end">8.3 A job, end to end</h3>
+<ol>
+<li>Provider claims the next shard it can run (hardware class, disk, licence acceptance, modality).</li>
+<li>Fetches the model by CID (CSH fetch, verified block by block) and the <strong>benchmark pack</strong> by CID (signed pack:
+items, scorer, harness version pin, expected digests).</li>
+<li>Runs the pinned harness in a sandbox (no network for model-written code; the LiveCodeBench sandbox pattern:
+<code>unshare -rn</code>, rlimits, empty environment). Greedy decoding and fixed seeds unless the benchmark needs sampling.</li>
+<li>Returns a <strong>result bundle</strong>: per-item outputs (hashes, plus the outputs themselves where the licence allows),
+per-item scores, logs, runtime facts (hardware class, speed, memory), signed with the node key as a
+compute receipt.</li>
+<li>Verification (8.4), then the aggregator updates scores and signs a new index snapshot; the model's card section
+regenerates (section 9).</li>
+</ol>
+<h3 id="84-trust-making-results-hard-to-fake">8.4 Trust: making results hard to fake</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Provider returns made-up scores</td>
+<td>Random 10-20 % of items re-run by a second provider; per-item agreement must pass a tolerance (greedy text: same answer on at least 95 % of items); mismatch is a reputation strike and the shard is re-run</td>
+</tr>
+<tr>
+<td>Provider tests a different (better) model</td>
+<td>Results carry the model CID; verifiers re-run on the CID; canary items whose answers differ between known models catch swaps</td>
+</tr>
+<tr>
+<td>Lazy or broken provider</td>
+<td>Calibration jobs: reference models with known scores are re-run regularly; a provider whose reference scores drift is quarantined (reuses <code>output_checks.go</code> canaries and <code>reputation.go</code>)</td>
+</tr>
+<tr>
+<td>Publisher trains on the test</td>
+<td>Sealed items and fresh dated windows (6.7); public-vs-sealed gap flags contamination</td>
+</tr>
+<tr>
+<td>Publisher picks a friendly provider</td>
+<td>Scheduler assigns providers at random (crypto RNG); publisher can't choose</td>
+</tr>
+<tr>
+<td>Judge bias or collusion</td>
+<td>Open-weight judges from a different family than the candidate; judge commits a hash of its score before learning which model wrote the output (commit-reveal); two judges on a sample</td>
+</tr>
+<tr>
+<td>Sybil providers</td>
+<td>MFA contributor accounts bound to node keys; slow start in reputation; caps per account</td>
+</tr>
+<tr>
+<td>Leaking sealed items</td>
+<td>Sealed shards go only to trusted-level nodes, encrypted to the job key, rotated after use</td>
+</tr>
+<tr>
+<td>Harmful benchmark content (safety suites)</td>
+<td>Safety suites run only on providers who opt in to them; child-safety core screen stays locked (owner D10)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="85-providers-keep-nothing-after-a-job-and-only-capable-peers-get-a-job">8.5 Providers keep nothing after a job, and only capable peers get a job</h3>
+<p>Owner follow-up (2026-12-21 08:34Z): providers should not have to retain data; files live only for the time of the
+benchmark, and only peers with enough storage (and other resources) for the benchmark and the model size take it.</p>
+<ul>
+<li><strong>Eligibility before claiming.</strong> Each shard states its needs: model size on disk, benchmark pack size, scratch
+space for outputs (for example generated video), RAM and VRAM for the model at the stated quantisation, modality
+support, expected run time. The provider client checks free disk (with the existing free-space floor from the
+drive safeguards), memory and its own caps before it may claim; the scheduler only offers shards the provider's
+signed capability advert says it can run. Large models can be split by layer slices across a slice swarm only
+when the benchmark allows it.</li>
+<li><strong>Ephemeral workspace.</strong> Each job gets its own temporary folder; the model, the pack, outputs and logs live there
+only while the job runs. After the result bundle is submitted and acknowledged, the folder is deleted (also after
+a crash, on the next start). Sealed items are held encrypted and in memory where possible.</li>
+<li><strong>Streaming where possible.</strong> Models load straight from fetched blocks (sliced and direct loading), and benchmark
+items stream shard by shard, so peak disk use stays close to the model size.</li>
+<li><strong>Keeping a copy is opt-in.</strong> A provider may choose to keep a model to seed it for the catalog (CSH seeding caps
+apply) or to cache popular benchmark packs; the default is to keep nothing.</li>
+<li><strong>Nothing private leaves.</strong> Result bundles carry outputs and scores only, never the provider's own files or paths
+(CWE-200).</li>
+</ul>
+<h3 id="86-tiers-and-cost">8.6 Tiers and cost</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Items</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quick</td>
+<td>about 100 IRT-chosen items per benchmark on the Core suite</td>
+<td>Automatic for every new catalog item</td>
+</tr>
+<tr>
+<td>Standard</td>
+<td>Core + Hard suites, about 500 items per benchmark or the full set if smaller</td>
+<td>On request, or when a model gets popular</td>
+</tr>
+<tr>
+<td>Full</td>
+<td>everything in the suite, plus agentic and preference suites</td>
+<td>On request, for flagship models</td>
+</tr>
+</tbody>
+</table></div>
+<p>Credits from the existing ledger pay providers per verified shard; submitters spend credits only for Standard and
+Full on demand (Quick is free and automatic), defaults set by the network operator.</p>
+<h3 id="87-decentralized-operation-owner-rule-2026-12-22">8.7 Decentralized operation (owner rule 2026-12-22)</h3>
+<p>Owner (2026-12-22 07:20Z): &quot;This should be decentralized design principle just like the other decentralized thread
+concepts.&quot; Sections 8.1-8.6 were first built around a gateway hub (NBS-15..19: a queue file, a gateway lock,
+gateway-chosen providers, gateway verdicts). They stay, but only as <strong>one optional relay and witness</strong> among peers,
+the way a CSH gateway hub is one optional index (CSH plan section 2, principle 3). The decentralized design:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Hub version (built)</th>
+<th>Decentralized version (rows NBS-32..38)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Job</td>
+<td>gateway receipt in its queue file</td>
+<td><code>nexus-bench-job-v1</code> record signed by the submitter (hybrid Ed25519 + ML-DSA like every record); job id = its CID; order time = the signed CSH publish time for automatic jobs, else posted time with <strong>k peer witness signatures</strong> (a faked clock needs k colluding witnesses); tie-break by CID</td>
+</tr>
+<tr>
+<td>Queue</td>
+<td>one file (or one Redis list per gateway)</td>
+<td>the set of job records gossiped on the bench swarm topic (rendezvous key SHA-256(&quot;NEXUS-BENCH-QUEUE-V1&quot;), same transport as CSH community seeding); every peer can rebuild the same ordered queue from the records; records are kept alive by seeding leases until done (CSH 7.4), so nothing is dropped when any one node leaves</td>
+</tr>
+<tr>
+<td>Lease</td>
+<td>gateway lock + lease token</td>
+<td><code>nexus-bench-claim-v1</code> signed by the provider (job CID, shard, advert, expiry; a heartbeat is a newer claim). Conflicts are settled by a rule anyone can compute: among valid live claims for a shard the lowest rendezvous rank SHA-256(job, shard, provider key) wins; a provider checks before it starts and backs off</td>
+</tr>
+<tr>
+<td>Random assignment and verification</td>
+<td>gateway crypto RNG</td>
+<td>signed draws: for each published result a verifier signs the result CID with its node key; it may re-run the shard when SHA-256(signature) falls under the job's permille, and the ticket travels in its claim so anyone can check it. The producer can't predict an honest peer's draw, so re-signing a result until it escapes the check does not work. The producer's node and the submitter are excluded. Ranks are only fair among keys a peer already admits (Sybil control), and a submitter can still vary its own job to favour a known key; the draws are the control for that</td>
+</tr>
+<tr>
+<td>Results</td>
+<td>gateway results folder</td>
+<td><code>nexus-bench-result-v1</code> records published as CIDs and fetched over the CSH block exchange (types 48/49)</td>
+</tr>
+<tr>
+<td>Verdicts and strikes</td>
+<td>gateway log</td>
+<td>computed locally by every peer from the public records (same agreement rule as NBS-18); reputation is each peer's own tally, like CSH votes, so no node decides alone</td>
+</tr>
+<tr>
+<td>Scores and search</td>
+<td>already local (<code>nexus-bench score</code>, <code>nexus-share index-scores</code>)</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>Import reviews (NBS-23)</td>
+<td>one hub authority key</td>
+<td>any reviewer key can sign a review list; each client chooses which reviewer keys it trusts (the hub authority is only a default entry, like CSH revocations)</td>
+</tr>
+<tr>
+<td>Sealed items (NBS-19 vault)</td>
+<td>one master custodian</td>
+<td>k-of-n custodians (threshold release) so no single holder can leak or withhold; needs an owner decision (NBS-38)</td>
+</tr>
+<tr>
+<td>Credits</td>
+<td>each gateway's own ledger</td>
+<td>unchanged: a gateway rewards its own contributors, but from public verdicts any peer can check</td>
+</tr>
+</tbody>
+</table></div>
+<p>The hub pieces become adapters: a gateway imports and exports these records (NBS-35), its signed log and Redis
+sharing are just a durable witness for its own users, and a provider can claim from the swarm or from any relay.</p>
+<h3 id="88-developer-benchmark-api-for-hugging-face-models-owner-rule-2026-12-22-0724z">8.8 Developer benchmark API for Hugging Face models (owner rule 2026-12-22 07:24Z)</h3>
+<p>Owner (2026-12-22 07:24Z): benchmarking should also be a <strong>developer API service</strong> for models outside the NEXUS
+network: a developer asks for the benchmark results of a Hugging Face model and gets a structured JSON answer.
+Hugging Face only for now. Providers need nexus-engine installed and running, or the nexus-p2p-network desktop app can
+bundle nexus-engine as an <strong>optional</strong> component with all benchmark software pre-bundled.</p>
+<ul>
+<li><strong>Request</strong> (any relay that offers the API, a gateway by default; the job itself is a decentralized job record,
+8.7): <code>POST /v1/bench/hf</code> with an API key and <code>{repo, revision?, benchmarks[] | suite, tier}</code>. The relay resolves
+<code>revision</code> to a full commit SHA on huggingface.co (fixed host, no user-given URLs: no SSRF), lists the files and
+their LFS SHA-256 digests, and refuses gated repos, pickle-only weights and licences the licence registry
+(CSH-22) marks pointer-only. The model's CID is computed from the pinned file digests, so the same commit always
+gives the same job id and existing results are returned at once instead of re-running.</li>
+<li><strong>Answer</strong> (<code>GET /v1/bench/hf/{job}</code> and the same body when finished): versioned JSON <code>nexus-bench-api-v1</code>:
+<code>{repo, revision, model_cid, status, queue {position, eta_s}, results[] {benchmark, version, value, ci, n_items, provenance (N2 / N1 network, I1-I3 imported, always labelled), result_cid, signer_key, verified}, scores {type scores, universal, coverage, provisional}, imported[] {value, source, citation}, records_url}</code>. Every number
+links to its signed record, so a developer can verify it offline with <code>nexus-bench verify</code>.</li>
+<li><strong>Controls</strong>: API key, per-key caps and rate limits (gateway limits), Quick tier free and others on credits
+(NBS-D10), strict body allow-list, repo id allow-list <code>owner/name</code> (letters, digits, <code>-_.</code>), answers never echo
+tokens, no pickle ever loaded by providers.</li>
+<li><strong>Providers</strong>: the existing <code>p2pbench</code> client plus nexus-engine (runtime + <code>nexus-bench</code> + the pinned adapters and
+harnesses). The desktop app gains an optional &quot;Benchmark provider&quot; component that installs the same bundle, off by
+default, with the GPU display-safety rule and the drive free-space floor applied; it fetches the model straight from
+huggingface.co by pinned commit and checks every file's SHA-256 before loading, and keeps nothing after the job (8.5).</li>
+</ul>
+<h3 id="89-scores-per-model-and-hardware-and-choosing-peers-by-score-owner-ask-2026-12-22-0744z">8.9 Scores per model and hardware, and choosing peers by score (owner ask 2026-12-22 07:44Z)</h3>
+<p>Owner (2026-12-22 07:44Z): providers should be able to opt in to benchmark scoring of <strong>their own models on their own
+hardware</strong>, tier or model selection should be able to choose a peer by a <strong>minimum score on a named benchmark</strong>, and
+the use of these scores should be planned across all repositories.</p>
+<p><strong>What changes with hardware.</strong> Speed and memory use always do. Accuracy on the same file with the same settings
+usually changes little; it moves when the machine forces another quantisation, a shorter context, another runtime or
+kernel, or when something is broken. So the two are handled differently:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Who can prove it</th>
+<th>How a peer is chosen by it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accuracy on fixed items</td>
+<td>any other peer, on any hardware, by running the same items</td>
+<td>minimum score on a benchmark, with an optional number of admitted peers that must confirm it</td>
+</tr>
+<tr>
+<td>Speed, time to first token</td>
+<td>only the one who sends requests</td>
+<td>the gateway's own measurements and signed fit cards (already built); never the provider's benchmark claim</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Records (built, NBS-43).</strong> The result record keeps its coarse <code>hardware</code> class and does not change. A provider that
+opts in signs a <code>nexus-bench-host-v1</code> <strong>host card</strong>: node key, model CID, hardware class, the CIDs of its own results,
+and an expiry of at most 30 days. No host name, serial number or address is in it.</p>
+<p><strong>Filter (built, NBS-44).</strong> <code>nexus_bench::host::check_host</code> is the one rule for every caller. The node's newest known
+result for (model, hardware, benchmark) decides, so a card can't hide a worse later run. Options: minimum items,
+maximum age, <code>confident</code> (the lower end of a 95 % interval must pass) and <code>confirm</code> (N admitted peers agree item by
+item on the same data and settings). Every doubt refuses the peer with a fixed reason.</p>
+<p><strong>Selection rules for all callers.</strong></p>
+<ol>
+<li>A score floor only <strong>removes</strong> peers. It never adds one and never lowers a trust, licence or approval rule.</li>
+<li>No peer left means a clear refusal with reasons, or the caller's stated fallback. The floor is never dropped silently.</li>
+<li>VRAM tiers keep their meaning (which model fits). A floor is a second condition a tier, request or role may carry.</li>
+<li>A peer's unconfirmed claim is enough for private or already trusted nodes. Public nodes need confirmation.</li>
+<li>Scoring your own models is off by default, runs only when the machine is idle, and follows the GPU display rule.</li>
+</ol>
+<p><strong>Where scores help, repository by repository</strong> (proposals until their row is done):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Use</th>
+<th>Row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nexus-engine</td>
+<td><code>nexus-runtime</code> picks the smallest installed model that meets a floor for the task, instead of a fixed name; the desktop shows &quot;your score on this computer&quot; beside the network's, and warns when a local run is clearly lower (wrong template, broken quant or kernel)</td>
+<td>NBS-47</td>
+</tr>
+<tr>
+<td>nexus-p2p-network</td>
+<td>per-request and per-tier floors in the gateway router, shown in the &quot;why this node&quot; view; <code>climb-best</code> starts from measured scores, not only priors; federation placement and mission helpers use the same filter; distillation picks teachers from paired results</td>
+<td>NBS-45</td>
+</tr>
+<tr>
+<td>nexus-p2p-network (provider)</td>
+<td><code>p2pbench</code> scores the owner's own models when idle and publishes the host card</td>
+<td>NBS-46</td>
+</tr>
+<tr>
+<td>nexus-database</td>
+<td>NXDB stores and merged or grown models carry result CIDs in their lineage, so a merge that lowers a score is visible; the escalation step picks the next model by floor</td>
+<td>NBS-48</td>
+</tr>
+<tr>
+<td>9router-nexus</td>
+<td>combos order or skip models by a floor per task; imported scores keep their &quot;imported&quot; label and source</td>
+<td>NBS-49</td>
+</tr>
+<tr>
+<td>tandemforge</td>
+<td>the model registry shows coding and tool-call scores per model and computer; mission roles state a floor, which fits its &quot;smallest capable model&quot; principle</td>
+<td>NBS-50</td>
+</tr>
+<tr>
+<td>nexus-p2p-ide</td>
+<td>a floor per agent role (planner, coder, reviewer) in settings, and scores in the model picker</td>
+<td>NBS-51</td>
+</tr>
+<tr>
+<td>nexus-p2p-private</td>
+<td>the master stores and witnesses host cards for its federations as one optional source; admins set the default admitted keys</td>
+<td>NBS-52</td>
+</tr>
+<tr>
+<td>arena-nexus-engine</td>
+<td>its auto-mode and compression experiments report paired scores as well as speed, so a faster method that loses accuracy is seen at once</td>
+<td>NBS-53</td>
+</tr>
+<tr>
+<td>artex</td>
+<td>the operator can require a tool-call and instruction-following floor before a model may drive an autonomous run; it reads the public JSON only, so its AGPL code stays separate, and no offensive benchmark is added</td>
+<td>NBS-54</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Further ideas from the brainstorm, not yet rows:</strong> route by task class with a different benchmark for each; canary
+items mixed into normal traffic to notice a peer that swapped its model; automatic re-scoring after a driver or runtime
+update; a warning when a quantisation loses more than its family usually does; score per credit as a sort order.</p>
+<p><strong>Limits.</strong> A provider can run the benchmark on a good model and serve a worse one; confirmation proves the claim, not
+later behaviour, so canaries and output checks stay necessary. Published item scores can be copied by a dishonest
+confirming peer, so confirmation is only as good as the admitted key list. Small runs are noisy: 80 of 100 correct has a
+95 % lower bound of 71 %.</p>
+<h2 id="9-benchmark-section-in-every-models-description-automatic">9. Benchmark section in every model's description (automatic)</h2>
+<p>Owner follow-up (2026-12-21 08:31Z): show results and comparisons in the model's Markdown description,
+automatically.</p>
+<ul>
+<li>The catalog preview (CSH-9 card, CSH-10 Community tab) gets a generated <strong>Benchmark results</strong> block under the
+publisher's README: universal score, type scores with coverage, axis bars, a table of benchmark results with
+provenance badges and footnoted citations, and a comparison against the closest models (same signature, similar
+size, same licence class), a &quot;versus base&quot; table for fine-tunes, LoRA adapters and quantisations, and a history
+line across scoring versions.</li>
+<li>It is <strong>regenerated automatically</strong> whenever a new signed score snapshot arrives; nobody has to edit anything.</li>
+<li>It never edits the publisher's own README text. A publisher who wants the block inside their README adds a marker
+(<code>&lt;!-- nexus-bench:start --&gt;</code> / <code>&lt;!-- nexus-bench:end --&gt;</code>) and the publish tool fills it.</li>
+<li>Export: the same results can be written as Hugging Face <code>.eval_results/*.yaml</code> (with <code>source.url</code> pointing at the
+signed NEXUS run) so a publisher can open a pull request on their Hugging Face repo (opt-in, NBS-D8).</li>
+</ul>
+<h2 id="10-search-by-score">10. Search by score</h2>
+<p>Catalog search (CSH-8 index) gets score fields: <code>type:T→I score.alignment&gt;=0.7 size&lt;=12B licence:apache quant:Q4_K_M sort:U</code>, filters for &quot;verified only&quot;, &quot;has sealed-set results&quot;, minimum coverage, and sort by universal,
+type or any axis score, or by value (score per GB, score per second).</p>
+<h2 id="11-what-goes-in-which-repo">11. What goes in which repo</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Builds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>nexus-engine</strong></td>
+<td><code>nexus-bench</code> crate and CLI: benchmark pack format, harness adapters (Python runners called in a sandbox), scorer (levels 1-4), IRT fitter, import record format and verifiers, recompute, catalog index fields, desktop benchmark block and comparisons, search filters</td>
+</tr>
+<tr>
+<td><strong>nexus-p2p-network</strong></td>
+<td>Durable FIFO queue and scheduler on the gateway hub, provider client (Go node: claim, lease, heartbeat, submit), verification and calibration jobs, judge routing with commit-reveal, credits, federation of queues and score snapshots</td>
+</tr>
+<tr>
+<td><strong>nexus-p2p-private</strong></td>
+<td>Sealed item vault, master queue replica, score snapshot witness, import review queue</td>
+</tr>
+<tr>
+<td><strong>nexus-p2p-ide</strong></td>
+<td>Benchmark block and comparisons in the IDE's community panel</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="12-rows">12. Rows</h2>
+<p>Order: scoring math and import first (useful even before the network runs anything), then the queue and
+providers, then media types.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Repo</th>
+<th>Task</th>
+<th>Depends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NBS-0</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> This plan, the benchmark catalog and Hugging Face card survey (<code>scripts/research/nbs_hf_card_survey.py</code>), pointer pages, memory note</td>
+<td>-</td>
+</tr>
+<tr>
+<td>NBS-1</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21</strong> (<code>crates/nexus-bench</code>, gate <code>scripts/real/nbs_score_check.sh</code>). <code>nexus-bench</code> crate: canonical benchmark registry (ids, versions, axis, metric kind, floor, ceiling, human marker, licence), result record <code>nexus-bench-result-v1</code> (signed)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>NBS-2</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21</strong> (<code>pack.rs</code>, <code>data/pack-licences-v1.json</code>, <code>nexus-bench pack build/verify</code>, real gate <code>scripts/real/nbs_pack_real.sh</code> with IFEval). Benchmark pack format (CID, items, scorer, harness pin, sealed share); licence check of every harness and dataset before packing</td>
+<td>1</td>
+</tr>
+<tr>
+<td>NBS-3</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21</strong> (<code>crates/nexus-bench</code>, gate <code>scripts/real/nbs_score_check.sh</code>). Scorer levels 1-4 (normalise, axis, type, universal) with weight profiles per type, bootstrap intervals, coverage, provisional rules, <code>score --recompute</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>NBS-4</td>
+<td>engine</td>
+<td><strong>Partial 2026-12-21</strong>: <code>scripts/bench/nbs_adapters.py</code> + <code>ifeval_checks.py</code> run GSM8K, MATH-500, BBH, MMLU-Pro and IFEval end to end on the native runtime (gate <code>scripts/real/nbs_adapters_real.sh</code>); LiveCodeBench via <code>scripts/lcb</code>; GPQA (gated), BLiMP (needs a log-prob route) and RULER open. Text adapters wave 1: LiveCodeBench (existing), lm-evaluation-harness tasks (MMLU-Pro, GPQA, BBH, IFEval, GSM8K, MATH-500), BLiMP, RULER</td>
+<td>2</td>
+</tr>
+<tr>
+<td>NBS-5</td>
+<td>engine</td>
+<td>Text adapters wave 2: BFCL, tau-bench, EvalPlus, BigCodeBench, LongBench v2, creative writing (judge), Global-MMLU, FLORES</td>
+<td>4, 13</td>
+</tr>
+<tr>
+<td>NBS-6</td>
+<td>engine</td>
+<td>Vision understanding adapters (VLMEvalKit / lmms-eval tasks: MMMU, MMBench, MathVista, ChartQA, DocVQA, OCRBench, HallusionBench, Video-MME)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>NBS-7</td>
+<td>engine</td>
+<td>Image generation adapters (GenEval, DPG-Bench, OneIG-Bench, HPS/ImageReward/PickScore, CMMD/FID on a fixed set), image editing (GEdit, ImgEdit)</td>
+<td>2, 13</td>
+</tr>
+<tr>
+<td>NBS-8</td>
+<td>engine</td>
+<td>Video generation adapters (VBench, VBench-2.0 subset, VBench-I2V, FVD) with GPU safety caps</td>
+<td>2</td>
+</tr>
+<tr>
+<td>NBS-9</td>
+<td>engine</td>
+<td>Audio adapters (Open ASR sets + FLEURS WER, TTS: Seed-TTS-eval WER + speaker similarity + UTMOS, MMAU, AudioCaps FAD/CLAP)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>NBS-10</td>
+<td>engine</td>
+<td>Retrieval adapters (MTEB v2 tasks, BEIR, BRIGHT, ViDoRe)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>NBS-11</td>
+<td>engine</td>
+<td>Any-to-any cross-modal axis (OmniBench, WorldSense, MME-Unify)</td>
+<td>6, 7, 9</td>
+</tr>
+<tr>
+<td>NBS-12</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (value view <code>Report.value</code>: score per GiB of measured peak memory, median speed, tokens per solved item, hardware classes; Markdown value line; gate <code>scripts/real/nbs_value_real.sh</code> on the real Qwen2.5-0.5B run; value per credit waits for prices, NBS-D10). Earlier, <strong>partial 2026-12-21</strong>: signed <code>usage</code> in <code>nexus-bench-result-v1</code> (<code>record.rs</code> <code>UsageFacts</code>), derived tokens per second / per item / per solved item (<code>score.rs</code> <code>UsageView</code>), &quot;Speed and usage&quot; table in the Markdown block, adapters write it. Speed and usage facts in every result bundle; value views</td>
+<td>3</td>
+</tr>
+<tr>
+<td>NBS-13</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong>: <code>judge.rs</code> + <code>nexus-bench judge</code> (rubrics-v1, blinded fenced prompts, signed commit-reveal records, same-family refusal, calibration, two-judge agreement), driver <code>scripts/bench/nbs_judge_run.py</code>, gate <code>scripts/real/nbs_judge_real.sh</code> (Qwen2.5-0.5B judge fails calibration as expected). Gateway judge routing stays with the P2P rows. Judge runner: open-weight judges, rubric packs, calibration set, commit-reveal records</td>
+<td>2</td>
+</tr>
+<tr>
+<td>NBS-14</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>crates/nexus-bench/src/irt.rs</code>, <code>nexus-bench irt fit/select/estimate</code>, adapters <code>--selection</code>; real-data gate <code>scripts/real/nbs_irt_real.sh</code>: 32 of 128 LiveBench coding items estimate 54 held-out models' full scores with 0.031 mean error vs 0.049 for random items). Use of IRT abilities inside the Universal Score is a scoring-version step under NBS-28/30. IRT fitter (2PL per axis), Quick-tier item selection, anchor mapping</td>
+<td>3, and enough results</td>
+</tr>
+<tr>
+<td>NBS-15</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-21</strong> (2026-12-22 follow-ups on nexus-p2p-network main: <code>bench_compact.go</code> signed checkpoint compaction <code>POST /v1/bench/compact</code> (ee0d000e); <code>bench_shared.go</code> one queue across replicas over Redis, lines re-verified by every replica (b68e495d); nexus-p2p-network <code>P2P-AI-Gateways/Go/internal/gateway/bench_queue.go</code>, <code>GATEWAY_BENCH</code>, docs/features/benchmark-queue.md; one gateway, a signed hash-chained JSONL log instead of SQLite; the shared Redis stream across replicas and log compaction are follow-ups). Durable FIFO queue: signed submission receipts, append-only log (SQLite WAL / shared Redis stream), lease + heartbeat + return-to-same-position, idempotent job ids, per-user caps, position/ETA API</td>
+<td>1</td>
+</tr>
+<tr>
+<td>NBS-16</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-22</strong>: auto-sharding in nexus-p2p-network (<code>benchAutoShards</code>, <code>items</code> + <code>GATEWAY_BENCH_SHARD_ITEMS</code>). Earlier, <strong>partial 2026-12-21</strong> (nexus-p2p-network <code>bench_sched.go</code>: crypto-random offers in queue order <code>GATEWAY_BENCH_ASSIGN</code>, signed capability adverts bound to lease and result key <code>GATEWAY_BENCH_ADVERTS</code>, <code>POST /v1/bench/auto</code> Quick jobs ordered by posting time with derived needs, <code>p2pbench --advert-key</code>; the community hub queues Quick jobs on every model listing since 2026-12-22 (nexus-p2p-network main 90902ab0, <code>community_hub.go</code>)). Scheduler: shard suites, assign at random to capable providers, automatic Quick jobs for new catalog items</td>
+<td>15, CSH-14</td>
+</tr>
+<tr>
+<td>NBS-17</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-21</strong> (nexus-p2p-network <code>P2P-AI-Nodes/Go/cmd/p2pbench</code>, <code>internal/benchprov</code>; real e2e <code>scripts/real/nbs_provider_e2e.sh</code>). Go provider client: <code>bench.run</code> switch, caps, eligibility check (disk, RAM, VRAM, modality) before claiming, ephemeral per-job workspace deleted after submit or crash, claim/lease/heartbeat/submit, signed result receipts</td>
+<td>15</td>
+</tr>
+<tr>
+<td>NBS-18</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-22</strong> (credits into the contributor ledger: <code>bench_credits.go</code>, <code>GATEWAY_BENCH_CREDIT_TOKENS</code>, 14d11ca4; nexus-p2p-network <code>bench_verify.go</code>: <code>GATEWAY_BENCH_VERIFY_PERMILLE</code> crypto-random re-runs by a key that has not run the slice, item-by-item tolerance, tie-break, admin calibration jobs, strikes/quarantine/reinstate, credits per verified shard in the signed log; real two-provider e2e. Follow-ups: shared contributor-credits ledger, looser checks for sampled generators with NBS-5..11). Verification: redundancy sampling, tolerance checks, calibration jobs, reputation strikes, credits per verified shard</td>
+<td>16, 17</td>
+</tr>
+<tr>
+<td>NBS-19</td>
+<td>Private</td>
+<td><strong>Done 2026-12-22</strong> (nexus-p2p-private fcb3c30 <code>bench_replica.ts</code>: verified master replica of a gateway's signed queue log, head witnessed in the receipt log, <code>POST /v1/bench/snapshots/witness</code>; 0bf30b4 <code>bench_vault.ts</code>: sealed share encrypted at rest, released once to one job encrypted to the provider's X25519 key, then retired; nexus-p2p-network 8aa0c37f <code>GET /v1/bench/log</code>, 83670985 <code>p2pbench vault-key/vault-open</code>). Follow-ups: envelope handed out with the gateway lease; P-256 variant for FIPS-only deployments. Sealed item vault, master queue replica, score snapshot witness</td>
+<td>15</td>
+</tr>
+<tr>
+<td>NBS-20</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21</strong> (<code>crates/nexus-bench</code>, gate <code>scripts/real/nbs_score_check.sh</code>). Import record <code>nexus-bench-import-v1</code>, verifier, citation rendering, discrepancy flags</td>
+<td>1</td>
+</tr>
+<tr>
+<td>NBS-21</td>
+<td>engine</td>
+<td><strong>Partial 2026-12-21</strong>: Epoch AI, LMArena and Hugging Face eval-results importers built (<code>importers.rs</code>, <code>nexus-bench import</code>, fetcher <code>scripts/research/nbs_fetch_sources.py</code>, gate <code>scripts/real/nbs_import_real.sh</code>); card <code>model-index</code> metadata imported since 2026-12-22 (<code>mi:</code> names, LibriSpeech WER first; gate <code>scripts/real/nbs_model_index_real.sh</code>); Artificial Analysis still blocked on terms (the only open part). Importers: Epoch AI CSV (CC BY 4.0), LMArena dataset (CC BY 4.0), Hugging Face eval results + <code>model-index</code>; Artificial Analysis only after its terms check</td>
+<td>20</td>
+</tr>
+<tr>
+<td>NBS-22</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>crates/nexus-bench/src/vendor.rs</code>, <code>nexus-bench import vendor</code> / <code>vendor tables</code>, fetcher <code>scripts/research/nbs_fetch_vendor.py</code>, mappings in <code>crates/nexus-bench/data/vendor-maps/</code>; gate <code>scripts/real/nbs_vendor_real.sh</code> on the real DeepSeek-R1 card: 45 cited cells, 10 rows queued). More vendor mappings are data changes. Vendor-page importer: fetch, hash, extract table cells with a reviewable mapping; review queue for unmapped names/configs</td>
+<td>20</td>
+</tr>
+<tr>
+<td>NBS-23</td>
+<td>Private</td>
+<td><strong>Done 2026-12-22</strong> (nexus-p2p-private b08b582 <code>master/registry/src/bench_reviews.ts</code>: <code>MASTER_BENCH_REVIEWS</code>, admin submit/list/decide with scope <code>apply</code> + fresh TOTP, signed list <code>GET /v1/bench/import-reviews</code>; reader here <code>src/review.rs</code>, <code>--reviews --reviews-key [--reviewed-only]</code>, gate <code>scripts/real/nbs_reviews_real.sh</code>). Import review queue (approve mappings, reject bad records)</td>
+<td>22</td>
+</tr>
+<tr>
+<td>NBS-24</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (alias table <code>data/model-aliases-v1.json</code> + <code>aliases.rs</code>: 12 publisher orgs, 3 reviewed aliases; gate <code>scripts/real/nbs_alias_real.sh</code>: 47 joins on real data). Earlier, <strong>partial 2026-12-21</strong>: benchmark name map <code>data/source-map-v1.json</code> (Epoch 11, LMArena 5, Hugging Face 10 names) and model name key joining sources (<code>score::name_key</code>); reviewed alias table for names that differ by more than spelling open. Name and version mapping table (source names to canonical benchmark ids), with tests from real cards</td>
+<td>20</td>
+</tr>
+<tr>
+<td>NBS-25</td>
+<td>engine</td>
+<td><strong>Partial 2026-12-22</strong>: <code>nexus-bench block</code> + <code>markdown.rs</code> (escaped block, badges, citations, nearest models, README markers, <code>--base</code> versus-base table); <code>nexus-share preview --results</code> (network-owned marker section, publisher fakes replaced); Community tab score badges; <code>nexus-bench hf-eval-results</code> HF <code>.eval_results</code> export (gate <code>scripts/real/nbs_hf_eval_export_real.sh</code>). Open: publish wizard auto-fill, history line across scoring versions. Benchmark results block in the catalog preview and Community tab; comparison to nearest models; versus-base tables; README marker fill; HF <code>.eval_results</code> export</td>
+<td>3, 20, CSH-10</td>
+</tr>
+<tr>
+<td>NBS-26</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong>: <code>nexus-bench export</code> -&gt; <code>nexus-bench-scores-v1</code> (gate <code>scripts/real/nbs_export_real.sh</code>, 835 real models); <code>nexus-share index-scores</code> + search `--min-score/--type/--min-type-score/--bench-verified/--sort score</td>
+<td>type</td>
+</tr>
+<tr>
+<td>NBS-27</td>
+<td>P2P-AI</td>
+<td><strong>Partial 2026-12-22</strong> (nexus-p2p-network d2a0f901, <code>bench_federation.go</code>): trusted federation members share their signed result records through the hub (<code>POST /v1/member/bench</code>, hello feature <code>bench_v1</code>, <code>fed_bench_records</code>), receivers verify again and serve <code>GET /v1/bench/federated</code>; Go verifier <code>sharepkg.VerifyBenchResult</code> with vectors signed by this crate. Open: one queue across a federation (sharing queued jobs). Federation of queues and score snapshots between gateways</td>
+<td>16, CSH-15</td>
+</tr>
+<tr>
+<td>NBS-28</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>crates/nexus-bench/src/quality.rs</code>, <code>nexus-bench quality</code>: saturation, spread and IRT discrimination, sealed and dated contamination gaps per model, proposed <code>q_b</code> with reasons, <code>legacy_next_version</code>; gate <code>scripts/real/nbs_quality_real.sh</code> on real Epoch AI data: none saturated yet, closest GPQA Diamond 0.908). Applying proposals = a reviewed registry change per scoring version. Freshness: dated item windows per model, contamination flags, saturation and <code>q_b</code> updates per scoring version</td>
+<td>3</td>
+</tr>
+<tr>
+<td>NBS-29</td>
+<td>IDE</td>
+<td>Benchmark block in the IDE community panel</td>
+<td>25</td>
+</tr>
+<tr>
+<td>NBS-30</td>
+<td>engine</td>
+<td>Phase 3 types: 3D (GPTEval3D, Hi3DEval), classic vision, time series (GIFT-Eval), robotics (LIBERO, SimplerEnv)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>NBS-31</td>
+<td>all</td>
+<td>Docs: feature pages, file formats, commands, security log, HistoryTest runs</td>
+<td>each row</td>
+</tr>
+<tr>
+<td>NBS-32</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>decentral.rs</code>, <code>nexus-bench queue</code>; plus <code>nexus-bench-witness-v1</code>; the Go reader and vectors are built with NBS-35). Decentralized records (8.7): <code>nexus-bench-job-v1</code> (submitter-signed, CID = job id, peer order witnesses) and <code>nexus-bench-claim-v1</code> (provider-signed lease), signing, checking, Go reader vectors</td>
+<td>15, 20</td>
+</tr>
+<tr>
+<td>NBS-33</td>
+<td>engine</td>
+<td><strong>Partial 2026-12-22</strong> (order, winner with admission list, signed verification draws, agreement built; local verdict and reputation tally open). Rules anyone can compute (8.7): queue order from job records, claim conflicts by rendezvous rank, verifiable verification selection, local verdict and reputation tally from records</td>
+<td>32, 18</td>
+</tr>
+<tr>
+<td>NBS-34</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>nexus-bench</code> <code>swarm.rs</code>, runtime <code>bench_swarm.rs</code>, request types 50/51, switch <code>share_bench</code>; <a href="../features/benchmark-record-swarm.html">page</a>; lab test with real swarm managers). Open: desktop click-through on a PC. Bench swarm transport: gossip job/claim/result records and seed results as CIDs over the CSH community swarm (message the CSH thread first: touches nexus-share/runtime share paths)</td>
+<td>32, CSH-12</td>
+</tr>
+<tr>
+<td>NBS-35</td>
+<td>P2P-AI</td>
+<td><strong>Partial 2026-12-22</strong> (result records both ways through a nexus-runtime on the gateway's machine, <code>GATEWAY_BENCH_SWARM</code>; nexus-p2p-network <code>docs/features/benchmark-swarm-relay.md</code>, real check against the runtime passed; <code>GATEWAY_BENCH_SWARM_JOBS</code>: the gateway witnesses jobs from the peers and queues those of allowed keys, checked against the real <code>nexus-bench</code>; open: claim records, handing the gateway's own jobs to the peers). Gateway as an optional relay: import/export of job, claim and result records between the gateway queue and the swarm</td>
+<td>32, 34</td>
+</tr>
+<tr>
+<td>NBS-36</td>
+<td>P2P-AI</td>
+<td><strong>Partial 2026-12-22</strong> (<code>p2pbench swarm-publish</code> hands a provider's result records to the peer network; <code>p2pbench swarm-work</code> (P2P main 4de818ee2) takes one-shard jobs straight from the peer network: witness, claim, run only as the winner among admitted keys, publish; the Go claim rule matches <code>decentral.rs</code> in 14 shared cases and was checked against a real runtime and model; open: jobs with more shards, the verify role, fetching the model from the community share, Windows and macOS). <code>p2pbench</code> decentralized mode: claim from the swarm or any relay, not one gateway URL</td>
+<td>33, 35</td>
+</tr>
+<tr>
+<td>NBS-37</td>
+<td>engine, Private</td>
+<td><strong>Partial 2026-12-22</strong> (client side done: <code>review_trust.rs</code>, <code>--reviews-trust</code> with the client's own keys, approve and reject quorums, gate <code>scripts/real/nbs_review_trust_check.sh</code>; open: a signing tool for reviewers other than the master, and fetching their lists). Reviewer trust lists: several reviewer keys, client-chosen trust set (NBS-23 hub key only a default)</td>
+<td>23</td>
+</tr>
+<tr>
+<td>NBS-39</td>
+<td>P2P-AI</td>
+<td><strong>Partial 2026-12-22</strong> (nexus-p2p-network 948f2aeb <code>bench_hf.go</code>; scores in the answer, restart-safe and licence check done; open: reuse of existing results). Developer benchmark API for Hugging Face models (8.8): <code>POST /v1/bench/hf</code>, <code>GET /v1/bench/hf/{job}</code>, pinned revision resolve, gated/pickle/licence refusals, reuse of existing results</td>
+<td>32, 35</td>
+</tr>
+<tr>
+<td>NBS-40</td>
+<td>engine, P2P-AI</td>
+<td><strong>Partial 2026-12-22</strong> (Go encoder and docs page; Rust encoder and shared vectors open). <code>nexus-bench-api-v1</code> JSON answer: schema, docs page, examples, Go and Rust encoders kept identical by vectors</td>
+<td>26, 39</td>
+</tr>
+<tr>
+<td>NBS-41</td>
+<td>engine, P2P-AI</td>
+<td><strong>Partial 2026-12-22</strong> (provider download in nexus-p2p-network <code>benchprov/hf.go</code>; the gateway puts <code>hf</code> on the lease; runner <code>p2pbench-nexus-hf-runner.sh</code> checked end to end with two real models; open: CDN hosts outside the United States, Windows). Hugging Face fetch for providers: pinned commit, LFS SHA-256 per file, no pickle, licence check, ephemeral folder</td>
+<td>17, CSH-22</td>
+</tr>
+<tr>
+<td>NBS-42</td>
+<td>P2P-AI, engine</td>
+<td>Optional &quot;Benchmark provider&quot; bundle in the nexus-p2p-network desktop app: nexus-engine runtime, <code>nexus-bench</code>, pinned adapters and harnesses, packs; off by default; Windows check on the owner's PC</td>
+<td>36, 41</td>
+</tr>
+<tr>
+<td>NBS-43</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>host.rs</code>, <code>nexus-bench host sign</code> / <code>verify</code>, gate <code>scripts/real/nbs_host_check.sh</code>). Host card <code>nexus-bench-host-v1</code>: a node's own results for one model on one hardware class (8.9)</td>
+<td>1, 32</td>
+</tr>
+<tr>
+<td>NBS-44</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>host::check_host</code>, <code>nexus-bench host check</code>). Minimum-score peer filter with item, age, interval and confirmation rules</td>
+<td>43</td>
+</tr>
+<tr>
+<td>NBS-45</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-22</strong> (nexus-p2p-network <code>docs/features/minimum-score-routing.md</code>; shared vectors <code>crates/nexus-bench/tests/data/host-vectors.json</code>). Gateway: read host cards from nodes, Go filter kept identical by vectors, minimum score per request and per tier, reasons in the routing explanation</td>
+<td>44</td>
+</tr>
+<tr>
+<td>NBS-46</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-22</strong> (<code>p2pbench own</code>; Windows run open). <code>p2pbench</code> opt-in: score the owner's own models when idle, sign and publish the host card, re-score after changes</td>
+<td>43, 17</td>
+</tr>
+<tr>
+<td>NBS-47</td>
+<td>engine</td>
+<td><strong>Partial 2026-12-22</strong> (<code>host::local_score</code>, <code>host::pick_smallest</code>, <code>nexus-bench host pick</code>, gate <code>scripts/real/nbs_local_pick_check.sh</code>; runtime route <code>GET /v1/nexus/bench/pick</code>, <code>bench_pick.rs</code>, gate <code>scripts/real/nbs_runtime_pick_routes.sh</code>; desktop card &quot;Score on this computer&quot; on the Swarm page, <code>claude-ui</code> <code>BenchPick.tsx</code>, bridge action <code>benchPick</code>). Open: comparing with the network's score in the card, a model name that picks inside a chat request, models stored as folders, click-through in the packaged app on Windows (PC). Runtime and desktop: smallest installed model that meets a floor; &quot;your score on this computer&quot; against the network's</td>
+<td>44</td>
+</tr>
+<tr>
+<td>NBS-48</td>
+<td>nexus-database</td>
+<td>Result CIDs in model lineage; escalation picks the next model by floor</td>
+<td>44</td>
+</tr>
+<tr>
+<td>NBS-49</td>
+<td>9router-nexus</td>
+<td><strong>Partial 2026-12-22</strong> (9router-nexus pull request 6, merged: <code>open-sse/services/benchFloor.js</code>, combo setting <code>scoreFloor</code>, <code>NEXUS_BENCH_SCORES_FILE</code>, 18 tests; reads the <code>nexus-bench-scores-v1</code> export). Open: dashboard form; image, speech, search and fetch combos. Combos ordered or filtered by a floor per task, imported scores labelled</td>
+<td>44, 26</td>
+</tr>
+<tr>
+<td>NBS-50</td>
+<td>tandemforge</td>
+<td>Scores in the model registry, floor per mission role</td>
+<td>44</td>
+</tr>
+<tr>
+<td>NBS-51</td>
+<td>nexus-p2p-ide</td>
+<td>Floor per agent role, scores in the model picker</td>
+<td>45, 29</td>
+</tr>
+<tr>
+<td>NBS-52</td>
+<td>Private</td>
+<td>Master stores and witnesses host cards as an optional source; default admitted keys</td>
+<td>43</td>
+</tr>
+<tr>
+<td>NBS-53</td>
+<td>arena-nexus-engine</td>
+<td>Experiments report paired scores beside speed</td>
+<td>44</td>
+</tr>
+<tr>
+<td>NBS-54</td>
+<td>artex</td>
+<td>Tool-call and instruction-following floor before an autonomous run; public JSON only, no offensive benchmark</td>
+<td>45</td>
+</tr>
+<tr>
+<td>NBS-38</td>
+<td>Private, engine</td>
+<td>Sealed items with k-of-n custodians (threshold release); owner decision on custodians</td>
+<td>19</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="13-owner-decisions-auto-decided-with-the-recommended-option-each-is-a-switch-or-a-default">13. Owner decisions (auto-decided with the recommended option; each is a switch or a default)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Question</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NBS-D1</td>
+<td>How much breadth counts in the universal score</td>
+<td><code>beta = 0.25</code>; the &quot;peak&quot; view (<code>beta = 0</code>) is always shown too</td>
+</tr>
+<tr>
+<td>NBS-D2</td>
+<td>How axes and types are averaged</td>
+<td>Power mean <code>p = 0.5</code></td>
+</tr>
+<tr>
+<td>NBS-D3</td>
+<td>Do imported scores count</td>
+<td>Yes in the default &quot;All evidence&quot; view, with badges, trust weights and citations; a &quot;Network-verified only&quot; view is one click away</td>
+</tr>
+<tr>
+<td>NBS-D4</td>
+<td>Is safety in the universal score</td>
+<td>Truthfulness counts in type scores (weight 0.5 in T→T); refusal and harm suites are shown as their own panel, not in U (owner rule: only the child-safety core is locked; other safety is a switchable default)</td>
+</tr>
+<tr>
+<td>NBS-D5</td>
+<td>Re-run closed API models</td>
+<td>No by default; import their published results. A provider may volunteer an API key and budget for missing benchmarks</td>
+</tr>
+<tr>
+<td>NBS-D6</td>
+<td>Which judges</td>
+<td>Open-weight judges only, pinned by CID, from a different family than the candidate, so anyone can reproduce</td>
+</tr>
+<tr>
+<td>NBS-D7</td>
+<td>How often scoring versions change</td>
+<td>A new scoring version each quarter (new fresh items, saturation updates); old versions kept and labelled</td>
+</tr>
+<tr>
+<td>NBS-D8</td>
+<td>Export to Hugging Face</td>
+<td>Off by default; the publisher opts in per model</td>
+</tr>
+<tr>
+<td>NBS-D9</td>
+<td>Queue order</td>
+<td>Strict FIFO by gateway receipt time; only cancel and finishing started jobs are exceptions</td>
+</tr>
+<tr>
+<td>NBS-D11</td>
+<td>Who runs the queue (owner rule 2026-12-22 07:20Z)</td>
+<td>Decentralized like CSH: signed job/claim/result records on the peer network, rules anyone can recompute; gateways and the master are optional relays and witnesses (8.7)</td>
+</tr>
+<tr>
+<td>NBS-D12</td>
+<td>Developer API scope (owner rule 2026-12-22 07:24Z)</td>
+<td>Hugging Face models only for now, JSON <code>nexus-bench-api-v1</code>; providers run nexus-engine or the optional desktop bundle (8.8)</td>
+</tr>
+<tr>
+<td>NBS-D13</td>
+<td>Scores per hardware and choosing peers by score (owner ask 2026-12-22 07:44Z; details auto-decided)</td>
+<td>Opt-in, off by default; signed host cards of at most 30 days; a floor only removes peers; public nodes need confirmation by admitted keys; speed is never taken from a provider's claim (8.9)</td>
+</tr>
+<tr>
+<td>NBS-D10</td>
+<td>Who pays</td>
+<td>Quick tier free and automatic; Standard and Full cost credits; providers earn credits per verified shard</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="14-tests-and-checks-planned">14. Tests and checks (planned)</h2>
+<ul>
+<li>Scorer unit tests with hand-worked examples from section 6 (including the four universal-score rows above).</li>
+<li>Recompute test: a signed result set recomputes to the same scores byte for byte.</li>
+<li>Queue tests: crash and restart mid-job keeps order; expired lease returns shard to its original position;
+duplicate submissions join; per-user caps don't reorder earlier jobs.</li>
+<li>Import tests: real records from Epoch AI and LMArena files map to canonical ids; citations render; a deliberately
+wrong vendor number raises a discrepancy flag.</li>
+<li>Real gate: score two small Apache-2.0 models (Qwen2.5-Coder 0.5B and 1.5B, already used for LCB) on the Quick
+text suite in the cloud; check the 1.5B scores higher on coding and the result reproduces on a second run.</li>
+<li>PC check for NBS-34: two computers on different networks, both with <code>share_bench</code> on, pass a signed record on (the cloud
+can't test this: the real runtime refuses loopback peers); and the desktop switch &quot;Share benchmark results&quot;.</li>
+<li>PC checks: none needed for the plan itself; GPU-heavy suites (video, large image models) will list PC checks in their rows under the GPU display-safety rule.</li>
+</ul>
+<h2 id="15-limitations-and-known-risks">15. Limitations and known risks</h2>
+<ul>
+<li>One number can't capture everything; that's why type scores, axes and peak views are always shown with U.</li>
+<li>Floors and ceilings are judgement calls; they are published per benchmark and versioned, and a change creates a
+new scoring version.</li>
+<li>Cross-type comparison rests on &quot;gap closed on each type's suite&quot;. Suites of different difficulty can make one
+type look easier; the calibration step (anchor models per type) and the published suite lists keep this visible.</li>
+<li>Imported self-reported numbers can be cherry-picked (best of several runs, special prompts). Lower trust weight,
+config labels and discrepancy flags reduce, but can't remove, this.</li>
+<li>Judge-scored benchmarks inherit judge bias; open judges, commit-reveal and two-judge samples limit it.</li>
+<li>Video and large-model suites are expensive; Quick-tier IRT sampling and caps keep cost bounded, but full runs of
+frontier-size models will be rare.</li>
+<li>Benchmark licences vary; some benchmarks can be imported only (FrontierMath and other private sets), never run.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md"><code>docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/native-tools-integration-plan.html"><span>Previous</span>Native tools and integrations</a><a class="pager-next" href="../../reference/roadmap/desktop-ui-port-goals.html"><span>Next</span>NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-exists-today-checked-on-main-2026-12-21">1. What exists today (checked on main 2026-12-21)</a></li><li class="toc-l2"><a href="#2-what-the-survey-found-why-this-matters">2. What the survey found (why this matters)</a></li><li class="toc-l2"><a href="#3-design-principles">3. Design principles</a></li><li class="toc-l2"><a href="#4-model-types-modality-signatures">4. Model types (modality signatures)</a></li><li class="toc-l2"><a href="#5-capability-axes">5. Capability axes</a></li><li class="toc-l2"><a href="#6-the-formulas">6. The formulas</a></li><li class="toc-l3"><a href="#61-level-0-raw-results">6.1 Level 0: raw results</a></li><li class="toc-l3"><a href="#62-level-1-normalise-every-benchmark-to-gap-closed-01">6.2 Level 1: normalise every benchmark to "gap closed" (0..1)</a></li><li class="toc-l3"><a href="#63-level-2-axis-scores">6.3 Level 2: axis scores</a></li><li class="toc-l3"><a href="#64-level-3-type-score-one-per-signature">6.4 Level 3: type score (one per signature)</a></li><li class="toc-l3"><a href="#65-level-4-the-nexus-universal-score-compare-any-two-models">6.5 Level 4: the NEXUS Universal Score (compare any two models)</a></li><li class="toc-l3"><a href="#66-confidence-ties-and-minimum-evidence">6.6 Confidence, ties and minimum evidence</a></li><li class="toc-l3"><a href="#67-freshness-and-contamination">6.7 Freshness and contamination</a></li><li class="toc-l3"><a href="#68-any-to-any-and-cross-modal-tasks">6.8 Any-to-any and cross-modal tasks</a></li><li class="toc-l3"><a href="#69-speed-and-usage-not-part-of-u">6.9 Speed and usage (not part of U)</a></li><li class="toc-l2"><a href="#7-imported-scores-reuse-published-results-always-cited">7. Imported scores: reuse published results, always cited</a></li><li class="toc-l3"><a href="#71-provenance-tiers">7.1 Provenance tiers</a></li><li class="toc-l3"><a href="#72-what-an-imported-record-holds-and-how-it-is-cited">7.2 What an imported record holds (and how it is cited)</a></li><li class="toc-l3"><a href="#73-sources-and-their-terms-checked-2026-12-21">7.3 Sources and their terms (checked 2026-12-21)</a></li><li class="toc-l2"><a href="#8-how-the-network-runs-benchmarks">8. How the network runs benchmarks</a></li><li class="toc-l3"><a href="#81-roles">8.1 Roles</a></li><li class="toc-l3"><a href="#82-the-queue-durable-first-come-first-served-finishes-every-job">8.2 The queue: durable, first come first served, finishes every job</a></li><li class="toc-l3"><a href="#83-a-job-end-to-end">8.3 A job, end to end</a></li><li class="toc-l3"><a href="#84-trust-making-results-hard-to-fake">8.4 Trust: making results hard to fake</a></li><li class="toc-l3"><a href="#85-providers-keep-nothing-after-a-job-and-only-capable-peers-get-a-job">8.5 Providers keep nothing after a job, and only capable peers get a job</a></li><li class="toc-l3"><a href="#86-tiers-and-cost">8.6 Tiers and cost</a></li><li class="toc-l3"><a href="#87-decentralized-operation-owner-rule-2026-12-22">8.7 Decentralized operation (owner rule 2026-12-22)</a></li><li class="toc-l3"><a href="#88-developer-benchmark-api-for-hugging-face-models-owner-rule-2026-12-22-0724z">8.8 Developer benchmark API for Hugging Face models (owner rule 2026-12-22 07:24Z)</a></li><li class="toc-l3"><a href="#89-scores-per-model-and-hardware-and-choosing-peers-by-score-owner-ask-2026-12-22-0744z">8.9 Scores per model and hardware, and choosing peers by score (owner ask 2026-12-22 07:44Z)</a></li><li class="toc-l2"><a href="#9-benchmark-section-in-every-models-description-automatic">9. Benchmark section in every model's description (automatic)</a></li><li class="toc-l2"><a href="#10-search-by-score">10. Search by score</a></li><li class="toc-l2"><a href="#11-what-goes-in-which-repo">11. What goes in which repo</a></li><li class="toc-l2"><a href="#12-rows">12. Rows</a></li><li class="toc-l2"><a href="#13-owner-decisions-auto-decided-with-the-recommended-option-each-is-a-switch-or-a-default">13. Owner decisions (auto-decided with the recommended option; each is a switch or a default)</a></li><li class="toc-l2"><a href="#14-tests-and-checks-planned">14. Tests and checks (planned)</a></li><li class="toc-l2"><a href="#15-limitations-and-known-risks">15. Limitations and known risks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

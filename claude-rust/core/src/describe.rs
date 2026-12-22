@@ -963,6 +963,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        "handsPresenceAway" => req(
+            act,
+            body,
+            "away".into(),
+            "Let remote hands use this computer again?".into(),
+            vec![
+                "This removes the \"I'm here\" mark. A remote-hands provider you started on this computer with this presence file may then accept tasks from the requesters you allowed, inside the apps you offered.".into(),
+                "Nothing starts by itself: without a running provider this changes nothing.".into(),
+            ],
+            "I'm away",
+        ),
         "nxdbConfigSet" => {
             // A patch (runtime nxdb_routes::ConfigPatch): a key left out keeps its saved value.
             let on = b.get("enabled").and_then(Value::as_bool);

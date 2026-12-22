@@ -1,0 +1,11 @@
+id: 2026-12-22_115121Z_remote-hands-presence_5117c3b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 648
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 439.9
+commit: 5117c3be511f8e2858a197388343010aa786db33
+machine: cloud

@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomous distillation and the LoRA training service (DST and LTS plan) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Autonomous distillation and the LoRA training service (DST and LTS plan)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">54</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/autonomous-distillation-and-lora-service-plan.html" aria-current="page">Autonomous distillation and the LoRA training service (DST and …</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/community-sharing-hub-plan.html">Community sharing hub</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/network-benchmark-scoring-plan.html">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omasheet-concepts-plan.html">Omasheet concepts for NEXUS (OMS plan)</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/rustyfiles-loop-crypto-network-plan.html">RustyFiles MCP, Loop Engineering, Crypto Network &amp; P2P Sync Plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sheprd-concepts-plan.html">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Autonomous distillation and the LoRA training service (DST and LTS plan)</span></p>
+<article class="content prose">
+<h1 id="autonomous-distillation-and-the-lora-training-service-dst-and-lts-plan">Autonomous distillation and the LoRA training service (DST and LTS plan)</h1>
+<p>Status: <strong>In progress</strong> (2026-12-22). Row ids <code>DST-*</code> (distillation) and <code>LTS-*</code> (LoRA training service); decisions
+<code>DST-D*</code>. Section 12 lists what is built; <a href="../features/autonomous-distillation.html">how it works today</a>.
+Covers nexus-engine and nexus-p2p-network, with small parts in nexus-p2p-private and nexus-p2p-ide. This page is the
+master; nexus-p2p-network has a pointer page with its own rows, the other two get one with their first row.
+Builds on <a href="network-benchmark-scoring-plan.html">benchmark scoring</a> (NBS), the
+<a href="community-sharing-hub-plan.html">community sharing hub</a> (CSH), <a href="network-training-roadmap.html">network training</a> (NT),
+the <a href="peer-swarm-plan.html">peer swarm</a> (SWM) and the <a href="model-building-terms-plan.html">model building terms</a>, which already
+reserve the verb <strong>Distil</strong>.</p>
+<p>Owner ask (2026-12-22), in short:</p>
+<ul>
+<li>Find where nexus-engine and nexus-p2p-network can support distillation training, and make it potentially fully
+autonomous.</li>
+<li>Keep proper records in a decentralized ledger.</li>
+<li>Choose the pairs, never at random: work out automatically which model is better and should teach the other, using the
+planned benchmark scoring and the tier maths that already exists.</li>
+<li>Offer <strong>LoRA training as a service</strong> as well, locally and on the decentralized network where possible.</li>
+</ul>
+<hr>
+<h2 id="1-what-exists-today-checked-on-main-2026-12-22">1. What exists today (checked on main 2026-12-22)</h2>
+<h3 id="11-nexus-engine">1.1 nexus-engine</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Real language-model distillation step: the student learns the teacher's top-k next-token probabilities</td>
+<td><code>lora_train.rs</code> <code>LoraTrainer::step_distill</code></td>
+<td>Works, but only one test calls it (<code>tests/nns_recover.rs</code>, a model teaching a sparse copy of itself)</td>
+</tr>
+<tr>
+<td>Distil and Heal jobs (MBT-7, MBT-8)</td>
+<td><code>heal_distil.rs</code></td>
+<td>One linear weight and vector pairs. No command, route or job calls them</td>
+</tr>
+<tr>
+<td>Assimilate / harvest / distil functions of the fourth mode</td>
+<td><code>fourth_mode_growth.rs</code>, <code>fourth_mode_assimilation.rs</code>, <code>fourth_mode_iii_v_closure.rs</code></td>
+<td>Small cells, not language models. <code>POST /v1/nexus/assimilate/distill</code> is only a name in a list, no server route answers it</td>
+</tr>
+<tr>
+<td>LoRA training of a language model, with memory budget, differential privacy, auto-tuning and replay receipts</td>
+<td><code>lora_job.rs</code>, <code>train-lora</code>, <code>POST /v1/nexus/jobs/lora-train</code></td>
+<td>Works</td>
+</tr>
+<tr>
+<td>LoRA training <strong>split over peers</strong> (layer ranges on other machines)</td>
+<td><code>swarm_stage.rs</code>, <code>nexus-swarm/stage.rs</code> type 43 (SWM-19)</td>
+<td>Works, same numbers as one machine</td>
+</tr>
+<tr>
+<td>Signed adapters, adapter generations with a parent chain, off by default on arrival</td>
+<td><code>nxu.rs</code>, <code>adapter_generations.rs</code></td>
+<td>Works</td>
+</tr>
+<tr>
+<td>Combining many peers' updates safely (trimmed mean, median, Multi-Krum, quarantine, strikes)</td>
+<td><code>aggregate.rs</code>, <code>network_training.rs</code></td>
+<td>Works</td>
+</tr>
+<tr>
+<td>Idle, mains power and daily-budget gate with a keep-or-drop rule</td>
+<td><code>passive_train.rs</code>, <code>passive_scheduler.rs</code></td>
+<td>Works for small MLP models only</td>
+</tr>
+<tr>
+<td>Signed benchmark results with per-item scores, type scores, intervals, provisional flag, decentralized claim and check rules</td>
+<td><code>crates/nexus-bench</code></td>
+<td>Works; peer transport is NBS-34</td>
+</tr>
+<tr>
+<td>Content-addressed packages, LoRA fit grades, lineage, peer fetch</td>
+<td><code>crates/nexus-share</code></td>
+<td>Works</td>
+</tr>
+<tr>
+<td>Licence flags that cover training on outputs (<code>distill-derivative</code>, <code>output-naming</code>)</td>
+<td><code>registry/unx-license-flags.json</code></td>
+<td>Data exists; no code uses it to decide who may teach whom</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-nexus-p2p-network">1.2 nexus-p2p-network</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Experience sharing and idle evaluation jobs on all five node languages</td>
+<td><code>selftrain.go</code>, <code>experience.go</code> (<a href="https://github.com/Shatoshinakamoto/nexus-p2p-network/blob/main/docs/features/network-self-training.md" rel="noopener noreferrer" class="ext">ADR-023 page</a>)</td>
+<td>Works. No model is trained</td>
+</tr>
+<tr>
+<td>Local adapter training with distillation pairs (slice S5, <code>train_job</code>)</td>
+<td>same page, level B</td>
+<td>Design only</td>
+</tr>
+<tr>
+<td>Adapter exchange between operators (slice S6)</td>
+<td>same page, level C</td>
+<td>Not proposed there. In nexus-engine it exists as NT-08..10</td>
+</tr>
+<tr>
+<td>Tier maths: chance that a tier solves a task class and the expected cost of climbing on failure (ADR-052)</td>
+<td><code>climb_best.go</code>, <code>internal/sched/ladder_index.go</code></td>
+<td>Works</td>
+</tr>
+<tr>
+<td>Reputation, quarantine, contributor accounts, credits, dual-signed receipts</td>
+<td><code>reputation.go</code>, <code>credits.go</code>, <code>dual_ledger.go</code>, <code>contributor_accounts.go</code></td>
+<td>Works</td>
+</tr>
+<tr>
+<td>Append-only receipt log with inclusion proofs</td>
+<td><code>P2P-AI-Nodes/Go/receiptlog</code>, Private <code>receipt_log.ts</code></td>
+<td>Works; optional witness</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Conclusion.</strong> Most parts exist, but nothing joins them. Missing: a real distillation job, a rule that picks teacher and
+student, a licence decision for the pair, records of who taught whom, and a way to ask peers for training.</p>
+<h2 id="2-design-principles">2. Design principles</h2>
+<ol>
+<li><strong>Choose by evidence, never at random.</strong> A pair is a pure function of public signed scores. Every peer with the same
+records gets the same answer.</li>
+<li><strong>Per skill, not per model.</strong> Model A may teach B maths while B teaches A coding.</li>
+<li><strong>A better score picks the direction; a short trial picks the teacher.</strong> See 3.4 for why.</li>
+<li><strong>Nobody teaches on a guess.</strong> Provisional or missing scores produce a request for benchmarks, not a training run.</li>
+<li><strong>No hub.</strong> Records are signed, content-addressed and gossiped. Gateways and the master are optional relays and
+witnesses (owner rule of 2026-12-22, same as NBS 8.7).</li>
+<li><strong>Fail closed on licences.</strong> Unknown terms mean no training.</li>
+<li><strong>Training data stays home unless its owner says otherwise.</strong> Section 6 says who can read what.</li>
+<li><strong>Nothing replaces a model silently.</strong> The output is a signed adapter, stored switched off until it passes the gate.</li>
+</ol>
+<h2 id="3-choosing-who-teaches-whom">3. Choosing who teaches whom</h2>
+<h3 id="31-evidence-that-counts">3.1 Evidence that counts</h3>
+<p>Two results are comparable only when benchmark, version, data digest, item count and the whole run setup (shots, tools,
+thinking, temperature, seed, harness) are equal. Then item 17 of one run is the same question as item 17 of the other.</p>
+<ul>
+<li>Only signed results with per-item scores count. Imported and vendor scores can suggest what to measure; they never
+decide a pair.</li>
+<li>Only accuracy benchmarks count in version 1. Error, rating and Elo metrics need their own rule first.</li>
+<li><strong>Confirmed evidence.</strong> For network decisions each side needs results from two different producer keys that agree item by
+item (<code>decentral::agree</code>), so one peer cannot appoint a teacher. For a local decision one producer is enough.</li>
+<li>One result per model and benchmark is used, chosen by a fixed order (same producer and hardware on both sides first, then
+newest, then lowest CID).</li>
+</ul>
+<h3 id="32-the-rule-per-axis">3.2 The rule per axis</h3>
+<p>For one axis (maths, coding, ...) pool the shared items of all comparable benchmarks:</p>
+<ul>
+<li><code>wins</code> = items the candidate teacher scored higher on, <code>losses</code> = items the student scored higher on.</li>
+<li><code>gain</code> = mean score difference over all shared items.</li>
+<li><code>low</code> = Wilson 95 % lower bound of <code>wins / (wins + losses)</code>. This is the same bound the sharing hub uses for votes.
+With fewer than 6 differing items it is too generous (4 to 0 passes, and chance alone gives that once in 16), so 6 are
+required.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>teaches</strong></td>
+<td>enough items (100 for a local plan, 300 for a network plan), at least 6 items that differ, <code>low &gt; 0.5</code> and <code>gain &gt;= 2 %</code></td>
+</tr>
+<tr>
+<td><strong>too close</strong></td>
+<td>enough items, but no direction is proven. No training</td>
+</tr>
+<tr>
+<td><strong>needs evidence</strong></td>
+<td>too few shared items, or not confirmed. The missing runs are listed and can be queued as normal benchmark jobs</td>
+</tr>
+</tbody>
+</table></div>
+<p>Comparing item by item is much sharper than comparing two score intervals, because both models face the same questions.
+300 is the same minimum NBS uses before a type score stops being provisional. A local plan may start from 100 items: a wrong
+pair then costs only this machine's own time, and the held-out check after training still decides whether anything is kept.</p>
+<h3 id="33-provisional-scores">3.3 Provisional scores</h3>
+<p>A provisional type score never blocks an axis that has enough paired items, because the paired test stands on its own. It
+does block any claim that a model is better <strong>overall</strong>. When the paired items are missing too, the answer is
+&quot;needs evidence&quot; and the autonomy loop asks for benchmarks first. It does not fall back to the name, size or tier.</p>
+<h3 id="34-why-a-better-score-is-not-enough">3.4 Why a better score is not enough</h3>
+<p>Published measurements show that the most accurate teacher is often not the best one:</p>
+<ul>
+<li><a href="https://arxiv.org/html/2511.02833v1" rel="noopener noreferrer" class="ext">GRACE</a> reports that a teacher's own accuracy had a rank correlation of about 0.11
+with the result of its student (LLaMA-1B on GSM8K), against 0.86 for a score computed on the student.</li>
+<li><a href="https://arxiv.org/abs/2605.23857" rel="noopener noreferrer" class="ext">&quot;Strong Teacher Not Needed?&quot;</a> reports that scaling the teacher up can flatten or
+reverse the gain.</li>
+</ul>
+<p>So the score decides <strong>who may teach</strong>, and a <strong>pilot</strong> decides <strong>who does</strong>: the best three allowed teachers each train a
+short adapter on the same few prompts, and the one whose student improves most on held-out rows wins.</p>
+<h3 id="35-which-pair-first-the-tier-maths">3.5 Which pair first: the tier maths</h3>
+<p>Every proven pair gets a priority, so limited idle time goes where it helps most:</p>
+<p><code>priority = demand x (cost(p) - cost(p + gain))</code></p>
+<p><code>cost</code> is the expected climbing cost of ADR-052, <code>sum over r &gt;= s of (c_r + V) x prod (1 - p_j)</code>, with the student on its own
+rung, <code>p</code> its pass probability and <code>gain</code> the measured gap. A small model that becomes able to finish tasks saves every
+climb to a bigger tier. <code>demand</code> is the share of requests per task class (equal when unknown). Ties go to the larger gain,
+then the lower CID.</p>
+<h3 id="36-controls-against-bad-chains">3.6 Controls against bad chains</h3>
+<ul>
+<li>Evidence belongs to one exact artefact. A distilled model can teach its former teacher only after benchmarks of the
+distilled model itself prove it better.</li>
+<li>Depth cap: at most 3 generations of distilled-from-distilled per axis.</li>
+<li>Training prompts are checked against the benchmark items used as evidence (exact match after normalising, and shared
+13-word runs) and against the held-out rows. Every row that overlaps is removed and counted in the result record.
+Otherwise the student learns the test and its score means nothing.</li>
+</ul>
+<h2 id="4-the-distillation-job">4. The distillation job</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>When</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>logits</code></td>
+<td>Teacher and student share one vocabulary</td>
+<td>The teacher reads each row; its top-64 probabilities per position train the student (<code>step_distill</code>)</td>
+</tr>
+<tr>
+<td><code>answers</code></td>
+<td>Any two models</td>
+<td>The teacher answers each prompt; answers that fail the row's check are dropped; the student trains on the rest</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chunk-aligned on-policy distillation across tokenizers (<a href="https://arxiv.org/pdf/2606.09456" rel="noopener noreferrer" class="ext">paper</a>) scored higher than
+training on teacher answers in its authors' tests (40.7 against 35.1 on average for Qwen3-8B to Llama3.1-8B). It is a later
+row, DST-12.</p>
+<p><strong>Gate.</strong> The adapter is kept only when the student's held-out loss falls by at least 1 % (the passive trainer's rule) and
+the measured answers do not get worse. The student is then benchmarked again on the axis it was taught and on one other
+axis, so a gain in maths that costs language is seen.</p>
+<p><strong>Whose text.</strong> By default the teacher writes the answers. With the same vocabulary the rows' own answers can be used
+instead, weighted by the teacher's probabilities (<code>text: reference</code>): the teacher only reads, which is many times faster.</p>
+<p><strong>Limits.</strong> Same as LoRA jobs: steps, rank, memory budget, update lifetime, growth caps for parameters and storage, idle and
+mains-power gate, stop between steps. CPU by default; GPU only with the person's yes and <code>gpu_safety</code>.</p>
+<h2 id="5-the-decentralized-ledger">5. The decentralized ledger</h2>
+<p>Three signed records, canonical integer-only JSON, Ed25519 with optional ML-DSA-65, id = CID of the signed bytes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Signed by</th>
+<th>Says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-distil-plan-v1</code></td>
+<td>whoever proposes the pair</td>
+<td>teacher, student, axis, wins / losses / items, CIDs of every benchmark record used, licence decision and duties, mode</td>
+</tr>
+<tr>
+<td><code>nexus-distil-result-v1</code></td>
+<td>the trainer</td>
+<td>plan CID, adapter id, data digests, settings, held-out before and after, kept or dropped</td>
+</tr>
+<tr>
+<td><code>nexus-distil-check-v1</code></td>
+<td>another peer</td>
+<td>result CID, its own before and after, agree or not</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Each signer keeps a chain.</strong> Every record carries <code>seq</code> and <code>prev</code> (the CID of the signer's record before it).
+Removing, reordering or editing an old record breaks the chain.</li>
+<li><strong>Lying about history is provable.</strong> Two records of one signer with the same <code>seq</code> prove a fork; peers stop counting
+that signer.</li>
+<li><strong>No global chain, no coin, no mining.</strong> Peers merge chains they receive. A result is <em>confirmed</em> when a different
+admitted key signed an agreeing check.</li>
+<li><strong>Failures are recorded too.</strong> Dropped runs are results with <code>kept: false</code>, so nobody repeats them.</li>
+<li><strong>Who trains</strong> uses the NBS claim rule (lowest rendezvous rank among admitted keys) and the NBS signed draw decides which
+results are re-checked, so a trainer cannot predict its checks.</li>
+<li><strong>Transport</strong> is the CSH block exchange plus a gossip topic; gateways may relay and the receipt log may witness.</li>
+<li>The <code>.nxu</code> format does not change. Its field set is exact, so records are sidecars, like <code>.nxr</code>.</li>
+</ul>
+<p><strong>Honest limit.</strong> A chain shows what a signer said and that it was not changed later. It cannot show that a signer
+reported everything it did.</p>
+<h2 id="6-lora-training-as-a-service">6. LoRA training as a service</h2>
+<h3 id="61-three-places-a-job-can-run">6.1 Three places a job can run</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Placement</th>
+<th>Who trains</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>local</code></td>
+<td>your machine</td>
+<td>Works today (<code>train-lora</code>, <code>jobs/lora-train</code>)</td>
+</tr>
+<tr>
+<td><code>trusted</code></td>
+<td>machines whose keys you named</td>
+<td>New: job record, encrypted data hand-over</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td>any admitted provider that opted in</td>
+<td>New: same record, public data only</td>
+</tr>
+</tbody>
+</table></div>
+<p>A provider opts in with its own switch, separate from inference and benchmarks, and sets caps on hours, memory, disk, bases
+and licences. It must meet the job's needs. That includes the minimum benchmark score filter of the NBS plan (section 8.9,
+<code>nexus_bench::host::check_host</code>): a job can ask for a machine that has reached a given score with this base model on its own
+hardware. For an open job the score must be confirmed by at least one admitted peer, because a provider's own word is not
+proof.</p>
+<h3 id="62-who-can-see-the-training-data">6.2 Who can see the training data</h3>
+<p><strong>A provider that trains on your data can read your data.</strong> Encryption protects the way there and the disk; the trainer
+needs the plain text in memory.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Placement</th>
+<th>Provider can read the text</th>
+<th>What protects you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>local</code></td>
+<td>nobody else is involved</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>trusted</code></td>
+<td><strong>yes</strong></td>
+<td>you chose the machine; data is encrypted to that machine's key and deleted after the job</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td><strong>yes, and so may others</strong></td>
+<td>only data marked public is accepted</td>
+</tr>
+<tr>
+<td>split over peers (SWM-19)</td>
+<td><strong>treat as yes</strong></td>
+<td>labels and the output head stay home, but published attacks rebuild the text from the values that are sent</td>
+</tr>
+<tr>
+<td>confidential hardware</td>
+<td>no, if the attestation holds</td>
+<td>study row LTS-9, not built</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>For split training, <a href="https://arxiv.org/html/2605.23158" rel="noopener noreferrer" class="ext">a 2026 study</a> reports above 98 % precision and recall rebuilding
+text from the hidden states of split inference without a defence, and about 70 % with seven layers kept on the client. NEXUS
+must not advertise split mode as private.</li>
+<li>Deletion on someone else's machine is a promise; it cannot be proven.</li>
+<li>The finished adapter can also leak what it learned. Differential privacy (already built, NT-06) limits that. It does not
+hide the data from the provider.</li>
+</ul>
+<p>So every job states a <code>data_class</code>, checked by the record itself on both sides:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>data_class</code></th>
+<th>Allowed placements</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>private</code> (default)</td>
+<td><code>local</code></td>
+</tr>
+<tr>
+<td><code>trusted</code></td>
+<td><code>local</code>, <code>trusted</code></td>
+</tr>
+<tr>
+<td><code>public</code></td>
+<td>all</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="63-a-job-end-to-end">6.3 A job, end to end</h3>
+<ol>
+<li>The requester signs <code>nexus-lora-job-v1</code>: base CID, data digest, size and class, placement, settings, needs, price cap.</li>
+<li>A provider that meets the needs claims it. The requester releases the data to that key only.</li>
+<li>The provider checks the data digest, trains under its caps, runs the held-out gate and returns a signed <code>.nxu</code> with a
+replay receipt.</li>
+<li>The requester verifies the update against its own base, runs its own held-out check and accepts or rejects. Credits are paid
+on acceptance or after a second provider's replay agrees.</li>
+<li>Publishing is a separate yes. The hub stores the adapter as a <code>lora</code> package with its fit grades and lineage.</li>
+</ol>
+<p>Distillation is the same service with a teacher added, so both share records, claims, checks and credits.</p>
+<h3 id="64-what-a-bad-provider-could-do">6.4 What a bad provider could do</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Returns an untrained or random adapter</td>
+<td>Requester's own held-out gate; replay by a second provider on the same CPU class (NT-16)</td>
+</tr>
+<tr>
+<td>Hides a backdoor in the adapter</td>
+<td>Norm cap, exact target list, canary prompts, off by default. <strong>Not solved</strong>: a small hidden trigger can pass. Do not run open-provider adapters with tools or secrets</td>
+</tr>
+<tr>
+<td>Keeps the data</td>
+<td>Data class rule; only public data reaches strangers</td>
+</tr>
+<tr>
+<td>Takes jobs with many keys</td>
+<td>Admission list, reputation, caps on new keys (NT-10)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-licence-rule-for-a-pair">7. Licence rule for a pair</h2>
+<p>Terms read on 2026-12-22. This is an engineering control, not legal advice.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Teacher</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Apache-2.0, MIT, BSD, CC0, CC-BY (incl. Gemma 4, Qwen under Apache, DeepSeek under MIT)</td>
+<td>Allowed; keep the attribution</td>
+</tr>
+<tr>
+<td>Llama 3.1, 3.2, 3.3, 4</td>
+<td>Allowed; a distributed student's name must begin with &quot;Llama&quot; (<a href="https://dev.meta.ai/llama/llama4/license" rel="noopener noreferrer" class="ext">Llama 4 1.b.i</a>)</td>
+</tr>
+<tr>
+<td>Qwen licence</td>
+<td>Allowed; show &quot;Built with Qwen&quot; or &quot;Improved using Qwen&quot; when distributed</td>
+</tr>
+<tr>
+<td>Gemma 1 to 3n</td>
+<td>Local use allowed. The student counts as a Gemma &quot;Model Derivative&quot; (<a href="https://ai.google.dev/gemma/terms" rel="noopener noreferrer" class="ext">terms</a>), so sharing needs the operator's explicit yes and passes the terms on</td>
+</tr>
+<tr>
+<td>Non-commercial, share-alike or copyleft weights</td>
+<td>Local only, with the duty shown</td>
+</tr>
+<tr>
+<td>Unknown or unlisted</td>
+<td>Refused</td>
+</tr>
+<tr>
+<td>Closed models behind an API</td>
+<td>Refused. Anthropic's <a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener noreferrer" class="ext">terms</a> forbid using the service to train competing models, and a <a href="https://fourweekmba.com/ai-who-lets-you-train-on-their-ai-6-of-7-labs-not-anthropic/" rel="noopener noreferrer" class="ext">survey of seven labs</a> lists similar clauses for OpenAI, Google and Meta's hosted API</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Found while checking:</strong> the shared licence table lacks <code>output-naming</code> for Llama 3.3 and Llama 4, although both licences
+have the same naming clause. The pair gate adds it now; DST-13 corrects the table in every repository that mirrors it.</p>
+<h2 id="8-autonomy">8. Autonomy</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>off</code> (default)</td>
+<td>Nothing runs</td>
+</tr>
+<tr>
+<td><code>suggest</code></td>
+<td>Shows proven pairs and missing benchmarks</td>
+</tr>
+<tr>
+<td><code>local</code></td>
+<td>Trains, checks and stores adapters on this machine while idle. Kept adapters wait switched off, or switch on when the person allowed it</td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>Also claims jobs, checks others' results and publishes records and adapters, each behind its own switch</td>
+</tr>
+</tbody>
+</table></div>
+<p>One tick: idle and power gate; read scores; list pairs; licence; ask for missing benchmarks; pilot; train; gate; record;
+store; benchmark the new artefact. The improved student has its own CID and scores, so it can teach others later. That is
+the self-improving loop, and every step of it can be recomputed from public records.</p>
+<h2 id="9-threats-and-controls">9. Threats and controls</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Faked benchmark to become a teacher</td>
+<td>Two agreeing producers, signed draws for re-runs, held-out gate on the student</td>
+</tr>
+<tr>
+<td>Poisoned teacher answers</td>
+<td>Row checks, held-out gate, second axis check, quarantine, adapter off by default</td>
+</tr>
+<tr>
+<td>Student trained on the test</td>
+<td>Overlap check against evidence items; sealed and fresh items (NBS)</td>
+</tr>
+<tr>
+<td>Forged or edited history</td>
+<td>Signatures, <code>seq</code> / <code>prev</code> chain, fork proof (CWE-345, CWE-347, NIST AU-10)</td>
+</tr>
+<tr>
+<td>Oversized or malformed records</td>
+<td>Size caps before parsing, exact fields, canonical text only (CWE-20, CWE-400)</td>
+</tr>
+<tr>
+<td>Data leak to a provider</td>
+<td><code>data_class</code> rule in the record (CWE-200, NIST AC-4)</td>
+</tr>
+<tr>
+<td>Disk, power or display trouble</td>
+<td>Growth caps, idle gate, GPU rule of 2026-12-01</td>
+</tr>
+</tbody>
+</table></div>
+<p>Formal compliance with any of the named standards needs an assessment.</p>
+<h2 id="10-what-goes-in-which-repository">10. What goes in which repository</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Part</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nexus-engine</td>
+<td>Selection, licence gate, records, ledger, distil job, autonomy loop, desktop card</td>
+</tr>
+<tr>
+<td>nexus-p2p-network</td>
+<td>Provider switch, job relay, credits, Go record verifier, tier demand export; replaces ADR-023 slice S5's trainer image with the native trainer</td>
+</tr>
+<tr>
+<td>nexus-p2p-private</td>
+<td>Optional witness of ledger heads</td>
+</tr>
+<tr>
+<td>nexus-p2p-ide</td>
+<td>Read-only lineage view in the community panel</td>
+</tr>
+<tr>
+<td>nexus-database</td>
+<td>Teacher answers stored as checked pages already exist (NXDB-49); no change</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-decisions-auto-decided-with-the-recommended-option-each-is-a-switch-or-a-default">11. Decisions (auto-decided with the recommended option; each is a switch or a default)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Question</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DST-D1</td>
+<td>What proves &quot;better&quot;</td>
+<td>Paired items per axis, Wilson 95 % bound above one half, gain of at least 2 %</td>
+</tr>
+<tr>
+<td>DST-D2</td>
+<td>Provisional or missing scores</td>
+<td>Nobody teaches; ask for the missing benchmarks</td>
+</tr>
+<tr>
+<td>DST-D3</td>
+<td>Best score or measured trial</td>
+<td>Score picks who may teach, pilot of three picks who does</td>
+</tr>
+<tr>
+<td>DST-D4</td>
+<td>Unknown licence, closed API models</td>
+<td>Refused</td>
+</tr>
+<tr>
+<td>DST-D5</td>
+<td>Default autonomy</td>
+<td><code>off</code>; <code>suggest</code> once the person turns it on</td>
+</tr>
+<tr>
+<td>DST-D6</td>
+<td>Ledger shape</td>
+<td>One signed chain per peer, merged by gossip; no blockchain</td>
+</tr>
+<tr>
+<td>DST-D7</td>
+<td>Default data class for LoRA jobs</td>
+<td><code>private</code>, which only runs locally</td>
+</tr>
+<tr>
+<td>DST-D8</td>
+<td>Split training as a privacy feature</td>
+<td>No; described as readable by the peer</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="12-rows">12. Rows</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Repo</th>
+<th>Task</th>
+<th>Depends</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DST-0</td>
+<td>engine</td>
+<td>Audit, licence and method check, this plan</td>
+<td>-</td>
+<td>done</td>
+</tr>
+<tr>
+<td>DST-1</td>
+<td>engine</td>
+<td><code>crates/nexus-distil</code>: comparable results, paired evidence per axis, direction, missing evidence, confirmed producers</td>
+<td>NBS-1, NBS-32</td>
+<td>done</td>
+</tr>
+<tr>
+<td>DST-2</td>
+<td>engine</td>
+<td>Licence decision for a pair with duties and name check</td>
+<td>1</td>
+<td>done</td>
+</tr>
+<tr>
+<td>DST-3</td>
+<td>engine</td>
+<td>Priority from the ADR-052 tier maths; pilot choice</td>
+<td>1</td>
+<td>done</td>
+</tr>
+<tr>
+<td>DST-4</td>
+<td>engine</td>
+<td>Plan, result and check records; per-signer chains, fork proof, merge, confirmed status; <code>nexus-distil</code> command</td>
+<td>1, 2</td>
+<td>done</td>
+</tr>
+<tr>
+<td>DST-5</td>
+<td>engine</td>
+<td>Real distil job for language models (<code>nexus-runtime distil</code>, modes <code>logits</code> and <code>answers</code>), held-out gate, signed <code>.nxu</code>, report</td>
+<td>-</td>
+<td>done</td>
+</tr>
+<tr>
+<td>DST-6</td>
+<td>engine</td>
+<td>Overlap check of training prompts against benchmark items</td>
+<td>5</td>
+<td>done</td>
+</tr>
+<tr>
+<td>DST-7</td>
+<td>engine</td>
+<td>Autonomy loop with levels, idle and power gate, growth caps, job route and desktop card</td>
+<td>3, 4, 5, 6</td>
+<td>partial: <code>nexus-runtime distil-auto</code> with levels <code>off</code>, <code>suggest</code>, <code>local</code>, power gate, daily budget and growth caps; open: idle gate inside the server, job route, desktop card</td>
+</tr>
+<tr>
+<td>DST-8</td>
+<td>engine</td>
+<td>Benchmark the student before and after on the taught axis and one other; link the records to the result. The record after training names the adapter's content id and its base, so that it can never raise the score of the plain model</td>
+<td>5, NBS-4</td>
+<td>open</td>
+</tr>
+<tr>
+<td>DST-9</td>
+<td>engine</td>
+<td>Gossip and block exchange of records (tell the CSH thread first)</td>
+<td>4, NBS-34</td>
+<td>open</td>
+</tr>
+<tr>
+<td>DST-10</td>
+<td>P2P</td>
+<td>Go verifier with shared vectors; gateway as optional relay; demand per task class from <code>climb_best.go</code></td>
+<td>4</td>
+<td>partial: the Go verifier <code>VerifyDistilRecord</code> reads the records of this crate (shared vectors, on nexus-p2p-network main since 2026-12-22); relay and demand open</td>
+</tr>
+<tr>
+<td>DST-11</td>
+<td>Private, IDE</td>
+<td>Head witness; lineage view</td>
+<td>9</td>
+<td>open</td>
+</tr>
+<tr>
+<td>DST-12</td>
+<td>engine</td>
+<td>Study: chunk-aligned on-policy distillation across tokenizers; build only with a measured gain</td>
+<td>5</td>
+<td>open</td>
+</tr>
+<tr>
+<td>DST-13</td>
+<td>all</td>
+<td>Add <code>output-naming</code> to Llama 3.3 and 4 in every mirror of the licence table</td>
+<td>2</td>
+<td>open</td>
+</tr>
+<tr>
+<td>DST-14</td>
+<td>engine</td>
+<td>Answer check that compares the same held-out answers pairwise and drops only on a clear loss, as the choice of the teacher does. Today two counts are compared, and in the first real run one answer of 20 dropped a lesson whose loss fell 15 %. Settle the rule with a long PC run; until then the strict rule stays</td>
+<td>5, 8</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTS-1</td>
+<td>engine</td>
+<td><code>nexus-lora-job-v1</code> record with the data class and placement rule</td>
+<td>4</td>
+<td>done</td>
+</tr>
+<tr>
+<td>LTS-2</td>
+<td>engine</td>
+<td>Encrypted data hand-over to one provider key, deletion after the job</td>
+<td>1</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTS-3</td>
+<td>engine</td>
+<td>Provider mode: switch, caps, claim, train, return <code>.nxu</code> and receipt</td>
+<td>1, 2, SWM</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTS-4</td>
+<td>engine</td>
+<td>Requester side: verify, own held-out check, accept or reject</td>
+<td>3</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTS-5</td>
+<td>engine</td>
+<td>Publish an accepted adapter to the community hub with fit grades and lineage</td>
+<td>4, CSH</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTS-6</td>
+<td>P2P</td>
+<td>Provider advert, optional relay, credits on acceptance</td>
+<td>3</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTS-7</td>
+<td>engine</td>
+<td>Second-provider replay for a drawn share of jobs</td>
+<td>3, NT-16</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTS-8</td>
+<td>engine</td>
+<td>Desktop: &quot;Train on my machine / on machines I trust / on the network&quot;, with the data table of 6.2 in plain words</td>
+<td>3</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTS-9</td>
+<td>engine</td>
+<td>Study: confidential hardware with remote attestation for private data</td>
+<td>3</td>
+<td>open</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="13-tests">13. Tests</h2>
+<p>Hostile records (edited, reordered, forked, oversized, wrong domain), unequal run setups, reversed scores, exact threshold
+values, licence table by row, data class against placement, shared vectors for Go, and a real run with two different models
+where the student improves on held-out rows. Every run goes to <code>HistoryTest/</code>.</p>
+<p>First real run (2026-12-22, <a href="../features/autonomous-distillation.html#measured">results</a>): from signed GSM8K scores the step
+chose Qwen2.5-1.5B as teacher of Qwen2.5-0.5B, trained 20 minutes on 4 CPU cores and dropped the adapter itself: the held-out
+loss fell 15 %, the student's answers did not improve (11 of 20 right after, 12 before). All checks of the gate held. An
+accuracy gain is not shown yet.</p>
+<p>PC checks later: a long lesson (hours, not minutes) that shows whether the student's answers improve, with the benchmark
+before and after (DST-8) and the pairwise answer rule (DST-14); 1.5B to 7B teachers on the owner's Windows PC; a
+two-machine LoRA job; GPU runs under the display rule.</p>
+<h2 id="14-known-limits">14. Known limits</h2>
+<ul>
+<li>300 items with two agreeing producers mean most models cannot be paired by the network yet. Benchmarks have to come first.</li>
+<li>A short lesson on a CPU lowers the loss and leaves the answers where they were. Lessons that change answers take hours on a
+CPU; a 0.5B student with a 1.5B teacher needs about 10 GB of memory.</li>
+<li>With 20 checked answers, one answer decides whether a lesson is kept (DST-14).</li>
+<li>Small students forget; the second axis check sees some of it, not all.</li>
+<li>Paired items need the same data version, so a benchmark update resets the evidence.</li>
+<li>The papers cited in 3.4, 4 and 6.2 are their authors' own results and were not reproduced here.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md"><code>docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/peer-swarm-plan.html"><span>Previous</span>Automatic peering and model slice swarms</a><a class="pager-next" href="../../reference/roadmap/basalt-optimizations-plan.html"><span>Next</span>Basalt optimizations plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-exists-today-checked-on-main-2026-12-22">1. What exists today (checked on main 2026-12-22)</a></li><li class="toc-l3"><a href="#11-nexus-engine">1.1 nexus-engine</a></li><li class="toc-l3"><a href="#12-nexus-p2p-network">1.2 nexus-p2p-network</a></li><li class="toc-l2"><a href="#2-design-principles">2. Design principles</a></li><li class="toc-l2"><a href="#3-choosing-who-teaches-whom">3. Choosing who teaches whom</a></li><li class="toc-l3"><a href="#31-evidence-that-counts">3.1 Evidence that counts</a></li><li class="toc-l3"><a href="#32-the-rule-per-axis">3.2 The rule per axis</a></li><li class="toc-l3"><a href="#33-provisional-scores">3.3 Provisional scores</a></li><li class="toc-l3"><a href="#34-why-a-better-score-is-not-enough">3.4 Why a better score is not enough</a></li><li class="toc-l3"><a href="#35-which-pair-first-the-tier-maths">3.5 Which pair first: the tier maths</a></li><li class="toc-l3"><a href="#36-controls-against-bad-chains">3.6 Controls against bad chains</a></li><li class="toc-l2"><a href="#4-the-distillation-job">4. The distillation job</a></li><li class="toc-l2"><a href="#5-the-decentralized-ledger">5. The decentralized ledger</a></li><li class="toc-l2"><a href="#6-lora-training-as-a-service">6. LoRA training as a service</a></li><li class="toc-l3"><a href="#61-three-places-a-job-can-run">6.1 Three places a job can run</a></li><li class="toc-l3"><a href="#62-who-can-see-the-training-data">6.2 Who can see the training data</a></li><li class="toc-l3"><a href="#63-a-job-end-to-end">6.3 A job, end to end</a></li><li class="toc-l3"><a href="#64-what-a-bad-provider-could-do">6.4 What a bad provider could do</a></li><li class="toc-l2"><a href="#7-licence-rule-for-a-pair">7. Licence rule for a pair</a></li><li class="toc-l2"><a href="#8-autonomy">8. Autonomy</a></li><li class="toc-l2"><a href="#9-threats-and-controls">9. Threats and controls</a></li><li class="toc-l2"><a href="#10-what-goes-in-which-repository">10. What goes in which repository</a></li><li class="toc-l2"><a href="#11-decisions-auto-decided-with-the-recommended-option-each-is-a-switch-or-a-default">11. Decisions (auto-decided with the recommended option; each is a switch or a default)</a></li><li class="toc-l2"><a href="#12-rows">12. Rows</a></li><li class="toc-l2"><a href="#13-tests">13. Tests</a></li><li class="toc-l2"><a href="#14-known-limits">14. Known limits</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

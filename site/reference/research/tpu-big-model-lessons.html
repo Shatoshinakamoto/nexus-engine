@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons for big models from the "321B on a free TPU" video (BML study, 2026-12-22) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Lessons for big models from the &quot;321B on a free TPU&quot; video (BML study, 2026-12-22)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (78)</a>
+<details class="side-group" open><summary>Research <span class="count">52</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/benchmark-catalog-2026-12.html">Benchmark catalog and Hugging Face card survey</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/tpu-big-model-lessons.html" aria-current="page">Lessons for big models from the "321B on a free TPU" video (BML…</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Lessons for big models from the "321B on a free TPU" video (BML study, 2026-12-22)</span></p>
+<article class="content prose">
+<h1 id="lessons-for-big-models-from-the-321b-on-a-free-tpu-video-bml-study-2026-12-22">Lessons for big models from the &quot;321B on a free TPU&quot; video (BML study, 2026-12-22)</h1>
+<p>Study page, no code change. Asked by the owner on 2026-12-22: analyse the video
+<a href="https://youtu.be/vW4OnCrUDWo" rel="noopener noreferrer" class="ext">https://youtu.be/vW4OnCrUDWo</a> (&quot;I Ran a 321B AI Model on a 128MB Laptop for FREE&quot;, Outskill, 28 min 19 s,
+watched through its full transcript) and say what NEXUS should learn from it for big models and tokens per second.
+Row ids <code>BML-n</code>. Owner rule 2026-12-06 applies: list, test, build only what measures as a win (speed, accuracy or
+usage, the 2026-12-13 triangle).</p>
+<h2 id="1-what-the-video-really-shows">1. What the video really shows</h2>
+<p>The title and the &quot;little to no resources&quot; claim are misleading. The laptop (128 MB of graphics memory) is only a
+browser. All the work runs on rented-for-free Google hardware:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Where it runs</th>
+<th>Model</th>
+<th>Measured in the video</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Kaggle notebook, 2x Tesla T4 (15 GB each)</td>
+<td>Qwen 3.6 35B (coding), ~22 GB, Ollama</td>
+<td>~80 tok/s</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Kaggle <strong>TPU v5e-8</strong>: 8 chips x 16 GB HBM, ~378 GB host RAM, 9 h sessions, queue (they waited ~16 h)</td>
+<td>GLM-5.3-Flash, 320B MoE, <strong>18B active</strong>, ~110 GB of 3-bit weights</td>
+<td>~82 tok/s, 110 GB loaded in 3.2 min</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Own PC, 12 GB gaming GPU</td>
+<td>Qwen 3.8 27B &quot;squeezed&quot; (~10 GB quant), Ollama + Claude Code</td>
+<td>~15 tok/s; one fix took 23 min</td>
+</tr>
+<tr>
+<td>Bonus</td>
+<td>NVIDIA hosted API (build.nvidia.com) via Kilo Code</td>
+<td>GLM, Nemotron, MiniMax</td>
+<td>~40 requests/min</td>
+</tr>
+</tbody>
+</table></div>
+<p>So the speed comes from <strong>~128 GB of HBM at ~6.5 TB/s across eight chips</strong> plus a model that only touches 18B of
+its 320B parameters per token. Nothing about it is &quot;little resources&quot;. The video itself is a how-to; the real
+engineering is in the engine it uses, which we read in full:</p>
+<ul>
+<li><strong>kaggle-tpu-lab</strong>, <a href="https://github.com/ARahim3/kaggle-tpu-lab" rel="noopener noreferrer" class="ext">https://github.com/ARahim3/kaggle-tpu-lab</a> (MIT, commit <code>9a31b851</code>, 2026-10-07),
+folder <code>glm53-flash/</code>: about 5,400 lines of JAX + Pallas written for this one model. Its own measured numbers:
+~75 tok/s plain decode, <strong>~165 tok/s with speculative decoding</strong>, 1,700-1,950 tok/s prefill, 262k context,
+three concurrent streams. The video's ~82 tok/s matches the plain or a lighter configuration.</li>
+<li>Model facts: <a href="https://huggingface.co/zai-org/GLM-5.3-Flash" rel="noopener noreferrer" class="ext">GLM-5.3-Flash on Hugging Face</a> (MIT),
+<a href="https://sebastianraschka.com/llm-architecture-gallery/models/glm-5-3-flash.md" rel="noopener noreferrer" class="ext">architecture card</a>:
+320B total / 18B active, 288 routed experts (8 per token) + 1 shared, 34 Kimi-Delta-Attention (linear) layers +
+11 MLA layers with a DeepSeek sparse-attention indexer, 1 MTP layer.</li>
+</ul>
+<p>Speed sanity check: 18B active at ~3.5 bits for experts and int8 elsewhere is roughly 9-10 GB read per token. At
+6.5 TB/s that is a ceiling of several hundred tok/s, so 75-165 tok/s is believable and still bandwidth-bound.
+The same model on the owner's Ryzen 5900X (DDR4, ~45 GB/s measured class) would have a ceiling near <strong>4-5 tok/s
+even if all 110 GB fit in RAM</strong>. The lessons below are about getting NEXUS close to its own ceiling, not about
+matching a TPU.</p>
+<h2 id="2-the-techniques-that-make-it-fast-from-the-engine-source">2. The techniques that make it fast (from the engine source)</h2>
+<ol>
+<li><strong>Experts stay at 3 bits in memory; dequant happens inside the matvec.</strong> Routed experts are 95 % of the
+weights. They keep Unsloth's UD-IQ3_XXS GGUF blocks (IQ2_S / IQ3_S / IQ4_XS by layer) and decode them inside a
+fused Pallas kernel. Nothing is ever expanded to int8 or float in memory (<code>resident.py</code>, <code>pallas_moe.py</code>).</li>
+<li><strong>A &quot;planar&quot; repack of the GGUF blocks.</strong> Each block field (codes, signs, high bits, scales, <code>d</code>) becomes its
+own dense 32-bit array, transposed so a vector lane = a matrix row (<code>planes.py</code>). No unaligned byte slicing in
+the hot loop; the bytes are identical to the GGUF, only reordered once at load.</li>
+<li><strong>Pay per distinct expert, not per token.</strong> For prefill and for verifying a speculative block, the kernel groups
+the routed rows and decodes each <em>distinct</em> expert once (<code>group_plan</code>). Consecutive tokens share many experts, so
+a 4-token verify costs far less than 4 single-token steps.</li>
+<li><strong>Speculative decoding that survives MoE.</strong> DFlash 2 (block-diffusion drafter, 5 layers, fed by the big model's
+own hidden states) proposes 4-8 tokens in one forward; one batched verify accepts ~2.6 tokens per step with
+exact rejection sampling. Block size and on/off are chosen <strong>from measured step costs</strong> and fall back to plain
+decode when acceptance is low (<code>scheduler.py</code>). That is what turns 75 into 165 tok/s.</li>
+<li><strong>Tensor-parallel over 8 chips.</strong> Heads and expert intermediate columns are split across chips; each chip reads
+only its slice, so bandwidth adds up. Attention caches are sharded by position.</li>
+<li><strong>Cheap long context.</strong> MLA latent cache stored int8 with a per-token scale; prefill in 1024-token pieces into
+donated buffers so nothing grows with the prompt; KDA layers keep a fixed recurrent state (no KV cache).</li>
+<li><strong>Agent-friendly prefix caching.</strong> A finished conversation stays resident; when room is needed it is parked in
+host RAM as a compact snapshot and restored on its next turn (27k tokens resume in about a second). System
+prompts are pinned.</li>
+<li><strong>Startup engineering.</strong> Weights are read from 33 files in parallel and packed in 8 threads (110 GB in 3.2 min);
+compiled programs are shipped as a cache so warm-up drops from 27 min to under 1 min.</li>
+<li><strong>Serving niceties.</strong> OpenAI + Anthropic APIs, thinking budget that closes reasoning and forces an answer,
+keep-alive pings every 15 s so a tunnel does not drop long tool calls, bounded queue with 503/429.</li>
+</ol>
+<h2 id="3-what-nexus-has-today-checked-on-main-9a996f11">3. What NEXUS has today (checked on main <code>9a996f11</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>NEXUS today</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low-bit experts kept packed</td>
+<td>IQ1..IQ4 decoders are exact and ggml-oracle checked (<code>nexus-ollama/src/iq_dequant.rs</code>), but direct GGUF loading <em><em>transcodes IQ</em> and Q2_K/Q3_K to Q8_0 at load</em>* (<code>direct.rs</code> default <code>QuantPolicy::Q8_0</code>; <code>compiler.rs::engine_dtype_for</code> only keeps F32/F16/Q8_0/Q4_0, and Q4_K/Q5_K/Q6_K/BF16 behind <code>NEXUS_KQUANT_NATIVE=1</code>)</td>
+<td>A 3-bit expert becomes 8.5 bits: <strong>~2.6x more RAM and ~2.6x more bytes read per token</strong>. GLM-5.3-Flash would need ~290 GB instead of 110 GB. This is the biggest gap.</td>
+</tr>
+<tr>
+<td>Fused dequant-matvec</td>
+<td><code>kquant.rs</code> <code>matvec_q4_k/q5_k/q6_k/bf16</code></td>
+<td>No Q2_K / Q3_K / IQ2_S / IQ3_S / IQ3_XXS / IQ4_XS kernels</td>
+</tr>
+<tr>
+<td>Distinct-expert grouping</td>
+<td><code>batch_moe_block</code> with parallel experts (#415/#438); <code>moe_union_experts</code> estimate (BSL-12)</td>
+<td>Need to confirm each distinct expert is read once per batched step and per speculative verify, and measure it</td>
+</tr>
+<tr>
+<td>Speculation</td>
+<td>draft-model speculation, lookup (k4 up to 1.42x on PC), adaptive (RTM-16 <code>auto_plan</code>), MTP self-drafter opt-in (BSL-4), early-exit (slower on CPU)</td>
+<td>No hidden-state block drafter (DFlash/EAGLE class); MoE verify cost not tied to distinct experts</td>
+</tr>
+<tr>
+<td>Multi-device split</td>
+<td><code>placement.rs</code> plans (advisory only), swarm slices/experts over peers</td>
+<td>No tensor-parallel execution on one box or across peers</td>
+</tr>
+<tr>
+<td>Linear attention</td>
+<td>Qwen3.5 Gated DeltaNet native</td>
+<td>KDA (Kimi Delta Attention) and the DSA sparse indexer not supported, so GLM-5.3-Flash cannot load</td>
+</tr>
+<tr>
+<td>Prefix caching</td>
+<td>prefix cache default (LC-40), disk prefix (NXDB-32), media prefix (BSL-17)</td>
+<td>Host-RAM parking of whole sessions + pinned system prompt: check against LC-40 before building</td>
+</tr>
+<tr>
+<td>KV compression</td>
+<td>per-model</td>
+<td>int8 latent KV with per-token scale for MLA</td>
+</tr>
+<tr>
+<td>Hot experts</td>
+<td>DRV-5 hot expert cache, NNS-9 elastic precision, BSL-9 tier policy plan</td>
+<td>fine</td>
+</tr>
+<tr>
+<td>Parallel load</td>
+<td>sliced loads, <code>big_model.rs</code></td>
+<td>measure parallel file reads + repack threads on PC A:</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-ranked-ideas-bml-rows">4. Ranked ideas (BML rows)</h2>
+<p>Order = expected tokens/s gain for big models on the owner's hardware, per unit of work. Every row needs a measured
+win before it becomes a default (owner rule). Accuracy must stay bit-identical to the reference dequant (the oracle
+tests already exist).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Idea</th>
+<th>Expected effect</th>
+<th>Proof needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BML-1</code></td>
+<td><strong>Keep IQ2_S / IQ3_S / IQ3_XXS / IQ4_XS / Q2_K / Q3_K tensors in place</strong> (new <code>NexusTensorDtype</code>s) with fused AVX2 dequant-matvec kernels in <code>nexus-ternary-kernels</code>, opt-in like NFL-2</td>
+<td>~2.6x less RAM and bytes per token for 2-3 bit GGUFs; models like Qwen3-235B-A22B or GLM-5.3-Flash IQ3 become loadable on 128 GB machines; decode speed up to ~2x where memory-bound (PC), maybe slower where compute-bound (cloud 4 vCPU)</td>
+<td>Bit-identical outputs vs transcoded path on a real IQ3 GGUF; tok/s and peak RAM cloud + PC (A:), LiveCodeBench smoke unchanged</td>
+</tr>
+<tr>
+<td><code>BML-2</code></td>
+<td><strong>Planar repack at load</strong> for those blocks (fields split into aligned u32 planes, same bytes)</td>
+<td>Lets BML-1 kernels use straight SIMD loads; worth it only if BML-1 is compute-bound</td>
+<td>A/B kernel lab, same output</td>
+</tr>
+<tr>
+<td><code>BML-3</code></td>
+<td><strong>Distinct-expert grouping in batched steps and speculative verify</strong>: decode each distinct expert once, multiply all rows routed to it</td>
+<td>Verify of a k-token draft costs ~union of experts instead of k x top-k; makes speculation pay off on MoE (today early-exit and drafts were break-even or slower on CPU)</td>
+<td>Count expert reads per verify (target = <code>moe_union_experts</code> bound), tok/s with lookup/draft spec on a real MoE (Granite/Qwen3-30B-A3B)</td>
+</tr>
+<tr>
+<td><code>BML-4</code></td>
+<td><strong>Spec policy from measured step costs</strong>: extend RTM-16 <code>auto_plan</code> to pick draft block size per model and fall back to plain decode online when acceptance drops</td>
+<td>Avoids the slow-down cases already seen (0.94-0.97x)</td>
+<td>Replay on PC, never below 1.0x</td>
+</tr>
+<tr>
+<td><code>BML-5</code></td>
+<td><strong>Hidden-state block drafter</strong> (DFlash/EAGLE style) as an optional drafter type, loading published drafter checkpoints</td>
+<td>The engine's 75 -&gt; 165 tok/s jump came from this</td>
+<td>Only after BML-3; check each drafter's licence (GLM's DFlash 2 drafter is CC BY-NC-ND, research only)</td>
+</tr>
+<tr>
+<td><code>BML-6</code></td>
+<td><strong>int8 latent KV with per-token scale</strong> for MLA models (DeepSeek, GLM)</td>
+<td>Halves KV RAM at long context</td>
+<td>Needle test + LCB unchanged vs f16/f32 KV</td>
+</tr>
+<tr>
+<td><code>BML-7</code></td>
+<td><strong>Session parking</strong>: move an idle conversation's KV to a compact host/disk snapshot and restore on next turn; pin system prompts</td>
+<td>Agent tools (Claude Code, nexus CLI) resume long sessions in ~1 s</td>
+<td>First diff against LC-40 / NXDB-32 / BSL-17 to avoid a duplicate</td>
+</tr>
+<tr>
+<td><code>BML-8</code></td>
+<td><strong>KDA + DSA indexer</strong> support so GLM-5.3-Flash loads natively (reuse the Gated DeltaNet code)</td>
+<td>One more top open 320B model on the native runtime</td>
+<td>Float64 reference on a tiny config, then a real run from A: (110 GB) on PC</td>
+</tr>
+<tr>
+<td><code>BML-9</code></td>
+<td><strong>Tensor-parallel split</strong> of heads / expert columns across devices (one PC GPU + CPU, or swarm peers on a fast LAN)</td>
+<td>Bandwidth adds up across devices; this is the TPU's real trick</td>
+<td>Belongs to MDC-9 executor and swarm; needs owner GPU consent (gpu_safety rules)</td>
+</tr>
+<tr>
+<td><code>BML-10</code></td>
+<td><strong>Parallel multi-file load + threaded repack</strong> for sharded GGUF / safetensors</td>
+<td>Shorter time to first token on 100+ GB models</td>
+<td>Load time on A: before/after</td>
+</tr>
+<tr>
+<td><code>BML-11</code></td>
+<td><strong>Serving</strong>: keep-alive pings during long tool-call generation and a thinking budget that forces an answer, on <code>/v1/messages</code> and <code>/v1/chat/completions</code> (check what nexus-proxy / router9 already do first)</td>
+<td>Fewer dropped agent calls behind tunnels</td>
+<td>Check existing code; test through a Cloudflare tunnel</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-cross-repo-notes">5. Cross-repo notes</h2>
+<ul>
+<li><strong>nexus-p2p-network / nexus-p2p-private:</strong> the &quot;free cloud notebook + tunnel + API key&quot; pattern is how many
+users will reach big models. A NEXUS node could run in such a session and advertise itself to the swarm for its
+session length. Check each provider's terms first (Kaggle allows one account per person; free tiers are not
+private), and treat such nodes as untrusted compute (existing receipt / verification rules apply).</li>
+<li><strong>9router-nexus:</strong> add a provider preset for an OpenAI/Anthropic-compatible endpoint whose URL changes per
+session (tunnels), with key handling that never writes the key into chats or logs (the video's own rule 3).</li>
+<li><strong>nexus-database:</strong> no direct lesson.</li>
+<li><strong>The video's advice to paste errors back to the agent</strong> is what LRN experience memory and the self-testing loops
+already do; nothing new.</li>
+</ul>
+<h2 id="6-recommendation">6. Recommendation</h2>
+<p>Start with <strong>BML-1 + BML-3</strong>. They are pure CPU work (no GPU consent needed), use the oracle tests NEXUS already
+has, and attack the two reasons big MoE models are slow or impossible on the owner's PC today: 3-bit weights are
+inflated to 8.5 bits, and speculative verification of MoE models reads too many experts.</p>
+<h2 id="7-status-2026-12-22">7. Status (2026-12-22)</h2>
+<ul>
+<li><code>BML-1</code> <strong>built, opt-in</strong> (<code>NEXUS_LOWBIT_NATIVE=1</code>): ten low-bit formats stay in place; IQ2/IQ3 have fused AVX2
+kernels. Cloud results: 2.26x less weight RAM, 13x closer to the F16 weights, decode 0.45-0.48x for IQ3_XS and 0.15-0.21x for Q2_K (compute-bound box);
+LiveCodeBench smoke unchanged (IQ3_XS 6/20 and Q2_K 8/20 both ways, same problems; peak RAM 2.4 -&gt; 1.1 GiB), see <a href="../features/native-lowbit-kernels.html">the feature page</a>. Default stays off until the PC
+measures memory-bound decode. Not bit-identical to the transcoded path, by design: the transcode is the lossy one.</li>
+<li><code>BML-3</code> <strong>built, opt-in</strong> (<code>NEXUS_BATCHED_VERIFY=1</code>): short verify windows of models larger than RAM/2 take the
+batched pass; bit-identical, 16 -&gt; 5 expert passes for a 4-token window on the synthetic MoE. Wall time needs the PC.</li>
+<li><code>BML-6</code> <strong>built, opt-in</strong> (<code>NEXUS_KV_DTYPE=int8c</code> or <code>f16</code>, now also for MLA models): int8 latents with one scale per
+token and 64 values, centred on the first page. The latent row was being stored twice, so the default <code>f32</code> cache also
+halves, with the same results. Per token and layer (512 + 64): 4,608 -&gt; 2,304 bytes (<code>f32</code>) -&gt; 612 (<code>int8c</code>).
+On DeepSeek-Coder-V2-Lite <code>int8c</code>
+held 27% of the <code>f32</code> bytes, kept the same top token on 97.7-99.2% of steps (mean KL 0.002-0.004) and ran at the
+same speed within noise. See <a href="../features/kv-store.html">the feature page</a>. Needle test and LiveCodeBench on this model wait on the PC.</li>
+<li><code>BML-1b</code> <strong>built</strong>: AVX2 kernels for all ten kinds, bit-identical to decode-then-dot. One thread, before -&gt; after in
+Gweights/s: Q2_K 0.95 -&gt; 6.58, Q3_K 0.83 -&gt; 6.40, IQ4_XS 1.27 -&gt; 7.17, IQ1_S 0.96 -&gt; 4.79, IQ1_M 0.72 -&gt; 3.89. Real Q2_K
+decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). Still opt-in until the PC run.</li>
+<li><code>BML-2</code> (planar repack) waits on the PC result.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/tpu-big-model-lessons.md"><code>docs/research/tpu-big-model-lessons.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/latency-candidates.html"><span>Previous</span>Latency candidates (round 2 list, LAT-16b)</a><a class="pager-next" href="../../reference/research/lrn-studies.html"><span>Next</span>LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-video-really-shows">1. What the video really shows</a></li><li class="toc-l2"><a href="#2-the-techniques-that-make-it-fast-from-the-engine-source">2. The techniques that make it fast (from the engine source)</a></li><li class="toc-l2"><a href="#3-what-nexus-has-today-checked-on-main-9a996f11">3. What NEXUS has today (checked on main 9a996f11)</a></li><li class="toc-l2"><a href="#4-ranked-ideas-bml-rows">4. Ranked ideas (BML rows)</a></li><li class="toc-l2"><a href="#5-cross-repo-notes">5. Cross-repo notes</a></li><li class="toc-l2"><a href="#6-recommendation">6. Recommendation</a></li><li class="toc-l2"><a href="#7-status-2026-12-22">7. Status (2026-12-22)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

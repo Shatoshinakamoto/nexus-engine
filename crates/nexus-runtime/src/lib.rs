@@ -525,6 +525,8 @@ pub mod embodb_nxdb;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
 pub mod embodb_routes;
 pub mod embodb_share;
+/// ENW-33 (nexus-p2p-network plan): the desktop's "I'm here" switch for remote hands (docs/features/remote-hands-presence.md).
+pub mod hands_presence_routes;
 pub mod fourth_mode_xiv_api;
 /// MBT-7 & MBT-8: post-Grow/Merge Heal job and teacher-to-student Distil job.
 pub mod heal_distil;
