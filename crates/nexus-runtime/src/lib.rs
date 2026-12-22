@@ -525,6 +525,8 @@ pub mod catdb_snapshot_routes;
 pub mod category_adapters;
 /// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
 pub mod convert_repack;
+/// NBS-48 / NXDB-74: `decide` asks a second model once when the first is unsure (docs/commands/decide.md).
+pub mod decide_escalate;
 /// NXDB-58.13: NXDB body backend of the embodied routes (`embodb.json` `backend: "nxdb"`).
 pub mod embodb_nxdb;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
