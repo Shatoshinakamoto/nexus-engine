@@ -1,3 +1,13 @@
+## 2026-12-22 — CI triggers: pushes start a run on `main` only; no other event may be added unseen
+- **Type:** hardening (a trigger narrowed, a test that keeps the list of triggers)
+- **CVE / CWE / advisory:** none; CWE-829 (`pull_request_target`, `workflow_run`), CWE-400; NIST SP 800-53 SA-11, CM-3, SC-5; NIST SP 800-218 PW.8
+- **Severity:** not scored. No product code changed.
+- **Affected:** `.github/workflows/ci.yml` (`on.push.branches`), `docs/configuration/ci-workflow.md`, `tests/test_ci_concurrency.py`
+- **What changed:** `on.push.branches` is `[main]` instead of `["**"]`. Pull requests into `main` and the start by hand are unchanged. The test refuses any event besides `push`, `pull_request` and `workflow_dispatch`.
+- **Why it is secure now:** results for `main` and for pull requests arrive sooner, because each pull request commit is tested once instead of twice while the account's runners are full. A trigger that runs a stranger's code with this repository's rights cannot be added without changing a test a person reads (CWE-829). Permissions, secrets, jobs and actions are unchanged (both versions loaded and compared).
+- **Residual risk:** a branch without a pull request, and a pull request with a merge conflict, get no automatic run. A commit pushed straight to `main` is tested only after it is there. An absent result is not a pass; the page says how to start a run by hand.
+- **Verification:** `python3 -m unittest tests.test_ci_concurrency`: 12 passed.
+
 ## 2026-12-22 — CI results for `main` were lost to cancelled runs; runs on `main` now finish
 - **Type:** patch (one CI setting) and hardening (a test that keeps it)
 - **CVE / CWE / advisory:** none; NIST SP 800-218 PW.8, NIST SP 800-53 SA-11, SI-2, CM-3
