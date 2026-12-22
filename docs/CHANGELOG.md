@@ -90,6 +90,14 @@
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
 
+## 2026-12-22 - Trail score no longer counts pixels the object still covers (PRC-29 recheck)
+
+### Fixed
+- `tests/real/runtime/ogec_video_trail.py`: new `--mask alpha|diff`, default `alpha` (the object's own alpha at its
+  known position; `_ogec_clips.object_masks`). The earlier colour-difference rule (`diff`) scored object pixels that
+  look like the background behind them as a trail. Cloud rescore of the ball clip: old loop 15.2 dB, plate 26.9 dB,
+  per-frame 27.4 dB. Plan 9.23, run [101611Z](../HistoryTest/runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md).
+
 ## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
 
 ### Fixed

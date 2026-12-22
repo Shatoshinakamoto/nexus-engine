@@ -215,7 +215,7 @@ python3 -I tests/real/runtime/_ogec_clips.py bg still.png 512 /tmp/bg.rgb   # th
 # OGEC-9b: loop faults without a model, then the trail score of SD-Turbo outputs
 target/release/examples/ogec_video_loop proxy - clip.rgb 512 512 16 1 0.5 /tmp/out.rgb -- x
 python3 -I tests/real/runtime/ogec_video_trail.py --bg still.jpg --obj object.png --ref bg_paint.rgb --frames 8 \
-  --video loop=/tmp/ogec9/action_loop.mp4
+  --video loop=/tmp/ogec9/action_loop.mp4   # --mask alpha (default) or diff (the rule before 2026-12-22)
 
 # OGEC-5: 20 barge-in trials (step = shipped cancel, chunk = old behaviour for comparison)
 target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42

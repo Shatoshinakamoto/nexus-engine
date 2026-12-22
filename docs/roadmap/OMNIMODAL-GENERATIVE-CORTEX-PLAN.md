@@ -805,6 +805,23 @@ on by default), then `ogec_video_trail.py` with the painted background from the 
 21 dB with no visible box or smear. The pan loop should be faster than before (139.7 s and 213.3 s were the old PC
 loop times on the moving object and the pan).
 
+**PC recheck and the score's mask (2026-12-22).** On the PC the plate scored 20.39 dB (far pixels 6.0%) against 13.10 dB
+with `--plate 0`, and the box and smear were gone by eye, but it missed the 21 dB bar. Part of the remaining error
+sat on the ball itself: the score told object from background by a colour difference above 30, so ball pixels that
+look like the background behind them counted as "left behind". `ogec_video_trail.py --mask alpha` (now the default)
+uses the object's own alpha at its known position, the last position widened by 2 px; `--mask diff` is the earlier
+rule. Cloud outputs rescored, plus a per-frame run of the ball clip (run [`101611Z`](../../HistoryTest/runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md)):
+
+| Ball clip, 8 frames | Earlier mask | Corrected mask | Far pixels (corrected) | Time |
+|---|---|---|---|---|
+| Loop, plate off | 15.25 dB | 15.22 dB | 26.3% | 258 s |
+| Loop, plate on | 25.14 dB | 26.87 dB | 1.6% | 335 s |
+| Per-frame | 26.49 dB | 27.43 dB | 1.4% | 674 s |
+
+The reference clip moves from 24.23 to 24.84 dB with the plate (17.31 dB without, unchanged). The plate is within
+0.6 dB of per-frame at half the time, and steadier (25.9 vs 24.4 dB). Scores are compared only between runs with the
+same mask. The PC rescore of its kept outputs with the corrected mask is open (PRC-29).
+
 ## 10. Coordination (agreed 2026-12-01)
 
 - **Neuro-Synaptic thread (`NNS`)**: keeps `NNS-7` (U-Net block-feature caching between steps; its edits stay inside
