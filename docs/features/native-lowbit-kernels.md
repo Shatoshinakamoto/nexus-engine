@@ -33,6 +33,10 @@ can run as it is stored stays in the file". Only tensors of a type without a ker
 where the width of a tensor is no multiple of 256. The limit depends on the installed memory and not on the free memory,
 so a file runs the same way at every start.
 
+Checked with a real file: DeepSeek-Coder-V2-Lite `Q4_K_M` (15.7 billion weights, 10.4 GB, copy 13.3 GiB) on a cloud machine
+with 15.7 GiB (limit 11.7 GiB). With the copy, the server was killed for lack of memory. In place it loads in 25 s, holds
+2.8 GiB of private memory (2.6 GiB of it copied `Q5_0` tensors) and writes 5.6 tokens per second.
+
 `NEXUS_LOWBIT_NATIVE=0` goes back to the copy for every file; `1` keeps the ten low-bit types in place in every file. The
 IQ1-IQ3 formats also load as a copy, through the decoders already checked against ggml.
 

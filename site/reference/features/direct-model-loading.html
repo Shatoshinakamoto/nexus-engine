@@ -414,7 +414,7 @@ GPTQ / AWQ / MLX / FP8 safetensors load since 2026-12-08 (<code>NFL-4</code>, se
 <td>The cap was reached by tensors that have to be copied (a type without a kernel, or a switch set to <code>0</code>): raise <code>max_transcoded_mb</code>, choose <code>q4_0</code>, or convert.</td>
 </tr>
 <tr>
-<td><code>note: a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so its tensors run as they are stored</code></td>
+<td><code>note: a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so every tensor that can run as it is stored stays in the file</code></td>
 <td>Not an error: the copy would not fit (<code>BML-12</code>). To make it anyway, set <code>NEXUS_KQUANT_NATIVE=0</code> and <code>NEXUS_LOWBIT_NATIVE=0</code>; if <code>max_transcoded_mb</code> is the limit, raise it.</td>
 </tr>
 <tr>

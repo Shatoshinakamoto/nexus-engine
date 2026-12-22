@@ -106,9 +106,11 @@ main type: the type that holds more weights than any other.</p>
 the CPU.</strong> Before that, such a load failed or made the computer page all the time. The limit is what the computer could
 hold with nothing else open: the installed memory less one eighth less 2 GiB, so 82 GiB on a 96 GiB PC and 12 GiB on a
 16 GiB one. A smaller <code>max_transcoded_mb</code> in <a href="../configuration/direct-load-json.html"><code>direct-load.json</code></a> lowers it. The
-load log then says &quot;a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so its tensors run as
-they are stored&quot;. The limit depends on the installed memory and not on the free memory, so a file runs the same way at
-every start.</p>
+load log then says &quot;a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so every tensor that
+can run as it is stored stays in the file&quot;. Only tensors of a type without a kernel (<code>Q4_1</code>, <code>Q5_0</code>, <code>Q5_1</code>, <code>IQ4_NL</code>,
+<code>TQ1_0</code>, <code>TQ2_0</code>, MXFP4) are still copied. A K-quant file can hold some of them: llama.cpp writes <code>Q5_0</code> instead of <code>Q4_K</code>
+where the width of a tensor is no multiple of 256. The limit depends on the installed memory and not on the free memory,
+so a file runs the same way at every start.</p>
 <p><code>NEXUS_LOWBIT_NATIVE=0</code> goes back to the copy for every file; <code>1</code> keeps the ten low-bit types in place in every file. The
 IQ1-IQ3 formats also load as a copy, through the decoders already checked against ggml.</p>
 <p><strong>BML-3.</strong> For models larger than half the RAM, <code>forward_chain</code> runs token by token (batched prefill of a 671B model
@@ -683,7 +685,7 @@ file's weights.</li>
 <td>its main type is not <code>Q2_K</code>, or the CPU has no AVX2, and the copy fits in memory; set <code>NEXUS_LOWBIT_NATIVE=1</code> in the runtime's environment (exactly <code>1</code>)</td>
 </tr>
 <tr>
-<td>Load log says &quot;its tensors run as they are stored&quot; and the model is slow</td>
+<td>Load log says &quot;every tensor that can run as it is stored stays in the file&quot; and the model is slow</td>
 <td>the copy would not fit (<code>BML-12</code>). <code>NEXUS_KQUANT_NATIVE=0</code> and <code>NEXUS_LOWBIT_NATIVE=0</code> make the copy anyway; <code>&quot;transcode&quot;: &quot;q4_0&quot;</code> makes a smaller one</td>
 </tr>
 <tr>

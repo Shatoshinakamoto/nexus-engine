@@ -443,9 +443,9 @@ variables in this version.</p>
 <tr>
 <td><code>NEXUS_DIRECT_MAX_RAM_MB</code></td>
 <td>same</td>
-<td>unset (no cap)</td>
+<td>unset (the installed memory decides, <code>BML-12</code>)</td>
 <td>positive MiB</td>
-<td>Bounds memory used by re-encoded tensors (CWE-400).</td>
+<td>Bounds memory used by re-encoded tensors (CWE-400). A GGUF that would need more runs on its stored blocks, or is refused if its types have no kernel.</td>
 </tr>
 </tbody>
 </table></div>

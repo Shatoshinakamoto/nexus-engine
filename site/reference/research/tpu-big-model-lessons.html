@@ -376,7 +376,7 @@ check through a real Cloudflare tunnel.</li>
 <td><code>BML-PC-4</code></td>
 <td>Which other low-bit formats are faster in place on the PC? (In the cloud <code>IQ4_XS</code> and <code>Q3_K_M</code> are, <code>IQ2_M</code> is not: <a href="#bml-pc-4-files">numbers</a>)</td>
 <td>Files <code>Q3_K_M</code>, <code>IQ4_XS</code>, <code>IQ2_M</code> and again <code>IQ3_XS</code> and <code>Q2_K</code> of the model of <code>BML-PC-1</code> (<a href="#bml-pc-4-files">list</a>); the copy (<code>NEXUS_LOWBIT_NATIVE=0</code>) against in place (both switches at <code>1</code>); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output. Then once, for <code>BML-12</code>: any <code>Q4_K_M</code> file with <code>NEXUS_DIRECT_MAX_RAM_MB=1024</code> and no switch</td>
-<td>A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half. <code>BML-12</code>: the log says that the tensors run as they are stored, and the model answers</td>
+<td>A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half. <code>BML-12</code>: the log says that every tensor that can run as it is stored stays in the file, and the model answers</td>
 </tr>
 </tbody>
 </table></div>
