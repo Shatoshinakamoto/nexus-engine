@@ -5,7 +5,7 @@
   `share_hub.rs` are now reviewed and listed in the test and in `docs/files/egress-allowlist.md`.
 
 ### Security
-- IPFS gateways that only a routing answer named must resolve to public addresses and are pinned to them. Run: RL2.
+- IPFS gateways that only a routing answer named must resolve to public addresses and are pinned to them. Run: [2026-12-22_110456Z_share-egress_0394d38](../HistoryTest/runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md).
 
 ## 2026-12-22 - Packs show the hub commons' replay votes (ENW-21, CSH-10)
 
