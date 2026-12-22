@@ -1,3 +1,13 @@
+## 2026-12-22 - Sheprd concepts plan: results of the third PC pass
+
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: PC checks and build log synced with nexus-p2p-ide and nexus-p2p-network.
+  On the Windows PC, SHP-PC-1 to SHP-PC-5 and the by-hand part of SHP-PC-N15 passed. Five finds were fixed in those
+  two repositories the same day: the IDE window could be scrolled as a whole, a white scroll bar track, unsent chat
+  text carried into a fork, and two tests that failed on Windows only. New checks SHP-PC-6 (IDE window) and
+  SHP-PC-N1 (fleet log keeper) are listed as not run. The row SHP-N1 and the build log now describe the node's
+  fleet log keeper. Counts unchanged (40 rows: 3 done, 13 partly built, 24 open). Docs only in this repository.
+
 ## 2026-12-22 - Evidence lines from signed benchmark results, for records kept elsewhere (NBS-48, first half)
 
 ### Added
