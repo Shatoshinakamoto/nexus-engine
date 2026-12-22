@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 12:28:05 | runtime-media-plan | `46ef1b5` | pass | [After the lint fix, the mender fix and the merge of main: planner and route tests, lint, script tests, docs checks, end-](runs/2026-12-22_122805Z_runtime-media-plan_46ef1b5/RUN.md) |
+| 2026-12-22 12:27:35 | ci-clippy | `bbbf458` | pass | [Clippy fix on main for Rust 1.100: constant-size chunks in the IQ1 block writer, checked with the CI runner's toolchain](runs/2026-12-22_122735Z_ci-clippy_bbbf458/RUN.md) |
 | 2026-12-22 12:25:33 | runtime | `819f0d6` | pass | [FocusQueue licence correction: registry tests, lint, site and roadmap checks](runs/2026-12-22_122533Z_runtime_819f0d6/RUN.md) |
 | 2026-12-22 12:16:15 | runtime-fmt | `c457acb` | pass | [cargo fmt check after fixing the module order in nexus-runtime lib.rs](runs/2026-12-22_121615Z_runtime-fmt_c457acb/RUN.md) |
 | 2026-12-22 12:15:24 | front-matter-nti149-unit | `da57770` | pass | [NTI-149 front-matter unit tests (roles, addressed people, labelled line, tidy-up)](runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770/RUN.md) |
