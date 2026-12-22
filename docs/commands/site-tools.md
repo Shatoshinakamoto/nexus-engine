@@ -47,10 +47,10 @@ node site/tools/check.mjs [--links-only] [--json]
 Exit codes: `0` no problem; `1` at least one problem (printed with its file); `2` the site has not been built.
 Findings print the pattern name and a masked sample, never a whole secret (CWE-532).
 
-Since 2026-12-22 `check.mjs` also runs the three offline rules of `check-ecosystem.mjs` (kind `ecosystem`): the pages
+Since 2026-12-22 `check.mjs` also runs the four offline rules of `check-ecosystem.mjs` (kind `ecosystem`): the pages
 this site promises in `site/tools/ecosystem.json` exist, links to another NEXUS site go only to pages that site
-promises, and no link goes to a repository of the project account outside the public allow-list
-([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
+promises, no link goes to a repository of the project account outside the public allow-list, and no page or data file
+names a private repository ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
 
 Since 2026-12-22 `check.mjs` also fails on a diagram that could not be drawn (kind `diagram`). When the build cannot
 draw a Mermaid block it leaves `site/diagrams/<hash>.failed`, and the page shows the block's source text instead of

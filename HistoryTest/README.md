@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 14:10:26 | distil | `19c040e` | pass | [Docs and records change of the distillation work (pilot, fixed PC settings, doubled roadmap row): lock, format, crate te](runs/2026-12-22_141026Z_distil_19c040e/RUN.md) |
+| 2026-12-22 14:06:01 | site | `fdb81da` | pass | [Site: goal totals removed, private repository name kept off every page (19 tests) plus site checks](runs/2026-12-22_140601Z_site_fdb81da/RUN.md) |
 | 2026-12-22 14:03:26 | ci-rust-toolchain | `c0a1c1c` | pass | [Rust pin 1.100.1: a GitHub runner installs it by itself, and the checks again after merging main 2c61ee32](runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md) |
 | 2026-12-22 14:00:46 | docs | `d2d7b57` | pass | [Docs and site checks after the owner's licence decision (FQK) and the site rebuild](runs/2026-12-22_140046Z_docs_d2d7b57/RUN.md) |
 | 2026-12-22 13:58:25 | ci | `98a8f3e` | pass | [CI triggers and cancel rule: 12 checks and the roadmap census](runs/2026-12-22_135825Z_ci_98a8f3e/RUN.md) |
