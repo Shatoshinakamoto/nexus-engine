@@ -1,0 +1,11 @@
+id: 2026-12-22_125605Z_distil_a4f105a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4229.3
+commit: a4f105ab725fa5dac1eb064e325ea6463cc5fbf3
+machine: cloud

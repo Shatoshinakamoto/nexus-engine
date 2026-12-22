@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3247eaf676513945d47f8edef423352b0c07bbb8de19531ff12f6af50098744f",
+   "size": 2040
+  },
+  "command.txt": {
+   "sha256": "3b085cbbd0427e8121fcfa5a8a73c0fe6bcde7f745df9d3e67398ce37d2e01a7",
+   "size": 418
+  },
+  "environment.md": {
+   "sha256": "b73dd66e4e8a74708ed3148fad105e0fd783a521135bd7ce92be6f6d662bed53",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "b33bafe39d82ab0c5e10e43b1d0f8cb0ee6c951920601efbf0cc32f05d96666e",
+   "size": 4414
+  },
+  "results/summary.txt": {
+   "sha256": "d957e6d012201c644c74eeb3b1f4fe4163cf9324929686fc94571b099e49653f",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e93a54d5b142f39136853468eb6710d75dfc66c876dce17f598fc59f71ae95b",
+  "run_id": "2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "claude/project-thread-y2fgpw",
+  "collected_utc": "",
+  "commit": "fdb81da959354083dd83cc234ab80b6f60575dfe",
+  "count_unit": "",
+  "date_utc": "2026-12-22T14:06:01Z",
+  "dirty": false,
+  "duration_s": 33.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_140601Z_site_fdb81da",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site: goal totals removed, private repository name kept off every page (19 tests) plus site checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

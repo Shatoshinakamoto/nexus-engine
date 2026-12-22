@@ -22,6 +22,202 @@
   0.1 % off on average, total time 7.9 %). A decoder that still has to be loaded is now part of the need.
 - `docs/roadmap/LTX-CONCEPTS-PLAN.md`: LTX-E28, E29 and E30 done, build log in section 6.3.
 
+## 2026-12-22 - Community hub: a separate data folder is its own peer, confirmations in plain words, split models and picture encoders named right (SWM-20, CSH-59, CSH-PC-3b)
+
+The rest of what the PC check of the hub on Windows 11 found (engine `5e7e037e5`), and one wider fault that turned up
+while fixing it.
+
+### Changed
+- **NEXUS Desktop started with `--nexus-data-dir` keeps its peer swarm in its own data folder** (`SWM-20`,
+  `SWM-D12`). Until now such a copy (portable, or a test copy) used the person's usual swarm folder: the same peer
+  identity, the same consent, the same shared packages and the same saved hub key. The runtime launch plan now also
+  sets `NEXUS_SWARM_SETTINGS=<data folder>/peer-swarm/swarm.json` when, and only when, the data folder came from that
+  option (Rust `launch.rs`, TypeScript `launch.ts`). A new copy starts like a fresh install: swarm off until someone
+  accepts the consent text there. **With the usual data folder nothing changes, and nothing in the usual swarm folder
+  is moved, copied or deleted.**
+- **If you already use a copy with `--nexus-data-dir` regularly**: after this update it has a new peer identity (people
+  who trust your computer by its node id must add the new one), its swarm is off and its Community page is empty. How
+  to keep using the old folder, or to give the copy the old identity for good, is in
+  [commands/claude-rust.md](commands/claude-rust.md#a-copy-with-its-own-data-folder).
+- A swarm settings folder that `NEXUS_SWARM_SETTINGS` or `--settings` names outside the usual place is made readable
+  by its owner only when the runtime or the command makes it. A folder that exists keeps its permissions.
+- `nexus-share pack --kind model`, `verify` and `install` accept one split GGUF model per folder, and a picture or
+  sound encoder beside a model. Two different models are still refused (`several_gguf`); a split model with a missing
+  file is refused as `split_incomplete`.
+
+### Fixed
+- Community confirmations of the desktop (check or sign a folder, get a package from the hub, list on the hub, publish
+  on public IPFS) ended with the request as program text, for a download with a whole signed manifest in it. All eight
+  community actions now ask in plain sentences and labelled lines (`claude-rust/core/src/describe_share.rs`); offering
+  to peers, downloading from peers or IPFS and adding a listing had no text of their own before.
+- "Check against my models" said "it has fewer layers" for picture encoders (`mmproj` files) and for the later files of
+  a split model. They are now named for what they are, a model without the adapter's block says which blocks it has, and
+  **a model split into several files is read and shown as one model** (CSH-59): one row, the size of all files, the
+  layers of every file.
+- The hub status said that the access key came from the environment when `NEXUS_SHARE_HUB_KEY` was set but empty, while
+  the saved key was used. The key and the status word now come from one decision; a variable that holds no usable key is
+  refused and never replaced by the saved key.
+- The peer swarm's node key file is owner-only on Windows by itself. Before, it relied on the permissions of the user
+  profile, which do not cover a settings folder on another drive.
+
+### Added
+- `nexus-share profile` prints `role` (`whole`, `projector`, `adapter`, or which part of how many) and `split_files`.
+- `scripts/real/csh_keys_check.sh` grew from 34 to 59 checks (own swarm folder, unchanged usual folder, link to the old
+  folder, hub key sources) and `scripts/real/csh_fit_check.sh` from 46 to 60 (64 with a real model header).
+- Tests for the swarm folder, the node key, the launch plan (Rust, TypeScript, parity), the eight confirmations with
+  hostile listings, split models, encoders and the hub key decision.
+- Docs: feature page sections 2, 4b, 4e and 4f; a section on copies with their own data folder in
+  [commands/claude-rust.md](commands/claude-rust.md); `SWM-20`, `SWM-D12` and `SWM-SR-11` in
+  [roadmap/PEER-SWARM-PLAN.md](roadmap/PEER-SWARM-PLAN.md).
+
+### Documented, not changed
+- NEXUS Desktop does not pass `NEXUS_SHARE_HUB_KEY` on to the runtime it starts. That is on purpose: the app drops every
+  inherited `NEXUS_*` variable (CWE-15, CWE-454). With the desktop, type the key into the hub form; the variable works
+  for a runtime you start yourself.
+
+### Known limits
+- Growth limits, retrieval settings and 9router settings are still per account and shared by all copies.
+- A split model has no single file hash, so "Check for an exact match" is not offered for it.
+- `nexus-share` builds older than this refuse a `model` package with a split GGUF model or an encoder beside the model.
+
+Test records: section 8 of [features/community-sharing-hub.md](features/community-sharing-hub.md).
+
+## 2026-12-22 - Public site: 13 new guides for features that had none
+
+### Added
+- Learn, new group "Agents and tools": how models call tools, the terminal agent, the Develop tab and coordinator
+  workflows, the browser agent and remote hands, reading documents and the notebook, what NEXUS can remember and
+  learn, the quality hub and the documenter.
+- Learn, new group "Scores, sharing and licences": benchmark scores, the community hub, settings export and share
+  codes, licences and routing with the 9router tab.
+- Learn, existing groups: distillation, and running big models with less memory (low-bit weights, expert tier,
+  slices, RAM ceiling).
+- Every guide has a table of what is on and off by default, a box "What does not work yet", and a link to the
+  archived run behind each number. They were written from the code and then checked against it a second time; the
+  bad results are on the pages too (for example the browser agent: 0 of 10 on two sets of new tasks).
+  Run: [2026-12-22_143159Z_site_16f2ba6](../HistoryTest/runs/2026-12-22_143159Z_site_16f2ba6/RUN.md)
+
+### Fixed
+- `site/tools/lib/docs.mjs`: titles of reference pages lost their underscores ("Structured output (responseformat)").
+
+## 2026-12-22 - Fix: a benchmark question set has the same SHA-256 on Windows as on Linux
+
+### Fixed
+- `scripts/bench/nbs_adapters.py items` wrote `items.jsonl` with CRLF line ends on Windows, so the same questions
+  had another SHA-256 there. Found by the run on the Windows PC: GSM8K `eb03d298...` instead of `65ec5cf4...`. All
+  text files of the script now have LF line ends on every system. On a Windows computer, run `items` again
+  ([commands/nbs-adapters.md](commands/nbs-adapters.md)).
+- `scripts/bench/nbs_judge_run.py`: the signed commit of a judge holds the SHA-256 of the graded answer, and on
+  Windows that text got other line ends. The prompt was also read with the system code page there, so a question
+  with letters outside ASCII reached the judge garbled. Both are fixed.
+- The same line ends for the problem, sample and result files of `scripts/lcb/`, and for the files that
+  `scripts/decision/prepare_sets.py`, `scripts/research/nbs_irt_livebench.py` and `nbs_hf_card_survey.py` write.
+- Not affected: signed benchmark scores. `nexus-bench pack build` puts every line into one normal form before it
+  takes the digest that a record names; both files give the same pack.
+
+### Added
+- `tests/test_bench_line_endings.py` (8 tests, part of the CI job "E2E suite validation"): runs the scripts with
+  Python's Windows defaults for text files switched on and compares the bytes, and refuses a benchmark script that
+  writes a text file without naming the line end. Six of the eight fail on the scripts as they were.
+  Runs: [unit tests](../HistoryTest/runs/2026-12-22_142427Z_bench_87f2796/RUN.md) (55 passed),
+  [old and new scripts with the real GSM8K file](../HistoryTest/runs/2026-12-22_142431Z_bench_87f2796/RUN.md),
+  [all Python tests as in CI](../HistoryTest/runs/2026-12-22_142433Z_bench_87f2796/RUN.md) (270 run, 4 skipped)
+
+## 2026-12-22 - Distillation: pilot for the long lesson, and the settings of the PC lesson fixed (DST-PC-1)
+
+### Added
+- Pilot with real models ([run](../HistoryTest/runs/2026-12-22_125605Z_distil_a4f105a/RUN.md)): Qwen2.5-1.5B teaches Qwen2.5-0.5B for
+  300 steps at learning rate 0.00005 with [`dst_long_lesson.py`](commands/dst-long-lesson.md), pass rule "kept" fixed
+  beforehand. Kept; held-out loss 0.8418 to 0.7226; the largest change of a weight matrix is 1.3 %, a quarter of the
+  5 % cap; 13 of 20 held-out answers right after and 12 before (3 gained, 2 lost), `no_clear_difference`; 70.5 minutes on
+  4 CPU cores, memory peak 12.1 GiB. No accuracy gain is shown yet; 20 questions cannot show one.
+- Plan row DST-15 (open): lessons that build on each other. Today each lesson starts from the plain student, so the size
+  cap of one adapter is also the most a student can learn.
+
+### Changed
+- The long lesson for the owner's PC is fixed before it runs
+  ([plan section 13](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md)): 1,000 steps at learning rate 0.00005,
+  rows from `dst_rows_gsm8k.py --heldout 1100 --train 3000` (digests on the
+  [rows page](commands/dst-rows-gsm8k.md)), 1,000 held-out questions answered before and after, pass = kept and
+  `better`. One rerun is allowed, only after `norm_too_large`, with a learning rate computed from the reported size.
+- Plan row LTS-5 now asks for a plain warning before an adapter trained on `private` or `trusted` data is shared (asked
+  by the community hub thread).
+- Docs: 1,000 questions show a gain of 5 points while no more than 31 % of the answers change (the pages said 32 % and
+  "a third"; `nexus-distil answer-rows --gain-percent 5 --differ-percent 31` prints 971, with 32 it prints 1,003).
+  Memory while training is 9 to 13 GB, not "about 10 GB".
+
+### Fixed
+- `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` listed the distillation row twice after a merge; the older copy is removed
+  (noticed by the benchmark thread). The row now counts 25 rows: 9 done, 2 partial, 14 open.
+
+## 2026-12-22 - Public site: no more totals of generated idea lists, and no private repository names
+
+### Changed
+- The home page and the roadmap page no longer show "1,652,200 goals" and "8,261,000 across 5 repos" as if they were
+  finished work. The audit note of 2026-12-19 at the top of the `UNIVERSAL-*` files says that "verified" there only
+  means that the rows were counted. The roadmap page now says what those files are, links them, and shows no total.
+
+### Security
+- Pages and data files of the public site no longer name a private NEXUS repository. The shared file
+  `site/tools/ecosystem.mjs` has a new function `hidePrivate()`; the builder writes every page through it, and the
+  site check fails when such a name is left ([files/site-ecosystem.md](files/site-ecosystem.md)). The documents in
+  the repository are unchanged.
+
+### Added
+- `site/tools/ecosystem.test.mjs`: 8 tests of the shared cross-site rules (all spellings, paths, anchors, a long
+  hostile text, and a stand-in site that breaks each rule).
+  Run: [2026-12-22_140601Z_site_fdb81da](../HistoryTest/runs/2026-12-22_140601Z_site_fdb81da/RUN.md)
+
+## 2026-12-22 - Rust release pinned in one place (`rust-toolchain.toml`, 1.100.1), with a check that it does not grow old
+
+### Changed
+- `rust-toolchain.toml`: `channel` is now the exact release `1.100.1` (the newest stable release on 2026-12-22) and
+  no longer `stable`. rustup reads this file for every `cargo` and `rustc` call inside the checkout, so the CI jobs,
+  the owner's PC and every development machine build, format and lint with the same release. No workflow file
+  changed and there is no second copy of the version. Reason: on 2026-12-22 a clippy lint that was new in Rust 1.100
+  failed `main` with no code change (entry "Fix: `cargo clippy` failed on main" below), and a cloud machine with an
+  older `stable` could not see it. The next stable release is expected on 2026-12-24; it now arrives in a commit
+  that raises the pin, not by itself.
+- What to expect on every machine: the next `cargo` call in the checkout downloads Rust 1.100.1 once (about 10
+  seconds in the cloud container), and the first build after that compiles everything again. Nobody has to run
+  `rustup update`. If the release cannot be downloaded, the call fails; no other compiler is used.
+- `scripts/setup-dev.sh` and `README.md`: the prerequisite is rustup, which installs the pinned release. The README
+  still said "Rust 1.89+"; the workspace minimum is 1.95.
+- [`docs/configuration/ci-workflow.md`](configuration/ci-workflow.md): new section "Which Rust the jobs use"; the
+  row of the `rust` job now names the lock check that runs first.
+- Not changed here: the two container builds do not read the pin (`Dockerfile` uses `rust:1-bookworm`;
+  `deploy/nexus-stuns/Containerfile` uses `rust:1.90-bookworm`, which is below the workspace minimum of 1.95, so
+  that image cannot be built from the current tree); nothing runs the freshness check on a schedule yet; and
+  `nexus-database` keeps its own pin (1.97.0) in its workflow.
+
+### Added
+- `scripts/rust_toolchain.py` ([page](commands/rust-toolchain.md)): `pinned` prints the pinned release. `check`
+  confirms that the file names one exact release, lists rustfmt and clippy, is not below `rust-version` in
+  `Cargo.toml`, and that `rustc` in the checkout is that release. `freshness` compares the pin with the newest
+  stable release and exits with 1 when the pin has been behind for more than 14 days or is two feature releases
+  behind.
+- `tests/test_rust_toolchain.py` (30 tests, run by the CI job "E2E suite validation"): fails when someone writes a
+  moving name such as `stable` back into the file, drops a needed component, raises the minimum Rust above the pin
+  or adds a second toolchain file.
+- [`docs/configuration/rust-toolchain.md`](configuration/rust-toolchain.md): every key, who reads the file, and how
+  and how often to raise the pin (within 14 days of each stable release; at once for a security advisory).
+- Run: [`2026-12-22_131800Z_ci-rust-toolchain_a959317`](../HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md) (pass: 275 checks, 0 failed, 8 skipped).
+  On a GitHub runner and on the merged tree: [`2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c`](../HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md)
+  (pass: the runner installed the pinned release by itself in 10 seconds and passed 683 desktop tests).
+
+## 2026-12-22 - FocusQueue and Kairos-IDE plan: the owner's licence decision and the letter to the author (FQK)
+
+### Changed
+- [roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): the owner decided that every
+  repository keeps its licence and that code derived from Kairos-IDE goes only into a separate, unofficial AGPL-3.0 fork.
+  New section 4.6 holds the working rules for that fork: nothing from it enters this repository, it is never a
+  dependency or part of an installer, and NEXUS only starts it as a separate program. Open decision 11 is closed.
+- The letter to the author (section 9.3) is rewritten: it names the fork, asks for a yes or no on each part, and asks for
+  permission to use named parts. It is ready and not sent; only the owner sends it.
+- `CREDITS.md` names the fork and says that code derived from Kairos-IDE is never part of this repository.
+
+No code, `LICENSE`, `NOTICE` or `third_party/` file changed.
+
 ## 2026-12-22 - CI no longer tests every pull request commit twice
 
 ### Changed

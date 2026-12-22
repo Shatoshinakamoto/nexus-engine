@@ -104,8 +104,9 @@ pub struct AppOptions {
     /// The data folder: `<app data>/<bundle id>`, or the absolute `--nexus-data-dir` folder.
     pub data_root: PathBuf,
     /// True when `data_root` came from `--nexus-data-dir` (a portable copy or a test copy). Such a copy keeps the
-    /// community hub's publisher keys in its own data folder; the usual folder leaves them in `~/.nexus/share-keys`
-    /// (crate::launch::LaunchPaths::separate_data_dir). False unless the shell sets it.
+    /// community hub's publisher keys and its peer swarm in its own data folder; the usual folder leaves them in
+    /// `~/.nexus/share-keys` and the usual swarm folder (crate::launch::LaunchPaths::separate_data_dir). False unless
+    /// the shell sets it.
     pub separate_data_dir: bool,
     /// The app's version (the shell's package version).
     pub version: String,

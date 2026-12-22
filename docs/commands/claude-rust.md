@@ -77,7 +77,7 @@ the gateway and refuses an older or unreadable one with a message. The gateway b
 
 | Option | Type, default | What it does | Security note |
 |---|---|---|---|
-| `--nexus-data-dir=<path>` | absolute folder path; default `<app data>/dev.nexusengine.nexus-desktop` | Uses this folder for settings, the activity log, encrypted keys and vault data, service data and the web view's storage (`webview/`). Created owner-only (0700). The runtime the app starts also keeps the community hub's publisher keys there (`share-keys/`, since 2026-12-22), so such a copy signs shared packages with its own key and never touches `~/.nexus/share-keys`. Use the `=` form. A relative or empty path is ignored and the default folder is used; when the switch is given more than once, the last one counts. | Point it only at a folder on a local disk that you alone can write: anyone who can write the folder can change the settings the app starts services with. |
+| `--nexus-data-dir=<path>` | absolute folder path; default `<app data>/dev.nexusengine.nexus-desktop` | Uses this folder for settings, the activity log, encrypted keys and vault data, service data and the web view's storage (`webview/`). Created owner-only (0700). The runtime the app starts also keeps the community hub's publisher keys (`share-keys/`) and the peer swarm (`peer-swarm/`) there since 2026-12-22, so such a copy signs with its own key, is its own peer and never touches your usual ones: see [A copy with its own data folder](#a-copy-with-its-own-data-folder). Use the `=` form. A relative or empty path is ignored and the default folder is used; when the switch is given more than once, the last one counts. | Point it only at a folder on a local disk that you alone can write: anyone who can write the folder can change the settings the app starts services with. |
 
 Every other argument is ignored. Only one copy runs per user session: a second launch brings the running window
 forward and exits with status 0, and its arguments (including `--nexus-data-dir`) are not used.
@@ -88,6 +88,56 @@ forward and exits with status 0, and its arguments (including `--nexus-data-dir`
 
 Exit status: 0 after a normal quit (menu, window close on Linux and Windows, SIGTERM, SIGINT), 1 when the app
 could not start (the reason is shown in a dialog and written to standard error).
+
+### A copy with its own data folder
+
+Since 2026-12-22 a copy started with `--nexus-data-dir=<folder>` is a separate computer to the community and to the
+peer swarm (plan row `SWM-20` in [`docs/roadmap/PEER-SWARM-PLAN.md`](../roadmap/PEER-SWARM-PLAN.md)). With the usual
+data folder nothing changed.
+
+| What | Usual data folder | Copy with `--nexus-data-dir=<folder>` |
+|---|---|---|
+| Publisher keys that sign shared packages | `~/.nexus/share-keys` (Windows `%USERPROFILE%\.nexus\share-keys`) | `<folder>/share-keys/` |
+| Peer swarm settings, with your consent | `~/.config/nexus/swarm.json` (Windows `%APPDATA%\nexus\swarm.json`) | `<folder>/peer-swarm/swarm.json` |
+| Peer identity, shared and downloaded packages, search list, hub address and saved hub key | `swarm/` beside that file | `<folder>/peer-swarm/swarm/` |
+| Growth limits, retrieval settings, 9router settings | per account | the same files as the usual copy: these are still shared |
+
+A new copy starts like a fresh install: its swarm is off until someone accepts the consent text there, it has no hub
+and no hub key, and it gets a node identity and a signing key only when it first needs one. Your usual key folder and
+swarm folder are not read, moved, copied or deleted.
+
+**If you already use such a copy regularly**: until 2026-12-22 it used your usual swarm folder, so after the update it
+has a new peer identity, the swarm is off in it, and its Community page is empty. Your old data is still in the usual
+folder. People who trust your computer by its node id have to add the new id. Choose one:
+
+1. **Start fresh** (recommended for test copies): do nothing, and accept the consent in the copy if you want the
+   swarm there.
+2. **Keep using the usual folder**, as before the update: close the copy and make `<folder>/peer-swarm` a link to it.
+   If the copy already made that folder, rename it first.
+
+   ```bash
+   ln -s ~/.config/nexus "<folder>/peer-swarm"                # Linux and macOS
+   ```
+
+   ```powershell
+   cmd /c mklink /J "<folder>\peer-swarm" "%APPDATA%\nexus"   # Windows; a junction needs no administrator rights
+   ```
+
+3. **Give the copy the old identity for good** (for example when you move to a portable copy): start the copy once and
+   close it, then copy, do not move, `swarm.json` and the folder `swarm` from the usual folder into
+   `<folder>/peer-swarm/`. On Windows copied files take the access list of the new folder, which only you can open;
+   moved files keep their old one.
+
+SECURITY: never run two copies with one node identity at the same time (choices 2 and 3 make that possible). Other
+peers see one computer with two addresses and drop one of the two as a replay (CWE-294), and whoever gets one copy of
+the key can act as both (NIST SP 800-57 5.2). Keep `<folder>` on a local drive that only you can write. A USB stick
+formatted as FAT32 or exFAT has no access rights: whoever holds it can read the node key and a saved hub key.
+
+The commands read the usual folder unless you name another one. For a copy, add its settings file:
+
+```bash
+nexus-runtime swarm --settings "<folder>/peer-swarm/swarm.json" status
+```
 
 ## Environment variables
 

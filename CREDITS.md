@@ -175,6 +175,9 @@ registry entry in `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs`, the 
 `site/content/learn/credits.page` and the FocusQueue rows of `docs/roadmap/universal-500k-wave2/E01.tsv` listed
 FocusQueue as MIT or as a port. All three now say that no licence is published and only ideas were used.
 
+Code derived from Kairos-IDE is never part of this repository. On 2026-12-22 the owner decided that such code goes only
+into a separate, unofficial AGPL-3.0 fork, `https://github.com/Shatoshinakamoto/Kairos-IDE` (plan section 4.6).
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |

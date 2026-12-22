@@ -1,0 +1,56 @@
+Checks of scripts/rust_toolchain.py on the real pin (2026-12-22T13:12:35Z); rustup rustup 1.29.4 (373310ae7 2026-12-15)
+
+$ python3 -I scripts/rust_toolchain.py pinned
+1.100.1
+exit=0
+
+$ python3 -I scripts/rust_toolchain.py check
+ok    rust-toolchain.toml pins Rust 1.100.1
+ok    components include rustfmt, clippy
+ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin
+ok    rustc in this checkout is 1.100.1
+PASS
+exit=0
+
+$ python3 -I scripts/rust_toolchain.py check --no-rustc
+ok    rust-toolchain.toml pins Rust 1.100.1
+ok    components include rustfmt, clippy
+ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin
+note  the installed compiler was not checked (--no-rustc)
+PASS
+exit=0
+
+$ python3 -I scripts/rust_toolchain.py freshness
+pinned         Rust 1.100.1 (rust-toolchain.toml)
+newest stable  Rust 1.100.1, published 2026-11-27, 25 day(s) ago (static.rust-lang.org)
+PASS  the pin is the newest stable release
+exit=0
+
+$ RUSTUP_TOOLCHAIN=1.95.0 python3 -I scripts/rust_toolchain.py check   (an override must show as a mismatch)
+ok    rust-toolchain.toml pins Rust 1.100.1
+ok    components include rustfmt, clippy
+ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin
+FAIL  rustc in this checkout is 1.95.0, not the pinned 1.100.1. Is RUSTUP_TOOLCHAIN set, is cargo started with +name, or is Rust installed without rustup?
+FAILED
+exit=1
+
+$ python3 -I scripts/rust_toolchain.py freshness --max-age-days 9999
+usage: rust_toolchain.py freshness [-h] [--repo REPO]
+                                   [--max-age-days MAX_AGE_DAYS]
+                                   [--manifest-file MANIFEST_FILE]
+                                   [--today TODAY]
+rust_toolchain.py freshness: error: argument --max-age-days: expected a whole number of days from 0 to 365
+exit=2
+
+$ python3 -I scripts/rust_toolchain.py freshness --url https://example.invalid/manifest.toml
+usage: rust_toolchain.py [-h] {pinned,check,freshness} ...
+rust_toolchain.py: error: unrecognized arguments: --url https://example.invalid/manifest.toml
+exit=2
+
+$ python3 -I scripts/rust_toolchain.py freshness --today 2027-01-20 --manifest-file /dev/null
+usage: rust_toolchain.py freshness [-h] [--repo REPO]
+                                   [--max-age-days MAX_AGE_DAYS]
+                                   [--manifest-file MANIFEST_FILE]
+                                   [--today TODAY]
+rust_toolchain.py freshness: error: argument --manifest-file: not a file: /dev/null
+exit=2

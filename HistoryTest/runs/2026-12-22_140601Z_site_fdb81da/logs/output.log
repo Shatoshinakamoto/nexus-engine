@@ -1,0 +1,129 @@
+TAP version 13
+# Subtest: a diagram that was not drawn fails the site check, and the report is cleaned and bounded
+ok 1 - a diagram that was not drawn fails the site check, and the report is cleaned and bounded
+  ---
+  duration_ms: 86.733315
+  type: 'test'
+  ...
+# Subtest: a drawn diagram (no mark) is not reported, and --links-only skips the diagram check
+ok 2 - a drawn diagram (no mark) is not reported, and --links-only skips the diagram check
+  ---
+  duration_ms: 79.440672
+  type: 'test'
+  ...
+# Subtest: no diagram of the real site is left undrawn
+ok 3 - no diagram of the real site is left undrawn
+  ---
+  duration_ms: 10644.866406
+  type: 'test'
+  ...
+# Subtest: every spelling of a private repository name is replaced
+ok 4 - every spelling of a private repository name is replaced
+  ---
+  duration_ms: 1.29305
+  type: 'test'
+  ...
+# Subtest: a path inside the private repository goes together with the name
+ok 5 - a path inside the private repository goes together with the name
+  ---
+  duration_ms: 0.131272
+  type: 'test'
+  ...
+# Subtest: a heading id and the link to it change in the same way, and a second pass changes nothing
+ok 6 - a heading id and the link to it change in the same way, and a second pass changes nothing
+  ---
+  duration_ms: 0.21527
+  type: 'test'
+  ...
+# Subtest: ordinary words and links to files on the source host stay as they are
+ok 7 - ordinary words and links to files on the source host stay as they are
+  ---
+  duration_ms: 0.146549
+  type: 'test'
+  ...
+# Subtest: a long hostile text is handled in linear time
+ok 8 - a long hostile text is handled in linear time
+  ---
+  duration_ms: 3.24472
+  type: 'test'
+  ...
+# Subtest: the check accepts a clean site
+ok 9 - the check accepts a clean site
+  ---
+  duration_ms: 6.711273
+  type: 'test'
+  ...
+# Subtest: the check refuses a page and a data file that name a private repository, without printing the name
+ok 10 - the check refuses a page and a data file that name a private repository, without printing the name
+  ---
+  duration_ms: 3.604999
+  type: 'test'
+  ...
+# Subtest: the check refuses a link to a repository that is not on the public list, and a page nobody promised
+ok 11 - the check refuses a link to a repository that is not on the public list, and a page nobody promised
+  ---
+  duration_ms: 4.330466
+  type: 'test'
+  ...
+# Subtest: the workflow grants write access in one job only and uses no action
+ok 12 - the workflow grants write access in one job only and uses no action
+  ---
+  duration_ms: 2.79819
+  type: 'test'
+  ...
+# Subtest: a missing branch is created at the pushed commit
+ok 13 - a missing branch is created at the pushed commit
+  ---
+  duration_ms: 18.211011
+  type: 'test'
+  ...
+# Subtest: a branch that is behind the pushed commit moves forward without force
+ok 14 - a branch that is behind the pushed commit moves forward without force
+  ---
+  duration_ms: 13.443522
+  type: 'test'
+  ...
+# Subtest: nothing is written when the branch already holds the commit
+ok 15 - nothing is written when the branch already holds the commit
+  ---
+  duration_ms: 23.152256
+  type: 'test'
+  ...
+# Subtest: a diverged branch is refused and nothing is written
+ok 16 - a diverged branch is refused and nothing is written
+  ---
+  duration_ms: 39.46157
+  type: 'test'
+  ...
+# Subtest: a failure other than "not found" never creates the branch
+ok 17 - a failure other than "not found" never creates the branch
+  ---
+  duration_ms: 11.666031
+  type: 'test'
+  ...
+# Subtest: an unexpected answer for the branch is refused
+ok 18 - an unexpected answer for the branch is refused
+  ---
+  duration_ms: 9.660122
+  type: 'test'
+  ...
+# Subtest: a commit id or repository name of the wrong shape is refused before any call
+ok 19 - a commit id or repository name of the wrong shape is refused before any call
+  ---
+  duration_ms: 20.339846
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10877.279065
+checked 1492 files, 770 pages, 136832 internal links: no problems
+check-ecosystem: site "engine", 770 pages, 6887 links to other NEXUS sites (15 different pages), 0 problems
+OK   38 features, 561 routes (68 proxy + 493 runtime), 13 CLI commands covered.
+PASS: master-roadmap-check: 731/731 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+PASS: 735 reachable Markdown documents, 140763 source entries

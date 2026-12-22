@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Export, import and share your settings · NEXUS Engine</title>
+<meta name="description" content="Move your project settings to another computer as a file, an offline code or a 16-character share code. What an export holds, what is always left out, why the short code is only a pointer to an encrypted copy, and how versions fit together.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Export, import and share your settings">
+<meta property="og:description" content="Move your project settings to another computer as a file, an offline code or a 16-character share code. What an export holds, what is always left out, why the short code is only a pointer to an encrypted copy, and how versions fit together.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group" open><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html" aria-current="page">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Scores, sharing and licences</span><span class="sep">/</span><span>Export, import and share your settings</span></p>
+<article class="content prose">
+<h1 id="export-import-and-share-your-settings">Export, import and share your settings</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Export, import, codes and the relay were tested in cloud containers, and the desktop cards in a browser with demo data. Not yet tested in the real desktop window on Windows, nor between two real computers on a home network.</span></p><p class="meta-links"><a class="pill" href="../reference/features/settings-export-and-share.html">Full reference: Settings export, import and share codes</a><a class="pill" href="../reference/commands/nexus-settings.html">Full reference: nexus-settings</a><a class="pill" href="../reference/files/settings-bundle-format.html">Full reference: Settings bundle, code, envelope and share-store formats</a><a class="pill" href="../reference/files/settings-dictionary.html">Full reference: Settings dictionaries v1 and v2 (claude-rust/core/src/settings_…</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>You set up NEXUS the way you like it and want the same on a second computer, or you want to give a colleague your
+project rules. NEXUS can write those settings to a file, or turn them into a code you can paste. There is also a very
+short code of 16 characters. The short code does not hold your settings. It is like a claim ticket: the settings wait
+somewhere else as a locked box, and the code both finds the box and opens it. Your saved keys are never included
+unless you ask for them.</p>
+</div></aside>
+<h2 id="what-you-can-do">What you can do</h2>
+<ul>
+<li>Make a <strong>file</strong> or an <strong>offline code</strong> that starts with <code>NXS:</code>. Both hold everything you chose to
+export and need no network. Neither is locked: whoever sees them can read them.</li>
+<li>Make a <strong>share code</strong>, for example <code>3f9a-1c02-77be-d410</code>, that expires on its own.</li>
+<li>Show a <strong>QR code</strong> for any code of up to 1,500 characters.</li>
+<li><strong>Import</strong> on the other side: you first see a summary of what will change, and nothing happens until you agree.</li>
+</ul>
+<p>In NEXUS Desktop this is under Settings, Backup. In a terminal the program is <code>nexus-settings</code>.</p>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File, offline code, import with preview</td>
+<td>On</td>
+<td>Settings, Backup: &quot;Make file and offline code&quot; and &quot;Import project settings&quot;</td>
+</tr>
+<tr>
+<td>Cleaned (&quot;Redacted&quot;) export</td>
+<td>On, the default</td>
+<td>Choose &quot;Full (my other computer)&quot; for the other kind</td>
+</tr>
+<tr>
+<td>Saved keys in the export</td>
+<td>Off</td>
+<td>&quot;Include my saved keys&quot;, with a passphrase of 12 characters or more; in the terminal <code>--include-secrets</code></td>
+</tr>
+<tr>
+<td>Share code, copy kept in a folder of this computer</td>
+<td>On when you ask for a code</td>
+<td>&quot;Make share code&quot;, or <code>nexus-settings share</code>; <code>--store DIR</code> picks another folder</td>
+</tr>
+<tr>
+<td>Share code through a relay (a P2P-AI gateway that keeps the locked copy)</td>
+<td>Terminal: off. Desktop: <strong>on by itself</strong> for every saved P2P-AI connection while Connections are on</td>
+<td><code>--relay URL</code> or <code>NEXUS_SHARE_RELAYS</code>; the gateway needs <code>GATEWAY_SETTINGS_SHARES=open</code> or <code>keys</code></td>
+</tr>
+<tr>
+<td>Offering your shares on the home network</td>
+<td>Off, and off again after a restart</td>
+<td>&quot;Offer my shares on this network&quot; (needs Connections on), or <code>nexus-settings serve --lan</code></td>
+</tr>
+<tr>
+<td>Looking for a share on the home network</td>
+<td>Terminal: off. Desktop: on while Connections are on</td>
+<td><code>nexus-settings import CODE --lan</code></td>
+</tr>
+<tr>
+<td>Project memory files</td>
+<td>Terminal only; the &quot;Project memory&quot; switch in the desktop adds nothing</td>
+<td><code>--memory-dir DIR</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-is-in-an-export">What is in an export</h2>
+<p>You pick the sections: desktop settings, routing rules, Develop projects (instructions, knowledge, checks and
+coordinator rules), connections, local connectors, project memory and, only if you ask, saved keys.</p>
+<p><strong>Always left out</strong>, also in a full export:</p>
+<ul>
+<li>the values of your saved keys in readable form,</li>
+<li>the main on/off switch for Connections, so an import can't switch Connections on,</li>
+<li>approvals of project checks and the history of their runs.</li>
+</ul>
+<p><strong>Also removed in the cleaned export:</strong> Windows folder paths, home folders, e-mail addresses, internal ids, connections to private hosts and
+text that looks like a key. A full export keeps those and only warns when text looks like a key, so use it for your own
+computers only.</p>
+<h2 id="why-16-characters-can-only-be-a-pointer">Why 16 characters can only be a pointer</h2>
+<aside class="callout formula"><p class="callout-title">Counting is enough</p><div class="callout-body">
+<p>A code of 16 hexadecimal characters holds 64 bits, so it can name at most</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mn>2</mn><mn>64</mn></msup><mo>≈</mo><mn>1.8</mn><mo>×</mo><msup><mn>10</mn><mn>19</mn></msup></mrow><annotation encoding="application/x-tex">2^{64} \approx 1.8 \times 10^{19}</annotation></semantics></math></span></div>
+<p>different things. Even a small settings file of 1,703 bytes has <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>13624</mn></msup></mrow><annotation encoding="application/x-tex">2^{13624}</annotation></semantics></math></span> possible contents. No compression method can fit
+every one of those into 64 bits. The short code therefore can't be the settings. It can only say where they are.</p>
+</div></aside>
+<p>It was measured as well. In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md" rel="noopener noreferrer" class="src-link">the compression test</a>
+no method got near 16 characters, and packing the packed data again made it longer, not shorter.</p>
+<p>This is what happens instead:</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/5af764196d77e6a2-dark.svg" title="Open the diagram at full size"><img src="../diagrams/5af764196d77e6a2-dark.svg" alt="How a share code finds and opens an encrypted copy of the settings" loading="lazy"></a><a class="only-light" href="../diagrams/5af764196d77e6a2-light.svg" title="Open the diagram at full size"><img src="../diagrams/5af764196d77e6a2-light.svg" alt="How a share code finds and opens an encrypted copy of the settings" loading="lazy"></a></figure>
+<ol>
+<li>NEXUS draws a random code.</li>
+<li>From the code it computes two things: a lookup id and a key. Neither one gives you the other.</li>
+<li>The settings are encrypted with the key and stored under the lookup id.</li>
+<li>The folder or relay sees only the id and the encrypted copy. It never gets the code. The other computer must be able to
+reach that folder or relay.</li>
+<li>Whoever types the code computes the same id and key, fetches the copy and opens it.</li>
+</ol>
+<p>A share lives 7 days unless you choose otherwise, 30 days at most (<code>DEFAULT_EXPIRY_SECS</code>, <code>MAX_EXPIRY_SECS</code>). You can
+limit the number of uses. A revoke token, shown once, ends a share early with <code>nexus-settings revoke CODE</code>; the desktop shows
+the token but has no button for it. For longer or more sensitive shares, take the 32-character code.</p>
+<h2 id="between-versions">Between versions</h2>
+<ul>
+<li>The file carries the format name <code>nexus-settings/1</code>. A file with another format name is refused.</li>
+<li>Sections and fields that your version does not know are ignored, not saved.</li>
+<li>Settings that are missing in the file stay as they are on your computer.</li>
+<li>Offline codes are packed with fixed word lists, version 1 and 2. Both stay in the program, so older codes still open. An
+unknown version is refused as damaged.</li>
+<li>Every value passes the same checks as when you type it in yourself. Invalid routing rules stop the import with a message;
+an invalid connection is skipped.</li>
+</ul>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Keys are included only when you ask, and then only encrypted with a passphrase: PBKDF2 with 600,000 rounds and AES-256-GCM
+(CWE-312, CWE-522). The short code alone never opens a share with keys in it.</li>
+<li>A share that was changed or cut does not open, because the encryption also checks that nothing was altered (CWE-345).</li>
+<li>Packed data has size limits, so a tiny code can't unpack into something huge (CWE-409).</li>
+<li>Imported project checks arrive not approved, and imported connectors are not started (CWE-862).</li>
+<li>The home network listener answers private and local addresses only (CWE-306) and sends only the encrypted copy.</li>
+</ul>
+</div></aside>
+<h2 id="what-was-measured">What was measured</h2>
+<p>All runs used cloud containers.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md" rel="noopener noreferrer" class="src-link">Size of the offline code</a>, four sample files</td>
+<td>474 bytes became 265 characters, a typical 1,703 bytes became 596, and 25,894 bytes became 7,416; all came back byte for byte</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md" rel="noopener noreferrer" class="src-link">QR codes read back</a>, with the newer word list</td>
+<td>2 of 2; the typical file now needs 531 characters</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md" rel="noopener noreferrer" class="src-link">Whole path through a real gateway</a> on one machine</td>
+<td>24 of 24 checks, with use limits, revoking and a gateway restart</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md" rel="noopener noreferrer" class="src-link">Finding a share by code</a></td>
+<td>Passed, but only inside one computer</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>The desktop cards were <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md" rel="noopener noreferrer" class="src-link">checked in a browser with demo data</a>,
+not in the real Windows app.</li>
+<li>The preview says that desktop settings will be merged, but not which ones. The desktop app names them in a second question,
+the terminal does not. Read a file from someone else before you apply it.</li>
+<li>The home network search was never tried between two real computers. Some Wi-Fi networks block it, and Windows asks
+whether the listener may pass the firewall.</li>
+<li>A folder store can't enforce expiry or use limits: someone who can write to the folder can copy the file. The encryption
+still holds.</li>
+<li>Each fetch counts as one use. In the terminal, preview and import are two fetches, so save a copy with <code>-o</code>.</li>
+<li>Cleaning works with patterns. Read the file before you hand it to someone.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-settings <span class="hljs-built_in">export</span> --profile redacted -o my-settings.json
+nexus-settings code my-settings.json --qr
+nexus-settings share my-settings.json --expires 2d --once --store /media/usb/shares</code></pre></div>
+<p>On the other computer, with the same USB stick, look first and apply second. With a relay, use <code>--relay URL</code> on both
+computers in place of <code>--store</code>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-settings import 3f9a-1c02-77be-d410 --store /media/usb/shares -o got.json
+nexus-settings import got.json --apply</code></pre></div>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/settings_bundle.rs" rel="noopener noreferrer" class="src-link">settings_bundle.rs</a>: what goes in, cleaning, the import plan.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/settings_pack.rs" rel="noopener noreferrer" class="src-link">settings_pack.rs</a>: packing, encryption, codes and QR.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/settings_share.rs" rel="noopener noreferrer" class="src-link">settings_share.rs</a>: folder store and relay.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/settings_lan.rs" rel="noopener noreferrer" class="src-link">settings_lan.rs</a>: search on the home network.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/SettingsShare.tsx" rel="noopener noreferrer" class="src-link">SettingsShare.tsx</a>: the desktop cards.</li>
+<li>Every option: <a href="../reference/commands/nexus-settings.html">nexus-settings</a>. The format:
+<a href="../reference/files/settings-bundle-format.html">settings bundle</a>.</li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/licences-and-routing.html"><span>Previous</span>Licences and routing with the 9router tab</a><a class="pager-next" href="../learn/sandbox-and-mcp-security.html"><span>Next</span>Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do">What you can do</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#what-is-in-an-export">What is in an export</a></li><li class="toc-l2"><a href="#why-16-characters-can-only-be-a-pointer">Why 16 characters can only be a pointer</a></li><li class="toc-l2"><a href="#between-versions">Between versions</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

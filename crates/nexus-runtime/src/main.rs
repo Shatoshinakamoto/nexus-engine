@@ -1302,7 +1302,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                     ..Default::default()
                 },
             )?;
-            ss::save(&path, &s)?;
+            sa::save_settings(&path, &s)?;
             sa::record_events(&ev);
             serde_json::json!({"saved": true, "enabled": true, "consent_version": CONSENT_VERSION})
         }
@@ -1315,7 +1315,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                     ..Default::default()
                 },
             )?;
-            ss::save(&path, &s)?;
+            sa::save_settings(&path, &s)?;
             sa::record_events(&ev);
             serde_json::json!({"saved": true, "enabled": false})
         }
@@ -1337,7 +1337,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                 s.min_peer_work_bits = bits;
             }
             s.validate()?;
-            ss::save(&path, &s)?;
+            sa::save_settings(&path, &s)?;
             serde_json::json!({"saved": true, "advert_work_bits": s.advert_work_bits, "min_peer_work_bits": s.min_peer_work_bits})
         }
         SwarmAction::Set { key, value } => {
@@ -1367,7 +1367,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                 eprintln!("WARNING: with 'all', any authenticated NEXUS peer can see the prompts or data it computes on.");
             }
             let ev = sa::apply_change(&mut s, &c)?;
-            ss::save(&path, &s)?;
+            sa::save_settings(&path, &s)?;
             sa::record_events(&ev);
             serde_json::json!({"saved": true, "settings": sa::settings_view(&s)})
         }
@@ -1382,7 +1382,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                 "remove" => s.trusted_peers.retain(|p| p != &node_id),
                 _ => return Err("op must be add or remove".into()),
             }
-            ss::save(&path, &s)?;
+            sa::save_settings(&path, &s)?;
             sa::record_events(&[if op == "add" {
                 "trusted-peer-added"
             } else {
@@ -1423,7 +1423,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                 }
                 _ => return Err("use: grants on | off | add <key> | remove <key> | own-peering-on | own-peering-off".into()),
             };
-            ss::save(&path, &s)?;
+            sa::save_settings(&path, &s)?;
             sa::record_events(&[ev]);
             serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers, "own_peering": s.grants.own_peering}})
         }
@@ -1441,11 +1441,12 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                     .filter(|x| !x.is_empty())
                     .collect()
             };
-            ss::save(&path, &s)?;
+            sa::save_settings(&path, &s)?;
             sa::record_events(&["stun-list-changed"]);
             serde_json::json!({"saved": true, "stun_servers": s.stun_servers})
         }
         SwarmAction::Identity => {
+            sa::prepare_settings_folder(&path)?;
             let id =
                 nexus_swarm::identity::NodeIdentity::load_or_create(&sa::identity_path(&path))?;
             serde_json::json!({"node_id": id.node_id()})

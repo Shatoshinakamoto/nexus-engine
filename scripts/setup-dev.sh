@@ -35,7 +35,9 @@ fail() { printf '\033[1;31m[FAIL]\033[0m %s\n' "$*" >&2; exit 1; }
 # ---------------------------------------------------------------------------
 # Toolchain checks
 # ---------------------------------------------------------------------------
-command -v cargo >/dev/null 2>&1 || fail "cargo not found. Install Rust stable from https://rustup.rs"
+# rustup, not a fixed Rust package: rustup reads rust-toolchain.toml and installs the release pinned there on the
+# first cargo call, so this machine builds with the same compiler as CI (docs/configuration/rust-toolchain.md).
+command -v cargo >/dev/null 2>&1 || fail "cargo not found. Install rustup from https://rustup.rs (it installs the Rust release pinned in rust-toolchain.toml)"
 command -v node  >/dev/null 2>&1 || fail "node not found. Node.js >= 22.5 is required."
 command -v python3 >/dev/null 2>&1 || fail "python3 not found."
 

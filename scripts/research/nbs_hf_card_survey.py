@@ -329,7 +329,7 @@ def main():
                 time.sleep(a.sleep)
                 if cpath and txt is not None:
                     os.makedirs(a.cache, exist_ok=True)
-                    with open(cpath, "w", encoding="utf-8") as cf:
+                    with open(cpath, "w", encoding="utf-8", newline="") as cf:  # the card as published
                         cf.write(txt)
             found = scan(txt) if txt else []
             return {"id": mid, "bucket": bucket, "downloads": m.get("downloads", 0), "likes": m.get("likes", 0),
@@ -344,7 +344,7 @@ def main():
         n = len(rows)
         any_b = sum(1 for r in rows if r["benchmarks"])
         print(f"{tag}: {n} models, {any_b} mention >=1 benchmark", file=sys.stderr, flush=True)
-        with open(a.out, "w") as f:
+        with open(a.out, "w", encoding="utf-8", newline="\n") as f:
             json.dump(out, f)
     print("done", file=sys.stderr)
 

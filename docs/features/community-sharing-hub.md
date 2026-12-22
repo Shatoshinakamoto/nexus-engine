@@ -65,6 +65,14 @@ adapter's stated base hash → **Exact**; linked by quantised/converted lineage 
 be read: at least 3 signed reports with Wilson lower bound ≥ 0.5 → **Reported working**; same family → **Same
 family, untested**; else **Unknown**. Only the first three allow one-click apply.
 
+**What counts as one model (CSH-59, 2026-12-22).** A model saved in several files (`<name>-00001-of-00009.gguf`, or
+the shards of a safetensors model) is read as one model: the layers of all its files count, and any one of the files
+stands for the whole. GGUF files must each state the same number of files and their own place, and no layer may
+appear twice; a link, a missing file or a file of another model means the set is not complete, and then the grade is
+**Unknown** instead of a wrong "does not fit". The picture or sound encoder that comes with a vision model
+(`mmproj-*.gguf`) and an adapter saved as GGUF are recognised by their own header and are named as what they are. In
+a package folder, one GGUF model (one file or a complete set) may have its encoder beside it.
+
 **Search (CSH-8).** `index.rs` keeps every verified manifest in one SQLite file (`items`, `item_cats`,
 `item_tags`, FTS5 table `items_fts`). Filters: kind, category (a top category also matches its sub-categories),
 tag, licence, "fits my models" (base family or exact base digest of the person's models), size, publisher keys,
@@ -154,6 +162,9 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | "Fits my models" answering everything (T) | with no installed model, or none with a readable family or hash, the answer is an empty list (an empty filter would mean no filter to the index) | CWE-636 (fail closed) |
 | Signing other bytes than the reviewed ones (T) | a skill's header check reads around Windows line endings and a byte order mark; no file is ever rewritten, so the signed SHA-256, size and CID are those of the file on disk that the person reviewed | CWE-345, CWE-353, NIST SI-7 |
 | A test or portable copy signing as the person (S, R) | NEXUS Desktop started with `--nexus-data-dir` gives its runtime its own key folder (`<data folder>/share-keys`); the usual key is neither read nor written, there is no fallback to it and no key is copied | CWE-668, NIST SC-12, SP 800-57 (one key, one purpose) |
+| A test or portable copy joining the network as the person (S, I) | the same copy gets its own peer swarm folder (`<data folder>/peer-swarm`): its own peer identity, its own packages, listings and hub settings, and the swarm off until someone accepts it in that copy; the folder is made readable by its owner only before anything is written into it, on Windows too, where another drive would let every account in | CWE-668, CWE-732, CWE-276, NIST AC-3, AC-6 |
+| A confirmation that hides what will happen (S, R) | the desktop's own dialog names every value that decides what is read, signed, sent or downloaded, in plain sentences; a listing is named by its address, computed in the shell from the exact text that is sent; a field the dialog does not know, or a value of the wrong type, still shows the whole request | CWE-451, CWE-345, CWE-150, CWE-636 |
+| A file of another model lending its layers (T) | the files of a split GGUF model are read together only when each states the same count and its own place and no layer repeats; names are built from the file's own name and a number, links are not followed, at most 4,096 files | CWE-345, CWE-22, CWE-59, CWE-400 |
 | One stuck pack blocking every later one (D) | the one-pack lock is held by the job itself and freed when it ends or panics, also when the app that asked has gone away | CWE-667, CWE-400 |
 
 ## 4. How to use it
@@ -325,8 +336,13 @@ Routes (management token; every POST needs a native confirmation in the desktop)
 | `revocations_url` | text | none | same rule as `url` | the federation master's address |
 | `revocations_key` | text | none | 64 hex characters | the master's Ed25519 public key; both revocation fields are set together |
 
-`NEXUS_SHARE_HUB_KEY` in the runtime's environment gives the access key without saving it to disk and wins over a
-saved one. Keep it in your secrets store. The files are described in
+**Giving the key.** With NEXUS Desktop, type the key into the "Access key" field of the hub form: the runtime saves
+it in `hub.json`, readable by your account only. For a runtime you start yourself (a service, a server),
+`NEXUS_SHARE_HUB_KEY` in its environment gives the key without saving it to disk and wins over a saved one; keep it in
+your secrets store. NEXUS Desktop does not pass that variable on: it drops every inherited `NEXUS_*` variable from the
+programs it starts, so a variable set by something else on the computer cannot change what they do (CWE-15, CWE-454)
+and no key reaches them by accident (CWE-526). `key` in the status says which one is in use; an empty variable counts
+as not set. No key is ever logged. The files are described in
 [files/share-hub-files.md](../files/share-hub-files.md).
 
 Revocations: with both revocation fields set, the runtime fetches the master's signed list at each sync and again
@@ -361,6 +377,11 @@ blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter".
   the model's own SHA-256 is known. Such rows get the button "Check for an exact match (reads the whole file
   once)". The runtime then reads that one file, remembers the result in `swarm/share/model-hashes.json` (valid
   while the file's size and change time stay the same) and answers the new grade. One file is read at a time.
+- A model saved in several files is one row, under the name of its first file and with the size of all files. When
+  a file of the set is missing the row says "Cannot tell" and why, and it changes by itself once the file is there.
+  Such a model has no exact-match check: the hash of one file does not name the model.
+- A picture or sound encoder (`mmproj-*.gguf`) is listed as "Does not fit this model" with the reason that it goes
+  with a model and is not the model itself.
 - A model whose layers this reader cannot see (`.nexus`, `.nxm`, `.dbrt`) is listed as "Cannot tell". After its file
   was read, a matching base file gives "Others report it works" with the reason, never one click: the adapter
   library's own verifier decides when the adapter is applied.
@@ -432,13 +453,13 @@ The JSON kinds (`quorum`, `router`, `settings`, `mcp`) accept CRLF as well. A by
 still refused (`bad_json`), because the programs that later read those files refuse it too: save the file as
 "UTF-8" without the mark.
 
-### 4e. Where the publisher key is kept
+### 4e. Where the publisher key and the community folder are kept
 
-| Who starts the runtime | Key folder |
-|---|---|
-| You, or NEXUS Desktop with its usual data folder | `~/.nexus/share-keys` (Windows: `%USERPROFILE%\.nexus\share-keys`), the folder `nexus-share` examples and the IDE use, so you have one publisher identity |
-| You, with `NEXUS_SHARE_KEY_DIR` set | that folder; an empty value counts as not set |
-| NEXUS Desktop started with `--nexus-data-dir=<folder>` (a portable copy or a test copy) | `<folder>/share-keys`: the desktop sets `NEXUS_SHARE_KEY_DIR` for the runtime it starts |
+| Who starts the runtime | Publisher keys | Community and peer swarm folder |
+|---|---|---|
+| You, or NEXUS Desktop with its usual data folder | `~/.nexus/share-keys` (Windows: `%USERPROFILE%\.nexus\share-keys`), the folder `nexus-share` examples and the IDE use, so you have one publisher identity | `swarm/` next to `swarm.json` in `~/.config/nexus` (Windows: `%APPDATA%\nexus`) |
+| You, with `NEXUS_SHARE_KEY_DIR` or `NEXUS_SWARM_SETTINGS` set | that folder; an empty value counts as not set | `swarm/` next to that settings file |
+| NEXUS Desktop started with `--nexus-data-dir=<folder>` (a portable copy or a test copy) | `<folder>/share-keys` | `<folder>/peer-swarm/swarm/`, next to `<folder>/peer-swarm/swarm.json` |
 
 A copy with its own data folder is a separate publisher: the first time it signs, it makes a new key in its own
 folder, and your usual key is neither read nor changed. Before 2026-12-22 such a copy wrote its new key into your
@@ -446,14 +467,41 @@ usual folder (PC finding CSH-PC-3b). If you want a portable copy to sign as you,
 ML-DSA key file beside it, when you sign hybrid) into `<folder>/share-keys` yourself and keep both readable by your
 account only; the runtime refuses a key file that others can read.
 
+The same copy is also a separate computer to the community: since 2026-12-22 (plan row SWM-20) it has its own peer
+identity, its own signed packages, listings and hub settings, and its swarm is off until someone accepts it there.
+Your usual folder is not moved, copied or deleted. If you have been using such a copy regularly, it starts with a new
+peer identity after the update; how to keep the old one is in
+[commands/claude-rust.md](../commands/claude-rust.md#a-copy-with-its-own-data-folder).
+
 NEXUS Desktop never passes its own environment on to the runtime: every inherited `NEXUS_*` variable is dropped,
-and the runtime gets only the values of the launch plan (CWE-15, CWE-454). Setting `NEXUS_SHARE_KEY_DIR` before
-starting the desktop therefore changes nothing; use `--nexus-data-dir`, or start the runtime yourself.
+and the runtime gets only the values of the launch plan (CWE-15, CWE-454). Setting `NEXUS_SHARE_KEY_DIR` or
+`NEXUS_SWARM_SETTINGS` before starting the desktop therefore changes nothing; use `--nexus-data-dir`, or start the
+runtime yourself.
 
 ```bash
 # The gate that checks 4d and 4e on a real runtime (docs/commands/csh-keys-check.md).
 bash scripts/real/csh_keys_check.sh target/debug/nexus-runtime target/debug/nexus-share
 ```
+
+### 4f. What NEXUS Desktop asks before it acts
+
+Every community action that reads a folder, signs, sends or downloads opens a dialog of the operating system, drawn
+by the desktop itself and not by the page. Since 2026-12-22 these dialogs are plain sentences and labelled lines;
+before, four of them ended with the request as program text (PC finding CSH-PC-3b).
+
+| Action | What the dialog names |
+|---|---|
+| Check a folder | folder, package kind, name and version, title, summary, licence, categories, tags, adult mark, source; and that nothing is written or sent |
+| Sign a folder | the same, plus whether found secrets are removed or stop the signing, and which signatures are made |
+| Offer a package to peers | package name, and that peers can then see and download it |
+| Download from peers, public IPFS or the hub | what the listing says about itself (package, title, licence, size, publisher key, scripts, adult mark), its address, who sees the request, and that it is installed only when the signature and every file match |
+| Add a listing to the search | the same summary; nothing is downloaded |
+| List on the hub | package name, and whether only the listing or also the files are sent |
+| Publish on public IPFS | package name, and that public copies cannot be taken back |
+
+The lines under "What the listing says about itself" are claims of the publisher: the signature is checked by the
+runtime afterwards, before anything is installed. The listing address is computed by the desktop from the text that
+is sent, so it always names the listing that will be used.
 
 ## 5. Dependencies
 
@@ -518,11 +566,17 @@ workspace OSV check of 2026-12-21 applies.
 - Line endings are part of the signed bytes (section 4d): a skill checked out with CRLF on Windows and with LF
   elsewhere gives two packages with two addresses. Pin the line endings in the repository if that matters. A skill
   packed with CRLF cannot be installed by builds older than 2026-12-22 (they answer `bad_skill`).
-- A NEXUS Desktop copy started with `--nexus-data-dir` has its own publisher key (section 4e) but still shares the
-  community folder of your account (`swarm/share/` next to `swarm.json`: the packages you signed, the search
-  index, the hub settings with a saved hub key, and the peer identity), because the swarm settings are per user,
-  not per data folder. A test copy can therefore see and list your packages. Giving such a copy its own swarm
-  folder would also give it another peer identity; that is an open decision, not built.
+- A NEXUS Desktop copy started with `--nexus-data-dir` has its own publisher key and its own community folder
+  (section 4e). It still shares three things with your usual NEXUS because they are per account, not per data folder:
+  the growth limits and retrieval settings next to the usual `swarm.json`, and the 9router settings in `~/.nexus`.
+- A copy with its own data folder that you used before 2026-12-22 no longer sees the packages, listings and hub
+  settings it shared with your usual NEXUS, and its peers see a new computer. Nothing is lost: everything is still in
+  the usual folder.
+- A split model whose files are not all in one folder is graded "Unknown" even when the adapter would fit, and a
+  split model cannot be checked for an exact match. `nexus-share` builds older than 2026-12-22 refuse a `model`
+  package that holds a split GGUF model or an encoder beside the model (`several_gguf`).
+- The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
+  still be described as a model without the layer.
 
 ## 7. Troubleshooting
 
@@ -575,6 +629,13 @@ workspace OSV check of 2026-12-21 applies.
   Save it as UTF-8 without the mark ("UTF-8", not "UTF-8 with BOM").
 - A NEXUS Desktop test or portable copy signs with another key than your usual one: intended since 2026-12-22, see
   section 4e. Its key is in `<data folder>/share-keys`.
+- The peer swarm is off, or your packages and hub settings are gone, in a copy started with `--nexus-data-dir`: that
+  copy has its own folder since 2026-12-22 (section 4e). Turn the swarm on there, or bring the old folder over as
+  described in [commands/claude-rust.md](../commands/claude-rust.md#a-copy-with-its-own-data-folder).
+- You set `NEXUS_SHARE_HUB_KEY` and the hub still says it wants a key: NEXUS Desktop does not pass the variable on
+  (section 4b). Type the key into the hub form.
+- "This model is split into 9 files and they are not all in its folder": a file of the set is missing, was renamed, is
+  a link, or belongs to another model. Put all files of the set next to each other under their original names.
 - The same skill has two addresses on two computers: the line endings differ (section 4d).
 
 | Error | Meaning | Fix |
@@ -588,6 +649,8 @@ workspace OSV check of 2026-12-21 applies.
 | `key-permissions` | the key file is readable by others | restrict it to your account |
 | `bad_category` / `bad_tag` / `bad_digest` / `bad_publisher` | a search filter is out of shape | use `top` or `top/sub` categories, slug tags, 64-hex digests and keys |
 | `no_weights` | the model path is neither a GGUF file (by its `GGUF` magic bytes, any name, e.g. an Ollama `sha256-...` blob) nor safetensors | point at the weights file itself, not a manifest or config |
+| `several_gguf` | the folder holds more than one GGUF model | share one model per package; the files of one split model and one encoder may be together |
+| `split_incomplete` | the folder holds only some files of a split GGUF model | add the missing files under their original names |
 | `incompatible` with "fuses q, k and v" / "latent attention" / "hybrid or recurrent block" | the model's attention is built differently from the adapter's base | use an adapter trained for that model family |
 | `no_peers` | no community seeder could be reached (none advertised, all banned, or the kill switch is on) | turn `share_community` on, check the rendezvous list, wait for seeders |
 | `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
@@ -598,6 +661,22 @@ workspace OSV check of 2026-12-21 applies.
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-PC-3b fixes 3 to 5, CSH-59 and the own swarm folder of a desktop copy, SWM-20 (commit `0ad5296b`, 2026-12-22):
+  - Rust unit tests of the share, redact, swarm, runtime and desktop crates:
+    [2026-12-22_142259Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_142259Z_share_0ad5296/RUN.md)
+    (982 passed, 0 failed; the run is marked **fail** because its last steps did not run: the test script had not
+    built the web page that the app embeds, so the compile check stopped).
+  - Those last steps again, with the page built: compile check of the desktop app, format check and clippy with the
+    pinned compiler:
+    [2026-12-22_143219Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143219Z_share_0ad5296/RUN.md) (pass).
+  - The real runtime with a usual data folder, a copy with its own data folder and two hub keys:
+    [2026-12-22_143439Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143439Z_share_0ad5296/RUN.md) (pass; 59 checks).
+  - The real runtime with split models, picture encoders and a real Qwen2.5-0.5B model header:
+    [2026-12-22_143447Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143447Z_share_0ad5296/RUN.md) (pass; 64 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_143153Z_desktop_0ad5296](../../HistoryTest/runs/2026-12-22_143153Z_desktop_0ad5296/RUN.md) (pass; 663 passed, 0 failed).
+  - Still to be repeated on Windows 11: plan steps CSH-PC-3c.
 
 - CSH-PC-3b fixes 1 and 2, Windows line endings and the publisher key folder (commit `8b4645a`, 2026-12-22):
   - Rust unit tests of the share, runtime and desktop crates, a compile check of the desktop app, format check and

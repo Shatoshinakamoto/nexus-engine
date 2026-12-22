@@ -9,6 +9,9 @@
 //! working, Same family untested, Unknown, Incompatible), each with its plain reason. The same list of models feeds
 //! the search filter "only what fits my models" (`share_routes::handle_search`, `fits=mine`).
 //!
+//! A model that was split into several files is one model here (plan row CSH-59): it is listed once, under its first
+//! file. Picture encoders and adapter files are listed as what they are.
+//!
 //! Routes (management token; the POST refuses cross-origin calls):
 //! - `GET  /v1/nexus/swarm/share/fit?cid=<manifest CID>`: the grades of a listed adapter for the installed models.
 //!   Reads model headers only; no weight file is hashed.
@@ -39,7 +42,7 @@
 //! Dependencies: nexus-share (fit rules, lineage, index, manifest), nexus-pq-sign (signature policy), sha2, axum,
 //! serde_json, tokio. No new third-party package.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -50,7 +53,7 @@ use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use nexus_share::fit::{grade, profile_model, Fit, Grade, ModelProfile};
+use nexus_share::fit::{grade, profile_model, Fit, Grade, ModelProfile, ModelRole, SplitName};
 use nexus_share::lineage::{Lineage, Source};
 use nexus_share::lora::LoraCompat;
 use serde::{Deserialize, Serialize};
@@ -121,7 +124,9 @@ pub struct Mine {
     /// The file name inside the models folder: the id a request names a model by.
     pub file: String,
     pub path: PathBuf,
+    /// Size of the file, or of all files of a split model.
     pub bytes: u64,
+    /// Change time of the file named by `path`.
     pub changed_ms: u64,
     /// Layer sizes, family and, when it was hashed before, the SHA-256.
     pub profile: ModelProfile,
@@ -184,8 +189,28 @@ fn changed_ms(m: &std::fs::Metadata) -> u64 {
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
-/// Header facts of model files read before, valid while size and change time stay the same (in memory only).
-type ProfileCache = HashMap<PathBuf, (u64, u64, ModelProfile)>;
+/// Size and change time of the listed file, then of every file of a split model in order up to the first one that is
+/// missing: a file that arrives, goes or changes gives another stamp.
+type Stamp = Vec<(u64, u64)>;
+
+/// The stamp of the model at `path`, whose own facts are `own`.
+///
+/// # Security
+/// Stops at the first missing file, so the work is bounded by the files that exist (CWE-400); lstat, so a link is a
+/// missing file (CWE-59).
+fn stamp(path: &Path, own: (u64, u64)) -> Stamp {
+    let mut out = vec![own];
+    if let Some(n) = SplitName::parse(path) {
+        out.extend((1..=n.of).map_while(|i| {
+            let m = std::fs::symlink_metadata(n.file(i)).ok()?;
+            m.is_file().then(|| (m.len(), changed_ms(&m)))
+        }));
+    }
+    out
+}
+
+/// Header facts of model files read before, valid while their stamp stays the same (in memory only).
+type ProfileCache = HashMap<PathBuf, (Stamp, ModelProfile)>;
 
 fn profiles() -> &'static Mutex<ProfileCache> {
     static P: OnceLock<Mutex<ProfileCache>> = OnceLock::new();
@@ -197,13 +222,18 @@ fn profiles() -> &'static Mutex<ProfileCache> {
 /// Returns the list (at most `MAX_FIT_MODELS`) and whether more models exist than were looked at.
 ///
 /// A model whose layers cannot be read (a `.nexus`, `.nxm` or `.dbrt` file, or a damaged header) is still listed,
-/// with format `unknown`: the rules then fall back to its hash and family.
+/// with format `unknown`: the rules then fall back to its hash and family. The later files of a split model are not
+/// listed when its first file is there: they are read with it.
 ///
 /// # Security
 /// Only plain files that the runtime's own lister accepted are opened, checked again with lstat (CWE-59); only
 /// headers are read (bounded by the readers in nexus-share, CWE-400); the count is capped (CWE-770).
 pub fn my_models(models_dir: &Path, share: &Path) -> (Vec<Mine>, bool) {
-    let all = crate::bench_pick::installed(models_dir);
+    let mut all = crate::bench_pick::installed(models_dir);
+    let listed: HashSet<PathBuf> = all.iter().map(|m| m.path.clone()).collect();
+    all.retain(|m| {
+        !SplitName::parse(&m.path).is_some_and(|n| n.number > 1 && listed.contains(&n.file(1)))
+    });
     let more = all.len() > MAX_FIT_MODELS;
     let known = load_remembered(share);
     let mut out = Vec::new();
@@ -226,22 +256,29 @@ pub fn my_models(models_dir: &Path, share: &Path) -> (Vec<Mine>, bool) {
         if !meta.is_file() || !plain_file_name(&file) {
             continue;
         }
-        let (bytes, changed) = (meta.len(), changed_ms(&meta));
+        let (own_bytes, changed) = (meta.len(), changed_ms(&meta));
+        let now = stamp(&m.path, (own_bytes, changed));
         let mut profile = match cache.get(&m.path) {
-            Some((b, c, p)) if *b == bytes && *c == changed => p.clone(),
+            Some((then, p)) if *then == now => p.clone(),
             _ => {
                 let p = profile_model(&m.path, false).unwrap_or_else(|_| ModelProfile {
                     format: "unknown".into(),
                     ..Default::default()
                 });
-                cache.insert(m.path.clone(), (bytes, changed, p.clone()));
+                cache.insert(m.path.clone(), (now.clone(), p.clone()));
                 p
             }
         };
-        // SECURITY: a remembered hash counts only for the same size and change time (CWE-345).
+        let bytes = if profile.split_files.is_some() {
+            now[1..].iter().map(|f| f.0).sum()
+        } else {
+            own_bytes
+        };
+        // SECURITY: a remembered hash counts only for the same size and change time, and only where one file is the
+        // whole model (CWE-345).
         profile.sha256 = known
             .get(&file)
-            .filter(|k| k.bytes == bytes && k.changed_ms == changed)
+            .filter(|k| profile.is_one_file() && k.bytes == bytes && k.changed_ms == changed)
             .map(|k| k.sha256.clone());
         out.push(Mine {
             name: m.name,
@@ -257,20 +294,18 @@ pub fn my_models(models_dir: &Path, share: &Path) -> (Vec<Mine>, bool) {
 
 /// The families and file hashes of the person's models, for the search filter "fits my models".
 ///
+/// Only whole models count: no adapter is made for a picture encoder, an adapter file or a part of a split model.
 /// Bounded to what the index accepts (64 families, 256 hashes).
 pub fn my_filter(mine: &[Mine]) -> (Vec<String>, Vec<String>) {
-    let mut fams: Vec<String> = mine
-        .iter()
+    let whole = || mine.iter().filter(|m| m.profile.role == ModelRole::Whole);
+    let mut fams: Vec<String> = whole()
         .filter_map(|m| m.profile.family.clone())
         .filter(|f| !f.is_empty() && f.len() <= 64 && !f.chars().any(char::is_control))
         .collect();
     fams.sort();
     fams.dedup();
     fams.truncate(64);
-    let mut shas: Vec<String> = mine
-        .iter()
-        .filter_map(|m| m.profile.sha256.clone())
-        .collect();
+    let mut shas: Vec<String> = whole().filter_map(|m| m.profile.sha256.clone()).collect();
     shas.sort();
     shas.dedup();
     shas.truncate(256);
@@ -309,9 +344,10 @@ pub fn grade_one(adapter: &LoraCompat, m: &Mine, graph: &Lineage) -> (Fit, bool)
     let f = grade(adapter, &m.profile, graph, None, |s| {
         !matches!(s, Source::Publisher(_))
     });
-    // Hashing helps only when the adapter names its base file, this model was not hashed yet and the shapes or
-    // family did not already rule it out.
+    // Hashing helps only when the adapter names its base file, this model is one file that was not hashed yet, and the
+    // shapes or family did not already rule it out.
     let hash_helps = adapter.base.sha256.is_some()
+        && m.profile.is_one_file()
         && m.profile.sha256.is_none()
         && !matches!(f.grade, Grade::Incompatible | Grade::Exact);
     (f, hash_helps)
@@ -548,7 +584,8 @@ pub async fn handle_fit_post(
             .into_iter()
             .find(|m| m.file == req.model)
             .ok_or("no_such_model")?;
-        if m.profile.sha256.is_none() {
+        // The hash of one file says nothing about a split model, so its files are not read for nothing.
+        if m.profile.sha256.is_none() && m.profile.is_one_file() {
             m.profile.sha256 = Some(hash_model(&share, &m)?);
         }
         let (f, h) = grade_one(&adapter, &m, &lineage(&share));
@@ -670,6 +707,118 @@ mod tests {
             hash_model(&share, &again[0]).unwrap_err(),
             "changed_while_reading"
         );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A GGUF header (version 3) with text keys, u16 keys and 64x64 `.weight` tensors.
+    fn gguf(text: &[(&str, &str)], places: &[(&str, u16)], tensors: &[&str]) -> Vec<u8> {
+        fn put(o: &mut Vec<u8>, v: &str) {
+            o.extend_from_slice(&(v.len() as u64).to_le_bytes());
+            o.extend_from_slice(v.as_bytes());
+        }
+        let mut o = b"GGUF".to_vec();
+        o.extend_from_slice(&3u32.to_le_bytes());
+        o.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+        o.extend_from_slice(&((text.len() + places.len()) as u64).to_le_bytes());
+        for (k, v) in text {
+            put(&mut o, k);
+            o.extend_from_slice(&8u32.to_le_bytes());
+            put(&mut o, v);
+        }
+        for (k, v) in places {
+            put(&mut o, k);
+            o.extend_from_slice(&2u32.to_le_bytes());
+            o.extend_from_slice(&v.to_le_bytes());
+        }
+        for t in tensors {
+            put(&mut o, t);
+            o.extend_from_slice(&2u32.to_le_bytes());
+            o.extend_from_slice(&64u64.to_le_bytes());
+            o.extend_from_slice(&64u64.to_le_bytes());
+            o.extend_from_slice(&1u32.to_le_bytes());
+            o.extend_from_slice(&0u64.to_le_bytes());
+        }
+        o
+    }
+
+    #[test]
+    fn a_split_model_is_one_row_and_its_encoder_is_named() {
+        let d = scratch("split");
+        let (models, share) = (d.join("models"), d.join("share"));
+        let place = |no: u16| [("split.no", no), ("split.count", 2)];
+        let first = models.join("big-00001-of-00002.gguf");
+        let second = models.join("big-00002-of-00002.gguf");
+        let first_bytes = gguf(
+            &[("general.architecture", "qwen2")],
+            &place(0),
+            &["token_embd.weight"],
+        );
+        let second_bytes = gguf(&[], &place(1), &["blk.0.attn_q.weight"]);
+        std::fs::write(&second, &second_bytes).unwrap();
+        std::fs::write(
+            models.join("mmproj-F16.gguf"),
+            gguf(
+                &[("general.architecture", "clip")],
+                &[],
+                &["v.blk.0.attn_q.weight"],
+            ),
+        )
+        .unwrap();
+        // The adapter names a base file: hashing would help if this were one file.
+        let a = adapter(Some(&"a".repeat(64)), "qwen2");
+        let judge = || {
+            let (mine, more) = my_models(&models, &share);
+            assert!(!more);
+            let rows: BTreeMap<String, (Mine, Fit, bool)> = mine
+                .into_iter()
+                .map(|m| {
+                    let (f, h) = grade_one(&a, &m, &Lineage::default());
+                    (m.file.clone(), (m, f, h))
+                })
+                .collect();
+            rows
+        };
+
+        // The second file alone: nothing can be said about the model, and it is no model to search adapters for.
+        let rows = judge();
+        assert_eq!(rows.len(), 2);
+        let (m, f, helps) = &rows["big-00002-of-00002.gguf"];
+        assert_eq!(f.grade, Grade::Unknown, "{}", f.reason);
+        assert!(f.reason.contains("split into 2 files"), "{}", f.reason);
+        assert!(!helps && !f.one_click);
+        assert_eq!(m.bytes, second_bytes.len() as u64);
+        let (_, f, helps) = &rows["mmproj-F16.gguf"];
+        assert_eq!(f.grade, Grade::Incompatible);
+        assert!(
+            f.reason.contains("picture or sound encoder"),
+            "{}",
+            f.reason
+        );
+        assert!(!helps);
+        let mine: Vec<Mine> = rows.into_values().map(|r| r.0).collect();
+        assert_eq!(my_filter(&mine), (vec![], vec![]));
+
+        // The first file arrives: one row for the model, with the size of both files and the layer of the second.
+        std::fs::write(&first, &first_bytes).unwrap();
+        let rows = judge();
+        assert_eq!(
+            rows.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["big-00001-of-00002.gguf", "mmproj-F16.gguf"]
+        );
+        let (m, f, helps) = &rows["big-00001-of-00002.gguf"];
+        assert_eq!(f.grade, Grade::CompatibleVariant, "{}", f.reason);
+        assert!(f.one_click);
+        assert!(!helps, "the hash of one file says nothing here");
+        assert_eq!(m.bytes, (first_bytes.len() + second_bytes.len()) as u64);
+        let mine: Vec<Mine> = rows.into_values().map(|r| r.0).collect();
+        assert_eq!(my_filter(&mine).0, ["qwen2"], "the encoder does not count");
+
+        // The second file goes again: the remembered facts of the first file must not live on.
+        std::fs::remove_file(&second).unwrap();
+        let rows = judge();
+        let (m, f, _) = &rows["big-00001-of-00002.gguf"];
+        assert_eq!(f.grade, Grade::Unknown, "{}", f.reason);
+        assert_eq!(m.bytes, first_bytes.len() as u64);
         let _ = std::fs::remove_dir_all(&d);
     }
 

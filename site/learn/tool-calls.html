@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How models call tools · NEXUS Engine</title>
+<meta name="description" content="Tool calls in each model family&#39;s own format, the loop between your program and the model, streaming, the MCP gateway in front of the tools, and calls that wait for your yes.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="How models call tools">
+<meta property="og:description" content="Tool calls in each model family&#39;s own format, the loop between your program and the model, streaming, the MCP gateway in front of the tools, and calls that wait for your yes.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html" aria-current="page">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>How models call tools</span></p>
+<article class="content prose">
+<h1 id="how-models-call-tools">How models call tools</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">The tool format, the loop, the gateway and held calls have archived runs on Linux; on Windows only the proxy and its link to the gateway do.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill" href="../reference/features/native-tool-calls.html">Full reference: Native tool calls per model family</a><a class="pill" href="../reference/features/held-tool-calls.html">Full reference: Held tool calls: "Ask me first" for MCP gateway tools</a><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../reference/features/mcp-nx.html">Full reference: MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a><a class="pill" href="../reference/features/tool-catalog.html">Full reference: Tool, MCP-server and app catalog with licences</a><a class="pill" href="../reference/features/structured-output.html">Full reference: Structured output (response_format)</a><a class="pill" href="../tutorials/mcp-airlock-and-sandbox.html">Follow along: Route MCP tools &amp; slice huge outputs with the Data Airlock</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A language model can only write text. A <strong>tool call</strong> is a small, strict piece of text that says &quot;please run this
+function with these values&quot;, for example &quot;look up the weather, city: Paris&quot;. The NEXUS runtime reads that text, does a
+basic check, and hands it to your program. Your program runs the tool and gives the result back, and the model answers from it.
+A second part, the MCP gateway, stands in front of real tools such as a file server. It decides which ones may run and
+can hold a call until you say yes.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Give a local model your own functions through the same <code>tools</code> field that OpenAI-style programs already use.</li>
+<li>Connect tool servers that speak <strong>MCP</strong> (Model Context Protocol, a common way to offer tools to AI programs).</li>
+<li>Mark a tool <strong>Ask me first</strong>, so each call of it waits for you.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tool calls on <code>/v1/chat/completions</code></td>
+<td>On, with or without streaming</td>
+<td>Send <code>tools</code> in the request. The runtime listens on <code>127.0.0.1:11436</code></td>
+</tr>
+<tr>
+<td>Tool calls on <code>/api/chat</code> (Ollama style)</td>
+<td>On, but not with streaming</td>
+<td>Send <code>tools</code> and <code>&quot;stream&quot;: false</code></td>
+</tr>
+<tr>
+<td><code>/v1/messages</code> and <code>/v1/responses</code></td>
+<td>Off after every start</td>
+<td><code>POST /v1/nexus/dialects</code> with <code>{&quot;adapter&quot;:&quot;anthropic-messages&quot;,&quot;enable&quot;:true}</code>, or the adapter <code>responses</code></td>
+</tr>
+<tr>
+<td>MCP gateway</td>
+<td>Off</td>
+<td>Desktop: <strong>Settings › Services</strong> (needs Node.js 22.13 or newer). By hand: see <a href="../reference/features/mcp-gateway.html">MCP gateway</a></td>
+</tr>
+<tr>
+<td>Tools that change something</td>
+<td>Off until you add them</td>
+<td>Desktop: <strong>Tools › Toolkits › Add toolkit</strong> allows the toolkit's tools with the risk level from its list. Change the level in <strong>Tools › Gateway</strong>. By hand: <code>NEXUS_ALLOW_WRITE_TOOLS</code> with exact names</td>
+</tr>
+<tr>
+<td><strong>Ask me first</strong></td>
+<td>Off, except for tools the toolkit list marks as needing approval</td>
+<td>The switch per tool in <strong>Tools › Gateway</strong>, only for tools set to <strong>Writes</strong> or <strong>Destructive</strong>. Then restart gateway and proxy. By hand: <code>NEXUS_MCP_APPROVAL_TOOLS</code> and <code>NEXUS_MCP_APPROVER_TOKEN</code></td>
+</tr>
+<tr>
+<td>Extra checks in the proxy</td>
+<td>Off, and only for a proxy you start by hand</td>
+<td><code>NEXUS_GUARDRAIL=1</code> (limits per session). <code>NEXUS_MCP_NX_EXEC=1</code> (a write call returns an approval card that your program must show you)</td>
+</tr>
+</tbody>
+</table></div>
+<p>On Windows, archived runs cover <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3/RUN.md" rel="noopener noreferrer" class="src-link">the link between proxy and gateway</a>
+and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md" rel="noopener noreferrer" class="src-link">an end-to-end test</a> that also uses the proxy's tool routes.
+The tool formats and the held-call screens have no archived Windows run.</p>
+<h2 id="the-tool-loop-step-by-step">The tool loop, step by step</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/e09c446a9db93c67-dark.svg" title="Open the diagram at full size"><img src="../diagrams/e09c446a9db93c67-dark.svg" alt="The program sends a question and tools, the runtime returns a checked call, the program runs it and sends the result back" loading="lazy"></a><a class="only-light" href="../diagrams/e09c446a9db93c67-light.svg" title="Open the diagram at full size"><img src="../diagrams/e09c446a9db93c67-light.svg" alt="The program sends a question and tools, the runtime returns a checked call, the program runs it and sends the result back" loading="lazy"></a></figure>
+<ol>
+<li><strong>Describe the tools.</strong> Each has a name, a description and a schema (a list of its values and their types). A
+request may hold at most 64 tools (<code>MAX_TOOL_DEFS</code>).</li>
+<li><strong>Use the model's own format.</strong> Models were trained on different ways of writing calls. The runtime picks one from
+the model's vocabulary and template: Hermes tags for Qwen, <code>[AVAILABLE_TOOLS]</code> for Mistral, Harmony for gpt-oss, the
+JSON form for Llama 3.1 and newer, and a plain text block for older Llama 3, Gemma, Granite, GLM, Phi and others.</li>
+<li><strong>Read and check the answer.</strong> The runtime accepts a call only when the tool was in your request and the values pass
+a basic check: all required names are there, no unknown names, and simple types and fixed choices fit. If no call
+passes, you get the model's text instead. One answer may hold at most 16 calls (<code>MAX_TOOL_CALLS_PER_TURN</code>).</li>
+<li><strong>Your program runs the tool.</strong> The runtime never does. You send the result back as a <code>tool</code> message with its
+<code>tool_call_id</code>, and ask again.</li>
+</ol>
+<p><strong>Streaming.</strong> With tools in the request, the runtime collects the whole answer first and then sends the call in the
+usual <code>delta.tool_calls</code> pieces. You do not see words appear one by one in such a turn.</p>
+<p><strong>Answers in a fixed shape.</strong> If you want data and not a call, use <code>response_format</code> with a JSON schema. The model can
+then only write text that fits. If the answer hits your token limit it stops in the middle, and <code>finish_reason</code> says
+<code>length</code>. It cannot be combined with <code>tools</code> in one request, and unsupported schema words are refused by name.</p>
+<h2 id="the-gateway-and-ask-me-first">The gateway and &quot;Ask me first&quot;</h2>
+<p>The proxy (<code>127.0.0.1:11435</code>) finds fitting tools and forwards calls. The gateway (<code>127.0.0.1:11437</code>) starts the MCP
+servers you configured and lets through only tools you listed by their exact <code>server:tool</code> name.</p>
+<p>When a tool is set to <strong>Ask me first</strong>:</p>
+<ol>
+<li>The gateway does not run the call. It answers &quot;held&quot; with a number for this call.</li>
+<li>The desktop shows it under <strong>Activity › Held tool calls</strong>, with all its values.</li>
+<li><strong>Review and run…</strong> opens a system dialog. Only <strong>Run once</strong> there approves. <strong>Decline</strong> drops the call.</li>
+<li>The agent sends the same call again with that number, and it runs once. Different values are refused, and that try
+uses up the approval.</li>
+</ol>
+<p>A held call expires after 5 minutes (<code>APPROVAL_TTL_MS</code>), and at most 16 wait at a time (<code>MAX_PENDING</code>). In the desktop,
+a tool marked <strong>Destructive</strong> can run only this way.</p>
+<aside class="callout secure"><p class="callout-title">What is checked</p><div class="callout-body">
+<ul>
+<li><strong>Deny by default.</strong> The model cannot call a tool you did not declare (CWE-20, OWASP LLM07). The gateway does not
+start while an allowed tool has no risk level, and the proxy refuses an unknown tool until you allow its exact name.</li>
+<li><strong>The request cannot lower the risk.</strong> The level comes from your settings, never from the caller.</li>
+<li><strong>The caller cannot approve itself.</strong> Approving needs a second secret, and the gateway does not start if it is the
+same as the caller's token (<code>NIST AC-5</code>). An approval is tied to the exact values and works once (CWE-345, CWE-294).</li>
+<li><strong>Control marks lose their power.</strong> The special marks that separate system, user and tool text are written to the
+model as ordinary text when they appear inside a message (CWE-74). Plain words in a tool result can still mislead it.</li>
+</ul>
+</div></aside>
+<h2 id="what-was-measured">What was measured</h2>
+<p>A small test set of five questions (four that need a tool, one that does not) ran on
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_223048Z_runtime-tool-bench_3ba26a2/RUN.md" rel="noopener noreferrer" class="src-link">a cloud computer without a GPU</a>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Calls right</th>
+<th>Final answers right</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen 2.5 0.5B</td>
+<td>5 of 5</td>
+<td>4 of 4</td>
+</tr>
+<tr>
+<td>Qwen 3.5 0.8B</td>
+<td>5 of 5</td>
+<td>4 of 4</td>
+</tr>
+<tr>
+<td>Gemma 4 E2B</td>
+<td>5 of 5</td>
+<td>4 of 4</td>
+</tr>
+<tr>
+<td>Voxtral Mini 3B</td>
+<td>1 of 5</td>
+<td>0 of 1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Voxtral's one point was the question that needs no tool, and its answer to that question was wrong too. Five questions
+show that the format works, not how good a model is at choosing tools. The held-call path passed
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_225339Z_approval-desktop_d059cf3/RUN.md" rel="noopener noreferrer" class="src-link">against the real gateway</a>, and a 7B model
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md" rel="noopener noreferrer" class="src-link">used it from the terminal agent</a> after two
+failed tries that led to fixes. In that run a test script gave the yes, not a person.</p>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><code>tool_choice: &quot;required&quot;</code> is only a request to the model. If it answers in plain text, you get plain text.</li>
+<li>The gpt-oss format is covered by unit tests. No archived run with a real gpt-oss model exists for it.</li>
+<li>The check of the values looks only at the top level. Nested values and text patterns are not checked, and a broken
+call next to a good one is dropped. Your program should check the values again.</li>
+<li>MCP servers you add run with your own user rights. The gateway filters calls but does not lock the server program in.</li>
+<li>A tool set to <strong>Writes</strong> without <strong>Ask me first</strong> runs without a question when an agent calls it. Most write tools in
+the toolkit list arrive that way, for example <code>filesystem:write_file</code>.</li>
+<li><strong>Ask me first</strong> on a tool set to <strong>Read only</strong> stops the gateway from starting, and the desktop does not warn you.</li>
+<li>Held calls are kept in memory. If the gateway restarts, they are gone.</li>
+<li>The repository holds searchable lists of 1,363 self-hosted apps and 5,066 MCP servers. They are lists only: nothing
+is installed, and there is no desktop screen for them.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>With the <a href="../tutorials/run-the-runtime.html">runtime running</a>, put a name from <code>http://127.0.0.1:11436/v1/models</code> in place of <code>MODEL</code>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;MODEL&quot;,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the weather in Paris?&quot;}],
+  &quot;tools&quot;: [{&quot;type&quot;: &quot;function&quot;, &quot;function&quot;: {&quot;name&quot;: &quot;get_weather&quot;,
+    &quot;description&quot;: &quot;Current weather in a city&quot;,
+    &quot;parameters&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {&quot;city&quot;: {&quot;type&quot;: &quot;string&quot;}}, &quot;required&quot;: [&quot;city&quot;]}}}]
+}&#x27;</span></code></pre></div>
+<p>Search the server list:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo run -q -p nexus-detect --bin nexus-catalog -- search registry/catalog/mcp-servers.jsonl postgres --<span class="hljs-built_in">limit</span> 5</code></pre></div>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Parsing and checks: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/tool_calls.rs" rel="noopener noreferrer" class="src-link"><code>tool_calls.rs</code></a>, formats: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/tokenizer.rs" rel="noopener noreferrer" class="src-link"><code>tokenizer.rs</code></a></li>
+<li>Fixed-shape answers: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/json_constraint.rs" rel="noopener noreferrer" class="src-link"><code>json_constraint.rs</code></a></li>
+<li>Proxy checks: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/verifier.rs" rel="noopener noreferrer" class="src-link"><code>verifier.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/executor.rs" rel="noopener noreferrer" class="src-link"><code>executor.rs</code></a></li>
+<li>Gateway and held calls: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/packages/mcp-gateway/src/host/gateway-http.ts" rel="noopener noreferrer" class="src-link"><code>gateway-http.ts</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/packages/mcp-gateway/src/host/approvals.ts" rel="noopener noreferrer" class="src-link"><code>approvals.ts</code></a></li>
+</ul>
+</div></aside>
+<p>More detail: <a href="../reference/features/native-tool-calls.html">native tool calls</a>,
+<a href="../reference/features/held-tool-calls.html">held tool calls</a>, <a href="../reference/features/mcp-gateway.html">MCP gateway</a>. See
+also <a href="terminal-agent.html">the terminal agent</a> and <a href="sandbox-and-mcp-security.html">sandbox and MCP security</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/distillation.html"><span>Previous</span>Distillation, a stronger model teaches a weaker one</a><a class="pager-next" href="../learn/terminal-agent.html"><span>Next</span>The nexus terminal agent</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#the-tool-loop-step-by-step">The tool loop, step by step</a></li><li class="toc-l2"><a href="#the-gateway-and-ask-me-first">The gateway and "Ask me first"</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>
