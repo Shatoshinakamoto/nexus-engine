@@ -1,3 +1,16 @@
+## 2026-12-22 - FocusQueue and Kairos-IDE plan: the owner's licence decision and the letter to the author (FQK)
+
+### Changed
+- [roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): the owner decided that every
+  repository keeps its licence and that code derived from Kairos-IDE goes only into a separate, unofficial AGPL-3.0 fork.
+  New section 4.6 holds the working rules for that fork: nothing from it enters this repository, it is never a
+  dependency or part of an installer, and NEXUS only starts it as a separate program. Open decision 11 is closed.
+- The letter to the author (section 9.3) is rewritten: it names the fork, asks for a yes or no on each part, and asks for
+  permission to use named parts. It is ready and not sent; only the owner sends it.
+- `CREDITS.md` names the fork and says that code derived from Kairos-IDE is never part of this repository.
+
+No code, `LICENSE`, `NOTICE` or `third_party/` file changed.
+
 ## 2026-12-22 - CI runs on `main` finish again instead of being cancelled by the next push
 
 ### Fixed

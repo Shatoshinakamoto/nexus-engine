@@ -698,6 +698,7 @@
   "reference/commands/conformance-suite.html",
   "reference/commands/csh-fit-check.html",
   "reference/commands/csh-hub-check.html",
+  "reference/commands/csh-keys-check.html",
   "reference/commands/cube-bench-report.html",
   "reference/commands/dbrt-store-bench.html",
   "reference/commands/decide.html",
