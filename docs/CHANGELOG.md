@@ -1,3 +1,11 @@
+## 2026-12-22 - Front matter: document text no longer goes to a proxy or a redirect target
+
+### Security
+- `nexus-docconv --front-matter` ignores proxy settings and follows no redirect. Before this fix a set `HTTP_PROXY` or
+  a redirect from the model's address received the text. An endpoint that answers with a redirect now makes
+  the conversion fail (exit 2). Test: `crates/nexus-runtime/tests/front_matter_stays_local.rs`, run
+  [here](../HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb/RUN.md). Details: `docs/SECURITY-LOG.md`.
+
 ## 2026-12-22 - Community hub: a separate data folder is its own peer, confirmations in plain words, split models and picture encoders named right (SWM-20, CSH-59, CSH-PC-3b)
 
 The rest of what the PC check of the hub on Windows 11 found (engine `5e7e037e5`), and one wider fault that turned up

@@ -1,3 +1,14 @@
+## 2026-12-22 — Front matter could send document text to a proxy or a redirect target
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-200, CWE-441, CWE-601, CWE-918
+- **Severity:** no CVSS score assigned. Confidentiality only: the first 3,000 characters of a document. It needed `--front-matter` (off by default) together with a proxy variable without a loopback exemption, or a local model server that answers with a redirect.
+- **Affected:** `nexus-docconv --front-matter` in builds from 2026-12-13 (`NTI-105`) until this fix; `crates/nexus-runtime/src/front_matter.rs`.
+- **What happened:** the endpoint had to be a loopback address, but the request was sent with the default HTTP client, which obeys `HTTP_PROXY` and follows redirects. Found by reading the code, then confirmed on the built converter with listeners on this machine: with a proxy set, the proxy received the text and the model received nothing; a 307 answer sent the text on to its target. The documentation said that the text stays on the machine, which was not true in these two cases.
+- **What changed:** a dedicated client for document text: no proxy, no redirects, the loopback check repeated where the request is made, and `localhost` pinned to 127.0.0.1 and ::1 so a changed resolver cannot move it.
+- **Why it is secure now:** the only address the client can connect to is a loopback one (NIST SC-7), and a redirect is a failed request that refuses the conversion (fail closed, CWE-754).
+- **Not covered:** a program that already listens on the chosen loopback port receives the text, as before. Other clients in the repository were not audited for the same pattern.
+- **Verification:** `cargo test -p nexus-runtime --features docconv --test front_matter_stays_local`: two of the three tests fail on the old code and all three pass now (`HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb`); 18 front-matter unit tests pass; clippy exit 0.
+
 ## 2026-12-22 — A copy of the desktop with its own data folder is its own peer; confirmations show what happens; hub key and model parts are never guessed (SWM-20, CSH-59, CSH-PC-3b)
 - **Type:** patch (faults found by the PC check of the hub on Windows 11 and in our own review of the fix before it) and hardening (owner-only swarm folder and node key on Windows)
 - **CVE / CWE / advisory:** none; CWE-668 (the person's peer identity, consent and saved hub key used by a test copy), CWE-451 (a confirmation that does not tell what happens), CWE-636 (no silent fallback to another key), CWE-732 and CWE-276 (folder and key permissions), CWE-345, CWE-59, CWE-22, CWE-400, CWE-532, CWE-15 and CWE-454; NIST AC-3, SC-12, SI-7, SP 800-57 (one key, one purpose)
