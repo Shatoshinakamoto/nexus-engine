@@ -30,6 +30,29 @@
 ### Fixed
 - `nexus-runtime decide --help` named a documentation page that does not exist.
 
+## 2026-12-22 - An unfinished autonomous lesson uses up its daily minutes
+
+### Fixed
+- `nexus-runtime distil auto`: **`max_minutes_per_day`** counted only lessons that got a signed result. A lesson that was
+  stopped, failed or killed gave its minutes back, so every new start on the same day could train for the whole limit
+  again. The minutes are now written to the file `.minutes` in the ledger folder while a lesson runs, and the step uses
+  the larger of this file and the signed results of the day. A damaged file means no training.
+
+Page: [distil auto](commands/distil-auto.md#limits). Run: `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
+
+## 2026-12-22 - The category database reaches the desktop's own chat
+
+### Fixed
+- **Model Workshop › Category database › "Use with bound models automatically"** did nothing in the desktop's Chat view.
+  The runtime added the context on `/v1/chat/completions` only, and the Chat view uses `/api/chat`. Both routes now
+  share one function, and `/api/chat` also takes `nexus_catdb`.
+- A category database that is used automatically but cannot be read no longer stops every chat of its model: the chat goes
+  on without the context and the runtime log says why. A database that the request names is still refused.
+- `nexus-proxy` checks `nexus_catdb` like `nexus_nxdb`: a name only, refused for a model that Ollama serves (it was
+  ignored without a word), and the reason for a refusal reaches the person.
+
+Page: [category database](features/catdb-context.md). Run: `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
+
 ## 2026-12-22 - `Q2_K` models run from the file itself by default: twice as fast on the PC, a third of the memory (BML-1)
 
 ### Changed
