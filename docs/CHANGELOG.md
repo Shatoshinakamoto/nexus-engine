@@ -1178,6 +1178,9 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   `main`), `2026-12-22_123232Z_sites2-merge-checks_4983143` (fail: found the live-count fault; its result text is
   corrected by a dated note), `2026-12-22_125048Z_sites2-merge-checks_28ca26e` (pass: 13 of 13 commands,
   `test-check.mjs` 52 of 52, 220 unit tests).
+- Test runs of the corrected pages: `2026-12-22_173818Z_sites2-build-steps_b0c9cb1` (the four build steps on
+  Ubuntu 24.04, 7 of 7), `2026-12-22_180005Z_sites2-merge-checks_5abb68b` (17 of 17 commands, `test-check.mjs`
+  57 of 57, 311 unit tests), `2026-12-22_180042Z_sites2-browser_5abb68b` (133 of 133).
 - Roadmap index and inventory: the six new pages are linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`;
   `MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated.
 

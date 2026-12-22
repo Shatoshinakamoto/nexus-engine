@@ -1,0 +1,11 @@
+id: 2026-12-22_180005Z_sites2-merge-checks_5abb68b
+verdict: pass
+verdict_reason: All seventeen commands exited 0.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 30.0
+commit: 5abb68b15c07d12486d613ebd88909c5d388fcdc
+machine: cloud

@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c12fec957f6e740449fb7a734bb97104b9f1135bd079b36dae9bbea1e41dc3f",
+   "size": 3751
+  },
+  "artifacts/checks.sh": {
+   "sha256": "db6991029cf541f89fc44fdaf0f777f3cb7f566dadd77d5fd8fcc8c6f665278b",
+   "size": 3095
+  },
+  "command.txt": {
+   "sha256": "24573a38f8fdb482fe58cc74dfad29b30d836feecbb2a85c98b535a5521c5c75",
+   "size": 1033
+  },
+  "environment.md": {
+   "sha256": "e3ff0595b94fc2b9673f87f6b8dbeb26141d047a6b710dfda04463504388f5de",
+   "size": 142
+  },
+  "logs/rec/docs.log": {
+   "sha256": "95947d6255acd5b69223123c896db224d5aa0249db983a4b65154c4321dbef79",
+   "size": 3483
+  },
+  "logs/rec/site.log": {
+   "sha256": "0e6fe3f6c5b6dc3cb1f22606f874e1a903b255b2ec71c39a4c7f82a5b6c0a46b",
+   "size": 3975
+  },
+  "logs/rec/unit.log": {
+   "sha256": "4a95661c4f6aa8d569c01f47b9e1231fc7437be6ec12823b20c7d5b488c25cbf",
+   "size": 1157
+  },
+  "logs/rec/venv.log": {
+   "sha256": "70e499ae5812beef15634f41d12faf671cb60d16dcaaccd9d3da4e83bbb6c9e6",
+   "size": 2309
+  },
+  "results/summary.txt": {
+   "sha256": "30229475b93cf03cb0e9a97e709a6c7a2cef6bb921abed95a1d85787b80264c6",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "23a834c80532cf1e5e7dda372760e1dfd364acdd735905566a8cca0589bee457",
+  "run_id": "2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e"
+ },
+ "run": {
+  "area": "sites2-merge-checks",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-22T18:02:50Z",
+  "commit": "5abb68b15c07d12486d613ebd88909c5d388fcdc",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:00:05Z",
+  "dirty": false,
+  "duration_s": 30.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_180005Z_sites2-merge-checks_5abb68b",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: every quick check after the corrected statements and the merge of main at bddc814b",
+  "verdict": "pass",
+  "verdict_reason": "All seventeen commands exited 0."
+ },
+ "schema": 1
+}

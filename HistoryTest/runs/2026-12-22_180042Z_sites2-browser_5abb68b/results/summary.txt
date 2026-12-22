@@ -1,0 +1,11 @@
+id: 2026-12-22_180042Z_sites2-browser_5abb68b
+verdict: pass
+verdict_reason: All 133 checks passed.
+passed: 133
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 98.0
+commit: 5abb68b15c07d12486d613ebd88909c5d388fcdc
+machine: cloud
