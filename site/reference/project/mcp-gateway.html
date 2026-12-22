@@ -34,7 +34,7 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (224)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (127)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (128)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (45)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -83,8 +83,9 @@ stderr is discarded rather than copied into Gateway logs; troubleshoot the serve
 separately without exposing secrets. The tool risk policy is operator-owned; upstream MCP descriptions or request
 fields do not grant write/destructive permission.</p>
 <h3 id="owner-approvals-ask-the-owner-backend-idea-11-since-2026-11-24">Owner approvals (&quot;ask the owner&quot;, backend idea 11, since 2026-11-24)</h3>
-<p>Write and destructive tools can wait for the owner instead of running at once:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_MCP_APPROVAL_TOOLS=<span class="hljs-string">&#x27;filesystem:write_file&#x27;</span>     <span class="hljs-comment"># allowed write/destructive tools only</span>
+<p>Any allowed tool can wait for the owner instead of running at once (read-only tools too since 2026-12-22, for
+example one that reads private files):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_MCP_APPROVAL_TOOLS=<span class="hljs-string">&#x27;filesystem:write_file&#x27;</span>     <span class="hljs-comment"># allowed tools, any risk level</span>
 <span class="hljs-built_in">export</span> NEXUS_MCP_APPROVER_TOKEN=<span class="hljs-string">&#x27;&lt;another-at-least-32-byte-secret&gt;&#x27;</span>  <span class="hljs-comment"># must differ from NEXUS_MCP_GATEWAY_TOKEN</span></code></pre></div>
 <p>A call to a listed tool is not run: the Gateway answers <strong>202</strong> <code>{&quot;approval&quot;:{&quot;id&quot;:&quot;&lt;32 hex&gt;&quot;,&quot;status&quot;:&quot;pending&quot;,&quot;expires_at&quot;:&lt;ms&gt;}}</code>.
 The owner's app lists pending approvals with <code>GET /v1/approvals</code> and decides with
@@ -94,8 +95,8 @@ call again with <code>&quot;approval_id&quot;</code>; it runs once, only if serv
 (SHA-256 over canonical JSON). A mismatched, declined, expired (5 minutes) or used id gets <strong>403</strong>. The id is spent
 on its first use even when the arguments do not match, so a corrected resend needs a new approval. At most 16
 approvals wait at once (503 beyond). Pending approvals are in memory and are lost when the Gateway restarts.
-Setting <code>NEXUS_MCP_APPROVER_TOKEN</code> without <code>NEXUS_MCP_APPROVAL_TOOLS</code>, listing a readonly or unknown tool, or a
-short or reused approver token stops the Gateway at start.</p>
+Setting <code>NEXUS_MCP_APPROVER_TOKEN</code> without <code>NEXUS_MCP_APPROVAL_TOOLS</code>, listing a tool that is not allowed or
+listing one twice, or a short or reused approver token stops the Gateway at start.</p>
 <p>Start the Gateway first, then start the proxy with the same token and policy:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">npm run start --workspace @nexus-engine/mcp-gateway
 <span class="hljs-comment"># in the proxy service environment:</span>

@@ -1,0 +1,34 @@
+tree: f5111579c2aaa037006c0ec4eb8b77eb60fa37b6
+Python 3.13.18
+$ bash -c cd scripts/lcb && python3 -m unittest test_nexus_lcb test_accuracy_modes
+.................<checkout>/scripts/lcb/nexus_lcb.py:435: ResourceWarning: unclosed file <_io.TextIOWrapper name='<tmp>/tmpk3ej3p4c/a.jsonl' mode='r' encoding='utf-8'>
+  for l in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/scripts/lcb/nexus_lcb.py:435: ResourceWarning: unclosed file <_io.TextIOWrapper name='<tmp>/tmpk3ej3p4c/b.jsonl' mode='r' encoding='utf-8'>
+  for l in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+....<checkout>/scripts/lcb/accuracy_modes.py:67: ResourceWarning: unclosed file <_io.TextIOWrapper name='<tmp>/tmpzn31k8r6.jsonl' mode='r' encoding='utf-8'>
+  raise SystemExit(f"{path}: problem {p.get('question_id')} has no n_public; re-run nexus_lcb.py select")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.....<checkout>/scripts/lcb/accuracy_modes.py:63: ResourceWarning: unclosed file <_io.TextIOWrapper name='<tmp>/tmp3xrfs1yb/p.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/scripts/lcb/accuracy_modes.py:75: ResourceWarning: unclosed file <_io.TextIOWrapper name='<tmp>/tmp3xrfs1yb/s.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+t1 picked s1
+.<checkout>/scripts/lcb/accuracy_modes.py:63: ResourceWarning: unclosed file <_io.TextIOWrapper name='<tmp>/tmpux_zyp45/p.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/scripts/lcb/accuracy_modes.py:75: ResourceWarning: unclosed file <_io.TextIOWrapper name='<tmp>/tmpux_zyp45/s.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/scripts/lcb/accuracy_modes.py:75: ResourceWarning: unclosed file <_io.TextIOWrapper name='<tmp>/tmpux_zyp45/b.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..
+----------------------------------------------------------------------
+Ran 29 tests in 2.233s
+
+OK
+exit 0

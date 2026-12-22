@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1b28f7e9284a339c11e3a2101b99f43a0f22719ddfa6bc1ac920944b01163c44",
+   "size": 3138
+  },
+  "command.txt": {
+   "sha256": "8177fe0d32bc4957a84c003bf651a6fb3ad7cbae31d99dc02cb674b36e3428e7",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "77989d48266bfe697ac88fe771d3f68e1bfa01a55d2ba74aa0e532868396bc25",
+   "size": 136
+  },
+  "logs/earlier/1_real_model_tree_c526d6a80.log": {
+   "sha256": "077cd3fbafb8f8a00250e77e58c71b08964dc4f1f5dbd9fdcc5aaa06d79725b2",
+   "size": 6108
+  },
+  "logs/earlier/2_real_model_tree_d2c57206c.log": {
+   "sha256": "f6f8ac0e19844e3780f71488c6a8ac2a6a8f5f9515ef823f8180adb2ae0266d0",
+   "size": 5209
+  },
+  "logs/earlier/2_release_build_tree_d2c57206c.log": {
+   "sha256": "60a6822a10f840caeb01fbb407a3de5291261c8feff754434d36035a49cf87ab",
+   "size": 1218
+  },
+  "results/summary.txt": {
+   "sha256": "7797aafc7a3294a2c8d0d1c517a4d17cf2c2d7e063ae1eb5dc22d578487575a2",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd30674ae0d8b7bda4ffa2981910f98e47bf2f651f3e582e894eea5d9de80dbc",
+  "run_id": "2026-12-22_151053Z_runtime-media-plan_27b659c"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-22T15:23:26Z",
+  "commit": "d2c57206c",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:23:26Z",
+  "dirty": false,
+  "duration_s": 1591.0,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_152326Z_runtime-bml_d2c5720",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "BML-11 thinking cap",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-11: two earlier runs of the real-model tests, with the failures that led to fixes",
+  "verdict": "fail",
+  "verdict_reason": "Three checks failed. The final run is the record of the same day for commit f5111579c."
+ },
+ "schema": 1
+}

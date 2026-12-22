@@ -169,7 +169,8 @@ when configured.
 
 Tools listed in `NEXUS_MCP_APPROVAL_TOOLS` wait for the owner's app (approver token `NEXUS_MCP_APPROVER_TOKEN`,
 separate from the Gateway token, NIST AC-5) before they run; an approval covers one exact call and is used once
-(CWE-345, CWE-294). See [`../MCP-GATEWAY.md`](../MCP-GATEWAY.md#owner-approvals-ask-the-owner-backend-idea-11-since-2026-11-24)
+(CWE-345, CWE-294). A tool of any risk level may be listed; a read-only one has been accepted since 2026-12-22 (before,
+it stopped the Gateway at start). See [`../MCP-GATEWAY.md`](../MCP-GATEWAY.md#owner-approvals-ask-the-owner-backend-idea-11-since-2026-11-24)
 for the routes, and `packages/mcp-gateway/src/host/approvals.ts` and `tests/approvals.test.ts` for the code and tests.
 
 Since 2026-12-12 (`NTI-86`) NEXUS Desktop sets this up and answers held calls: **Ask me first** per tool in

@@ -8,6 +8,76 @@
 
 Run: [`2026-12-22_154009Z_site_6e6f1a6`](../HistoryTest/runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) (22 site tests passed, 0 failed)
 
+## 2026-12-22 - "Ask me first" works for Read only tools too
+
+### Fixed
+- **Tools › MCP gateway.** Switching on "Ask me first" for a Read only tool stopped the MCP gateway from starting. The
+  gateway now holds such a tool like any other: nothing is read before you say yes. `NEXUS_MCP_APPROVAL_TOOLS` accepts
+  every allowed tool; a tool that is not allowed, or is listed twice, still stops the gateway.
+- `scripts/generate-registry.mjs` accepts `requires_approval` on a readonly catalog tool, and `nexus-cli tools add` no
+  longer leaves such a tool out of the approval list. No catalog tool uses that combination today.
+
+Pages: [held tool calls](features/held-tool-calls.md), [MCP gateway](MCP-GATEWAY.md). Security log:
+[2026-12-22](SECURITY-LOG.md). Run: `HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae`.
+
+## 2026-12-22 - Dialogs name the protection that is really there, and `nexus --sandbox on` refuses on Windows
+
+### Fixed
+- **Develop › Hand to a CLI worker.** The "Run worker" dialog said that the approved checks run "sandboxed, no network"
+  on every computer. On Windows, and on Linux without bubblewrap, that was not true: the tool and the checks run with
+  your rights. The dialog, the card, the board note and the activity log now say what limits the run on this computer,
+  and warn when nothing does. The card no longer shows `windows-job` as the sandbox, because worker runs are not in one.
+- **`nexus --sandbox on`.** On Windows it accepted the Job Object as a sandbox and ran commands with your full rights. It
+  now refuses them, before any question, as its help text says. `--sandbox auto` (the default) still runs them there.
+- **The agent's command question** repeated the switch (`Sandbox: auto, no network`) on computers where nothing blocks
+  files or network. It now names the sandbox in use, or says that the command can read and change your files and use the
+  network. `nexus run-code` with `--sandbox auto` or `off` does the same.
+- **Connections › Local connectors.** With the network switched off, the dialog and the list said "off" also where no
+  sandbox can switch it off. They now say that it is not blocked.
+
+Security log: [2026-12-22](SECURITY-LOG.md). Run: `HistoryTest/runs/2026-12-22_153209Z_claude-rust_b2740c8`.
+
+## 2026-12-22 - Thinking cap for reasoning models, keep-alives on the Claude-style and Codex-style streams (BML-11), and a needle check for long contexts
+
+### Added
+- `nexus_max_think_tokens` on `/v1/chat/completions`, `/api/chat` and `/api/generate`, and through the proxy for
+  models that the native runtime serves: once a `<think>` block holds that many tokens, the model's own `</think>` is
+  forced and the answer starts. 1 to 16384, not below `nexus_min_think_tokens`; off unless the field is sent. Up to
+  the cap a greedy answer is the same as without it. Library: `GenSession::set_max_think_tokens`,
+  `Injector::set_max_think_tokens`, `Injector::think_caps`.
+- `/v1/messages` uses the client's own `thinking.budget_tokens` as the cap when the model has a thinking block. A model
+  without one answers as before.
+- The runtime's own field is refused with a plain 400, before any token, when it could not work: a model without a
+  thinking block, a JSON-constrained answer (`response_format`, `format`), audio input, an Ollama-served model, a wrong
+  type or a value out of range.
+- `nexus_think` in the reply has a third counter, `capped` (thinking blocks closed by the cap).
+- `scripts/real/needle_check.py` ([page](commands/needle-check.md)): hides one fact in a long document, asks for it at
+  several lengths and depths, and compares two settings. `prompt --out` writes the document with the same bytes on every
+  system. 29 tests.
+- `scripts/lcb/nexus_lcb.py gen --max-think-tokens N` ([page](commands/nexus-lcb.md)): measures the cap with
+  LiveCodeBench.
+- [`docs/research/tpu-big-model-lessons.md`](research/tpu-big-model-lessons.md#bml-pc-3-steps): the exact steps of
+  PC check `BML-PC-3` (does a smaller KV store lose facts or code quality on an MLA model?).
+
+### Fixed
+- `/v1/messages` and `/v1/responses` streams never sent a keep-alive while the model read a long prompt or wrote a tool
+  call, although the code for it was there: the inner stream's own keep-alives restarted the timer each time. They now
+  send one after 15 seconds without anything for the client. Measured on Qwen3-0.6B with a prompt that took 119 seconds
+  to read: nothing for 119 seconds before the fix, seven keep-alives after it.
+
+### Changed
+- `nexus_think` is now in replies without streaming and in tool turns too. Before, only the last frame of a plain
+  stream had it.
+- [`docs/features/mid-prompt-extensions.md`](features/mid-prompt-extensions.md) has a table of the keep-alives of every
+  chat stream. The Ollama-shaped streams cannot have one.
+
+### Known limits
+- The router (`nexus-router9`) does not pass a client's thinking budget or `nexus_max_think_tokens` on to the native
+  runtime yet; the cap works on the runtime's own routes and through `nexus-proxy`'s `/v1/chat/completions`.
+- A check through a real Cloudflare tunnel is still open.
+
+Test records: the test list of [features/mid-prompt-extensions.md](features/mid-prompt-extensions.md).
+
 ## 2026-12-22 - Documentation: about 40 statements corrected against the code
 
 While the guide pages of the public site were written, each statement they took from `docs/` was checked against the code
