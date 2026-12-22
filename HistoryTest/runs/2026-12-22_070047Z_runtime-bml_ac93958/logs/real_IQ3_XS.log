@@ -1,0 +1,14 @@
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.2 s, tensor data 692 MiB, prefill 13 tok 2.83 s, decode 5.21 tok/s, dtypes {"F32": 141, "IQ3_S": 70, "IQ3_XXS": 98, "Q4_K": 28, "Q6_K": 1}
+Q8_0 transcode (default): load 20.0 s, tensor data 1565 MiB, prefill 13 tok 0.99 s, decode 11.45 tok/s, dtypes {"F32": 141, "Q8_0": 197}
+in-place low-bit vs Q8_0 transcode (default): worst max|diff|/range 1.59e-2, argmax 12/13, greedy tokens equal: true
+F16 transcode (reference): load 29.5 s, tensor data 2945 MiB, prefill 13 tok 1.50 s, decode 8.41 tok/s, dtypes {"F16": 197, "F32": 141}
+in-place low-bit vs F16 transcode (reference): worst max|diff|/range 1.24e-3, argmax 13/13, greedy tokens equal: true
+Q8_0 transcode (default) vs F16 transcode (reference): worst max|diff|/range 1.64e-2, argmax 12/13, greedy tokens equal: true
+closeness to the F16 reference: in-place 1.24e-3 vs Q8_0 1.64e-2
+speed: in-place decode 5.21 tok/s vs Q8_0 11.45 tok/s (0.45x); load 0.2 s vs 20.0 s; prefill 2.83 s vs 0.99 s; tensor data 692 vs 1565 MiB (2.26x smaller)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 92.27s
+

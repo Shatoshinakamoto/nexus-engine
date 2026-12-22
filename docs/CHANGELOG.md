@@ -11,6 +11,52 @@
 - `nexus-runtime bench` now prints the `NEXUS_LAYER_PROFILE=1` NRT-4 per-part layer timings to stderr, as `run`
   already did; previously the profile was only emitted from `run`. Counters only (no weights or text), so it does
   not corrupt the JSON written to stdout. (`crates/nexus-runtime/src/main.rs`.)
+## 2026-12-21 - Site learning: a site at its page cap can refresh again (SL-PC-6)
+
+### Fixed
+- `nexus-sitelearn` refresh was wedged for any site that reached its `max_pages` cap on its first crawl: the per-tick
+  page-cap check in `src/learner.rs` compared the cumulative lifetime `pages_learned` (across all generations)
+  against `max_pages`, so a full site dropped its entire re-queued frontier as `page_cap` on the first refresh tick
+  and never revalidated a page. The cap now counts pages of the current generation via the new
+  `Ledger::pages_in_generation(site, generation)`. Regression tests added: a ledger unit test
+  (`pages_in_generation_is_per_generation_not_cumulative`) and an e2e test
+  (`a_site_at_its_page_cap_still_refreshes`). Found on the 2026-12-21 PC pass (`pc-pass-runs-2026-12-21x.zip`).
+## 2026-12-22 - Decentralized benchmark queue records and rules (NBS-32, NBS-33 part)
+
+### Added
+- `crates/nexus-bench/src/decentral.rs` and `nexus-bench queue sign-job|sign-witness|sign-claim|verify|order|winner|draw`:
+  signed job, witness and claim records, and rules any peer can compute (order, shard winner, signed verification
+  draws, agreement). Gate `scripts/real/nbs_queue_decentral_check.sh`. No network transport yet (NBS-34).
+  Run: [2026-12-22_074215Z_bench_ef0c79f](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md).
+- Plan section 8.8, NBS-D12 and rows NBS-39..42: a developer API for Hugging Face models with JSON answers, and an
+  optional desktop provider bundle. The gateway part is on nexus-p2p-network main (948f2aeb).
+
+
+## 2026-12-22 - NXDB-47: load store-built (grown / merged) models
+
+### Added
+- `direct_load::open_nxdb_composed(dest, sources, opts)` (`crates/nexus-runtime/src/direct_load.rs`): opens a model
+  that nexus-database built from other models by reference (depth grow, linear merge), root-checked against its
+  lineage record and rebuilt to a SHA-256-verified temp GGUF.
+- `crates/nexus-runtime/tests/nxdb47_lineage_real.rs` (PC-NXDB-47-1 / 47-2): store depth grow vs the engine's own
+  `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
+  (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d. Run:
+  [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) (2/2 pass).
+
+## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
+
+### Changed
+- Owner rule (2026-12-22 07:20Z): network benchmarking follows the decentralized design of the community sharing hub.
+  [NETWORK-BENCHMARK-SCORING-PLAN.md](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md) gains principle 8, section 8.7
+  (signed job/claim/result records on the peer network, rules anyone can recompute; gateways and the master become
+  optional relays and witnesses), decision NBS-D11 and rows NBS-32..38. Master roadmap row now 39 | 18 | 4 | 17.
+
+## 2026-12-22 - NBS-15/18 follow-ups (roadmap)
+
+### Changed
+- Plan rows NBS-15 and NBS-18 note the network follow-ups built in nexus-p2p-network: queue log compaction
+  (ee0d000e), one queue across replicas over Redis (b68e495d), and benchmark credits in the contributor ledger
+  (14d11ca4). Docs only here.
 
 ## 2026-12-22 - NBS-19 done (roadmap)
 
@@ -185,6 +231,22 @@
 - Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-22 done, master row 11 / 6 / 15.
 - `Cargo.lock` regenerated for nexus-database main's new `zstd 0.14.5` / `zstd-safe 8.4.0` (OSV: no advisories,
   2026-12-22); engine CI's lock check was failing without it.
+
+## 2026-12-22 - BML-1 in-place low-bit GGUF weights and BML-3 short verify windows (opt-in)
+
+### Added
+- `NEXUS_LOWBIT_NATIVE=1`: direct GGUF loads keep `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ3_XXS`, `IQ3_S`,
+  `IQ4_XS`, `Q2_K` and `Q3_K` tensors in place (new dtype `NexusTensorDtype::LowBit`) and run them on
+  `nexus-runtime::lowbit` kernels: one-input and multi-input (block decoded once for up to 8 inputs) matvecs, fused
+  AVX2 group kernels for IQ2/IQ3 with a bit-identical portable form (`NEXUS_LOWBIT_PORTABLE=1`).
+- `NEXUS_BATCHED_VERIFY=1`: chains of 2 to 8 tokens of a model larger than half the RAM take the batched pass, so a
+  speculative verify reads each distinct expert once (`chain_takes_batched_pass`, unit-tested).
+- Tests `bml1_lowbit_matvec`, `bml1_lowbit_native` (real model, gated by `NEXUS_LOWBIT_MODEL`),
+  `bml3_short_chain_verify`; feature page `docs/features/native-lowbit-kernels.md`.
+
+### Changed
+- IQ1/IQ2/IQ3 GGUF tensors now load (transcoded to Q8_0 through the oracle-checked decoders) instead of being refused.
+- `quant::dequantize_block_into` and `iq_dequant::iq_groups` exposed for block-at-a-time kernels.
 
 ## 2026-12-22 - BML study: big-model lessons from the free-TPU video
 

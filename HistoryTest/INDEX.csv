@@ -2609,5 +2609,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_063423Z_share_2dfc0ee,2026-12-22T06:34:23Z,share,2dfc0ee,,cloud container,pass,65,0,0,"CSH-24 embodied-pack and nxdb-pack kinds: unit (real vectors), clippy, fmt, lock, CLI flow"
 2026-12-22_064448Z_share_8a5871e,2026-12-22T06:44:48Z,share,8a5871e,,cloud container,pass,70,0,0,CSH-22 model licence rules and size limits
 2026-12-22_065229Z_share_8dc9a0d,2026-12-22T06:52:29Z,share,8dc9a0d,,cloud container,pass,69,0,0,CSH-26 dataset kind (off by default)
+2026-12-22_070034Z_runtime-bml_ac93958,2026-12-22T07:00:34Z,runtime-bml,ac93958,,cloud container,pass,,,,BML-1 low-bit kernels + BML-3 short verify: unit/integration tests
+2026-12-22_070047Z_runtime-bml_ac93958,2026-12-22T07:00:47Z,runtime-bml,ac93958,,cloud container,pass,,,,"BML-1 in place vs Q8_0 copy: LiveCodeBench smoke, speed, RAM (Qwen2.5-Coder-1.5B IQ3_XS, Q2_K)"
 2026-12-22_071139Z_share_e393c4f,2026-12-22T07:11:39Z,share,e393c4f,,cloud container,pass,78,0,0,CSH-20/21 optional public IPFS
 2026-12-22_071703Z_share_6e5a198,2026-12-22T07:17:03Z,share,6e5a198,,cloud container,pass,78,0,0,CSH-13 recruit action and publisher-away mode
+2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a,2026-12-22T07:34:32Z,runtime-nxdb47-lineage-real,7aa884a,,cloud container,pass,2,0,0,NXDB-47 store-built grown/merged models: real logits
+2026-12-22_074215Z_bench_ef0c79f,2026-12-22T07:42:15Z,bench,ef0c79f,,cloud container,pass,72,0,0,Decentralized benchmark queue records (NBS-32/33): crate tests
+2026-12-22_074224Z_bench_ef0c79f,2026-12-22T07:42:24Z,bench,ef0c79f,,cloud container,pass,,,,Decentralized benchmark queue gate (NBS-32/33)

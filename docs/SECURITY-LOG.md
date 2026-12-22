@@ -7,6 +7,49 @@
 - **Why it is secure now:** the new path reuses the existing allow-list/schema validation; no call reaches a caller unless its name is declared and its arguments parse as a JSON object. A bare `<tool_call name="...">` for an undeclared tool is returned as assistant content, not executed.
 - **Verification:** `cargo test -p nexus-runtime --lib tool_calls::` 9/9 (incl. `extracts_attribute_form_tool_call_tag`, which asserts the rogue undeclared-tool case stays content); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt -- --check` before push.
 
+## 2026-12-21 - Site-learning refresh cap counts the current generation (SL-PC-6)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (CWE-670 incorrect control-flow / stale-state logic error)
+- **Severity:** low; a correctness/availability defect (background refresh silently no-ops for a full site), no
+  external input and no data exposure
+- **Affected:** crates/nexus-sitelearn/src/learner.rs, crates/nexus-sitelearn/src/ledger.rs
+- **What changed:** the per-tick page-cap check now counts pages of the current refresh generation
+  (`Ledger::pages_in_generation`) instead of the cumulative lifetime `pages_learned`, so a site at its `max_pages`
+  cap revalidates up to `max_pages` pages per refresh instead of dropping the whole re-queued frontier.
+- **Why it is secure now:** the fix narrows a stale cumulative counter to a per-generation one; robots.txt,
+  SSRF/scope, redaction and quota controls are unchanged, and the cap still bounds work per refresh (no new
+  resource-exhaustion surface).
+- **Verification:** `cargo test -p nexus-sitelearn` — lib 2/2 (incl. `pages_in_generation_is_per_generation_not_cumulative`)
+  and e2e 7/7 (incl. `a_site_at_its_page_cap_still_refreshes`). PC finding record `pc-pass-runs-2026-12-21x.zip`.
+## 2026-12-22 — Benchmark verification draws cannot be predicted by the provider (NBS-32/33)
+- **Type:** hardening (new feature; found in self-review before release)
+- **CVE / CWE / advisory:** none. CWE-330 / CWE-345 (unpredictable, checkable draws; admission list against Sybil keys), CWE-347 (every record verified, claims signed by their own node key), CWE-362 (one winner without a lock), CWE-400 (size, shard and time caps).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/decentral.rs` (new), `bin/nexus-bench.rs`. No new dependencies.
+- **What changed:** the first draft chose results to re-check from the result CID alone, so a provider could re-sign its result until it escaped. Each verifier now draws with its own Ed25519 signature over the result CID, carried in its claim.
+- **Why it is secure now:** a provider cannot compute an honest verifier's signature. Not covered: silent or colluding verifiers, and peers that run without an admission list. Formal compliance needs an assessment.
+- **Verification:** 72 crate tests and the gate passed; [unit](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md), [gate](../HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/RUN.md).
+
+
+## 2026-12-22 - Store-built models load only when every source and partition is the recorded one (NXDB-47)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-22, CWE-377, CWE-459 considered)
+- **Severity:** none known; a new load path, closed by default
+- **Affected:** crates/nexus-runtime/src/direct_load.rs (`open_nxdb_composed`)
+- **What changed:** a grown or merged NXDB model is opened only through `lineage::open_composed`, which refuses a
+  source folder or shared partition whose root differs from the lineage record; the rebuilt GGUF must equal the
+  recorded SHA-256 and size before it is loaded; the temp file is process-private and removed after loading.
+- **Why it is secure now:** a swapped source model or partition cannot be loaded under a composed model's name
+  (NIST SI-7); the caller names the folders, the record holds no paths (CWE-22).
+- **Verification:** `tests/nxdb47_lineage_real.rs` 2/2 pass with real models (HistoryTest run linked in the changelog).
+## 2026-12-22 — In-place low-bit GGUF kernels and batched short verify windows (BML-1, BML-3)
+- **Type:** hardening (new opt-in feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-20 (switches accept exactly `1`), CWE-125 / CWE-787 (every tensor's rows, columns, 256-alignment and exact byte length are checked with overflow-checked arithmetic before any read; `unsafe` only in the AVX2 module behind a runtime feature check, reading only validated slices or fixed 32-group arrays), CWE-129 (IQ grid indexes masked into their tables), CWE-190, CWE-704 (the `.nexus` compiler refuses the new dtype as an encode target), NIST SI-7 (outputs checked against an F16 transcode and LiveCodeBench; BML-3 bit-identical).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-ollama/src/{quant,iq_dequant,nexus_format,compiler,compile_nxm_v2,lib}.rs`, `crates/nexus-runtime/src/{lowbit,engine,compute,tensor_shards,neuro_gate,lib}.rs`.
+- **What changed:** IQ1-IQ3 tensors, previously refused, now load through the oracle-checked decoders; with `NEXUS_LOWBIT_NATIVE=1` they and Q2_K/Q3_K/IQ4_XS stay memory-mapped and run on block kernels. `NEXUS_BATCHED_VERIFY=1` changes only the read order of short chains.
+- **Why it is secure now:** a hostile GGUF cannot make a kernel read outside its tensor (hostile-shape tests fail closed); both switches are off by default, so default behaviour is unchanged.
+- **Verification:** `HistoryTest/runs/2026-12-22_070034Z_runtime-bml_ac93958` (hostile-shape, exactness and suite tests pass); `HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958` (LiveCodeBench smoke unchanged, accuracy vs F16).
 ## 2026-12-22 — Recruit picks and away requests cannot make nodes host others' items (CSH-13)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (away requests canonical and signed, counted only for listings signed by the same key; CLI refuses to sign for other publishers' listings), CWE-400 / CWE-770 (picks within free bytes, per-item size and item count; requests capped at 16 KiB, 500 items, 30 days, no post-dating), CWE-613 (bounded lifetimes), licence rules (CSH-22) for seedability.

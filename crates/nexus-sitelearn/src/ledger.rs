@@ -763,6 +763,29 @@ impl Ledger {
         Ok(())
     }
 
+    /// Count of pages learned (or re-validated as unchanged) in one refresh
+    /// generation. Used for the per-refresh page cap.
+    ///
+    /// Security/correctness (SL-PC-6): the per-site `pages_learned` column counts
+    /// learned pages across ALL generations, so a site that reached its lifetime
+    /// `max_pages` on its first crawl would, on every later refresh, satisfy
+    /// `pages_learned >= max_pages` immediately and drop the whole re-queued
+    /// frontier as `page_cap` right after robots.txt — i.e. never refresh. The
+    /// cap must instead bound pages processed in the CURRENT generation. A page
+    /// row's `generation` is advanced to the site's current generation both when
+    /// it is re-learned (`upsert_page`) and when it is revalidated unchanged
+    /// (`page_current`), and only learned pages carry a `passage_id`, so this
+    /// count is exactly "learned/kept pages this refresh so far".
+    pub fn pages_in_generation(&self, site: i64, generation: i64) -> Result<i64, SiteLearnError> {
+        self.con
+            .query_row(
+                "SELECT COUNT(*) FROM page WHERE site=?1 AND generation=?2 AND passage_id IS NOT NULL",
+                params![site, generation],
+                |r| r.get(0),
+            )
+            .map_err(sq)
+    }
+
     /// Every catdb passage id taught by a site (all chunks of all pages).
     pub fn all_passages(&self, site: i64) -> Result<Vec<i64>, SiteLearnError> {
         let mut st = self
@@ -1104,4 +1127,88 @@ fn migrate(con: &Connection) -> Result<(), SiteLearnError> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A learned page row at a given generation (SL-PC-6 regression helper).
+    fn learned(gen: i64) -> PageRow {
+        PageRow {
+            url: "https://ex.test/p".into(),
+            final_url: "https://ex.test/p".into(),
+            title: "P".into(),
+            fetched_at: 1,
+            http_status: 200,
+            etag: None,
+            last_modified: None,
+            content_sha256: "x".into(),
+            passage_id: Some(1),
+            redactions: 0,
+            bytes: 10,
+            requested_by: "t".into(),
+            generation: gen,
+            passage_ids: vec![1],
+        }
+    }
+
+    fn mem_site() -> (Ledger, i64) {
+        let mut l = Ledger::open(":memory:").unwrap();
+        let id = l
+            .insert_site(
+                &NewSite {
+                    site_key: "web/ex-test",
+                    seed_url: "https://ex.test/",
+                    scheme: "https",
+                    host: "ex.test",
+                    port: 443,
+                    prefix: "/",
+                    whole_host: true,
+                    catdb: "c",
+                    category: "web/ex-test",
+                    requested_by: "t",
+                    refresh_days: 7,
+                    auto_refresh: true,
+                    max_pages: 2,
+                    max_depth: 3,
+                    render_js: false,
+                },
+                "k0",
+                1,
+            )
+            .unwrap();
+        (l, id)
+    }
+
+    // SL-PC-6: the per-refresh page cap must count pages of the CURRENT generation
+    // only, not the cumulative lifetime `pages_learned`. Otherwise a site at its
+    // lifetime cap can never refresh.
+    #[test]
+    fn pages_in_generation_is_per_generation_not_cumulative() {
+        let (mut l, id) = mem_site();
+        // Generation 1: learn two pages -> at the cap for this gen.
+        l.upsert_page(id, "k1", &learned(1)).unwrap();
+        l.upsert_page(id, "k2", &learned(1)).unwrap();
+        assert_eq!(l.pages_in_generation(id, 1).unwrap(), 2);
+        assert_eq!(l.pages_in_generation(id, 2).unwrap(), 0);
+        // Cumulative count has reached the lifetime cap.
+        assert_eq!(l.site(id).unwrap().pages_learned, 2);
+
+        // Start a refresh (generation 2). Cumulative is still 2 (== max_pages),
+        // which is exactly what used to wedge the refresh; but the current
+        // generation starts empty, so the cap is NOT tripped.
+        let gen = l.start_generation(id, 2).unwrap();
+        assert_eq!(gen, 2);
+        assert_eq!(l.pages_in_generation(id, 2).unwrap(), 0);
+
+        // Revalidating an existing page advances it to gen 2 and counts once.
+        l.page_current(id, "k1", 2).unwrap();
+        assert_eq!(l.pages_in_generation(id, 2).unwrap(), 1);
+        // Re-learning the second page also counts toward this generation.
+        l.upsert_page(id, "k2", &learned(2)).unwrap();
+        assert_eq!(l.pages_in_generation(id, 2).unwrap(), 2);
+        // Gen 1 count is unchanged by later generations' bookkeeping expectations.
+        assert_eq!(l.pages_in_generation(id, 1).unwrap(), 0);
+    }
 }
