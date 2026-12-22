@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --test nxdb49_distil_savings_real -- --nocapture

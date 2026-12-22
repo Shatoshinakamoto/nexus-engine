@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc4dc16cd8aacaf82c5586fbe87d6ae1e7c2e959a005eaae5f1130d8ae774ac0",
+   "size": 2154
+  },
+  "command.txt": {
+   "sha256": "e7de499047bc8798ed9eae525621fa37fa43886cd8787762cbc6d3c0140f58e2",
+   "size": 586
+  },
+  "environment.md": {
+   "sha256": "821df32d2128771ec254ab9eab190a48ae684453adc8a010a8af325d6992bc02",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e910509490b8aba82fa394eba7d6ee7fce074576ed25b08c78a13844c2862bbf",
+   "size": 3537
+  },
+  "results/summary.json": {
+   "sha256": "3f259151cb17b9699b859aee7f8519e102c0a11f0904f0e839795128149b9350",
+   "size": 902
+  },
+  "results/summary.txt": {
+   "sha256": "37d62042e1f526a8fe1ef6c452ac72b1d2ee6d9bf3f2f4b5e95b4c615d76b120",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92c5703307aa788ccceedb29f9665161999ce6951fa6b63b29efe125a7e627da",
+  "run_id": "2026-12-22_124102Z_distil_2753f1d"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a4f105ab725fa5dac1eb064e325ea6463cc5fbf3",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:56:05Z",
+  "dirty": false,
+  "duration_s": 4229.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_125605Z_distil_a4f105a",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "distillation thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pilot for the long lesson: 300 steps at learning rate 0.00005, Qwen2.5-1.5B teaches Qwen2.5-0.5B, 20 held-out answers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

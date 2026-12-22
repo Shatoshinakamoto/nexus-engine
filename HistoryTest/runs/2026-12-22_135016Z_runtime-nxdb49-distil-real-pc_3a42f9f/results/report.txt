@@ -1,0 +1,5 @@
+PC-NXDB-49-2 on the owner's Windows PC, as relayed by the PC pass on 2026-12-22 (13:43Z).
+Test: cargo test --release -p nexus-runtime --test nxdb49_distil_savings_real -- --nocapture
+Result: test ok in 584 s, 0 pages refused.
+
+NXDB49_DISTIL_REPORT {"distil_seconds":0.1166699,"pages_refused":0,"pages_stored":12,"questions":12,"round1_checked":12,"round1_teacher_seconds":236.2767135,"round1_teacher_tokens":115,"round2":{"exact":{"store_hits":12,"store_ms_total":1.0437999999999998,"teacher_seconds":0.0,"teacher_tokens":0,"wrong_page":0},"paraphrase":{"store_hits":0,"store_ms_total":5.5628,"teacher_seconds":228.6974789,"teacher_tokens":104,"wrong_page":0}}}
