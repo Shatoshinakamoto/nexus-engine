@@ -8,7 +8,9 @@ Purpose
       (b) zero ungrounded values in the output (every title / organization / author is in the converted text,
           every date is a date written in the text);
       (c) documents never leave the machine: the CLI refuses a non-loopback endpoint before it reads the document.
-    --set 6 = tests/fixtures/nti105/heldout6.py: the NTI-151 gate (48 docs; also needs authors >= 90%).
+    --set 7 = tests/fixtures/nti105/heldout7.py: the NTI-152 gate (48 docs written by a separate writer; also needs
+              authors >= 90% and organisation >= 85%).
+    --set 6 = tests/fixtures/nti105/heldout6.py: the NTI-151 gate (48 docs; spent 2026-12-22, development data now).
     --set 5 = tests/fixtures/nti105/heldout5.py: the NTI-149 gate (48 docs; spent 2026-12-22, development data now).
     --set 4 = tests/fixtures/nti105/heldout4.py: the NTI-145 gate (48 docs; spent 2026-12-22, development data now).
     --set 3 = tests/fixtures/nti105/heldout3.py: the NTI-113 gate (44 docs; spent 2026-12-20, development data now).
@@ -171,7 +173,11 @@ def cmd_all(a) -> int:
     work = Path(a.work)
     work.mkdir()
     profile = Path(tempfile.mkdtemp(prefix="lo-profile-"))
-    if a.set == "6":
+    if a.set == "7":
+        # NTI-152 gate set: written without access to the rules or earlier sets, committed before any NTI-152 change.
+        items = list(_load(ROOT / "tests/fixtures/nti105/heldout7.py", "nti105_set7").DOCS)
+        truth_files = []
+    elif a.set == "6":
         # NTI-151 gate set: committed before any NTI-151 change, never used to choose wording or rules.
         items = list(_load(ROOT / "tests/fixtures/nti105/heldout6.py", "nti105_set6").DOCS)
         truth_files = []
@@ -250,9 +256,10 @@ def cmd_all(a) -> int:
         "errors": [r for r in rows if r.get("exit")], "mean_seconds": round(sum(r["seconds"] for r in rows) / n, 2),
         "loopback_refusals": refusals,
         "gate": {"a_accuracy_ge_90": acc >= 0.9 and n >= 40, "b_zero_ungrounded": not ungrounded,
-                 # NTI-151 raised the authors target to 90 percent for set 6; earlier sets keep 85 percent.
-                 ("d_authors_ge_90" if a.set == "6" else "d_authors_ge_85"):
-                     per["authors"] / n >= (0.90 if a.set == "6" else 0.85),
+                 # NTI-151 raised the authors target to 90 percent; NTI-152 added organisation at 85 percent.
+                 ("d_authors_ge_90" if a.set in ("6", "7") else "d_authors_ge_85"):
+                     per["authors"] / n >= (0.90 if a.set in ("6", "7") else 0.85),
+                 **({"e_organization_ge_85": per["organization"] / n >= 0.85} if a.set == "7" else {}),
                  "c_loopback_only": refused_ok},
         "authors_accuracy": round(per["authors"] / n, 3), "misses": misses, "rows": rows,
     }
@@ -276,8 +283,8 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
-    p.add_argument("--set", choices=["1", "2", "3", "4", "5", "6"], default="6",
-                   help="6 = NTI-151 held-out set; 5 = NTI-149 held-out set (spent); 4 = NTI-145 held-out set (spent); 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
+    p.add_argument("--set", choices=["1", "2", "3", "4", "5", "6", "7"], default="7",
+                   help="7 = NTI-152 held-out set; 6 = NTI-151 held-out set (spent); 5 = NTI-149 held-out set (spent); 4 = NTI-145 held-out set (spent); 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
     p.add_argument("--runtime-pid", type=int, help="record this runtime process's CPU time and peak memory")
     p.add_argument("--work", required=True)
     p.add_argument("--out", required=True)
