@@ -8,6 +8,24 @@
 
 ### Changed
 - nexus-share depends on nexus-embodb and nxdb (first-party, path dependencies; no new third-party crates).
+## 2026-12-22 - NBS-23 import review list reader
+
+### Added
+- `crates/nexus-bench/src/review.rs`: verifies the master's signed import review list (nexus-p2p-private
+  `bench_reviews.ts`, `GET /v1/bench/import-reviews`) against a pinned key. Every record-reading command takes
+  `--reviews FILE --reviews-key HEX [--reviewed-only]` (rejected imports refused; with the switch, unreviewed too);
+  `nexus-bench reviews FILE --reviews-key HEX` checks a list. Real gate `scripts/real/nbs_reviews_real.sh`.
+  Runs: [2026-12-22_062826Z_bench_98ddcc7](../HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md), [2026-12-22_062827Z_bench_98ddcc7](../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md)
+
+## 2026-12-22 - NBS-13 judge runner (rubrics, commit-reveal, calibration)
+
+### Added
+- `crates/nexus-bench/src/judge.rs` + `data/rubrics-v1.json`: rubric pack, blinded judge prompts with unforgeable
+  fences, strict `Score: N` parsing, signed `nexus-bench-judge-commit-v1` / `-reveal-v1` records, same-family refusal,
+  judge calibration and two-judge agreement.
+- `nexus-bench judge rubrics|prompt|commit|reveal|verify|calibrate`; driver `scripts/bench/nbs_judge_run.py`; real
+  gate `scripts/real/nbs_judge_real.sh` (Qwen2.5-0.5B judge fails calibration as expected: mean error 0.525).
+  Run: [2026-12-22_061523Z_bench_d0f4410](../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md)
 
 ## 2026-12-22 - CSH-25 community votes and "works with" reports
 

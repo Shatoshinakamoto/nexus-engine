@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6b4e19912d2b5f5afa45e2a29142a33a6374cab27f955aee7b3edbe3dd27bcc",
+   "size": 1687
+  },
+  "command.txt": {
+   "sha256": "81ec36669d822297b3c829bc0a4a9ca98076b68d6b68274f45b35b52eedaa701",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "2adbc6e9715f75473eb70186ad0bc17c732938fed477c3b07d437f3efeeb7e7b",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "f0e0149c35b2d99819c1a2009431fb62fbb25557f2eed9ac53767281f75896ba",
+   "size": 715
+  },
+  "results/summary.txt": {
+   "sha256": "fed1bfad53cd039717127f762c2f499529e844eac1fd96f273e2193cdc829681",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29feafecfc5503e5dbd13fb772c25dd9a0385100e93f98c494fdb633c31dcc52",
+  "run_id": "2026-12-22_061512Z_bench_d0f4410"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d0f44105f1d467ab0226e48d6b777bd31bff62ab",
+  "count_unit": "",
+  "date_utc": "2026-12-22T06:15:23Z",
+  "dirty": true,
+  "duration_s": 93.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_061523Z_bench_d0f4410",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

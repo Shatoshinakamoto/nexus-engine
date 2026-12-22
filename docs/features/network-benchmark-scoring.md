@@ -210,6 +210,37 @@ the section in place. Built 2026-12-22 (rest of NBS-25):
 Still open in NBS-25: the publish wizard filling the README markers automatically and a history line across scoring
 versions (needs more than one scoring version).
 
+### Judge runner (NBS-13)
+
+Benchmarks whose outputs need a grader (creative writing, open answers) use an open-weight judge pinned by CID
+(`crates/nexus-bench/src/judge.rs`, `nexus-bench judge`, driver `scripts/bench/nbs_judge_run.py`):
+
+1. **Blinded prompt.** The judge sees the rubric's instruction, the question, an optional reference and the answer,
+   each fenced as data; never the candidate's name.
+2. **Commit.** The judge's grade (last `Score: N` line of its reply) is hidden in a signed commit: a hash of a
+   32-byte random salt, the grade, the answer's hash, the rubric's hash and the item.
+3. **Reveal.** Only after the commit is stored is the candidate named; the judge signs the grade and salt. A judge of
+   the candidate's own family is refused (self-preference bias, NBS-D6).
+4. **Calibration.** Before its grades count, a judge grades items whose correct grade is known; `judge calibrate`
+   reports mean error and agreement, and a judge passes at 10+ items with mean error at most 0.15 of the scale.
+   `agreement` compares two judges on the same outputs (the two-judge sample).
+
+Real check (2026-12-22): Qwen2.5-0.5B-Instruct as judge on 40 GSM8K answer-correctness items (half right, half wrong
+numbers) graded all 40, but gave nearly every answer 10: exact 47.5 %, mean error 0.525 of the scale, **calibration
+failed**, which is the outcome the step exists to catch; refusals for same family, wrong commit, other secret,
+require-PQ and a tampered grade all held ([`HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410`](../../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md)). A useful
+judge needs a larger model (PC or GPU provider).
+
+### Import review list (NBS-23, reader)
+
+Master admins approve or reject imported records in the master's review queue (nexus-p2p-private
+`docs/features/bench-import-reviews.md`), and the master serves a signed list of decisions. `src/review.rs` verifies
+that list against a pinned master key (Ed25519 over `"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list`, canonical list,
+allow-listed reasons, one decision per digest) and every command that reads records takes `--reviews FILE
+--reviews-key HEX`: a rejected import is refused (`rejected_in_review:<reason>`); `--reviewed-only` also refuses
+imports nobody approved (`not_reviewed`). A digest is SHA-256 of the import record's canonical bytes, the same on
+both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -264,6 +295,11 @@ only the `nexus-bench` entry (2026-12-21); no dependency versions changed, so th
 the workspace applies.
 
 ## 6. Limitations and known risks
+
+- Judge grades are only as good as the judge: the calibration gate keeps a weak judge's grades out, and judge
+  routing on the gateway (who judges which job, when the candidate is named) is the P2P-side part of NBS-13 still to
+  build with the judge adapters (NBS-5). Commit-reveal stops a judge from changing a grade after seeing the
+  candidate's name; it cannot stop a judge that recognises a model's style.
 
 - Scores use `f64` (`powf`, `ln`); different platforms' maths libraries can differ in the last bits, which could
   move a rounded score by 1 in rare cases. Published reports are integers in thousandths.
@@ -327,6 +363,15 @@ the workspace applies.
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
+
+- Import review list (NBS-23): 2 unit tests in `review.rs` (decisions, other key, tampered and non-canonical lists,
+  bad reasons, master TypeScript vector) [`HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7`](../../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md); real gate
+  `scripts/real/nbs_reviews_real.sh` (real Epoch import records through the real master queue and server, rejected and
+  unreviewed imports dropped, wrong key and tampered list stop the run) [`HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7`](../../HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md) (pass).
+
+- Judge runner (NBS-13): 3 unit tests in `judge.rs` (fence cannot be closed by the answer, score parsing, same family,
+  wrong commit, forged grade, other key, calibration family rules, require-PQ, calibration maths, two-judge
+  agreement) and the real gate `scripts/real/nbs_judge_real.sh` ([2026-12-22_061523Z_bench_d0f4410](../../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md), pass).
 
 - Unit tests: 40 (`cargo test -p nexus-bench`), including the plan's worked examples.
 - Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run, Markdown block + README fill).

@@ -6,6 +6,23 @@
 - **What changed:** `embodied-pack` and `nxdb-pack` no longer fail with `kind_not_enabled`; they pack and install only when the pack verifies, and install compares the re-derived compat block with the signed one.
 - **Why it is secure now:** a tampered segment or a re-signed head is refused by both verifiers (unit tests with the real cross-language vectors); trust in the pack publisher stays with the importer. Formal compliance needs an assessment.
 - **Verification:** HistoryTest run for this change (area `share`).
+## 2026-12-22 — Imported scores can be held back by a signed human review (NBS-23)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-345 (a mis-mapped import no longer counts once rejected), CWE-347 / NIST SC-13 (Ed25519 over a domain-separated canonical list, key pinned by the operator), CWE-636 (a list that fails to verify stops the run), CWE-20 / CWE-400 (strict fields, allow-listed reasons, 4 MiB cap, links refused).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/review.rs` (new), `src/bin/nexus-bench.rs`; no new dependencies (ring, sha2, hex, serde_json already pinned), so no CVE lookup was needed.
+- **What changed:** `--reviews FILE --reviews-key HEX [--reviewed-only]` on every record-reading command.
+- **Why it is secure now:** the decision list cannot be forged or edited without the master key, and a digest names exactly one canonical record text, the same on the master and here.
+- **Verification:** `cargo test -p nexus-bench` 65 pass, clippy and fmt clean (2026-12-22_062827Z_bench_98ddcc7); gate `scripts/real/nbs_reviews_real.sh` pass (2026-12-22_062826Z_bench_98ddcc7).
+
+## 2026-12-22 — Judge grades are committed before the candidate is named (NBS-13)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-347 / CWE-345 (signed canonical commit and reveal, one key for both, reveal opens the commitment), CWE-330 (32-byte OS CSPRNG salt so a 1-10 grade cannot be guessed from the commitment), CWE-732 (secret file created owner-only, checked private before reveal), OWASP LLM01 prompt injection (answer fenced; fence words removed from the answer), CWE-918 (driver endpoint https or loopback only), CWE-78 (driver runs nexus-bench with argument lists).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/judge.rs`, `src/bin/nexus-bench.rs`, `data/rubrics-v1.json`, `scripts/bench/nbs_judge_run.py`.
+- **What changed:** judge grades become signed commit-reveal pairs; same-family judging is refused; judges are calibrated before use.
+- **Why it is secure now:** a judge cannot change a grade after learning whose output it graded, cannot reveal for a commit it did not sign, and a weak judge is measured (calibration) rather than trusted.
+- **Verification:** `cargo test -p nexus-bench judge` (3 pass); real gate [2026-12-22_061523Z_bench_d0f4410](../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md) (pass; refusals held; the 0.5B judge failed calibration as expected).
 
 ## 2026-12-22 — Signed community votes resist stuffing (CSH-25)
 - **Type:** hardening (new feature; no vulnerability remediated)

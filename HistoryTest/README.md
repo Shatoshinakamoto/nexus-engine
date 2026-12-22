@@ -166,6 +166,11 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 06:34:23 | share | `2dfc0ee` | pass | [CSH-24 embodied-pack and nxdb-pack kinds: unit (real vectors), clippy, fmt, lock, CLI flow](runs/2026-12-22_063423Z_share_2dfc0ee/RUN.md) |
+| 2026-12-22 06:28:27 | bench | `98ddcc7` | pass | [nexus-bench unit tests + clippy after NBS-23 reader](runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md) |
+| 2026-12-22 06:28:26 | bench | `98ddcc7` | pass | [NBS-23 review list gate](runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md) |
+| 2026-12-22 06:18:06 | bench | `d0f4410` | pass | [NBS-13 judge runner unit tests (nexus-bench + driver)](runs/2026-12-22_061806Z_bench_d0f4410/RUN.md) |
+| 2026-12-22 06:15:23 | bench | `d0f4410` | pass | [NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set](runs/2026-12-22_061523Z_bench_d0f4410/RUN.md) |
+| 2026-12-22 06:15:12 | bench | `d0f4410` | invalid | [INVALID (gate script bug: the items digest line was broken by a sed placeholder substitution; nothing was tested): NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set](runs/2026-12-22_061512Z_bench_d0f4410/RUN.md) |
 | 2026-12-22 06:05:20 | share | `6f7245e` | pass | [CSH-25 signed votes and works-with reports: unit, clippy, fmt, CLI flow](runs/2026-12-22_060520Z_share_6f7245e/RUN.md) |
 | 2026-12-22 05:46:38 | bench | `b1af6f6` | pass | [claude-ui tests after NBS-26 score badges](runs/2026-12-22_054638Z_bench_b1af6f6/RUN.md) |
 | 2026-12-22 05:46:29 | bench | `b1af6f6` | pass | [nexus-bench and nexus-share unit tests after NBS-25](runs/2026-12-22_054629Z_bench_b1af6f6/RUN.md) |
