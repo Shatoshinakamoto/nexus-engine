@@ -17,6 +17,15 @@
   that it is time". New note: the Speed up card in NEXUS Desktop (NTI-147) is not affected by the pin, because the card
   sets `RUSTUP_TOOLCHAIN` for its own run.
 
+## 2026-12-22 - NXDB-49 on the PC: a grown model after one training round is close to its source, not better (49-3)
+
+### Added
+- The last open PC result of the NXDB-49 checks, in [direct-model-loading.md](features/direct-model-loading.md). With
+  Qwen2.5-1.5B-Instruct the store-grown model (28 to 35 layers, no tensor bytes written) reaches a held-out loss of 2.43
+  after one short training round. Its source reaches 2.24 with the same round, a model from random numbers 11.15.
+  Run: [`2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85`](../HistoryTest/runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) (pass).
+- Notes on the two earlier PC runs of 2026-12-22 (49-1 and 49-2) with the exact builds and the question file they used.
+
 ## 2026-12-22 - LoRA training service: training data sealed for one provider (LTS-2)
 
 ### Added

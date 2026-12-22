@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "77865f2337febfe7dde88ae7988c3b5913ed1c2574d05258e060a9fb6d371861",
+   "size": 3478
+  },
+  "command.txt": {
+   "sha256": "5165114ecbc2bc2262eb3097a18cec9e6d4cf22ecdf1b0e409cec4e2f482221b",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "c805da5c0e86e8190fa2ebca00bda0984568df99fabaf57ad2ca3e760270884e",
+   "size": 530
+  },
+  "logs/nxdb49-3.txt": {
+   "sha256": "b7d991d3d643f348dd0f1a6d35f8f175301e670c09482c978372e86eb62e6ac9",
+   "size": 1500
+  },
+  "results/nxdb49_report.json": {
+   "sha256": "d1f3fb045dae55d42ae4c453fe804e9a5be234d39af06dec9ffed75ccdcc082b",
+   "size": 707
+  },
+  "results/summary.txt": {
+   "sha256": "8ca154d74edae40659456d252dec0851e31f2f11cd8501b938da173e741e2b0a",
+   "size": 365
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91e3191e688db712ba2c49bccb96f1e107cfd84ee878c8e28a8bff886eae37b3",
+  "run_id": "2026-12-22_184833Z_runtime_9126202"
+ },
+ "run": {
+  "area": "runtime-nxdb49-heal-real-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T19:04:06Z",
+  "commit": "0bc2a85177b13d6c36f821ea5cb041f0dd4f0722",
+  "count_unit": "",
+  "date_utc": "2026-12-22T19:04:06Z",
+  "dirty": false,
+  "duration_s": 5449.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NXDB thread, PC pass (PC-NXDB-49-3)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on",
+  "verdict": "pass",
+  "verdict_reason": "Test ok, exit 0. It passes by the check's own rule; it does not say that the quick model is better than its source."
+ },
+ "schema": 1
+}
