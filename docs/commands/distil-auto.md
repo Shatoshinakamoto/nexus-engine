@@ -68,6 +68,11 @@ One JSON line per step. `state` is one of:
 | `kept` | The student improved; `adapter` names the file. It is not switched on |
 | `dropped` | Trained, not better, recorded |
 
+A step that trained also carries `answers` (`better`, `worse` or `no_clear_difference`, when `check_answers` is set) and
+`largest_change` (the largest share by which the adapter changes one weight matrix; the verifier allows 0.05). Their
+meaning is on the page of [`distil`](distil.md#output). `kept` with `no_clear_difference` is a lesson that lowered the
+loss and did no measurable harm; it is not proven better.
+
 Exit codes: 0 step done, 1 refused or failed, 2 wrong usage.
 
 ## Gate with real models: `scripts/real/dst_distil_real.sh`
@@ -84,12 +89,16 @@ and refuses a changed one. Needs no network, no GPU and no special rights. Keys 
 | `DST_TRAIN`, `DST_HELDOUT` | yes | Row files (`prompt`, `answer`), untrusted text |
 | `DST_ITEMS` | yes | The benchmark's items, for the overlap check |
 | `DST_STEPS` | no (120) | Training steps |
-| `DST_CHECK_ANSWERS` | no (0) | Held-out answers the student writes before and after |
+| `DST_CHECK_ANSWERS` | no (0) | Held-out answers the student writes before and after, compared row by row |
 | `DST_OUT` | no | Folder that receives the two records, the step's output and a kept adapter |
 | `NEXUS_RUNTIME_BIN`, `NEXUS_DISTIL_BIN` | no | Built programs (`target/release/nexus-runtime`, `target/debug/nexus-distil`) |
 
 Prints one line per check and `PASS: dst_distil_real`. Exit code 0 only when every check held. `PASS` does not mean the
-adapter was kept: a dropped adapter is a correct result too, and the line `local:` says which it was.
+adapter was kept: a dropped adapter is a correct result too, and the line `local:` says which it was, with the answer
+counts, their verdict and the adapter's largest change.
+
+For one long lesson with a pass rule that is fixed beforehand, use [`dst_long_lesson.py`](dst-long-lesson.md); the rows
+come from [`dst_rows_gsm8k.py`](dst-rows-gsm8k.md).
 
 ```bash
 DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-1.5b-instruct-q4_k_m.gguf \

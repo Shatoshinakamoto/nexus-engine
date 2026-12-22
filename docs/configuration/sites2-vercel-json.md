@@ -115,12 +115,12 @@ This is the file as committed. It has no placeholder values because it holds no 
 ## Differences from `site/vercel.json`
 
 - `git.deploymentEnabled` is `false` here, so no branch deploys on a push. The live site sets
-  `{"**": false, "main": true, "site-preview/**": true}`: `main` is its production branch and a branch named
-  `site-preview/...` gets a preview ([`site-vercel.md`](site-vercel.md)). The prototype has no production, so it
-  has no branch that deploys. Without the key, a Vercel project that is connected to the repository deploys on
-  every push (the default for every branch is `true`).
-- No `ignoreCommand` and no `redirects`: nothing deploys on a push, so there is nothing to skip, and the
-  prototype has no earlier addresses to keep alive (`check.mjs` refuses `redirects` here).
+  `{"**": false, "site-live": true, "site-preview/**": true}`: a workflow moves the branch `site-live` when a push
+  to `main` changed something under `site/`, and a branch named `site-preview/...` gets a preview
+  ([`site-vercel.md`](site-vercel.md), as of `main` on 2026-12-22). The prototype has no production, so it has no
+  branch that deploys. Without the key, a Vercel project that is connected to the repository deploys on every push
+  (the default for every branch is `true`).
+- No `redirects`: the prototype has no earlier addresses to keep alive (`check.mjs` refuses `redirects` here).
 - `X-Robots-Tag: noindex, nofollow` is added (prototype).
 - `connect-src 'none'` instead of the live site's loopback allowance: the prototype has no "run against my
   engine" panels, so it never calls anything.

@@ -63,8 +63,8 @@ print(f"suggest: {s['plan']['teacher']['name']} teaches {s['plan']['student']['n
 t = tick("local")
 u = t["run"]
 print(f"local: {t['state']} ({u['reason']}), {u['train_rows']} lessons, {u['rows_removed']} rows removed, held-out loss "
-      f"{u['loss_before_micro'] / 1e6:.4f} -> {u['loss_after_micro'] / 1e6:.4f}, answers {u.get('answers')}, "
-      f"{u['wall_ms'] / 60000:.1f} min")
+      f"{u['loss_before_micro'] / 1e6:.4f} -> {u['loss_after_micro'] / 1e6:.4f}, answers {u.get('answers')} "
+      f"({t.get('answers')}), largest change {t.get('largest_change')}, {u['wall_ms'] / 60000:.1f} min")
 assert (t["state"] == "kept") == bool(t["adapter"] and os.path.exists(t["adapter"]))
 assert u["overlap_checked"] and u["mode"] == s["plan"]["mode"]
 assert tick("local")["state"] == "nothing_to_do"

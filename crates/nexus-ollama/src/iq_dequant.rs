@@ -462,7 +462,10 @@ fn dequantize_iq1_m(block: &[u8], out: &mut [f32]) -> Result<(), String> {
 fn write_iq1(kind: IqQuantKind, block: &[u8], out: &mut [f32]) -> Result<(), String> {
     let mut groups = [Iq1Group::default(); 32];
     iq1_groups(kind, block, &mut groups)?;
-    for (g, o) in groups.iter().zip(out.chunks_exact_mut(8)) {
+    // SECURITY: `as_chunks_mut` hands out fixed `[f32; 8]` groups, so every write stays inside `out` (CWE-787).
+    // The caller checked that `out` holds exactly 256 values, so this is the same split as `chunks_exact_mut(8)`
+    // with nothing left over; the constant-size form is the one clippy accepts from Rust 1.100 on.
+    for (g, o) in groups.iter().zip(out.as_chunks_mut::<8>().0) {
         for (byte, v) in g.grid.to_le_bytes().into_iter().zip(o) {
             *v = g.scale * (byte as i8 as f32 + g.delta);
         }

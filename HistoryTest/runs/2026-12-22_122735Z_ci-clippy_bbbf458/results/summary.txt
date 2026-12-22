@@ -1,0 +1,11 @@
+id: 2026-12-22_122735Z_ci-clippy_bbbf458
+verdict: pass
+verdict_reason: The failing CI step passes with the runner's exact toolchain on the merged tree, no other new lint exists in the workspace, the minimum Rust version builds the changed crate, and the oracle test shows the decoded weights are unchanged.
+passed: 286
+failed: 0
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1500.0
+commit: bbbf458eeeeb1edca86dbdbd1ee0faeebdd1995c
+machine: cloud
