@@ -12,6 +12,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/files/site-ecosystem.md`](./files/site-ecosystem.md) | `site/tools/ecosystem.json`: the list of public NEXUS sites every page links to, every entry and both allow-lists. |
 | [`docs/commands/site-check-ecosystem.md`](./commands/site-check-ecosystem.md) | `site/tools/check-ecosystem.mjs`: checks the links between the NEXUS sites, offline or with `--live`. |
 | [`docs/configuration/site-vercel.md`](./configuration/site-vercel.md) | `site/vercel.json`: which branches deploy, when a deployment is skipped, redirects and every security header. |
+| [`docs/configuration/site-live-workflow.md`](./configuration/site-live-workflow.md) | `.github/workflows/site-live.yml`: moves the branch Vercel deploys, only when `site/` changed on `main`. |
 | [`docs/user-guide/getting-started.md`](./user-guide/getting-started.md) | Step-by-step tutorial: install, build, run the proxy (mock + real Ollama), and basic usage. |
 | [`docs/user-guide/using-with-clients.md`](./user-guide/using-with-clients.md) | How to connect Continue.dev, Open WebUI, curl, and Python clients to NEXUS. |
 | [`docs/user-guide/deployment-and-security.md`](./user-guide/deployment-and-security.md) | Local Docker deployment, mock versus real Ollama, persisted state, backups, and network security boundaries. |
