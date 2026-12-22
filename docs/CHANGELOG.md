@@ -38,7 +38,8 @@
   existing index is corrected when it is next opened; manifests and the scores file are unchanged
   ([commands/nexus-share.md](commands/nexus-share.md)).
   Runs: `HistoryTest/runs/2026-12-22_151130Z_bench_125f885` (unit test `a_model_with_its_licence_text_shows_its_score`)
-  and `2026-12-22_151158Z_bench_125f885` (`nbs_index_scores_real.sh`: the real model with its licence, 833 real models).
+  and `2026-12-22_151158Z_bench_125f885` (`nbs_index_scores_real.sh`: the real model with its licence, 833 real models);
+  on the merged tree `2026-12-22_155527Z_runtime_012e10d` (38 runtime tests) and `2026-12-22_155948Z_bench_c8d56c6`.
 - `scripts/real/nbs_index_scores_real.sh` packs the real model with its licence text, as the catalog requires.
 - `scripts/real/nbs_import_real.sh`, `nbs_pack_real.sh`, `nbs_adapters_real.sh` and `nbs_score_check.sh` could fail by
   chance with "Broken pipe": `grep -q` closes a pipe at the first match, while the tool still writes.

@@ -635,7 +635,9 @@ the workspace applies.
   Hugging Face answers "too many requests"). The notes of the runs say why the others failed at first.
 - Score of a model posted with its licence text (NBS-26 fix): `a_model_with_its_licence_text_shows_its_score` in the
   crate tests above and `scripts/real/nbs_index_scores_real.sh` with the real model and 833 real scored models in
-  [`2026-12-22_151158Z_bench_125f885`](../../HistoryTest/runs/2026-12-22_151158Z_bench_125f885/RUN.md).
+  [`2026-12-22_151158Z_bench_125f885`](../../HistoryTest/runs/2026-12-22_151158Z_bench_125f885/RUN.md); the 38 runtime tests that read the index in
+  [`2026-12-22_155527Z_runtime_012e10d`](../../HistoryTest/runs/2026-12-22_155527Z_runtime_012e10d/RUN.md). Both crates again on the merged tree:
+  [`2026-12-22_155948Z_bench_c8d56c6`](../../HistoryTest/runs/2026-12-22_155948Z_bench_c8d56c6/RUN.md).
 
 - Evidence lines (NBS-48, first half): 9 unit tests in `evidence.rs` and 2 tests that pin the shared vector file to
   the writer and the reader, in [`2026-12-22_131943Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_131943Z_bench_9a88a96/RUN.md) (130 crate tests passed); the gate
