@@ -220,7 +220,29 @@ fetch box that summarises a pasted manifest (kind, version, licence, files, size
 native confirmation first. Packages this node seeds or installs are listed automatically. Listings from other nodes
 arrive by pasted manifests today; signed index pages exchanged between nodes are the hub rows (CSH-14..17).
 
+**Publish wizard (CSH-10, 2026-12-22).** The Community card's "Publish a package" part
+(`claude-ui/src/components/CommunityPublish.tsx`, checks in `src/lib/communityPublish.ts`) works in two steps:
+
+1. **Check folder** sends the form to `POST /v1/nexus/swarm/share/pack` with `dry_run: true`. Nothing is written. The
+   answer names every finding by file, line and kind (never the secret itself), and the files that could not be
+   scanned.
+2. **Sign package** stays off until you accept the cleaned copy when something was found. Any edit to the form drops
+   the review, so what you sign is what you reviewed. The signed package lands in `swarm/share/packages/<name>-<version>`
+   and can then be seeded. Your own folder is never changed.
+
+| Route | Body | Answer |
+|---|---|---|
+| `POST /v1/nexus/swarm/share/pack` | `source` (absolute folder), `kind`, `name`, `version`, `title`, `summary`, `licence`; optional `categories`, `tags`, `mature`, `pointer_only`, `source_urls`, `apply_redaction`, `dry_run`, `hybrid` (also sign with ML-DSA-65) | `package` and `review` (dry run) or `packed` (`manifest_cid`, redaction count); 422 with a fixed code such as `secrets_found:N:files` or `secrets_in:title` |
+
+Signing keys are made owner-only on first use in `~/.nexus/share-keys`, or in the folder named by
+`NEXUS_SHARE_KEY_DIR`. Back that folder up: it is your publisher identity. The route needs the management key, and the
+desktop asks with a native confirmation first (CWE-862).
+
 ### 4a. Optional public IPFS (CSH-20/21)
+
+The saved switch `share_ipfs` in `swarm.json` (Swarm page, or `nexus-runtime swarm set share_ipfs on`) turns this on
+too. The environment variable wins when it is set. The Community card shows the state and offers "get from IPFS" and
+"pin" when it is on.
 
 Off by default (decision CSH-D2) and refused while Offline Mode is on. Settings are environment variables of the
 runtime:
@@ -262,11 +284,13 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 6. Limitations and known risks
 
+- Secret cleaning is pattern matching (rule set `nxred2`). It finds known token shapes, keys, e-mail addresses, home
+  paths and private addresses; it can miss a password in plain words. Pictures, weights and other binary files are
+  not scanned: the review lists them. Read the review before you sign.
 - Seeding, fetching and search work through the runtime routes, `nexus share` and the desktop Community card
   (CSH-10/11), but the search only covers this node's own index: listings from other nodes arrive by pasted
-  manifests until signed index pages are exchanged through hubs (CSH-14..17). The card has no publish wizard yet
-  (publish with `nexus-share pack`). Leases are not yet exchanged through hubs and recruiting is a flag, not an
-  action. The desktop card has no IPFS switch yet (set the environment variables; routes in section 4a). The desktop
+  manifests until signed index pages are exchanged through hubs (CSH-14..17). Leases are not yet exchanged through hubs and recruiting is a flag, not an
+  action. The desktop
   click-through is a PC check (CSH-PC-3).
 - Optional IPFS (CSH-20/21): public gateways and routers see which CIDs this node asks for or pins, the same as any
   IPFS client; keep it off if that is too much. Public gateways come and go (the default `trustless-gateway.link`

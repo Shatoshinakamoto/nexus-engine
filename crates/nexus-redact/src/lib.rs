@@ -135,6 +135,79 @@ static ENV_SECRET: LazyLock<Regex> = LazyLock::new(|| {
         .expect("static pattern")
 });
 
+/// Token shapes that [`redact`] does not know (it stays rule-for-rule equal to claude-ui `redact.ts`): GitLab
+/// (`glpat-`), Google API keys (`AIza`), GitHub fine-grained tokens, npm, Stripe, temporary AWS key ids and JSON Web
+/// Tokens (three base64url parts, the first two starting `eyJ`, RFC 7519). Gap found by the IDE publish work
+/// (CSH-23, 2026-12-22): these were packed and signed as "0 redacted".
+static MORE_TOKENS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?-u:\b)(?:gl(?:pat|dt|rt|ptt|cbt|soat)-[A-Za-z0-9_.-]{20,}|AIza[A-Za-z0-9_-]{35}|github_pat_[A-Za-z0-9_]{22,}|npm_[A-Za-z0-9]{36}|[srp]k_live_[A-Za-z0-9]{16,}|ASIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})",
+    )
+    .expect("static pattern")
+});
+
+/// One thing [`scan`] found: where and by which rule, never the text itself (CWE-532).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    /// Line in the original text, from 1.
+    pub line: usize,
+    /// `private_key`, `token`, `secret_value`, `auth_header`, `email`, `home_path` or `private_ip`.
+    pub rule: &'static str,
+}
+
+/// Most findings [`scan`] returns for one text (CWE-770).
+pub const MAX_FINDINGS: usize = 1000;
+
+/// Lists what [`redact_counted`] would replace in `text`, sorted by line; for a review before publishing.
+///
+/// Runs the same rules in the same order on a working copy. Line breaks inside a replaced span are kept in that copy,
+/// so the numbers stay those of the original. A span that a later rule matches again is reported once.
+pub fn scan(text: &str) -> Vec<Finding> {
+    // Same order as RULES.
+    const NAMES: [&str; 6] = [
+        "auth_header",
+        "token",
+        "secret_value",
+        "email",
+        "home_path",
+        "private_ip",
+    ];
+    let mut steps: Vec<(&Regex, &str, &'static str)> = vec![
+        (&PRIVATE_KEY, "[REDACTED_PRIVATE_KEY]", "private_key"),
+        (&MORE_TOKENS, "[REDACTED_TOKEN]", "token"),
+        (&CODE_SECRET[0], "${1}\"[REDACTED]\"", "secret_value"),
+        (&CODE_SECRET[1], "${1}'[REDACTED]'", "secret_value"),
+        (&ENV_SECRET, "${1}[REDACTED]", "secret_value"),
+    ];
+    steps.extend(RULES.iter().zip(NAMES).map(|((re, rep), n)| (re, *rep, n)));
+    let breaks = |s: &str| s.bytes().filter(|b| *b == b'\n').count();
+    let mut found = Vec::new();
+    let mut cur = text.to_string();
+    for (re, rep, rule) in steps {
+        let mut next = String::with_capacity(cur.len());
+        let (mut at, mut line) = (0usize, 1usize);
+        for c in re.captures_iter(&cur) {
+            let m = c.get(0).expect("group 0 always matches");
+            next.push_str(&cur[at..m.start()]);
+            line += breaks(&cur[at..m.start()]);
+            if !m.as_str().contains("[REDACTED") {
+                found.push(Finding { line, rule });
+            }
+            let from = next.len();
+            c.expand(rep, &mut next);
+            let lost = breaks(m.as_str()).saturating_sub(breaks(&next[from..]));
+            next.extend(std::iter::repeat_n('\n', lost));
+            line += breaks(m.as_str());
+            at = m.end();
+        }
+        next.push_str(&cur[at..]);
+        cur = next;
+    }
+    found.sort_by_key(|f| f.line);
+    found.truncate(MAX_FINDINGS);
+    found
+}
+
 /// Applies [`CODE_SECRET`] and [`ENV_SECRET`] line by line, and only to lines that hold a secret word and a `=` or
 /// `:` (a cheap ASCII pre-check). Same result as running the rules over the whole text, because no rule crosses a
 /// line; about 4x faster on a real source tree, since most lines are skipped without running a regex.
@@ -170,7 +243,7 @@ fn redact_secret_lines(text: &str) -> String {
 /// Redacts secrets and personal details (the `nexus pack` redactor); returns the text and how many spans were
 /// replaced.
 ///
-/// Order: private-key blocks, secret-named code values, environment-style lines, then the shared `redact` rules
+/// Order: private-key blocks, further token shapes ([`MORE_TOKENS`]), secret-named code values, environment-style lines, then the shared `redact` rules
 /// (tokens with known prefixes, `key=value`, e-mail addresses, home-folder user names, private IPv4).
 pub fn redact_counted(text: &str) -> (String, usize) {
     let markers = |s: &str| {
@@ -182,6 +255,9 @@ pub fn redact_counted(text: &str) -> (String, usize) {
     let step = PRIVATE_KEY
         .replace_all(text, "[REDACTED_PRIVATE_KEY]")
         .into_owned();
+    let step = MORE_TOKENS
+        .replace_all(&step, "[REDACTED_TOKEN]")
+        .into_owned();
     // SECURITY: secret-named values in code and env-style lines (CWE-798 hard-coded credentials, CWE-200).
     let step = redact_secret_lines(&step);
     let out = redact(&step);
@@ -191,7 +267,67 @@ pub fn redact_counted(text: &str) -> (String, usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::{redact, redact_counted};
+    use super::{redact, redact_counted, scan, MAX_FINDINGS};
+
+    /// Made-up tokens, put together at run time so secret scanners do not flag this file.
+    fn made_up_tokens() -> Vec<String> {
+        let a = |n: usize| "aB3dE5gH7jK9".repeat(8)[..n].to_string();
+        vec![
+            format!("glpat-{}", a(20)),
+            format!("AIza{}", a(35)),
+            format!("github_pat_{}", a(40)),
+            format!("npm_{}", a(36)),
+            format!("sk_live_{}", a(24)),
+            format!("eyJ{}.eyJ{}.{}", a(20), a(30), a(43)),
+        ]
+    }
+
+    #[test]
+    fn further_token_shapes_are_removed_and_located() {
+        for t in made_up_tokens() {
+            let (out, n) = redact_counted(&format!("one\nuse {t} here\n"));
+            assert_eq!(out, "one\nuse [REDACTED_TOKEN] here\n");
+            assert_eq!(n, 1);
+            let f = scan(&format!("one\nuse {t} here\n"));
+            assert_eq!((f.len(), f[0].line, f[0].rule), (1, 2, "token"));
+        }
+        // Ordinary words and short look-alikes stay.
+        for t in [
+            "AIzawa wrote this",
+            "glpat-short",
+            "eyJ.eyJ.x",
+            "npm_install",
+        ] {
+            assert_eq!(redact_counted(t), (t.to_string(), 0));
+        }
+    }
+
+    #[test]
+    fn scan_keeps_original_line_numbers_and_never_the_text() {
+        let key = concat!(
+            "-----BEGIN ",
+            "PRIVATE KEY-----\nabc\ndef\n-----END ",
+            "PRIVATE KEY-----"
+        );
+        // The value of `password:` is on the next line, so one match crosses a line break.
+        let t = format!(
+            "{key}\npassword:\nhunter22\nDB_TOKEN = \"abcdefgh\"\nmail a@example.org\n10.1.2.3\n"
+        );
+        let got: Vec<(usize, &str)> = scan(&t).iter().map(|f| (f.line, f.rule)).collect();
+        assert_eq!(
+            got,
+            vec![
+                (1, "private_key"),
+                (5, "secret_value"),
+                (7, "secret_value"),
+                (8, "email"),
+                (9, "private_ip")
+            ]
+        );
+        assert!(!format!("{:?}", scan(&t)).contains("hunter22"));
+        assert!(scan("nothing here").is_empty());
+        assert_eq!(scan(&"a@example.org\n".repeat(1500)).len(), MAX_FINDINGS);
+    }
 
     #[test]
     fn masks_known_secrets() {

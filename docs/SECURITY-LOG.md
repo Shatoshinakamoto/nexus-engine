@@ -1,3 +1,12 @@
+## 2026-12-22 — Secrets could stay in published community packages (CSH-4)
+- **Type:** patch and hardening
+- **CVE / CWE / advisory:** none (found in our own review). CWE-200 / CWE-532 (secrets in published data), CWE-377 (predictable temporary folder), CWE-862 (management key and native confirmation on the pack route), CWE-88 (file names starting with `-` refused).
+- **Severity:** not scored; not known to have been exploited.
+- **Affected:** `crates/nexus-redact/src/lib.rs`, `crates/nexus-share/src/publish.rs`, `src/bin/nexus-share.rs`, `crates/nexus-runtime/src/{share_routes,share_ipfs,swarm_api}.rs`. No new dependencies.
+- **What changed:** more token types are found; text files with unknown extensions are cleaned; a secret in a title, summary, tag or file name stops the publish; the report and the review name line and kind without showing the secret; `verify` uses a private random folder. New switch `share_ipfs`, off by default.
+- **Why it is secure now:** a person sees every finding before signing and must accept the cleaned copy (NIST SI-12, SC-28 intent). Not covered: secrets without a known shape, and binary files, which the review lists as not scanned. Packages signed before this change keep their old cleaning. Formal compliance needs an assessment.
+- **Verification:** RUNLINK
+
 ## 2026-12-22 — Peers chosen by benchmark score must prove it (NBS-43/44)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none. CWE-347 (card signed by the node key it names), CWE-345 (newest known result counts, foreign results refused, confirmation only from admitted keys), CWE-613 (cards at most 30 days), CWE-20 / CWE-400 (shape checks and caps), CWE-636 (every doubt refuses the peer).

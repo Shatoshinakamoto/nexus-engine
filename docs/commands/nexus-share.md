@@ -7,10 +7,11 @@ Command-line front of the community sharing hub core (plan rows CSH-1..CSH-7; fe
 ## Synopsis
 
 ```text
+nexus-share --version
 nexus-share cid PATH
 nexus-share pack SRC --out DIR --kind KIND --name NAME --version X.Y.Z --title TEXT --summary TEXT
                  --licence SPDX --key-dir DIR [--pq] [--category C]... [--tag T]... [--readme PATH]
-                 [--apply-redaction] [--keep-staged] [--mature] [--parent CID] [--pointer-only --source-url URL]...
+                 [--dry-run] [--apply-redaction] [--keep-staged] [--mature] [--parent CID] [--pointer-only --source-url URL]...
 nexus-share verify DIR [--require-pq]
 nexus-share install DIR --to NEWDIR [--require-pq] [--max-bytes N]
 nexus-share inspect-lora PATH
@@ -45,6 +46,8 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 |---|---|---|---|---|
 | `cid` | file or folder | - | Prints the IPFS-compatible CID (same as `ipfs add --cid-version=1`) | read only |
 | `pack` | source folder | - | Copies to `DIR/content` (staging), redacts, checks the kind, signs `DIR/manifest.json`, writes `DIR/content.car` and `DIR/redaction-report.json`, then removes the staging copy. The package is only `manifest.json` + `content.car` | source folder never changed |
+| `--version` | - | - | Prints the program version | |
+| `--dry-run` | - | off | With `pack`: checks everything and prints the review (files, findings by line and kind, unscanned files) without writing the package or making a key | **run this first**; the secret itself is never printed |
 | `--keep-staged` | - | off | Keep `DIR/content`, the unsigned staged copy, to review what was redacted. `verify`/`install` never read it | **unsigned working data, not the package** |
 | `--out` | new folder | required | Output folder; must not exist | no overwrite |
 | `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset` (`dataset` only with `NEXUS_SHARE_DATASETS=on`) | per-kind file allow-list |
