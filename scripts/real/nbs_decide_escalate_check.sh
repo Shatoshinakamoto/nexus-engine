@@ -85,6 +85,14 @@ def sure(result, temperature):
     best = max(range(len(p)), key=p.__getitem__)
     return best, p[best] / sum(p)
 
+def same(e, want):
+    """Equal, but a fraction may differ in its last digits: serde_json's quick number reader is not exact there."""
+    if isinstance(e, dict) and isinstance(want, dict):
+        return e.keys() == want.keys() and all(same(e[k], want[k]) for k in e)
+    if isinstance(e, float) and isinstance(want, float):
+        return math.isclose(e, want, rel_tol=1e-12)
+    return e == want
+
 def answer(result):
     """A result without its timings."""
     return {k: v for k, v in result.items() if k not in ("prefill_ms", "total_ms")}
@@ -114,7 +122,7 @@ def follow(run, limit, first, second=None, temps=None, proof=None, reason="no_ne
         want["step"] = "accept" if ok else "uncertain"
         if not ok:
             want["reason"] = "below_threshold" if second else reason
-        assert abs(e.pop("confidence") - c) < 1e-9 and e == want, (line["id"], e, want, c)
+        assert abs(e.pop("confidence") - c) < 1e-9 and same(e, want), (line["id"], e, want, c)
         assert answer(line["result"]) == answer(final), line["id"]
         count[0 if was_sure else 1 if ok else 2] += 1
     return count
@@ -322,6 +330,8 @@ if real:
         scores[x["model_cid"]] = (x["value_micro"] / 1e6, x["sig"]["public_key"])
     ids = {p: tool(share, "cid", p)["cid"] for p in files}
     first, best = files[0], max(files[1:], key=lambda p: scores.get(ids[p], (0,))[0])
+    if ids[best] not in scores:
+        sys.exit("NBS_REAL_DIR: rec/ holds no gsm8k result for any of the larger models in models/")
     least, key = scores[ids[best]]
     own = scores.get(ids[first], (None,))[0]
     print(f"real models: {name(first)} (gsm8k {own}), {name(best)} (gsm8k {least}); asked for at least {least}")
@@ -332,17 +342,20 @@ if real:
         table.setdefault(x["model"], {})[x["kind"]] = x["temperature"]
     by_score = ["--next-models-dir", f"{real}/models", "--next-benchmark", "gsm8k", "--next-max-age-days", 3650,
                 "--next-key", key, "--next-results", f"{real}/rec", "--next-min"]
-    a, b = Run(first, "--items", J), Run(best, "--items", J)
-    e = Run(first, "--items", J, "--temps", G, "--escalate-below", limit, *by_score, least)
+    def measured(label, x):
+        """Prints one run at once, so a check that fails later does not lose minutes of measuring."""
+        known = [y for y in x.lines if y["answer"] is not None]
+        hits = sum(y["result"]["chosen"] == y["answer"] for y in known)
+        busy = sum(y["result"]["total_ms"] + y.get("escalation", {}).get("first", {}).get("total_ms", 0) for y in x.lines)
+        print(f"  {label}: {hits} of {len(known)} right, {busy / 1000:.1f} s answering, {x.seconds:.1f} s in all")
+        return x
+    a = measured("small alone", Run(first, "--items", J))
+    b = measured("large alone", Run(best, "--items", J))
+    e = measured("escalating", Run(first, "--items", J, "--temps", G, "--escalate-below", limit, *by_score, least))
     n = follow(e, limit, (name(first), a.lines), (name(best), b.lines), table,
                next(x["escalation"]["proof"] for x in e.lines if "proof" in x["escalation"]))
     proven = {x["escalation"]["proof"]["model_cid"] for x in e.lines if "proof" in x["escalation"]}
     assert proven == {ids[best]}, proven
-    known = [x for x in a.lines if x["answer"] is not None]
-    for label, x in (("small alone", a), ("large alone", b), ("escalating", e)):
-        hits = sum(y["result"]["chosen"] == y["answer"] for y in x.lines if y["answer"] is not None)
-        busy = sum(y["result"]["total_ms"] + y.get("escalation", {}).get("first", {}).get("total_ms", 0) for y in x.lines)
-        print(f"  {label}: {hits} of {len(known)} right, {busy / 1000:.1f} s answering, {x.seconds:.1f} s in all")
     print(f"  at {limit}: {n[0]} sure, {n[1]} accepted after asking again, {n[2]} uncertain")
     r = Run(first, "--items", J, "--limit", 5, "--temps", G, "--escalate-below", 0.9999, *by_score, min(1.0, least + 0.01))
     assert "no larger model here is good enough" in r.notes and len(r.loads) == 1, r.notes
