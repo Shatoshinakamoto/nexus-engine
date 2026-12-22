@@ -1,3 +1,15 @@
+## 2026-12-22 - Browser agent: third held-out task set, 7B result 0 of 10 (NTI-134)
+
+### Added
+- Ten new browser-agent tasks on new test-site pages behind More > Community (workshops, volunteers, library,
+  awards, member sign-in, desk hours, alerts form), with the gate test
+  `gate_held_out_three_ten_tasks_with_a_local_model` and a no-model check `held_out_three_pages_hold_the_asked_facts`.
+  Test code only; no product code changed.
+
+### Measured
+- The local 7B passed 0 of 10 (gate needs 8): it never followed the two-level menu path. Row NTI-134 stays open.
+  Run: [2026-12-22_124242Z_browser-agent-nti134_403a716](../HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716/RUN.md)
+
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
 ### Changed

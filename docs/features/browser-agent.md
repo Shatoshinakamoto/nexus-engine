@@ -322,11 +322,12 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-13_091710Z_browser-agent_75f6a44` | the same after the guards-off A/B switch | pass, 4/4 + 18/18 |
 | `HistoryTest/runs/2026-12-13_075824Z_browser-agent-gate_75f6a44` | `NTI-132` 7B quality gate (20 tasks) | **pass, 18/20** (needs 18; was 16): price-page2 and page3-first fail |
 | `HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44` | `NTI-132` second held-out set (10 new tasks behind More > Company), guards on | **fail, 0/10** (needs 8), 80 model calls |
+| `HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716` | `NTI-134` third held-out set (10 new tasks behind More > Community), guards and page-finding notes on, 7B in the cloud | **fail, 0/10** (needs 8), 73 model calls; the two-level menu path was never followed |
 | `HistoryTest/runs/2026-12-13_095518Z_browser-agent-gate_75f6a44` | the same set with `NEXUS_BROWSER_AGENT_NO_GUARDS=1` (A/B) | **partial, 0/8** (stopped by a session time limit): the guards are not the cause |
 | `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
 
-The 20-task gate is met since `NTI-132` (18/20, 2026-12-13); the second held-out set is not (0/10, row `NTI-134`).
+The 20-task gate is met since `NTI-132` (18/20, 2026-12-13); the second held-out set is not (0/10, row `NTI-134`), and the third held-out set written for `NTI-134` is not either (0/10 on 2026-12-22, `gate_held_out_three_ten_tasks_with_a_local_model`).
 Earlier: 16/20 and held-out 6/10 after `NTI-87`. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
 same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and
 measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks (`gate_held_out_ten_tasks_with_a_local_model`,
