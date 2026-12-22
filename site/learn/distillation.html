@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distillation, a stronger model teaches a weaker one · NEXUS Engine</title>
+<meta name="description" content="How NEXUS picks a teacher and a student from signed scores, trains a small add-on file on your own computer, keeps it only when checks pass, and signs the plan and the result. Includes what was tried and what did not help.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Distillation, a stronger model teaches a weaker one">
+<meta property="og:description" content="How NEXUS picks a teacher and a student from signed scores, trains a small add-on file on your own computer, keeps it only when checks pass, and signs the plan and the result. Includes what was tried and what did not help.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group" open><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html" aria-current="page">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Making and changing models</span><span class="sep">/</span><span>Distillation, a stronger model teaches a weaker one</span></p>
+<article class="content prose">
+<h1 id="distillation-a-stronger-model-teaches-a-weaker-one">Distillation, a stronger model teaches a weaker one</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The whole chain ran with real models on Linux in a cloud container, but no lesson has yet shown more right answers, and training by distillation has no archived run on Windows.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/model-growth-fusion-dp.html">See it move: Model Growth (Net2Net/MoE), SLERP/TIES Fusion, DP-SGD &amp; Multi-Krum</a><a class="pill" href="../reference/features/autonomous-distillation.html">Full reference: Autonomous distillation and LoRA jobs</a><a class="pill" href="../reference/features/building-from-existing-models.html">Full reference: Building and Training from Existing Models</a><a class="pill" href="../reference/features/native-training.html">Full reference: Native training: LoRA adapters trained inside NEXUS</a><a class="pill" href="../reference/features/adapter-generations.html">Full reference: Adapter generations</a><a class="pill" href="../tutorials/model-workshop-lora-and-fusion.html">Follow along: Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Distillation means that a small model learns from the answers of a stronger one. NEXUS first looks at signed test results to see which of your models is really better at a skill. The stronger model then prepares lessons, and the weaker one trains on them on your own computer. The small model's file is never changed: what it learned goes into a separate add-on file, called an adapter. So far the machinery works, but no lesson has yet been shown to make the small model answer more questions correctly.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>List which of your models could teach which, and which test results are still missing.</li>
+<li>Run one lesson by hand, or let your computer choose the next one within limits you set.</li>
+<li>Keep a signed record of every plan and result, and check the records of others.</li>
+<li>Follow a model back to its teachers, with the licence duties that came along.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One lesson by hand</td>
+<td>Runs only when you call it</td>
+<td><code>nexus-runtime distil</code></td>
+</tr>
+<tr>
+<td>Automatic lessons</td>
+<td>Off by default, experimental</td>
+<td><code>nexus-runtime distil-auto --config FILE</code> with <code>level</code> set to <code>suggest</code> (only says what is next) or <code>local</code> (trains). It does one step, or repeats with <code>--every-minutes N</code></td>
+</tr>
+<tr>
+<td>Automatic training on Windows and macOS</td>
+<td>Stops with <code>power_unknown</code>, not tested</td>
+<td>Set <code>require_ac_power</code> to <code>false</code> in the same file</td>
+</tr>
+<tr>
+<td>Check of real answers after a lesson</td>
+<td>Off by default</td>
+<td><code>--check-answers N</code>, or <code>check_answers</code> in the settings</td>
+</tr>
+<tr>
+<td>Signed records</td>
+<td>Written only when you call it, or by automatic lessons</td>
+<td><code>nexus-distil plan</code> and <code>nexus-distil result</code></td>
+</tr>
+<tr>
+<td>Using a new adapter</td>
+<td>Off until you name it</td>
+<td><code>--adapter FILE</code> with <code>nexus-runtime run</code></td>
+</tr>
+<tr>
+<td>Stored adapter versions for <code>.nexus</code> models</td>
+<td>Off until you enable one</td>
+<td><code>nexus-runtime generations add MODEL FILE.nxu --enable</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Training uses the processor only, not the graphics card. The desktop app has no button for distillation.</p>
+<h2 id="how-it-works-step-by-step">How it works, step by step</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/a627e12da22fcbde-dark.svg" title="Open the diagram at full size"><img src="../diagrams/a627e12da22fcbde-dark.svg" alt="Signed scores choose teacher and student, a licence check follows, the plan is signed, the student trains, checks decide, and the result is signed" loading="lazy"></a><a class="only-light" href="../diagrams/a627e12da22fcbde-light.svg" title="Open the diagram at full size"><img src="../diagrams/a627e12da22fcbde-light.svg" alt="Signed scores choose teacher and student, a licence check follows, the plan is signed, the student trains, checks decide, and the result is signed" loading="lazy"></a></figure>
+<ol>
+<li><strong>Choose.</strong> Both models must have answered the same test questions, at least 100 of them. NEXUS counts the questions only one of them got right. The teacher must lead by at least 2 points, and by more than chance explains. Size and name play no part.</li>
+<li><strong>Check the licences.</strong> NEXUS goes by the licence you write in your model list. A model with an unknown licence, or one that exists only behind a company's online service, never teaches. Some licences allow the result only for your own use, or ask for a notice.</li>
+<li><strong>Sign the plan</strong> before training starts, so nobody can choose the goal afterwards.</li>
+<li><strong>Train.</strong> When both models use the same vocabulary (list of word pieces), the student learns from the teacher's probabilities for each next word. Otherwise it learns from the teacher's written answers. Training questions that repeat a test question are removed when you name the test file with <code>--benchmark</code>. Automatic lessons cannot run without that file. Reworded copies are not found.</li>
+<li><strong>Decide.</strong> The add-on is kept only when its error on unseen questions falls by at least 1 % (<code>MIN_LOSS_GAIN_PERMILLE</code>) and no weight table inside the model changes by more than 5 % (<code>DEFAULT_MAX_REL_NORM</code>). With the answer check on, it is also dropped when clearly more answers were lost than won.</li>
+<li><strong>Sign the result</strong>, kept or dropped. A dropped add-on is not saved, but its result is signed all the same.</li>
+</ol>
+<p>Automatic lessons do all of this alone. By hand, choosing, licences and signing are the job of <code>nexus-distil</code>: the training command <code>nexus-runtime distil</code> takes any two models you name and checks neither scores nor licences nor a plan.</p>
+<p>&quot;Kept&quot; is not the same as &quot;better&quot;. When answers were checked, the command says <code>better</code>, <code>worse</code> or <code>no_clear_difference</code>. It can say <code>better</code> only with at least 100 checked answers. The signed record holds the counts behind it.</p>
+<h2 id="what-was-tried-and-what-did-not-help">What was tried, and what did not help</h2>
+<p>Unless noted, these ran in a Linux cloud container on the processor.</p>
+<ul>
+<li><strong>A first real lesson was dropped.</strong> Qwen2.5 with 1.5 billion parameters <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md" rel="noopener noreferrer" class="src-link">scored 72 of 100 in maths questions, the version with 0.5 billion 51</a>. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md" rel="noopener noreferrer" class="src-link">After 60 steps in 20 minutes</a>, with about 10 GB of memory in use, the student's error on unseen questions fell by 15 %, but its right answers went from 12 to 11 of 20. The rule of that day dropped it.</li>
+<li><strong>The same lesson again, with the present rule,</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_112026Z_distil_13f62b8/RUN.md" rel="noopener noreferrer" class="src-link">was kept with <code>no_clear_difference</code></a>: one answer lost, none won. A lower error did not mean more right answers, and 20 questions are too few to tell.</li>
+<li><strong>A bigger model is not always the better teacher.</strong> On the first 57 maths questions, a coding model three times as large <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md" rel="noopener noreferrer" class="src-link">got 24 right and the small one 30</a>. That run was stopped early and proves nothing by itself.</li>
+<li><strong>Training on one new fact alone did harm.</strong> This was training without a teacher. The model learned the fact, then <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_085821Z_runtime-training_b6618ce/RUN.md" rel="noopener noreferrer" class="src-link">named the same made-up animal as the capital of France</a>. Mixing in some of the model's own old answers and halving the learning rate <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md" rel="noopener noreferrer" class="src-link">fixed that test</a>.</li>
+<li><strong>Training too hard was refused,</strong> also without a teacher. 60 steps at a high learning rate <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_212825Z_nxdb48-selftrain-round_a9da6c2/RUN.md" rel="noopener noreferrer" class="src-link">broke the 5 % limit</a>. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2/RUN.md" rel="noopener noreferrer" class="src-link">A gentler round passed</a>, and the model then knew the few made-up facts it had been trained on.</li>
+<li><strong>Storing answers instead of training</strong> is a different method. On a Windows PC, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md" rel="noopener noreferrer" class="src-link">12 of 12 repeated questions were answered from the store</a> without the teacher, but 0 of 12 when they were worded differently. Only a written report of that run is archived.</li>
+</ul>
+<h2 id="building-from-existing-models-in-other-ways">Building from existing models in other ways</h2>
+<p>Distillation is one of several ways. NEXUS can also convert a model to its own format, merge two models, grow one, or train an add-on from your own questions and answers with <code>nexus-runtime train-lora</code>. <a href="model-production-growth-and-dp.html">Model production and growth</a> covers merging, growing and add-ons.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Plans and results carry an Ed25519 signature (CWE-347, NIST <code>SI-7</code>), and each record points to the one before it. A signer with two different records in the same place stops counting (NIST <code>AU-10</code>).</li>
+<li>Any computer can work out the choice again from the signed scores with <code>nexus-distil audit</code> (CWE-345).</li>
+<li>For <code>nexus-distil</code> and automatic lessons, an unknown licence means no (CWE-636).</li>
+<li>Automatic lessons have a daily limit, 240 minutes unless you change it, and leave 10 GiB of disk space free. Limits for model size and stored add-ons count once you set them (CWE-400).</li>
+<li><code>nexus-distil</code> makes no network connections. Records move between computers as files.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>No archived run shows that a teacher's lesson gave more right answers. To show a gain of 5 points, <code>nexus-distil answer-rows --gain-percent 5</code> asks for 469 to 1,097 questions, depending on how many answers change.</li>
+<li>No lesson longer than 60 steps with real models has been archived.</li>
+<li>A new add-on is valid for 168 hours. After that <code>nexus-runtime run</code> refuses it. <code>--lifetime-hours</code> allows up to 720.</li>
+<li>An automatic lesson that reaches the daily limit stops with an error. Its work is lost and its minutes are not counted.</li>
+<li>Training happens on this computer only. Sending lessons or records over the network is not built.</li>
+<li><code>nexus-distil</code> is not part of the installers. You build it with cargo.</li>
+<li>Stored adapter versions work for <code>.nexus</code> models only. For a GGUF model, name the add-on with <code>--adapter</code>.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>Your question files hold one JSON object per line with <code>prompt</code> and <code>answer</code>. <code>held.jsonl</code> holds the unseen questions, here at least 100, and <code>items.jsonl</code> the test questions. The model list is described in the <a href="../reference/commands/nexus-distil.html">reference</a>. If both models share a vocabulary, give them the same <code>vocabulary</code> text there. Otherwise plan and training do not match, and <code>result</code> refuses with <code>other_mode</code>.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build -p nexus-distil
+<span class="hljs-built_in">export</span> PATH=<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/target/debug:<span class="hljs-variable">$PATH</span>&quot;</span>
+nexus-distil pairs scores/ --models models.json
+nexus-distil plan scores/ --models models.json --ledger ledger --key-dir keys
+nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
+  --benchmark items.jsonl --check-answers 100 --out small-math.nxu --report run.json
+nexus-distil result --plan PLAN_CID --run run.json --ledger ledger --key-dir keys
+nexus-distil show --ledger ledger</code></pre></div>
+<p><code>plan</code> prints the content id to use as <code>PLAN_CID</code> (<code>plan_cid</code>). If the add-on was kept, try it:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime run small.gguf --chat --prompt <span class="hljs-string">&quot;What is 17 times 6?&quot;</span> --adapter small-math.nxu</code></pre></div>
+<p>How to measure scores first is on the page <a href="benchmark-scores.html">Benchmark scores you can check</a>.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Choice, licences and records: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/select.rs" rel="noopener noreferrer" class="src-link">select.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/licence.rs" rel="noopener noreferrer" class="src-link">licence.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/record.rs" rel="noopener noreferrer" class="src-link">record.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/ledger.rs" rel="noopener noreferrer" class="src-link">ledger.rs</a></li>
+<li>Training and automatic steps: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/distil_job.rs" rel="noopener noreferrer" class="src-link">distil_job.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/distil_auto.rs" rel="noopener noreferrer" class="src-link">distil_auto.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/lora_train.rs" rel="noopener noreferrer" class="src-link">lora_train.rs</a></li>
+<li>Stored versions: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/adapter_generations.rs" rel="noopener noreferrer" class="src-link">adapter_generations.rs</a></li>
+<li>More detail: <a href="../reference/features/autonomous-distillation.html">autonomous distillation</a> and <a href="../reference/features/building-from-existing-models.html">building from existing models</a></li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/model-production-growth-and-dp.html"><span>Previous</span>Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a><a class="pager-next" href="../learn/tool-calls.html"><span>Next</span>How models call tools</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#what-was-tried-and-what-did-not-help">What was tried, and what did not help</a></li><li class="toc-l2"><a href="#building-from-existing-models-in-other-ways">Building from existing models in other ways</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

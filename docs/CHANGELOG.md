@@ -58,6 +58,47 @@ while fixing it.
 
 Test records: section 8 of [features/community-sharing-hub.md](features/community-sharing-hub.md).
 
+## 2026-12-22 - Public site: 13 new guides for features that had none
+
+### Added
+- Learn, new group "Agents and tools": how models call tools, the terminal agent, the Develop tab and coordinator
+  workflows, the browser agent and remote hands, reading documents and the notebook, what NEXUS can remember and
+  learn, the quality hub and the documenter.
+- Learn, new group "Scores, sharing and licences": benchmark scores, the community hub, settings export and share
+  codes, licences and routing with the 9router tab.
+- Learn, existing groups: distillation, and running big models with less memory (low-bit weights, expert tier,
+  slices, RAM ceiling).
+- Every guide has a table of what is on and off by default, a box "What does not work yet", and a link to the
+  archived run behind each number. They were written from the code and then checked against it a second time; the
+  bad results are on the pages too (for example the browser agent: 0 of 10 on two sets of new tasks).
+  Run: [2026-12-22_143159Z_site_16f2ba6](../HistoryTest/runs/2026-12-22_143159Z_site_16f2ba6/RUN.md)
+
+### Fixed
+- `site/tools/lib/docs.mjs`: titles of reference pages lost their underscores ("Structured output (responseformat)").
+
+## 2026-12-22 - Fix: a benchmark question set has the same SHA-256 on Windows as on Linux
+
+### Fixed
+- `scripts/bench/nbs_adapters.py items` wrote `items.jsonl` with CRLF line ends on Windows, so the same questions
+  had another SHA-256 there. Found by the run on the Windows PC: GSM8K `eb03d298...` instead of `65ec5cf4...`. All
+  text files of the script now have LF line ends on every system. On a Windows computer, run `items` again
+  ([commands/nbs-adapters.md](commands/nbs-adapters.md)).
+- `scripts/bench/nbs_judge_run.py`: the signed commit of a judge holds the SHA-256 of the graded answer, and on
+  Windows that text got other line ends. The prompt was also read with the system code page there, so a question
+  with letters outside ASCII reached the judge garbled. Both are fixed.
+- The same line ends for the problem, sample and result files of `scripts/lcb/`, and for the files that
+  `scripts/decision/prepare_sets.py`, `scripts/research/nbs_irt_livebench.py` and `nbs_hf_card_survey.py` write.
+- Not affected: signed benchmark scores. `nexus-bench pack build` puts every line into one normal form before it
+  takes the digest that a record names; both files give the same pack.
+
+### Added
+- `tests/test_bench_line_endings.py` (8 tests, part of the CI job "E2E suite validation"): runs the scripts with
+  Python's Windows defaults for text files switched on and compares the bytes, and refuses a benchmark script that
+  writes a text file without naming the line end. Six of the eight fail on the scripts as they were.
+  Runs: [unit tests](../HistoryTest/runs/2026-12-22_142427Z_bench_87f2796/RUN.md) (55 passed),
+  [old and new scripts with the real GSM8K file](../HistoryTest/runs/2026-12-22_142431Z_bench_87f2796/RUN.md),
+  [all Python tests as in CI](../HistoryTest/runs/2026-12-22_142433Z_bench_87f2796/RUN.md) (270 run, 4 skipped)
+
 ## 2026-12-22 - Distillation: pilot for the long lesson, and the settings of the PC lesson fixed (DST-PC-1)
 
 ### Added

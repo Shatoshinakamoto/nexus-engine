@@ -168,7 +168,11 @@ runs.
 | 2026-12-22 14:34:47 | share | `0ad5296` | pass | [Community hub fit check on a real runtime: split models, picture encoders, adapters (CSH-44, CSH-59)](runs/2026-12-22_143447Z_share_0ad5296/RUN.md) |
 | 2026-12-22 14:34:39 | share | `0ad5296` | pass | [Community hub and peer swarm on a real runtime: key folders, swarm folders and hub key status](runs/2026-12-22_143439Z_share_0ad5296/RUN.md) |
 | 2026-12-22 14:32:19 | share | `0ad5296` | pass | [Hub PC fixes 3 to 5, CSH-59 and SWM-20: the Tauri app compiles, format check and clippy](runs/2026-12-22_143219Z_share_0ad5296/RUN.md) |
+| 2026-12-22 14:31:59 | site | `16f2ba6` | pass | [Public site: 13 new Learn guides, build, link check and browser check](runs/2026-12-22_143159Z_site_16f2ba6/RUN.md) |
 | 2026-12-22 14:31:53 | desktop | `0ad5296` | pass | [Hub PC fixes 3 to 5 and an own swarm folder for a desktop copy: launch plan, parity fixtures and all desktop unit tests](runs/2026-12-22_143153Z_desktop_0ad5296/RUN.md) |
+| 2026-12-22 14:24:33 | bench | `87f2796` | pass | [All Python tests as the CI job 'E2E suite validation' runs them, with the line-end tests](runs/2026-12-22_142433Z_bench_87f2796/RUN.md) |
+| 2026-12-22 14:24:31 | bench | `87f2796` | pass | [Line-end fault: the new tests find it in the old scripts, and the real GSM8K set gets one digest](runs/2026-12-22_142431Z_bench_87f2796/RUN.md) |
+| 2026-12-22 14:24:27 | bench | `87f2796` | pass | [Benchmark scripts write the same bytes on Windows and Linux: unit tests](runs/2026-12-22_142427Z_bench_87f2796/RUN.md) |
 | 2026-12-22 14:22:59 | share | `0ad5296` | fail | [Hub PC fixes 3 to 5, split models (CSH-59) and an own swarm folder for a desktop copy (SWM-20): Rust unit tests, Tauri c](runs/2026-12-22_142259Z_share_0ad5296/RUN.md) |
 | 2026-12-22 14:10:26 | distil | `19c040e` | pass | [Docs and records change of the distillation work (pilot, fixed PC settings, doubled roadmap row): lock, format, crate te](runs/2026-12-22_141026Z_distil_19c040e/RUN.md) |
 | 2026-12-22 14:06:01 | site | `fdb81da` | pass | [Site: goal totals removed, private repository name kept off every page (19 tests) plus site checks](runs/2026-12-22_140601Z_site_fdb81da/RUN.md) |

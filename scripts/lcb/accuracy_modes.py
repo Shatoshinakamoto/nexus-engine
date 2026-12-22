@@ -110,7 +110,7 @@ def tokens(row: dict) -> int:
 
 
 def write_rows(path: str, rows: list) -> None:
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:  # same bytes on every system
         for r in rows:
             f.write(json.dumps(r) + "\n")
 
@@ -146,7 +146,7 @@ def cmd_bestof(a) -> int:
         rows.append({**cand[pick], "sample": 0, "acc_mode": "bestof", "acc_picked": pick})
         print(f"{qid} picked s{pick}", file=sys.stderr)
     write_rows(a.out, rows)
-    Path(a.stats).write_text(json.dumps(stats, indent=2))
+    Path(a.stats).write_text(json.dumps(stats, indent=2), newline="\n")
     return 0
 
 
@@ -186,7 +186,7 @@ def cmd_repair(a) -> int:
     if out.exists():  # resumable
         for line in open(out, encoding="utf-8"):
             done.add(json.loads(line)["question_id"])
-    with open(out, "a", encoding="utf-8") as f:
+    with open(out, "a", encoding="utf-8", newline="\n") as f:
         for qid, p in probs.items():
             if qid in done or qid not in samples:
                 continue
@@ -227,7 +227,7 @@ def cmd_repair(a) -> int:
              "extra_completion_tokens": sum(r["acc_extra_tokens"] for r in rows),
              "base_model_seconds": round(sum(float(r.get("seconds") or 0) for r in rows), 1),
              "extra_model_seconds": round(sum(r["acc_extra_seconds"] for r in rows), 1)}
-    Path(a.stats).write_text(json.dumps(stats, indent=2))
+    Path(a.stats).write_text(json.dumps(stats, indent=2), newline="\n")
     return 0
 
 
@@ -254,7 +254,7 @@ def cmd_escalate(a) -> int:
             stats["big_seconds_used"] += float(b.get("seconds") or 0)
             rows.append({**b, "sample": 0, "acc_mode": "escalate", "acc_escalated": True})
     write_rows(a.out, rows)
-    Path(a.stats).write_text(json.dumps(stats, indent=2))
+    Path(a.stats).write_text(json.dumps(stats, indent=2), newline="\n")
     return 0
 
 

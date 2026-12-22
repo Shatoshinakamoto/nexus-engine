@@ -1,0 +1,19 @@
+1. The new tests on the scripts of 16f2ba660 (they must fail):
+   old scripts | FAIL: test_the_scripts (test_bench_line_endings.EveryTextFileNamesItsLineEnd.test_the_scripts)
+   old scripts | FAIL: test_a_judge_hashes_the_same_answer (test_bench_line_endings.SameBytes.test_a_judge_hashes_the_same_answer)
+   old scripts | FAIL: test_a_judge_prompt_is_read_as_utf8 (test_bench_line_endings.SameBytes.test_a_judge_prompt_is_read_as_utf8)
+   old scripts | FAIL: test_a_livecodebench_problem_file_has_the_same_bytes (test_bench_line_endings.SameBytes.test_a_livecodebench_problem_file_has_the_same_bytes)
+   old scripts | FAIL: test_a_run_writes_the_same_samples_and_record (test_bench_line_endings.SameBytes.test_a_run_writes_the_same_samples_and_record)
+   old scripts | FAIL: test_every_question_set_has_one_sha256 (test_bench_line_endings.SameBytes.test_every_question_set_has_one_sha256) (adapter='gsm8k')
+   old scripts | FAIL: test_every_question_set_has_one_sha256 (test_bench_line_endings.SameBytes.test_every_question_set_has_one_sha256) (adapter='math-500')
+   old scripts | FAIL: test_every_question_set_has_one_sha256 (test_bench_line_endings.SameBytes.test_every_question_set_has_one_sha256) (adapter='bbh')
+   old scripts | FAIL: test_every_question_set_has_one_sha256 (test_bench_line_endings.SameBytes.test_every_question_set_has_one_sha256) (adapter='mmlu-pro')
+   old scripts | FAIL: test_every_question_set_has_one_sha256 (test_bench_line_endings.SameBytes.test_every_question_set_has_one_sha256) (adapter='ifeval')
+   old scripts | Ran 8 tests in 0.268s
+   old scripts | FAILED (failures=10)
+2. The real GSM8K question set (1,319 items):
+   old scripts, linux   defaults: items.jsonl 65ec5cf44b3b1752  pack 65ec5cf44b3b1752
+   old scripts, windows defaults: items.jsonl eb03d298aa5ca8b1  pack 65ec5cf44b3b1752
+   new scripts, linux   defaults: items.jsonl 65ec5cf44b3b1752  pack 65ec5cf44b3b1752
+   new scripts, windows defaults: items.jsonl 65ec5cf44b3b1752  pack 65ec5cf44b3b1752
+PASS: the test finds the old fault; the fixed script gives one digest; packs were the same all along
