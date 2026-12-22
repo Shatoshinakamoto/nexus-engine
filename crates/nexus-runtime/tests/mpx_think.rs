@@ -479,9 +479,23 @@ fn thinking_cap_on_a_real_reasoning_model() {
             "the model still writes an answer after the forced close"
         );
     }
-    // A minimum and a cap together, both above what the model thinks by itself: the "think longer" cue keeps the
-    // block open, and the cap then closes it. A cue is never cut in the middle, so thinking ends at the cap or at
-    // most one cue (less its first token) after it.
+    // A minimum and a cap together, both a little above what the model thinks by itself: the "think longer" cue keeps
+    // the block open, and the cap then closes it. This needs a question whose thinking ends by itself inside the
+    // answer budget. The train question is not one on a small model: Qwen3-0.6B still thinks after 768 tokens.
+    let (q, base, base_think) = [
+        "How many times does the letter a appear in the word banana? Answer with the number only.",
+        "How many times does the letter r appear in the word strawberry? Answer with the number only.",
+    ]
+    .into_iter()
+    .find_map(|q| {
+        let (text, _, _) = run(&engine, q, 0, max_tokens);
+        let n = think_len(&text);
+        // Room for the extra thinking, a whole cue and an answer.
+        (text.contains("</think>") && n + 128 < max_tokens).then_some((q, text, n))
+    })
+    .expect("a question whose thinking ends by itself");
+    eprintln!("BML11-CAP reference for the minimum: think_tokens~{base_think} closed=true");
+    // A cue is never cut in the middle, so thinking ends at the cap or at most one cue (less its first token) later.
     let both = base_think + 16;
     let cue_len = engine.tokenizer().encode(THINK_CONTINUE_CUE, false).len();
     let inj = engine.new_injector();

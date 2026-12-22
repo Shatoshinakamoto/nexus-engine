@@ -5065,9 +5065,14 @@ pub(crate) async fn handle_v1_chat_completions(
                         "total_ms": r.total_ms,
                     })
                 });
+                // MPX-7 / BML-11: a tool turn reports its thinking length and cap like every other turn.
+                let tool_think = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()));
                 let send_last = |mut chunk: serde_json::Value| {
                     if let Some(u) = &tool_usage {
                         chunk["nexus_usage"] = u.clone();
+                    }
+                    if let Some(t) = &tool_think {
+                        chunk["nexus_think"] = t.clone();
                     }
                     if let Some((a, u, r)) = &applied {
                         chunk["nexus_injections_applied"] = a.clone();
@@ -5398,6 +5403,11 @@ pub(crate) async fn handle_v1_chat_completions(
     }
     if let Some(v) = nxdb_json {
         body["nexus_nxdb"] = v;
+    }
+    // MPX-7 / BML-11: a buffered reply reports its thinking length and cap too, so a client that does not stream
+    // can see that its cap was used.
+    if let Some(t) = think_json(think_after.as_ref()) {
+        body["nexus_think"] = t;
     }
     linger_json(think_after.as_ref(), &mut body, linger_secs);
     Ok(Json(body).into_response())
@@ -6304,8 +6314,10 @@ fn linger_json(
     }
 }
 
-/// MPX-7 and BML-11: `nexus_think` {tokens, cues, capped} for a final frame, when the request had a thinking
-/// budget (`nexus_min_think_tokens`) or a thinking cap (`nexus_max_think_tokens`).
+/// MPX-7 and BML-11: `nexus_think` {tokens, cues, capped} for the last frame of a stream or for a buffered reply,
+/// when the request had a thinking budget (`nexus_min_think_tokens`) or a thinking cap (`nexus_max_think_tokens`).
+/// `None` without either, so other replies keep their exact shape. Security: three counters of this client's own
+/// request, no text (CWE-200).
 fn think_json(injector: Option<&crate::serving::Injector>) -> Option<serde_json::Value> {
     let injector = injector?;
     let (tokens, cues) = injector.think_report()?;
@@ -6921,6 +6933,10 @@ async fn handle_api_chat(
     if let Some(v) = nxdb_json {
         out["nexus_nxdb"] = v;
     }
+    // MPX-7 / BML-11: thinking length and cap, as on the last line of a stream.
+    if let Some(t) = think_json(think_after.as_ref()) {
+        out["nexus_think"] = t;
+    }
     linger_json(think_after.as_ref(), &mut out, linger_secs);
     Ok(Json(out).into_response())
 }
@@ -7282,6 +7298,10 @@ async fn handle_api_generate(
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
     });
+    // MPX-7 / BML-11: thinking length and cap, as on the last line of a stream.
+    if let Some(t) = think_json(think_after.as_ref()) {
+        out["nexus_think"] = t;
+    }
     linger_json(think_after.as_ref(), &mut out, linger_secs);
     Ok(Json(out).into_response())
 }

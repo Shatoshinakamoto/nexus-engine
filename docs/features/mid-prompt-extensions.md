@@ -99,8 +99,8 @@ budget. Bounds: at most `MAX_THINK_EXTENSIONS` (16) cues per answer, and a cue i
 still has `THINK_ANSWER_ROOM` (64) tokens after it, so the answer is never starved. Speculative drafts are off while
 the budget is enforced (a drafted `</think>` would skip the check). The budget belongs to the request
 (`Injector::set_min_think_tokens`, applied when the serial session starts and at every scheduler admission), so a
-recomputed request after a preemption produces the same text. Streamed final frames carry
-`nexus_think {tokens, cues}`.
+recomputed request after a preemption produces the same text. The last frame of a stream and a buffered reply carry
+`nexus_think {tokens, cues, capped}`.
 
 **Late tool results (`MPX-8`).** `RuntimeTokenizer::tool_result_injection` derives the ids from the model's own
 renderer, like the user-turn injection (MPI-1): it renders `[user, assistant, tool]` twice with two different replies
@@ -439,8 +439,8 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - Desktop: queued follow-ups can be dequeued via **Undo queued follow-up** on native streams (`undo: "dequeued"`); restart-mode Ollama streams do not support `when: "boundary"` (`400 unsupported_in_restart_mode`) or undo rollback. The "Context update:" label is the window's; the history the next request sends contains that labelled turn.
 - Think longer only helps when the model would otherwise stop thinking early. Qwen3-0.6B already thinks for 500 to
   1000+ tokens on short arithmetic, so a 256-token budget never triggered there (2026-12-05 probe). Leave room: with a
-  long budget, `max_tokens` must cover the thinking plus the answer, or the answer is cut. The cue is English;
-  `nexus_think` is reported on streamed final frames only. Ollama-served models are refused (no budget forcing there).
+  long budget, `max_tokens` must cover the thinking plus the answer, or the answer is cut. The cue is English.
+  Ollama-served models are refused (no budget forcing there).
 - Measured 2026-12-05 on Qwen3-0.6B Q8_0 (six short counting questions, greedy): the thinking grew to the budget
   every time it ended early (about 320 tokens without a budget, 532 to 786 with 512, 1017 to 1123 with 1024, using 1
   to 16 cues), and the text before the first cue matched the unbudgeted run exactly. Accuracy did not change: 3 of 6
