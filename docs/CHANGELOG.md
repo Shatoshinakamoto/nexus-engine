@@ -33,6 +33,28 @@
 ### Removed
 - The hand-written project lists on the home page, the credits page and in the footer.
 
+## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
+
+### Changed
+- Plan row NBS-49 marked partial: 9router-nexus now filters and orders a chat combo by a NEXUS type score read from
+  the `nexus-bench-scores-v1` export (its pull request 6). Docs only in this repository.
+
+## 2026-12-22 - Egress review of the share clients (CSH-20/21, CSH-10)
+
+### Fixed
+- The network audit test `network_io_surface_matches_reviewed_allowlist` was red on main: `share_ipfs.rs` and
+  `share_hub.rs` are now reviewed and listed in the test and in `docs/files/egress-allowlist.md`.
+
+### Security
+- IPFS gateways that only a routing answer named must resolve to public addresses and are pinned to them. Run: [2026-12-22_110456Z_share-egress_0394d38](../HistoryTest/runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md).
+
+## 2026-12-22 - Packs show the hub commons' replay votes (ENW-21, CSH-10)
+
+### Added
+- Embodied and NXDB pack listings on the desktop Community card show the replay votes of the hub's embodied commons
+  ("Hub commons: 9 of 10 replays worked", and its warning). The runtime reads the gateway's `GET /v1/embodied/hub`
+  at each hub sync (`nexus_share::hub::parse_commons`, `share/hub-commons.json`) and adds `commons` to search rows of
+  those two kinds. No second vote is collected for them. Run: [2026-12-22_104902Z_share_218ef76](../HistoryTest/runs/2026-12-22_104902Z_share_218ef76/RUN.md).
 ## 2026-12-22 - Autonomous distillation with a decentralized ledger, and LoRA job records (DST-1..7, LTS-1)
 
 ### Added

@@ -1,5 +1,7 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/lowbit_avx2.rs
+// Security: untrusted model bytes are only read through fixed-size, length-checked arrays (CWE-125, CWE-787);
+//          details under "Security controls" below.
 // Purpose: BML-1b. AVX2 kernels behind `lowbit.rs` for all ten in-place low-bit GGML kinds. The first version (BML-1)
 //          had fused kernels only for IQ2_*/IQ3_*; Q2_K, Q3_K, IQ1_* and IQ4_XS decoded every block to 256 floats in
 //          scalar code first (0.8-1.2 Gweights/s). Here each kind has a "form": a small unpacked view of one block

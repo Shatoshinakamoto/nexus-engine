@@ -1,0 +1,11 @@
+id: 2026-12-22_110456Z_share-egress_0394d38
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 28
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 5.7
+commit: 0394d384c32dff42cab7990d413dc4457e4a8c5d
+machine: cloud

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Community hub files (share/hub.json, hub-state.json, revocations.json) · NEXUS Engine</title>
+<title>Community hub files (share/hub.json, hub-state.json, revocations.json, hub-commons.json) · NEXUS Engine</title>
 <meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Community hub files (share/hub.json, hub-state.json, revocations.json)">
+<meta property="og:title" content="Community hub files (share/hub.json, hub-state.json, revocations.json, hub-commons.json)">
 <meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../../favicon.png" type="image/png">
@@ -48,9 +48,9 @@
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Community hub files (share/hub.json, hub-state.json, revocations.json)</span></p>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Community hub files (share/hub.json, hub-state.json, revocations.json, hub-commons.json)</span></p>
 <article class="content prose">
-<h1 id="community-hub-files-sharehubjson-hub-statejson-revocationsjson">Community hub files (<code>share/hub.json</code>, <code>hub-state.json</code>, <code>revocations.json</code>)</h1>
+<h1 id="community-hub-files-sharehubjson-hub-statejson-revocationsjson-hub-commonsjson">Community hub files (<code>share/hub.json</code>, <code>hub-state.json</code>, <code>revocations.json</code>, <code>hub-commons.json</code>)</h1>
 <p>Written and read by <code>crates/nexus-runtime/src/share_hub.rs</code> (plan rows CSH-10 and CSH-18). They live in
 <code>&lt;swarm folder&gt;/share/</code>. Feature page: <a href="../features/community-sharing-hub.html">features/community-sharing-hub.md</a>,
 section 4b. Security references: CWE-522, CWE-732, CWE-345, CWE-347, NIST AC-3, NIST SC-28.</p>
@@ -82,6 +82,12 @@ section 4b. Security references: CWE-522, CWE-732, CWE-345, CWE-347, NIST AC-3, 
 <td>each sync, and before a fetch when older than 5 minutes</td>
 <td>JSON object: <code>list</code> (text) and <code>sig</code> (Ed25519 over <code>NEXUS-SHARE-HUB-REVOCATIONS-V1\n</code> + list)</td>
 </tr>
+<tr>
+<td><code>hub-commons.json</code></td>
+<td>what the hub's embodied commons says about its pack listings (replay votes), with the hub address it came from</td>
+<td>each sync</td>
+<td>JSON object: <code>url</code>, <code>scores</code> (list of <code>cid</code>, <code>score</code>, <code>ok_votes</code>, <code>fail_votes</code>, <code>warning</code>)</td>
+</tr>
 </tbody>
 </table></div>
 <p>Example <code>hub.json</code> (placeholder values):</p>
@@ -105,6 +111,8 @@ the held list until the next sync: do that only when the status says <code>revoc
 <li>A wrong <code>url</code> sends your listing requests, and your access key if you enter one, to that address.</li>
 <li>A wrong <code>revocations_key</code> means no list verifies, so revoked items are not blocked. The status shows the list
 age: check it after setting the key.</li>
+<li><code>hub-commons.json</code> is display data only and is ignored when its <code>url</code> is not the hub now set. Deleting it only
+hides the replay votes until the next sync.</li>
 <li><code>revocations.json</code> is checked against the pinned key on every read; an edited file is refused and blocks fetching
 and seeding until a fresh list arrives (fail closed, CWE-636).</li>
 </ul>

@@ -166,8 +166,10 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 11:12:09 | site | `1031fcc` | pass | [Site checks after linking the NEXUS sites from one list](runs/2026-12-22_111209Z_site_1031fcc/RUN.md) |
+| 2026-12-22 11:04:56 | share-egress | `0394d38` | pass | [Egress review of the share clients; learned IPFS gateways must be public](runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md) |
 | 2026-12-22 10:51:47 | bench | `13c75d5` | pass | [NBS-47 runtime pick route in the built runtime, with a real model](runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) |
 | 2026-12-22 10:50:02 | distil | `0b7ec8f` | pass | [distillation checks on the second merge of main (0b7ec8f5): lock file, format, lint, 53 tests, training tests in a relea](runs/2026-12-22_105002Z_distil_0b7ec8f/RUN.md) |
+| 2026-12-22 10:49:02 | share | `218ef76` | pass | [Pack listings show the hub commons' replay votes (ENW-21)](runs/2026-12-22_104902Z_share_218ef76/RUN.md) |
 | 2026-12-22 10:48:37 | bench | `13c75d5` | pass | [NBS-47 runtime pick route: nexus-runtime library tests for bench_pick and bench_swarm](runs/2026-12-22_104837Z_bench_13c75d5/RUN.md) |
 | 2026-12-22 10:44:58 | distil | `f327219` | pass | [training tests 200 times side by side, release build, after the ledger lock fix (f327219d)](runs/2026-12-22_104458Z_distil_f327219/RUN.md) |
 | 2026-12-22 10:43:18 | distil | `f327219` | pass | [fmt and clippy of the distillation code with the ledger lock wait (f327219d)](runs/2026-12-22_104318Z_distil_f327219/RUN.md) |

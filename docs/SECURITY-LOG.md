@@ -8,6 +8,23 @@
 - **Accepted risk:** the three shared files are copies in four repositories and can drift; the command page gives the checksum comparison. Whether a deployment skipped by `ignoreCommand` counts toward Vercel's daily limit is not documented; the branch rule does not depend on it.
 - **Verification:** `node site/tools/build.mjs` (745 pages), `node site/tools/check.mjs` (no problems), `node site/tools/check-ecosystem.mjs --site engine` (0 problems); the check was seen to fail on the private-repository link in `CREDITS.md` before that link was removed; labs opened in headless Chromium at 1366 and 390 pixels wide.
 
+## 2026-12-22 — IPFS gateways learned from routing must be public addresses; egress review of the share clients
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (found in our own egress review). CWE-918 (SSRF), CWE-350 (DNS rebinding).
+- **Severity:** not scored; low. IPFS is off by default and nothing was exploited. A routing answer could name a DNS host that resolves to a private address, making the node open a TLS connection to it.
+- **Affected:** `crates/nexus-runtime/src/share_ipfs.rs`; review also covered `share_hub.rs`. `crates/nexus-runtime/tests/egress_surface_audit.rs` and `docs/files/egress-allowlist.md` now list both files (the audit test was red on main since they were added without entries).
+- **What changed:** a gateway that only a routing answer named is resolved once, refused unless every address is public, and the connection is pinned to those addresses. Owner-configured addresses are unchanged. Behind an HTTPS proxy the proxy connects, so the check is skipped there.
+- **Why it is secure now:** untrusted routing data can no longer steer a connection into the node's own network (NIST SC-7). Review result for both files: no telemetry, redirects never followed, off by default, refused in Offline Mode. Formal compliance needs an assessment.
+- **Verification:** [2026-12-22_110456Z_share-egress_0394d38](../HistoryTest/runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md).
+
+## 2026-12-22 — Hub commons score is display only and bound to signed pack kinds (ENW-21)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. CWE-345 (unsigned hub statement), CWE-20 / CWE-400 (answer checked and capped).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/hub.rs`, `crates/nexus-runtime/src/{share_hub,share_routes}.rs`, `claude-ui/src/lib/sharePreview.ts`. No new dependencies.
+- **What changed:** the runtime reads a hub's embodied commons scores and shows them on pack listings.
+- **Why it is secure now:** every field is type and range checked, at most 200 entries and 2 MiB are read, a score is attached only to a listing whose signed kind is `embodied-pack` or `nxdb-pack` and whose CID the hub named, scores of one hub are dropped when another hub is set, and the number never decides a fetch or install (NIST SI-10). Accepted risk: the score is the hub's statement, not a signed record, and is labelled as such.
+- **Verification:** [2026-12-22_104902Z_share_218ef76](../HistoryTest/runs/2026-12-22_104902Z_share_218ef76/RUN.md).
 ## 2026-12-22 — Nobody becomes a teacher on their own word, and private training data cannot be offered to others (DST, LTS-1)
 - **Type:** hardening (new feature, `off` by default)
 - **CVE / CWE / advisory:** none. CWE-345 (a plan is recomputed from the signed benchmark records it cites; a network plan needs two agreeing producers), CWE-347 (Ed25519, optional ML-DSA-65; the record kind is the signature domain), CWE-200 / CWE-359 (a job with private data can only name the local machine), CWE-862 (only named or admitted machines may train a job), CWE-400 (record, ledger, daily time and growth caps), NIST AU-10 (hash chain per signer, fork proof), AC-3, AC-4.

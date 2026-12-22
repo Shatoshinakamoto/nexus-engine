@@ -584,6 +584,11 @@ when the held list is older than 5 minutes before a fetch. Items and publishers 
 downloaded (from peers, IPFS or the hub) and not seeded. A list signed by another key, or older than the one held,
 is ignored. If the master cannot be reached the last good list stays in force. Items already installed are not
 deleted: the hub card names them so you can decide.</p>
+<p>Embodied and NXDB packs (ENW-21): a hub that also runs the embodied commons says how many people replayed a pack
+and whether it worked. Each sync asks the hub's <code>GET /v1/embodied/hub</code> and keeps the answer in
+<code>share/hub-commons.json</code>; search results of kind <code>embodied-pack</code> or <code>nxdb-pack</code> then carry <code>commons</code>
+(<code>score</code> in thousandths, <code>ok_votes</code>, <code>fail_votes</code>, <code>warning</code>), and the card shows &quot;Hub commons: 9 of 10 replays
+worked&quot;. The desktop collects no second vote for these kinds. A hub without a commons is not an error.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">H=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_API_KEY</span>&quot;</span>; B=http://127.0.0.1:11434/v1/nexus/swarm/share/hub
 curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;url&quot;:&quot;https://hub.example.org&quot;}&#x27;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/settings&quot;</span>
 curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{}&#x27;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/sync&quot;</span>
@@ -600,6 +605,9 @@ workspace OSV check of 2026-12-21 applies.</p>
 forge one, because every listing is checked against its publisher's signature here. Use a hub you trust, or none.</li>
 <li>The revocation list is only as fresh as your last contact with the master (asked again after 5 minutes). Without the
 two revocation settings no list is used at all, and the hub's own filtering is all there is.</li>
+<li>The commons replay score on a pack is the hub's own statement, not a signed record. It is shown only, labelled
+&quot;Hub commons&quot;, only on a listing whose signed kind is a pack kind, and it never decides a download or install. A
+dishonest hub could show a wrong number; the pack itself is still verified when installed.</li>
 <li>Uploading files to a hub needs an admin key of that hub. With a user key only the listing is published; others
 then get the files from peers or IPFS.</li>
 <li>Secret cleaning is pattern matching (rule set <code>nxred2</code>). It finds known token shapes, keys, e-mail addresses, home
@@ -666,6 +674,10 @@ no longer verifies; run &quot;Get new listings&quot; to fetch a fresh one.</p>
 <li>
 <p>The preview says &quot;The README is inside the package&quot;: the files are not on this computer yet. Get the package, or
 seed it if it is yours; then the real README shows.</p>
+</li>
+<li>
+<p><code>ipfs_fetch_failed:gateway_private_address</code> / <code>gateway_unresolved</code>: a gateway that routing named does not resolve
+to a public address and was skipped. Add a gateway you trust to <code>NEXUS_SHARE_IPFS_GATEWAYS</code>.</p>
 </li>
 <li>
 <p><code>ipfs is off</code> (409): set <code>NEXUS_SHARE_IPFS=on</code> and restart the runtime; <code>offline mode is on</code>: turn Offline Mode off.</p>
