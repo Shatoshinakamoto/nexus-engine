@@ -5,7 +5,7 @@
   kind, accept the cleaned copy, sign. Runtime route `POST /v1/nexus/swarm/share/pack` with a dry run.
 - Desktop switches for community sharing and public IPFS (`share_ipfs` in `swarm.json`, off by default), and IPFS
   status, fetch and pin buttons on the Community card.
-- Gate `scripts/real/csh_publish_wizard_check.sh`.
+- Gate `scripts/real/csh_publish_wizard_check.sh`. Run: [2026-12-22_090906Z_share_feb0ec3](../HistoryTest/runs/2026-12-22_090906Z_share_feb0ec3/RUN.md).
 - `nexus-share pack --dry-run` and `nexus-share --version`.
 
 ### Changed
