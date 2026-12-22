@@ -1,0 +1,93 @@
+# `nexus-runtime distil`
+
+> Feature: [autonomous-distillation](../features/autonomous-distillation.md). Choosing the pair and keeping the records:
+> [nexus-distil](nexus-distil.md). Security: CWE-20 / CWE-400 (limits before any weight is read), CWE-345 (overlap and
+> held-out checks), CWE-59 (links refused, nothing overwritten), NIST SI-7 (signed, self-verified update).
+
+One model teaches another. The teacher prepares lessons, the student trains a LoRA adapter on them, and a signed `.nxu`
+is written only when the student got better on rows it never saw. Runs as an ordinary user, on the CPU, without network.
+
+```text
+nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout ROWS.jsonl --out ADAPTER.nxu --report RUN.json
+                     [--benchmark ITEMS.jsonl] [--mode auto|logits|answers] [--text teacher|reference] [--steps N] [--batch N]
+                     [--rank N] [--alpha A] [--lr LR] [--seed N] [--top-k N] [--max-seq N] [--max-new N] [--check-answers N]
+                     [--key FILE] [--lifetime-hours H] [--max-resident-mb MB]
+```
+
+## Flags
+
+| Flag | Default | Allowed | What it does |
+|---|---|---|---|
+| `--student` | required | `.nexus`, GGUF | The model that learns. Never changed; the result is an adapter |
+| `--teacher` | required | `.nexus`, GGUF | The model that teaches. **Check its licence with `nexus-distil pairs` first**; this command does not know licences |
+| `--train` | required | JSONL, 16 MiB, 10,000 rows | `{"prompt", "answer"?}`. With an `answer`, a teacher answer that disagrees is left out |
+| `--heldout` | required | JSONL, 2,000 rows | `{"prompt", "answer"}`. Decides whether the adapter is kept. Must be another file |
+| `--benchmark` | none | JSONL, 256 MiB | Benchmark items. Training rows that repeat one are removed; held-out rows that repeat one stop the run. Without it the result cannot be recorded for a network plan |
+| `--out` | required | new file | The signed adapter |
+| `--report` | required | new file | Run report, the input of `nexus-distil result` |
+| `--mode` | `auto` | `auto`, `logits`, `answers` | See below. `auto` takes `logits` when both models share a vocabulary |
+| `--text` | `teacher` | `teacher`, `reference` | Whose text is learned. `reference` uses the rows' own answers with the teacher's word probabilities: much faster, `logits` only |
+| `--steps` | 100 | 1..=100,000 | Optimiser steps |
+| `--batch` | 1 | 1..=64 | Rows per step in `answers` mode; `logits` takes one |
+| `--rank`, `--alpha` | 8, 16 | 1..=64, up to 1024 | LoRA size and scale |
+| `--lr` | 0.0002 | 1e-9..=1 | AdamW learning rate |
+| `--seed` | 1 | any | Adapter initialisation |
+| `--top-k` | 64 | 1..=1024 | Teacher probabilities kept per position |
+| `--max-seq` | 512 | 2..=1024 | Longest lesson in tokens; longer rows are skipped and counted |
+| `--max-new` | 384 | 1..=1024 | Longest answer of teacher and student; unfinished answers are dropped |
+| `--check-answers` | 0 | 0..=2,000 | Held-out rows the student answers before and after. Fewer right answers drop the adapter |
+| `--key` | as `train-lora` | PKCS#8 Ed25519 | Signs the adapter |
+| `--lifetime-hours` | 168 | 1..=720 | Validity of the adapter |
+| `--max-resident-mb` | 3/4 of free memory | MiB | Refuses before the teacher starts when the student's weights would not fit |
+
+## Modes
+
+| Mode | Needs | The student learns |
+|---|---|---|
+| `logits` | the same vocabulary | the teacher's `top-k` next-word probabilities at every answer position |
+| `answers` | nothing | the teacher's written answers |
+
+## What happens
+
+1. Limits, files and links are checked. Rows that repeat a benchmark item or a held-out prompt are removed.
+2. The teacher prepares one lesson per step in file order, then its memory is freed.
+3. The held-out loss is measured, the student trains, and it is measured again.
+4. The adapter is kept when the loss fell by at least 1 % **and** the checked answers did not get worse.
+5. A kept adapter is signed, checked by this node's own verifier and written. A dropped one is only reported.
+
+An answer is right when its last number equals the last number in the reference's last line, or, without a number, when it
+contains that line. Do not use `answer` for tasks this rule cannot judge.
+
+## Output
+
+One JSON line: `run` (also written to `--report`), `update_id`, `answers_dropped`, `too_long`, `first_loss`, `last_loss`,
+`teacher_seconds`, `train_seconds`. Fields of `run`: [distil-record-formats](../files/distil-record-formats.md).
+
+`reason` is `kept`, `loss_gain_too_small`, `answers_got_worse`, or a verifier code such as `norm_too_large` (lower `--lr`
+or `--steps`).
+
+Exit codes: 0 finished (kept **or** dropped), 1 refused or failed, 2 wrong usage.
+
+## Examples
+
+```bash
+# Fast: same family, the rows' own answers, loss only.
+nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
+  --text reference --out small-math.nxu --report run.json
+
+# Full: the teacher writes the answers, 40 of the student's answers are checked, benchmark overlap is removed.
+nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
+  --benchmark items.jsonl --check-answers 40 --steps 300 --out small-math.nxu --report run.json
+
+# Use the result.
+nexus-runtime run small.gguf --chat --prompt "What is 17 * 23?" --adapter small-math.nxu
+```
+
+## Troubleshooting
+
+| Message | Do |
+|---|---|
+| `logits mode needs two models with the same vocabulary` | Use `--mode answers` |
+| `the held-out rows repeat benchmark items` | Pick other held-out rows; judging on the test would inflate the later score |
+| `the teacher prepared no usable row` | Raise `--max-new` or `--max-seq`, or the teacher is wrong on every row |
+| `training this student needs about N MiB` | Close programs, or use a smaller student |

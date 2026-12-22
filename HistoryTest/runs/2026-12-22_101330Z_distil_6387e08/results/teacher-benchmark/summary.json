@@ -1,0 +1,16 @@
+{
+ "adapter": "gsm8k",
+ "adapter_version": "2",
+ "items": 100,
+ "pack_items": 1319,
+ "correct": 72,
+ "accuracy": 0.72,
+ "wilson95": [
+  0.6251,
+  0.7986
+ ],
+ "no_answer": 0,
+ "seconds": 8170.9,
+ "completion_tokens": 28060,
+ "per_task": {}
+}

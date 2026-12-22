@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "39d84cf96496e051116769d739d222e49239e1d9033eb14ef07f8e8990e91059",
+   "size": 1338
+  },
+  "command.txt": {
+   "sha256": "98266859bbb285813b2db039aa7ef987e90b0d458869ac0f6bbb77c9bcf53138",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "ac1a9124fa9006fac39d801072c65619f71522b852c1b9a211556012a17852ff",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c8286b7bdbb9bbc01b784b4930e5c22fdb4c1d921517b830e86280adcd122811",
+   "size": 4362
+  },
+  "results/summary.txt": {
+   "sha256": "bf137062cb27a97efcb0356cf24ff72342fc70a9cf16cd530d551d26c3824911",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fab3a3df0ff2440f521b08f13918287ecdf661d04f6933dc5688efa027071113",
+  "run_id": "2026-12-22_101611Z_runtime-ogec_34d7818"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "PR-526",
+  "collected_utc": "",
+  "commit": "b81573974a08fcdfbc8064099236e78399d92b33",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T10:19:11Z",
+  "dirty": false,
+  "duration_s": 6.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_101911Z_distil_b815739",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 52,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-distil unit and CLI tests after merging main (b8157397)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7e4291bdfe9e94411d2702d241d9eb8048e862f55de1f5f7f50dd6f24949922",
+   "size": 2246
+  },
+  "command.txt": {
+   "sha256": "b475d91fd7fb2a5811f9f2453a7054f78a11b157a52a57dee767956ccc40915d",
+   "size": 457
+  },
+  "environment.md": {
+   "sha256": "e460e99fbbdbebd4793671ee06645d84f46708cc6b70b483e4e9c7a4ebd45797",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "737a686ccb6e5887dad055760825cb3d360dafe1a4081505afe99377cfb5a139",
+   "size": 1536
+  },
+  "results/summary.txt": {
+   "sha256": "81aaa32588f2fe52921b3d53a9db5546f4db1475ab93c71c28c53adc2d32c8d0",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4829bd9ae75fe74c9c19dabae8daf33ab1b114ec68c81c228507675557c1e1ae",
+  "run_id": "2026-12-22_091444Z_distil_3229993"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "claude/project-thread-tt1cxu",
+  "collected_utc": "",
+  "commit": "6387e081398d680af7f312c4173401854e857686",
+  "count_unit": "",
+  "date_utc": "2026-12-22T09:51:01Z",
+  "dirty": true,
+  "duration_s": 1207.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_095101Z_distil_6387e08",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DST-1..7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Autonomous distillation on two real models: Qwen2.5 1.5B teaches Qwen2.5 0.5B maths",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

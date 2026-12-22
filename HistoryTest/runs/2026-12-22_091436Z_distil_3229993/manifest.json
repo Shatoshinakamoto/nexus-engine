@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad78278a9de126df9cb619e7399b3c6be75cfd48d5bafef080a620c927b0c7df",
+   "size": 1560
+  },
+  "command.txt": {
+   "sha256": "cc0eae8ae02f5aff9f4b031501d15a37c240eebb9aa73c6d32019a114b6e1a21",
+   "size": 202
+  },
+  "environment.md": {
+   "sha256": "42f3c740f5a50e5ee144537488469800ecac651765271515908fa339fd36c726",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "91e881c6fb17bdcb633969d8dc4a0f43d3f90b5cfac1cdc809dccc87e9fc95d1",
+   "size": 933
+  },
+  "results/summary.txt": {
+   "sha256": "ef17190942d7352ebf1cd462d3c22e99d6ab62c41cc308bb697415e925f99f3e",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "23dc727eb578d39bfee4f21b62d74a40e58894e138880dec356fc8e39f3d138a",
+  "run_id": "2026-12-22_091430Z_distil_3229993"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "claude/project-thread-tt1cxu",
+  "collected_utc": "",
+  "commit": "32299934c1f784a63b461274ec121130705e74e0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T09:14:36Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_091436Z_distil_3229993",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DST-5, DST-7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Distillation unit tests inside nexus-runtime",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

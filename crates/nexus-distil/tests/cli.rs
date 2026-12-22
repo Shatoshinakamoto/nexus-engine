@@ -1,0 +1,390 @@
+//! File: crates/nexus-distil/tests/cli.rs
+//! Purpose: runs the real `nexus-distil` program through the life of one pair on two machines (choose, plan, train
+//! report, result, second measurement, exchange of records) and through hostile input.
+//! Inputs: synthetic signed benchmark results in a private temp folder. Outputs: none kept.
+//! Security: checks CWE-347 (changed records refused), CWE-345 (numbers that fail the gate cannot be signed as kept),
+//! CWE-59 (links), CWE-209 (errors never quote file contents). NIST SI-10, AU-10.
+//! Dependencies: ring (test signer), nexus-bench (record format), the program under test.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use nexus_bench::record::{ResultRecord, RunConfig, RESULT_FORMAT};
+use nexus_share::cid::{Cid, CODEC_RAW};
+use ring::signature::Ed25519KeyPair;
+use serde_json::{json, Value};
+
+struct Dir(PathBuf);
+
+impl Dir {
+    fn new(tag: &str) -> Self {
+        let d = std::env::temp_dir().join(format!("nexus-distil-cli-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        Dir(d)
+    }
+    fn path(&self, name: &str) -> String {
+        self.0.join(name).display().to_string()
+    }
+    fn write(&self, name: &str, v: &Value) -> String {
+        std::fs::write(self.0.join(name), v.to_string()).unwrap();
+        self.path(name)
+    }
+}
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Runs the program; returns exit code, stdout as JSON (null when empty) and stderr.
+fn cli(args: &[&str]) -> (i32, Value, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_nexus-distil"))
+        .args(args)
+        .output()
+        .unwrap();
+    (
+        o.status.code().unwrap(),
+        serde_json::from_slice(&o.stdout).unwrap_or(Value::Null),
+        String::from_utf8_lossy(&o.stderr).into_owned(),
+    )
+}
+
+fn ok(args: &[&str]) -> Value {
+    let (code, v, err) = cli(args);
+    assert_eq!(code, 0, "{args:?}: {err}");
+    v
+}
+
+fn refused(args: &[&str], code: &str) {
+    let (exit, _, err) = cli(args);
+    assert_eq!(
+        (exit, err.trim()),
+        (1, format!("error: {code}").as_str()),
+        "{args:?}"
+    );
+}
+
+fn cid(tag: &str) -> String {
+    Cid::of(CODEC_RAW, tag.as_bytes()).to_string()
+}
+
+/// A signed 100-item GSM8K result with `right` right answers.
+fn bench(dir: &Path, model: &str, right: usize) {
+    let items: Vec<i64> = (0..100).map(|i| i64::from(i < right) * 1_000_000).collect();
+    let mut r = ResultRecord {
+        format: RESULT_FORMAT.into(),
+        model_cid: cid(model),
+        model_name: model.into(),
+        benchmark: "gsm8k".into(),
+        benchmark_version: "1".into(),
+        data_sha256: "ab".repeat(32),
+        config: RunConfig {
+            shots: 0,
+            chain_of_thought: true,
+            tools: false,
+            thinking: "off".into(),
+            temperature_milli: 0,
+            seed: 1,
+            harness: "test".into(),
+            harness_version: "1".into(),
+        },
+        value_micro: right as i64 * 10_000,
+        ci_low_micro: None,
+        ci_high_micro: None,
+        n_items: 100,
+        item_scores_micro: items,
+        hardware: "cpu".into(),
+        created_at: "2026-12-22T08:00:00Z".into(),
+        usage: None,
+        sig: None,
+    };
+    let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(
+        dir.join(format!("{model}.json")),
+        r.sign(&key, None).unwrap(),
+    )
+    .unwrap();
+}
+
+fn models(d: &Dir, teacher_licence: &str) -> String {
+    d.write(
+        "models.json",
+        &json!([
+            {"cid": cid("big"), "name": "Big", "licence": teacher_licence, "rung": 1, "vocabulary": "v1"},
+            {"cid": cid("small"), "name": "Small", "licence": "apache-2.0", "rung": 0, "vocabulary": "v1"},
+        ]),
+    )
+}
+
+/// A report as `nexus-runtime distil` writes it.
+fn report(after: i64, kept: bool) -> Value {
+    let mut v = json!({
+        "mode": "logits", "teacher_base": "11".repeat(32), "student_base": "22".repeat(32),
+        "train_sha256": "33".repeat(32), "heldout_sha256": "44".repeat(32), "train_rows": 80, "heldout_rows": 40,
+        "settings": {"steps": 80, "batch": 1, "rank": 8, "alpha_milli": 16000, "lr_nano": 200000, "max_seq": 512,
+                     "seed": 1, "top_k": 64, "text": "reference"},
+        "loss_before_micro": 600000, "loss_after_micro": after, "kept": kept,
+        "reason": if kept { "kept" } else { "loss_gain_too_small" },
+        "overlap_checked": true, "rows_removed": 0, "hardware": "x86_64 cpu, 4 threads", "wall_ms": 1000,
+    });
+    if kept {
+        v["adapter_cid"] = json!(cid("adapter"));
+    }
+    v
+}
+
+#[test]
+fn a_pair_goes_from_scores_to_a_confirmed_result_on_two_machines() {
+    let d = Dir::new("life");
+    let scores = d.0.join("scores");
+    bench(&scores, "big", 70);
+    bench(&scores, "small", 40);
+    let scores = scores.display().to_string();
+    let models = models(&d, "apache-2.0");
+    let (led_a, key_a) = (d.path("ledger-a"), d.path("key-a"));
+    let (led_b, key_b) = (d.path("ledger-b"), d.path("key-b"));
+
+    let v = ok(&["pairs", &scores, "--models", &models]);
+    assert_eq!(v["order"][0]["plan"]["teacher"]["name"], "Big", "{v}");
+    assert_eq!(v["pilot"][0]["teacher_cid"], cid("big"));
+
+    let v = ok(&[
+        "plan",
+        &scores,
+        "--models",
+        &models,
+        "--ledger",
+        &led_a,
+        "--key-dir",
+        &key_a,
+    ]);
+    let plan = v["plan_cid"].as_str().unwrap().to_string();
+    assert_eq!(v["plan"]["mode"], "logits");
+    ok(&["audit", &scores, "--plan", &plan, "--ledger", &led_a]);
+
+    // Numbers that fail the gate cannot be signed as kept.
+    let bad = d.write("bad.json", &report(599_000, true));
+    refused(
+        &[
+            "result",
+            "--plan",
+            &plan,
+            "--run",
+            &bad,
+            "--ledger",
+            &led_a,
+            "--key-dir",
+            &key_a,
+        ],
+        "gate_not_passed",
+    );
+    let good = d.write("good.json", &report(500_000, true));
+    let v = ok(&[
+        "result",
+        "--plan",
+        &plan,
+        "--run",
+        &good,
+        "--ledger",
+        &led_a,
+        "--key-dir",
+        &key_a,
+    ]);
+    let result = v["result_cid"].as_str().unwrap().to_string();
+
+    // The finished pair is not planned again.
+    refused(
+        &[
+            "plan",
+            &scores,
+            "--models",
+            &models,
+            "--ledger",
+            &led_a,
+            "--key-dir",
+            &key_a,
+        ],
+        "already_tried",
+    );
+
+    // Machine B takes A's records from files, measures the same job itself and signs what it saw.
+    let out = d.path("out");
+    ok(&["export", "--ledger", &led_a, "--out-dir", &out]);
+    let files: Vec<String> = std::fs::read_dir(&out)
+        .unwrap()
+        .map(|e| e.unwrap().path().display().to_string())
+        .collect();
+    let mut import: Vec<&str> = vec!["import", "--ledger", &led_b];
+    import.extend(files.iter().map(String::as_str));
+    assert_eq!(ok(&import)["new"], 2);
+    let mine = d.write("mine.json", &report(505_000, true));
+    let v = ok(&[
+        "check",
+        "--result",
+        &result,
+        "--run",
+        &mine,
+        "--ledger",
+        &led_b,
+        "--key-dir",
+        &key_b,
+    ]);
+    assert_eq!(v["same_outcome"], true);
+    let mut other = report(505_000, true);
+    other["settings"]["seed"] = json!(2);
+    let other = d.write("other.json", &other);
+    refused(
+        &[
+            "check",
+            "--result",
+            &result,
+            "--run",
+            &other,
+            "--ledger",
+            &led_b,
+            "--key-dir",
+            &key_b,
+        ],
+        "different_job",
+    );
+
+    let v = ok(&["show", "--ledger", &led_b]);
+    assert_eq!(v["records"].as_array().unwrap().len(), 3, "{v}");
+    assert_eq!(
+        v["signers"]
+            .as_object()
+            .map_or(v["signers"].as_array().map_or(0, Vec::len), |o| o.len()),
+        2,
+        "{v}"
+    );
+
+    // One changed digit and the record is refused.
+    let f = files.iter().find(|f| f.contains(&result)).unwrap();
+    let text = std::fs::read_to_string(f)
+        .unwrap()
+        .replace("500000", "400000");
+    let changed = d.path("changed.json");
+    std::fs::write(&changed, text).unwrap();
+    let v = ok(&["import", &changed, "--ledger", &led_b]);
+    assert_eq!(
+        (v["new"].clone(), v["refused"].as_array().unwrap().len()),
+        (json!(0), 1),
+        "{v}"
+    );
+}
+
+#[test]
+fn a_teacher_whose_terms_forbid_it_never_teaches() {
+    let d = Dir::new("licence");
+    let scores = d.0.join("scores");
+    bench(&scores, "big", 70);
+    bench(&scores, "small", 40);
+    let scores = scores.display().to_string();
+    for licence in ["proprietary", "made-up-licence"] {
+        let models = models(&d, licence);
+        let (code, _, err) = cli(&[
+            "plan",
+            &scores,
+            "--models",
+            &models,
+            "--ledger",
+            &d.path("l"),
+            "--key-dir",
+            &d.path("k"),
+        ]);
+        assert_eq!(code, 1, "{licence}: {err}");
+    }
+}
+
+#[test]
+fn too_few_wins_plan_nothing() {
+    let d = Dir::new("close");
+    let scores = d.0.join("scores");
+    bench(&scores, "big", 42);
+    bench(&scores, "small", 40);
+    let (scores, models) = (scores.display().to_string(), models(&d, "apache-2.0"));
+    let v = ok(&["pairs", &scores, "--models", &models]);
+    assert_eq!(v["order"].as_array().unwrap().len(), 0, "{v}");
+    refused(
+        &[
+            "plan",
+            &scores,
+            "--models",
+            &models,
+            "--ledger",
+            &d.path("l"),
+            "--key-dir",
+            &d.path("k"),
+        ],
+        "nobody_is_proven_better",
+    );
+}
+
+#[test]
+fn hostile_input_and_wrong_usage_are_refused() {
+    let d = Dir::new("hostile");
+    for args in [
+        &[] as &[&str],
+        &["train"],
+        &["pairs"],
+        &["show"],
+        &["show", "--ledger"],
+        &["show", "--ledger", "x", "--reqire-pq"],
+    ] {
+        assert_eq!(cli(args).0, 2, "{args:?}");
+    }
+    let secret = d.path("secret.json");
+    std::fs::write(&secret, "hunter2").unwrap();
+    let l = d.path("l");
+    let (code, _, err) = cli(&[
+        "result",
+        "--plan",
+        "x",
+        "--run",
+        &secret,
+        "--ledger",
+        &l,
+        "--key-dir",
+        &l,
+    ]);
+    assert_eq!(code, 1);
+    assert!(!err.contains("hunter2"), "{err}");
+    let v = ok(&["import", &secret, "--ledger", &l]);
+    assert!(!v.to_string().contains("hunter2"));
+    assert_eq!(v["refused"].as_array().unwrap().len(), 1);
+    refused(&["show", "--ledger", &l, "--admitted", "xyz"], "bad_key");
+    #[cfg(unix)]
+    {
+        let link = d.path("link.json");
+        std::os::unix::fs::symlink(&secret, &link).unwrap();
+        let v = ok(&["import", &link, "--ledger", &l]);
+        assert_eq!(v["refused"].as_array().unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn training_text_that_repeats_the_benchmark_is_found() {
+    let d = Dir::new("overlap");
+    let q =
+        "A baker sells forty loaves on Monday and half as many again on Tuesday, how many in all?";
+    let items = d.write("items.jsonl", &json!({"id": "1", "question": q}));
+    let bad = d.write(
+        "bad.jsonl",
+        &json!({"prompt": format!("Hello! {q}"), "answer": "100"}),
+    );
+    let good = d.write(
+        "good.jsonl",
+        &json!({"prompt": "What is two plus two?", "answer": "4"}),
+    );
+    refused(
+        &["overlap", "--items", &items, "--prompts", &bad],
+        "training_repeats_benchmark",
+    );
+    assert_eq!(
+        ok(&["overlap", "--items", &items, "--prompts", &good])["clean"],
+        true
+    );
+}
