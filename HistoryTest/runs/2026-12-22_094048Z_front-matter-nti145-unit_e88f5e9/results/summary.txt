@@ -1,0 +1,11 @@
+id: 2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9
+verdict: pass
+verdict_reason: not recorded
+passed: 14
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e88f5e9f11e905c842727b5a96b1a8c51816551f
+machine: cloud

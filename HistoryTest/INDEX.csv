@@ -2631,3 +2631,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_090639Z_bench_50ddcab,2026-12-22T09:06:39Z,bench,50ddcab,,cloud container,pass,89,0,0,Minimum-score rule: shared test cases
 2026-12-22_090906Z_share_feb0ec3,2026-12-22T09:09:06Z,share,feb0ec3,,cloud container,pass,632,0,2,"Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)"
 2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa,2026-12-22T09:13:57Z,runtime-nxdb49-distil-real,186a3aa,,cloud container,pass,1,0,0,NXDB-49-2 distil savings: teacher tokens saved by distilled store pages
+2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9,2026-12-22T09:40:48Z,front-matter-nti145-unit,e88f5e9,,cloud container,pass,14,0,0,NTI-145 front matter unit tests and lint (nexus-runtime lib)

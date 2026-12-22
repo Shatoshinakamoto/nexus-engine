@@ -515,4 +515,5 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
   Dutch "maart"; the date is written in the document). Set 4 (`tests/fixtures/nti105/heldout4.py`, 48 documents,
   committed before any `NTI-145` code) is now spent; the next gate is plan row `NTI-149` on a new set 5.
 - Unit tests in `crates/nexus-runtime/src/front_matter_signers.rs` (signers in several languages, mailboxes and
-  prose refused, bounded window, roles and quoted people, headline).
+  prose refused, bounded window, roles and quoted people, headline);
+  `HistoryTest/runs/2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9` (14 passed).
