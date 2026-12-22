@@ -1,0 +1,387 @@
+    Finished `test` profile [unoptimized] target(s) in 0.42s
+     Running tests/bench_swarm_lab.rs (target/debug/deps/bench_swarm_lab-5b07b53bb8449871)
+
+running 3 tests
+test records_reach_every_node_without_a_gateway ... ok
+test a_node_that_alters_records_is_refused ... ok
+test a_node_with_the_switch_off_shares_nothing_and_is_not_blamed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/share_community_lab.rs (target/debug/deps/share_community_lab-dd5ceb504eb89dfc)
+
+running 3 tests
+test a_seeder_with_the_switch_off_is_never_offered ... ok
+test a_bad_seeder_is_banned_and_struck_out ... ok
+test packages_travel_over_swarm_sessions_and_stay_available ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+    Finished `test` profile [unoptimized] target(s) in 0.30s
+     Running unittests src/lib.rs (target/debug/deps/nexus_bench-0034f0d07ca20e3f)
+
+running 97 tests
+test csv::tests::quoted_multiline_and_escapes ... ok
+test decentral::tests::agreement_rule ... ok
+test aliases::tests::builtin_table_is_valid_and_joins_real_names ... ok
+test aliases::tests::bad_tables_are_refused ... ok
+test csv::tests::hostile_input_is_refused ... ok
+test decentral::tests::claims_are_shape_checked ... ok
+test decentral::tests::job_round_trip_cid_and_tamper ... ok
+test decentral::tests::unix_secs_matches_known_times ... ok
+test decentral::tests::order_needs_k_witnesses_and_ignores_the_submitter ... ok
+test decentral::tests::claim_winner_is_lowest_rank_live_admitted_and_self_signed ... ok
+test hfexport::tests::exports_newest_mapped_network_results_only ... ok
+test host::tests::a_stated_value_above_its_items_does_not_pass_the_interval ... ok
+test export::tests::export_round_trips_and_separates_views ... ok
+test host::tests::a_worse_newer_run_cannot_be_hidden ... ok
+test decentral::tests::utc_text_is_the_inverse_of_unix_secs ... ok
+test host::tests::error_metrics_are_lower_is_better ... ok
+test host::tests::confirmation_needs_admitted_peers_with_the_same_test ... ok
+test host::tests::hostile_cards_are_refused ... ok
+test host::tests::minimum_is_inclusive_and_the_interval_is_stricter ... ok
+test importers::tests::clean_text ... ok
+test importers::tests::epoch_internal_and_external_rows ... ok
+test importers::tests::epoch_refuses_paths_from_metadata ... ok
+test host::tests::old_future_and_expired_evidence_is_refused ... ok
+test importers::tests::huggingface_card_model_index ... ok
+test importers::tests::huggingface_eval_results ... ok
+test importers::tests::lmarena_pages ... ok
+test host::tests::scores_belong_to_one_node_model_and_hardware ... ok
+test importers::tests::source_map_points_at_registry_entries ... ok
+test irt::tests::degenerate_data_stays_finite_and_bounded ... ok
+test irt::tests::hostile_files_are_refused ... ok
+test irt::tests::anchors_map_low_to_zero_and_high_to_one ... ok
+test judge::tests::calibration_and_agreement ... ok
+test judge::tests::commit_reveal_checks ... ok
+test judge::tests::rubrics_prompt_and_score_parsing ... ok
+test markdown::tests::escaping ... ok
+test markdown::tests::hostile_names_and_citations_are_inert ... ok
+test markdown::tests::markers_are_filled_and_nothing_else_changes ... ok
+test markdown::tests::nearest_shares_the_strongest_type ... ok
+test markdown::tests::usage_is_shown_beside_scores_and_never_changes_them ... ok
+test markdown::tests::versus_base_compares_only_shared_benchmarks ... ok
+test normalize::tests::accuracy_uses_the_chance_floor ... ok
+test normalize::tests::elo_and_winrate ... ok
+test normalize::tests::error_metrics_are_log_scaled ... ok
+test pack::tests::builtin_licences_load ... ok
+test pack::tests::hostile_items_are_refused ... ok
+test pack::tests::licence_gate ... ok
+test pack::tests::registry_binding ... ok
+test pack::tests::sign_verify_and_tamper ... ok
+test pack::tests::split_normalises_and_seals_deterministically_per_salt ... ok
+test profile::tests::bad_profiles_are_refused ... ok
+test profile::tests::builtin_profiles_cover_every_signature ... ok
+test quality::tests::dated_window_splits_items_by_the_models_date ... ok
+test quality::tests::hostile_inputs ... ok
+test quality::tests::run_order_matches_the_python_adapter ... ok
+test quality::tests::saturation_lowers_q_and_marks_legacy ... ok
+test quality::tests::sealed_gap_is_flagged_only_when_large_and_clear ... ok
+test record::tests::import_round_trip_and_citation ... ok
+test record::tests::result_checks ... ok
+test record::tests::result_round_trip_and_tamper ... ok
+test record::tests::usage_facts_are_signed_and_checked ... ok
+test registry::tests::bad_entries_are_refused ... ok
+test registry::tests::builtin_loads_and_covers_every_signature ... ok
+test review::tests::master_vector_verifies ... ok
+test review::tests::verifies_and_decides ... ok
+test review_trust::tests::hostile_trust_files_are_refused ... ok
+test review_trust::tests::one_reviewer_counts_once_and_the_newest_list_wins ... ok
+test review_trust::tests::one_trusted_key_with_quorum_one_equals_the_single_key_reader ... ok
+test review_trust::tests::quorum_edges_and_conflicts ... ok
+test review_trust::tests::summary_counts_the_quorum_result_and_shows_missing_reviewers ... ok
+test review_trust::tests::two_lists_for_one_instant_merge_fail_closed_in_any_order ... ok
+test review_trust::tests::unknown_tampered_and_malformed_lists_are_never_counted ... ok
+test score::tests::full_report_for_a_text_model ... ok
+test score::tests::imports_count_in_default_view_only_and_i3_never ... ok
+test score::tests::items_drive_the_interval ... ok
+test score::tests::name_keys_join_spelling_not_versions ... ok
+test score::tests::network_wins_and_disagreement_is_flagged ... ok
+test score::tests::non_finite_and_unknown_values_are_ignored ... ok
+test score::tests::provenance_order_and_trust ... ok
+test score::tests::same_family_counts_once_in_breadth ... ok
+test score::tests::thin_evidence_is_provisional_and_gives_no_universal ... ok
+test score::tests::worked_examples_from_the_plan ... ok
+test swarm::tests::a_changed_file_is_not_served_and_not_kept ... ok
+test swarm::tests::a_linked_folder_is_refused ... ok
+test swarm::tests::a_restarted_peer_is_read_from_the_start_again ... ok
+test swarm::tests::bad_peers_are_named_and_store_nothing_wrong ... ok
+test irt::tests::recovers_abilities_and_difficulties ... ok
+test swarm::tests::odd_requests_get_a_short_answer ... ok
+test swarm::tests::old_and_future_records_do_not_stay ... ok
+test irt::tests::quick_selection_estimates_full_score_better_than_random_items ... ok
+test swarm::tests::unknown_signers_cannot_fill_the_store ... ok
+test vendor::tests::cells_parse_strictly ... ok
+test vendor::tests::changed_page_and_bad_maps_are_refused ... ok
+test vendor::tests::imports_mapped_cells_and_queues_the_rest ... ok
+test vendor::tests::tables_are_bounded_and_html_is_read ... ok
+test swarm::tests::records_travel_and_a_third_node_gets_them_without_the_first ... ok
+test decentral::tests::draws_are_unforgeable_checkable_and_near_the_rate ... ok
+test swarm::tests::long_lists_come_in_pages ... ok
+
+test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+     Running unittests src/bin/nexus-bench.rs (target/debug/deps/nexus_bench-49d01d2a46c163a0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/host_vectors.rs (target/debug/deps/host_vectors-d930a43e4102ab52)
+
+running 1 test
+test vectors_are_current ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running unittests src/lib.rs (target/debug/deps/nexus_swarm-745c6cda648b8594)
+
+running 120 tests
+test addr::tests::buckets_by_prefix ... ok
+test addr::tests::classifies_reserved_and_public ... ok
+test addr::tests::redaction_keeps_no_address_bits ... ok
+test advert::tests::time_rules ... ok
+test advert::tests::build_verify_and_filter_by_switches ... ok
+test capability::tests::default_denies_everything ... ok
+test advert::tests::foreign_network_and_mismatched_node_are_refused ... ok
+test advert::tests::book_refuses_replays_and_caps_size ... ok
+test capability::tests::scopes_and_switches ... ok
+test capability::tests::names_round_trip_and_unknowns_are_refused ... ok
+test community::tests::community_swarm_id_is_fixed ... ok
+test community::tests::switch_decides_and_bounds_hold ... ok
+test discovery::tests::seq_counter_only_goes_up ... ok
+test discovery::tests::wire_helpers_are_strict ... ok
+test discovery::tests::a_work_requirement_drops_unstamped_adverts ... ok
+test envelope::tests::canonical_form_is_sorted_and_strict ... ok
+test envelope::tests::signatures_from_other_domains_never_verify ... ok
+test envelope::tests::seal_and_open_round_trip_and_tamper ... ok
+test exchange::tests::requests_round_trip_and_bad_ones_are_refused ... ok
+test exchange::tests::pieces_map_slice_offsets_to_files ... ok
+test discovery::tests::table_verifies_replays_and_caps ... ok
+test fit_route::tests::bad_fit_is_refused_when_building_and_reading ... ok
+test advert::tests::work_stamp_is_optional_counted_and_signed ... ok
+test fit_route::tests::fit_round_trips_through_a_signed_advert ... ok
+test fit_route::tests::summary_file_loads_and_narrows_to_listed_swarms ... ok
+test frame::tests::round_trips_and_compresses_only_when_smaller ... ok
+test grant::tests::hostile_inputs_never_panic ... ok
+test fit_route::tests::heavy_goes_fastest_light_goes_cheapest_unknown_last ... ok
+test grant::tests::shared_vector_matches_go_issuer ... ok
+test grant::tests::member_rules ... ok
+test grant::tests::single_use_ends_and_training_topic_rule ... ok
+test grant::tests::store_rules_replay_and_revoke ... ok
+test grant::tests::valid_grant_verifies_and_round_trips ... ok
+test grant::tests::refusals ... ok
+test identity::tests::creates_once_and_reloads_the_same_key ... ok
+test manager::tests::lan_ip_is_private_or_none ... ok
+test manager::tests::stun_server_address_matches_the_socket_family ... ok
+test manifest::tests::build_refuses_bad_ranges ... ok
+test identity::tests::signs_and_verifies ... ok
+test manifest::tests::covers_every_byte_and_round_trips ... ok
+test manifest::tests::have_maps_and_rarest_first ... ok
+test manager::tests::needs_consent ... ok
+test manifest::tests::decode_refuses_malformed ... ok
+test mdns::tests::announcement_roundtrips_and_extracts ... ok
+test manifest::tests::swarm_id_is_stable_and_content_bound ... ok
+test mdns::tests::bad_rdata_length_rejected ... ok
+test mdns::tests::browse_query_roundtrips ... ok
+test mdns::tests::compression_pointer_loop_is_rejected ... ok
+test mdns::tests::forward_pointer_is_rejected ... ok
+test mdns::tests::name_text_roundtrip_and_limits ... ok
+test mdns::tests::rdlength_past_buffer_is_truncated ... ok
+test mdns::tests::record_types_roundtrip ... ok
+test mdns::tests::too_many_records_rejected ... ok
+test mdns::tests::truncated_and_oversized_rejected ... ok
+test mdns::tests::txt_roundtrip_and_bool_attr ... ok
+test mdns::tests::unknown_type_preserved_as_raw ... ok
+test mdns::tests::valid_backward_pointer_is_followed ... ok
+test mdns_discovery::tests::browse_query_encodes_for_the_nexus_type ... ok
+test mdns_discovery::tests::announcement_round_trips_to_a_pinnable_peer ... ok
+test mdns_discovery::tests::changed_key_under_same_name_conflicts_and_does_not_repin ... ok
+test mdns_discovery::tests::garbage_datagram_is_a_parse_error_not_a_panic ... ok
+test mdns_discovery::tests::malformed_node_key_is_rejected ... ok
+test mdns_discovery::tests::instance_without_node_key_is_dropped ... ok
+test mdns_discovery::tests::oversized_datagram_is_rejected ... ok
+test mdns_discovery::tests::public_source_is_rejected ... ok
+test mdns_discovery::tests::same_key_re_announcement_is_a_match ... ok
+test relay::tests::records_round_trip_layout ... ok
+test mdns_discovery::tests::two_peers_in_one_message_both_pin ... ok
+test relay::tests::quota_slots_are_released ... ok
+test relay::tests::status_codes_map_to_errors ... ok
+test responder::tests::answers_a_binding_request_with_the_source ... ok
+test responder::tests::drops_reserved_sources_in_public_mode_only ... ok
+test responder::tests::drops_responses_indications_garbage_and_oversize ... ok
+test responder::tests::minimal_request_gets_a_bounded_answer ... ok
+test responder::tests::rate_limits_per_prefix_and_refills ... ok
+test responder::tests::global_limit_and_table_cap_fail_closed ... ok
+test ring::tests::bad_settings_are_refused ... ok
+test ring::tests::oversized_tiles_and_full_tables_are_refused ... ok
+test servers::tests::bad_lists_are_not_signed_or_accepted ... ok
+test settings::tests::defaults_are_off_and_missing_file_is_default ... ok
+test settings::tests::enabling_needs_current_consent ... ok
+test settings::tests::kill_switch_overrides_everything ... ok
+test settings::tests::own_peering_needs_grants_on_and_an_issuer ... ok
+test settings::tests::save_load_round_trip_and_fail_closed ... ok
+test settings::tests::validation_rules ... ok
+test servers::tests::signed_lists_verify_only_from_pinned_keys_in_their_window ... ok
+test stage::tests::gate_settings_are_checked_and_refused_by_backends_without_gates ... ok
+test stage::tests::grant_decides_alone_for_its_swarm_and_single_use_ends_on_close ... ok
+test stage::tests::stages_per_peer_are_capped_and_audit_fires_once ... ok
+test stun::tests::build_and_parse_round_trip ... ok
+test stage::tests::stage_lifecycle_scope_and_refusals ... ok
+test stun::tests::crc32_check_value ... ok
+test stun::tests::decodes_error_code ... ok
+test stun::tests::rfc5769_request_vector ... ok
+test stun::tests::refuses_malformed_input ... ok
+test stun::tests::rfc5769_response_vectors ... ok
+test tofu::tests::bad_ref_is_rejected ... ok
+test tofu::tests::changed_key_is_a_conflict_and_store_is_unchanged ... ok
+test tofu::tests::first_use_pins_then_matches ... ok
+test tofu::tests::forget_and_refs ... ok
+test tofu::tests::from_json_rejects_wrong_schema_and_bad_key ... ok
+test tofu::tests::last_seen_updates_but_first_seen_is_stable ... ok
+test tofu::tests::load_missing_file_is_empty ... ok
+test tofu::tests::repin_is_the_only_way_to_change_a_key ... ok
+test tofu::tests::persistence_roundtrip_through_disk ... ok
+test topic::tests::denied_without_share_nxu ... ok
+test topic::tests::diag_topic_has_its_own_switch_cap_and_domain ... ok
+test topic::tests::have_and_get_answer_within_bounds ... ok
+test topic::tests::lessons_topic_has_its_own_switch_cap_domain_and_remove ... ok
+test topic::tests::profile_topics_have_their_own_switch_cap_and_domain ... ok
+test topic::tests::sites_topic_has_its_own_switch_cap_domain_and_remove ... ok
+test topic::tests::skills_topic_has_its_own_switch_cap_and_domain ... ok
+test topic::tests::topics_are_domain_separated ... ok
+test topic::tests::training_grant_limits_its_topic_to_members ... ok
+test transport::tests::spki_round_trip_and_strict_parse ... ok
+test topic::tests::caps_hold ... ok
+test work::tests::limits_are_enforced ... ok
+test work::tests::a_minted_stamp_checks_and_is_bound_to_its_key ... ok
+test frame::tests::refuses_bombs_and_bad_frames ... ok
+test ring::tests::sessions_interleave_round_the_ring ... ok
+
+test result: ok. 120 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running unittests src/bin/nexus-stuns.rs (target/debug/deps/nexus_stuns-cbf511700eeab119)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/discovery_lab.rs (target/debug/deps/discovery_lab-d199b068675e4da9)
+
+running 4 tests
+test a_directory_cannot_invent_or_alter_peers ... ok
+test rendezvous_introduces_two_nodes_and_refuses_forgeries ... ok
+test nodes_find_each_other_on_the_lan_and_connect ... ok
+test no_announcing_without_consent ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+
+     Running tests/exchange_lab.rs (target/debug/deps/exchange_lab-e9ea3b93b58327c1)
+
+running 5 tests
+test download_options_are_checked ... ok
+test the_server_refuses_bad_unauthorized_and_over_cap_requests ... ok
+test a_download_resumes_and_fetches_only_what_is_missing ... ok
+test completes_from_two_peers_one_partial ... ok
+test a_lying_peer_is_caught_banned_and_its_slices_refetched ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/manager_kill.rs (target/debug/deps/manager_kill-9b9abda1e7967e43)
+
+running 1 test
+test kill_stops_the_manager_and_blocks_a_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/manager_lab.rs (target/debug/deps/manager_lab-ac8252cb6c8bed87)
+
+running 4 tests
+test a_manager_without_peers_says_so ... ok
+test advert_carries_fit_facts_only_when_switched_on ... ok
+test three_managers_share_over_the_lan_and_leave ... ok
+test rendezvous_introduces_managers_and_the_disk_cap_holds ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+     Running tests/private_servers.rs (target/debug/deps/private_servers-fd87246b7a24f358)
+
+running 1 test
+test private_server_switch_admits_lan_but_never_loopback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+     Running tests/relay_lab.rs (target/debug/deps/relay_lab-6b2814c647fa0e39)
+
+running 5 tests
+test relay_forwards_ciphertext_only ... ok
+test unknown_targets_and_untrusted_callers_are_refused ... ok
+test managers_fetch_a_model_through_the_relay ... ok
+test training_updates_travel_through_the_relay ... ok
+test relay_quotas_hold ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.11s
+
+     Running tests/stun_loopback.rs (target/debug/deps/stun_loopback-b1ee7c09fa01dd7e)
+
+running 6 tests
+test client_learns_its_address_from_the_nexus_responder ... ok
+test private_servers_are_refused_outside_lab_mode ... ok
+test two_responders_classify_the_mapping ... ok
+test retransmits_after_a_lost_request ... ok
+test public_mode_responder_ignores_loopback_clients ... ok
+test forged_answers_are_ignored_and_the_query_times_out ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/stuns_bin.rs (target/debug/deps/stuns_bin-5c44c3cfe9386e62)
+
+running 6 tests
+test bad_flags_are_refused ... ok
+test server_lists_are_signed_and_verified_with_a_pinned_key ... ok
+test relay_mode_splices_two_nodes ... ok
+test rendezvous_mode_introduces_two_managers ... ok
+test public_mode_ignores_private_sources ... ok
+test stun_answers_and_survives_abuse ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/topic_lab.rs (target/debug/deps/topic_lab-47d608cc4c00f7af)
+
+running 3 tests
+test nothing_flows_without_share_nxu ... ok
+test a_peer_serving_bad_bytes_is_struck_out ... ok
+test a_published_update_reaches_every_subscriber_once_verified ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.32s
+
+     Running tests/transport_kill.rs (target/debug/deps/transport_kill-b7e91964aea64168)
+
+running 1 test
+test kill_switch_closes_sessions_and_blocks_new_endpoints ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/transport_lab.rs (target/debug/deps/transport_lab-66d707c346376846)
+
+running 5 tests
+test no_endpoint_without_consent_and_message_caps_hold ... ok
+test simultaneous_punch_through_nats_connects_both_ways ... ok
+test wrong_key_untrusted_caller_and_private_addresses_are_refused ... ok
+test mutual_auth_and_compressed_round_trip ... ok
+test one_sided_dial_through_nats_times_out ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+
+   Doc-tests nexus_bench
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_swarm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

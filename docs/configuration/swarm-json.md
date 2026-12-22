@@ -32,6 +32,8 @@ here. No key holds a secret.
 | `share_skills` | bool | `false` | | no | Capability `share.skills` (EMB-15): publish this node's signed embodied pack (screen atlas + skills of `embodb.json` `share_apps`) and receive others' on the skills topic (64 MiB per blob). Importing also needs `embodb.json` `swarm_import` + `trusted_pack_keys` | Off by default; publishes hashed screen structure and skills of the listed apps only (no labels, no screen or typed text); outbound packs pass the wire secret check (refuse). See docs/features/embodied-databases.md |
 | `share_community` | bool | `false` | | no | Capability `share.community` (CSH-12): answer block requests (types 48/49) for community share packages this node seeds (quorums, LoRA adapters, skills...), under the shared upload cap | Off by default (plan decision CSH-D3: ask once). Peers learn only which block CIDs you hold and get block bytes; every block is re-hashed by the receiver. With it on, the runtime keeps seeded blocks in `swarm/share-blocks/` (20 GB cap) and lists the node under the shared community swarm id; changing it restarts the swarm manager (CSH-12b). See docs/features/community-sharing-hub.md |
 | `share_ipfs` | bool | `false` | | no | Lets this computer fetch community packages from public IPFS gateways and pin its own (CSH-20/21). Used only when `NEXUS_SHARE_IPFS` is unset | Off by default; refused in Offline Mode. When on, gateways and routers see your address and which packages you ask for; every block is re-hashed. See docs/features/community-sharing-hub.md section 4a |
+| `share_bench` | bool | `false` | | no | NBS-34: pass signed benchmark records (jobs, claims, results, score cards) on to community peers and collect theirs (request types 50/51). Works only with `share_community` on. See [benchmark-record-swarm](../features/benchmark-record-swarm.md) | Off by default. Peers that share records can read every record you hold; each record is verified before it is stored |
+| `bench_known_keys` | list of 64-hex keys | `[]` | at most 256 | no | NBS-34: benchmark signer keys you know. Records of all other signers together may use at most half of the record store | Keeps a flood of throw-away keys from filling the store (CWE-770). File only, not changeable over HTTP |
 | `share_diag` | bool | `false` | | no | DIAG-6: share a redacted public diagnostics summary on the one public diagnostics topic and collect others' | Off by default; when on, the summary is readable by ANY authenticated peer (decentralized, public by design). Keep off unless you want to publish it |
 | `inference.enabled` | bool | `false` | | no | Shared inference stages | **Peers see prompts** |
 | `inference.peers` | string | `"trusted"` | `"trusted"`, `"all"` | no | Who may share inference | `"all"` trusts any authenticated peer: warning + audit event (`SWM-D7`) |
@@ -79,6 +81,9 @@ saves `enabled: false`. Turning the swarm on again with consent releases it.
   "share_sites": false,
   "share_skills": false,
   "share_community": false,
+  "share_ipfs": false,
+  "share_bench": false,
+  "bench_known_keys": [],
   "share_diag": false,
   "inference": { "enabled": true, "peers": "trusted" },
   "training": { "enabled": false, "peers": "trusted" },

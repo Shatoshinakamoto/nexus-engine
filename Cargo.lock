@@ -5514,6 +5514,7 @@ dependencies = [
  "miniz_oxide",
  "naga",
  "nexus-airlock",
+ "nexus-bench",
  "nexus-catdb",
  "nexus-detect",
  "nexus-embodb",
