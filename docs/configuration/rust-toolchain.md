@@ -117,6 +117,12 @@ with a larger `--max-age-days`.
   clippy. It took about 10 seconds in the cloud container on 2026-12-22. Nobody has to run `rustup update`.
 - The first build after that compiles everything again, because build output of another compiler version cannot be
   reused. The old output stays in `target/` until someone deletes it. On a small disk, delete `target/` first.
+- The pin names a release, not a platform. rustup adds the machine's default host, as it did for `stable`; on Windows
+  that is the Visual Studio (msvc) one unless somebody ran `rustup set default-host`
+  ([rustup book](https://rust-lang.github.io/rustup/installation/windows.html), read 2026-12-22). When a run on a PC
+  with a GNU default needs the msvc compiler, name the pinned release with its host:
+  `$env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-msvc"`. The name `stable-x86_64-pc-windows-msvc` leaves the pin;
+  `rust_toolchain.py check` reports that as soon as `stable` is another release.
 - A machine that cannot reach `static.rust-lang.org` cannot fetch the release, and every `cargo` call in the
   checkout fails until it can. To install it ahead of time, run `rustup toolchain install` inside the checkout
   (with no name, rustup installs what this file asks for).
