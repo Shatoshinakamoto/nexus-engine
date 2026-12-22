@@ -1,3 +1,13 @@
+## 2026-12-22 — Model downloads: the stricter licence of a part decides (LTX-E31 step 0)
+- **Type:** hardening (test tooling)
+- **CVE / CWE / advisory:** none for the change. CWE-494 / CWE-502 (model files from outside), NIST SP 800-53 SI-7, SR-3. Looked up for the measuring environment: GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) in Pillow 13.0.0.
+- **Severity:** not scored for the change. The Pillow advisory is a crash in `ImageMath` with a crafted TIFF; no fixed release existed on 2026-12-22 (looked up at PyPI and OSV; EPSS and KEV not looked up).
+- **Affected:** `scripts/real/fetch_models.py`, `scripts/real/models.lock.json`, `scripts/real/clip_score.py`, new `scripts/research/ltx_e31_sana_step0.py`. No product code.
+- **What changed:** a lock entry can record that one part of a repository is under stricter terms than its model card says. Sana's card says Apache-2.0, but its Gemma-2 text encoder is under the Gemma Terms of Use, so the entry is fetched only with `--accept-licence`. Both Sana entries are pinned to one commit with a digest for every file.
+- **Why it is secure now:** a permissive card no longer opens the licence gate for a stricter part. The measuring script is offline, reads safetensors and JSON only, never runs code from a model folder and starts its children without a shell (CWE-78).
+- **Accepted risk:** Pillow 13.0.0 in a throw-away environment. The script reads and writes only its own PNG and JPEG files and uses neither `ImageMath` nor TIFF.
+- **Verification:** `python3 -I tests/real/runtime/test_fetch_models.py`: 12 passed. Run folder: `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 — Picture jobs that cannot fit are refused before loading (opt-in); SD-Turbo's load peak removed (LTX-E28..E30)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (a job larger than the machine), CWE-20 / CWE-119 / CWE-502 (weight file read by hand), CWE-200 / CWE-209 (numbers in a refusal).

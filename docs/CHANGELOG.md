@@ -1,3 +1,22 @@
+## 2026-12-22 - Sana measured against SD-Turbo, and what it says about our own speed (LTX-E31 step 0)
+
+### Added
+- `scripts/research/ltx_e31_sana_step0.py` and its manual: the same prompts and seed through the authors' reference
+  code of Sana-Sprint 0.6B, Sana 0.6B and SD-Turbo on a processor, with time and memory per part. Test tooling only.
+- `scripts/real/fetch_models.py`: entries `sana-sprint-0.6b` and `sana-600m-512` at pinned commits, both only with
+  `--allow-large`, the first also only with `--accept-licence`. New rule `licence_stricter`: when a part of a repository
+  is under stricter terms than its model card, the stricter licence decides. Three new tests.
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md` section 4.5.2 with the result. At 1,024 pixels Sana-Sprint needs 28 s and
+  SD-Turbo 46 s, and SD-Turbo paints copies there; at 512 pixels both need 8.4 s. New row LTX-E32: the same SD-Turbo
+  runs 3 to 5 times faster in PyTorch than in our engine, so it gets the convolution kernel SDXL already has.
+
+### Changed
+- `scripts/real/clip_score.py` also works with transformers 5.x.
+- `docs/commands/mend-conflicts.md` and the plan: the conflict mender passed on Windows (LTX-PC-1).
+
+Runs: `HistoryTest/runs/@RUN@` (pictures, times, scores) and
+`HistoryTest/runs/2026-12-22_153041Z_tools-mender_e31bc61` (mender on Windows).
+
 ## 2026-12-22 - SD-Turbo loads in less memory, sliced attention, and the planner around real pictures (LTX-E28..E30)
 
 ### Added

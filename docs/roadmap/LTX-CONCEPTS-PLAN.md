@@ -173,10 +173,11 @@ does not edit those files; the rows were handed to the coordinator for their own
 | LTX-E28 | A | E | **Load SD-Turbo without the 3 GiB bump** (found by the planner's measurement, section 6.2). The engine kept 4.70 GiB but peaked at 7.74 GiB while loading, so a machine with 8 GiB free could not start. The U-Net is now read one tensor at a time | [x] built, on by default: load peak 7.74 to 5.01 GiB, median load time 7.5 to 6.4 s, same weights, model hash and pixels; `NEXUS_SD_LOAD=buffered` is the old loader (section 6.3) |
 | LTX-E29 | B | E | **Sliced attention for large pictures** (same measurement). The denoiser's working memory grew with the square of the cells: 0.85 GiB at 512 pixels, 3.50 GiB at 768. The attention can now be computed 64 rows at a time. Tolerance against the default picture: no colour value more than 1 of 255 away | [x] built, opt-in (`NEXUS_SD_ATTENTION=sliced`, or by the planner when allowed): 3.50 to 0.50 GiB at 768 pixels, steps about 10 to 25 % faster; largest difference in 7 real pictures 1 of 255 (section 6.3) |
 | LTX-E30 | B | E | **Let the planner pick the decoder and guard a real job** (same measurement). The banded decoder is exact and uses less than half the working memory, but it is slower than the full one up to 640 pixels (about equal at 768). With the hook on, the planner uses the full decoder when it fits, falls back to banded, refuses a job that cannot fit before anything is loaded, and learns from every finished job | [x] built, opt-in (`NEXUS_MEDIA_PLAN_HOOK=1`), SD-Turbo text-to-image only; the default path is unchanged; pictures through the hook are bit-identical to the default path (section 6.3) |
-| LTX-E31 | B | E | **Native diffusion transformer engine with flow-matching samplers** (asked by the coordinator 2026-12-22; `OGEC-8` waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1. Nothing is built yet | [ ] NRT, OGEC |
+| LTX-E31 | B | E | **Native diffusion transformer engine with flow-matching samplers** (asked by the coordinator 2026-12-22; `OGEC-8` waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0, done) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1 | [~] NRT, OGEC. Step 0 done 2026-12-22 (section 4.5.2): Sana-Sprint passes the gate at 1,024 pixels (28 s against 46 s for SD-Turbo, one correct picture instead of copies) and ties at 512. No engine code yet; LTX-E32 comes first |
+| LTX-E32 | A | E | **Give SD-Turbo the convolution kernel SDXL already has** (found by step 0 of LTX-E31). On the same machine and weights PyTorch needs 2.1 s for a step and 6.1 s for the decoder at 512 pixels; our engine needs 7.1 to 9.5 s and 28 to 34 s. `sd_blocks/fast.rs` holds a faster 3x3 convolution that took SDXL's decoder from 35.2 to 10.7 s and its U-Net pass from 18.3 to 9.2 s (2026-12-12), but SD-Turbo still runs on the tensor library's kernel. Same tolerance as LTX-E29 (at most 1 of 255), opt-in first, memory of the re-laid kernels measured. A Sana engine needs this kernel too, because its decoder is almost all convolutions | [ ] |
 | LTX-N3 | C | N | Research: spread guided tiles or decode bands of one job over peers (their "tiled data-parallel" and "distributed decoder"), blended by the requester | [ ] |
 
-### 4.5.1 LTX-E31: candidates, size and verdict (nothing built)
+### 4.5.1 LTX-E31: candidates, size and verdict (written before step 0; its result is in 4.5.2)
 
 Checked 2026-12-22 at source: the model cards and file lists on the model hub, and the source of the tensor
 library in the Cargo registry. No weights were fetched and no code was written for this row.
@@ -257,6 +258,75 @@ Apache-2.0. The plain 20-step Sana model does not beat SD-Turbo on speed.
    larger text encoder (row LTX-E24). The smallest open video transformer found is Wan 2.1 T2V 1.3B (Apache-2.0);
    its 21.2 GiB text encoder is what keeps it off the cloud machine.
 
+### 4.5.2 LTX-E31 step 0: Sana against SD-Turbo, measured (2026-12-22)
+
+The owner agreed to fetch and measure the Sana models. Method: the authors' reference code (diffusers 0.43.0, torch
+2.16.0) for all three models on the 4-core cloud machine, numbers in f32 (Sana's text encoder in bf16, as stored),
+eight prompts, seed 7, every part in its own process. Script and manual:
+[`ltx-e31-sana-step0`](../commands/ltx-e31-sana-step0.md). Pictures and raw numbers: `HistoryTest/runs/@RUN@`.
+
+Seconds are medians of eight pictures with the model already loaded:
+
+| Model | Pixels | Steps | Text | Denoise | Decode | **Whole picture** | CLIP score | Hard prompts right, of 5 |
+|---|---|---|---|---|---|---|---|---|
+| SD-Turbo | 512 | 1 | 0.1 | 2.2 | 6.1 | **8.4** | 0.347 | 2 |
+| SD-Turbo | 512 | 2 | 0.1 | 4.1 | 6.1 | **10.3** | 0.342 | 2 |
+| SD-Turbo | 512 | 4 | 0.1 | 8.3 | 6.1 | **14.5** | 0.340 | 2 |
+| Sana-Sprint 0.6B | 512 | 2 | 1.0 | 1.7 | 5.6 | **8.4** | 0.346 | 3 |
+| Sana 0.6B | 512 | 20 | 1.7 | 30.4 | 5.5 | **37.5** | 0.349 | 5 |
+| SD-Turbo | 1,024 | 2 | 0.1 | 19.7 | 26.2 | **46.1** | 0.341 | 0 |
+| Sana-Sprint 0.6B | 1,024 | 1 | 1.0 | 2.5 | 22.5 | **26.0** | 0.357 | 4 |
+| Sana-Sprint 0.6B | 1,024 | 2 | 1.0 | 4.6 | 21.9 | **27.6** | 0.350 | 4 |
+
+"Hard prompts right" was judged by eye by one judge (Claude), so it is an opinion with the pictures to check it: exactly three
+blue cups; the word HELLO spelled right; one black cat on an open book beside a lit candle; one small red boat; a
+yellow robot with a sunflower. No Sana-Sprint picture spells HELLO right (it writes "helo", "hebo"); Sana with 20 steps
+does. SD-Turbo at 1,024 pixels paints copies: six foxes for one, dozens of cups for three.
+
+Peak memory of each part alone, the Python libraries (about 0.4 GiB) included:
+
+| Model | Text encoder | Denoiser | Decoder |
+|---|---|---|---|
+| SD-Turbo, 512 / 1,024 pixels | 1.5 GiB | 3.9 / 4.5 GiB | 1.5 / 4.4 GiB |
+| Sana-Sprint, 512 / 1,024 pixels | **4.5 GiB** | 2.7 / 2.7 GiB | 1.7 / 3.4 GiB |
+
+**What it says.**
+
+* **Speed.** At 512 pixels the two are equal. At 1,024 pixels Sana-Sprint takes 40 % less time. For the
+  same number of steps its denoiser is 2.4 times as fast as SD-Turbo's at 512 pixels and 4.3 times as fast at 1,024.
+  At 1,024 pixels the decoder takes about 80 % of its time.
+* **Accuracy.** The CLIP score does not separate the models: all eight means lie between 0.340 and 0.357, and single
+  prompts scatter more than that. The pictures do. Sana follows the hard prompts better at both sizes.
+* **Resource use.** The denoiser needs about 30 % less memory and hardly more at 1,024 pixels than at 512. The text
+  encoder needs 3 GiB more than SD-Turbo's, so everything loaded at once is about 8 GiB against 5.
+* **The estimates of 4.5.1 were too high for Sana**: 7 and 28 s of denoising were expected for two steps at 512 and 1,024
+  pixels, scaled from our own engine's step; the reference needs 1.7 and 4.6 s. The larger part of that difference is
+  not Sana. It is our engine.
+
+**The finding that matters most: our engine is 3 to 5 times slower than the reference on the same model.** Same
+machine, same weights, both f32, 512 pixels:
+
+| Part of SD-Turbo | PyTorch | NEXUS now | |
+|---|---|---|---|
+| One denoiser step | 2.1 s | 9.5 s, sliced attention 7.1 s | 3.4 to 4.6 times |
+| Full decoder | 6.1 s | 28.4 s | 4.7 times |
+| One-step picture | 8.4 s | about 38 s with the full decoder | 4.6 times |
+
+A Sana engine built on the same kernels would inherit that gap: its 22 s of decoding could become well over a minute.
+
+**Verdict.** The gate of 4.5.1 is passed, on speed and on following the prompt, at 1,024 pixels. The order changes:
+
+1. **LTX-E32 first.** Give SD-Turbo the convolution kernel SDXL already uses. It is small, it helps the model people
+   have today, and a Sana engine needs it anyway.
+2. **Then step 1**, the Sana-Sprint engine, aimed at 1,024 pixels, with the text encoder released before denoising so
+   that its 4.5 GiB never stand beside the rest. Its decoder decides the speed, so that is the part to write first.
+3. Sana with 20 steps is the best at following prompts and spelling, and 4.5 times slower than SD-Turbo at 512 pixels.
+   It shares every part with Sana-Sprint except the sampler, so it comes almost free as an "exact prompt" choice.
+
+**Limits.** Eight prompts and one seed, one judge for the pictures, one machine. Resident memory of the reference is
+not our engine's memory. No weights are shipped: Sana is Apache-2.0 by its model card, its Gemma-2 text encoder is under the Gemma
+Terms of Use, and a product that downloads it would have to show those terms first.
+
 ### 4.6 Engineering habits
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
@@ -289,7 +359,7 @@ Apache-2.0. The plain 20-step Sana model does not beat SD-Turbo on speed.
 | LTX-T5 | C | T | Refusals with numbers in the Model Registry ("needs 15.8 GB, this machine has 12.0 GB") | [ ] |
 | LTX-T6 | C | T | Approvals page reachable from a paired phone | [ ] |
 
-Totals: 57 rows (LTX-E 31, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 5 done, 6 partial, 46 open (2026-12-22).
+Totals: 58 rows (LTX-E 32, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 5 done, 7 partial, 46 open (2026-12-22).
 
 ## 5. Decisions taken (owner standing rule: go with the recommended option)
 
@@ -348,7 +418,7 @@ tests (28 in all). Replaying the real merge with the fixed tool gives the same f
 `2026-12-22_121201Z_tools-mender_3f9d90a` (tests, marker check and the replay), TandemForge run
 `2026-12-22_121233Z_tools-mender_45a68d5`; the engine's run is linked from its changelog entry.
 
-**Open.** A "Mend log conflicts" action in the IDE's Source Control (LTX-I1); the Windows check LTX-PC-1.
+**Open.** A "Mend log conflicts" action in the IDE's Source Control (LTX-I1). The Windows check LTX-PC-1 passed on 2026-12-22.
 
 ### 6.2 LTX-E1 to LTX-E5 media job planner (2026-12-22)
 
@@ -423,7 +493,7 @@ real request through the hook, end-to-end tiers 1 and 2).
 
 **Not done, said plainly.**
 
-* Nothing here ran on Windows yet: LTX-PC-1 and LTX-PC-2, exact steps in `pc-pass/ltx-pc-steps.md` of the project files.
+* The picture engine has not run on Windows yet: LTX-PC-2, exact steps in `pc-pass/ltx-pc-steps.md` of the project files.
 * Image-to-image, SD 2.1 multi-step, SDXL and video are not planned by the hook, and SD 2.1 still loads the old way.
 * The decoder's weight file is still read whole (0.3 GiB for a moment). That is what is left of the bump.
 
@@ -431,6 +501,6 @@ real request through the hook, end-to-end tiers 1 and 2).
 
 | Id | Check on the owner's Windows PC (A: drive) | Status |
 |---|---|---|
-| LTX-PC-1 | Mender on a Windows checkout with CRLF settings: same result as on Linux | open |
+| LTX-PC-1 | Mender on a Windows checkout with CRLF settings: same result as on Linux | **passed 2026-12-22**: 28 tests, and the replay of a real merge leaves the same four blob ids as on Linux; run `2026-12-22_153041Z_tools-mender_e31bc61` |
 | LTX-PC-2 | Planner cells on the 12-core PC: run `scripts/real/media_plan_cells.py run` with the same grid, then compare. Expected: peak memory within a few percent of the cloud law without refitting; time off by one factor per stage. Record how far one factor for everything and one factor per stage each close the gap (this is the measured gain row LTX-E4 still owes) | open |
 | LTX-PC-3 | LAN Remote pairing from a real phone (after LTX-E16) | open |
