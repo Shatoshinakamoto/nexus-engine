@@ -18,6 +18,26 @@
 - **Residual risk:** a killed program loses at most the 15 seconds since the last write. Someone who can write to the ledger folder can change the file.
 - **Verification:** `HistoryTest/runs/@RUN@`.
 
+## 2026-12-22 — New picture kernels: no raw memory access of their own, and proofs that do not cross kernel sets (LTX-E32)
+- **Type:** hardening (new opt-in code path; no vulnerability was reported or found)
+- **CVE / CWE / advisory:** none. CWE-119 / CWE-125 / CWE-787 (index errors in hand-written kernels), CWE-190 (size products), CWE-400 (memory), CWE-20.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/sd_blocks/{conv,par,fast,attention,resnet,vae,unet_2d_blocks}.rs`, `unet_deepcache.rs`, `ogec_vae.rs`, `ogec_decode.rs`, `image_diffusion_candle.rs`, `media_plan_route.rs`. No new dependency.
+- **What changed:** `NEXUS_SD_KERNELS=fast` selects NEXUS's own kernels for SD-Turbo. The convolution file holds no `unsafe`: tasks write slices that the borrow checker split, and every matrix product goes through the one function in `fast.rs` that checks its index ranges before its raw call. `par.rs` has one `unsafe` call, the tensor library's own sum over one live slice.
+- **Why it is secure now:** ranks, channel counts and weight sizes are checked before a buffer is made, size products are checked, and a wrong shape is an error, not a panic or a read past the end (NIST SI-10). Scratch memory is bounded by constants and channel counts, not by the picture (NIST SC-5). The planner keeps proofs per kernel set, so a job proven with one is never admitted for the other on that ground. An unknown value of the switch keeps the default.
+- **Residual risk:** pictures made with the switch differ in last bits, so a picture's SHA-256 depends on the switch and on the processor type. Do not use such a hash as proof across machines; 0 of 25 were equal between the cloud and the owner's PC.
+- **Verification:** unit tests of the kernels against the tensor library (both layouts, wrong shapes and types, bands against one product), five real pictures with two decoders each, the runtime's test suite and clippy with warnings as errors: `HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc`. Not run on Windows yet (LTX-PC-4).
+
+## 2026-12-22 — A copy that does not fit in memory is not made (BML-12)
+- **Type:** hardening (availability; no vulnerability was reported or found)
+- **CVE / CWE / advisory:** none. CWE-400 (a large model file could fill the memory of the computer at load), CWE-190 (sizes are added and multiplied with saturating arithmetic, so an absurd header gives a large copy and never a small one), CWE-20 (the two switches keep their fixed list of values), CWE-704 (conversions do not follow the rule, so no older reader meets a type it does not know), CWE-532 (the log line holds two sizes and no path or name); NIST SP 800-53 SC-5, SI-10.
+- **Severity:** not scored. Local only: the person chooses the model file.
+- **Affected:** `crates/nexus-ollama/src/{native_weights,direct,paging_guard,lib}.rs`; `crates/nexus-runtime/src/{fit_facts,gpu_inference}.rs`. No new dependency.
+- **What changed:** before tensors are copied to Q8_0, the size of the whole copy is compared with what the installed memory can hold and with the user's own cap. When it is larger, all tensors with a kernel stay in the file.
+- **Why it is secure now:** the memory of such a load is bounded by the file's page cache, which the operating system can take back at any time, instead of private memory that can be several times the size of the file. The user's cap still refuses what has to be copied. In-place tensors go through the size checks and kernels that were tested with random and hostile bytes under `BML-1b` and `NFL-2`.
+- **What to know:** the limit comes from the memory of the computer. In a container with a smaller memory limit, set `max_transcoded_mb` below that limit.
+- **Verification:** `HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0`.
+
 ## 2026-12-22 — Community items are used, stopped and removed by the runtime, each time after a full check (CSH-46, CSH-48, CSH-60)
 - **Type:** hardening (a new feature with its controls) and patch (one fault in the hub client, found by the new gate)
 - **CVE / CWE / advisory:** none. CWE-862 and CWE-829 (nothing from a stranger is used by itself, nothing is run), CWE-345 and CWE-494 (signature, withdrawal list and every file hash checked at each use), CWE-20 and CWE-754 (an adapter is carried over exactly or not at all), CWE-22 and CWE-59 (names from allow-lists, links never followed), CWE-362, CWE-367 and CWE-667 (one request at a time, copy and hash in one pass), CWE-400 and CWE-770 (limits before any reading), CWE-451 (the dialog says what changes), CWE-522 and CWE-918 (the key stays on this computer), CWE-636 (a damaged record stops changes), CWE-732 (owner-only, not executable); OWASP LLM03 and LLM04; NIST SP 800-53 AC-3, AU-2, CM-11, SI-7, SI-10; NIST SP 800-218 PW.4.

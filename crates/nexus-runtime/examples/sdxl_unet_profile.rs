@@ -3,7 +3,10 @@
 //! compared with PyTorch on the same box.
 //!
 //! Usage: `sdxl_unet_profile <sdxl folder> [side=512] [batch=2] [reps=2] [spans=1] [vae=1]` (k=v arguments;
-//! `vae=1` times the VAE decode of one picture instead of the U-Net).
+//! `vae=1` times the VAE decode of one picture instead of the U-Net; `turbo=1` times SD-Turbo instead, see below).
+//! LTX-E32: with `turbo=1` the folder is an SD-Turbo folder and one whole picture is made per repetition with the
+//! kernels and the decoder the environment chooses (`NEXUS_SD_KERNELS`, `NEXUS_SD_DECODE`); the span totals of the
+//! U-Net pass and of the decoder are printed apart. Use `side=512 reps=2`.
 //! Inputs are seeded random latents and text conditioning of SDXL's shapes (timing only, no picture).
 //! Local files only; no network.
 //!
@@ -97,6 +100,9 @@ fn main() -> Result<(), String> {
     if spans {
         tracing::subscriber::set_global_default(ProfH(prof)).map_err(|e| e.to_string())?;
     }
+    if n("turbo", 0) == 1 {
+        return turbo(dir, side as u32, reps.max(1), spans.then_some(prof));
+    }
     if n("vae", 0) == 1 {
         // VAE decode timing only: one picture of `side` x `side` from seeded random latents.
         let t0 = Instant::now();
@@ -162,6 +168,48 @@ fn main() -> Result<(), String> {
     );
     if spans {
         print_spans(prof);
+    }
+    Ok(())
+}
+
+/// LTX-E32: SD-Turbo, two U-Net passes and the decoder of one picture. The last repetition is the measured one; the
+/// totals of its second U-Net pass (the first one also holds the text encoder) and of its decoder are printed apart.
+fn turbo(dir: &Path, side: u32, reps: usize, prof: Option<&'static Prof>) -> Result<(), String> {
+    use nexus_runtime::image_diffusion_candle::SdTurbo;
+    let model = SdTurbo::load(dir)?;
+    println!(
+        "{{\"kernels\":\"{}\",\"threads\":{}}}",
+        model.kernels().name(),
+        candle_core::utils::get_num_threads()
+    );
+    for r in 0..reps {
+        let measured = prof.filter(|_| r == reps - 1);
+        let mut at = Vec::new();
+        let mut hook = |i: usize, _: &Tensor, _: &Tensor| {
+            at.push(Instant::now());
+            if let Some(p) = measured {
+                if i == 1 {
+                    println!("{{\"part\":\"unet\"}}");
+                    print_spans(p);
+                }
+                p.total.lock().unwrap().clear();
+                p.on.store(true, Ordering::Relaxed);
+            }
+            Ok(None)
+        };
+        let t0 = Instant::now();
+        model.generate_with_step_hook("a red apple", side, side, 2, 7, &mut hook)?;
+        let end = Instant::now();
+        println!(
+            "{{\"side\":{side},\"first_s\":{:.3},\"step_s\":{:.3},\"decode_s\":{:.3}}}",
+            (at[0] - t0).as_secs_f64(),
+            (at[1] - at[0]).as_secs_f64(),
+            (end - at[1]).as_secs_f64()
+        );
+    }
+    if let Some(p) = prof {
+        println!("{{\"part\":\"decoder\"}}");
+        print_spans(p);
     }
     Ok(())
 }

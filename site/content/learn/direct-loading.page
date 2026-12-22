@@ -36,7 +36,10 @@ flowchart LR
     H --> C[the converter's per-tensor loop]
     C --> T{tensor type}
     T -->|F32, F16, Q8_0, Q4_0| Z[zero-copy view of the read-only memory map]
-    T -->|Q4_K_M and other K-quants, IQ4, BF16, MXFP4, fused tensors| X[decode and re-encode once into RAM, Q8_0 by default]
+    T -->|Q4_K_M and other K-quants, IQ4_XS, BF16| Y{does a Q8_0 copy fit in memory?}
+    Y -->|yes| X[decode and re-encode once into RAM, Q8_0 by default]
+    Y -->|no| Z
+    T -->|MXFP4, Q5_0, IQ4_NL, fused tensors| X
     Z --> N[NexusFile over regions: mapped files + RAM buffers]
     X --> N
     N --> E[NexusEngine: the same code as a converted .nexus]
@@ -53,9 +56,10 @@ parameters in K-quant tensors the RAM cost is about
 $$P \times \frac{34}{32}\ \text{bytes} \approx 1.06\,P\ \text{bytes},$$
 
 so a 0.5B model costs about 0.5 GB and a 671B model about 710 GB (about 380 GB with `transcode: "q4_0"`, at
-18 bytes per 32 weights). Neither fits a 96 GB machine, which is why the 671B model runs from a Q4_0 or Q8_0 set
-(zero-copy). Choose `transcode: "q4_0"` to halve the cost at some loss of precision, and
-set `max_transcoded_mb` to refuse a load that would exceed your RAM.
+18 bytes per 32 weights). Neither fits a 96 GB machine. Since December 2026 NEXUS checks this first: a K-quant file whose
+copy would not fit is not transcoded but runs on its packed weights, zero-copy. The limit is the installed memory less one
+eighth less 2 GiB. Choose `transcode: "q4_0"` to halve the cost of a copy at some loss of precision, and
+set `max_transcoded_mb` for a lower limit of your own.
 :::
 
 ## Settings
@@ -65,9 +69,9 @@ set `max_transcoded_mb` to refuse a load that would exceed your RAM.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `enabled` | off (on with `NEXUS_DIRECT_LOAD=1`) | Serve foreign-format files at all |
+| `enabled` | on (`NEXUS_DIRECT_LOAD=0` turns it off) | Serve foreign-format files at all |
 | `transcode` | `q8_0` | Target for types the kernels do not run: `q8_0`, `q4_0` or `f16` |
-| `max_transcoded_mb` | none | Refuse a load whose transcoded bytes would exceed this |
+| `max_transcoded_mb` | none | Most memory the transcoded tensors may take. A file that needs more runs on its packed weights, or is refused if its format has no kernel |
 | `ollama`, `lmstudio` | on | List models from those folders |
 | `verify_ollama_digest` | off | Check an Ollama blob's SHA-256 against its content address before loading |
 
@@ -82,7 +86,7 @@ Changing them is `POST /v1/nexus/direct-load`, a management route (local origins
 | An HTTP model name opens an arbitrary file | Names are matched against the listing and never joined into a path; links pointing outside the folder are neither listed nor loaded | CWE-22, CWE-59 |
 | The file changes between parse and map | The mapped length must equal the parsed length | CWE-367 |
 | Pickle code execution | `.bin` / `.pt` files are never loaded in-process | CWE-502 |
-| A load needs more RAM than the machine has | Optional cap on transcoded bytes, checked before each allocation | CWE-400 |
+| A load needs more RAM than the machine has | A copy that does not fit is not made if the weights can run as stored; optional cap on transcoded bytes, checked before each allocation | CWE-400 |
 
 Animated walk-through: [Visual Lab: direct loading](../lab/direct-loading.html). Full feature page:
 [direct model loading](../reference/features/direct-model-loading.html).

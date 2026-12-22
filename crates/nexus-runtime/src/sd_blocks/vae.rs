@@ -41,7 +41,7 @@ struct Encoder {
     conv_in: super::fast::FastConv2d,
     down_blocks: Vec<DownEncoderBlock2D>,
     mid_block: UNetMidBlock2D,
-    conv_norm_out: nn::GroupNorm,
+    conv_norm_out: super::par::GroupNorm,
     conv_out: super::fast::FastConv2d,
     #[allow(dead_code)]
     config: EncoderConfig,
@@ -101,7 +101,7 @@ impl Encoder {
         };
         let mid_block =
             UNetMidBlock2D::new(vs.pp("mid_block"), last_block_out_channels, None, mid_cfg)?;
-        let conv_norm_out = nn::group_norm(
+        let conv_norm_out = super::par::group_norm(
             config.norm_num_groups,
             last_block_out_channels,
             1e-6,
@@ -140,11 +140,11 @@ impl Encoder {
         for down_block in self.down_blocks.iter() {
             xs = xs.apply(down_block)?
         }
-        let xs = self
-            .mid_block
-            .forward(&xs, None)?
-            .apply(&self.conv_norm_out)?;
-        nn::ops::silu(&xs)?.apply(&self.conv_out)
+        let xs = self.mid_block.forward(&xs, None)?;
+        // NEXUS change (LTX-E32): norm and SiLU in one pass (par.rs; the same bits).
+        self.conv_norm_out
+            .forward_silu(&xs, None)?
+            .apply(&self.conv_out)
     }
 }
 
@@ -171,7 +171,7 @@ struct Decoder {
     conv_in: super::fast::FastConv2d,
     up_blocks: Vec<UpDecoderBlock2D>,
     mid_block: UNetMidBlock2D,
-    conv_norm_out: nn::GroupNorm,
+    conv_norm_out: super::par::GroupNorm,
     conv_out: super::fast::FastConv2d,
     #[allow(dead_code)]
     config: DecoderConfig,
@@ -233,7 +233,7 @@ impl Decoder {
             )?;
             up_blocks.push(up_block)
         }
-        let conv_norm_out = nn::group_norm(
+        let conv_norm_out = super::par::group_norm(
             config.norm_num_groups,
             config.block_out_channels[0],
             1e-6,
@@ -267,9 +267,9 @@ impl Decoder {
         for up_block in self.up_blocks.iter() {
             xs = up_block.forward(&xs)?
         }
-        let xs = self.conv_norm_out.forward(&xs)?;
-        let xs = nn::ops::silu(&xs)?;
-        self.conv_out.forward(&xs)
+        // NEXUS change (LTX-E32): norm and SiLU in one pass (par.rs; the same bits).
+        self.conv_out
+            .forward(&self.conv_norm_out.forward_silu(&xs, None)?)
     }
 }
 

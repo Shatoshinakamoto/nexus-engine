@@ -18,7 +18,7 @@
 
 use nexus_detect::acquire::Limits;
 use nexus_detect::gguf::{read_gguf_header, read_gguf_tensors, GgufHeader, GgufMeta, GgufTensor};
-use nexus_ollama::NativeWeights;
+use nexus_ollama::{CopyPlan, NativeWeights, QuantPolicy};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::path::Path;
@@ -68,8 +68,8 @@ pub fn ggml_block(t: u32) -> Option<(u64, u64)> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeLayout {
     /// The NEXUS native engine on this computer: the types the direct loader keeps in place count as stored
-    /// (`nexus_ollama::native_weights`, the loader's own rule with its two switches and the CPU check), every
-    /// other type counts as the Q8_0 copy made at load. KV cache is f32 (`KvLayerCache`).
+    /// (`nexus_ollama::native_weights`, the loader's own rule with its two switches, the CPU check and the memory
+    /// limit), every other type counts as the Q8_0 copy made at load. KV cache is f32 (`KvLayerCache`).
     Nexus,
     /// A runtime that executes every GGUF type as stored. KV assumed f16.
     AsStored,
@@ -326,7 +326,7 @@ fn gguf_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> 
     // The loader's own decision over the same tensors, so the prediction and the load cannot disagree.
     let native = NativeWeights::for_file(
         shards.iter().flatten().map(|t| (t.ggml_type, elems(t))),
-        true,
+        Some(CopyPlan::here(QuantPolicy::Q8_0, None)),
     );
 
     let (mut params, mut file_b, mut res_b, mut active_b, mut kv_b) =

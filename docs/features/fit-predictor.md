@@ -24,9 +24,11 @@ flowchart LR
 ```
 
 * **Layout-aware sizes.** `--layout nexus` (default) models what the engine does today on this computer: F32, F16, Q8_0,
-  Q4_0 run zero-copy, and so do all types of a `Q2_K` file on a CPU with AVX2; other K-quant, IQ and BF16 tensors are
+  Q4_0 run zero-copy, and so do all types of a `Q2_K` file on a CPU with AVX2 and of a file whose copy does not fit in
+  this computer's memory (`BML-12`); other K-quant, IQ and BF16 tensors are
   transcoded to Q8_0 (34 bytes per 32 weights); KV is f32. The choice comes from the loader's own code
-  (`nexus-ollama` `native_weights.rs`) and follows the same two switches, so a prediction and a load always agree.
+  (`nexus-ollama` `native_weights.rs`) and follows the same two switches, so a prediction and a load agree. It assumes the
+  default [direct-load settings](../configuration/direct-load-json.md): copies as `q8_0` and no `max_transcoded_mb`.
   `--layout as-stored` models a runtime that runs every type as stored, with f16 KV (what `NFL-2` and `RTM-8` aim at).
 * **Bytes per token.** All weights except the embedding (one row per token unless the output head is tied to it,
   then the whole matrix too); routed experts (`*_exps`) scaled by used/total experts; plus the KV read at half the

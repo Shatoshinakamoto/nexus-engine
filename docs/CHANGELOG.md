@@ -20,6 +20,54 @@
 - `"nexus_auto_context": false` on `/api/chat` and `/v1/chat/completions` turns automatic databases off for one request.
 - Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md).
 
+## 2026-12-22 - SD-Turbo makes a 512-pixel picture in about 10 seconds instead of 40 (LTX-E32, opt-in), and the planner checked on the owner's PC
+
+### Added
+- `NEXUS_SD_KERNELS=fast`: NEXUS's own convolution, attention and activation kernels for SD-Turbo. On four cloud cores with
+  the full decoder a picture of 512 pixels takes 10.5 s instead of 40, one of 768 pixels 24.7 s instead of 83.5 with 1.7 GiB
+  less memory at the peak. The engine keeps no extra memory for it. No colour value differs by more than 1 of 255 from
+  the default picture. Off by default.
+- `crates/nexus-runtime/src/sd_blocks/conv.rs` (3x3 and 1x1 convolutions over the model's own weights, in cache-sized bands
+  or with Winograd's F(2x2, 3x3)) and `sd_blocks/par.rs` (normalisation, activations, additions and upsampling on all cores).
+- `sd_turbo_paths kernels` compares default and fast pictures; `media_plan_probe` prints which kernels ran;
+  `sdxl_unet_profile turbo=1` profiles SD-Turbo.
+- Planner check on the owner's Windows PC (LTX-PC-2, 25 pictures): the memory law fitted in the cloud is within 2.5 % in 24
+  of 25 pictures; one time factor per stage is 8.3 % off on average, one for everything 20.4 %.
+
+### Changed
+- SD-Turbo's default kernels run their element-wise layers on all cores. The default picture is the same, bit for bit.
+- SDXL's convolutions work in cache-sized bands. A unit test holds the bits equal; SDXL's times were not measured again.
+- The media job planner keeps the proofs of the two kernel sets apart (`state.json`, `state-fast.json`).
+
+Page: [media job planner](features/media-job-planner.md) sections 2f, 2g and 2k. Plan: LTX-E2, E3, E4, E32 and LTX-PC-2 done. Runs:
+`HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc` and `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
+
+## 2026-12-22 - A big model whose memory copy does not fit runs from its file instead of failing (BML-12)
+
+### Added
+- **Memory rule.** Most K-quant, `IQ` and BF16 files are copied to Q8_0 when they are loaded. When that copy is larger than the
+  computer can hold (the installed memory less one eighth less 2 GiB: 82 GiB on a 96 GiB PC, 12 GiB on a 16 GiB one), or
+  larger than `max_transcoded_mb`, the model now runs on its stored weights, read from the file. Before, such a load was
+  refused at the cap or ran out of memory, unless two switches were known. A log line names both sizes.
+  `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0` make the copy anyway
+  ([native low-bit kernels](features/native-lowbit-kernels.md#1-overview)).
+- Checked with a real model of that kind: DeepSeek-Coder-V2-Lite `Q4_K_M` (15.7 billion weights, copy 13.3 GiB) on a cloud
+  machine with 15.7 GiB. With the copy the server was killed for lack of memory. Now it loads in 25 s, holds 2.8 GiB of
+  private memory and writes 5.6 tokens per second. 2.6 GiB of the file are still copied: `Q5_0`, a type without a kernel.
+- Three more formats measured in the cloud with Qwen2.5-Coder-1.5B, all against the Q8_0 copy: from the file `IQ4_XS` writes
+  1.27x to 1.35x as fast and `Q3_K_M` 1.41x to 1.54x, both with about 40 % of the memory and answers closer to the
+  file's exact weights; `IQ2_M` is no faster. The default does not change for them before the PC check `BML-PC-4`
+  ([numbers](features/native-lowbit-kernels.md#three-more-formats)).
+
+### Changed
+- `nexus-fit` and `/v1/nexus/fit` follow the memory rule too, because they ask the loader's own code.
+- When the GPU offload refuses a tensor that is not Q8_0, the message names the switch that applies to its type.
+
+### Fixed
+- Three public pages gave the wrong default for direct loading. It is on; `NEXUS_DIRECT_LOAD=0` turns it off.
+
+Run: [`2026-12-22_182840Z_runtime-bml_e58dae0`](../HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
 ## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
 
 ### Added
