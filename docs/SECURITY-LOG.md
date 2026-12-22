@@ -1,3 +1,12 @@
+## 2026-12-22 — Value view shows only measured facts (NBS-12)
+- **Type:** hardening (new derived view; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-369 (divisions only by measured, range-checked peak memory), CWE-20 (built only from signed, checked usage facts), CWE-79 (Markdown text escaped).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/score.rs`, `src/markdown.rs`.
+- **What changed:** new value view beside the scores; it never changes a score.
+- **Why it is secure now:** no estimated figure is shown as measured; hostile hardware names are escaped.
+- **Verification:** `HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e`; `HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e` (pass).
+
 ## 2026-12-22 — Card model-index import refuses ambiguous scales (NBS-21)
 - **Type:** hardening (new input path; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 (fraction-unit values at or below 1 skipped as `ambiguous_scale` instead of guessed; values must be numbers or numeric strings), CWE-400 (at most 64 model-index entries and 5,000 metrics per card), CWE-345 (each record cites the repo URL, the downloaded file's SHA-256 and the model-index key; verified metrics only from the Hub's own flag).

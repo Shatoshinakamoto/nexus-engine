@@ -154,8 +154,16 @@ median time to first token and peak memory. The scorer turns it into tokens per 
 per solved item (from the per-item 0/1 scores) on the stated hardware class, and the Markdown block shows them in a
 "Speed and usage" table. These numbers never enter an axis, type or Universal Score (owner triangle rule: Speed,
 Accuracy and Usage are each shown, none hides another); a unit test checks that a report with and without usage has
-the same scores. The adapters write `usage` in every result. A "value" view (type score per GiB or per credit) is
-the rest of the row.
+the same scores. The adapters write `usage` in every result.
+
+Every report also carries a **value view** (`Report.value`, built 2026-12-22): the model's best firm type score
+(else its best type score) set against the runs' largest peak memory (points per GiB, only when memory was
+measured; nothing is estimated), the median tokens per second and the median tokens per solved item, with the
+hardware classes they were measured on (speed is only comparable within one class). The Markdown block adds a
+"Value:" line under the speed table. Real check: the 2026-12-21 Qwen2.5-0.5B Q4_K_M run gives T→T 92 at 30.0 tokens
+per second and 1,115 tokens per solved item on `cpu-cloud` (no memory figure: that run did not measure it). Value
+per credit waits for credit prices (NBS-D10). Evidence: [`HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e`](../../HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e/RUN.md) (gate
+`scripts/real/nbs_value_real.sh`, pass), [`HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e`](../../HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e/RUN.md) (unit tests).
 
 ### Markdown results block (NBS-25, engine part)
 

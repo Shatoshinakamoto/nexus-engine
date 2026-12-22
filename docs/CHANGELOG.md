@@ -1,3 +1,13 @@
+## 2026-12-22 - NBS-12 value view
+
+### Added
+- `Report.value` (`score.rs` `ValueView`): score per GiB of measured peak memory, median tokens per second and
+  tokens per solved item, hardware classes; "Value:" line in the Markdown block. Never part of any score.
+- Gate `scripts/real/nbs_value_real.sh`.
+
+### Changed
+- Plan row NBS-12 done; master row 13 / 4 / 15.
+
 ## 2026-12-22 - NBS-21 model card model-index import
 
 ### Added
