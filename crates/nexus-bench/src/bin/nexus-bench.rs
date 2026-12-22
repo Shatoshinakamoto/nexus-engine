@@ -59,6 +59,7 @@ const USAGE: &str = "usage:
   nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
   nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
   nexus-bench vendor tables PAGE
+  nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
   nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
   nexus-bench pack verify DIR [--require-pq]
   nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -486,6 +487,43 @@ fn main() {
             print_json(&report);
         }
         "quality" => quality_review(&a),
+        "export" => {
+            // NBS-26: per-model score summary (both views) for the community hub index.
+            if a.pos.is_empty() {
+                usage();
+            }
+            let out = a.req("--out");
+            let p = policy(&a);
+            let rounds = a
+                .one("--rounds")
+                .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
+                .unwrap_or(0);
+            let (mut results, mut imports, mut refused) = (Vec::new(), Vec::new(), 0usize);
+            for f in expand(&a.pos) {
+                match load_record(&f, p) {
+                    Ok(Loaded::Result(v)) => results.push(v),
+                    Ok(Loaded::Import(v)) => imports.push(v),
+                    Err(_) => refused += 1,
+                }
+            }
+            let reg = Registry::builtin();
+            let (by_model, _) = collect(&reg, &results, &imports);
+            let file = nexus_bench::export::ScoresFile::build(
+                &reg,
+                &Profiles::builtin(),
+                &by_model,
+                rounds,
+                &nexus_share::publish::now_utc(),
+            )
+            .unwrap_or_else(|e| fail(&e));
+            write_new(
+                Path::new(&out),
+                &serde_json::to_vec_pretty(&file).unwrap_or_default(),
+            );
+            print_json(
+                &serde_json::json!({"written": out, "models": file.models.len(), "refused": refused}),
+            );
+        }
         "vendor" => match a.pos.first().map(String::as_str) {
             // Lists a downloaded page's tables (header + row labels) and its SHA-256, for writing a mapping.
             Some("tables") => {
