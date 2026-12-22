@@ -1,0 +1,13 @@
+[nexus-runtime] loaded 'dsv2lite-q4km.gguf' directly (gguf-direct): 4395 of 5291 tensors used in place, 2618 MiB transcoded into RAM
+format  kv_bytes   vs_f32  mean_kl     p99_kl      top1   max_rel   prefill_s  ms_step
+f32     37822464   1.000   0           0           1.000  0         193.89     553.75
+variant 
+f16     18911232   0.500   0.000061    0.001966    1.000  0.04540   182.50     360.56
+variant 
+int8c   10777536   0.285   0.001775    0.023986    0.979  0.04354   142.59     206.67
+variant n
+int8c   10046592   0.266   0.004550    0.031058    0.958  0.05768   103.94     248.44
+variant s
+int8c   10266048   0.271   0.006403    0.060501    0.958  0.07442   104.69     257.07
+variant ns
+int8c   9521280    0.252   0.018870    0.118772    0.979  0.12129   102.79     227.51

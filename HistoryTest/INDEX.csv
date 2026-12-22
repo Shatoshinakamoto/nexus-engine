@@ -2642,3 +2642,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_101837Z_runtime-ogec-pc_8a2dac6,2026-12-22T10:18:37Z,runtime-ogec-pc,8a2dac6,,user PC (Windows),pass,1,0,0,PRC-29 on the PC: moving-object trail with the look-ahead plate
 2026-12-22_103057Z_bench_c570d5e,2026-12-22T10:30:57Z,bench,c570d5e,,cloud container,pass,100,0,0,NBS-47 local model pick: nexus-bench crate tests
 2026-12-22_103103Z_bench_c570d5e,2026-12-22T10:31:03Z,bench,c570d5e,,cloud container,pass,,,,NBS-47 local model pick: real binary gate
+2026-12-22_103701Z_runtime-bml_afa8463,2026-12-22T10:37:01Z,runtime-bml,afa8463,,cloud container,partial,69,0,,Compressed latent KV cache for MLA models (BML-6)
