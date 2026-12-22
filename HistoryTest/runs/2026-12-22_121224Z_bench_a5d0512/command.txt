@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 bash scripts/real/nbs_queue_decentral_check.sh

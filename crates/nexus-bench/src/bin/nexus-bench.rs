@@ -46,6 +46,7 @@ use nexus_bench::registry::Registry;
 use nexus_bench::review::{Reviews, Verdict, MAX_REVIEWS_FILE};
 use nexus_bench::review_trust::{TrustSet, TrustedReviews, MAX_LISTS, MAX_TRUST_FILE};
 use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
+use nexus_bench::tally;
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
@@ -87,6 +88,7 @@ const USAGE: &str = "usage:
   nexus-bench queue winner PATH... --job CID --shard N [--role primary|verify|tiebreak] [--now TIME]
                     [--exclude HEX[,HEX]] [--admitted HEX[,HEX]] [--result-cid CID --permille N] [--require-pq]
   nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
+  nexus-bench queue tally PATH... [--admitted KEY,KEY] [--tolerance PERMILLE] [--require-pq]
   nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--pq]
   nexus-bench host verify FILE... [--require-pq]
   nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N]
@@ -1393,10 +1395,14 @@ fn load_queue_rec(path: &Path, p: Policy) -> Result<QueueRec, String> {
     }
 }
 
-/// A comma-separated list of 64-hex keys. SECURITY: a typo must not silently admit or exclude nobody (CWE-20).
+/// A comma-separated list of 64-hex keys, returned in lower case.
+///
+/// SECURITY: a typo must not silently admit or exclude nobody (CWE-20). Records carry keys in lower-case hex, so
+/// a key typed in upper case is lowered here; left as typed it would match no record, and a key the caller meant
+/// to exclude would still compete (CWE-178).
 fn key_list(a: &Args, flag: &str) -> Option<Vec<String>> {
     a.one(flag).map(|v| {
-        let l: Vec<String> = v.split(',').map(String::from).collect();
+        let l: Vec<String> = v.split(',').map(str::to_ascii_lowercase).collect();
         if l.iter().any(|k| k.len() != 64 || hex::decode(k).is_err()) {
             fail("bad_key_list");
         }
@@ -1815,6 +1821,48 @@ fn cmd_queue(a: &Args) {
                     "skipped_unverified": skipped}),
                 );
             }
+        }
+        "tally" => {
+            // NBS-33: this peer's own verdicts and reputation tally from public records (tally.rs).
+            let (mut jobs, mut claims, mut results, mut skipped) = (vec![], vec![], vec![], 0usize);
+            for f in expand(&files) {
+                // SECURITY: a record that does not verify is skipped and counted, never used (CWE-345).
+                match load_queue_rec(&f, p) {
+                    Ok(QueueRec::Job(v)) => jobs.push(v),
+                    Ok(QueueRec::Claim(v)) => claims.push(v),
+                    Ok(QueueRec::Witness(_)) => {}
+                    Err(_) => match read_capped(&f)
+                        .map_err(String::from)
+                        .and_then(|b| nexus_bench::host::HostResult::verify(&b, p))
+                    {
+                        Ok(r) => results.push(r),
+                        Err(_) => skipped += 1,
+                    },
+                }
+            }
+            let admitted = key_list(a, "--admitted");
+            let tol = int_flag(
+                a,
+                "--tolerance",
+                i64::from(tally::DEFAULT_TOLERANCE),
+                0,
+                1000,
+            ) as u32;
+            let t = tally::tally(
+                &jobs,
+                &claims,
+                &results,
+                &tally::TallyRules {
+                    admitted: admitted.as_deref(),
+                    tol_permille: tol,
+                },
+            )
+            .unwrap_or_else(|e| fail(e));
+            print_json(
+                &serde_json::json!({"tolerance_permille": tol, "admitted_keys": admitted.as_ref().map(Vec::len),
+                "findings": t.findings, "keys": t.keys, "unused_claims": t.unused_claims,
+                "skipped_unverified": skipped}),
+            );
         }
         "draw" => {
             let cid = a.req("--result-cid");
