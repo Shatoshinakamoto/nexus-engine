@@ -1,0 +1,11 @@
+id: 2026-12-22_134137Z_site_ee55099
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 11
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 40.4
+commit: ee55099d61fdae9a108c17eeca4be7669b006b0f
+machine: cloud

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 scripts/master-roadmap-inventory.py; python3 scripts/docs-tests.py

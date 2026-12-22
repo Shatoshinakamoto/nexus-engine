@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa8724145b9f1ee16ad10649e1a5ddefe11f654068ffe887651b970aacb05b0c",
+   "size": 1773
+  },
+  "command.txt": {
+   "sha256": "5d0c41bf55988a18a1cb96b70fcb3d2205cc3bd107f945e1c7b3bbe9c3ae367f",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "635cf8e2bb21a45567f781a9b29fd7c0145ea2050fbe387e2d2a3a9d093d82c2",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "4ec13a32c386b06c840c93e8170b9ae078201c49cce656bf53769dbbee697105",
+   "size": 363
+  },
+  "results/summary.txt": {
+   "sha256": "9edc6f837c12ea89006ced3ed453c1b0a90fa8a464ceb81c022538652e9be9f5",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e109267f706a004b66f0f93bf48fe525df114f9beea72b23d2d360b0cca8199",
+  "run_id": "2026-12-22_132009Z_bench_9a88a96"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "851cf8da30518911801e4ad9bd473916da5b125c",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:36:02Z",
+  "dirty": false,
+  "duration_s": 8.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_133602Z_docs_851cf8d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sheprd concepts thread (cloud)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks after the Sheprd plan sync (third PC pass results)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
