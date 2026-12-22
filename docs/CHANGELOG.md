@@ -1,3 +1,8 @@
+## 2026-12-22 - Sheprd concepts plan: worktrees, overlap, test rail, signed relay list
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
+  SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
 ## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
 
 ### Fixed
