@@ -8,8 +8,8 @@
  *          security policy would block), a picture without a text alternative, a colour
  *          pair that is too faint to read, a media file that does not match its
  *          provenance record, a count on the pages that the repository does not back,
- *          words about a release other than the one the pages link to, or a weakened
- *          security header.
+ *          words about a release other than the one the pages link to, a sister project's
+ *          site that is missing or named differently, or a weakened security header.
  *
  * Usage:   node sites2/tools/check.mjs
  * Exit codes: 0 every check passed; 1 at least one check failed (each failure is printed);
@@ -21,6 +21,7 @@
  *   - sites2/src/facts.mjs (the fixed lower bounds for the counts the pages quote), and
  *     HistoryTest/runs/ and docs/features/ (names only, counted to confirm those bounds)
  *   - site/   (to confirm that a link to the published docs site points at a page that exists)
+ *   - site/tools/ecosystem.json (the list of NEXUS sites that all four sites share)
  *   - the repository tree (to confirm that a GitHub link points at a path that exists)
  * Outputs: a report on standard output; nothing is written.
  *
@@ -36,7 +37,9 @@
  *   - CWE-829 (untrusted functionality): scripts, styles, fonts, pictures and sound must be
  *     same-origin files that exist; the style sheet has no @import and no remote url().
  *   - CWE-601 / CWE-1022: outbound links must start with an allow-listed prefix, use https and
- *     carry rel="noopener noreferrer".
+ *     carry rel="noopener noreferrer". The allow-list is written out in this file and nowhere
+ *     read from data: the shared list of sister sites says which links a page must have, never
+ *     which links it may have.
  *   - CWE-345 / NIST SI-7: every page matches its SHA-256 in .generated.json and every media
  *     file matches its SHA-256 in the provenance manifest.
  *   - CWE-345 (claims): the pages quote two counts as fixed lower bounds ("2,600+ test
@@ -60,7 +63,9 @@
  *     both themes; 1.1.1: every picture has a text alternative; 1.3.1 / 2.4.6: one h1 and no
  *     skipped heading level; 4.1.2: ARIA references point at elements that exist.
  *
- * Dependencies: Node.js 22 standard library only. No network access and no child process.
+ * Dependencies: Node.js 22 standard library, and site/tools/ecosystem.mjs of this repository
+ *          (the validating loader of the shared list; standard library only). No network access
+ *          and no child process.
  */
 
 import { createHash } from 'node:crypto';
@@ -69,6 +74,7 @@ import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { FLOORS } from '../src/facts.mjs';
+import { loadEcosystem } from '../../site/tools/ecosystem.mjs';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = resolve(SITE, '..');
@@ -78,8 +84,8 @@ if (process.argv.length > 2) { console.error('check.mjs: this tool takes no opti
 
 /**
  * Outbound link allow-list (CWE-601). A link must START with one of these prefixes.
- * Keep it in step with LINKS in sites2/src/layout.mjs; docs/files/sites2-link-allowlist.md
- * records why each entry is here.
+ * Keep it in step with LINKS in sites2/src/layout.mjs and with the sister sites in
+ * site/tools/ecosystem.json; docs/files/sites2-link-allowlist.md records why each entry is here.
  */
 const ALLOWED_PREFIXES = [
   'https://nexus-engine-docs-sigma.vercel.app/',
@@ -549,6 +555,26 @@ for (const [file, { doc }] of pages) {
   }
 }
 
+// ---------------------------------------------------------------- the sister projects' sites (CWE-345, CWE-601)
+// The four NEXUS sites link to each other from one shared list. Every page must name each site on it, with the
+// list's own name and address, so a site that moves or is renamed cannot stay wrong here without a word.
+// SECURITY: the list does not decide where a page may lead. A new address in it still fails the link check
+// above until a person has added it to ALLOWED_PREFIXES.
+let sisters = [];
+try {
+  const { sites } = loadEcosystem(join(REPO, 'site', 'tools', 'ecosystem.json'));
+  const engine = sites.find((s) => s.id === 'engine');
+  expect(engine !== undefined && engine.docs === DOCS_SITE && engine.repo === REPO_URL, 'site/tools/ecosystem.json', `must name ${DOCS_SITE} and ${REPO_URL} for the engine`);
+  sisters = sites.filter((s) => s !== engine);
+} catch (err) {
+  // SECURITY: a list that cannot be read or is not valid fails the check, it does not skip it (fail closed).
+  expect(false, 'site/tools/ecosystem.json', `could not be used: ${err.message}`);
+}
+for (const [file, { html }] of pages) {
+  const named = new Set([...html.matchAll(/<a href="([^"]*)" rel="noopener noreferrer">([^<]*)<\/a>/g)].map((m) => `${unescape(m[2])} at ${unescape(m[1])}`));
+  for (const s of sisters) expect(named.has(`${s.name} at ${s.docs}`), file, `does not link ${s.name} at ${s.docs}, as the list all NEXUS sites share does (site/tools/ecosystem.json)`);
+}
+
 // ---------------------------------------------------------------- host configuration (CWE-693, CWE-1021)
 const vercel = JSON.parse(readFileSync(join(SITE, 'vercel.json'), 'utf8'));
 const all = (vercel.headers || []).find((h) => h.source === '/(.*)');
@@ -584,6 +610,7 @@ const pageBytes = [...pages.values()].reduce((n, p) => n + Buffer.byteLength(p.h
 console.log(`check.mjs: ${pages.size} pages (${kib(pageBytes)}), media ${kib(mediaBytes)}, ${checks.toLocaleString('en-US')} checks`);
 console.log(`check.mjs: faintest text colour pair is ${worst.pair} at ${worst.ratio.toFixed(2)}:1 (4.5:1 needed)`);
 if (boundsOk) console.log(`check.mjs: the pages quote ${FLOORS.testRuns.toLocaleString('en-US')}+ test runs ${times(quoted.runs)} and ${FLOORS.featurePages.toLocaleString('en-US')}+ feature pages ${times(quoted.features)}; the repository has ${runFolders.toLocaleString('en-US')} and ${featurePages.toLocaleString('en-US')}`);
+console.log(`check.mjs: every page is checked for its links to ${sisters.length} sister sites: ${sisters.map((s) => s.name).join(', ')}`);
 console.log(`check.mjs: the pages link to release ${releaseTag} ${times(releaseLinks)}, beside the note on what to know first, and speak of it by number ${times(alphaMentions)}`);
 if (failures.length) {
   for (const line of failures) console.error(`FAIL ${line}`);

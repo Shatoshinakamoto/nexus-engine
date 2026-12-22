@@ -52,6 +52,7 @@ flowchart LR
   H --> C
   T[sites2/src/*.mjs templates] -->|build.mjs| C[index.html, models/, desktop/, 404.html + .generated.json]
   F[sites2/src/facts.mjs fixed counts] --> C
+  E[site/tools/ecosystem.json, the list all NEXUS sites share] -->|sister sites| C
   B --> C
   C -->|check.mjs, test-check.mjs, test-browser.cjs| D{all pass?}
   D -->|yes| E[commit; static files served as they are]
@@ -74,6 +75,10 @@ flowchart LR
 - **Fluid from 320 px to ultrawide.** The root font size grows gently with the screen and the layout is set in
   `rem`, so a 3440 px monitor gets a larger page, not a small one in the middle. Tables turn into cards on phones
   and upright tablets.
+- **The sister sites come from the shared list.** The footer names NEXUS Database, NEXUS P2P Network and NEXUS P2P
+  IDE with the names and addresses in `site/tools/ecosystem.json`, the one list from which all four NEXUS sites write
+  their links to each other ([`files/site-ecosystem.md`](../files/site-ecosystem.md)). `build.mjs` reads it through
+  that list's own validating loader, and `check.mjs` compares every page with it.
 - **Brand drawing in code.** The pins around the hero screenshot and the closing ring are SVG drawn by
   `synapse()` and `halo()` in `sites2/src/lib.mjs` from a fixed seed, in the four colours of the NEXUS logo.
 
@@ -111,7 +116,8 @@ framing these pages, and a build tool fed a hostile path.
 |---|---|---|---|
 | Script or style injected into a page | The pages have no inline script, no `<style>`, no `style` attribute and no event-handler attribute, so the policy `script-src 'self'; style-src 'self'` needs no exception. Every value from a data file is escaped | `src/lib.mjs` `esc`, `vercel.json`, checked by `check.mjs` | CWE-79, OWASP ASVS V14.4, OWASP Top 10 A03, NIST SI-10 |
 | Third-party code or tracking | Fonts, pictures, sound, style and scripts are same-origin files. `connect-src 'none'`: a page cannot call any host. No analytics, no cookies | `vendor.mjs`, `vercel.json`, `test-browser.cjs` (fails on any request to another origin) | CWE-829, OWASP Top 10 A08, NIST SC-7, SA-9 |
-| A link that leaves for an unexpected place | Outbound links must start with one of five allow-listed prefixes, use https and carry `rel="noopener noreferrer"`. A look-alike host is refused | `src/layout.mjs` `LINKS`, `check.mjs` | CWE-601, CWE-1022 |
+| A link that leaves for an unexpected place | Outbound links must start with one of five allow-listed prefixes, use https and carry `rel="noopener noreferrer"`. A look-alike host is refused. The allow-list is written out in the checker: the shared list of sister sites says which links a page must have, never which it may have | `src/layout.mjs` `LINKS`, `check.mjs` | CWE-601, CWE-1022 |
+| A sister site that moved or was renamed, still linked under its old name | The names and addresses are read from the list all NEXUS sites share, through its validating loader (https only, fixed hosts, public repositories only). `check.mjs` fails if a page lacks one of the sites or names it differently, or if the list cannot be read | `site/tools/ecosystem.json`, `build.mjs`, `check.mjs` | CWE-345, CWE-20, NIST CM-3 |
 | A claim that does not match the evidence | A test-run chip can only name a run that exists; its verdict is read from the run. A media file must match its recorded SHA-256, and a run artifact must match the run's own manifest | `build.mjs`, `media.py`, `check.mjs` | CWE-345, NIST SI-7, AU-10 |
 | A number on a page that the repository does not back | The two quoted counts are fixed lower bounds; `check.mjs` counts the real run folders and feature pages and fails if a bound is above the count or is not a whole number above zero, so the site can understate but not overstate. It also reads the published pages: every `<number>+` label must be one of the two bounds, beside the thing it counts | `src/facts.mjs`, `build.mjs`, `check.mjs` | CWE-345 |
 | A visitor downloads a release with a known fault and is not told | Every "Get the alpha" button on every page leads to one section of the home page (`#get`). It names the known privacy fault of the published alpha 4 and the Linux version its runtime needs, with a link to the workaround, right beside the only link to the release. The questions on the desktop page say the same. `check.mjs` fails if a page links the release without that note, or names another release than the one it links to | `src/layout.mjs`, `src/pages/home.mjs`, `src/pages/desktop.mjs`, `check.mjs` | CWE-345, CWE-200, NIST SI-2, SI-5 |
@@ -126,7 +132,7 @@ framing these pages, and a build tool fed a hostile path.
 | Stored theme value tampered with | Only the two strings `light` and `dark` are ever read from or written to storage | `assets/theme.js` | CWE-20 |
 | Prototype mistaken for the public site | `noindex, nofollow` in the header and in each page; the footer says "Prototype" | `vercel.json`, `src/layout.mjs` | NIST CM-3 |
 | Prototype published by accident on a Git push | `git.deploymentEnabled` is `false` in the host settings, and `check.mjs` fails if it is changed or removed | `vercel.json`, `check.mjs` | NIST CM-3 |
-| The checker itself going soft | `test-check.mjs` breaks a copy of the site 55 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
+| The checker itself going soft | `test-check.mjs` breaks a copy of the site 57 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
 
 Accessibility is treated as part of correctness (WCAG 2.2 AA): a skip link, landmarks, one `h1` per page, headings
 in order, text alternatives for every picture and a visible transcript for every sound clip, real `input
@@ -172,8 +178,10 @@ together. `check.mjs` fails while they disagree. Go through these places:
 | `src/layout.mjs`, `LINKS.release` | The link behind "Download from GitHub". The "Get the alpha" buttons lead to the section that holds it, so they need no change |
 | `src/layout.mjs`, the announcement line | "Alpha 4", for which systems it is published, and that it is unsigned |
 | `src/pages/home.mjs`, "Local by default" | That the published alpha 4 has one known exception (a link to the next row) |
-| `src/pages/home.mjs`, the note under "Download from GitHub" (its id `alpha-4`, the links to that id and the button's `aria-describedby`) | Its privacy fault with a link to the workaround ([`local-only-http.md`](local-only-http.md)), and that its Linux runtime needs glibc 2.43 or newer |
-| `src/pages/desktop.mjs`, questions 1 and 3 | The same two facts, in more words |
+| `src/pages/home.mjs`, the sentence above "Download from GitHub" | For which computers there is a file: Windows and Linux on x86-64, macOS on Apple chips only |
+| `src/pages/home.mjs`, the note under "Download from GitHub" (its id `alpha-4`, the links to that id and the button's `aria-describedby`) | Its privacy fault with a link to the workaround ([`local-only-http.md`](local-only-http.md)), and that its Linux runtime needs glibc 2.43 or newer, which Ubuntu 26.04 has and Ubuntu 24.04 does not |
+| `src/pages/desktop.mjs`, questions 1 to 3 | The same three facts, in more words |
+| `src/pages/models.mjs`, the list under "Pictures from text" | That the fast SD-Turbo kernels are newer than alpha 4 (they came to `main` on 2026-12-22) |
 
 Before removing a warning, check the new files themselves: `readelf -V <program> | grep -o 'GLIBC_[0-9.]*' | sort -Vu
 | tail -1` prints the newest glibc version a Linux program asks for, and the security log says which release holds
@@ -223,9 +231,9 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
   preview server sends them, not as Vercel does, and the `git.deploymentEnabled` setting has not been tried on a
   real project. Sizes from 320 to 3440 px were emulated in Chromium; Firefox,
   Safari, real phones and a screen-reader session with a person have not been tried.
-- **Three kinds of outside files can still make the pages out of date.** The recorded chat in
-  `site/content/transcripts/inject-chat*.json`, the desktop screenshots in `docs/screenshots/` and the `RUN.md`
-  verdict of each cited test run belong to other work. If one of them changes, `build.mjs --check` or
+- **Four kinds of outside files can still make the pages out of date.** The recorded chat in
+  `site/content/transcripts/inject-chat*.json`, the desktop screenshots in `docs/screenshots/`, the `RUN.md`
+  verdict of each cited test run and the shared list of NEXUS sites belong to other work. If one of them changes, `build.mjs --check` or
   `media.py --check` reports the pages or media as out of date until they are rebuilt. That is intended: a page
   must show what its source now says. These checks are not part of GitHub Actions, so they cannot turn other
   work red; they are found the next time someone runs the checks in section 4.
@@ -233,10 +241,10 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
   runs or feature pages were ever removed below a bound, `check.mjs` would fail until the bound is lowered.
 - **The look-alike-host check is a prefix test.** It is safe because every allow-listed prefix ends in `/` or is
   a full repository path; keep new entries that way.
-- **The sister-site links are a hand-kept list.** The footer links the same three sister projects as the live site
-  (Database, P2P Network, IDE), but the live site writes its links from one shared list,
-  `site/tools/ecosystem.json`. If the prototype is taken further it should read that list instead of keeping its
-  own ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
+- **The footer leads to drawings whose numbers are examples.** On 2026-12-22 most labs in the live site's Visual Lab
+  still showed numbers that were chosen for the drawing, not measured, so the link reads "Visual Lab (example
+  numbers)". The labs are being rebuilt from the code in other work. When that is finished, take the words out of
+  `src/layout.mjs`.
 - **The build steps were tried on Linux only** (Ubuntu 24.04, section 8). The commands need no `make`, so they can be
   typed on Windows and macOS too, but nobody has followed the page there yet. The chip beside the steps names the
   system they were tried on.
@@ -252,6 +260,9 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
 | `build.mjs --check` prints `stale: sites2/...` | A template or a cited run changed, or a page was edited by hand | `node sites2/tools/build.mjs` and commit the pages |
 | `build.mjs --check` prints `stale: sites2/...` after a merge, and nobody changed `sites2/` | An outside source changed: the recorded chat in `site/content/transcripts/`, or the verdict of a cited run | Rebuild and review the difference before committing it |
 | `check.mjs`: `says N or more test runs, but HistoryTest/runs/ has M` (or the same for feature pages) | A bound in `src/facts.mjs` is above the real count | Lower the bound to a number at or below the count, then rebuild |
+| `check.mjs`: `does not link <name> at <address>, as the list all NEXUS sites share does`, or `build.mjs --check` prints `stale: sites2/...` after `site/tools/ecosystem.json` changed | A sister site was renamed, moved or added in the shared list | `node sites2/tools/build.mjs`. For a new address, add it to `ALLOWED_PREFIXES` in `check.mjs` and to `files/sites2-link-allowlist.md` first |
+| `build.mjs: site/tools/ecosystem.json and LINKS in sites2/src/layout.mjs name different places for NEXUS Engine` | The live site or the repository moved, and only one of the two files was changed | Correct the one that is out of date, and `DOCS_SITE` and `REPO_URL` in `check.mjs` |
+| `build.mjs: ecosystem.json: ...` | The shared list is not valid; the text names the field | Correct the list as described in [`files/site-ecosystem.md`](../files/site-ecosystem.md) |
 | `build.mjs: a lower bound in sites2/src/facts.mjs is not a whole number above zero` | A typo in `src/facts.mjs` | Write a whole number above zero |
 | `check.mjs`: `quotes "N+" for something that has no lower bound in src/facts.mjs` | New text on a page has a number followed by a plus sign, and nothing checks that number | Say it without the plus sign, or add a bound for it to `src/facts.mjs` and to the count check in `check.mjs` |
 | `check.mjs`: `does not match its SHA-256 in .generated.json` | A generated page was edited by hand | Change the template and rebuild |

@@ -162,14 +162,15 @@ export function models(h) {
     <header class="cap-head reveal">
       ${kicker('Images')}
       <h2 id="images-title">Pictures from text</h2>
-      <p>Three diffusion models run natively: Stable Diffusion 2.1 for many-step work, SD-Turbo for pictures in one to four steps, and SDXL base as an opt-in. Every picture is made on the CPU, so a 512 pixel picture takes minutes, not seconds.</p>
+      <p>Three diffusion models run natively: Stable Diffusion 2.1 for many-step work, SD-Turbo for pictures in one to four steps, and SDXL base as an opt-in. Every picture is made on the CPU. On four processor cores, once the model is loaded, SD-Turbo needs 40 seconds for a 512 pixel picture in two steps, or about 10 with its fast kernels switched on. Stable Diffusion 2.1 takes several minutes.</p>
       <ul class="ticks" role="list">
         <li>DDIM, UniPC and Euler samplers with guidance</li>
         <li>Prompt changes while a picture is in progress</li>
         <li>Step caching as an opt-in, with its quality cost measured</li>
+        <li>Fast SD-Turbo kernels with <code>NEXUS_SD_KERNELS=fast</code>, newer than alpha 4: no colour value moves by more than 1 step in 255</li>
         <li>A low-memory mode that holds one part of SDXL at a time</li>
       </ul>
-      <p class="meta-row">${status('shipped')}${evidence('2026-12-01_100500Z_runtime-diffusion_ebd4065')}</p>
+      <p class="meta-row">${status('shipped')}${evidence('2026-12-01_100500Z_runtime-diffusion_ebd4065', 'SD 2.1 run')}${evidence('2026-12-22_182555Z_runtime-media-plan_66a80cc', 'SD-Turbo speed run')}</p>
       <p><a class="link" href="${feat('native-multistep-diffusion')}" ${EXT}>How many-step diffusion works ${arrow}</a></p>
     </header>
     <div class="cap-media reveal">

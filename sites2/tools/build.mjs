@@ -16,6 +16,7 @@
  *   - sites2/assets/media/manifest.json            media records written by tools/media.py
  *   - HistoryTest/runs/<run>/RUN.md                the verdict of each cited test run
  *   - site/content/transcripts/inject-chat*.json   the recorded mid-prompt-injection run
+ *   - site/tools/ecosystem.json                    the list of NEXUS sites that all four sites share
  *   - sites2/src/facts.mjs                         fixed lower bounds for the two counts the pages quote
  * Outputs: the HTML files above and sites2/.generated.json (file list with SHA-256 and the
  *          cited runs with their verdicts).
@@ -29,6 +30,9 @@
  *     path read or written is checked to stay inside the repository / the sites2 folder.
  *   - CWE-345 (evidence integrity): a claim can only cite a run that exists in HistoryTest,
  *     and the verdict shown is the one in that run's RUN.md, never one typed in a template.
+ *   - CWE-601: the sister projects' names and addresses go through the shared list's own
+ *     strict loader (https only, fixed hosts, public repositories only). tools/check.mjs has
+ *     its own allow-list, so a new entry in the shared list still needs a person's yes.
  *   - CWE-494 / NIST SI-7: .generated.json records the SHA-256 of each page.
  *   - Deterministic output: no clock, no commit id, no random value and no count of another
  *     folder goes into a page, so `--check` can prove the committed pages match the sources
@@ -36,7 +40,8 @@
  *     tools/check.mjs proves they do not overstate (CWE-345).
  *   - No network access and no child process.
  *
- * Dependencies: Node.js 22 standard library only.
+ * Dependencies: Node.js 22 standard library, and site/tools/ecosystem.mjs of this repository
+ *          (the loader of the shared list; standard library only).
  */
 
 import { createHash } from 'node:crypto';
@@ -50,6 +55,7 @@ import { LINKS, page } from '../src/layout.mjs';
 import { home } from '../src/pages/home.mjs';
 import { models } from '../src/pages/models.mjs';
 import { desktop } from '../src/pages/desktop.mjs';
+import { loadEcosystem } from '../../site/tools/ecosystem.mjs';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = resolve(SITE, '..');
@@ -168,6 +174,21 @@ function loadInjection() {
   };
 }
 
+/**
+ * The sister projects' sites, from the list that all four NEXUS sites share.
+ * @returns {Array<{name: string, docs: string}>} every site on the list except this engine's own
+ * @throws {Error} when the list is not valid, or names another address or repository for the engine than LINKS does
+ * Security: loadEcosystem is the single gate for that file: https only, fixed hosts, no private
+ *   repository, no control characters (CWE-20, CWE-601, CWE-200). The path is fixed, never input.
+ */
+function loadSisters() {
+  const { sites } = loadEcosystem(inside(REPO, 'site', 'tools', 'ecosystem.json'));
+  const engine = sites.find((s) => s.id === 'engine');
+  // A moved docs site or repository must be noticed here, not by a visitor who meets a dead link.
+  if (!engine || engine.docs !== LINKS.docs || engine.repo !== LINKS.repo) throw new Error('site/tools/ecosystem.json and LINKS in sites2/src/layout.mjs name different places for NEXUS Engine');
+  return sites.filter((s) => s !== engine).map(({ name, docs }) => ({ name, docs }));
+}
+
 /** The small "not found" page. Kept here because it has no content of its own. */
 function notFound(h) {
   return `
@@ -189,6 +210,7 @@ function render() {
   const runs = loadRuns();
   // The two counts are fixed lower bounds, not live counts: see src/facts.mjs for why.
   const facts = { runsLabel: floorLabel(FLOORS.testRuns), featureDocsLabel: floorLabel(FLOORS.featurePages), inject: loadInjection() };
+  const sisters = loadSisters();
   const ctx = (root) => helpers({ root, media, runs, links: LINKS });
   const pages = [
     { file: 'index.html', root: '', active: 'home', title: 'Every kind of model, on your own computer',
@@ -207,7 +229,7 @@ function render() {
   ];
   return {
     runs: runs.used,
-    files: pages.map((p) => ({ file: p.file, html: page({ ...p, facts }) })),
+    files: pages.map((p) => ({ file: p.file, html: page({ ...p, facts, sisters }) })),
   };
 }
 

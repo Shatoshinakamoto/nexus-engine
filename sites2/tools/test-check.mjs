@@ -5,15 +5,17 @@
  *          that always prints "passed" is worse than none, so this test hands it one broken
  *          copy of the site after another (an inline script, a link to a host that is not
  *          allowed, a picture that was swapped, a weakened security header, ...) and fails
- *          unless every one is rejected with the expected message. One more case guards a
- *          fault that was found on 2026-12-22: the pages once quoted a live count of archived
- *          test runs and went stale when other work added runs. The copied build.mjs is given
- *          a repository with more test runs and feature pages and must still find the
- *          committed pages up to date.
+ *          unless every one is rejected with the expected message. Two more cases change the
+ *          repository around the copy. One guards a fault that was found on 2026-12-22: the
+ *          pages once quoted a live count of archived test runs and went stale when other work
+ *          added runs, so the copied build.mjs is given a repository with more test runs and
+ *          feature pages and must still find the committed pages up to date. The other renames
+ *          a sister site in the list that all NEXUS sites share, which both tools must notice.
  *
  * Usage:   node sites2/tools/test-check.mjs
- * Exit codes: 0 the clean copy passed, every broken copy was refused and the build stayed
- *             up to date in the grown repository; 1 otherwise; 2 unknown argument.
+ * Exit codes: 0 the clean copy passed, every broken copy was refused, the build stayed up to
+ *             date in the grown repository and the renamed sister site was noticed; 1 otherwise;
+ *             2 unknown argument.
  *
  * How it works: it builds a scratch tree in the system temp folder. sites2/ is copied there
  *          (without node_modules); every other top-level entry of the repository is a
@@ -102,6 +104,39 @@ function swap(text, from, to) {
   if (out === text) throw new Error(`pattern not found: ${from}`);
   return out;
 }
+
+/**
+ * Replace a link of the scratch tree by a real folder whose entries link to the entries of the real one, so a
+ * case can add or replace files there without touching the repository.
+ * @param {string[]} parts folder below the repository root, two names long, for example ['HistoryTest', 'runs']
+ * @returns {string} the new real folder inside the scratch tree
+ * Security: only links are removed and only the scratch tree is written (CWE-59).
+ */
+function grow(parts) {
+  // SECURITY: unlink removes the link itself and fails on a real folder, so the repository cannot be touched.
+  unlinkSync(join(scratch, parts[0]));
+  const real = join(REPO, ...parts);
+  const mine = join(scratch, ...parts);
+  mkdirSync(mine, { recursive: true });
+  for (const name of readdirSync(join(REPO, parts[0]))) if (name !== parts[1]) symlinkSync(join(REPO, parts[0], name), join(scratch, parts[0], name));
+  for (const name of readdirSync(real)) symlinkSync(join(real, name), join(mine, name));
+  return mine;
+}
+
+/**
+ * Ask the copied builder whether the copied pages are up to date.
+ * @returns {{code: number|null, out: string}} exit code and everything it printed
+ */
+function runBuildCheck() {
+  // SECURITY: no shell, fixed arguments (CWE-78).
+  const r = spawnSync(process.execPath, [join(copy, 'tools', 'build.mjs'), '--check'], { encoding: 'utf8', timeout: 60000 });
+  return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
+}
+
+/** The list all NEXUS sites share, as it is in the repository. */
+const sharedList = () => JSON.parse(readFileSync(join(REPO, 'site', 'tools', 'ecosystem.json'), 'utf8'));
+/** Its first sister site, read from the list so the cases survive a new name. */
+const sister = () => sharedList().sites.find((s) => s.id !== 'engine');
 
 /** Address of the release the copy links to, read from the copy so the cases survive a new release. */
 const releaseUrl = () => /href="(https:[^"]*\/releases\/tag\/[^"]+)"/.exec(read('index.html'))[1];
@@ -217,6 +252,10 @@ const CASES = [
     apply: () => editPage('models/index.html', (h) => swap(h, 'href="../index.html#get">Get the alpha', `href="${releaseUrl()}" rel="noopener noreferrer">Get the alpha`)) },
   { name: 'the note about the release taken away', expect: '" points at an id that does not exist',
     apply: () => editPage('index.html', (h) => swap(h, /<p class="notice" id="alpha-\d+"[\s\S]*?<\/p>/, '')) },
+  { name: 'a sister site missing from one page', expect: 'as the list all NEXUS sites share does',
+    apply: () => editPage('desktop/index.html', (h) => swap(h, `<li><a href="${sister().docs}" rel="noopener noreferrer">${sister().name}</a></li>`, '')) },
+  { name: 'a sister site named differently than on the shared list', expect: `does not link ${sister().name} at`,
+    apply: () => editPage('index.html', (h) => swap(h, `>${sister().name}</a>`, '>Another name</a>')) },
   { name: 'build tools no longer kept off the host', expect: '.vercelignore: must list tools',
     apply: () => write('.vercelignore', read('.vercelignore').split('\n').filter((l) => l.trim() !== 'tools').join('\n')) },
   { name: 'unexpected file in the site folder', expect: 'is not an expected file or folder',
@@ -257,40 +296,44 @@ try {
   cpSync(SITE, copy, { recursive: true, filter: (src) => !src.includes(`${join('tools', 'node_modules')}`) });
   let grownOk = false; let grownDetail = '';
   try {
-    /**
-     * Replace a link of the scratch tree by a real folder whose entries link to the entries of the real one.
-     * @param {string[]} parts folder below the repository root, for example ['HistoryTest', 'runs']
-     * @returns {string} the new real folder inside the scratch tree
-     */
-    const grow = (parts) => {
-      // SECURITY: unlink removes the link itself and fails on a real folder, so the repository cannot be touched.
-      unlinkSync(join(scratch, parts[0]));
-      const real = join(REPO, ...parts);
-      const mine = join(scratch, ...parts);
-      mkdirSync(mine, { recursive: true });
-      for (const name of readdirSync(join(REPO, parts[0]))) if (name !== parts[1]) symlinkSync(join(REPO, parts[0], name), join(scratch, parts[0], name));
-      for (const name of readdirSync(real)) symlinkSync(join(real, name), join(mine, name));
-      return mine;
-    };
     const runs = grow(['HistoryTest', 'runs']);
     for (let i = 0; i < 150; i += 1) mkdirSync(join(runs, `2099-01-01_000000Z_extra_0000000-${i}`));
     const features = grow(['docs', 'features']);
     for (let i = 0; i < 15; i += 1) writeFileSync(join(features, `extra-page-${i}.md`), '# Extra page\n');
-    // SECURITY: no shell, fixed arguments (CWE-78).
-    const r = spawnSync(process.execPath, [join(copy, 'tools', 'build.mjs'), '--check'], { encoding: 'utf8', timeout: 60000 });
-    grownOk = r.status === 0 && `${r.stdout || ''}`.includes('files up to date');
-    if (!grownOk) grownDetail = `exit ${r.status}; got:\n${`${r.stdout || ''}${r.stderr || ''}`.split('\n').slice(0, 8).join('\n')}`;
+    const r = runBuildCheck();
+    grownOk = r.code === 0 && r.out.includes('files up to date');
+    if (!grownOk) grownDetail = `exit ${r.code}; got:\n${r.out.split('\n').slice(0, 8).join('\n')}`;
   } catch (err) {
     grownDetail = `the case could not be set up: ${err.message}`;
   }
   console.log(`${grownOk ? 'PASS' : 'FAIL'}  the pages stay up to date when the repository gains 150 test runs and 15 feature pages`);
   if (!grownOk) { failed += 1; console.log(`      ${grownDetail}`); }
+
+  // The other way round (CWE-345): a sister site that is renamed in the shared list must not go unnoticed. The
+  // builder has to call the committed pages out of date, and the checker has to name the site that is missing.
+  let renamedOk = false; let renamedDetail = '';
+  try {
+    const list = join(grow(['site', 'tools']), 'ecosystem.json');
+    const changed = sharedList();
+    changed.sites.find((s) => s.id === sister().id).name = 'Renamed Project';
+    // SECURITY: the entry is still a link to the real list, so take the link away before writing (CWE-59).
+    unlinkSync(list);
+    writeFileSync(list, JSON.stringify(changed));
+    const built = runBuildCheck();
+    const checked = runCheck();
+    renamedOk = built.code === 1 && built.out.includes('stale: sites2/index.html') && checked.code === 1 && checked.out.includes('does not link Renamed Project at');
+    if (!renamedOk) renamedDetail = `build exit ${built.code}, check exit ${checked.code}; got:\n${`${built.out}${checked.out}`.split('\n').slice(0, 10).join('\n')}`;
+  } catch (err) {
+    renamedDetail = `the case could not be set up: ${err.message}`;
+  }
+  console.log(`${renamedOk ? 'PASS' : 'FAIL'}  a sister site renamed in the shared list is noticed by both tools`);
+  if (!renamedOk) { failed += 1; console.log(`      ${renamedDetail}`); }
 } finally {
   // SECURITY: remove the scratch tree (the links are removed, never what they point at).
   rmSync(scratch, { recursive: true, force: true });
 }
 
-// The unchanged copy, every broken copy, and the grown-repository case.
-const total = CASES.length + 2;
+// The unchanged copy, every broken copy, the grown repository and the renamed sister site.
+const total = CASES.length + 3;
 console.log(`test-check.mjs: ${total - failed} of ${total} passed`);
 process.exit(failed ? 1 : 0);

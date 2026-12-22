@@ -3,19 +3,22 @@
  * Purpose: the page frame shared by every sites2 page (document head, announcement line,
  *          header with navigation, footer) and the link table the templates use.
  *
- * Inputs:  the page's title, description, body HTML, its relative root and the build facts.
+ * Inputs:  the page's title, description, body HTML, its relative root, the build facts and
+ *          the sister projects' sites (read by tools/build.mjs from the list that all four
+ *          NEXUS sites share, site/tools/ecosystem.json).
  * Outputs: one complete HTML document as a string.
  *
- * Trust boundary: body HTML comes from the page templates (trusted source code); facts
- *          and titles are escaped here.
+ * Trust boundary: body HTML comes from the page templates (trusted source code); facts,
+ *          titles and the sister sites' names and addresses are escaped here.
  *
  * Security controls:
  *   - CSP (OWASP ASVS V14.4, CWE-1021): the document carries no inline script, no inline
  *     style and no event-handler attribute, so it runs under `script-src 'self';
  *     style-src 'self'` (set in sites2/vercel.json). Styles and scripts are same-origin files.
  *   - CWE-829: fonts, pictures and scripts are loaded from the site's own origin only.
- *   - CWE-601: outbound links come from LINKS below (an allow-list checked by tools/check.mjs)
- *     and carry rel="noopener noreferrer".
+ *   - CWE-601: outbound links come from LINKS below or from the shared list of sister sites,
+ *     and carry rel="noopener noreferrer". Neither decides where a page may lead: the
+ *     allow-list in tools/check.mjs does, and it refuses any other place.
  *   - `robots: noindex`: this is a prototype; it must not be indexed as the public site.
  *
  * Dependencies: ./lib.mjs.
@@ -23,15 +26,15 @@
 
 import { esc } from './lib.mjs';
 
-/** Every place a page may link to outside the site. tools/check.mjs refuses any other host. */
+/**
+ * This project's own places outside the site. The sister projects' sites are not kept here:
+ * they come from the list all four NEXUS sites share. tools/check.mjs refuses any other host.
+ */
 export const LINKS = {
   docs: 'https://nexus-engine-docs-sigma.vercel.app/',
   repo: 'https://github.com/Shatoshinakamoto/nexus-engine',
   release: 'https://github.com/Shatoshinakamoto/nexus-engine/releases/tag/v0.1.0-alpha.4',
   releases: 'https://github.com/Shatoshinakamoto/nexus-engine/releases',
-  database: 'https://nexus-database-docs.vercel.app/',
-  network: 'https://p2p-ai-docs.vercel.app/',
-  ide: 'https://nexus-p2p-ide-docs.vercel.app/',
 };
 
 /** Primary navigation. `key` marks the current page; `ext` marks a link that leaves the site. */
@@ -57,9 +60,10 @@ const ICON_OUT = '<svg class="out" viewBox="0 0 24 24" aria-hidden="true" focusa
  * @param {string} p.active NAV key of the current page, or 'home'
  * @param {string} p.body trusted HTML for <main>
  * @param {{runsLabel: string}} p.facts build facts shown in the footer (a fixed lower bound from src/facts.mjs, so pages stay stable)
+ * @param {Array<{name: string, docs: string}>} p.sisters name and address of each sister project's site, in the order of the shared list
  * @returns {string} the HTML document
  */
-export function page({ title, description, root, active, body, facts }) {
+export function page({ title, description, root, active, body, facts, sisters }) {
   const href = (item) => (item.ext ? item.href : item.home ? `${root}${item.href.startsWith('#') ? (active === 'home' ? item.href : `index.html${item.href}`) : item.href}` : `${root}${item.href}`);
   const nav = NAV.map((item) => {
     const current = item.key === active ? ' aria-current="page"' : '';
@@ -71,6 +75,8 @@ export function page({ title, description, root, active, body, facts }) {
   // (its privacy fault, the Linux it needs) and holds the only link to the release. check.mjs fails if a page
   // links the release from anywhere else (CWE-345, NIST SI-5).
   const download = active === 'home' ? '#get' : `${root}index.html#get`;
+  // SECURITY: names and addresses come from a data file, so both are encoded for HTML (CWE-79).
+  const sisterLinks = sisters.map((s) => `<li><a href="${esc(s.docs)}" rel="noopener noreferrer">${esc(s.name)}</a></li>`).join('\n      ');
   return `<!doctype html>
 <html lang="en" class="no-js">
 <head>
@@ -129,7 +135,7 @@ ${body}
       <li><a href="${LINKS.docs}learn/sweep-modes.html" rel="noopener noreferrer">Grounded sweeps</a></li>
       <li><a href="${LINKS.docs}learn/big-models.html" rel="noopener noreferrer">Models bigger than memory</a></li>
       <li><a href="${LINKS.docs}learn/generative-cortex.html" rel="noopener noreferrer">Pictures, music and speech</a></li>
-      <li><a href="${LINKS.docs}lab/" rel="noopener noreferrer">Visual Lab</a></li>
+      <li><a href="${LINKS.docs}lab/" rel="noopener noreferrer">Visual Lab (example numbers)</a></li>
     </ul></nav>
     <nav aria-label="Evidence"><h2>Evidence</h2><ul>
       <li><a href="${LINKS.docs}test-history/" rel="noopener noreferrer">Test history (${esc(facts.runsLabel)} runs)</a></li>
@@ -139,9 +145,7 @@ ${body}
     </ul></nav>
     <nav aria-label="Ecosystem"><h2>Ecosystem</h2><ul>
       <li><a href="${LINKS.repo}" rel="noopener noreferrer">Source on GitHub</a></li>
-      <li><a href="${LINKS.database}" rel="noopener noreferrer">NEXUS Database</a></li>
-      <li><a href="${LINKS.network}" rel="noopener noreferrer">NEXUS P2P Network</a></li>
-      <li><a href="${LINKS.ide}" rel="noopener noreferrer">NEXUS P2P IDE</a></li>
+      ${sisterLinks}
       <li><a href="${LINKS.docs}learn/credits.html" rel="noopener noreferrer">Credits and licences</a></li>
     </ul></nav>
   </div>

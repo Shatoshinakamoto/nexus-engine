@@ -27,11 +27,16 @@ const ALLOWED_PREFIXES = [
 |---|---|---|---|---|
 | `https://nexus-engine-docs-sigma.vercel.app/` | The current public NEXUS site. The prototype does not copy the documentation; "Docs" and "Read more" links go there | The path must be a page that exists in `site/` in this repository | the owner's sites2 prototype task | 2026-12-22 |
 | `https://github.com/Shatoshinakamoto/nexus-engine` | Source, releases, and the archived test run each evidence chip points at | A `blob/main/` or `tree/main/` path must exist in this repository (no `..`, no absolute path) | the owner's sites2 prototype task | 2026-12-22 |
-| `https://nexus-database-docs.vercel.app/` | The sister project's site (NEXUS Database), linked once in the footer. The engine is built with that project's source, and the live site links it too (`site/tools/ecosystem.json`) | none (outside this repository) | the owner's sites2 prototype task (found missing when the pages were compared with `main`) | 2026-12-22 |
-| `https://p2p-ai-docs.vercel.app/` | The sister project's site (peer network), linked once in the footer | none (outside this repository) | the owner's sites2 prototype task | 2026-12-22 |
-| `https://nexus-p2p-ide-docs.vercel.app/` | The sister project's site (IDE), linked once in the footer | none (outside this repository) | the owner's sites2 prototype task | 2026-12-22 |
+| `https://nexus-database-docs.vercel.app/` | The sister project's site (NEXUS Database), linked once in the footer. The engine is built with that project's source, and the live site links it too | Every page must link it with the name and address in `site/tools/ecosystem.json` | the owner's sites2 prototype task (found missing when the pages were compared with `main`) | 2026-12-22 |
+| `https://p2p-ai-docs.vercel.app/` | The sister project's site (peer network), linked once in the footer | Every page must link it with the name and address in `site/tools/ecosystem.json` | the owner's sites2 prototype task | 2026-12-22 |
+| `https://nexus-p2p-ide-docs.vercel.app/` | The sister project's site (IDE), linked once in the footer | Every page must link it with the name and address in `site/tools/ecosystem.json` | the owner's sites2 prototype task | 2026-12-22 |
 
 Every outbound `<a>` must also carry `rel="noopener noreferrer"`, and no link may use `http:` or a script scheme.
+
+**Two lists, two jobs.** The three sister sites are written into the footer from `site/tools/ecosystem.json`, the list
+that all four NEXUS sites share ([`site-ecosystem.md`](site-ecosystem.md)). That list says which links a page must
+have. This one says where a page may lead, and it is never read from data: when the shared list gets a new address,
+`check.mjs` fails until a person has added the prefix here (CWE-601, NIST CM-3).
 
 Not on the list, on purpose: any site the design took layout ideas from, any font or script host, any analytics
 or embed host, any social network. The prototype loads nothing from another origin and links only to NEXUS's own
@@ -39,8 +44,8 @@ places.
 
 **Safe change:** add a prefix only for a place the project controls or a stable public reference; write the row
 above (why, who asked, date) in the same change; end the prefix with `/` unless it is a repository path; run
-`node sites2/tools/check.mjs` and `node sites2/tools/test-check.mjs` (which proves an off-list link, an `http:`
-link, a missing `rel` and a made-up repository path are each refused).
+`node sites2/tools/check.mjs` and `node sites2/tools/test-check.mjs` (which proves an off-list link, a look-alike
+host, a missing `rel`, a made-up repository path, a missing sister site and a misnamed one are each refused).
 
 **Risks:** a broad prefix (a whole host such as `https://github.com/`, or a prefix without the trailing slash such
 as `https://example.org` that also matches `https://example.org.attacker.test/`) lets a later edit send visitors

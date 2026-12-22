@@ -160,14 +160,15 @@
     <header class="cap-head reveal">
       <p class="kicker"><span class="kicker-pin" aria-hidden="true"></span>Images</p>
       <h2 id="images-title">Pictures from text</h2>
-      <p>Three diffusion models run natively: Stable Diffusion 2.1 for many-step work, SD-Turbo for pictures in one to four steps, and SDXL base as an opt-in. Every picture is made on the CPU, so a 512 pixel picture takes minutes, not seconds.</p>
+      <p>Three diffusion models run natively: Stable Diffusion 2.1 for many-step work, SD-Turbo for pictures in one to four steps, and SDXL base as an opt-in. Every picture is made on the CPU. On four processor cores, once the model is loaded, SD-Turbo needs 40 seconds for a 512 pixel picture in two steps, or about 10 with its fast kernels switched on. Stable Diffusion 2.1 takes several minutes.</p>
       <ul class="ticks" role="list">
         <li>DDIM, UniPC and Euler samplers with guidance</li>
         <li>Prompt changes while a picture is in progress</li>
         <li>Step caching as an opt-in, with its quality cost measured</li>
+        <li>Fast SD-Turbo kernels with <code>NEXUS_SD_KERNELS=fast</code>, newer than alpha 4: no colour value moves by more than 1 step in 255</li>
         <li>A low-memory mode that holds one part of SDXL at a time</li>
       </ul>
-      <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>Run 2026-12-01</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
+      <p class="meta-row"><span class="pill pill-shipped"><span class="pill-dot" aria-hidden="true"></span>Shipped</span><a class="ev ev-pass" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>SD 2.1 run</span><span class="ev-verdict">pass</span><span class="sr"> (archived test run, opens GitHub)</span></a><a class="ev ev-partial" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc" rel="noopener noreferrer"><span class="ev-dot" aria-hidden="true"></span><span>SD-Turbo speed run</span><span class="ev-verdict">partial</span><span class="sr"> (archived test run, opens GitHub)</span></a></p>
       <p><a class="link" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-multistep-diffusion.md" rel="noopener noreferrer">How many-step diffusion works <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
     </header>
     <div class="cap-media reveal">
@@ -382,7 +383,7 @@
       <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/sweep-modes.html" rel="noopener noreferrer">Grounded sweeps</a></li>
       <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/big-models.html" rel="noopener noreferrer">Models bigger than memory</a></li>
       <li><a href="https://nexus-engine-docs-sigma.vercel.app/learn/generative-cortex.html" rel="noopener noreferrer">Pictures, music and speech</a></li>
-      <li><a href="https://nexus-engine-docs-sigma.vercel.app/lab/" rel="noopener noreferrer">Visual Lab</a></li>
+      <li><a href="https://nexus-engine-docs-sigma.vercel.app/lab/" rel="noopener noreferrer">Visual Lab (example numbers)</a></li>
     </ul></nav>
     <nav aria-label="Evidence"><h2>Evidence</h2><ul>
       <li><a href="https://nexus-engine-docs-sigma.vercel.app/test-history/" rel="noopener noreferrer">Test history (2,600+ runs)</a></li>

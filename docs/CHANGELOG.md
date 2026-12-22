@@ -1332,7 +1332,7 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   (`sites2/src/media.json`, `sites2/tools/media.py`, `sites2/assets/media/manifest.json`)
 - **Tools:** `build.mjs` (templates to committed HTML, `--check`), `check.mjs` (static policy, link, provenance,
   contrast and header checks), `serve.mjs` (loopback preview with the host's headers), `vendor.mjs` (two pinned
-  fonts), `test-check.mjs` (55 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
+  fonts), `test-check.mjs` (57 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
   3440 px, keyboard, both themes, no script, reduced motion). (`sites2/tools/`)
 - **Line endings:** `.gitattributes` keeps the text files in `sites2/` at LF in every checkout, because the checks
   compare SHA-256 digests of the committed pages. ([`files/gitattributes.md`](files/gitattributes.md))
@@ -1369,6 +1369,17 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
     person marks "Ask me first" wait, and destructive tools are refused until they are on that list.
   - "Seven views, nothing hidden" read as if the app had only seven views, and direct loading was described as
     something to switch on although it is on by default.
+- **Three more statements, found by comparing the pages with the checked facts of the live site** (same three files,
+  and `sites2/src/layout.mjs` for the last one):
+  - The download was described as being for "macOS". It works only on Macs with an Apple chip, and on Windows and
+    Linux PCs with an Intel or AMD processor. The pages say so now, and name an Ubuntu release that has the glibc
+    version the Linux runtime needs (26.04) beside the one that has not (24.04).
+  - "A 512 pixel picture takes minutes, not seconds" was wrong for SD-Turbo, which needs 40 seconds on four processor
+    cores, or about 10 with the opt-in fast kernels that came to `main` the same day. The section now gives those
+    times with their run (`HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc`) and says that the fast
+    kernels are newer than alpha 4. Stable Diffusion 2.1 does take minutes.
+  - The footer link to the Visual Lab now says that the numbers there are examples: most labs still show drawings
+    with numbers that were chosen, not measured.
 - **The words about the download can no longer drift from the link.** `check.mjs` fails when the pages link to more
   than one release, link it without the note on what to know first, or speak of another alpha than the one they
   link to (CWE-345). `test-check.mjs` has five new broken copies for it, and `test-browser.cjs` clicks every
@@ -1380,6 +1391,11 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
 - `test-browser.cjs` looks at independent pages side by side (at most four), so it takes a minute and a half on four
   cores instead of six and a half. The keyboard and animation checks still run alone.
 - The footer links NEXUS Database as well, like the live site; the address is on the link allow-list.
+- The footer's links to the other NEXUS sites come from `site/tools/ecosystem.json`, the list all four sites share,
+  instead of a list of its own. `check.mjs` fails if a page lacks one of them or names it differently; which places a
+  page may link to is still decided by its own allow-list. `test-check.mjs` has three new cases for it (60 in all).
+  ([`files/site-ecosystem.md`](files/site-ecosystem.md),
+  [`files/sites2-link-allowlist.md`](files/sites2-link-allowlist.md))
 
 ### Documentation
 - New pages: [`features/sites2-prototype.md`](features/sites2-prototype.md),
