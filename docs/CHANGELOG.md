@@ -1,3 +1,14 @@
+## 2026-12-22 - Public site: guides follow the new sandbox questions and "Ask me first" for Read only tools
+
+### Changed
+- Five guide pages describe what is on main since pull requests 542 and 543: the terminal agent and the worker dialog
+  name the protection that the computer really has, `nexus --sandbox on` refuses commands on Windows, and "Ask me first"
+  works for tools of every risk level. The pages say that the new Windows behaviour rests on automated tests only.
+
+### Fixed
+- The site check no longer reports addresses under the reserved name `.example` (RFC 2606) as e-mail addresses. The page
+  about local-only requests shows one on purpose, and the check of main failed on it.
+
 ## 2026-12-22 - Requests to servers on this computer ignore proxies and redirects
 
 ### Security
@@ -15,6 +26,7 @@
 - A local server that is only reachable through a proxy, or that answers with a redirect, no longer works; give NEXUS its
   final address. Requests to the internet are unchanged.
 - The network-I/O audit also matches the `nexus_tls` helpers.
+
 ## 2026-12-22 - Sana measured against SD-Turbo, and what it says about our own speed (LTX-E31 step 0)
 
 ### Added
