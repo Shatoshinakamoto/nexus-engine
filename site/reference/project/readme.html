@@ -70,7 +70,9 @@ CPU SIMD or WGPU kernels.</li>
 <hr>
 <h2 id="quick-start">Quick start</h2>
 <h3 id="option-a--container-fastest">Option A — container (fastest)</h3>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
+<p>The image is built from two repositories that lie side by side (Docker Compose 2.17 or newer):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-database.git
+git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
 <span class="hljs-built_in">cd</span> nexus-engine
 
 ./scripts/gen-container-token.sh   <span class="hljs-comment"># once: creates secrets/nexus_p2p_token (required by p2p-ai container guard)</span>

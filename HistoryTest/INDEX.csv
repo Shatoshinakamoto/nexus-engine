@@ -2791,3 +2791,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_175701Z_site_ff01dab,2026-12-22T17:57:01Z,site,ff01dab,,cloud container,pass,53,0,0,"Public site: checker for commands, options, routes and variables on pages"
 2026-12-22_175913Z_child-safety-nti154_bddc814,2026-12-22T17:59:13Z,child-safety-nti154,bddc814,,cloud container,pass,105,0,1,child-safety-nti154
 2026-12-22_180141Z_browser-agent_32df4c1,2026-12-22T18:01:41Z,browser-agent,32df4c1,,cloud container,pass,653,0,25,"Browser agent: repeats reach the person, and the write gate holds in more places"
+2026-12-22_181206Z_site_69c13e9,2026-12-22T18:12:06Z,site,69c13e9,,cloud container,pass,53,0,0,Public site and compose file after the build instructions were corrected
