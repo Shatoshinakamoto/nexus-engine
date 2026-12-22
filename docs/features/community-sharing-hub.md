@@ -152,6 +152,9 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | Tying up the disk or the hashing lock (D) | hashing only on request, one file at a time (409 `busy`), streamed off the async threads; the lock is held by the job itself, so a client that disconnects cannot leave it taken; at most 200 models graded, 512 hashes remembered | CWE-400, CWE-667, CWE-770 |
 | Learning which models are installed (I) | the fit routes and `fits=mine` need the management token; the POST refuses other origins; `model-hashes.json` is owner-only | CWE-200, CWE-306, CWE-352, CWE-732, NIST AC-3 |
 | "Fits my models" answering everything (T) | with no installed model, or none with a readable family or hash, the answer is an empty list (an empty filter would mean no filter to the index) | CWE-636 (fail closed) |
+| Signing other bytes than the reviewed ones (T) | a skill's header check reads around Windows line endings and a byte order mark; no file is ever rewritten, so the signed SHA-256, size and CID are those of the file on disk that the person reviewed | CWE-345, CWE-353, NIST SI-7 |
+| A test or portable copy signing as the person (S, R) | NEXUS Desktop started with `--nexus-data-dir` gives its runtime its own key folder (`<data folder>/share-keys`); the usual key is neither read nor written, there is no fallback to it and no key is copied | CWE-668, NIST SC-12, SP 800-57 (one key, one purpose) |
+| One stuck pack blocking every later one (D) | the one-pack lock is held by the job itself and freed when it ends or panics, also when the app that asked has gone away | CWE-667, CWE-400 |
 
 ## 4. How to use it
 
@@ -406,6 +409,52 @@ Answer of the fit routes: `adapter` = `format`, `rank`, `targets` (count of chan
 `incompatible`), `label`, `reason`, `one_click`, `hashed`, `hash_helps`; `more` is true when more than 200 models
 exist (the 200 smallest are graded). The desktop shows "one click" only when its own grade table agrees.
 
+### 4d. Skill files with Windows line endings
+
+A skill's `SKILL.md` starts with a header between two `---` lines that names the skill (`name:`) and says what it
+does (`description:`). The check reads that header whether the file has Unix line endings (LF), Windows line
+endings (CRLF, which git on Windows writes when `core.autocrlf` is on) or a byte order mark at the start (which
+some Windows editors add). Before 2026-12-22 only LF was accepted, so every skill checked out on Windows was
+refused as `bad_skill` in NEXUS Desktop, in the IDE and in `nexus-share pack` (PC finding CSH-PC-3b).
+
+Nothing is converted. The package holds your files byte for byte, and the signature covers those bytes, so what
+you reviewed is what is signed. Two things follow:
+
+- The same skill saved once with CRLF and once with LF is two different packages with two addresses. To get one
+  address on every computer, pin the line endings in the skill's repository, for example with a `.gitattributes`
+  line `*.md text eol=lf`.
+- Installing runs the same check again, so a build older than 2026-12-22 refuses a CRLF skill on install
+  (`bad_skill`) even though the package is valid. For a skill that everybody should be able to install, publish
+  the LF form until the older builds are gone.
+- The model card reader (`lineage::card_parents`) accepts the same three forms.
+
+The JSON kinds (`quorum`, `router`, `settings`, `mcp`) accept CRLF as well. A byte order mark in a JSON file is
+still refused (`bad_json`), because the programs that later read those files refuse it too: save the file as
+"UTF-8" without the mark.
+
+### 4e. Where the publisher key is kept
+
+| Who starts the runtime | Key folder |
+|---|---|
+| You, or NEXUS Desktop with its usual data folder | `~/.nexus/share-keys` (Windows: `%USERPROFILE%\.nexus\share-keys`), the folder `nexus-share` examples and the IDE use, so you have one publisher identity |
+| You, with `NEXUS_SHARE_KEY_DIR` set | that folder; an empty value counts as not set |
+| NEXUS Desktop started with `--nexus-data-dir=<folder>` (a portable copy or a test copy) | `<folder>/share-keys`: the desktop sets `NEXUS_SHARE_KEY_DIR` for the runtime it starts |
+
+A copy with its own data folder is a separate publisher: the first time it signs, it makes a new key in its own
+folder, and your usual key is neither read nor changed. Before 2026-12-22 such a copy wrote its new key into your
+usual folder (PC finding CSH-PC-3b). If you want a portable copy to sign as you, copy `share-ed25519.pk8` (and the
+ML-DSA key file beside it, when you sign hybrid) into `<folder>/share-keys` yourself and keep both readable by your
+account only; the runtime refuses a key file that others can read.
+
+NEXUS Desktop never passes its own environment on to the runtime: every inherited `NEXUS_*` variable is dropped,
+and the runtime gets only the values of the launch plan (CWE-15, CWE-454). Setting `NEXUS_SHARE_KEY_DIR` before
+starting the desktop therefore changes nothing; use `--nexus-data-dir`, or start the runtime yourself.
+
+```bash
+# The gate that checks 4d and 4e on a real runtime (docs/commands/csh-keys-check.md).
+bash scripts/real/csh_keys_check.sh target/debug/nexus-runtime target/debug/nexus-share
+```
+
 ## 5. Dependencies
 
 The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -466,6 +515,14 @@ workspace OSV check of 2026-12-21 applies.
   signed embodied pack checked by the existing verifiers against the pack's own key; importing it into an embodied
   database or NXDB body still needs that key to be trusted there (the share signature does not make it trusted).
 - Redaction is best effort (same rules as logs); the publisher still reviews the staged copy.
+- Line endings are part of the signed bytes (section 4d): a skill checked out with CRLF on Windows and with LF
+  elsewhere gives two packages with two addresses. Pin the line endings in the repository if that matters. A skill
+  packed with CRLF cannot be installed by builds older than 2026-12-22 (they answer `bad_skill`).
+- A NEXUS Desktop copy started with `--nexus-data-dir` has its own publisher key (section 4e) but still shares the
+  community folder of your account (`swarm/share/` next to `swarm.json`: the packages you signed, the search
+  index, the hub settings with a saved hub key, and the peer identity), because the swarm settings are per user,
+  not per data folder. A test copy can therefore see and list your packages. Giving such a copy its own swarm
+  folder would also give it another peer identity; that is an open decision, not built.
 
 ## 7. Troubleshooting
 
@@ -511,6 +568,15 @@ workspace OSV check of 2026-12-21 applies.
 - `dataset_pii:<file>:<line>:<what>`: remove or mask that personal data and pack again; there is no override.
 - `pointer_only` from `seed`: pointer-only listings have no content to seed; the original source serves it.
 
+- `bad_skill` for a skill that looks right: the header must be the first thing in `SKILL.md` (a first line `---`,
+  then `name:` and `description:` each with a value, then a line `---`). Windows line endings and a byte order mark
+  are accepted since 2026-12-22 (section 4d); with an older build, save the file with Unix line endings (LF).
+- `bad_json` for a quorum, router, settings or MCP file saved on Windows: the file starts with a byte order mark.
+  Save it as UTF-8 without the mark ("UTF-8", not "UTF-8 with BOM").
+- A NEXUS Desktop test or portable copy signs with another key than your usual one: intended since 2026-12-22, see
+  section 4e. Its key is in `<data folder>/share-keys`.
+- The same skill has two addresses on two computers: the line endings differ (section 4d).
+
 | Error | Meaning | Fix |
 |---|---|---|
 | `secrets_found:N:files` | text files hold keys, tokens, emails, home paths or private IPs | remove them, or pack with `--apply-redaction` to publish the cleaned copy |
@@ -532,6 +598,16 @@ workspace OSV check of 2026-12-21 applies.
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-PC-3b fixes 1 and 2, Windows line endings and the publisher key folder (commit `8b4645a`, 2026-12-22):
+  - Rust unit tests of the share, runtime and desktop crates, a compile check of the desktop app, format check and
+    clippy with the compiler version the GitHub checks use:
+    [2026-12-22_133712Z_share_8b4645a](../../HistoryTest/runs/2026-12-22_133712Z_share_8b4645a/RUN.md) (pass; 795 passed, 0 failed).
+  - The real runtime and the real `nexus-share`, three starts with different key folders:
+    [2026-12-22_134540Z_share_8b4645a](../../HistoryTest/runs/2026-12-22_134540Z_share_8b4645a/RUN.md) (pass; 34 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_134558Z_desktop_8b4645a](../../HistoryTest/runs/2026-12-22_134558Z_desktop_8b4645a/RUN.md) (pass; 663 passed, 0 failed).
+  - Still to be repeated on Windows 11: plan steps CSH-PC-3c.
 
 - CSH-44/45 fit grades and the full search in the desktop (commit `a9c3d75`, 2026-12-22):
   - Rust unit tests, format check and clippy with the compiler version the GitHub checks use:
