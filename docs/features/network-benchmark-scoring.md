@@ -165,13 +165,20 @@ per second and 1,115 tokens per solved item on `cpu-cloud` (no memory figure: th
 per credit waits for credit prices (NBS-D10). Evidence: [`HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e`](../../HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e/RUN.md) (gate
 `scripts/real/nbs_value_real.sh`, pass), [`HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e`](../../HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e/RUN.md) (unit tests).
 
-### Scores export for catalog search (NBS-26, engine part)
+### Scores export and catalog search (NBS-26)
 
 `nexus-bench export` (module `export.rs`) writes `nexus-bench-scores-v1`: per model the all-evidence and
 network-only Universal Scores, peak, Q, B, imported share, every type score with coverage and provisional flag, and
-the value figures. The hub index (nexus-share, CSH-8) is meant to read it to fill score columns and the filters of
-plan section 10 (`type:`, `score>=`, verified only, sort by score or value); that index side is coordinated with
-the community hub thread. Real check 2026-12-22: 835 models from live Epoch AI data, the DeepSeek-R1 card and the
+the value figures. `nexus-share index-scores FILE` loads it into the listing index (tables `item_scores`,
+`item_type_scores`; a full snapshot each time) and `nexus-share search` gains the filters of plan section 10:
+`--min-score`, `--type SIG [--min-type-score N]`, `--bench-verified` (network-only Universal Score present; named so
+it is not confused with the publisher MFA badge) and `--sort score|type|value`; each listing in the results carries
+a `scores` object. A listing matches its scores by listing CID (what the hub queues jobs under), else by its one
+file's CID (a model benchmarked as a bare GGUF), else by its content root CID. Signed manifests are unchanged.
+Real check of the index side: the real Qwen2.5-0.5B Q4_K_M GGUF packed as a signed model listing picks up its
+network scores (T→T 92) next to 834 import-only models, filters and sorts behave, hostile filter values and a
+malformed scores file are refused ([`HistoryTest/runs/2026-12-22_053637Z_bench_9529b52`](../../HistoryTest/runs/2026-12-22_053637Z_bench_9529b52/RUN.md), gate
+`scripts/real/nbs_index_scores_real.sh`, pass; unit tests [`HistoryTest/runs/2026-12-22_053734Z_bench_9529b52`](../../HistoryTest/runs/2026-12-22_053734Z_bench_9529b52/RUN.md)). Export check 2026-12-22: 835 models from live Epoch AI data, the DeepSeek-R1 card and the
 real Qwen2.5-0.5B run, every figure equal to `nexus-bench score`
 ([`HistoryTest/runs/2026-12-22_052219Z_bench_a929eff`](../../HistoryTest/runs/2026-12-22_052219Z_bench_a929eff/RUN.md), pass; unit tests [`HistoryTest/runs/2026-12-22_052223Z_bench_a929eff`](../../HistoryTest/runs/2026-12-22_052223Z_bench_a929eff/RUN.md)).
 

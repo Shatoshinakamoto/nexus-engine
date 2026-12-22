@@ -31,7 +31,7 @@ use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
 use nexus_share::blocks::DiskBlocks;
 use nexus_share::exchange::{fetch_from, serve, Access, BlockPeer, FetchLimits};
 use nexus_share::fit::{grade, profile_model, Reports};
-use nexus_share::index::{Index, Query};
+use nexus_share::index::{Index, Query, SortBy};
 use nexus_share::kinds::Kind;
 use nexus_share::lease::{availability, Lease, DEFAULT_DAYS};
 use nexus_share::lineage::{Lineage, Source};
@@ -59,6 +59,7 @@ const USAGE: &str = "usage:
   nexus-share index-add MANIFEST... --index FILE [--require-pq]
   nexus-share index-merge PAGE... --index FILE [--issuer KEY]... [--require-pq]
   nexus-share search [TEXT] --index FILE [FILTERS]
+  nexus-share index-scores SCORES_JSON --index FILE
   nexus-share show CID --index FILE
   nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
   nexus-share preview --manifest FILE --content DIR
@@ -68,7 +69,8 @@ const USAGE: &str = "usage:
   nexus-share availability --manifest FILE LEASE_FILE...
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
-         [--limit N] [--offset N]";
+         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
+         [--sort newest|score|type|value] [--limit N] [--offset N]";
 
 fn fail(code: &str) -> ! {
     let _ = writeln!(std::io::stderr(), "error: {code}");
@@ -95,6 +97,7 @@ const SWITCHES: &[&str] = &[
     "--pq-only",
     "--latest",
     "--keep-staged",
+    "--bench-verified",
 ];
 
 impl Args {
@@ -203,6 +206,18 @@ fn query(a: &Args, text: Option<String>) -> Query {
         pq_only: a.has("--pq-only"),
         include_mature: a.has("--mature"),
         latest_only: a.has("--latest"),
+        // Benchmark score filters (NBS-26); the index range-checks them again.
+        min_universal: num("--min-score"),
+        score_type: a.one("--type"),
+        min_type_score: num("--min-type-score"),
+        bench_verified: a.has("--bench-verified"),
+        sort: match a.one("--sort").as_deref() {
+            None | Some("newest") => SortBy::Newest,
+            Some("score") => SortBy::Universal,
+            Some("type") => SortBy::TypeScore,
+            Some("value") => SortBy::Value,
+            Some(_) => fail("bad_sort"),
+        },
         limit: num("--limit").unwrap_or(50),
         offset: num("--offset").unwrap_or(0),
     };
@@ -453,6 +468,21 @@ fn main() {
                 out.push(serde_json::to_value(rep).unwrap_or_default());
             }
             print_json(&serde_json::Value::Array(out));
+        }
+        "index-scores" => {
+            // NBS-26: load a `nexus-bench export` scores file (a full snapshot; replaces earlier scores).
+            let mut ix = open_index(&a);
+            let f = a.pos.first().unwrap_or_else(|| usage());
+            // SECURITY: size cap before reading the whole file (CWE-400).
+            let len = std::fs::metadata(f)
+                .map(|m| m.len())
+                .unwrap_or_else(|_| fail("read_failed"));
+            if len > 256 * 1024 * 1024 {
+                fail("scores_too_large");
+            }
+            let b = std::fs::read(f).unwrap_or_else(|_| fail("read_failed"));
+            let r = ix.set_scores(&b).unwrap_or_else(|e| fail(&e));
+            print_json(&serde_json::to_value(r).unwrap_or_default());
         }
         "search" => {
             let ix = open_index(&a);

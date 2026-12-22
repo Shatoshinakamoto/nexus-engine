@@ -61,7 +61,10 @@ family, untested**; else **Unknown**. Only the first three allow one-click apply
 `item_tags`, FTS5 table `items_fts`). Filters: kind, category (a top category also matches its sub-categories),
 tag, licence, "fits my models" (base family or exact base digest of the person's models), size, publisher keys,
 post-quantum only, mature switch (off by default), newest version only. Results are ranked by BM25 when there is
-search text, else newest first. One publisher signing two different manifests for the same name and version is a
+search text, else newest first. Benchmark scores (NBS-26, 2026-12-22): `nexus-share index-scores` loads a
+`nexus-bench export` file and search gains `--min-score`, `--type`/`--min-type-score`, `--bench-verified` and
+`--sort score|type|value` (see [network benchmark scoring](network-benchmark-scoring.md)); manifests are unchanged.
+One publisher signing two different manifests for the same name and version is a
 **conflict**: the first stays and the second is reported. **Index snapshots** (`snapshot.rs`, format
 `nexus-share-index-v1`) are signed pages of up to 1,000 manifests (900 KiB budget, 1 MiB cap) that nodes hand each
 other; the page signature only says who curated it, and each entry is verified again on its own before it is

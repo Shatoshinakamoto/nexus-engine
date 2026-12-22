@@ -1,3 +1,15 @@
+## 2026-12-22 - NBS-26 benchmark scores in catalog search
+
+### Added
+- `nexus-share index-scores FILE`: loads a `nexus-bench-scores-v1` export into the listing index (new tables
+  `item_scores`, `item_type_scores`, `item_single_file`, `scores_meta`; old index files are upgraded once on open).
+- `nexus-share search` filters `--min-score`, `--type SIG [--min-type-score N]`, `--bench-verified` and
+  `--sort newest|score|type|value`; each listing carries a `scores` object when scored.
+- Gate `scripts/real/nbs_index_scores_real.sh` (real Qwen2.5-0.5B GGUF listing).
+
+### Changed
+- Plan row NBS-26 done; master row 14 / 4 / 14. Signed manifest format unchanged.
+
 ## 2026-12-22 - NBS-26 scores export
 
 ### Added

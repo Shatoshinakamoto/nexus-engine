@@ -1,3 +1,12 @@
+## 2026-12-22 — Catalog score filters are bound and range-checked (NBS-26)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-89 (every score filter is a bound parameter; the only run-time SQL text is fixed fragments, including the score key expression), CWE-20 (scores 0..1000, type signatures on the slug allow-list, `--min-type-score`/`--sort type` without `--type` refused), CWE-20 / CWE-400 (strict scores reader: unknown fields refused, finite non-negative value figures, caps on models, names and types; 256 MiB file cap in the CLI), CWE-345 (scores are unsigned derived data: load only your own `nexus-bench export`; manifests and their signatures are untouched).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/index.rs`, `crates/nexus-share/src/bin/nexus-share.rs`.
+- **What changed:** score tables, loader, search filters and sorts; a one-time upgrade that fills the one-file table from stored, already-verified manifests.
+- **Why it is secure now:** hostile filter values fail closed (tested with a quote-bearing type and out-of-range numbers); a refused scores file leaves the previous scores in place (one transaction).
+- **Verification:** `HistoryTest/runs/2026-12-22_053734Z_bench_9529b52` (57 + 1 tests pass); `HistoryTest/runs/2026-12-22_053637Z_bench_9529b52` (gate pass).
+
 ## 2026-12-22 — Scores export is strict and derived only from verified records (NBS-26)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-345 (only verified records are scored; the export is marked unsigned, derived data to accept from a trusted local producer), CWE-20 / CWE-400 (strict reader: unknown fields refused, scores 0..1000, finite non-negative value figures, text without control characters, caps on models, names and types), CWE-73 (never overwrites an existing file).
