@@ -1,0 +1,11 @@
+id: 2026-12-22_121635Z_sites2-merge-checks_9596849
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 10
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: 1
+duration_s: 27.5
+commit: 9596849c9c39a4139587fd18cd240862497eb21e
+machine: cloud

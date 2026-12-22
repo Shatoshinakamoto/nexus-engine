@@ -2685,3 +2685,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_120409Z_docs_462680e,2026-12-22T12:04:09Z,docs,462680e,,cloud container,partial,5,1,0,Docs tests after merging main into the FocusQueue and Kairos-IDE plan branch (FQK)
 2026-12-22_120846Z_sites2-docs_74d2846,2026-12-22T12:08:46Z,sites2-docs,74d2846,PR 529,cloud container,pass,7,0,0,"sites2 prototype: repository docs, roadmap inventory and suite checks after the second merge of main"
 2026-12-22_120926Z_sites2-secret-scan_74d2846,2026-12-22T12:09:26Z,sites2-secret-scan,74d2846,PR 529,cloud container,pass,11,0,0,"sites2 prototype: gitleaks over the site folder, its docs pages and the four new run folders"
+2026-12-22_121635Z_sites2-merge-checks_9596849,2026-12-22T12:16:35Z,sites2-merge-checks,9596849,PR 529,cloud container,partial,10,1,0,"sites2 prototype: site, checker, docs and suite checks after merging main at fe9c163e"
