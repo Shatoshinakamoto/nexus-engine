@@ -8,7 +8,8 @@ Purpose
       (b) zero ungrounded values in the output (every title / organization / author is in the converted text,
           every date is a date written in the text);
       (c) documents never leave the machine: the CLI refuses a non-loopback endpoint before it reads the document.
-    --set 4 = tests/fixtures/nti105/heldout4.py: the NTI-145 gate (48 docs; also needs authors >= 85%).
+    --set 5 = tests/fixtures/nti105/heldout5.py: the NTI-149 gate (48 docs; also needs authors >= 85%).
+    --set 4 = tests/fixtures/nti105/heldout4.py: the NTI-145 gate (48 docs; spent 2026-12-22, development data now).
     --set 3 = tests/fixtures/nti105/heldout3.py: the NTI-113 gate (44 docs; spent 2026-12-20, development data now).
     Documents: --set 2 (the first final gate) = tests/fixtures/nti105/heldout2.py, 40 hand-written documents
     committed before any prompt change and never used to choose wording. --set 1 = tests/fixtures/nti105/docs.py
@@ -169,7 +170,11 @@ def cmd_all(a) -> int:
     work = Path(a.work)
     work.mkdir()
     profile = Path(tempfile.mkdtemp(prefix="lo-profile-"))
-    if a.set == "4":
+    if a.set == "5":
+        # NTI-149 gate set: committed before any NTI-149 change, never used to choose wording or rules.
+        items = list(_load(ROOT / "tests/fixtures/nti105/heldout5.py", "nti105_set5").DOCS)
+        truth_files = []
+    elif a.set == "4":
         # NTI-145 gate set: committed before any NTI-145 change, never used to choose wording or rules.
         items = list(_load(ROOT / "tests/fixtures/nti105/heldout4.py", "nti105_set4").DOCS)
         truth_files = []
@@ -264,8 +269,8 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
-    p.add_argument("--set", choices=["1", "2", "3", "4"], default="4",
-                   help="4 = NTI-145 held-out set; 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
+    p.add_argument("--set", choices=["1", "2", "3", "4", "5"], default="5",
+                   help="5 = NTI-149 held-out set; 4 = NTI-145 held-out set (spent); 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
     p.add_argument("--runtime-pid", type=int, help="record this runtime process's CPU time and peak memory")
     p.add_argument("--work", required=True)
     p.add_argument("--out", required=True)

@@ -1,0 +1,4 @@
+confirmed, rejected (two keys against, producer struck), disputed (one objector, nobody struck), unchecked
+whom a peer admits changes its own verdict: admitting the cheat's friend turns the rejection into a dispute
+stricter tolerance, a tampered claim and a bad flag behave as stated
+PASS: nbs_tally_check

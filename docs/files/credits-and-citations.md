@@ -27,6 +27,7 @@ checked against the upstream source the same day.
 | OpenCode | Agent workflow and permission model | `LICENSE` (MIT) in `anomalyco/opencode` |
 | ggml / llama.cpp | Dequantizers, ternary quantizers and type tables reimplemented: MIT notice required | `LICENSE` in `ggml-org/llama.cpp`, copied unchanged |
 | Basalt (jesdga95/basalt), with Strata, Infernix, NInfer, ingine-batch | Studied for the `BSL` speed plan (added 2026-12-12 at the owner's request); 2026-12-13 designs of BSL-1/2/5 reimplemented in Rust (no code copied), MIT text in `third_party/licenses/basalt-MIT.txt`, `NOTICE` entry | `LICENSE` and `THIRD_PARTY_LICENSES` at commit `2b9ba7f` (hashes in `third_party/basalt.UPSTREAM.json`) |
+| FocusQueue and Kairos-IDE (haelyra) | Ideas for the `FQK` plan (added 2026-12-22 at the owner's request). FocusQueue publishes no licence and Kairos-IDE is AGPL-3.0-only. Ideas only. We read their public documents and some source files. No code was copied and nothing is bundled. No `NOTICE` or `third_party/` entry yet (waits for the owner, plan row FQK-1) | Licence: top-level files, README and `LICENSE` of both repositories at commits `721cbe3` and `70c2dd9`, read 2026-12-22. Behaviour: their documents and some source files at the same commits |
 | whisper.cpp, OpenAI Whisper, Ollama, LM Studio, safetensors, Candle, Tokenizers, PyTorch, ONNX, Piper, BitNet, MCP, Tauri, Electron, C2PA | Formats, runtimes and dependencies NEXUS works with | Upstream `LICENSE` files; crates.io licence fields |
 
 ## How to add, change or remove an entry

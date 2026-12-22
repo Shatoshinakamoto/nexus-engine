@@ -16,6 +16,53 @@
 - **Why it is secure now:** the tool touches only three fixed log names and the HistoryTest index; Git is called with argument lists, never through a shell; paths from the index are checked to stay inside the repository and symlinks are refused; files are size-capped and written through a new temporary file in the same folder; it refuses (and changes nothing) when both sides changed the same entry or anything else is unclear, so an entry is never dropped or invented (NIST CM-3, SI-10). The check is a second, independent gate in CI.
 - **Verification:** [2026-12-22_113601Z_tools-mender_b080736](../HistoryTest/runs/2026-12-22_113601Z_tools-mender_b080736/RUN.md): 25 unit tests pass; a real two-sided merge of this repository's logs (4 conflicted files) mended in 1.14 s with both sides' entries present once; `--check` finds 0 markers in 26,851 tracked files.
 
+## 2026-12-22 — FocusQueue was credited with a licence it does not have (FQK-1)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. Supply-chain record keeping (NIST SP 800-161, SSDF PW.4, PS.3): a third-party project was recorded with the wrong licence.
+- **Severity:** not scored. No FocusQueue code is in this repository, so nothing was distributed under a wrong licence; the records were wrong.
+- **Affected:** `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` (registry entry `focusqueue`), `site/content/learn/credits.page`, `docs/roadmap/universal-500k-wave2/E01.tsv` (2,500 rows), `docs/roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md`, `CREDITS.md`. No dependency was added or changed.
+- **What changed:** the registry entry says `spdx: "NONE"` and the new mode `InteropMode::IdeasOnly` instead of `MIT` and `NativePort`; the public credits page says "No licence published" and "ideas only"; the generated roadmap rows say `ideas_only_no_licence` instead of `verified_contract`.
+- **Why it is secure now:** a project without a licence gives no right to copy, and the records now say so in every place a reader or a tool could take the old "MIT" from. The test `an_entry_without_a_licence_is_ideas_only_and_the_other_way_round` fails the build if any registry entry has no licence and is not ideas-only, or the other way round.
+- **Verification:** `cargo test -p nexus-runtime --lib ecosystem_interop_and_mesh` (2 pass, 0 fail), `rustfmt --check` on the changed file, `cargo clippy -p nexus-runtime --lib -- -D warnings -A unknown-lints` (clean; the local clippy is older than CI's and does not know one lint that `main` allows by name), `node site/tools/check.mjs` (no problems), `scripts/master-roadmap-check.py` (pass), `scripts/coverage-audit.py --check` (OK), E2E suite validation (passed). Run folder: `HistoryTest/runs/2026-12-22_122533Z_runtime_819f0d6`.
+
+## 2026-12-22 — Front matter: roles from the model only choose candidates, every author is still checked in the document (NTI-149)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-1333, OWASP LLM05, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`, `scripts/research/nti105_front_matter_gate.py`
+- **What changed:** the local model now returns a list of people with roles instead of a list of authors; NEXUS decides who is an author from a fixed list of non-author roles and then tidies each name with document rules.
+- **Why it is secure now:** a role is untrusted model output and only selects candidates; each candidate must be a personal name found in the document after tidy-up, so a wrong or hostile role cannot add a fact (OWASP LLM09, CWE-20). At most 40 people and 4 roles per person are read and 10 authors kept (CWE-400); the new rules use token scans over the first 3,000 and last 1,500 characters, with no regular expressions (CWE-1333). The endpoint is still loopback only (NIST SC-7, CWE-918). No dependency was added.
+- **Accepted risk:** grounding shows a name is in the document, not that the person wrote it; 7 of 48 held-out documents still had a wrong author value (6 with an unknown title left in front of the right name).
+- **Verification:** gate on held-out set 5: 0 ungrounded values in 48 documents, 4 of 4 non-loopback endpoints refused (`HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770`); 16 unit tests (`HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770`); `cargo clippy -p nexus-runtime --lib --features docconv -- -D warnings -A unknown_lints` exit 0.
+
+## 2026-12-22 — `nexus-bench` key lists ignore letter case (an upper-case key was not excluded)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-178 (improper handling of case sensitivity), CWE-345
+- **Severity:** not scored (found in review before any networked use of these flags). Local command line only: the person running the command types the list.
+- **Affected:** `crates/nexus-bench/src/bin/nexus-bench.rs` `key_list` (`queue winner --exclude` / `--admitted`, `queue tally --admitted`, `host check --admitted`)
+- **What changed:** signed records carry keys in lower-case hex, but a key typed in upper case was accepted and then compared as typed. `--exclude KEY` in upper case excluded nobody, so the submitter or the primary's own key could still be named winner of a verify claim; an admitted key in upper case counted for nothing (that side failed closed). The list is now lowered before use.
+- **Why it is secure now:** the list means the same keys whatever their letter case, so an exclusion cannot be lost through capital letters (CWE-178); wrong lengths and non-hex text are still refused with `bad_key_list` (CWE-20).
+- **Verification:** `scripts/real/nbs_queue_decentral_check.sh` (an upper-case `--exclude` gives the same winner as the lower-case one): `HistoryTest/runs/2026-12-22_121224Z_bench_a5d0512`; `scripts/real/nbs_tally_check.sh` (an upper-case `--admitted` list gives the same findings): `HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512`.
+
+## 2026-12-22 — Verdicts and strikes computed by every peer from public records (NBS-33)
+- **Type:** hardening (new pure module and one read-only command)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-20; NIST SI-7
+- **Severity:** not scored. No new packages (`Cargo.toml` and `Cargo.lock` unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `crates/nexus-bench/src/tally.rs` (new), `crates/nexus-bench/src/bin/nexus-bench.rs` (`queue tally`), `scripts/real/nbs_tally_check.sh` (new)
+- **What changed:** a peer can now work out by itself which benchmark results other keys confirmed or contradicted, instead of taking a gateway's verdict log. A vote is a signed `verify` or `tiebreak` claim that names the result plus that key's own comparable result inside the claim's time. Votes count only from admitted keys, never from the result's producer or the job's submitter, once per key, and a `verify` vote needs that key's winning signed draw for exactly that result. A result is rejected only when at least two re-runs that agree with each other outnumber its side; a run is struck only when at least two runs of the standing group disagree with it and more of them disagree than agree. A producer key the peer does not admit is no voice for its own result.
+- **Why it is secure now:** no single node or key decides a verdict or a strike (CWE-345); a free key plus one admitted helper cannot get an honest checker struck; re-runs that merely differ from everything (a benchmark that does not reproduce) lead to `disputed`, not to a strike; a claim changed after signing, a claim signed by another key and a draw made for another result are refused (CWE-347, NIST SI-7); record counts, votes per result (32 verify and 32 tiebreak) and claim times are bounded, so a flood costs bounded work (CWE-400); the function is pure and ordered, so peers with the same records and settings agree.
+- **Residual risk:** two admitted keys that collude can confirm a wrong result of one of them and get an honest objector struck, so the admitted list is the trust anchor; without `--admitted` every key votes (test use only). An honest re-run on hardware or a runtime build that answers differently beyond the tolerance looks like a disagreement. Jobs with more than one shard get no verdicts. Times are the signers' own clocks. Nothing blocks or pays a key because of a strike yet.
+- **Verification:** `cargo test --locked -p nexus-bench` (107 passed, 7 of them in `tally.rs`): `HistoryTest/runs/2026-12-22_121218Z_bench_a5d0512`; `scripts/real/nbs_tally_check.sh` with the real binary: `HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512` (pass); `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean. Formal compliance needs an assessment.
+
+## 2026-12-22 — "I'm here" switch for remote hands cannot be cleared quietly or aimed at another file (ENW-33)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-73, CWE-59, CWE-732, CWE-20, CWE-636
+- **Severity:** not scored (new feature, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/hands_presence_routes.rs`, `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/{endpoints,methods,describe}.rs`, `claude-ui/src/components/RemoteHands.tsx`
+- **What changed:** new runtime route and desktop card that create and remove a presence marker file for a remote-hands provider.
+- **Why it is secure now:** the runtime fixes the path and accepts one boolean (unknown fields refused); the folder is owner-only and the file is made with `create_new`, a symlink at the path is refused; the window's actions send fixed bodies; clearing the mark is a sensitive action (native confirmation and audit, NIST AC-3, AU-2) while setting it is instant; an unreadable state is shown as unknown, never as away. Residual risk: a holder of the management token can clear the mark without the desktop's confirmation.
+- **Verification:** `cargo test -p nexus-runtime --test hands_presence_http`, `npm test` in `claude-ui`, parity test of `claude-rust-core`; HistoryTest run `HistoryTest/runs/2026-12-22_115121Z_remote-hands-presence_5117c3b`.
+
 ## 2026-12-22 — Public site: one validated list of sister sites, a public allow-list for repository links, fewer deployments
 - **Type:** hardening and patch
 - **CVE / CWE / advisory:** none. CWE-200 (links to non-public repositories), CWE-601 and CWE-918 (hosts on a fixed allow-list; the live check follows no redirect), CWE-183 (allow-list instead of deny-list), CWE-20 (strict manifest validation), CWE-79 (values escaped on output), CWE-400 (deployment allowance, request caps).

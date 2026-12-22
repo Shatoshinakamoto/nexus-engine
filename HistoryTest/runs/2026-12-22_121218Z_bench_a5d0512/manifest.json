@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "52c53b1ae3b22cfb0ede6a969084d013badfd240d405cae091630bb1a69b7ee0",
+   "size": 1860
+  },
+  "command.txt": {
+   "sha256": "b871615823b95ada85e77f9e33cb8bea5bc3d1e3332d88e627a80fa204bd95a1",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "4719d420b75dcc9b8ef077a92cf1baf2171c179e691229d39e7b1c3a5f0f3a97",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5f7d49f933be047e0406fb422d63ced3cac9ee1f1464c68134d0d250f8f33368",
+   "size": 7644
+  },
+  "results/summary.txt": {
+   "sha256": "9be197d11085a1ff890dbaef4bb0b1b5d0adc414d46d186609fa9eebf6c2656c",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "888b427587bef922e56488c0931d4402676099b2f95cbe7cd5d1ca3ed883d810",
+  "run_id": "2026-12-22_120830Z_bench_a5d0512"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a5d0512806f3139c91fdbe6f8f09dc9aeed3dd32",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T12:12:18Z",
+  "dirty": true,
+  "duration_s": 4.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_121218Z_bench_a5d0512",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 107,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-bench crate tests: verdict and standing tally, final tree (NBS-33)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

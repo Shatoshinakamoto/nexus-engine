@@ -1,0 +1,11 @@
+id: 2026-12-22_113242Z_front-matter-nti149_da57770
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2434.7
+commit: da57770602f2dc4bb3cd2e142a6df14a95990d2f
+machine: cloud

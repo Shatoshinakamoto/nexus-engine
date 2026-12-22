@@ -151,6 +151,30 @@ again); it resolves Xcode project files, ours resolves the project logs, and no 
 The LTX model weights are under Lightricks' own community licences, are never bundled or fetched by NEXUS, and stay
 a person's own install; the plan lists each licence.
 
+### FocusQueue and Kairos-IDE (ideas for the FQK plan, 2026-12-22)
+
+[FocusQueue](https://github.com/haelyra/FocusQueue) and [Kairos-IDE](https://github.com/haelyra/Kairos-IDE) are both
+published by the GitHub account haelyra. FocusQueue is a macOS task queue for coding agents. **It publishes no
+licence**: there is no licence file and no licence line in its README at commit `721cbe3` (read 2026-12-22), so all
+rights stay with its author and we take ideas only. Kairos-IDE is an agent workbench under **AGPL-3.0-only** (read
+2026-12-22 at commit `70c2dd9`). Both informed the FQK plan
+([`docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md`](docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md)).
+
+From FocusQueue (beyond "Today's focus", credited above): one focus list across projects with a separate order file,
+task search with field words, one plan per task kept outside the repository, a review receipt bound to one commit,
+an archive-first finish, and its author's written UX lessons. From Kairos-IDE: a start block that fits a token
+budget with a reserved part per scope and an honest "N more not shown" line, origin stamps and a quote check on
+saved facts, one receipt per save attempt, honest agent status, and a benchmark with counters that must be zero.
+
+Ideas only. We read their public documents and some source files. No code, prompts, word lists, schemas or test data
+were copied, and nothing is bundled, linked or shipped. Two short section names in Develop ("Today's focus" and
+"Rest of queue") and the focus size of five match FocusQueue and are credited above. Kairos-IDE may be offered
+later as an optional second IDE, only as a separate program that the person installs and NEXUS finds and opens
+(plan section 4). Not affiliated with or endorsed by the author. Corrected on 2026-12-22 (plan row FQK-1): the
+registry entry in `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs`, the site page
+`site/content/learn/credits.page` and the FocusQueue rows of `docs/roadmap/universal-500k-wave2/E01.tsv` listed
+FocusQueue as MIT or as a port. All three now say that no licence is published and only ideas were used.
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |
