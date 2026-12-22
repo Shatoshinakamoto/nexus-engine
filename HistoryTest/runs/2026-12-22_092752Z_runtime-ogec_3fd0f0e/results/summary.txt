@@ -1,0 +1,11 @@
+id: 2026-12-22_092752Z_runtime-ogec_3fd0f0e
+verdict: pass
+verdict_reason: Trail gone on both clips at near per-frame level; no clip got worse in quality; cost stated.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3fd0f0e59ce170222303a48010be2e775b4b4fae
+machine: cloud

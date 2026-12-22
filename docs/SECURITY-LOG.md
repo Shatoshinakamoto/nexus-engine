@@ -1,3 +1,12 @@
+## 2026-12-22 — Video loop look-ahead plate keeps its work and reads bounded (OGEC-9c)
+- **Type:** hardening (quality fix in a development prototype; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-400 (bounded work), CWE-125 (no read outside a frame), CWE-20 (setting range).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/ogec_video.rs`, `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_measure.py`. No new dependencies. CPU only, no GPU work.
+- **What changed:** uncovered background is taken from one whole-frame painting per look-ahead window instead of small boxes.
+- **Why it is secure now:** `plate_window` is refused above 64 by `VideoSpec::validate`; at most one extra whole-frame refine per window; the plate is indexed only after an explicit inside-the-frame check; the area search visits each pixel once. No pixels or prompts are logged.
+- **Verification:** 5 unit tests of `ogec_video` (one new, including the out-of-range setting) and the measured clips: [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). Dependency scan not re-run: no dependency was added or changed.
+
 ## 2026-12-22 — No single key decides which imported benchmark scores count (NBS-37)
 - **Type:** hardening (new opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-347 (lists verified against client-pinned keys only), CWE-345 (one vote per key, newest list only, repeated keys refused), CWE-636 (rejection first, bad lists and unreachable quorums stop the run), CWE-20 / CWE-400 (strict JSON; 64 KiB trust file, 32 reviewers, 64 lists of 4 MiB), CWE-59 (links refused), CWE-117 (printable ASCII names).

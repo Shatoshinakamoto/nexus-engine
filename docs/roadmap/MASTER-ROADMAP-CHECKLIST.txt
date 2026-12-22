@@ -23504,7 +23504,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:230 | source-unchecked | independently-verified=no | section=NNS-13
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:242 | PRC-28 (PC) video loop run on A:
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:242 | source-unchecked | independently-verified=no | section=OGEC-9
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:248 | PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:248 | PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone. Failed on the PC 2026-12-22 (13.1 dB, blurred box and smear); fixed in the cloud the same day by the look-ahead plate (`OGEC-9c`, plan 9.23: 15.3 -> 25.1 dB on a like clip); PC recheck open
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:248 | source-unchecked | independently-verified=no | section=OGEC-9b
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:254 | PRC-30 (PC) desktop click-through (section 9.18)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:254 | source-unchecked | independently-verified=no | section=OGEC-14

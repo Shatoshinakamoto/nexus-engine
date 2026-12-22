@@ -2622,3 +2622,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_075214Z_bench_2cec4b4,2026-12-22T07:52:14Z,bench,2cec4b4,,cloud container,partial,4,1,,"NBS-37 docs and source checks: E2E tier 1, F-20"
 2026-12-22_075215Z_bench_2cec4b4,2026-12-22T07:52:15Z,bench,2cec4b4,,cloud container,partial,4,1,,"NBS-37 docs and source checks: E2E tier 2, F-20"
 2026-12-22_075244Z_bench_2cec4b4,2026-12-22T07:52:44Z,bench,2cec4b4,,cloud container,pass,,,,"NBS-37 clippy: nexus-bench, warnings as errors"
+2026-12-22_092752Z_runtime-ogec_3fd0f0e,2026-12-22T09:27:52Z,runtime-ogec,3fd0f0e,,cloud container,pass,9,0,0,"OGEC-9c look-ahead plate: trail, pan, still and proxy checks at 512 px"

@@ -1,0 +1,202 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "753db2c8f0416e59920f7415e1af155470db0d9033f655b95d8ec46db891e833",
+   "size": 4879
+  },
+  "command.txt": {
+   "sha256": "5b799aced49048d1746ffef805beb7a6890a4c19f31d305496494fe16123bdbf",
+   "size": 168
+  },
+  "environment.md": {
+   "sha256": "ffa7276839e625eb0e368bb84c22c6b0477b324e2a1e4cbff9187429739b938f",
+   "size": 165
+  },
+  "logs/logs/cargo-test.log": {
+   "sha256": "c7773aaa133e4fc0c134339a4d2d8c3d1ad5911d9623ef25c394f3687bfff6fa",
+   "size": 736
+  },
+  "logs/logs/clippy.log": {
+   "sha256": "c2aada913496a6a0fb2f83fa7fee957fecdfffd44c58deb92c6750c889e7960c",
+   "size": 658
+  },
+  "logs/logs/commands.sh.txt": {
+   "sha256": "b371f0194e2f7856c28e68f1c0bc3fe748de41490c7fe78bb868b350e12c3436",
+   "size": 1553
+  },
+  "logs/logs/final.log": {
+   "sha256": "0bac0a2cdc768fbd3f92fddb80c58ac87ab4d9823c0087b15f8ed692225df3e9",
+   "size": 1995
+  },
+  "logs/logs/first-version.log": {
+   "sha256": "58b953136c757b7e4d2bfca8edbb06dd37f5d617e194c04d8d9a55d1659a5ab1",
+   "size": 852
+  },
+  "results/results/ball_0/action_loop.jsonl": {
+   "sha256": "5982642c24ba59b35f2eeac05521cb3bdc20762c3c170e206c45dd69b3d798f6",
+   "size": 1547
+  },
+  "results/results/ball_0/summary.json": {
+   "sha256": "a7196c729915b12320406355bcbaab3c5638ceef6759fc7aa54b512a30e7d179",
+   "size": 273
+  },
+  "results/results/fball.png": {
+   "sha256": "3161acc9c28a058364f147da6a439748bc02a0b6cedbc36964a2b184237fe59f",
+   "size": 956866
+  },
+  "results/results/fball_8/action_loop.jsonl": {
+   "sha256": "1fc5a51a7f984bbdadb052126518aee7c661241dc8060b0b6adf50eade1ad8a3",
+   "size": 1548
+  },
+  "results/results/fball_8/action_predict.jsonl": {
+   "sha256": "bd4899a5f5ef0b16f5c226bd29ca1db3dbc6aa5103d91c78c9ab7f125d90eb26",
+   "size": 405
+  },
+  "results/results/fball_8/action_proxy.jsonl": {
+   "sha256": "b82ed17fec2218849d22d94636581f49fb9f7915172f5edf5ea0c0b590582866",
+   "size": 1702
+  },
+  "results/results/fball_8/summary.json": {
+   "sha256": "73330f031f88c557e453347ab27e02702d88a8aae3fe00e024d10adba4578eb0",
+   "size": 550
+  },
+  "results/results/fcat.png": {
+   "sha256": "44bf394d64e3695dd427414f836e07b7327ff97814ada318613a31c03385f825",
+   "size": 1283958
+  },
+  "results/results/fcat_0/action_loop.jsonl": {
+   "sha256": "338cafdb7c08501137bd48098ecca1a7479b374888794fdd45ad288def07281c",
+   "size": 2914
+  },
+  "results/results/fcat_0/summary.json": {
+   "sha256": "cc16530e4ba0d7bde068c0968f746c7c2ccd8af69ca108168ccd7155fbb16152",
+   "size": 276
+  },
+  "results/results/fcat_8/action_loop.jsonl": {
+   "sha256": "4f375e05a0d72829253fc83c880a0727441eaede2c4b11d8d1fc289d1f39f39b",
+   "size": 2916
+  },
+  "results/results/fcat_8/summary.json": {
+   "sha256": "d609b7f46282ff9415e96bffca97b73d746affab548a8612749a680aa66ddb0e",
+   "size": 276
+  },
+  "results/results/fpan_0/pan_loop.jsonl": {
+   "sha256": "2ac3625358f32dde69770f0f04fc8cfe15f5b15121d6d10244527885ccc60c75",
+   "size": 1547
+  },
+  "results/results/fpan_0/summary.json": {
+   "sha256": "fd4be2bd1cd3b63983a9b5536cd879034b6d521398a9c02bbd7736599eb51eab",
+   "size": 272
+  },
+  "results/results/fpan_8/pan_loop.jsonl": {
+   "sha256": "67f4db45a2021e9df2c27927a8b02baf99facb56cc303f3f707043f39e98e4fb",
+   "size": 1532
+  },
+  "results/results/fpan_8/summary.json": {
+   "sha256": "127d9a6d4d9958c32ba04ff585b20983bbd1a7d5e47f0fe5feda4ec4854dc92f",
+   "size": 271
+  },
+  "results/results/fstatic_8/static_loop.jsonl": {
+   "sha256": "285c8ca0a636015bb344418b4ce201148bd5bfae2c160df3b6fe9fa2b112f3fd",
+   "size": 1525
+  },
+  "results/results/fstatic_8/summary.json": {
+   "sha256": "1fa37d8a34fccc8de8b5db4d0989691beb871be85708dd21a29b69ea67791308",
+   "size": 268
+  },
+  "results/results/px_0/action_proxy.jsonl": {
+   "sha256": "4c581ac2e64418829f26aa5724544340d42d351d9ac31930346c01d46ef7f38f",
+   "size": 1701
+  },
+  "results/results/px_0/pan_proxy.jsonl": {
+   "sha256": "d9b3961a1a6572719e8c15bb8b7506a27b17d9b89c2acd220864d37895973683",
+   "size": 1701
+  },
+  "results/results/px_0/static_proxy.jsonl": {
+   "sha256": "619376fd7208f2b0e9272a565bed01e1e64f6135b72c0984e516cddacc6de488",
+   "size": 1701
+  },
+  "results/results/px_0/summary.json": {
+   "sha256": "9976c3faa34812133385aa86e6def068d9abc503f469ec1a53858165b22567e0",
+   "size": 618
+  },
+  "results/results/px_8/action_proxy.jsonl": {
+   "sha256": "15e9b668a5937daaf76c405ed13204e3d65773246c64172ad11cfec39ea60075",
+   "size": 1702
+  },
+  "results/results/px_8/pan_proxy.jsonl": {
+   "sha256": "7027ef5e62095023bd3b234402061c43515bc73095a84afcf5768e853b570bba",
+   "size": 1702
+  },
+  "results/results/px_8/static_proxy.jsonl": {
+   "sha256": "187538fe422fb76994e56cb4ac9b6e5bfea19b5225915b1ee867a0ac43dbf1b3",
+   "size": 1701
+  },
+  "results/results/px_8/summary.json": {
+   "sha256": "033109912ef2273cf6ecb791df33c84d65c691d08179964dfb12bf16188c2422",
+   "size": 618
+  },
+  "results/results/px_cat_0/action_proxy.jsonl": {
+   "sha256": "ea9542ac9a4a1bca208087f7b386b8306aee8b157cbf3b554c3a4d93112c58a8",
+   "size": 3260
+  },
+  "results/results/px_cat_0/pan_proxy.jsonl": {
+   "sha256": "e7b2b99457dd76d09a6b39590636536435b735a7760de16d621e9907576c31ea",
+   "size": 3260
+  },
+  "results/results/px_cat_0/summary.json": {
+   "sha256": "ca0855661e508ae554b8cd1450350e171bb5e96da44cd21e967d77693f0eeb0f",
+   "size": 424
+  },
+  "results/results/px_cat_8/action_proxy.jsonl": {
+   "sha256": "2c27561cdbdad5a2bd3df62fbe5f1aebe31860afa0515421fe6d1a5d05f7e131",
+   "size": 3262
+  },
+  "results/results/px_cat_8/pan_proxy.jsonl": {
+   "sha256": "0bbe820f011fc7e647ee9776d9342efcde7115f27eee918092644f5c0213b225",
+   "size": 3262
+  },
+  "results/results/px_cat_8/summary.json": {
+   "sha256": "60cc9bb2420ee6d15ccf2ee661dc05a8a8fa64291359f6f3676db70a4f26be1f",
+   "size": 424
+  },
+  "results/summary.txt": {
+   "sha256": "9a59224638a1a5333a6b494c83d9cd99579e484da059c22a7ee0b909f5905bd8",
+   "size": 336
+  }
+ },
+ "previous": {
+  "manifest_sha256": "14b729c77316c2def60e3e19b5deeb3eee757bf7b4ecc6de73af981ea6cfc8b9",
+  "run_id": "2026-12-22_075244Z_bench_2cec4b4"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T09:27:52Z",
+  "commit": "3fd0f0e59ce170222303a48010be2e775b4b4fae",
+  "count_unit": "",
+  "date_utc": "2026-12-22T09:27:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_092752Z_runtime-ogec_3fd0f0e",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "OGEC thread, PRC-29 fix",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-9c look-ahead plate: trail, pan, still and proxy checks at 512 px",
+  "verdict": "pass",
+  "verdict_reason": "Trail gone on both clips at near per-frame level; no clip got worse in quality; cost stated."
+ },
+ "schema": 1
+}
