@@ -62,7 +62,7 @@ unless you ask for them.</p>
 export and need no network. Neither is locked: whoever sees them can read them.</li>
 <li>Make a <strong>share code</strong>, for example <code>3f9a-1c02-77be-d410</code>, that expires on its own.</li>
 <li>Show a <strong>QR code</strong> for any code of up to 1,500 characters.</li>
-<li><strong>Import</strong> on the other side: you first see a summary of what will change, and nothing happens until you agree.</li>
+<li><strong>Import</strong> on the other side: you first see every change, one line each, and nothing happens until you agree.</li>
 </ul>
 <p>In NEXUS Desktop this is under Settings, Backup. In a terminal the program is <code>nexus-settings</code>.</p>
 <h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
@@ -112,14 +112,15 @@ export and need no network. Neither is locked: whoever sees them can read them.<
 </tr>
 <tr>
 <td>Project memory files</td>
-<td>Terminal only; the &quot;Project memory&quot; switch in the desktop adds nothing</td>
+<td>Terminal only. The memory notes of a project travel with the section <strong>Projects</strong></td>
 <td><code>--memory-dir DIR</code></td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="what-is-in-an-export">What is in an export</h2>
 <p>You pick the sections: desktop settings, routing rules, Develop projects (instructions, knowledge, checks and
-coordinator rules), connections, local connectors, project memory and, only if you ask, saved keys.</p>
+coordinator rules), connections, local connectors and, only if you ask, saved keys. The terminal program can add project
+memory files.</p>
 <p><strong>Always left out</strong>, also in a full export:</p>
 <ul>
 <li>the values of your saved keys in readable form,</li>
@@ -158,8 +159,11 @@ the token but has no button for it. For longer or more sensitive shares, take th
 <li>Settings that are missing in the file stay as they are on your computer.</li>
 <li>Offline codes are packed with fixed word lists, version 1 and 2. Both stay in the program, so older codes still open. An
 unknown version is refused as damaged.</li>
-<li>Every value passes the same checks as when you type it in yourself. Invalid routing rules stop the import with a message;
-an invalid connection is skipped.</li>
+<li>Every value passes the same checks as when you type it in yourself. NEXUS first tries the import on copies of your
+settings. Invalid routing rules stop it there, before anything is changed. A connection that does not fit your list is
+named and skipped.</li>
+<li>A cleaned file has gaps where folder paths and addresses were. Your own values stay in those places, and the list names
+them.</li>
 </ul>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
@@ -167,6 +171,8 @@ an invalid connection is skipped.</li>
 (CWE-312, CWE-522). The short code alone never opens a share with keys in it.</li>
 <li>A share that was changed or cut does not open, because the encryption also checks that nothing was altered (CWE-345).</li>
 <li>Packed data has size limits, so a tiny code can't unpack into something huge (CWE-409).</li>
+<li>The list of changes comes from comparing your settings before and after the trial, not from what the file says about
+itself (CWE-451). A long list is asked in up to four parts, and a longer one is refused in the desktop.</li>
 <li>Imported project checks arrive not approved, and imported connectors are not started (CWE-862).</li>
 <li>The home network listener answers private and local addresses only (CWE-306) and sends only the encrypted copy.</li>
 </ul>
@@ -203,8 +209,8 @@ an invalid connection is skipped.</li>
 <ul>
 <li>The desktop cards were <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md" rel="noopener noreferrer" class="src-link">checked in a browser with demo data</a>,
 not in the real Windows app.</li>
-<li>The preview says that desktop settings will be merged, but not which ones. The desktop app names them in a second question,
-the terminal does not. Read a file from someone else before you apply it.</li>
+<li>A setting that another window changes between your yes and the save is not in the list. Read a file from someone else
+before you apply it.</li>
 <li>The home network search was never tried between two real computers. Some Wi-Fi networks block it, and Windows asks
 whether the listener may pass the firewall.</li>
 <li>A folder store can't enforce expiry or use limits: someone who can write to the folder can copy the file. The encryption
