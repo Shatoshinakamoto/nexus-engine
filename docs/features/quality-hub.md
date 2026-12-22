@@ -45,7 +45,7 @@ sequenceDiagram
   UI->>Board: checkAdd (fixed commands)
   You->>Board: Approve… (native dialog: exact command + folder)
   You->>UI: Run approved checks
-  UI->>Board: checkRun (one at a time; "Running now")
+  UI->>Board: checkRun (one at a time, "Running now")
   Board-->>UI: exit code, output tail → pipeline Done / Problems
   You->>UI: Start AI review
   UI->>Model: prompt + references + check results

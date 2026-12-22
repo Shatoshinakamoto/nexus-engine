@@ -11,14 +11,14 @@ indexed like any document, so it can be searched and cited, and the reading is a
 
 ```mermaid
 flowchart LR
-    A[page picture PNG/JPEG] --> B[bounded decode image_codec]
-    B --> C[line finder: Otsu ink mask, row profile, bands >= 5 px, padded boxes]
-    C --> D[each line: PIL-style bilinear resize to 384x384, normalise]
-    D --> E[ViT encoder -> TrOCR decoder, greedy, <= 96 tokens]
-    E --> F[byte-level BPE detokenise]
-    F --> G[OcrPage text + line boxes]
-    G --> H[/v1/nexus/ocr answer]
-    G --> I[documents ingest_recognized -> chunks, search, citations]
+    A["page picture PNG/JPEG"] --> B["bounded decode image_codec"]
+    B --> C["line finder: Otsu ink mask, row profile, bands >= 5 px, padded boxes"]
+    C --> D["each line: PIL-style bilinear resize to 384x384, normalise"]
+    D --> E["ViT encoder -> TrOCR decoder, greedy, <= 96 tokens"]
+    E --> F["byte-level BPE detokenise"]
+    F --> G["OcrPage text + line boxes"]
+    G --> H["/v1/nexus/ocr answer"]
+    G --> I["documents ingest_recognized -> chunks, search, citations"]
 ```
 
 - `crate::ocr` (`crates/nexus-runtime/src/ocr.rs`): `find_ocr_dir`, `OcrBackend::load`, `recognize_line`,
