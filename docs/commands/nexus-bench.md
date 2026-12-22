@@ -37,6 +37,7 @@ nexus-bench queue order FILE|DIR... [--witnesses K] [--require-pq]
 nexus-bench queue winner FILE|DIR... --job CID --shard N [--role ROLE] [--now TIME] [--exclude KEYS]
                          [--admitted KEYS] [--result-cid CID --permille N] [--require-pq]
 nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
+nexus-bench queue tally FILE|DIR... [--admitted KEYS] [--tolerance PERMILLE] [--require-pq]
 nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--now TIME] [--pq]
 nexus-bench host verify FILE... [--require-pq]
 nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N] [--confident]
@@ -188,13 +189,14 @@ They work on local files only. Rules: [feature page](../features/network-benchma
 | `--key-dir` | folder | required | `sign-*`, `draw` | Node signing key folder; keep it private |
 | `--out` | file | required | `sign-*` | Signed record; never overwrites a file |
 | `--pq` | switch | off | `sign-*` | Adds the ML-DSA-65 signature |
-| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `order`, `winner` | Refuses records without ML-DSA-65 |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `order`, `winner`, `tally` | Refuses records without ML-DSA-65 |
 | `--witnesses` | 1..64 | 2 | `order` | Independent witnesses a job needs. 1 lets a single peer place a job |
 | `--job`, `--shard` | CID, number | required | `winner` | Which shard to decide |
 | `--role` | `primary`, `verify`, `tiebreak` | `primary` | `winner` | Which kind of claim competes |
 | `--now` | UTC time | current time | `winner` | Time used for claim expiry |
-| `--exclude` | 64-hex keys, comma separated | none | `winner` | Keys that may not take the role: the submitter and nodes that already ran the shard |
-| `--admitted` | 64-hex keys, comma separated | every key | `winner` | Only these keys compete. **Without it a flood of new keys can win** (CWE-345) |
+| `--exclude` | 64-hex keys, comma separated, upper or lower case | none | `winner` | Keys that may not take the role: the submitter and nodes that already ran the shard |
+| `--admitted` | 64-hex keys, comma separated, upper or lower case | every key | `winner`, `tally` | Only these keys compete (`winner`) or vote (`tally`). **Without it a flood of new keys can win or outvote honest peers** (CWE-345) |
+| `--tolerance` | 0..1000 | 950 | `tally` | Share of items, in permille, that must be equal for two runs to agree. Lower accepts more difference and makes a wrong result easier to confirm |
 | `--result-cid` | CID | required for `verify`, `tiebreak`, `draw` | `winner`, `draw` | The published result being checked |
 | `--permille` | 0..1000 | required for `verify`, `draw` | `winner`, `draw` | The job's `verify_permille` |
 
@@ -202,10 +204,22 @@ They work on local files only. Rules: [feature page](../features/network-benchma
 `ticket` and `wins`; the ticket goes into the verify claim. Extra error codes: `bad_key_list`, `bad_result_cid`,
 `bad_ticket`, `missing_permille`, `bad_witnesses`, `bad_args`, `bad_expiry`, `bad_role`, `bad_shard`.
 
+`tally` reads jobs, claims and results and prints this peer's own verdict for every result (`unchecked`,
+`confirmed`, `rejected` or `disputed`, with `votes_for`, `votes_against`, `strikes` and, when rejected,
+`replaced_by`: the re-run record that stands instead) and a standing for every key (`confirmed`, `rejected`,
+`disputed`, `unchecked`, `checks`, `strikes`). Rule: [feature page](../features/network-benchmark-scoring.md).
+It also prints `unused_claims` (re-run claims that gave no vote) and `skipped_unverified` (files that are neither
+a valid job, claim, witness nor result). It changes nothing and contacts nobody: two peers with the same records,
+the same `--admitted` list and the same `--tolerance` print the same answer. Without `--admitted` every key
+votes, which is only safe for a test. A tolerance above 1000 is `bad_args`; more than 100,000 records of one kind
+is `too_many_records` (both exit 1).
+
 ```bash
 nexus-bench queue sign-job job.json --key-dir ~/.config/nexus/bench --out records/job.json
 nexus-bench queue order records/ --witnesses 3
 nexus-bench queue draw --result-cid bafkrei... --permille 200 --key-dir ~/.config/nexus/bench
+nexus-bench queue tally records/ --admitted KEY1,KEY2,KEY3
+nexus-bench queue tally records/ --admitted KEY1,KEY2,KEY3 --tolerance 1000 --require-pq
 ```
 
 ## Host commands (NBS-43/44)
@@ -228,7 +242,7 @@ cards and results from files or folders and lists the peers that meet a minimum 
 | `--max-age-days` | 1..3650 | 30 | `check` | Older results are refused |
 | `--confident` | switch | off | `check` | The lower end of the 95 % interval must reach `--min`; needs 0/1 item scores |
 | `--confirmed` | 0..64 | 0 | `check` | How many admitted peers must agree. **0 accepts the peer's own word** (CWE-345) |
-| `--admitted` | 64-hex keys, comma separated | required with `--confirmed` | `check` | Whose results may confirm |
+| `--admitted` | 64-hex keys, comma separated, upper or lower case | required with `--confirmed` | `check` | Whose results may confirm |
 | `--tolerance` | 1..1000 | 950 | `check` | Share of equal item scores, in permille, that counts as agreement |
 
 `check` prints `peers`, `refused` (each with a reason) and `skipped_files`, and exits 1 when no peer passes. Reasons:

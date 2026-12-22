@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6579755b70d26521bb720be8d89f82b8c5f47d4e3f19e8877871b70d9531a71",
+   "size": 1676
+  },
+  "command.txt": {
+   "sha256": "82f228e4e9c8715c6a22c3a9ef100e96cf3d7950d83cb85d2e101c983b69c719",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "8e097da85b3a7f91456654925b0828f3c30ca08398287104f941113b85484bcc",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "81dcb9677018a3409824dcf5b0bdec991f2769c6c2bf3175311307f9af9114f2",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7aa9881b892fd4c747d22823c02407e3980181df01dfb7b26544b05dc07741a1",
+  "run_id": "2026-12-22_120409Z_docs_462680e"
+ },
+ "run": {
+  "area": "runtime-fmt",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c457acbad9cd6f659c75276a760cb3bd8e5fc35d",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:16:15Z",
+  "dirty": false,
+  "duration_s": 20.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_121615Z_runtime-fmt_c457acb",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "embodied network thread (ENW-33 follow-up)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo fmt check after fixing the module order in nexus-runtime lib.rs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

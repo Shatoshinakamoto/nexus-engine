@@ -1,0 +1,939 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "set": "5",
+ "docs": 48,
+ "formats": {
+  "docx": 12,
+  "odt": 12,
+  "pdf": 12,
+  "html": 12
+ },
+ "field_accuracy": {
+  "title": 0.979,
+  "authors": 0.854,
+  "date": 1.0,
+  "doc_type": 0.896,
+  "organization": 0.854,
+  "language": 1.0
+ },
+ "overall": 0.9306,
+ "ungrounded_values": 0,
+ "ungrounded": [],
+ "dropped_total": 3,
+ "errors": [],
+ "mean_seconds": 50.55,
+ "loopback_refusals": [
+  {
+   "endpoint": "http://example.com:80",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://[REDACTED:private-ip]:11436",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://user@127.0.0.1:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "https://[::2]:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  }
+ ],
+ "gate": {
+  "a_accuracy_ge_90": true,
+  "b_zero_ungrounded": true,
+  "d_authors_ge_85": true,
+  "c_loopback_only": true
+ },
+ "authors_accuracy": 0.854,
+ "misses": [
+  [
+   "e05",
+   "organization",
+   "La Maison Carrel",
+   "Maison Carrel"
+  ],
+  [
+   "e07",
+   "authors",
+   [
+    "Dña. Beatriz Sandoval"
+   ],
+   [
+    "Beatriz Sandoval"
+   ]
+  ],
+  [
+   "e11",
+   "organization",
+   null,
+   "Stonecroft Surveys"
+  ],
+  [
+   "e13",
+   "title",
+   "Ihr Kontrolltermin",
+   "Betreff: Ihr Kontrolltermin"
+  ],
+  [
+   "e15",
+   "doc_type",
+   "memo",
+   "other"
+  ],
+  [
+   "e16",
+   "doc_type",
+   "paper",
+   "press_release"
+  ],
+  [
+   "e16",
+   "organization",
+   null,
+   "Zwembad De Meerkoet"
+  ],
+  [
+   "e17",
+   "doc_type",
+   "report",
+   "paper"
+  ],
+  [
+   "e20",
+   "authors",
+   [
+    "Ivel Valley Joinery"
+   ],
+   []
+  ],
+  [
+   "e20",
+   "organization",
+   null,
+   "Ivel Valley Joinery"
+  ],
+  [
+   "e25",
+   "authors",
+   [
+    "Captain Morag Sutherland"
+   ],
+   [
+    "Morag Sutherland"
+   ]
+  ],
+  [
+   "e32",
+   "authors",
+   [
+    "Geom. Alessio Trevisan"
+   ],
+   [
+    "Alessio Trevisan"
+   ]
+  ],
+  [
+   "e38",
+   "doc_type",
+   "report",
+   "paper"
+  ],
+  [
+   "e39",
+   "authors",
+   [
+    "Maître Capucine Delorme"
+   ],
+   [
+    "Capucine Delorme"
+   ]
+  ],
+  [
+   "e43",
+   "authors",
+   [
+    "Lady Venetia Ashcombe"
+   ],
+   [
+    "Venetia Ashcombe"
+   ]
+  ],
+  [
+   "e43",
+   "organization",
+   null,
+   "Ashcombe & Vane Florists"
+  ],
+  [
+   "e44",
+   "organization",
+   "La Corale San Giusto",
+   "Corale San Giusto"
+  ],
+  [
+   "e45",
+   "authors",
+   [
+    "The Reverend Dorothea Makepeace"
+   ],
+   [
+    "Dorothea Makepeace"
+   ]
+  ],
+  [
+   "e45",
+   "doc_type",
+   "paper",
+   "other"
+  ],
+  [
+   "e48",
+   "organization",
+   null,
+   "Gartenbau Lindqvist"
+  ]
+ ],
+ "rows": [
+  {
+   "doc": "e01",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 129.04,
+   "title": "Marlpit Buses adds night services on three routes",
+   "authors": [
+    "Ifeoma Lindqvist"
+   ],
+   "date": "2025-01-09",
+   "doc_type": "press_release",
+   "organization": "Marlpit Buses",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e02",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 43.98,
+   "title": "Tyre checks before each shift",
+   "authors": [
+    "Desmond Achterberg"
+   ],
+   "date": "2025-02-18",
+   "doc_type": "memo",
+   "organization": "Harrowgate Couriers",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e03",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 46.95,
+   "title": "Stadtbibliothek Sonnenfeld verlängert die Öffnungszeiten",
+   "authors": [
+    "Konrad Wiesinger"
+   ],
+   "date": "2025-03-03",
+   "doc_type": "press_release",
+   "organization": "Stadtbibliothek Sonnenfeld",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "e04",
+   "format": "html",
+   "exit": 0,
+   "seconds": 53.6,
+   "title": "Re: Vaccination reminder for Biscuit",
+   "authors": [
+    "Rowena Thistlewood"
+   ],
+   "date": "2025-03-27",
+   "doc_type": "letter",
+   "organization": "Wexcombe Veterinary Practice",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e05",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 45.84,
+   "title": "La Maison Carrel présente sa collection de céramiques d’été",
+   "authors": [
+    "Aurélie Vasseur"
+   ],
+   "date": "2025-04-22",
+   "doc_type": "press_release",
+   "organization": "La Maison Carrel",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "e06",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 66.24,
+   "title": "Minutes: allotment committee",
+   "authors": [
+    "Li Na Zhou"
+   ],
+   "date": "2025-05-07",
+   "doc_type": "minutes",
+   "organization": "Pipers Field Allotments",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e07",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 47.94,
+   "title": "Informe anual: biblioteca escolar",
+   "authors": [
+    "Dña. Beatriz Sandoval"
+   ],
+   "date": "2025-06-16",
+   "doc_type": "report",
+   "organization": "Colegio San Telmo",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "e08",
+   "format": "html",
+   "exit": 0,
+   "seconds": 36.6,
+   "title": "Quarrendon Leisure Centre reopens its pool",
+   "authors": [],
+   "date": "2025-07-01",
+   "doc_type": "press_release",
+   "organization": "Quarrendon Leisure Centre",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e09",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 38.97,
+   "title": "Memo: stock count",
+   "authors": [
+    "Tamsin Okereke"
+   ],
+   "date": "2025-07-14",
+   "doc_type": "memo",
+   "organization": "Bellweather Hardware",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e10",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 50.08,
+   "title": "Il Museo della Seta inaugura una sala dedicata ai telai",
+   "authors": [
+    "Federica Lombardini"
+   ],
+   "date": "2025-08-05",
+   "doc_type": "press_release",
+   "organization": "Museo della Seta",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "e11",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 49.32,
+   "title": "Report: Damp survey, 14 Tanner Row",
+   "authors": [
+    "Philippa Hargreave"
+   ],
+   "date": "2025-08-29",
+   "doc_type": "report",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e12",
+   "format": "html",
+   "exit": 0,
+   "seconds": 42.66,
+   "title": "Policy: visitors on site",
+   "authors": [
+    "Callum Jessop"
+   ],
+   "date": "2025-09-01",
+   "doc_type": "policy",
+   "organization": "Brackenhurst Foundry",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e13",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 61.0,
+   "title": "Ihr Kontrolltermin",
+   "authors": [
+    "Henrike Mertens"
+   ],
+   "date": "2025-09-11",
+   "doc_type": "letter",
+   "organization": "Zahnarztpraxis Dr. Mertens",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "e14",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 51.34,
+   "title": "Saltmarsh Coffee Roasters opens a training school",
+   "authors": [
+    "Leonie Abara",
+    "Fraser McKinnell"
+   ],
+   "date": "2025-09-24",
+   "doc_type": "press_release",
+   "organization": "Saltmarsh Coffee Roasters",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e15",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 45.21,
+   "title": "Site diary",
+   "authors": [
+    "Stellan Voronin"
+   ],
+   "date": "2025-10-08",
+   "doc_type": "memo",
+   "organization": "Kestrelgate Construction",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e16",
+   "format": "html",
+   "exit": 0,
+   "seconds": 44.24,
+   "title": "Zwembad De Meerkoet krijgt een buitenbad",
+   "authors": [
+    "Joost Hoekstra"
+   ],
+   "date": "2025-10-16",
+   "doc_type": "paper",
+   "organization": null,
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "e17",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 51.36,
+   "title": "Measuring tyre wear with roadside cameras",
+   "authors": [
+    "Oluwaseun Adebayo",
+    "Ingrid Fjeldstad"
+   ],
+   "date": "2025-11-03",
+   "doc_type": "report",
+   "organization": "Holmfirth University",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e18",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 43.51,
+   "title": "Memo: lab coat laundry",
+   "authors": [
+    "Cecily Arkwright"
+   ],
+   "date": "2025-11-19",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e19",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 54.76,
+   "title": "Fallowmere Wildlife Trust buys forty hectares of fen",
+   "authors": [
+    "Tobias Renshaw"
+   ],
+   "date": "2025-12-04",
+   "doc_type": "press_release",
+   "organization": "Fallowmere Wildlife Trust",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e20",
+   "format": "html",
+   "exit": 0,
+   "seconds": 40.15,
+   "title": "Invoice 3308",
+   "authors": [
+    "Ivel Valley Joinery"
+   ],
+   "date": "2025-01-10",
+   "doc_type": "invoice",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e21",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 54.32,
+   "title": "A Padaria Moinho Velho abre uma segunda loja em Braga",
+   "authors": [
+    "Rui Carvalhal"
+   ],
+   "date": "2025-02-06",
+   "doc_type": "press_release",
+   "organization": "Padaria Moinho Velho",
+   "language": "pt",
+   "dropped": []
+  },
+  {
+   "doc": "e22",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 46.47,
+   "title": "Winter news from the Oxbow Rowing Club",
+   "authors": [
+    "Magnus Oyelade"
+   ],
+   "date": "2025-02-12",
+   "doc_type": "other",
+   "organization": "Oxbow Rowing Club",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e23",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 46.86,
+   "title": "Fermeture du parking nord",
+   "authors": [
+    "Thierry Blanchard"
+   ],
+   "date": "2025-03-04",
+   "doc_type": "memo",
+   "organization": "Hôpital Saint-Roch",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "e24",
+   "format": "html",
+   "exit": 0,
+   "seconds": 51.21,
+   "title": "Annual report: school meals",
+   "authors": [
+    "Abena Darkwah",
+    "Julian Pethick"
+   ],
+   "date": "2025-03-28",
+   "doc_type": "report",
+   "organization": "Thornley Academy Trust",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e25",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 45.81,
+   "title": "Dunwick Harbour Board bans jet skis inside the breakwater",
+   "authors": [
+    "Captain Morag Sutherland"
+   ],
+   "date": "2025-04-15",
+   "doc_type": "press_release",
+   "organization": "Dunwick Harbour Board",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e26",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 65.73,
+   "title": "Protokoll: Vorstandssitzung",
+   "authors": [
+    "Gerda Paulsen"
+   ],
+   "date": "2025-04-29",
+   "doc_type": "minutes",
+   "organization": "Sportverein Rot-Weiß Halden",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "e27",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 36.14,
+   "title": "Operating instructions: G40 garden shredder",
+   "authors": [],
+   "date": "2025-05-13",
+   "doc_type": "manual",
+   "organization": "Petherton Tools",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e28",
+   "format": "html",
+   "exit": 0,
+   "seconds": 38.83,
+   "title": "Expense claims deadline",
+   "authors": [
+    "Oksana Halloway"
+   ],
+   "date": "2025-05-30",
+   "doc_type": "memo",
+   "organization": "Wrenfield Publishing",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e29",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 56.15,
+   "title": "La Orquesta de Cámara de Tarifa abre su temporada con Haydn",
+   "authors": [
+    "Remedios Albarracín"
+   ],
+   "date": "2025-06-09",
+   "doc_type": "press_release",
+   "organization": "Orquesta de Cámara de Tarifa",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "e30",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 51.69,
+   "title": "Re: Warranty claim for the bay window",
+   "authors": [
+    "Bronwen Achebe"
+   ],
+   "date": "2025-06-23",
+   "doc_type": "letter",
+   "organization": "Castlerigg Windows Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e31",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 45.32,
+   "title": "Hobbs Lane Dairy switches to glass bottles",
+   "authors": [
+    "Raphael Okonedo"
+   ],
+   "date": "2025-07-07",
+   "doc_type": "press_release",
+   "organization": "Hobbs Lane Dairy",
+   "language": "en",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "e32",
+   "format": "html",
+   "exit": 0,
+   "seconds": 49.89,
+   "title": "Relazione: manutenzione dell’impianto di irrigazione",
+   "authors": [
+    "Geom. Alessio Trevisan"
+   ],
+   "date": "2025-07-21",
+   "doc_type": "report",
+   "organization": "Consorzio Agrario del Brenta",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "e33",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 56.32,
+   "title": "Meeting notes: summer fair planning",
+   "authors": [
+    "Kirsty Baxendale"
+   ],
+   "date": "2025-08-04",
+   "doc_type": "minutes",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e34",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 58.15,
+   "title": "Brauerei Falkenstein füllt ihr erstes alkoholfreies Weizen ab",
+   "authors": [
+    "Annegret Schuster"
+   ],
+   "date": "2025-08-19",
+   "doc_type": "press_release",
+   "organization": "Brauerei Falkenstein GmbH",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "e35",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 44.08,
+   "title": "Notice: road closure, Abbey Street",
+   "authors": [],
+   "date": "2025-09-02",
+   "doc_type": "other",
+   "organization": "Wolverley Town Council",
+   "language": "en",
+   "dropped": [
+    "authors"
+   ]
+  },
+  {
+   "doc": "e36",
+   "format": "html",
+   "exit": 0,
+   "seconds": 59.62,
+   "title": "Memo: timetable changes",
+   "authors": [
+    "Gwilym Parry"
+   ],
+   "date": "2025-09-17",
+   "doc_type": "memo",
+   "organization": "Ysgol Bryn Coed",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e37",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 46.01,
+   "title": "Beleid: gebruik van de bedrijfsbus",
+   "authors": [
+    "Femke Dijkstra"
+   ],
+   "date": "2025-10-01",
+   "doc_type": "policy",
+   "organization": "Kwekerij Groenhart",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "e38",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 50.22,
+   "title": "Technical note: Frost damage in young vines",
+   "authors": [
+    "Lucinda Marchetti",
+    "Owain Tregellas"
+   ],
+   "date": "2025-10-14",
+   "doc_type": "report",
+   "organization": "Centre for Cool Climate Viticulture",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e39",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 63.23,
+   "title": "Objet : Renouvellement de votre bail",
+   "authors": [
+    "Maître Capucine Delorme"
+   ],
+   "date": "2025-10-30",
+   "doc_type": "letter",
+   "organization": "Cabinet Delorme & Associés",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "e40",
+   "format": "html",
+   "exit": 0,
+   "seconds": 50.12,
+   "title": "Greywell Toys withdraws a wooden rattle from sale",
+   "authors": [
+    "Nikhil Sundaram"
+   ],
+   "date": "2025-11-11",
+   "doc_type": "press_release",
+   "organization": "Greywell Toys Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e41",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 44.35,
+   "title": "Accident report: slip in the cold store",
+   "authors": [
+    "Yolanda Petrakis"
+   ],
+   "date": "2025-11-26",
+   "doc_type": "report",
+   "organization": "Northwick Frozen Foods",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e42",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 67.71,
+   "title": "Acta: reunión del claustro",
+   "authors": [
+    "Ignacio Robledo"
+   ],
+   "date": "2025-12-10",
+   "doc_type": "minutes",
+   "organization": "Instituto Río Záncara",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "e43",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 40.03,
+   "title": "Spring window displays",
+   "authors": [
+    "Lady Venetia Ashcombe"
+   ],
+   "date": "2025-01-15",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e44",
+   "format": "html",
+   "exit": 0,
+   "seconds": 47.15,
+   "title": "La Corale San Giusto canta per il restauro dell’organo",
+   "authors": [
+    "Matteo Furlan"
+   ],
+   "date": "2025-02-20",
+   "doc_type": "press_release",
+   "organization": "La Corale San Giusto",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "e45",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 40.43,
+   "title": "Parish bulletin 22",
+   "authors": [
+    "The Reverend Dorothea Makepeace"
+   ],
+   "date": "2025-03-09",
+   "doc_type": "paper",
+   "organization": "St Oswin’s Church",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e46",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 43.87,
+   "title": "Haverstock Archive puts ten thousand letters online",
+   "authors": [
+    "Emeka Blackwood"
+   ],
+   "date": "2025-04-02",
+   "doc_type": "press_release",
+   "organization": "Haverstock Archive",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "e47",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 48.83,
+   "title": "Test certificate: fire extinguishers",
+   "authors": [
+    "Sorcha Whitcombe"
+   ],
+   "date": "2025-04-24",
+   "doc_type": "report",
+   "organization": "Emberline Fire Safety Ltd",
+   "language": "en",
+   "dropped": [
+    "authors"
+   ]
+  },
+  {
+   "doc": "e48",
+   "format": "html",
+   "exit": 0,
+   "seconds": 35.28,
+   "title": "Rechnung 2025-204",
+   "authors": [
+    "Malte Lindqvist"
+   ],
+   "date": "2025-05-19",
+   "doc_type": "invoice",
+   "organization": null,
+   "language": "de",
+   "dropped": []
+  }
+ ],
+ "seconds": {
+  "p50": 47.94,
+  "p95": 66.24,
+  "max": 129.04
+ },
+ "runtime_usage": {
+  "cpu_seconds_per_doc": 193.8,
+  "peak_rss_mib": 13119,
+  "rss_mib_after": 8065
+ },
+ "verdict": "pass"
+}

@@ -33,4 +33,5 @@ pub mod review;
 pub mod review_trust;
 pub mod score;
 pub mod swarm;
+pub mod tally;
 pub mod vendor;

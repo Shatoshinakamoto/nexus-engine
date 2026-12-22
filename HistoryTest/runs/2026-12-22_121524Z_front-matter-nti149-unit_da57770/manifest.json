@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "98cff58368717215721e0dea6b29241864bcb1ba5fad6cc20157705c06331140",
+   "size": 1695
+  },
+  "command.txt": {
+   "sha256": "a2885f1a9c79b1eee424e66be65a4620166d34ec542fe44f21b05a25935360aa",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "330be7f644f9ec38ae44f4625e5fa03a85b737d08ce057234e6fce4bd29bfd82",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "7cfdc716e28e324db750533b9abb0ceb928d9a970fb4084e7371fffde2621dc9",
+   "size": 1494
+  },
+  "results/summary.txt": {
+   "sha256": "887e156ecb5f3bdde4c73439ee99fa91b5aab9060dca1ffc7fbf8023f47ae154",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "21a81975dade12acf1fe611b4384f6e3e531b7f79693a9b41a8a2244857d1c6f",
+  "run_id": "2026-12-22_113242Z_front-matter-nti149_da57770"
+ },
+ "run": {
+  "area": "front-matter-nti149-unit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "da57770602f2dc4bb3cd2e142a6df14a95990d2f",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:15:24Z",
+  "dirty": true,
+  "duration_s": 2.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_121524Z_front-matter-nti149-unit_da57770",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NTI-149 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-149 front-matter unit tests (roles, addressed people, labelled line, tidy-up)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
