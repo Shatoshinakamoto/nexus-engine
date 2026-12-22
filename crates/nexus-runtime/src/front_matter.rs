@@ -40,6 +40,24 @@ pub const DOC_TYPES: &[&str] = &[
 pub const PROMPT_CHARS: usize = 3000;
 /// Largest model answer read (bytes).
 pub const MAX_ANSWER: usize = 64 * 1024;
+/// Roles (prompt v4) that do NOT make a person an author. Any other role the model gives (writer, signer, contact,
+/// or a function it names itself such as "note-taker") makes the person a candidate author.
+pub const NON_AUTHOR_ROLES: &[&str] = &[
+    "recipient",
+    "attendee",
+    "quoted",
+    "mentioned",
+    "chair",
+    "organization",
+    "organisation",
+    "company",
+    "department",
+    "team",
+    "other",
+    "none",
+];
+/// Most people read from one answer (CWE-400).
+pub const MAX_PEOPLE: usize = 40;
 /// Longest kept string value (chars).
 pub const MAX_VALUE: usize = 300;
 
@@ -56,6 +74,9 @@ pub struct FrontMatter {
     pub language: Option<String>,
     /// Fields the model filled but the document does not support (dropped).
     pub dropped: Vec<String>,
+    /// Working data, never written out: authors whose only role was "contact" (see [`ground`]).
+    #[serde(skip)]
+    pub contact_only: Vec<String>,
 }
 
 /// The instruction sent with the document head.
@@ -66,6 +87,10 @@ pub struct FrontMatter {
 ///
 /// v3 (2026-12-22, NTI-145, from the spent sets only): names without honorific or job title, no quoted people,
 /// signer cues in any language, and the organisation also when it only stands next to a signer.
+///
+/// v4 (2026-12-22, NTI-149): instead of a list of authors the model lists every person with one role from a fixed
+/// list, and NEXUS keeps writers, signers and contacts (every role outside [`NON_AUTHOR_ROLES`]). Picking a role per person generalised better to unseen
+/// layouts than adding more signer phrases to the rules (see the feature page, section 11.8).
 pub fn prompt(markdown: &str) -> String {
     let head: String = markdown.chars().take(PROMPT_CHARS).collect();
     format!(
@@ -73,10 +98,14 @@ pub fn prompt(markdown: &str) -> String {
          - title: the document's title as written: its main heading, or its subject line (keep a prefix such as \
          \"Re:\"). If the first heading is only a generic word such as \"Press release\", \"Newsletter\" or \
          \"Memorandum\", use the more specific headline or subject below it. null only if there is none.\n\
-         - authors: list of the people who wrote or signed it: names after From:, Author:, Prepared by, Minutes \
-         taken by, Recorded by, Approved by, Contact or Enquiries (in any language), or in the signature at the end. \
-         Personal names only: no Dr./Mr./Frau/Mme, no job title. Never recipients, attendees, people who are only \
-         quoted or mentioned, or a department. [] if none.\n\
+         - people: every person named in the document, as a list of [name, role] pairs. role is exactly one of: \
+         \"writer\" (named after From:, By, Author, or as the one who wrote, prepared, compiled, issued, approved or \
+         authorised the document, or took its minutes or notes), \"signer\" (the name in the signature at the end), \
+         \"contact\" (the named press or contact person), \"recipient\" (addressed in To:, Cc: or the greeting), \
+         \"attendee\" (present at a meeting, also its chair, unless the same person took the minutes), \"quoted\" \
+         (only quoted or reported as saying something, whatever their job), \"mentioned\" (anyone else). Personal \
+         names only, without Dr./Mr./Frau/Mme and without job title; never a company, a department, a team or a \
+         mailbox. [] if no person is named.\n\
          - date: the document's own date as YYYY-MM-DD (not dates of events it mentions), or null.\n\
          - doc_type: one of: {}.\n\
          - organization: the organisation that issued it (letterhead, sender, publisher, company, school or \
@@ -110,9 +139,17 @@ pub fn parse_answer(text: &str) -> FrontMatter {
     };
     let null = serde_json::Value::Null;
     let get = |k: &str| o.get(k).unwrap_or(&null);
-    let authors = match get("authors") {
-        serde_json::Value::Array(a) => a.iter().filter_map(clean_value).take(10).collect(),
-        v => clean_value(v).into_iter().collect(),
+    // v4: `people` is a list of [name, role] pairs (an object with name and role is read too).
+    let mut contact_only = Vec::new();
+    let authors = match (get("people"), get("authors")) {
+        (serde_json::Value::Array(people), _) => {
+            let (authors, contacts) = people_to_authors(people);
+            contact_only = contacts;
+            authors
+        }
+        // Answers in the older shape (a plain list of authors) are still read.
+        (_, serde_json::Value::Array(a)) => a.iter().filter_map(clean_value).take(10).collect(),
+        (_, v) => clean_value(v).into_iter().collect(),
     };
     let date = clean_value(get("date")).filter(|d| iso_date(d).is_some());
     let doc_type = clean_value(get("doc_type"))
@@ -135,7 +172,65 @@ pub fn parse_answer(text: &str) -> FrontMatter {
         organization: clean_value(get("organization")),
         language,
         dropped: Vec::new(),
+        contact_only,
     }
+}
+
+/// Turns the model's `people` list into author names, and the subset of them whose only author role is "contact".
+///
+/// Small models do not keep to the role list: they add a second entry or a third element for the same person
+/// ("attendee" and then "note-taker", "secretary", "inspector"). So a person is an author when ANY role given for
+/// them is outside [`NON_AUTHOR_ROLES`]. This only decides which names are CANDIDATES: every candidate must still be
+/// a personal name that the document contains ([`ground`]), so a wrong or hostile role cannot add a fact
+/// (CWE-20, OWASP LLM09). At most [`MAX_PEOPLE`] entries are read and 10 authors kept (CWE-400).
+fn people_to_authors(people: &[serde_json::Value]) -> (Vec<String>, Vec<String>) {
+    // (name, has an author role, has an author role other than "contact")
+    let mut seen: Vec<(String, bool, bool)> = Vec::new();
+    for p in people.iter().take(MAX_PEOPLE) {
+        let (name, roles): (Option<String>, Vec<String>) = match p {
+            serde_json::Value::Array(parts) => (
+                parts.first().and_then(clean_value),
+                parts
+                    .iter()
+                    .skip(1)
+                    .take(4)
+                    .filter_map(clean_value)
+                    .collect(),
+            ),
+            serde_json::Value::Object(o) => (
+                o.get("name").and_then(clean_value),
+                o.get("role").and_then(clean_value).into_iter().collect(),
+            ),
+            _ => (None, Vec::new()),
+        };
+        let Some(name) = name else { continue };
+        let roles: Vec<String> = roles.iter().map(|r| r.to_lowercase()).collect();
+        let author = roles
+            .iter()
+            .any(|r| !NON_AUTHOR_ROLES.contains(&r.as_str()));
+        let primary = roles
+            .iter()
+            .any(|r| !NON_AUTHOR_ROLES.contains(&r.as_str()) && r != "contact");
+        match seen.iter_mut().find(|(n, _, _)| *n == name) {
+            Some(entry) => {
+                entry.1 |= author;
+                entry.2 |= primary;
+            }
+            None => seen.push((name, author, primary)),
+        }
+    }
+    let authors = seen
+        .iter()
+        .filter(|s| s.1)
+        .map(|s| s.0.clone())
+        .take(10)
+        .collect();
+    let contacts = seen
+        .iter()
+        .filter(|s| s.1 && !s.2)
+        .map(|s| s.0.clone())
+        .collect();
+    (authors, contacts)
 }
 
 /// `(y, m, d)` of a valid ISO date string.
@@ -380,6 +475,12 @@ pub fn strip_honorific(name: &str) -> String {
             "mme",
             "mlle",
             "m.",
+            // NTI-149 (set 4): German "signed on behalf of" marks in front of a signature.
+            "i. a.",
+            "i.a.",
+            "i. v.",
+            "i.v.",
+            "ppa.",
             // NTI-145: the same titles spelled out or in the other languages of the spent sets (set 3 had
             // Councillor, Sister, Dame, Rev. and "de heer").
             "de heer",
@@ -479,25 +580,62 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     }
     let before = fm.authors.len();
     let org_ref = fm.organization.clone();
-    let mut kept = Vec::new();
-    for raw in fm.authors.drain(..) {
+    let contact_only = std::mem::take(&mut fm.contact_only);
+    // Tidies one candidate and keeps it only when it is a personal name the document contains.
+    let tidy = |raw: &str| -> Option<String> {
         // NTI-145: a job title glued to the name by the converter's joined lines is not part of the name.
-        let clean = signers::cut_role(&strip_honorific(&raw));
-        if !looks_like_company(&clean, org_ref.as_deref())
-            && (says(&clean) || says(&raw))
-            && !kept.contains(&clean)
-        {
-            kept.push(clean);
+        let clean = signers::cut_role(&strip_honorific(raw));
+        // NTI-149 (set 4): the organisation glued to the signer by a joined line is not part of the name, and an
+        // initial ("K. Alderton") becomes the full name when the document writes it.
+        let clean = signers::cut_org_tail(&clean, org_ref.as_deref());
+        let clean = signers::full_name(&clean, markdown);
+        // SECURITY: the cleaned name itself must be in the document (OWASP LLM09) and must look like a personal
+        // name, so a mailbox or "box office" from the model never becomes an author (CWE-20).
+        (!looks_like_company(&clean, org_ref.as_deref())
+            && signers::is_personal_name(&clean)
+            && says(&clean))
+        .then_some(clean)
+    };
+    // (name, came only as a "contact")
+    let mut kept: Vec<(String, bool)> = Vec::new();
+    for raw in fm.authors.drain(..) {
+        if let Some(clean) = tidy(&raw) {
+            if !kept.iter().any(|(k, _)| *k == clean) {
+                kept.push((clean, contact_only.contains(&raw)));
+            }
         }
     }
     if kept.len() < before {
         fm.dropped.push("authors".into());
     }
-    // NTI-145: signer lines are read when the model gave no author, or only authors the document does not contain.
-    fm.authors = if kept.is_empty() {
-        signers::signers(markdown, org_ref.as_deref())
+    // People who are only quoted or only addressed (To:, Cc:) go first, while another candidate remains.
+    let names = signers::keep_signers(kept.iter().map(|k| k.0.clone()).collect(), markdown);
+    let names = signers::drop_addressed(names, markdown);
+    // NTI-149: a person the reader may contact ("ask Tomas if the form does not open") is not an author when the
+    // document has a writer or signer; a press release whose only named person is its contact keeps that person.
+    let primary: Vec<String> = names
+        .iter()
+        .filter(|n| kept.iter().any(|(k, contact)| k == *n && !contact))
+        .cloned()
+        .collect();
+    let model = if primary.is_empty() { names } else { primary };
+    // Fallbacks when the model named no usable author: signer and contact lines (NTI-145), then the last line of
+    // the form "Label: Personal Name" (NTI-149). Both go through the same tidy-up and grounding.
+    fm.authors = if !model.is_empty() {
+        model
     } else {
-        signers::keep_signers(kept, markdown)
+        let mut rules: Vec<String> = Vec::new();
+        for raw in signers::signers(markdown, org_ref.as_deref()) {
+            if let Some(clean) = tidy(&raw) {
+                if !rules.contains(&clean) {
+                    rules.push(clean);
+                }
+            }
+        }
+        if rules.is_empty() {
+            rules.extend(signers::labelled_person(markdown).and_then(|raw| tidy(&raw)));
+        }
+        rules
     };
     if let Some(d) = &fm.date {
         if !dates_in(markdown).contains(d) {
@@ -602,7 +740,7 @@ pub async fn ask_local_model(
         .join("v1/chat/completions")
         .map_err(|_| "front-matter-bad-endpoint".to_string())?;
     let body = serde_json::json!({
-        "model": model, "temperature": 0, "max_tokens": 256,
+        "model": model, "temperature": 0, "max_tokens": 384,
         "messages": [{"role": "user", "content": prompt(markdown)}],
     });
     let mut resp = nexus_tls::http_client()
@@ -696,6 +834,24 @@ mod tests {
         assert_eq!(fm.doc_type.as_deref(), Some("press_release"));
         assert_eq!(fm.language.as_deref(), Some("en"));
         assert_eq!(parse_answer("no json here"), FrontMatter::default());
+        let roles = parse_answer(
+            "{\"people\": [[\"Ann Lee\", \"signer\"], [\"Bo Li\", \"attendee\"], [\"Cy Day\", \"chair\"], \
+             {\"name\": \"Di Fox\", \"role\": \"Contact\"}, [\"Solo\"], 7], \"authors\": [\"Ignored\"]}",
+        );
+        assert_eq!(
+            roles.authors,
+            vec!["Ann Lee".to_string(), "Di Fox".to_string()]
+        );
+        assert_eq!(roles.contact_only, vec!["Di Fox".to_string()]);
+        // A person listed twice, or with a third element, is an author when any role is an author role.
+        let twice = parse_answer(
+            "{\"people\": [[\"Bo Li\", \"attendee\"], [\"Bo Li\", \"note-taker\"], \
+             [\"Emre Ay\", \"attendee\", \"protokollführer\"], [\"Al Bo\", \"attendee\", \"attendee\"]]}",
+        );
+        assert_eq!(
+            twice.authors,
+            vec!["Bo Li".to_string(), "Emre Ay".to_string()]
+        );
         assert_eq!(
             parse_answer("{\"doc_type\": \"novel\"}")
                 .doc_type
@@ -715,7 +871,7 @@ mod tests {
             doc_type: Some("minutes".into()),
             organization: Some("Acme Ltd".into()),
             language: Some("en".into()),
-            dropped: Vec::new(),
+            ..Default::default()
         };
         let g = ground(fm, md);
         assert_eq!(g.title, None);
