@@ -19,6 +19,7 @@ pub mod fit;
 pub mod index;
 pub mod kinds;
 pub mod lease;
+pub mod licence;
 pub mod lineage;
 pub mod lora;
 pub mod manifest;

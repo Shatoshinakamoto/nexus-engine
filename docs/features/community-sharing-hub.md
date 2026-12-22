@@ -7,10 +7,11 @@ Built 2026-12-21 later the same day: the local listing index with full-text sear
 snapshots (CSH-8), README previews plus the desktop preview card (CSH-9), and the search/index commands (CSH-11 part).
 Also built: block stores, the block request protocol and a resumable multi-peer fetch with per-block checks, the
 `share.community` swarm switch and request routing (CSH-12, runtime wiring to live sessions still open), and signed
-provider leases with availability counts (CSH-13). Not built yet: runtime seeding/fetch over live swarm sessions
-(CSH-12b), gateway hub routes (P2P-AI CSH-14..17), optional IPFS
-network client (CSH-20/21), model-kind licence checks (CSH-22). The desktop Community card (CSH-10) was added
-2026-12-22. No network code is in this crate.
+provider leases with availability counts (CSH-13). Runtime seeding/fetch over live swarm sessions (CSH-12b), the
+gateway hub routes (P2P-AI CSH-14..17) and the model-kind licence checks (CSH-22: registry lookup, licence file for
+attribution licences, pointer-only for unknown or no-redistribute licences, no seeding of pointer-only items, size
+limits from the signed file sizes) are built. Not built yet: the optional IPFS network client (CSH-20/21) and
+datasets (CSH-26). The desktop Community card (CSH-10) was added 2026-12-22. No network code is in this crate.
 
 ## 1. Overview
 
@@ -232,8 +233,11 @@ workspace OSV check of 2026-12-21 applies.
   action. No IPFS network access (CSH-20/21). The desktop click-through is a PC check (CSH-PC-3).
 - Any node with `share_community` on can learn that another node seeds *something* (the shared community id), and
   a HAVE request tells it which of the asked CIDs that node holds. Keep the switch off if that is too much.
-- Installing from fetched blocks loads the package into memory (fine for the small kinds; model-size installs need
-  a streaming path, CSH-22).
+- Model packages (CSH-22): only licences the registry marks as allowing hosting are copied; `NOASSERTION`, unknown
+  and no-host licences can only be listed pointer-only, and pointer-only items are never seeded. The registry is a
+  best-effort reading of each licence, not legal advice: a publisher can still mislabel a licence (reports and
+  revocations, CSH-19, handle that). Size limits come from the signed sizes; installing from fetched blocks still
+  assembles the CAR before unpacking, so very large models need that much free disk twice.
 - PEFT adapters usually state only a base *name*, not a hash, so they grade at most "Compatible variant" until the
   lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
   feeding is the desktop/runtime wiring row.
@@ -244,6 +248,11 @@ workspace OSV check of 2026-12-21 applies.
 - Redaction is best effort (same rules as logs); the publisher still reviews the staged copy.
 
 ## 7. Troubleshooting
+
+- `licence_pointer_only:licence_unknown` / `licence_pointer_only:licence_no_host` when packing a model: the licence
+  does not allow full copies. Publish with `--pointer-only --source-url https://...` instead.
+- `licence_file_missing`: an attribution licence needs `LICENSE` or `NOTICE` at the package root.
+- `pointer_only` from `seed`: pointer-only listings have no content to seed; the original source serves it.
 
 | Error | Meaning | Fix |
 |---|---|---|

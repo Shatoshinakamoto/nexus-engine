@@ -101,6 +101,23 @@ plus docs. `embodied-pack` is checked with nexus-embodb's verifier, `nxdb-pack` 
 
 Install verifies the pack again and requires the re-derived block to equal the signed one.
 
+## 4b. Model licence rules (`model`, CSH-22)
+
+The `licence` field is looked up in the licence registry `registry/unx-license-flags.json` (the same file the
+desktop Discover filters use, built into the binary).
+
+| Licence | Full copy (`content.car` with the weights) | Pointer-only listing (`--pointer-only --source-url`) | Seeding |
+|---|---|---|---|
+| Listed, without `unknown`, `no-host` or `attribution` | allowed | allowed | allowed |
+| Flag `attribution` (MIT, Apache-2.0, BSD, CC-BY ...) | allowed only with a licence or notice file at the package root (`LICENSE`, `LICENSE.md`, `LICENSE.txt`, `LICENCE`, `COPYING`, `NOTICE`, `NOTICE.md`, `NOTICE.txt`); else `licence_file_missing` | allowed | allowed |
+| Flag `no-host` | refused: `licence_pointer_only:licence_no_host` | allowed | refused |
+| `NOASSERTION`, flag `unknown` or not in the registry | refused: `licence_pointer_only:licence_unknown` | allowed | refused |
+
+Pointer-only packages are never seeded (`pointer_only`): `nexus-share seed` and the runtime's seed route verify the
+manifest and apply these rules before any block is stored or offered. Install, verify and fetch size their limits
+from the signed file sizes (total + 2 % + 64 MiB, at most 4 TiB) unless `--max-bytes` is given, so large models fetch
+without guessing a cap while a package still cannot unpack to more than it signed for.
+
 ## 5. Index snapshot pages (`nexus-share-index-v1`)
 
 Canonical JSON, at most 1 MiB, signed like a manifest but with domain `nexus-share-index-v1`:

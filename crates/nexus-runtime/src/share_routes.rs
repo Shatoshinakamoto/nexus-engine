@@ -250,7 +250,8 @@ pub async fn handle_fetch(Json(req): Json<FetchRequest>) -> Response {
             bytes,
             to,
             policy,
-            nexus_share::publish::InstallLimits::default(),
+            // CSH-22: sized from the signed file sizes (large models).
+            nexus_share::licence::limits_for(&v.manifest),
             Duration::from_secs(10),
         )
         .await;

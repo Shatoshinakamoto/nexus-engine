@@ -1,3 +1,16 @@
+## 2026-12-22 - CSH-22 model kind licence rules and size limits
+
+### Added
+- `crates/nexus-share/src/licence.rs`: model packages look their licence up in `registry/unx-license-flags.json`;
+  unknown, `NOASSERTION` and no-host licences can only be listed pointer-only (`licence_pointer_only:*`), attribution
+  licences need a `LICENSE`/`NOTICE` file at the package root (`licence_file_missing`). `pack` applies it.
+
+### Changed
+- `nexus-share seed` and the runtime seed path (`share_node::seed_package`) verify the manifest first and refuse
+  pointer-only and no-redistribute packages (`pointer_only`).
+- `nexus-share verify|install|fetch` and the runtime fetch route size their limits from the signed file sizes
+  (total + 2 % + 64 MiB, at most 4 TiB) instead of a fixed 1 GiB, unless `--max-bytes` is given.
+
 ## 2026-12-22 - CSH-24 embodied-pack and nxdb-pack kinds
 
 ### Added

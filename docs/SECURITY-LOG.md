@@ -1,3 +1,12 @@
+## 2026-12-22 — Model share packages follow licence rules; seeding refuses pointer-only items (CSH-22)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-636 (unlisted or unknown licences fail closed to pointer-only), CWE-345 (seed verifies the signed manifest before serving any block), CWE-400 / CWE-409 (install limits come from the signed sizes plus a small margin, capped at 4 TiB; a package cannot unpack past what it signed), NIST SA-4 / SR-4 (licence provenance of redistributed weights).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/licence.rs` (new), `publish.rs`, `bin/nexus-share.rs`, `lib.rs`; `crates/nexus-runtime/src/share_node.rs`, `share_routes.rs`. No new dependencies.
+- **What changed:** model packs check the licence registry (pointer-only for unknown/no-host, notice file for attribution licences); CLI and runtime seeding verify the manifest and refuse pointer-only items; fixed 1 GiB install cap replaced by a cap derived from the verified manifest.
+- **Why it is secure now:** a node no longer redistributes weights whose licence it cannot confirm, and the size cap still bounds decompression to the signed content. The registry is a best-effort licence reading, not legal advice. Formal compliance needs an assessment.
+- **Verification:** nexus-share lib tests (67, incl. `model_licence_gate_csh22`, `registry_rules`, `full_copy_checks`), runtime `share_community_lab` (3), CLI check script; HistoryTest run for this change (area `share`).
+
 ## 2026-12-22 — Embodied and NXDB packs in share packages use the existing verifiers (CSH-24)
 - **Type:** hardening (kinds that were refused are now accepted only after full verification)
 - **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (signatures, Merkle root, segment digests, v2 items by the existing verifiers; `NEXUS_REQUIRE_PQ`), CWE-20 / CWE-117 (strict pack compat block), NIST AC-3 (the pack key is shown but never trusted because of the share signature), CWE-400 / CWE-59 (verifier caps, regular files only).

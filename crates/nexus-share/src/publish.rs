@@ -190,6 +190,16 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         return Err(format!("secrets_found:{removed}:{}", names.join(",")));
     }
     let kr = check_content(o.kind, staging)?;
+    if !o.pointer_only {
+        // SECURITY / licence (CSH-22): full model copies only when the licence allows redistribution (fail closed).
+        let rels: Vec<String> = list_files(staging)?.into_iter().map(|(r, _)| r).collect();
+        if let Err(e) =
+            crate::licence::check_full_copy(o.kind, &o.licence, rels.iter().map(String::as_str))
+        {
+            let _ = std::fs::remove_dir_all(staging);
+            return Err(e);
+        }
+    }
     let mut entries = Vec::new();
     for (rel, p) in list_files(staging)? {
         let (sha, bytes) = sha256_hex(&p)?;
@@ -446,6 +456,54 @@ mod tests {
             apply_redaction: false,
             created_at: "2026-12-21T07:00:00Z".into(),
         }
+    }
+
+    #[test]
+    fn model_licence_gate_csh22() {
+        let gguf = crate::tensors::testgguf::gguf(
+            &[("general.architecture", "qwen2")],
+            &[],
+            &[("blk.0.attn_q.weight", vec![64, 64])],
+        );
+        let mk = |tag: &str, licence_file: bool| {
+            let src = tmp(tag);
+            std::fs::write(src.join("model.gguf"), &gguf).unwrap();
+            if licence_file {
+                std::fs::write(src.join("LICENSE"), "MIT licence text").unwrap();
+            }
+            src
+        };
+        let run = |src: &std::path::Path, licence: &str, pointer: bool| {
+            let mut o = opts(Kind::Model);
+            o.licence = licence.into();
+            if pointer {
+                o.pointer_only = true;
+                o.source_urls = vec!["https://huggingface.co/x/y".into()];
+            }
+            let st = tmp("lic-st").join("s");
+            let r = stage(src, &st, &o).map(|_| ());
+            // A refused stage leaves nothing behind.
+            if r.is_err() {
+                assert!(!st.exists());
+            }
+            r
+        };
+        // Attribution licence without a licence file: refused; with one: fine.
+        assert_eq!(
+            run(&mk("lic-a", false), "MIT", false).unwrap_err(),
+            "licence_file_missing"
+        );
+        run(&mk("lic-b", true), "MIT", false).unwrap();
+        // Unknown and no-host licences: full copy refused, pointer-only fine.
+        assert_eq!(
+            run(&mk("lic-c", true), "NOASSERTION", false).unwrap_err(),
+            "licence_pointer_only:licence_unknown"
+        );
+        assert_eq!(
+            run(&mk("lic-d", true), "LicenseRef-MNPL-0.1", false).unwrap_err(),
+            "licence_pointer_only:licence_no_host"
+        );
+        run(&mk("lic-e", true), "NOASSERTION", true).unwrap();
     }
 
     #[test]
