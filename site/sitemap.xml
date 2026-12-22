@@ -208,6 +208,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-gateway</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-nx</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mdns-dns-sd</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/media-job-planner</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mesh-egress</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mid-prompt-extensions</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mid-prompt-injection</loc></url>
@@ -297,6 +298,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/rea-developer-tool</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/real-media-production</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/realtime-voice</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/remote-hands-presence</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/robust-aggregation</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/route-tail-skip</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/router9</loc></url>
@@ -344,6 +346,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/passive-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/retrieval-settings</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/router9-json</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-live-workflow</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-vercel</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/sitelearn-json</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/swarm-json</loc></url>
@@ -387,10 +390,14 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/latency-lab</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-detect</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-pool</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/media-plan-cells</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/mend-conflicts</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-adapters</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-bench-swarm-routes</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-local-pick-check</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-queue-decentral-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-runtime-pick-routes</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-tally-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/network-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-a2a</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-artex</loc></url>
@@ -543,9 +550,11 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/diagnostics-upload-design</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/documenter-and-summaries-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/embodied-intelligence-db-plan</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/focusqueue-kairos-concepts-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/kali-pentest-bundle-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/latency-ideas</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/latency-plan</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/ltx-concepts-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/master-unified-roadmap</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/mdc-17-datacenter-accelerators-research</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/mdc-18-hardware-gaps</loc></url>

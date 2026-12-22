@@ -136,6 +136,21 @@ deadlock refusal, turn checkpoints as hidden Git refs, review notes, durable tur
 the person first, and the personal-fleet rows for nexus-p2p-network. Ideas only, written clean-room; no Sheprd code is
 copied.
 
+### LTX Desktop and Lightricks open source (ideas for the LTX plan, 2026-12-22)
+
+[LTX Desktop](https://github.com/Lightricks/LTX-Desktop) and [LTX-2](https://github.com/Lightricks/LTX-2) by
+Lightricks (code Apache-2.0). Their public documents informed the LTX plan
+([`docs/roadmap/LTX-CONCEPTS-PLAN.md`](docs/roadmap/LTX-CONCEPTS-PLAN.md)): pricing a media job in latent cells, a
+memory law fitted to measured cells, Cautious and Brave modes, a proof frontier per device, a time estimate corrected
+per stage, one generation queue with a local lane and a provider lane, the phone remote with one-time pairing, and
+their engineering habits (thin routes, generated API types, measured-cell reports). The media job planner
+(`crates/nexus-runtime/src/media_plan.rs`) is written from those ideas for NEXUS's own engines; no LTX code is copied.
+[Kintsugi](https://github.com/Lightricks/Kintsugi) by Lightricks (MIT) gave the idea behind
+`scripts/mend_conflicts.py` (understand what each side changed, go back to the common version, apply both changes
+again); it resolves Xcode project files, ours resolves the project logs, and no Kintsugi code is used.
+The LTX model weights are under Lightricks' own community licences, are never bundled or fetched by NEXUS, and stay
+a person's own install; the plan lists each licence.
+
 ### FocusQueue and Kairos-IDE (ideas for the FQK plan, 2026-12-22)
 
 [FocusQueue](https://github.com/haelyra/FocusQueue) and [Kairos-IDE](https://github.com/haelyra/Kairos-IDE) are both
@@ -155,9 +170,10 @@ Ideas only. We read their public documents and some source files. No code, promp
 were copied, and nothing is bundled, linked or shipped. Two short section names in Develop ("Today's focus" and
 "Rest of queue") and the focus size of five match FocusQueue and are credited above. Kairos-IDE may be offered
 later as an optional second IDE, only as a separate program that the person installs and NEXUS finds and opens
-(plan section 4). Not affiliated with or endorsed by the author. Known mistakes still to correct (plan row FQK-1):
-the registry entry in `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` and the site page
-`site/content/learn/credits.page` wrongly list FocusQueue as MIT.
+(plan section 4). Not affiliated with or endorsed by the author. Corrected on 2026-12-22 (plan row FQK-1): the
+registry entry in `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs`, the site page
+`site/content/learn/credits.page` and the FocusQueue rows of `docs/roadmap/universal-500k-wave2/E01.tsv` listed
+FocusQueue as MIT or as a port. All three now say that no licence is published and only ideas were used.
 
 ## 3. Algorithms reimplemented from other code
 

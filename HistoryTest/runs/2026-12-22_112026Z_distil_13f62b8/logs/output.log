@@ -1,0 +1,24 @@
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen2.5-1.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 141 of 339 tensors used in place, 1800 MiB transcoded into RAM
+[nexus-runtime] distil-auto: teacher 10/60
+[nexus-runtime] distil-auto: teacher 20/60
+[nexus-runtime] distil-auto: teacher 30/60
+[nexus-runtime] distil-auto: teacher 40/60
+[nexus-runtime] distil-auto: teacher 50/60
+[nexus-runtime] distil-auto: teacher 60/60
+[nexus-runtime] distil-auto: train 10/60
+[nexus-runtime] distil-auto: train 20/60
+[nexus-runtime] distil-auto: train 30/60
+[nexus-runtime] distil-auto: train 40/60
+[nexus-runtime] distil-auto: train 50/60
+[nexus-runtime] distil-auto: train 60/60
+signed score: Qwen2.5-0.5B-Instruct Q4_K_M 0.51
+signed score: Qwen2.5-1.5B-Instruct Q4_K_M 0.72
+suggest: Qwen2.5-1.5B-Instruct Q4_K_M teaches Qwen2.5-0.5B-Instruct Q4_K_M math: 29 wins, 8 losses on 100 questions
+local: kept (kept), 60 lessons, 0 rows removed, held-out loss 0.8418 -> 0.7159, answers {'n': 20, 'before': 12, 'after': 11, 'wins': 0, 'losses': 1} (no_clear_difference), largest change 0.021444175465858677, 20.3 min
+the same scores do not start the same lesson again
+audit: the plan follows from the signed scores
+a report without a gain cannot be signed as kept
+a second machine accepts both records and refuses a changed one
+PASS: dst_distil_real

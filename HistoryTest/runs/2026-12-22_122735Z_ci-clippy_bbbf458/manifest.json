@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9adf9ca87d0a7712d68e41b886064d60f5ed1ad9653f3aa233d06322e32822a9",
+   "size": 5855
+  },
+  "command.txt": {
+   "sha256": "d70d742072175f01fc485aa5a6a0cdb916e3e1aa0e13a51ed7ced58fd869972d",
+   "size": 445
+  },
+  "environment.md": {
+   "sha256": "12e6e017c133e6169add024d7d701b65807fda57a7a6881bfe4e4d272d43656a",
+   "size": 822
+  },
+  "logs/cifix-logs/ci-failure-excerpt.log": {
+   "sha256": "214f167eee0f157cd5515ddb2599baaf8504beebe557b0c28c7dd7c1c317707b",
+   "size": 1192
+  },
+  "logs/cifix-logs/clippy-nexus-ollama-rust-1.100.1-first.log": {
+   "sha256": "e0860f882d9a91437c786310b26dc1b469b5f5850471d1e0946ad55a0f46a101",
+   "size": 4599
+  },
+  "logs/cifix-logs/clippy-workspace-rust-1.100.1-before-merge.log": {
+   "sha256": "0d928c93b6a1e92c8efce10fd47092b56a520e5c5386ed6547ed506a659d5825",
+   "size": 18174
+  },
+  "logs/cifix-logs/clippy-workspace-rust-1.100.1-merged.log": {
+   "sha256": "dc43022990f5f4c6d1a7fee4ff85487c14840650a36428b9a45af08b864f01ef",
+   "size": 2212
+  },
+  "logs/cifix-logs/e2e-tier1-F-20.log": {
+   "sha256": "55b7ef2baf9319f407230658d29c0511ef06234e864f90f6c58166a2a26eb96b",
+   "size": 1812
+  },
+  "logs/cifix-logs/e2e-tier2-F-20.log": {
+   "sha256": "7474009d838145e0b198a79406695ad4b5d840db0c22ef2d912dba15e4cafdd0",
+   "size": 1831
+  },
+  "logs/cifix-logs/lock-and-fmt.log": {
+   "sha256": "3a24faff894e9524af4b21ce093163299e7aca176135271b143a2f0a8640e63e",
+   "size": 366
+  },
+  "logs/cifix-logs/msrv-check-nexus-ollama-rust-1.95.0.log": {
+   "sha256": "9870327f1a51864677a923e07afb973afee208d8e94df8f25e73b124ec4030e9",
+   "size": 4176
+  },
+  "logs/cifix-logs/test-nexus-ollama-rust-1.100.1.log": {
+   "sha256": "c1f229f1601d548f9c6a2737332f8af36cf0dde013ee91506e709fe5922d7266",
+   "size": 25161
+  },
+  "results/summary.txt": {
+   "sha256": "f41f966031709483dcff4ca521e51882f1e617874046b781457414415f78b5aa",
+   "size": 472
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d893c8b3297d4907010f58fd06c5c0965e3e0d719a2bf47df0cbd1613ddbd451",
+  "run_id": "2026-12-22_121615Z_runtime-fmt_c457acb"
+ },
+ "run": {
+  "area": "ci-clippy",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-22T12:27:35Z",
+  "commit": "bbbf458eeeeb1edca86dbdbd1ee0faeebdd1995c",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:27:35Z",
+  "dirty": false,
+  "duration_s": 1500.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_122735Z_ci-clippy_bbbf458",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 286,
+  "record": "imported",
+  "redactions": {
+   "logs/cifix-logs/ci-failure-excerpt.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "BML thread, coordinator request: Rust CI clippy failure on main",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Clippy fix on main for Rust 1.100: constant-size chunks in the IQ1 block writer, checked with the CI runner's toolchain ",
+  "verdict": "pass",
+  "verdict_reason": "The failing CI step passes with the runner's exact toolchain on the merged tree, no other new lint exists in the workspace, the minimum Rust version builds the changed crate, and the oracle test shows the decoded weights are unchanged."
+ },
+ "schema": 1
+}

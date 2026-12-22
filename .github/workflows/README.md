@@ -4,6 +4,7 @@
 |---|---|---|
 | `ci.yml` | push to any branch, PR to `main`, manual | Rust build + unit tests, TypeScript build + tests, E2E suite validation, 4-tier E2E matrix |
 | `release.yml` | tag `v*`, manual | Builds Linux/macOS/Windows binaries and publishes a GitHub release |
+| `site-live.yml` | push to `main` that changed `site/`, manual | Moves the branch `site-live` forward so Vercel publishes the site; see `docs/configuration/site-live-workflow.md` |
 
 ## Required repositories settings
 

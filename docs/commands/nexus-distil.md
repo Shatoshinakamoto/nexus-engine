@@ -41,6 +41,7 @@ nexus-distil overlap --items FILE --prompts FILE
 | `lineage` | Who taught this model, back to the first teacher, with the licence duties |
 | `import`, `export` | Exchange records with other machines as files; the order does not matter |
 | `overlap` | Finds training prompts that repeat benchmark items (exit 1, line numbers) |
+| `answer-rows` | How many held-out questions a lesson's answer check needs before a gain of `--gain-percent` points shows. Reads no file and signs nothing |
 
 ## Options
 
@@ -56,6 +57,9 @@ nexus-distil overlap --items FILE --prompts FILE
 | `--admitted` | none | Keys whose checks can confirm a result. Without it nothing is confirmed |
 | `--student`, `--teacher`, `--axis`, `--mode` | none | Narrow or change what `plan` signs |
 | `--key-dir DIR` | required for signing | Holds `distil-ed25519.pk8`, created owner-only on first use. Do not use one key on two machines: that makes a fork |
+| `--gain-percent` | required for `answer-rows` | 2..=100. The gain in points you want to be able to show, for example 5 for 51 % to 56 % |
+| `--differ-percent` | 15, 25 and 35 | The share of answers a lesson changes at all, from the gain up to 100. Unknown before a first long lesson, so three values are printed without it |
+| `--power` | 80 | 80 or 90: in how many of 100 runs a true gain of that size shows |
 | `--pq` | off | Adds an ML-DSA-65 signature |
 | `--require-pq` | off, or `NEXUS_REQUIRE_PQ` | Refuses records without one |
 
@@ -92,6 +96,7 @@ JSON on stdout, one fixed code on stderr. 0 done, 1 refused or failed, 2 wrong u
 | `gate_not_passed` | The report says `kept` but its numbers do not |
 | `overlap_not_checked` | A network result needs a run with `--benchmark` |
 | `different_job` | Your check used other files, models or settings |
+| `bad_gain`, `bad_differ`, `bad_power`, `too_many_rows` | `answer-rows`: a value outside its range, or a gain so small that it needs more than a million rows |
 
 ## Example
 
@@ -102,4 +107,18 @@ nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl 
   --benchmark items.jsonl --out small.nxu --report run.json
 nexus-distil result --plan bafk... --run run.json --ledger ledger --key-dir keys
 nexus-distil show --ledger ledger
+
+# Before a long lesson: how many held-out questions show a gain of 5 points in four of five runs?
+nexus-distil answer-rows --gain-percent 5                       # 469, 783, 1097 rows when 15, 25, 35 % of answers change
+nexus-distil answer-rows --gain-percent 5 --differ-percent 30   # 940
 ```
+
+## How many answers to check
+
+A lesson is called `better` by the rule that chooses a teacher: the same questions before and after, only changed answers
+count, at least 6 of them, at least 100 questions, a gain of at least 2 points, and clearly more gained than lost answers
+(Wilson 95 % bound). `answer-rows` turns that around: `N = ((1.96 √d + z √(d - g²)) / g)²` rows for a gain `g` when a
+share `d` of the answers changes, with `z` 0.8416 for 80 runs of 100 and 1.2816 for 90, and never fewer than 100 rows.
+A simulation of the rule is part of the crate's tests: at 783 rows about four lessons of five with a true gain of 5 points
+are called better, at 100 rows fewer than two. Fix the number **before** the lesson
+and pass it as `--check-answers`; choosing it afterwards makes any result look decided.

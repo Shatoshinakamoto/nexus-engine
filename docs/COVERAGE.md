@@ -278,6 +278,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/memory/release` | yes |
 | `GET /v1/nexus/taxonomy` | yes |
 | `GET /v1/nexus/fit` | yes |
+| `POST /v1/nexus/media/plan` | yes |
 | `GET /v1/nexus/offline` | yes |
 | `POST /v1/nexus/hub/lookup` | yes |
 | `POST /v1/nexus/router/components` | yes |

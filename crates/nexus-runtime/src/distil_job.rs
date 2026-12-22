@@ -66,7 +66,9 @@ pub struct DistilSettings {
     pub max_seq: usize,
     /// Longest answer of teacher and student in tokens.
     pub max_new: usize,
-    /// Held-out rows the student answers before and after training; 0 checks the loss only.
+    /// Held-out rows the student answers before and after training; 0 checks the loss only. The same rows are
+    /// compared one by one: a lesson is dropped when the lost answers are more than chance explains, and it counts
+    /// as better only with at least 100 rows (`nexus-distil answer-rows` says how many a gain of a given size needs).
     pub check_answers: usize,
     pub lifetime_hours: i64,
 }
@@ -172,6 +174,11 @@ pub struct DistilReport {
     pub last_loss: f64,
     pub teacher_seconds: f64,
     pub train_seconds: f64,
+    /// What the checked answers prove: `better`, `worse` or `no_clear_difference`; absent when none were checked.
+    pub answers_verdict: Option<&'static str>,
+    /// Largest share by which the adapter changes one weight matrix (the verifier allows 0.05). Absent when the
+    /// loss gate already dropped the lesson.
+    pub largest_change: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -370,22 +377,23 @@ fn answer(engine: &NexusEngine, prompt: &str, max_new: usize) -> Result<Option<S
     Ok((r.finish_reason != "length" && !r.text.trim().is_empty()).then_some(r.text))
 }
 
-/// Right answers of `engine` on `rows`.
-fn count_right(
+/// Whether `engine` answers each of `rows` right, row by row. The order is the rows' order, so two calls on the same
+/// rows can be compared pairwise (DST-14).
+fn rows_right(
     engine: &NexusEngine,
     rows: &[Row],
     max_new: usize,
     stop: &dyn Fn() -> Option<&'static str>,
-) -> Result<u32, String> {
-    let mut n = 0;
+) -> Result<Vec<bool>, String> {
+    let mut out = Vec::with_capacity(rows.len());
     for r in rows {
         if let Some(why) = stop() {
             return Err(why.into());
         }
         let want = r.answer.as_deref().unwrap_or_default();
-        n += u32::from(answer(engine, &r.prompt, max_new)?.is_some_and(|t| right(want, &t)));
+        out.push(answer(engine, &r.prompt, max_new)?.is_some_and(|t| right(want, &t)));
     }
-    Ok(n)
+    Ok(out)
 }
 
 /// Whether token id `n` means the same text in both models: one list of tokens starts with the other.
@@ -614,7 +622,6 @@ pub fn distil_job(
     let teacher_seconds = t0.elapsed().as_secs_f64();
 
     let checked = s.check_answers.min(held.len());
-    let answers_before = count_right(&student, &held[..checked], s.max_new, stop)?;
     let cfg = LoraConfig {
         rank: s.rank,
         alpha: s.alpha,
@@ -684,28 +691,16 @@ pub fn distil_job(
         .map_err(|e| e.to_string())?;
     let (steps, rows) = (tr.steps(), tr.rows());
     drop(tr);
-    let answers = if checked > 0 {
-        let overlay = LoraOverlay::from_tensors(student.file(), &tensors, s.alpha)
-            .map_err(|e| e.to_string())?;
-        student.set_adapter(Some(overlay));
-        let after = count_right(&student, &held[..checked], s.max_new, stop)?;
-        student.set_adapter(None);
-        Some(Answers {
-            n: checked as u32,
-            before: answers_before,
-            after,
-        })
-    } else {
-        None
-    };
 
-    // SECURITY: the gate decides alone; a dropped adapter is never signed or written (fail closed).
+    // SECURITY: the gate decides alone; a dropped adapter is never written (fail closed). The cheap checks come
+    // first: the loss, then this node's own verifier, and only an adapter that passed both is worth the answer
+    // check, which takes the longest (two answers per held-out row).
     let mut reason = "kept".to_string();
     let mut signed = None;
+    let mut answers = None;
+    let mut largest_change = None;
     if !gate(loss_before_micro, loss_after_micro, None) {
         reason = "loss_gain_too_small".into();
-    } else if !gate(loss_before_micro, loss_after_micro, answers.as_ref()) {
-        reason = "answers_got_worse".into();
     } else {
         let base = NexusBase::new(student.file(), student_base.clone());
         let req = nxu::SignRequest {
@@ -726,13 +721,48 @@ pub fn distil_job(
             lifetime_s: s.lifetime_hours * 3600,
         };
         let bytes = nxu::build_update(&signing, &tensors, &req)?;
+        let largest = |v: &nxu::VerifiedUpdate| v.rel_norms.values().copied().fold(0.0, f64::max);
         // SECURITY: the adapter must pass this node's own verifier before it is written (CWE-345).
-        match nxu::verify(&bytes, &base, &nxu::VerifyPolicy::at(nxu::unix_now())) {
+        let policy = nxu::VerifyPolicy::at(nxu::unix_now());
+        let verified = match nxu::verify(&bytes, &base, &policy) {
             Ok(v) => {
+                largest_change = Some(largest(&v));
+                Some(v)
+            }
+            Err(r) => {
+                reason = r.code().to_string();
+                if matches!(r, nxu::Refusal::NormTooLarge) {
+                    // Only to say by how much: the same check without the size limit. Nothing is kept from it.
+                    let measure = nxu::VerifyPolicy {
+                        max_rel_norm: f64::MAX,
+                        ..policy.clone()
+                    };
+                    largest_change = nxu::verify(&bytes, &base, &measure)
+                        .ok()
+                        .map(|v| largest(&v));
+                }
+                None
+            }
+        };
+        if let Some(v) = verified {
+            if checked > 0 {
+                // The same rows before and after, compared one by one, so the gate can tell a lost answer from
+                // chance (DST-14). Training left the student itself unchanged, so "before" can be asked now.
+                // `checked` is at most MAX_HELDOUT.
+                let right_before = rows_right(&student, &held[..checked], s.max_new, stop)?;
+                let overlay = LoraOverlay::from_tensors(student.file(), &tensors, s.alpha)
+                    .map_err(|e| e.to_string())?;
+                student.set_adapter(Some(overlay));
+                let right_after = rows_right(&student, &held[..checked], s.max_new, stop);
+                student.set_adapter(None);
+                answers = Some(Answers::paired(&right_before, &right_after?));
+            }
+            if gate(loss_before_micro, loss_after_micro, answers.as_ref()) {
                 nxu::write_update_file(job.out, &bytes)?;
                 signed = Some((v.update_id, Cid::of(CODEC_RAW, &bytes).to_string()));
+            } else {
+                reason = "answers_got_worse".into();
             }
-            Err(r) => reason = r.code().to_string(),
         }
     }
     let (update_id, adapter_cid) = signed.unzip();
@@ -777,6 +807,8 @@ pub fn distil_job(
     // A report the ledger would refuse is a bug here, not something to hand on.
     run.check()?;
     Ok(DistilReport {
+        answers_verdict: run.answers.as_ref().map(|a| a.verdict()),
+        largest_change,
         run,
         update_id,
         answers_dropped: lessons.answers_dropped,

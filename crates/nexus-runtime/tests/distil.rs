@@ -148,6 +148,10 @@ fn a_teacher_improves_a_student_and_the_adapter_verifies() {
     );
     assert!(r.last_loss < r.first_loss);
     assert!(r.run.kept, "{}", r.run.reason);
+    // The two checked rows are compared one by one, and the counts add up (DST-14).
+    let a = r.run.answers.clone().unwrap();
+    let (wins, losses) = (a.wins.unwrap(), a.losses.unwrap());
+    assert_eq!((a.n, a.before + wins), (2, a.after + losses));
 
     let student = NexusEngine::load(d.at("student.gguf"), None).unwrap();
     let base = NexusBase::new(student.file(), file_sha256(&d.at("student.gguf")).unwrap());
