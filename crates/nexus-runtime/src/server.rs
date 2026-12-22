@@ -4378,6 +4378,26 @@ fn max_tokens_clamp_enabled() -> bool {
         .unwrap_or(false)
 }
 
+/// BML-11: the thinking cap for a dialect client's thinking budget (`thinking.budget_tokens` on `/v1/messages`).
+///
+/// `asked` is the reply limit the client sent, `served` the one that is used. The budget is the cap, at most
+/// [`crate::engine::MAX_MIN_THINK_TOKENS`]. When the runtime had to lower the reply limit ([`clamp_max_tokens`]), a
+/// quarter of the reply is kept for the answer: a coding agent asks for 32,000 tokens with a budget of 31,999, and
+/// with a reply of 4,096 tokens that budget would cap nothing and the thinking could use up the whole reply.
+///
+/// Security: the result only ends thinking earlier; it never raises a limit (CWE-400).
+fn dialect_think_cap(budget: usize, asked: Option<usize>, served: usize) -> usize {
+    let lowered = asked.is_some_and(|n| n > served);
+    let most = if lowered {
+        served - served / 4
+    } else {
+        usize::MAX
+    };
+    budget
+        .min(most)
+        .clamp(1, crate::engine::MAX_MIN_THINK_TOKENS)
+}
+
 /// Applies the opt-in clamp. SECURITY: the cap itself never moves (CWE-400); only an oversized ask is lowered to
 /// it, and only when the operator opted in.
 fn clamp_max_tokens(requested: Option<usize>, clamp: bool) -> Option<usize> {
@@ -4388,6 +4408,36 @@ fn clamp_max_tokens(requested: Option<usize>, clamp: bool) -> Option<usize> {
             n
         }
     })
+}
+
+#[cfg(test)]
+mod bml11_dialect_think_tests {
+    use super::*;
+
+    #[test]
+    fn the_budget_is_the_cap_and_a_lowered_reply_keeps_room_for_an_answer() {
+        // The client's own numbers stand when its reply limit is served.
+        assert_eq!(dialect_think_cap(1024, Some(2048), 2048), 1024);
+        assert_eq!(dialect_think_cap(5000, Some(2048), 2048), 5000);
+        // A coding agent asks for 32,000 tokens with a budget of 31,999 and is served 4,096: 1,024 stay for the answer.
+        assert_eq!(dialect_think_cap(31_999, Some(32_000), 4096), 3072);
+        assert_eq!(dialect_think_cap(1024, Some(32_000), 4096), 1024);
+        // SECURITY: always inside what the session accepts, and never 0, which would mean "no cap" (CWE-20).
+        let most = crate::engine::MAX_MIN_THINK_TOKENS;
+        assert_eq!(dialect_think_cap(usize::MAX, None, 2048), most);
+        assert_eq!(dialect_think_cap(usize::MAX, Some(9), 1), 1);
+        assert_eq!(dialect_think_cap(0, Some(9), 9), 1);
+    }
+
+    #[test]
+    fn a_request_body_cannot_set_the_dialect_budget() {
+        // SECURITY: only the dialect route may set this field (CWE-915).
+        let r: OpenAiChatRequest = serde_json::from_value(serde_json::json!({
+            "model": "m", "messages": [{"role": "user", "content": "hi"}], "think_budget": 5
+        }))
+        .expect("chat request parses");
+        assert_eq!(r.think_budget, None);
+    }
 }
 
 #[cfg(test)]
@@ -4491,6 +4541,12 @@ pub(crate) struct OpenAiChatRequest {
     /// thinking block refuse it.
     #[serde(default)]
     nexus_max_think_tokens: Option<usize>,
+    /// BML-11: the thinking budget of a dialect client (`thinking.budget_tokens` on `/v1/messages`), set by the dialect
+    /// route only. Such clients send it with every model, so it is a wish and not a demand: it becomes the thinking cap
+    /// ([`dialect_think_cap`]) when the model has a thinking block and the reply is plain text, and is left out
+    /// otherwise. SECURITY: `serde(skip)` keeps it out of reach of a request body (CWE-915).
+    #[serde(skip)]
+    pub(crate) think_budget: Option<usize>,
     /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the
     /// model loads (only optional parts of a `.nxm` v2.1 composite may be left out, anything else is refused).
     #[serde(default)]
@@ -4979,11 +5035,21 @@ pub(crate) async fn handle_v1_chat_completions(
             "nexus_linger_secs / nexus_resume are not available with audio input".into(),
         )));
     }
+    // BML-11: the request's own cap, or else a dialect client's thinking budget where a cap can work (see the field).
+    let think_cap = req.nexus_max_think_tokens.filter(|n| *n > 0).or_else(|| {
+        let can_cap = engine.tokenizer().think_markers().is_some()
+            && json_schema.is_none()
+            && clips.is_empty();
+        let asked = chat_max_tokens(req.max_completion_tokens, req.max_tokens);
+        req.think_budget
+            .filter(|_| can_cap)
+            .map(|budget| dialect_think_cap(budget, asked, params.max_tokens))
+    });
     let think = session_injector(
         &engine,
         inject.as_ref(),
         req.nexus_min_think_tokens,
-        req.nexus_max_think_tokens,
+        think_cap,
         req.nexus_linger_secs,
         req.nexus_resume.as_deref(),
         req.nexus_compact,

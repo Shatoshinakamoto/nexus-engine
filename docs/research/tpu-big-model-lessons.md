@@ -135,9 +135,11 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
   Gweights/s: Q2_K 0.95 -> 6.58, Q3_K 0.83 -> 6.40, IQ4_XS 1.27 -> 7.17, IQ1_S 0.96 -> 4.79, IQ1_M 0.72 -> 3.89. Real Q2_K
   decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). Still opt-in until the PC run.
 - `BML-2` (planar repack) waits on the PC result.
-- `BML-11` **built** (2026-12-22): the keep-alive half already existed (SSE chat routes send one every 15 s; the first
-  check of this row missed it), so only the thinking cap was added: `nexus_max_think_tokens` forces the model's own
-  `</think>` at the cap. See [mid-prompt extensions](../features/mid-prompt-extensions.md).
+- `BML-11` **built** (2026-12-22), on by default where a client asks for it. Thinking cap: `nexus_max_think_tokens`, and
+  `thinking.budget_tokens` on `/v1/messages`, close the model's thinking block at the cap, so it answers. Keep-alives:
+  `/v1/chat/completions` already sent one every 15 s; `/v1/messages` and `/v1/responses` had the code but never sent
+  one, which is fixed. The Ollama-shaped streams have none, because their format has no room for it. See
+  [mid-prompt extensions](../features/mid-prompt-extensions.md). Open: a check through a real Cloudflare tunnel.
 
 ### PC checks for these rows
 

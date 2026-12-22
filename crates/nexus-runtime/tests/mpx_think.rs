@@ -362,8 +362,50 @@ async fn thinking_cap_over_http_is_refused_cleanly() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Switches the Anthropic dialect on (every dialect is off by default) and returns a `/v1/messages` body.
+async fn anthropic_body(base: &str, model: &str, question: &str, max_tokens: usize) -> Value {
+    let (status, text) = post(
+        base,
+        "/v1/nexus/dialects",
+        &json!({ "adapter": "anthropic-messages", "enable": true }),
+    )
+    .await;
+    assert_eq!(status, 200, "{text}");
+    json!({ "model": model, "max_tokens": max_tokens, "temperature": 0.0,
+            "messages": [{ "role": "user", "content": question }] })
+}
+
+/// BML-11 on `/v1/messages`: coding agents send `thinking.budget_tokens` to every model, so a model without a thinking
+/// block answers as before, and only a malformed budget is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn anthropic_thinking_budget_does_not_break_other_models() {
+    let (dir, _) = synthetic("anthropic");
+    let base = serve(&dir).await;
+    let body = anthropic_body(&base, "m", "hi", 4).await;
+    let (status, plain) = post(&base, "/v1/messages", &body).await;
+    assert_eq!(status, 200, "{plain}");
+    let plain: Value = serde_json::from_str(&plain).unwrap();
+    let mut b = body.clone();
+    b["thinking"] = json!({ "type": "enabled", "budget_tokens": 1024 });
+    let (status, text) = post(&base, "/v1/messages", &b).await;
+    assert_eq!(status, 200, "{text}");
+    let v: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(v["content"], plain["content"], "the same answer");
+    assert!(v.get("nexus_think").is_none(), "nothing was capped: {text}");
+    assert!(text.contains("thinking.budget_tokens:"), "{text}");
+    // SECURITY: a malformed budget is refused in the dialect's own error form (CWE-20).
+    for bad in [json!(0), json!(-1), json!("16"), json!(1.5)] {
+        b["thinking"]["budget_tokens"] = bad;
+        let (status, text) = post(&base, "/v1/messages", &b).await;
+        assert_eq!(status, 400, "{text}");
+        assert!(text.contains("invalid_request_error"), "{text}");
+        assert!(text.contains("budget_tokens"), "{text}");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// BML-11 over HTTP on a real reasoning model (`NEXUS_REAL_THINK_MODEL`): the reply reports the cap, buffered and
-/// streamed.
+/// streamed. `/v1/messages` takes the cap from the client's own `thinking.budget_tokens`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn thinking_cap_over_http_on_a_real_reasoning_model() {
     let Ok(path) = std::env::var("NEXUS_REAL_THINK_MODEL") else {
@@ -377,7 +419,7 @@ async fn thinking_cap_over_http_on_a_real_reasoning_model() {
     std::fs::hard_link(&path, dir.join("think.gguf")).expect("hard link on the same disk");
     let base = serve(&dir).await;
     let q = "How many minutes are there from 9:40 to 13:15? Answer with the number only.";
-    let cap = 24;
+    let cap = 24u64;
     for (route, body) in route_bodies("think", q, 160) {
         for stream in [false, true] {
             let mut b = body.clone();
@@ -394,10 +436,57 @@ async fn thinking_cap_over_http_on_a_real_reasoning_model() {
                 .find_map(|v| v.get("nexus_think").cloned())
                 .unwrap_or_else(|| panic!("{route} stream={stream}: no nexus_think in {text}"));
             eprintln!("BML11-HTTP route={route} stream={stream} nexus_think={report}");
+            assert_eq!(report["cues"], json!(0), "{route} stream={stream}");
+            if route == "/api/generate" {
+                // A raw prompt has no chat template, so the model decides whether it opens a thinking block at all
+                // (Qwen3-0.6B does not here). The report must be there and stay within the cap.
+                let (tokens, capped) = (&report["tokens"], &report["capped"]);
+                assert!(
+                    tokens.as_u64().is_some_and(|n| n <= cap),
+                    "stream={stream}: {report}"
+                );
+                assert!(
+                    capped.as_u64().is_some_and(|n| n <= 1),
+                    "stream={stream}: {report}"
+                );
+                continue;
+            }
             assert_eq!(report["tokens"], json!(cap), "{route} stream={stream}");
             assert_eq!(report["capped"], json!(1), "{route} stream={stream}");
-            assert_eq!(report["cues"], json!(0), "{route} stream={stream}");
         }
+    }
+    // The Anthropic dialect: without a budget this model still thinks when the reply ends; with one it answers.
+    let body = anthropic_body(&base, "think", q, 160).await;
+    let (status, text) = post(&base, "/v1/messages", &body).await;
+    assert_eq!(status, 200, "{text}");
+    assert!(
+        !text.contains("</think>"),
+        "the control must not answer: {text}"
+    );
+    for stream in [false, true] {
+        let mut b = body.clone();
+        b["thinking"] = json!({ "type": "enabled", "budget_tokens": cap });
+        b["stream"] = json!(stream);
+        let (status, text) = post(&base, "/v1/messages", &b).await;
+        assert_eq!(status, 200, "{text}");
+        let answer = if stream {
+            text.lines()
+                .filter_map(|l| serde_json::from_str::<Value>(l.strip_prefix("data: ")?).ok())
+                .filter_map(|v| v.pointer("/delta/text")?.as_str().map(str::to_string))
+                .collect::<String>()
+        } else {
+            let v: Value = serde_json::from_str(&text).unwrap();
+            let report = &v["nexus_think"];
+            assert_eq!(report["tokens"], json!(cap), "{text}");
+            assert_eq!(report["capped"], json!(1), "{text}");
+            v["content"][0]["text"].as_str().unwrap().to_string()
+        };
+        let after = answer.split("</think>").nth(1).unwrap_or("").trim();
+        eprintln!(
+            "BML11-HTTP route=/v1/messages stream={stream} answer_chars={}",
+            after.len()
+        );
+        assert!(!after.is_empty(), "the model answers after the cap: {text}");
     }
     let _ = std::fs::remove_dir_all(dir);
 }
