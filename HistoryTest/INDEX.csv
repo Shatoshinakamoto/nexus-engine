@@ -2663,9 +2663,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_105002Z_distil_0b7ec8f,2026-12-22T10:50:02Z,distil,0b7ec8f,PR-526,cloud container,pass,5,0,0,"distillation checks on the second merge of main (0b7ec8f5): lock file, format, lint, 53 tests, training tests in a relea"
 2026-12-22_105147Z_bench_13c75d5,2026-12-22T10:51:47Z,bench,13c75d5,,cloud container,pass,,,,"NBS-47 runtime pick route in the built runtime, with a real model"
 2026-12-22_110456Z_share-egress_0394d38,2026-12-22T11:04:56Z,share-egress,0394d38,,cloud container,pass,28,0,2,Egress review of the share clients; learned IPFS gateways must be public
+2026-12-22_111209Z_site_1031fcc,2026-12-22T11:12:09Z,site,1031fcc,claude/project-thread-y2fgpw,cloud container,pass,2,0,0,Site checks after linking the NEXUS sites from one list
 2026-12-22_113522Z_docs_0d877d7,2026-12-22T11:35:22Z,docs,0d877d7,,cloud container,partial,0,1,0,Docs tests after the Sheprd plan sync (wave 4): 5 of 6 pass
 2026-12-22_113722Z_embodb-enw29_ec0ad64,2026-12-22T11:37:22Z,embodb-enw29,ec0ad64,,cloud container,pass,82,0,0,ENW-29 intent tag per skill in nexus-embodb
+2026-12-22_114210Z_site_2399a3a,2026-12-22T11:42:10Z,site,2399a3a,PR-528,cloud container,pass,173,0,6,Site and docs checks after generating the proxy route list on the home page
 2026-12-22_114213Z_desktop_0e140fd,2026-12-22T11:42:13Z,desktop,0e140fd,,cloud container,pass,647,0,3,"Desktop Score on this computer card: helpers, bridge path, Rust parity (NBS-47)"
 2026-12-22_114316Z_bench_0e140fd,2026-12-22T11:43:16Z,bench,0e140fd,,cloud container,pass,,,,Runtime pick route and the desktop card's own code against the real model (NBS-47)
 2026-12-22_114936Z_runtime-ogec_377cf20,2026-12-22T11:49:36Z,runtime-ogec,377cf20,,cloud container,pass,2,0,0,"OGEC-8a: many-step patch profile (SD 2.1-base, 20 DDIM steps) and few-step vs many-step CLIP scores"
 2026-12-22_115610Z_docs_60ef7da,2026-12-22T11:56:10Z,docs,60ef7da,,cloud container,partial,5,1,0,Docs tests after adding the FocusQueue and Kairos-IDE concepts plan (FQK): 5 of 6 pass
+2026-12-22_115729Z_site_64030f7,2026-12-22T11:57:29Z,site,64030f7,PR #528,cloud container,pass,,,,"Site checks after merging main: build check, cross-site links, route coverage, roadmap inventory, E2E suite validation"

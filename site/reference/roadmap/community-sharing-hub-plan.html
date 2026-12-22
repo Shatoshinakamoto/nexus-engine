@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">54</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and the LoRA training service (DST and …</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/community-sharing-hub-plan.html" aria-current="page">Community sharing hub</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/network-benchmark-scoring-plan.html">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omasheet-concepts-plan.html">Omasheet concepts for NEXUS (OMS plan)</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/rustyfiles-loop-crypto-network-plan.html">RustyFiles MCP, Loop Engineering, Crypto Network &amp; P2P Sync Plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sheprd-concepts-plan.html">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)</span></p>
+<article class="content prose">
+<h1 id="community-sharing-hub-share-any-nexus-setup-adapter-pack-or-model-always-available-csh-plan">Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)</h1>
+<p>Status: <strong>Building</strong> (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 built (PC recheck open) and CSH-14 in part (crate <code>nexus-share</code>, see <a href="../features/community-sharing-hub.html">features/community-sharing-hub.md</a>); the rest is planned. Row ids <code>CSH-*</code>; owner decisions <code>CSH-D*</code>; rules <code>CSH-R*</code>.
+Owner ask (2026-12-21, thread &quot;Plan decentralized community sharing hub&quot;), in short:</p>
+<ul>
+<li>Share <strong>LoRA adapters</strong> the way quorums can be shared, and make it easy to see which model an adapter is for and
+which other variants and families it may also work with.</li>
+<li>Go further: a true <strong>LLM community</strong> where people share quorums, skills, MoE router setups, packs and <em>any</em>
+configuration, using the existing share-and-redact machinery for full setups.</li>
+<li>Every item gets a <strong>description, a summary and a Markdown preview</strong> when someone clicks it, plus <strong>categories</strong>
+and <strong>search</strong>.</li>
+<li>Also share <strong>model files</strong>, fully <strong>decentralized</strong> so items stay available when the publisher is offline, with
+fallback strategies and <strong>temporary providers</strong> that serve only for a pledged period (the way IPFS pinning works).</li>
+<li>Optionally use <strong>existing free IPFS networks</strong>, but never depend on them: the hub must work without IPFS.</li>
+<li>Applies across repos: nexus-p2p-network (P2P-AI), nexus-engine, nexus-p2p-ide, nexus-p2p-private.</li>
+</ul>
+<p>Pointer pages with each repo's own rows: P2P-AI <code>docs/roadmap/COMMUNITY-SHARING-HUB.md</code>, IDE
+<code>docs/roadmap/COMMUNITY-SHARING-HUB.md</code>, Private <code>docs/roadmap/COMMUNITY-SHARING-HUB.md</code>.</p>
+<hr>
+<h2 id="1-what-exists-today-checked-on-main-2026-12-21">1. What exists today (checked on main 2026-12-21)</h2>
+<p>Honest starting point. Several pieces already do part of the job; the hub should reuse them, not duplicate them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>What it already does</th>
+<th>Gap for the hub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quorum import/validate</td>
+<td>engine <code>claude-ui/src/components/QuorumStudio.tsx</code>, runtime <code>GET/POST /v1/nexus/quorums</code></td>
+<td>Validates a <code>.nxquorum.json</code> before saving; custom quorums run in the runtime</td>
+<td>No public listing in the shipping app. The old &quot;Community Quorums Hub&quot; (GitHub-PR registry, category chips, <code>#tags</code>) lives in <code>deprecated/</code> and is not shipped</td>
+</tr>
+<tr>
+<td>Settings export + share codes</td>
+<td>engine <code>settings_bundle.rs</code>, <code>settings_share.rs</code>, <code>bin/nexus-settings.rs</code>; P2P-AI <code>/v1/settings-shares</code></td>
+<td>Full or <strong>redacted</strong> bundles (rules R01-R10), AES-256-GCM envelope, relay, LAN, QR</td>
+<td>Private, single-use codes. Not a public, searchable listing</td>
+</tr>
+<tr>
+<td>Redaction</td>
+<td>engine <code>crates/nexus-redact</code></td>
+<td>Secret/PII redaction used by exports</td>
+<td>Needs a &quot;publish report&quot; so the publisher sees what was removed</td>
+</tr>
+<tr>
+<td>Embodied commons</td>
+<td>P2P-AI <code>embodied_commons.go</code> (<code>GATEWAY_EMBODIED_COMMONS</code>)</td>
+<td>Signed packs, per-app listing, replay votes (Wilson score), early warnings, owner-only storage, caps</td>
+<td>One item kind only; gateway-held, not content-addressed across peers</td>
+</tr>
+<tr>
+<td>NXDB pack commons</td>
+<td>nexus-database <code>serve_packs.rs</code>, <code>serve_votes.rs</code>, <code>serve_witness.rs</code>, <code>nxdb replica pull-packs</code></td>
+<td>Signed packs, votes, receipt-log witness, signed revocation lists, replica pull</td>
+<td>Same: one kind, server-held</td>
+</tr>
+<tr>
+<td>Tool shares</td>
+<td>P2P-AI <code>/v1/tool-shares</code></td>
+<td>Lend live tools to a project's runs</td>
+<td>Live calls, not files; stays as is</td>
+</tr>
+<tr>
+<td>Model catalog</td>
+<td>P2P-AI <code>models_catalog.go</code></td>
+<td>Model identity = SHA-256 digest, allow-listed sources</td>
+<td>Operator list, not community</td>
+</tr>
+<tr>
+<td>LoRA / <code>.nxu</code> updates</td>
+<td>engine <code>adapter_generations.rs</code>, <code>docs/files/nxu-format.md</code>, <code>train-lora</code></td>
+<td>Signed LoRA deltas verified against the <strong>exact base model digest</strong></td>
+<td>Exact-digest only; no &quot;also works with&quot; across quants or variants</td>
+</tr>
+<tr>
+<td>Model sources</td>
+<td>engine <code>core/src/model_sources.rs</code>, <code>source_*.rs</code>, <code>discover_filters.rs</code></td>
+<td>Discover from HF, ModelScope, Docker, Ollama, Civitai with host allow-lists, SHA-256, licence filter, Civitai safe-content lock</td>
+<td>Downloads from central hosts only</td>
+</tr>
+<tr>
+<td>Peer swarm</td>
+<td>engine <code>crates/nexus-swarm</code></td>
+<td>Signed identities, STUN, QUIC + TLS 1.3, LAN mDNS discovery, slice swarms</td>
+<td>Moves model slices for inference, not general content</td>
+</tr>
+<tr>
+<td>Skill import</td>
+<td>engine <code>nexus-catdb skills import</code> (<code>nexus-skills-v1</code>)</td>
+<td>Reads Agent Skills folders, SHA-256 per resource</td>
+<td>Import only, no publish</td>
+</tr>
+<tr>
+<td>Signing</td>
+<td>engine <code>crates/nexus-pq-sign</code>, Ed25519 + hybrid ML-DSA-65 (<code>.nxu</code> v2)</td>
+<td>Signatures, PQ option</td>
+<td>Reuse for listings</td>
+</tr>
+<tr>
+<td>Contributor accounts</td>
+<td>P2P-AI contributor accounts with MFA bound to node keys</td>
+<td>Identity for publishers</td>
+<td>Reuse as publisher identity</td>
+</tr>
+<tr>
+<td>Licence routing</td>
+<td>engine + P2P-AI <code>LIC</code> work, <code>registry/unx-license-flags.json</code></td>
+<td>Licence detection and accepted-licence filter</td>
+<td>Reuse to block redistribution a licence forbids</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-design-principles">2. Design principles</h2>
+<ol>
+<li><strong>One format for every kind.</strong> Every shared thing is a <em>share package</em>: a signed manifest plus content files. A
+quorum, a LoRA, a skill, a router setup and a 70 GB model differ only in <code>kind</code>, the files and the kind's checks.</li>
+<li><strong>Content addressing first.</strong> Every file and the package itself are named by hash (SHA-256 and an IPFS-compatible
+CIDv1). Anyone can serve the bytes; nobody has to be trusted for them, because the reader checks every block.</li>
+<li><strong>The network is the hub, servers are optional.</strong> Listings and content spread peer to peer between NEXUS nodes.
+Gateways, federation hubs and IPFS are extra providers and indexes, never the only one.</li>
+<li><strong>IPFS is optional and never trusted.</strong> NEXUS speaks IPFS's open formats natively (CIDv1, raw blocks, CAR files),
+so the same bytes have the same id inside and outside NEXUS. Using public IPFS is a switch; with it off, nothing
+changes except fewer providers.</li>
+<li><strong>Redact before publish, show what was removed.</strong> Reuse the settings-share redaction rules; publishing stops on a
+secret finding until the publisher fixes it.</li>
+<li><strong>Nothing runs on install.</strong> Packages are data. Kinds that carry scripts (skills, MCP toolkits) are labelled and
+follow the existing approval rules; nothing auto-executes. No pickle or other code-bearing weight formats.</li>
+<li><strong>Fail closed, stay switchable.</strong> Everything is off by default behind Offline Mode (which ships ON) and its own
+switch. Safety locks follow the owner's standing rules (child-safety core locked, other content rules switchable).</li>
+<li><strong>Accuracy over guesswork.</strong> &quot;Works with&quot; claims are graded by how they were established (proved by shape check,
+reported by users, or only guessed by family), and the grade is shown.</li>
+</ol>
+<h2 id="3-item-kinds">3. Item kinds</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind id</th>
+<th>What</th>
+<th>Content files</th>
+<th>Kind-specific checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quorum</code></td>
+<td>Quorum / council setup</td>
+<td><code>.nxquorum.json</code></td>
+<td>Existing quorum validator; seats reference models by digest or family</td>
+</tr>
+<tr>
+<td><code>lora</code></td>
+<td>LoRA / adapter</td>
+<td><code>.nxu</code>, PEFT <code>adapter_model.safetensors</code> + <code>adapter_config.json</code>, GGUF LoRA (<code>general.type=adapter</code>)</td>
+<td>Section 4 compatibility block; tensor names/shapes; norm cap from <code>.nxu</code> verifier</td>
+</tr>
+<tr>
+<td><code>skill</code></td>
+<td>Agent skill</td>
+<td>Skill folder (<code>SKILL.md</code> + resources)</td>
+<td><code>nexus-skills-v1</code> parse; &quot;contains scripts&quot; label</td>
+</tr>
+<tr>
+<td><code>router</code></td>
+<td>MoE router / routing profile / combo</td>
+<td>JSON config</td>
+<td>Schema check; models referenced by digest/family</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>Full or partial NEXUS setup</td>
+<td><code>settings_bundle</code> (redacted)</td>
+<td>Redaction R01-R10 + secret scan; never the encrypted private share path</td>
+</tr>
+<tr>
+<td><code>mcp</code></td>
+<td>MCP toolkit definition</td>
+<td><code>.nxmcp.json</code></td>
+<td>Existing importer (CWE-798 secret block); servers listed, never auto-started</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>Persona / system prompt / roster role</td>
+<td>Markdown + JSON</td>
+<td>Text checks only</td>
+</tr>
+<tr>
+<td><code>runtime</code></td>
+<td>Sweep, retrieval, quantisation, fit presets</td>
+<td>JSON</td>
+<td>Schema check; hardware notes</td>
+</tr>
+<tr>
+<td><code>embodied-pack</code></td>
+<td>Screen atlas + motor skills</td>
+<td><code>nexus-embodb-pack-v1</code></td>
+<td>Existing embodied verifier (signature, Merkle, segments)</td>
+</tr>
+<tr>
+<td><code>nxdb-pack</code></td>
+<td>NXDB body pack</td>
+<td>NXDB pack</td>
+<td>Existing <code>body_pack::verify</code></td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>Model weights</td>
+<td>GGUF, safetensors, <code>.nxm</code>/<code>.nexus</code>, NXDB partitions</td>
+<td>Format allow-list (no pickle), digest, licence redistribution check (section 9)</td>
+</tr>
+<tr>
+<td><code>workflow</code></td>
+<td>Develop/coordinator workflow, agent recipe</td>
+<td>JSON + Markdown</td>
+<td>Schema check</td>
+</tr>
+<tr>
+<td><code>dataset</code></td>
+<td>Training or eval data</td>
+<td>JSONL/CSV/TSV (Parquet later)</td>
+<td><strong>Built, off by default</strong> (CSH-26, <code>NEXUS_SHARE_DATASETS=on</code>): PII screen + licence</td>
+</tr>
+</tbody>
+</table></div>
+<p>New kinds are added by registering a validator; the manifest, storage, search and preview are shared.</p>
+<h2 id="4-lora-adapters-what-is-this-for-and-what-else-does-it-work-with">4. LoRA adapters: &quot;what is this for, and what else does it work with&quot;</h2>
+<h3 id="41-compatibility-block-in-the-manifest">4.1 Compatibility block in the manifest</h3>
+<div class="code" data-lang="jsonc" data-title="jsonc"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-attr">&quot;compat&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;base&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Qwen2.5-7B-Instruct&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span>                    <span class="hljs-comment">// exact base weights it was trained on (required if known)</span>
+    <span class="hljs-attr">&quot;family&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;architecture&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Qwen2ForCausalLM&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;params&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">7615616512</span>             <span class="hljs-comment">// integer parameter count (no floats in canonical JSON)</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;shape_fingerprint&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;sha256:…&quot;</span><span class="hljs-punctuation">,</span>     <span class="hljs-comment">// hash of the sorted (target tensor name, in_dim, out_dim) list it touches</span>
+  <span class="hljs-attr">&quot;tokenizer_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span>             <span class="hljs-comment">// when the adapter changes embeddings or relies on added tokens</span>
+  <span class="hljs-attr">&quot;targets&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;q_proj&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;k_proj&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;v_proj&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;o_proj&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;alpha&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nxu-v2 | peft-safetensors | gguf-lora&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tested_on&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;result&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ok&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;score&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;bench&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;lcb-mini&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;delta&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2.1</span><span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>The publisher's app fills this in automatically from the adapter and the local base model (it can read <code>.nxu</code>,
+PEFT <code>adapter_config.json</code> → <code>base_model_name_or_path</code>, and GGUF adapter metadata). The publisher can add
+<code>tested_on</code> rows; each is signed with the manifest.</p>
+<h3 id="42-fit-grades-shown-to-the-user">4.2 Fit grades shown to the user</h3>
+<p>For each model the user has (or looks at), the app computes a grade, best first:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Grade</th>
+<th>Meaning</th>
+<th>How it is decided</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Exact</strong></td>
+<td>Trained on this exact file</td>
+<td>Base SHA-256 matches</td>
+</tr>
+<tr>
+<td><strong>Same weights, other format/quant</strong></td>
+<td>Same base, converted or quantised (e.g. Q4_K_M GGUF of the base)</td>
+<td>Lineage record links the digests (section 4.3) and the shape fingerprint matches</td>
+</tr>
+<tr>
+<td><strong>Compatible variant</strong></td>
+<td>Fine-tune or merge of the same base with identical shapes</td>
+<td>Shape fingerprint + tokenizer match; may behave differently, labelled so</td>
+</tr>
+<tr>
+<td><strong>Reported working</strong></td>
+<td>Others say it works</td>
+<td>Signed &quot;works with&quot; reports (like replay votes), shown with counts and Wilson score</td>
+</tr>
+<tr>
+<td><strong>Same family, untested</strong></td>
+<td>Same family, different size or shapes</td>
+<td>Family match only; app explains why it probably will <strong>not</strong> load (shapes differ)</td>
+</tr>
+<tr>
+<td><strong>Unknown</strong></td>
+<td>No base digest, no lineage and no shape data</td>
+<td>Shown as &quot;cannot tell&quot;; never one click</td>
+</tr>
+<tr>
+<td><strong>Incompatible</strong></td>
+<td>Shapes or architecture differ</td>
+<td>Refused before download is offered as &quot;install&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>Only the first three can be applied in one click. &quot;Reported working&quot; needs one extra confirm. The runtime still runs
+the full <code>.nxu</code>-style check on load and refuses on any mismatch, whatever the listing says (CSH-R3).</p>
+<h3 id="43-model-family-and-lineage-graph">4.3 Model family and lineage graph</h3>
+<p>A small shared graph: <code>family → base model → variants (fine-tunes, merges) → artefacts (formats, quants)</code>, each node
+a digest with signed edges (&quot;artefact B is a Q4_K_M GGUF of base A&quot;, &quot;model C is a fine-tune of A&quot;). Sources: model
+cards and config files read at Discover time (HF <code>base_model</code> tags, GGUF <code>general.base_model.*</code> keys), NEXUS's own
+conversions (it knows what it converted), and publisher claims. Edges carry who asserted them; edges from NEXUS's
+own conversions are marked &quot;verified by conversion&quot;. The same graph powers &quot;show adapters that fit my models&quot; and
+&quot;other quants of this model&quot; in search.</p>
+<h2 id="5-package-manifest-nexus-share-v1">5. Package manifest (<code>nexus-share-v1</code>)</h2>
+<div class="code" data-lang="jsonc" data-title="jsonc"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-share-v1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;lora&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen25-7b-sql-helper&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;1.2.0&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;title&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;SQL helper for Qwen2.5 7B&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;summary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Short one-paragraph summary, ≤ 500 chars&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;readme&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;README.md&quot;</span><span class="hljs-punctuation">,</span>                       <span class="hljs-comment">// Markdown file inside the package, rendered in the preview</span>
+  <span class="hljs-attr">&quot;categories&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;coding/sql&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tags&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;sql&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;postgres&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;licence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Apache-2.0&quot;</span><span class="hljs-punctuation">,</span>                     <span class="hljs-comment">// SPDX id; drives redistribution checks</span>
+  <span class="hljs-attr">&quot;publisher&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ed25519:…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;pq_key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mldsa65:…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;account&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;optional contributor id&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;files&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;adapter.nxu&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">41943040</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bafy…&quot;</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;root_cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bafy…&quot;</span><span class="hljs-punctuation">,</span>                          <span class="hljs-comment">// CID of the whole package (UnixFS directory or CAR root)</span>
+  <span class="hljs-attr">&quot;compat&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> … <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>                              <span class="hljs-comment">// kind-specific block, section 4 for LoRA</span>
+  <span class="hljs-attr">&quot;redaction&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;rules&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;R01&quot;</span><span class="hljs-punctuation">,</span>…<span class="hljs-punctuation">,</span><span class="hljs-string">&quot;R10&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;removed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;report_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;labels&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;contains_scripts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;mature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;parent&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;optional root_cid this was forked from&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;created_at&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-12-21T06:00:00Z&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;signature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;pq_signature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span>        <span class="hljs-comment">// over the canonical (RFC 8785) manifest without these fields</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>Updates are new versions with <code>parent</code> pointing back; a mutable &quot;latest&quot; pointer per (publisher, name) is a signed
+record (our own, IPNS-compatible in shape) so readers can follow updates without trusting a server.</p>
+<h2 id="6-previews-categories-and-search">6. Previews, categories and search</h2>
+<ul>
+<li><strong>Preview card</strong>: title, kind icon, summary, publisher (with verified badge if bound to an MFA contributor account),
+licence, size, fit grade against the user's own models (LoRA/model/quorum), score and report counts, &quot;contains
+scripts&quot; / mature labels, availability (how many providers, section 7.4).</li>
+<li><strong>Markdown preview</strong> on click: the package's <code>README.md</code>, rendered by a safe renderer: CommonMark + tables, no raw
+HTML, no scripts, remote images off by default (shown as links; switch to load), links open externally with
+<code>rel=noopener</code>, strict CSP, 256 KiB cap. Code blocks highlighted. If the publisher gave no README, the app builds a
+plain one from the manifest. An optional &quot;AI summary&quot; made locally is labelled as generated.</li>
+<li><strong>Categories</strong>: a fixed top level (Models, Adapters, Quorums &amp; councils, Routing, Skills, Tools/MCP, Prompts &amp;
+personas, Runtime presets, Embodied packs, Databases, Workflows, Setups) with free sub-categories and tags.</li>
+<li><strong>Search</strong>: every node keeps a local index (SQLite FTS5, or catdb when present) of listings it has seen. Indexes
+spread as <strong>signed index snapshots</strong> (themselves content-addressed packages) from gateways, federation hubs and
+peers, merged locally. Filters: kind, category, tag, base model / family / &quot;fits my models&quot;, licence, size,
+&quot;fits my hardware&quot; (existing fit predictor), score, verified publisher, availability, mature switch.
+Search runs locally, so it works offline on whatever has been seen.</li>
+</ul>
+<h2 id="7-decentralized-storage-and-availability">7. Decentralized storage and availability</h2>
+<h3 id="71-how-ipfs-keeps-things-available-what-we-borrow">7.1 How IPFS keeps things available (what we borrow)</h3>
+<p>Checked 2026-12-21: IPFS names content by CID; nodes that hold it announce <strong>provider records</strong> in the Amino DHT,
+which expire after about 22 hours and must be re-announced (<a href="https://raw.githubusercontent.com/ipfs/kubo/master/docs/changelogs/v0.42.md" rel="noopener noreferrer" class="ext">Kubo v0.42 changelog</a>);
+<strong>pinning</strong> keeps content from being garbage-collected, and pinning services hold it for you while you are offline;
+<strong>Delegated Routing V1</strong> is a plain HTTP API to find providers and IPNS records
+(<code>GET /routing/v1/providers/{cid}</code>, <code>/peers/{id}</code>, <code>/ipns/{name}</code>; <a href="https://specs.ipfs.tech/routing/http-routing-v1" rel="noopener noreferrer" class="ext">spec</a>);
+<strong>trustless gateways</strong> return raw blocks or CAR files that the client verifies itself. Free pinning tiers exist but
+their limits change often (<a href="https://filebase.com/blog/upholding-a-free-tier-the-ipfs-challenge/" rel="noopener noreferrer" class="ext">Filebase on free tiers</a>),
+so no specific provider is hard-coded.</p>
+<h3 id="72-provider-tiers-all-speak-the-same-cids">7.2 Provider tiers (all speak the same CIDs)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Who</th>
+<th>How long</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1 Publisher</td>
+<td>The publisher's node</td>
+<td>While online</td>
+<td>On when published</td>
+</tr>
+<tr>
+<td>T2 Users who seed</td>
+<td>Nodes that downloaded it</td>
+<td>While installed, within the user's disk/bandwidth caps</td>
+<td>Ask once (CSH-D3)</td>
+</tr>
+<tr>
+<td>T3 Temporary providers</td>
+<td>Volunteers who pledge a <strong>lease</strong>: &quot;I serve CID X for 14 days&quot;</td>
+<td>Lease length, then auto-drop</td>
+<td>Opt-in</td>
+</tr>
+<tr>
+<td>T4 NEXUS gateways / federation hubs / Private master</td>
+<td>Operators who mirror popular or requested items</td>
+<td>Operator policy</td>
+<td>Operator switch</td>
+</tr>
+<tr>
+<td>T5 IPFS (optional)</td>
+<td>Public IPFS network, the user's own Kubo/IPFS node, or a pinning service the user picks</td>
+<td>Per that provider</td>
+<td><strong>Off</strong>; switch in Settings</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lease records</strong>: a provider signs <code>{cid, provider_key, from, until, max_bytes_per_day}</code>. Leases spread with the
+index; the app counts <em>live</em> leases to show availability. Leases end on their own; an early stop is a signed cancel.</p>
+<h3 id="73-fetch-order-and-fallbacks">7.3 Fetch order and fallbacks</h3>
+<ol>
+<li>Local cache. 2. LAN peers (existing mDNS discovery). 3. Swarm peers with live leases or provider records (QUIC,
+parallel by block like slice swarms, resume). 4. NEXUS gateways/hubs. 5. If IPFS is on: delegated routing to find
+IPFS providers, then trustless gateway CAR/raw-block fetch, or the user's local Kubo. 6. The original source URL in
+the manifest (e.g. the HF file for a model), if any and allowed by the source allow-list.</li>
+</ol>
+<p>Every block is hashed on arrival; a bad block bans that provider for the session and the fetch moves on. A gateway is
+never trusted for content (trustless only, CSH-R2).</p>
+<h3 id="74-keeping-things-alive">7.4 Keeping things alive</h3>
+<ul>
+<li><strong>Availability score</strong> = distinct live providers (by key and network) × uptime; shown on the card.</li>
+<li><strong>Auto-recruit</strong>: when an item someone follows falls below N providers (default 3), nodes with spare quota and
+seeding on are asked to take a lease; if IPFS pinning is set up, the publisher's chosen pinning service is asked to
+pin (using the standard IPFS Pinning Service API with the user's own token, kept in the secrets store).</li>
+<li><strong>Publisher-away mode</strong>: before going offline a publisher can request leases (&quot;keep my items up for 30 days&quot;).</li>
+<li>Re-announce intervals stay below the 22 h DHT expiry when IPFS is on.</li>
+</ul>
+<h3 id="75-large-model-files">7.5 Large model files</h3>
+<p>Chunked (1 MiB raw blocks, CAR for transport), multi-source parallel download with per-block verification and
+resume, disk caps (existing growth and free-space floor rules apply), and the existing drive safeguards. Models are
+listed with the original source and licence; redistribution follows section 9.</p>
+<h2 id="8-redaction-and-privacy-on-publish">8. Redaction and privacy on publish</h2>
+<ul>
+<li>Publish runs the settings-share redaction rules (R01-R10) plus a secret scan (gitleaks-style rules) over every text
+file; any finding blocks until fixed or explicitly removed. The publisher sees a diff of what was removed.</li>
+<li>Absolute paths, user names, host names, private IPs, tokens, connector ids and memory notes are stripped by default.</li>
+<li>Listings never carry IPs; provider addresses are exchanged only between peers that connect.</li>
+<li>Seeding reveals that a node holds a CID (as on IPFS). The app says so before seeding is turned on.</li>
+</ul>
+<h2 id="9-trust-safety-and-licences">9. Trust, safety and licences</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forged or altered package</td>
+<td>Ed25519 (+ optional ML-DSA-65) over canonical manifest; every file and block hashed; re-verified on load (CWE-345/347, NIST SI-7)</td>
+</tr>
+<tr>
+<td>Malicious content in weights or scripts</td>
+<td>Weight formats allow-list: GGUF, safetensors, <code>.nxm/.nexus</code>, <code>.nxu</code>, NXDB; <strong>no pickle/<code>.bin</code> torch, no <code>.ckpt</code></strong>. Scripts never auto-run; existing approval rules apply (CWE-502, CWE-94)</td>
+</tr>
+<tr>
+<td>XSS in previews</td>
+<td>Safe Markdown renderer, no raw HTML, strict CSP (CWE-79)</td>
+</tr>
+<tr>
+<td>Licence violations (e.g. gated models)</td>
+<td>Licence registry decides if a model may be redistributed; gated or no-redistribute licences are listed as <strong>pointer-only</strong> (manifest + source link, no seeding)</td>
+</tr>
+<tr>
+<td>Spam, Sybil, vote stuffing</td>
+<td>Publish rate limits per key; reputation from signed votes one per key per item+version (same design as embodied/NXDB commons); verified badge only for MFA-bound accounts</td>
+</tr>
+<tr>
+<td>Illegal or abusive content</td>
+<td>Child-safety core screen stays locked on all text and labels (owner D10); mature content follows its own switch; signed <strong>revocation lists</strong> (reuse NXDB/Private witness design) that nodes, hubs and gateways honour; report button</td>
+</tr>
+<tr>
+<td>Resource abuse by seeding</td>
+<td>Per-user caps on disk, upload rate and hours; seeding pauses on metered networks and on battery</td>
+</tr>
+<tr>
+<td>Hub operator as single point of control</td>
+<td>Listings and content are signed by publishers, so any node can serve them; hubs can hide items locally but cannot alter them</td>
+</tr>
+<tr>
+<td>Leaking what a user downloads</td>
+<td>Fetch from peers reveals interest in a CID (accepted risk, documented); option to fetch through a gateway only</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-what-goes-in-which-repo">10. What goes in which repo</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repo</th>
+<th>Builds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>nexus-engine</strong></td>
+<td><code>crates/nexus-share</code> (manifest, canonical signing, CID/CAR, package build/verify, kind validators, LoRA compat + fit grades, lineage graph, local index), seeding/fetch over <code>nexus-swarm</code>, optional IPFS client (delegated routing, trustless gateway, Pinning Service API, local Kubo RPC), runtime routes <code>/v1/nexus/share/*</code>, CLI `nexus share publish</td>
+</tr>
+<tr>
+<td><strong>nexus-p2p-network</strong></td>
+<td>Gateway hub routes (listings, index snapshots, leases, votes, reports, mirrors) built from the embodied-commons pattern; federation hub index exchange; Go node seeding/lease client; reuse contributor accounts for verified publishers</td>
+</tr>
+<tr>
+<td><strong>nexus-p2p-ide</strong></td>
+<td>Community panel in the IDE: browse/install skills, MCP toolkits, prompts, workflows, quorums into the workspace; publish from the workspace with the same wizard; LoRA/model items open in NEXUS</td>
+</tr>
+<tr>
+<td><strong>nexus-p2p-private</strong></td>
+<td>Master index of federations, signed revocation list authority, receipt-log witness for publish/revoke events, moderation queue, mirror policy for the always-on master</td>
+</tr>
+<tr>
+<td><strong>nexus-database</strong></td>
+<td>No new work at first: NXDB packs become kind <code>nxdb-pack</code>; <code>serve_packs</code> can later serve hub content</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-rows">11. Rows</h2>
+<p>Order: build the format and local side first, then peer sharing, then hubs, then IPFS, then models.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Repo</th>
+<th>Task</th>
+<th>Depends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSH-0</td>
+<td>engine</td>
+<td>This plan, pointer pages, memory note</td>
+<td>-</td>
+</tr>
+<tr>
+<td>CSH-1</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> <code>nexus-share</code> crate: <code>nexus-share-v1</code> manifest, RFC 8785 canonical form, Ed25519 + ML-DSA signing via <code>nexus-pq-sign</code>, file hashing, test vectors</td>
+<td>0</td>
+</tr>
+<tr>
+<td>CSH-2</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> CIDv1 (raw + dag-pb UnixFS) and CAR v1 read/write, chunker; vectors cross-checked against Kubo output</td>
+<td>1</td>
+</tr>
+<tr>
+<td>CSH-3</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> Kind registry + validators: quorum, settings (redacted), mcp, prompt, router, runtime, skill</td>
+<td>1</td>
+</tr>
+<tr>
+<td>CSH-4</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> Publish pipeline: redaction R01-R10 + secret scan, redaction report, README check, package build</td>
+<td>3</td>
+</tr>
+<tr>
+<td>CSH-5</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> LoRA kind: read <code>.nxu</code>, PEFT, GGUF LoRA; fill <code>compat</code>; shape fingerprint</td>
+<td>3</td>
+</tr>
+<tr>
+<td>CSH-6</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> Lineage graph (family/base/variant/artefact edges) from Discover metadata + own conversions</td>
+<td>5</td>
+</tr>
+<tr>
+<td>CSH-7</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> Fit grades against local models; &quot;adapters that fit my models&quot;; runtime load re-check</td>
+<td>5, 6</td>
+</tr>
+<tr>
+<td>CSH-8</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21.</strong> Local index (FTS5) + search filters + signed index snapshots</td>
+<td>1</td>
+</tr>
+<tr>
+<td>CSH-9</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21</strong> (preview text + desktop card; the tab is CSH-10). Safe Markdown renderer (desktop) + preview card</td>
+<td>1</td>
+</tr>
+<tr>
+<td>CSH-10</td>
+<td>engine</td>
+<td><strong>Done in the cloud 2026-12-22 (PC recheck open):</strong> desktop Community card on the Swarm page (<code>CommunityShare.tsx</code>): status, seed, local search with kind filter and README preview, manifest summary, fetch and install, add a listing; runtime routes <code>share/search</code>, <code>share/manifest</code>, <code>share/list</code> over <code>swarm/share/index.sqlite</code>. Publish wizard with secret review (<code>CommunityPublish.tsx</code>, route <code>share/pack</code>) and the community and IPFS switches added 2026-12-22. Hub client added 2026-12-22 (<code>share_hub.rs</code>, <code>CommunityHub.tsx</code>): listings of a hub, download of its copy, publish with optional upload, the master's revocation list obeyed. CSH-PC-3 ran on the PC 2026-12-22 (seed, search, fetch box, kill switch work; the invisible &quot;Show README&quot; button it found is fixed). Pack listings show the hub commons' replay votes (ENW-21, 2026-12-22). Open: PC recheck of that button and click-through of the wizard and hub card (CSH-PC-3b). Desktop Community tab: browse, search, preview, install, publish wizard</td>
+<td>4, 7, 8, 9</td>
+</tr>
+<tr>
+<td>CSH-11</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21:</strong> <code>nexus-share</code> covers pack/verify/install/search/snapshot/preview; runtime routes <code>/v1/nexus/swarm/share/{status,seed,fetch}</code> (<code>share_routes.rs</code>); <code>nexus share</code> in the main CLI (<code>claude-rust/core/src/share_cli.rs</code>, <a href="../commands/nexus-share-cli.html">command page</a>). CLI <code>nexus share …</code></td>
+<td>4, 8</td>
+</tr>
+<tr>
+<td>CSH-12</td>
+<td>engine</td>
+<td><strong>Done 2026-12-21:</strong> block stores, protocol, multi-peer fetch with bans and resume, <code>share.community</code> switch and swarm routing (<code>nexus-swarm/src/community.rs</code>), CLI seed/fetch; CSH-12b runtime wiring (<code>nexus-runtime/src/share_node.rs</code>: seeding store as the manager's community hook, well-known community swarm id in adverts, <code>fetch_package</code> over live sessions, strikes for bad seeders; lab test <code>tests/share_community_lab.rs</code>). HTTP route and desktop button are CSH-10/11. Peer fetch/seed over <code>nexus-swarm</code> (block requests, parallel, resume, ban on bad block), caps</td>
+<td>2</td>
+</tr>
+<tr>
+<td>CSH-13</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (engine side): signed leases + availability (<code>lease.rs</code>), recruit picks and signed publisher-away requests (<code>recruit.rs</code>, CLI <code>recruit</code> / <code>away</code>); lease exchange through hubs is CSH-14/15; running the picks automatically from the desktop belongs to the Community card (CSH-10). Lease records, availability score, auto-recruit, publisher-away mode</td>
+<td>12</td>
+</tr>
+<tr>
+<td>CSH-14</td>
+<td>P2P-AI</td>
+<td><strong>Partial 2026-12-22</strong> (P2P-AI <code>community_hub.go</code>): listings, search, signed manifests, node sync, leases, delete, NBS-16 bench hook; Go reader <code>sharepkg</code>. Votes and &quot;works with&quot; reports done 2026-12-22 (<code>hub_votes.go</code>, <code>sharepkg/vote.go</code>); abuse reports go to the master (CSH-19). Package mirrors done 2026-12-22 (<code>hub_mirror.go</code>). Open: mirroring popular items automatically. Gateway hub routes <code>/v1/hub/*</code> (listings, snapshots, leases, votes, reports, mirror), off by default</td>
+<td>1, 8</td>
+</tr>
+<tr>
+<td>CSH-15</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-22</strong> (<code>hub_federation.go</code>): listings and leases between trusted members, verified twice, never re-shared. Federation exchange of index snapshots + leases (hello feature <code>hub_v1</code>)</td>
+<td>14</td>
+</tr>
+<tr>
+<td>CSH-16</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-22</strong> (<code>sharestore</code>, <code>cmd/p2pshare</code>): same store layout and key file as <code>nexus-share</code>, cross-checked. Go node seeding/lease client</td>
+<td>12, 14</td>
+</tr>
+<tr>
+<td>CSH-17</td>
+<td>P2P-AI</td>
+<td><strong>Done 2026-12-22</strong> (<code>hub_publishers.go</code>, <code>p2pshare publisher-proof</code>, <code>?verified=true</code>). Verified publisher badge from MFA contributor accounts</td>
+<td>14</td>
+</tr>
+<tr>
+<td>CSH-18</td>
+<td>Private</td>
+<td><strong>Done 2026-12-22</strong> (Private <code>hub_authority.ts</code>: signed revocation list, federation index, receipt-log witness; P2P-AI gateway reader <code>hub_revocations.go</code> polls and enforces it). Desktop runtime reads and obeys the list too (engine <code>share_hub.rs</code>, 2026-12-22). Master index, revocation authority, receipt-log witness for publish/revoke</td>
+<td>14</td>
+</tr>
+<tr>
+<td>CSH-19</td>
+<td>Private</td>
+<td><strong>Done 2026-12-22</strong> (Private <code>hub_moderation.ts</code>: public reports, admin decide with TOTP step-up, revoke rewrites the list; <code>npm run hub-mirror</code> mirror plan). Moderation queue + mirror policy on the master</td>
+<td>18</td>
+</tr>
+<tr>
+<td>CSH-20</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (nexus-share <code>ipfs.rs</code> settings + parsers; runtime <code>share_ipfs.rs</code> routing lookup, gateway CAR fetch, full install verification; live check found gateways and verified a CAR). Optional IPFS: delegated routing client, trustless gateway CAR fetch with local verification</td>
+<td>2, 12</td>
+</tr>
+<tr>
+<td>CSH-21</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (runtime <code>POST /v1/nexus/swarm/share/ipfs/pin</code>: Pinning Service API with the person's own token, local Kubo <code>dag/import</code> + <code>routing/provide</code>; lab-tested against mocks). Optional IPFS: Pinning Service API client (user's own service + token), local Kubo RPC provide/pin</td>
+<td>20</td>
+</tr>
+<tr>
+<td>CSH-22</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>licence.rs</code>: registry lookup, notice file for attribution licences, pointer-only for unknown/no-host, seed refuses pointer-only, limits from signed sizes). Model kind: format allow-list, licence redistribution check, pointer-only listings, large-file fetch</td>
+<td>12, 20</td>
+</tr>
+<tr>
+<td>CSH-23</td>
+<td>IDE</td>
+<td><strong>Done 2026-12-22</strong> (IDE <code>core/src/community.rs</code>, <code>CommunityPanel.tsx</code>): search, signed item view, hash-checked text installs into the workspace; LoRA/model/pack kinds open in NEXUS; publish from the workspace (<code>community_publish.rs</code>, <code>PublishPanel.tsx</code>). Real windows are a PC check. Community panel (skills, MCP, prompts, workflows, quorums) + publish from workspace</td>
+<td>10</td>
+</tr>
+<tr>
+<td>CSH-24</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>packs.rs</code>: nexus-embodb verifier for <code>embodied-pack</code>, nxdb <code>body_pack::verify</code> for <code>nxdb-pack</code>; pack compat block). Embodied-pack and NXDB-pack kinds wired to existing verifiers</td>
+<td>3</td>
+</tr>
+<tr>
+<td>CSH-25</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>vote.rs</code>, <code>nexus-share vote</code> and <code>votes</code>; format in share-package-format.md 7a). Gateway vote routes are CSH-14. Votes and &quot;works with&quot; reports (signed, one per key/item/version, Wilson score)</td>
+<td>8, 14</td>
+</tr>
+<tr>
+<td>CSH-26</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>dataset.rs</code>: <code>NEXUS_SHARE_DATASETS</code> switch, JSONL/CSV/TSV + README datasheet, PII screen, licence rules shared with models). Dataset kind (PII scan + licence), off by default</td>
+<td>4</td>
+</tr>
+<tr>
+<td>CSH-27</td>
+<td>all</td>
+<td>Docs: feature pages, file formats, commands, security log, HistoryTest runs</td>
+<td>each row</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="12-owner-decisions-auto-decided-with-the-recommended-option-easy-to-change-later">12. Owner decisions (auto-decided with the recommended option; easy to change later)</h2>
+<p>The owner prefers the recommended option so work keeps moving. Each is a switch or a default, not a one-way door.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Question</th>
+<th>Decided (recommended)</th>
+<th>Alternatives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSH-D1</td>
+<td>Native IPFS-compatible formats, or embed a full IPFS node?</td>
+<td><strong>Native formats + small client</strong> (CIDs/CAR/delegated routing/trustless gateways/pinning API); use the user's own Kubo if present</td>
+<td>Embed a full IPFS implementation (bigger, more attack surface)</td>
+</tr>
+<tr>
+<td>CSH-D2</td>
+<td>IPFS default</td>
+<td><strong>Off</strong>; one switch in Settings, also off under Offline Mode</td>
+<td>On by default</td>
+</tr>
+<tr>
+<td>CSH-D3</td>
+<td>Seed what you download?</td>
+<td><strong>Ask once</strong>, default caps 20 GB disk, 2 MB/s up, not on metered/battery</td>
+<td>Always on / never</td>
+</tr>
+<tr>
+<td>CSH-D4</td>
+<td>Default lease length for temporary providers</td>
+<td><strong>14 days</strong>, renewable</td>
+<td>7 / 30 days</td>
+</tr>
+<tr>
+<td>CSH-D5</td>
+<td>Weight formats allowed</td>
+<td><strong>GGUF, safetensors, .nxm/.nexus, .nxu, NXDB only</strong></td>
+<td>Also pickle-based (refused: code execution risk)</td>
+</tr>
+<tr>
+<td>CSH-D6</td>
+<td>Gated / no-redistribute models</td>
+<td><strong>Pointer-only listing</strong> (no seeding)</td>
+<td>Block listing entirely</td>
+</tr>
+<tr>
+<td>CSH-D7</td>
+<td>Datasets</td>
+<td><strong>Later, off by default</strong> (CSH-26)</td>
+<td>Include from start</td>
+</tr>
+<tr>
+<td>CSH-D8</td>
+<td>Who can publish</td>
+<td><strong>Any signed key; verified badge for MFA contributor accounts</strong></td>
+<td>Accounts only</td>
+</tr>
+<tr>
+<td>CSH-D9</td>
+<td>Remote images in README previews</td>
+<td><strong>Off by default, switch per user</strong></td>
+<td>On</td>
+</tr>
+<tr>
+<td>CSH-D10</td>
+<td>First item kinds to ship</td>
+<td><strong>Quorum, LoRA, skill, router, settings</strong> (small files), then packs, then models</td>
+<td>Models first</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="13-tests-and-pc-checks-planned">13. Tests and PC checks (planned)</h2>
+<p>Built so far (CSH-1..7): <code>cargo test -p nexus-share</code> (33 unit + Kubo 0.39 vector test) and
+<code>scripts/real/csh_real_lora_fit.sh</code> (real PEFT adapter vs real Qwen2.5 0.5B / 1.5B headers, hybrid-signed package,
+Kubo cross-check). PC checks to list, not queue (owner PC has a memory fault): <strong>CSH-PC-1</strong> run the real-fit script
+on Windows (paths, <code>\\?\</code> long paths, key file ACL); <strong>CSH-PC-2</strong> grade an adapter against the owner's LM Studio /
+Ollama GGUF library on A: (<code>nexus-share fit</code> over each file).</p>
+<p><strong>CSH-PC-1 result (2026-12-21, engine c7edc21be, archived as partial):</strong> the Windows half PASSED: <code>cargo test -p nexus-share</code> 53 passed; Ed25519 and ML-DSA key files owner-only; a 273-character folder packs and installs; plain
+and <code>\\?\</code> paths install; one changed byte in <code>content.car</code> gives <code>bad_block</code> and an edited <code>manifest.json</code> gives
+<code>bad_signature</code>, with nothing installed. The real-fit script, the Kubo cross-check and CSH-PC-2 were not run (they
+wait on the owner's OK for the model download). Fixes from that run: <code>pack</code> now removes the unsigned staging
+<code>content/</code> copy (<code>--keep-staged</code> keeps it), and the real-fit script pins the adapter's full SHA-256 and fixed
+Hugging Face revisions for every download.</p>
+<p><strong>CSH-PC-1/2 second run (2026-12-21, engine c7edc21be, owner OK'd downloads):</strong> CSH-PC-1 PASSED all 6 checks of the
+real-fit script under Git Bash with the full SHA-256 (Kubo not run); <code>python3</code> needed a shim on Windows. CSH-PC-2
+FAILED on the owner's Ollama store: all 56 GGUF blobs gave <code>no_weights</code>, because single files were recognised only by
+a <code>.gguf</code> name and Ollama names blobs <code>sha256-&lt;hash&gt;</code>. Header-only copies graded correctly (control
+compatible_variant, slowest 135 ms); 23 said only &quot;no layer blk.0.attn_k&quot;. Fixes: a single file is GGUF by its
+magic bytes; the reason now names fused q/k/v (<code>attn_qkv</code>), latent attention, hybrid/recurrent blocks, missing
+blocks or attention-free models (still Incompatible: an adapter for separate q/k/v cannot be applied to them); the
+script finds <code>python3</code>, <code>python</code> or <code>py -3</code>. Re-check <strong>CSH-PC-2b</strong>: <code>nexus-share fit</code> directly over each Ollama blob
+and the LM Studio library on A:, expecting no <code>no_weights</code> for GGUF blobs.</p>
+<p><strong>CSH-PC-2b PASSED (2026-12-21, engine 1ffd14d2b):</strong> 56 of 56 Ollama GGUF files graded with a reason and none gave
+<code>no_weights</code>; the old &quot;no layer&quot; group now reads as fused q/k/v, fewer layers or hybrid blocks; two non-GGUF store
+files over 20 MB correctly gave <code>no_weights</code>; <code>csh_real_lora_fit.sh</code> passed 7/7 on Windows with no Python shim.
+Open: the LM Studio library (no LM Studio folder found in the top two levels of A:) and the Kubo cross-check on the PC.</p>
+<p><strong>CSH-PC-3 (to run, 2026-12-22):</strong> desktop click-through of the Community card on Windows: turn on the peer swarm and
+<code>share_community</code>, pack a small LoRA into <code>swarm/share/packages/</code>, Seed it (native confirmation shows), Search finds it,
+&quot;Show README&quot; renders, &quot;Get this&quot; fills the fetch box with the summary and labels; on a second node, Fetch and install
+lands in <code>swarm/share/installed/&lt;CID&gt;</code> and the last-fetch badge reads <code>done</code>.</p>
+<p><strong>CSH-PC-3 result (2026-12-22):</strong> seeding, search, the fetch box and the swarm kill switch work. One bug: &quot;Show
+README&quot; was invisible (a button with a label but no text). Fixed the same day.</p>
+<p><strong>CSH-PC-3b (to run):</strong> on Windows, both themes: (1) &quot;Show README&quot; is visible and opens the README; (2) publish
+wizard: check a folder with a planted fake token, the review names file, line and kind, sign after accepting;
+(3) hub card: save a hub address, the key field is a password field and comes back empty, &quot;Get new listings&quot; shows
+a count, &quot;Get from the hub&quot; installs, &quot;List on the hub&quot; publishes; (4) the IDE Publish tab.</p>
+<ul>
+<li>Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
+hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.</li>
+<li>Integration (cloud): two to three NEXUS nodes on loopback publish, index, fetch from each other, kill the publisher,
+fetch from a lease holder; bad-block provider gets banned; lease expiry drops availability.</li>
+<li>Optional IPFS (cloud, if egress allows): fetch a known CID through a trustless gateway and verify locally.</li>
+<li>LoRA: real small adapter on a small base, check Exact / quantised base / variant / incompatible grades and the
+runtime's load refusal on mismatch (LiveCodeBench-style score delta for <code>tested_on</code>, owner's main method).</li>
+<li>PC (owner's Windows PC, A: drive): Community tab click-through, seeding caps, firewall prompt, second-machine LAN
+fetch when available.</li>
+</ul>
+<h2 id="14-limitations-and-known-risks">14. Limitations and known risks</h2>
+<ul>
+<li>No anonymity: peers see which CIDs you fetch or serve (same as IPFS). Documented; gateway-only fetch is the option.</li>
+<li>Public IPFS availability depends on others; the hub's own tiers (T1-T4) are what NEXUS can count on.</li>
+<li>Free pinning tiers change terms; the app never hard-codes one and shows the user's own quota.</li>
+<li>&quot;Works with&quot; reports can be wrong or gamed; the runtime's load check is the final word.</li>
+<li>Model redistribution licences are complex; when unsure the listing is pointer-only.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md"><code>docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/basalt-optimizations-plan.html"><span>Previous</span>Basalt optimizations plan</a><a class="pager-next" href="../../reference/roadmap/coordinator-workflows-plan.html"><span>Next</span>Coordinator workflows plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-exists-today-checked-on-main-2026-12-21">1. What exists today (checked on main 2026-12-21)</a></li><li class="toc-l2"><a href="#2-design-principles">2. Design principles</a></li><li class="toc-l2"><a href="#3-item-kinds">3. Item kinds</a></li><li class="toc-l2"><a href="#4-lora-adapters-what-is-this-for-and-what-else-does-it-work-with">4. LoRA adapters: "what is this for, and what else does it work with"</a></li><li class="toc-l3"><a href="#41-compatibility-block-in-the-manifest">4.1 Compatibility block in the manifest</a></li><li class="toc-l3"><a href="#42-fit-grades-shown-to-the-user">4.2 Fit grades shown to the user</a></li><li class="toc-l3"><a href="#43-model-family-and-lineage-graph">4.3 Model family and lineage graph</a></li><li class="toc-l2"><a href="#5-package-manifest-nexus-share-v1">5. Package manifest (nexus-share-v1)</a></li><li class="toc-l2"><a href="#6-previews-categories-and-search">6. Previews, categories and search</a></li><li class="toc-l2"><a href="#7-decentralized-storage-and-availability">7. Decentralized storage and availability</a></li><li class="toc-l3"><a href="#71-how-ipfs-keeps-things-available-what-we-borrow">7.1 How IPFS keeps things available (what we borrow)</a></li><li class="toc-l3"><a href="#72-provider-tiers-all-speak-the-same-cids">7.2 Provider tiers (all speak the same CIDs)</a></li><li class="toc-l3"><a href="#73-fetch-order-and-fallbacks">7.3 Fetch order and fallbacks</a></li><li class="toc-l3"><a href="#74-keeping-things-alive">7.4 Keeping things alive</a></li><li class="toc-l3"><a href="#75-large-model-files">7.5 Large model files</a></li><li class="toc-l2"><a href="#8-redaction-and-privacy-on-publish">8. Redaction and privacy on publish</a></li><li class="toc-l2"><a href="#9-trust-safety-and-licences">9. Trust, safety and licences</a></li><li class="toc-l2"><a href="#10-what-goes-in-which-repo">10. What goes in which repo</a></li><li class="toc-l2"><a href="#11-rows">11. Rows</a></li><li class="toc-l2"><a href="#12-owner-decisions-auto-decided-with-the-recommended-option-easy-to-change-later">12. Owner decisions (auto-decided with the recommended option; easy to change later)</a></li><li class="toc-l2"><a href="#13-tests-and-pc-checks-planned">13. Tests and PC checks (planned)</a></li><li class="toc-l2"><a href="#14-limitations-and-known-risks">14. Limitations and known risks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
