@@ -1,3 +1,21 @@
+## 2026-12-22 - Public site: no more totals of generated idea lists, and no private repository names
+
+### Changed
+- The home page and the roadmap page no longer show "1,652,200 goals" and "8,261,000 across 5 repos" as if they were
+  finished work. The audit note of 2026-12-19 at the top of the `UNIVERSAL-*` files says that "verified" there only
+  means that the rows were counted. The roadmap page now says what those files are, links them, and shows no total.
+
+### Security
+- Pages and data files of the public site no longer name a private NEXUS repository. The shared file
+  `site/tools/ecosystem.mjs` has a new function `hidePrivate()`; the builder writes every page through it, and the
+  site check fails when such a name is left ([files/site-ecosystem.md](files/site-ecosystem.md)). The documents in
+  the repository are unchanged.
+
+### Added
+- `site/tools/ecosystem.test.mjs`: 8 tests of the shared cross-site rules (all spellings, paths, anchors, a long
+  hostile text, and a stand-in site that breaks each rule).
+  Run: [2026-12-22_140601Z_site_fdb81da](../HistoryTest/runs/2026-12-22_140601Z_site_fdb81da/RUN.md)
+
 ## 2026-12-22 - Rust release pinned in one place (`rust-toolchain.toml`, 1.100.1), with a check that it does not grow old
 
 ### Changed
