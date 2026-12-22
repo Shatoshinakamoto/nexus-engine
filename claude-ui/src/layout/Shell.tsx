@@ -134,7 +134,7 @@ function Sidebar() {
  */
 function OfflinePill() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   // PC finding 2026-12-13: the pill kept "Offline" after Offline Mode was turned off, because it read the state only
   // when the runtime started. It now reads again after every change made in the app (offlineRev) and every 30 s
   // while the runtime runs (a change made from the command line or the API).

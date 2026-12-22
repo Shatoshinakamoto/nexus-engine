@@ -1,3 +1,55 @@
+## 2026-12-22 - NEXUS Desktop fixes from the PC click-throughs (PRC-27, NXDB-51, PRC-62)
+
+### Fixed
+- **Signed speed profile (PRC-27):** a runtime started by NEXUS Desktop is now given `NEXUS_NNS_NXN=auto`, so a
+  model's signed `.nxn` profile next to it is loaded and shown on Runtime > Speed. The app drops inherited `NEXUS_*`
+  variables, so it could never be loaded before. (`claude-rust/core/src/launch.rs`, `claude-ui/src/shared/launch.ts`)
+- **"Use the model's signed profile" without a profile (PRC-27):** `POST /v1/nexus/neuro/set` refuses `profile` for a
+  model with no profile installed and changes nothing; the page says so before asking. It was accepted and shown as
+  applied. (`crates/nexus-runtime/src/server.rs`, `claude-ui/src/lib/neuro.ts`)
+- **Externally started runtime (PRC-27):** every page that needs the runtime treats `external` like `running`, as Home
+  already did. Runtime, Model Workshop, Models and other pages said it was not running. (22 checks in `claude-ui/src`)
+- **NXDB folder size (NXDB-51):** the runtime's model listing counts `layers/` and the projector folder. A 469 MB
+  folder showed as 231 MB on My Models. (`direct_load.rs` `nxdb_dir_size`)
+- **Conversion page (NXDB-51):** an NXDB model folder is no longer named after a quantisation (`-q8_0.nxdbm`) and
+  the quantisation picker is off for that output, since the GGUF's tensors are stored as they are. The text now says
+  that converting an NXDB folder back re-packs the tensors NEXUS cannot run as stored (q8_0 by default).
+- **Models in the app's own folder (NXDB-51):** the desktop scan also looks in `<data folder>/models`, where the
+  runtime it starts keeps models when no folder is chosen. (`claude-rust/core/src/bridge.rs`)
+- **Diagnostics (PRC-62):** the record table refreshes every 5 seconds, and the switch's confirmation describes a
+  local log instead of an answer check. (`RuntimeDiagnostics.tsx`, `claude-rust/core/src/describe.rs`)
+- Lint only, from main: `ogec_video.rs`, `tests/nxdb49_distil_savings_real.rs`, `tests/nxdb49_heal_vs_scratch_real.rs`.
+
+## 2026-12-22 - Tool calls in the models' own format: gpt-oss, Mistral 7B v0.3 / Nemo, Llama 3.1+ (PRC-19)
+
+### Added
+- gpt-oss gets its tools as a Harmony `namespace functions` developer section, with calls and results on the
+  `commentary` channel; Llama 3.1, 3.2 and 3.3 get their template's JSON form. (`tool_calls.rs`, `tokenizer.rs`)
+- Golden prompts rendered from the models' own templates: `crates/nexus-runtime/tests/golden/tool_prompts/`.
+
+### Fixed
+- Mistral 7B v0.3, Nemo and 8x22B v0.3 chats use the `[INST]` control tokens. They fell back to plain `User:` lines, with or
+  without tools.
+- `<|eom_id|>` ends a Llama 3.1+ reply; a gpt-oss reasoning message no longer ends a reply that offers tools.
+- Quoted numbers and booleans in call arguments are unquoted when the schema asks for that type.
+- `/api/chat` keeps the `tool_calls` of earlier assistant messages, and refuses internal `nexus.` roles.
+
+### Documentation
+- PC results recorded: PRC-17, PRC-19, PRC-22b, PRC-46e, PRC-51b and SL-PC-6 closed; PRC-19b and PRC-22c opened.
+
+## 2026-12-22 - Tool-call attribute form parsed; layer profile from `bench` (PRC-19)
+
+### Fixed
+- `extract_tool_calls` now parses the attribute spelling `<tool_call name="fn" arguments={..}>` (and
+  `arguments="{..}"` with the arguments object as a quoted JSON string) that some Mistral-family builds emit
+  instead of JSON inside `<tool_call>..</tool_call>`. The PC PRC-19 pass (engine 3a67b478b) saw Mistral 7B score
+  4/5 only because one call came out in this attribute form and went unparsed as content. New
+  `extract_attr_tag_calls` helper; every parsed call still goes through `parse_tool_value` (declared-name,
+  `tool_choice` and schema checks). New unit test `extracts_attribute_form_tool_call_tag`.
+  (`crates/nexus-runtime/src/tool_calls.rs`, docs `features/native-tool-calls.md`.)
+- `nexus-runtime bench` now prints the `NEXUS_LAYER_PROFILE=1` NRT-4 per-part layer timings to stderr, as `run`
+  already did; previously the profile was only emitted from `run`. Counters only (no weights or text), so it does
+  not corrupt the JSON written to stdout. (`crates/nexus-runtime/src/main.rs`.)
 ## 2026-12-22 - Benchmark records travel between computers without a gateway (NBS-34)
 
 ### Added
@@ -37,6 +89,21 @@
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - PRC-28 and PRC-29 passed on the PC
+
+### Changed
+- Plan 9.23 and the closure page: PRC-29 passed (plate 26.19 dB against a 21 dB bar, old loop 13.35 dB, per-frame
+  28.09 dB; about 41% slower on the moving-object clip, pan faster), record
+  [101837Z](../HistoryTest/runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6/RUN.md). PRC-28 ticked (loop 7.9x / 1.7x / 2.5x faster than per-frame).
+
+## 2026-12-22 - Trail score no longer counts pixels the object still covers (PRC-29 recheck)
+
+### Fixed
+- `tests/real/runtime/ogec_video_trail.py`: new `--mask alpha|diff`, default `alpha` (the object's own alpha at its
+  known position; `_ogec_clips.object_masks`). The earlier colour-difference rule (`diff`) scored object pixels that
+  look like the background behind them as a trail. Cloud rescore of the ball clip: old loop 15.2 dB, plate 26.9 dB,
+  per-frame 27.4 dB. Plan 9.23, run [101611Z](../HistoryTest/runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md).
 
 ## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
 

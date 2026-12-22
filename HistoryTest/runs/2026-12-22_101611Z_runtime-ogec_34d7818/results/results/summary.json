@@ -1,0 +1,15 @@
+{
+ "action_perframe": {
+  "summary": "perframe",
+  "trail_share": 0.00891,
+  "frames": 8,
+  "load_s": 18.5,
+  "total_s": 674.0,
+  "fps": 0.0119,
+  "mean_refined_share": 1.0,
+  "keyframes": 8,
+  "temporal_psnr_db": 24.44,
+  "psnr_vs_source_db": 16.78
+ },
+ "clip_backend": "numpy"
+}

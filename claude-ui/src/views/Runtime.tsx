@@ -314,7 +314,7 @@ const num = (s: string) => (s.trim() === "" ? Number.NaN : Number(s));
 /* ------------------------------------------------------------------ shared pieces */
 
 function useRuntimeUp(): boolean {
-  return useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  return useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
 }
 
 function ReportLink() {

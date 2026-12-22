@@ -43,7 +43,7 @@ interface Run {
 /** Runtime → GPU. */
 export function Gpu() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const check = useRuntimeTask();
   const bench = useRuntimeTask();
   const [form, setForm] = useState<GpuBenchForm>({ model: "", tensor: "", adapter: "", bufferMb: "512", tokens: "32", prompt: "NEXUS engine benchmark" });

@@ -150,7 +150,7 @@ function addUnique(cur: LocalModel[], more: LocalModel[]): LocalModel[] {
  */
 function Convert({ models }: { models: LocalModel[] }) {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [container, setContainer] = useState<ConvertContainer>("nexus-v1");
   const [policy, setPolicy] = useState<ConvertPolicy>("q8_0");
@@ -168,8 +168,10 @@ function Convert({ models }: { models: LocalModel[] }) {
     const k = items.findIndex((i) => i.state === "waiting");
     if (k < 0) return false;
     const item = items[k];
-    // A NEXUS container is repacked with its tensors unchanged, so the policy does not apply to it.
-    const out = isNexusContainerFormat(item.model.format) ? outputBase(item.model.name) : `${outputBase(item.model.name)}-${policy}`;
+    // The output name carries the quantisation only when the policy re-packs the weights. A NEXUS container is
+    // repacked as it is, and an NXDB model folder stores a GGUF's tensors byte for byte, so neither is named after a
+    // policy (PC finding 2026-12-22, NXDB-51: a Q4_K_M import was named `-q8_0.nxdbm`).
+    const out = isNexusContainerFormat(item.model.format) || container === "nxdb" ? outputBase(item.model.name) : `${outputBase(item.model.name)}-${policy}`;
     let body: Record<string, unknown>;
     try {
       body = convertRequest(item.model.path, out, policy, container);
@@ -217,11 +219,11 @@ function Convert({ models }: { models: LocalModel[] }) {
         <Select id="ws-model" value="" onChange={(e) => { const m = usable.find((x) => x.path === e.target.value); if (m) add([m]); }} options={[{ value: "", label: usable.length ? "Choose a model…" : "No local models found" }, ...usable.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
       </Field>
       <div className="grid cols-2">
-        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm v2.1 is the signed bundle format; .dbrt is the database-runtime container (one hashed extent per tensor) and runs in the runtime like .nexus. An NXDB model folder stores a GGUF's tensors unchanged in hashed partitions that the runtime reads by key (GGUF sources only). A .nexus, .nxm, .dbrt or NXDB model is repacked into another format with its weights unchanged.">
+        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm v2.1 is the signed bundle format; .dbrt is the database-runtime container (one hashed extent per tensor) and runs in the runtime like .nexus. An NXDB model folder stores a GGUF's tensors unchanged in hashed partitions that the runtime reads by key (GGUF sources only). A .nexus, .nxm or .dbrt model is repacked into another format with its weights unchanged. Converting an NXDB model folder back copies the tensors NEXUS can run as stored; the rest (for example Q4_K_M) are re-packed with the quantisation you pick (q8_0 by default), so the file can be larger than the source.">
           <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2.1 bundle" }, { value: "dbrt", label: ".dbrt database runtime" }, { value: "nxdb", label: "NXDB model folder" }]} />
         </Field>
-        <Field label="Quantisation" htmlFor="ws-policy" hint="Used for GGUF, SafeTensors, PyTorch and Ollama sources. Repacking a NEXUS model keeps its weights as they are.">
-          <Select id="ws-policy" value={policy} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.map((p) => ({ value: p, label: p }))} />
+        <Field label="Quantisation" htmlFor="ws-policy" hint={container === "nxdb" ? "Not used for an NXDB model folder: the GGUF's tensors are stored exactly as they are." : "Used for GGUF, SafeTensors, PyTorch and Ollama sources, and for the tensors of an NXDB model folder that NEXUS cannot run as stored. Repacking a .nexus, .nxm or .dbrt model keeps its weights as they are."}>
+          <Select id="ws-policy" value={policy} disabled={container === "nxdb"} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.map((p) => ({ value: p, label: p }))} />
         </Field>
       </div>
       {queue.length ? (
@@ -279,7 +281,7 @@ function JobStatus({ record, result, label }: { record: JobRecord | null; result
  */
 function Fuse({ models, mode }: { models: LocalModel[]; mode: "merge" | "fuse" }) {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const merge = mode === "merge";
   const [algo, setAlgo] = useState<FuseAlgorithm>(merge ? "slerp" : "linear");
   const [inputs, setInputs] = useState<FuseInput[]>([]);
@@ -417,7 +419,7 @@ function Fuse({ models, mode }: { models: LocalModel[]; mode: "merge" | "fuse" }
 
 function Compose({ models }: { models: LocalModel[] }) {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const [name, setName] = useState("my-composite");
   const [mode, setMode] = useState<"linked" | "packed">("linked");
   const [payloads, setPayloads] = useState<string[]>([]);
@@ -535,7 +537,7 @@ function Compose({ models }: { models: LocalModel[] }) {
  */
 function Provenance() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const records = useAsync(
     () => (runtimeUp ? (bridge.runtime.call<{ records?: Record<string, unknown>[] }>("productionRecordsList").then((r) => (r.ok ? { ok: true as const, data: r.data.records ?? [] } : { ok: false as const, error: r.error }))) : Promise.resolve({ ok: true as const, data: [] as Record<string, unknown>[] })),
     [runtimeUp],
@@ -582,7 +584,7 @@ interface GrowthLimitsView {
  */
 function GrowthLimitsCard() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const [form, setForm] = useState<GrowthLimitsForm>({ paramsB: "", storageGiB: "", freeGiB: "10" });
   const [view, setView] = useState<GrowthLimitsView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -693,7 +695,7 @@ function jsonlPath(text: string): boolean {
  */
 function TrainLora({ models }: { models: LocalModel[] }) {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const nexus = useMemo(() => models.filter((m) => /\.nexus$/i.test(m.path)), [models]);
   const [model, setModel] = useState("");
   const [data, setData] = useState("");
@@ -954,7 +956,7 @@ function fileName(p: string): string {
  */
 function Grow({ models }: { models: LocalModel[] }) {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const [scanPaths, setScanPaths] = useState("");
   const [targetB, setTargetB] = useState("0");
   const [withOllama, setWithOllama] = useState(false);
@@ -1164,7 +1166,7 @@ interface PassiveView {
  */
 function PassiveTraining() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const [view, setView] = useState<PassiveView | null>(null);
   const [runs, setRuns] = useState<Record<string, unknown>[]>([]);
   const load = useCallback(async () => {
@@ -1226,7 +1228,7 @@ function PassiveTraining() {
  */
 function UpdateTools({ models }: { models: LocalModel[] }) {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const nexus = useMemo(() => models.filter((m) => /\.nexus$/i.test(m.path)), [models]);
   const [model, setModel] = useState("");
   const chosen = model || nexus[0]?.path || "";

@@ -171,6 +171,23 @@ def build_clips(bg, pan, obj, W, H, N, names=("static", "pan", "action")):
     return out
 
 
+def object_masks(obj, W, H, N):
+    """Where the moving object of the "action" clip is, per frame: bool (N, H, W), true where its alpha is above 0.
+
+    Same placement as build_clips (and the ffmpeg overlay). Used by the trail score (2026-12-22): telling the object
+    from the background by colour difference misses object pixels that happen to look like the background behind
+    them, and those were then scored as "left behind" although the object still covers them.
+    """
+    S = W * 72 // 256
+    alpha = resize(load_rgba(obj), S, S)[..., 3] > 0
+    out = np.zeros((N, H, W), bool)
+    for n in range(N):
+        x, y = W // 16 + n * W * 9 // 256, W * 40 // 256 + n * W * 6 // 256
+        if x < W and y < H:
+            out[n, y:min(H, y + S), x:min(W, x + S)] = alpha[: min(H, y + S) - y, : min(W, x + S) - x]
+    return out
+
+
 def write_png(path, rgb):
     """Writes (H, W, 3) uint8 as a PNG (filter 0, zlib level 6). Refuses to overwrite (CWE-73)."""
     h, w, _ = rgb.shape
