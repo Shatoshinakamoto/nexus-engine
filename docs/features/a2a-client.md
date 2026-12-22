@@ -6,6 +6,10 @@ tests in the module (including a card signed by the Go gateway, fixture
 reference: [nexus-a2a.md](../commands/nexus-a2a.md). Design record and owner decisions D1-D8:
 [a2a-protocol-support.md](a2a-protocol-support.md).
 
+Desktop entries (built 2026-12-22): **Develop › Agents & swarm › Outside agents (A2A)** in NEXUS Desktop
+(`claude-ui/src/components/develop/OutsideAgents.tsx`) over bridge methods `a2a.list`, `a2a.agent`,
+`a2a.directory`, `a2a.task` (`claude-rust/core/src/a2a_bridge.rs`), sharing the same allow-list file as the terminal.
+
 Security references (CWE-345, CWE-347, CWE-918, CWE-522, CWE-532, CWE-150, CWE-74, CWE-400; NIST SC-7, SC-8, SC-13,
 CM-7; OWASP LLM01) are explained in section 3.
 
@@ -64,6 +68,7 @@ sequenceDiagram
 | Oversized answers, hung servers | 4 MiB answer cap read chunk by chunk; 90 s request timeout | CWE-400 |
 | A tampered allow-list | Owner-only folder and file, atomic writes; any bad entry refuses the whole file | CWE-732, CWE-20 |
 | Version confusion | `A2A-Version: 1.0` sent; only 1.0 interfaces used | owner decision D4 |
+| The desktop window adding or approving on its own (desktop entries) | The window acts as the person: every add, adopt and approve is a click; adopting sends only hub, member id and name, and the core reads the address and key from the signed list itself; approve quotes the approval id and arguments digest shown; names, ids, actions and digests allow-listed before any work; no project, model or tool hints are sent from the window; `a2a.list` and remove work with A2A off, everything else is gated like the terminal | CWE-20, CWE-345, CWE-347, NIST AC-6, CM-7 |
 | Forged or stale hub directory (A2A-4a) | Directory checked with the **hub's pinned** key, refused once expired or with more than 2 h validity; every entry re-checked; `adopt` also checks the member's own card with the listed key; the hub lists only approved `trusted` members | CWE-345, CWE-347, CWE-294, CWE-613, NIST AC-3 |
 
 Not offered on purpose: push notifications (would need an inbound listener), coordinator threads over A2A (D7),
@@ -80,6 +85,12 @@ export NEXUS_A2A_TOKEN_GW=...                  # from your secrets manager
 nexus a2a send gw "Summarize the README" --project prj-123 --tools list_files,read_file
 ```
 
+In NEXUS Desktop: start it with `NEXUS_A2A_CLIENT=1` (optionally `NEXUS_A2A_RUNTIME=http://127.0.0.1:PORT` when
+the runtime is not on its default port; loopback only), open **Develop › Agents & swarm**, scroll to **Outside agents
+(A2A)**: add an agent (name, card address, card key, optional token variable), or pick a hub and **Show members**
+to adopt one; type a task and **Send task**; **Refresh**, **Cancel task**, **Approve this write** or **Reject**.
+Tasks are sent without waiting; press **Refresh** to see progress.
+
 ## 5. Dependencies
 
 | Crate | Version | Purpose | CVE status |
@@ -92,7 +103,7 @@ No A2A SDK is used (the official Rust crates were young single-author 0.x releas
 
 ## 6. Limitations and known risks
 
-- Terminal only for now; Develop › Agents entries in NEXUS Desktop are a follow-up. The IDE/ADE dispatch (A2A-3) is
+- Desktop entries show one task at a time and do not poll; the person presses **Refresh**. The IDE/ADE dispatch (A2A-3) is
   built in nexus-p2p-ide (`docs/features/a2a-dispatch.md`).
 - A hub directory (A2A-4a) vouches only that an approved, trusted member published that card and key; adopting is
   the person's choice and inherits trust in the hub's operator.
@@ -114,6 +125,10 @@ No A2A SDK is used (the official Rust crates were young single-author 0.x releas
 | `the directory is expired or not yet valid` | Check this computer's clock; the hub signs directories valid for one hour. |
 
 ## 8. Test evidence
+- [2026-12-22_042001Z_desktop_dcab2d3](../../HistoryTest/runs/2026-12-22_042001Z_desktop_dcab2d3/RUN.md): ci.yml desktop job replay for the desktop entries: claude-ui typecheck,
+  tests 616 + 42 passed, i18n check; `cargo test --locked -p claude-rust-core` lib 645 passed, including
+  `bridge::tests::a2a_desktop_entries_gate_validate_and_round_trip` against a local signed agent and the parity check
+  (120 bridge methods).
 
 - [2026-12-21_040257Z_claude-rust_50fad37](../../HistoryTest/runs/2026-12-21_040257Z_claude-rust_50fad37/RUN.md): local replay of the ci.yml desktop job; `cargo test --locked -p
   claude-rust-core` passes, including the 9 A2A unit tests (Go-signed card interop) and `a2a_client_e2e`.

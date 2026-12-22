@@ -1,3 +1,10 @@
+## 2026-12-22 — A2A desktop entries (Develop › Agents & swarm › Outside agents)
+### Added
+- NEXUS Desktop: **Outside agents (A2A)** section in Develop › Agents & swarm (`OutsideAgents.tsx`) with bridge
+  methods `a2a.list`, `a2a.agent` (add/remove/adopt), `a2a.directory`, `a2a.task` (send/get/cancel/approve/reject)
+  in `claude-rust/core/src/a2a_bridge.rs`; same allow-list as `nexus a2a`. Opt-in (`NEXUS_A2A_CLIENT=1`, Offline
+  Mode off); optional `NEXUS_A2A_RUNTIME` (loopback only). See `docs/features/a2a-client.md`.
+
 ## 2026-12-21 - Auto-plan: cap speed-path thread recommendation at 8 (PRC-51); PC findings PRC-05/10
 
 ### Changed
