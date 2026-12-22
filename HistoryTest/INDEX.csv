@@ -2665,3 +2665,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_110456Z_share-egress_0394d38,2026-12-22T11:04:56Z,share-egress,0394d38,,cloud container,pass,28,0,2,Egress review of the share clients; learned IPFS gateways must be public
 2026-12-22_111209Z_site_1031fcc,2026-12-22T11:12:09Z,site,1031fcc,claude/project-thread-y2fgpw,cloud container,pass,2,0,0,Site checks after linking the NEXUS sites from one list
 2026-12-22_113522Z_docs_0d877d7,2026-12-22T11:35:22Z,docs,0d877d7,,cloud container,partial,0,1,0,Docs tests after the Sheprd plan sync (wave 4): 5 of 6 pass
+2026-12-22_114210Z_site_2399a3a,2026-12-22T11:42:10Z,site,2399a3a,PR-528,cloud container,pass,173,0,6,Site and docs checks after generating the proxy route list on the home page
