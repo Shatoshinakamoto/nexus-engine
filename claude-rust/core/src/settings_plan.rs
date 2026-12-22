@@ -25,7 +25,7 @@
 //! for desktop settings), crate::develop, crate::coord, crate::docs_kit, crate::connections, crate::mcp_stdio,
 //! crate::approvals (size of a dialog), crate::describe (cleaning).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use serde_json::Value;
 
@@ -55,9 +55,12 @@ pub const MAX_PARTS: usize = 4;
 pub struct After {
     pub board: Board,
     pub coord: Coord,
+    /// What the import leaves out of these stores, each line starting with "skipped".
+    pub left_out: Vec<String>,
 }
 
-/// Runs the project, routing and coordinator parts of an import on copies of the stores.
+/// Runs the project, routing and coordinator parts of an import on copies of the stores, and checks that the keys of
+/// the file fit into the key store.
 /// @param bundle a checked bundle. @param current this computer's stores (missing ones count as empty).
 /// @returns the copies after the import, or the message of the validator that refuses the file. Callers ask the
 /// person only when this succeeds, so an import is not refused half way with a part already written.
@@ -65,14 +68,16 @@ pub fn dry_run(bundle: &Value, current: &Sources) -> Result<After, String> {
     let mut board = current.board.clone().unwrap_or_default();
     let mut coord = current.coord.clone().unwrap_or_default();
     // The time only stamps records of these copies, which are never saved.
-    sb::apply_board(&mut board, bundle, 1.0)?;
-    let ids: BTreeMap<String, String> = board
-        .projects
-        .iter()
-        .map(|p| (p.name.clone(), p.id.clone()))
-        .collect();
-    sb::apply_coord(&mut coord, bundle, &ids, 1.0)?;
-    Ok(After { board, coord })
+    let mut left_out = sb::apply_board(&mut board, bundle, 1.0)?;
+    let ids = sb::project_ids(&board);
+    left_out.extend(sb::apply_coord(&mut coord, bundle, &ids, 1.0)?);
+    left_out.retain(|l| l.starts_with("skipped"));
+    let mut keys: BTreeSet<&str> = current.secrets.keys().map(String::as_str).collect();
+    keys.extend(bundle["secrets"]["names"].as_array().into_iter().flatten().filter_map(Value::as_str));
+    if keys.len() > crate::limits::MAX_SECRETS {
+        return Err(format!("With this file you would have more than {} saved keys.", crate::limits::MAX_SECRETS));
+    }
+    Ok(After { board, coord, left_out })
 }
 
 /// Every change an import of `bundle` would make, one per line, for the person to read before it happens.
@@ -92,6 +97,7 @@ pub fn plan(bundle: &Value, current: &Sources, texts: Texts) -> Vec<String> {
                 p.routing(&before.board.routing, &after.board.routing);
             }
             p.projects(bundle, current, &before, &after);
+            p.skipped(&after.left_out);
         }
         Err(e) => p.add(format!("This file cannot be imported, and nothing would change: {e}")),
     }
@@ -287,12 +293,13 @@ impl Plan {
     fn projects(&mut self, bundle: &Value, current: &Sources, before: &Stores, after: &After) {
         let mut seen = BTreeSet::new();
         for entry in bundle["sections"]["projects"].as_array().into_iter().flatten() {
-            let name = str_of(entry, "name").trim().to_string();
-            // A file may name a project twice; the comparison already shows both parts together.
+            let name = str_of(entry, "name").to_string();
+            // `check` refuses a file that names a project twice.
             if !seen.insert(name.clone()) {
                 continue;
             }
-            let Some(new) = after.board.projects.iter().find(|p| p.name.trim() == name) else {
+            // The first project of that name, as `project_ids` picks it for every part of the import.
+            let Some(new) = after.board.projects.iter().find(|p| p.name == name) else {
                 continue;
             };
             let old = before.board.projects.iter().find(|p| p.id == new.id);
@@ -300,7 +307,7 @@ impl Plan {
             self.section(format!("Project \"{name}\": {what}"), old.is_some(), |p| {
                 p.project_fields(old, new);
                 p.credits_and_checks(&new.id, before, after);
-                p.documenter(entry, old, current);
+                p.documenter(bundle, entry, old, current);
                 p.coordinator(&new.id, before, after);
             });
         }
@@ -378,7 +385,7 @@ impl Plan {
         }
     }
 
-    fn documenter(&mut self, entry: &Value, old: Option<&Project>, current: &Sources) {
+    fn documenter(&mut self, bundle: &Value, entry: &Value, old: Option<&Project>, current: &Sources) {
         let Some(incoming) = entry.get("documenter") else {
             return;
         };
@@ -386,7 +393,7 @@ impl Plan {
             .and_then(|o| current.documenter.get(&o.id))
             .and_then(|v| crate::docs_kit::settings_from_portable(v).ok())
             .unwrap_or_default();
-        match crate::docs_kit::settings_from_portable(incoming) {
+        match sb::documenter_settings(bundle, incoming) {
             Ok(s) if s == mine => {}
             Ok(s) => self.add(format!(
                 "- documenter: {}, docs folder \"{}\", history folder \"{}\", {}, drafts by itself {}, summary of {} day(s)",
@@ -552,6 +559,18 @@ impl Plan {
         self.list("names", &names);
         self.list("REPLACES your current", &replace);
     }
+}
+
+/// One line of the plan as the native question shows it: a key that somebody typed into an ordinary field is masked,
+/// and the line says so.
+/// SECURITY: only keys are masked (CWE-532). Addresses, hosts, user names and folders stay readable, because they are
+/// what the person decides about: with the log rules, two addresses in a home network looked the same (CWE-451).
+pub fn question_line(line: &str) -> String {
+    let shown = nexus_redact::redact_keys(line);
+    if shown == line {
+        return shown;
+    }
+    format!("{shown} (hidden: it looks like a key; the preview shows it)")
 }
 
 /// Splits a plan into confirmations that each fit one native dialog. Nothing is cut: lines are only grouped.
@@ -744,6 +763,27 @@ mod tests {
         let bad = bundle("full", json!({ "routing": { "mode": "nonsense" } }));
         assert!(dry_run(&bad, &mine).err().unwrap().starts_with("Routing: "));
         assert!(has(&plan(&bad, &mine, Texts::Start), "This file cannot be imported, and nothing would change"));
+    }
+
+    /// A coordinator note with a hidden part stays as it is here, and too many keys are refused before the question.
+    #[test]
+    fn hidden_notes_stay_and_too_many_keys_are_refused_first() {
+        let note = |body: &str| json!({ "projects": [{ "name": "Demo", "coordinator": { "schema": "nexus-coord-portable/1", "memory": [{ "name": "habits", "description": "how", "body": body }] } }] });
+        let first = dry_run(&bundle("full", note("My words.")), &Sources::default()).unwrap();
+        let mine = Sources { board: Some(first.board), coord: Some(first.coord), ..Sources::default() };
+        let hidden = bundle("redacted", note("Write to <email>."));
+        let after = dry_run(&hidden, &mine).unwrap();
+        assert_eq!(after.coord.memory[0].body, "My words.");
+        assert!(has(&plan(&hidden, &mine, Texts::Start), "skipped memory note habits: "));
+        // The same note in a full file is what the sender wrote.
+        let full = bundle("full", note("Write to <email>."));
+        assert_eq!(dry_run(&full, &mine).unwrap().coord.memory[0].body, "Write to <email>.");
+        let mut keys = bundle("full", json!({}));
+        keys["secrets"] = json!({ "names": ["K0", "NEW"] });
+        let have = |n: usize| Sources { secrets: (0..n).map(|i| (format!("K{i}"), String::new())).collect(), ..Sources::default() };
+        assert!(dry_run(&keys, &have(crate::limits::MAX_SECRETS - 1)).is_ok());
+        let e = dry_run(&keys, &have(crate::limits::MAX_SECRETS)).err().unwrap();
+        assert!(e.contains("more than 256 saved keys"), "{e}");
     }
 
     /// The network switch is not touched by an import, so the plan must say what it is, not that it is off.

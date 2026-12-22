@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0093f8ec848eb2532b66da7de1ea1d439569e17c5114e98b0c1cb8422813f0fc",
+   "size": 2888
+  },
+  "artifacts/merge.py": {
+   "sha256": "8fc9e2abcbc450576112a55c75a7a7608678981f01b51e6f9a39e8d167431163",
+   "size": 2223
+  },
+  "artifacts/merge_gguf.py": {
+   "sha256": "1b35f19b08e3ed9509edeff27fe126d933114258dd05ac56d0ab4477f7771c49",
+   "size": 3406
+  },
+  "command.txt": {
+   "sha256": "9b70ea7432fae1b7bdef4868856bdf8b25443b68ede74a22f6fe387d87b94943",
+   "size": 339
+  },
+  "environment.md": {
+   "sha256": "aaf4b51f5eafbbcc45bf6a3d2a80efefb1f5edf72c947ad63688b2dc3e990084",
+   "size": 272
+  },
+  "logs/output.log": {
+   "sha256": "4376c2938a2a13607b126349d10ccd935935236ddd2d902ff9506c606dfb4fb6",
+   "size": 8700
+  },
+  "results/summary.txt": {
+   "sha256": "17465db3a3e486096b620feb2920463d6ee150d133116cb2d1dae0f53d9d1455",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "007e1d0a115f37cc2d2eb7781cc2b5ef7f912b09ecc1da5f056946de5a78232a",
+  "run_id": "2026-12-22_172703Z_site_312f5a5"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "45dc2be56301bb512fa76e70b63453c99fa37cfb",
+  "count_unit": "packages",
+  "date_utc": "2026-12-22T17:45:22Z",
+  "dirty": false,
+  "duration_s": 443.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_174522Z_share_45dc2be",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 198,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Community items in use on a real runtime, with three real public adapters (CSH-46, CSH-48, CSH-60)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

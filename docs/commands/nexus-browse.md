@@ -8,8 +8,8 @@ something on a site waits for you to type `yes`. It prints the run report as JSO
 Chromium refuses to start unless its sandbox is turned off (`--insecure-no-sandbox`, dev containers only).
 
 **Platforms:** Linux and macOS. NEXUS controls Chromium over the DevTools pipe (file descriptors 3 and 4), which it has
-on these systems only. On Windows the program says so before it reads any other flag and ends with code 4; run it inside
-WSL, with a Chromium installed there.
+on these systems only. On Windows the program says so and ends with code 4, also when flags are missing or wrong
+(`--help` and `--version` work); run it inside WSL, with a Chromium installed there.
 
 **Where it comes from:** installers of NEXUS Desktop for Linux and macOS that were made with `--services` carry it
 (since 2026-12-22; [packaging](claude-rust-package.md)). To build it: `cargo build --release -p nexus-proxy --bin
@@ -83,10 +83,11 @@ The browser runs with a cleaned environment (no inherited secrets).
 stdout: the run report as pretty JSON (`answer`, `stop`, `steps[]` with `action`, `outcome`, `approval`,
 `url`, `blocked_writes`, then `approvals_asked`, `approvals_granted`, `writes_passed`, `popups_closed`,
 `downloads[]` as `[state, bytes, sha256]`, `model_calls`, and `replayed` = steps taken from `--memory` without a
-model call). An entry of `writes_passed` and `blocked_writes` is `METHOD url`, or `WebSocket host:port`.
+model call). An entry of `writes_passed` and `blocked_writes` is `METHOD url`, or `WebSocket host:port`, at most 300
+characters. `blocked_writes` holds what was refused since the step before, also what the page tried by itself.
 The report does not repeat the task (since 2026-12-22), because a task may hold a password. A text of three or more
 characters that was typed into a password field is `***` in every field of the report, the answer and the addresses
-included. Still, do not write a password into the task: other programs of your account can read this command line while
+included, and in the approval questions. Still, do not write a password into the task: other programs of your account can read this command line while
 it runs, the model reads the task, and the answer could repeat a password that was never typed.
 With `--approval-pipe` the report is one line instead, wrapped as `{"type":"report","report":{...}}`, after the
 question lines.
@@ -94,10 +95,10 @@ question lines.
 | Code | Meaning |
 |---|---|
 | 0 | The model finished with `done`. |
-| 1 | The run could not finish (start URL refused, browser lost, `--report` path exists). |
+| 1 | The run could not begin (start URL refused, browser lost before the first step), or the `--report` path exists. |
 | 2 | Bad arguments (refused before any browser starts). |
 | 3 | Stopped by a budget (`step_budget`, `time_budget`, `failures`). |
-| 4 | Model or browser error (`model_error`, `browser_error`), Windows, or a browser that did not start. |
+| 4 | Model or browser error (`model_error`, `browser_error`; the report is printed), Windows, or a browser that did not start. |
 
 A browser that did not start gives the reason and what to check, for example `the browser did not start (the browser
 ended); check that --chromium ...`. As root with Chromium's sandbox on, the message says to run it as your normal user,

@@ -109,6 +109,23 @@ pub fn redact(text: &str) -> String {
     out
 }
 
+/// Masks keys, tokens and passwords only, and leaves addresses, user names, mail addresses and folders readable.
+///
+/// For a question that a person answers: what they decide about must stay readable, and only a key must not stand on
+/// the screen. Logs and reports use [`redact`].
+pub fn redact_keys(text: &str) -> String {
+    let out = PRIVATE_KEY.replace_all(text, "[REDACTED_PRIVATE_KEY]");
+    let out = MORE_TOKENS.replace_all(&out, "[REDACTED_TOKEN]");
+    let mut out = ENV_IN_TEXT
+        .replace_all(&redact_secret_lines(&out), "${1}[REDACTED]")
+        .into_owned();
+    // The first three rules: authorization headers, token shapes, name=value pairs whose name says secret.
+    for (pattern, replacement) in &RULES[..3] {
+        out = pattern.replace_all(&out, *replacement).into_owned();
+    }
+    out
+}
+
 static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----.*?-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----")
         .expect("static pattern")
@@ -132,6 +149,13 @@ static CODE_SECRET: LazyLock<[Regex; 2]> = LazyLock::new(|| {
 /// `${{ secrets.X }}`, `<placeholder>`, `%VAR%`) are left alone.
 static ENV_SECRET: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"(?m)^([ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*[ \t]*=[ \t]*)[^\s"'$<{%#][^\s]{5,}"#)
+        .expect("static pattern")
+});
+
+/// The same names as [`ENV_SECRET`] anywhere in a line, for lists such as `variables: MODE=a, DB_PASSWORD=...`.
+/// Only [`redact_keys`] uses it.
+static ENV_IN_TEXT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(\b[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*=["']?)[^\s"',;$<{%#\[][^\s"',;]{3,}"#)
         .expect("static pattern")
 });
 
@@ -267,7 +291,7 @@ pub fn redact_counted(text: &str) -> (String, usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::{redact, redact_counted, scan, MAX_FINDINGS};
+    use super::{redact, redact_counted, redact_keys, scan, MAX_FINDINGS};
 
     /// Made-up tokens, put together at run time so secret scanners do not flag this file.
     fn made_up_tokens() -> Vec<String> {
@@ -280,6 +304,24 @@ mod tests {
             format!("sk_live_{}", a(24)),
             format!("eyJ{}.eyJ{}.{}", a(20), a(30), a(43)),
         ]
+    }
+
+    /// A question keeps what the person decides about readable, and hides keys only.
+    #[test]
+    fn redact_keys_leaves_addresses_and_folders() {
+        let kept =
+            "http://192.168.1.20:11434 and nas.local, me@example.org, C:\\Users\\Ann\\models";
+        assert_eq!(redact_keys(kept), kept);
+        assert_ne!(redact(kept), kept);
+        let key = format!("ghp_{}", "a1B2".repeat(9));
+        assert!(!redact_keys(&format!("token {key} here")).contains(&key));
+        assert!(!redact_keys("Authorization: Bearer abcdef0123456789abcdef")
+            .contains("abcdef0123456789"));
+        let vars = redact_keys("variables: MODE=fast, DB_PASSWORD=hunter2hunter2, HOST=10.0.0.5");
+        assert_eq!(
+            vars,
+            "variables: MODE=fast, DB_PASSWORD=[REDACTED], HOST=10.0.0.5"
+        );
     }
 
     #[test]

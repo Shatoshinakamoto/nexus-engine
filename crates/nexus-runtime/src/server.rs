@@ -6844,6 +6844,28 @@ fn ollama_tool_calls_json(calls: &[crate::tool_calls::ChatToolCall]) -> serde_js
     )
 }
 
+/// NR-8, NBS-57: the Ollama `message` of a complete model turn, and whether it holds tool calls. Used by the plain and
+/// the streamed answer of `/api/chat`, so both say the same.
+///
+/// `text` is the whole turn; `tools` and `choice` are the request's checked ones. Without tools the text is returned as
+/// it is. The extractor accepts a call only for a declared tool and with arguments that parse (OWASP LLM07, CWE-20);
+/// anything else stays `content`, which Ollama always sends as a string, never null.
+fn ollama_message(
+    text: &str,
+    tools: &[crate::tool_calls::ToolDefinition],
+    choice: &crate::tool_calls::NormalizedToolChoice,
+) -> (serde_json::Value, bool) {
+    let (content, calls) = crate::tool_calls::extract_tool_calls(text, tools, choice);
+    let mut message = serde_json::json!({
+        "role": "assistant",
+        "content": content.unwrap_or_default(),
+    });
+    if !calls.is_empty() {
+        message["tool_calls"] = ollama_tool_calls_json(&calls);
+    }
+    (message, !calls.is_empty())
+}
+
 async fn handle_api_chat(
     State(state): State<Arc<RuntimeAppState>>,
     headers: axum::http::HeaderMap,
@@ -6964,15 +6986,10 @@ async fn handle_api_chat(
     // (ChatmlThinkGuard), so `think:false` genuinely suppresses the model's `<think>` block rather than the client
     // having to strip it. `Copy`, so it moves freely into the blocking generation task.
     let think_mode = parse_ollama_think(req.think.as_ref());
+    // NR-8, NBS-57: a tool call is parsed from the whole completed turn. A streamed request with tools is therefore
+    // answered when the turn has ended, in one frame (as `/v1/chat/completions` does), never with half a call as text
+    // (CWE-20). It used to be refused, and P2P-AI nodes always stream: no agent step worked on a NEXUS node.
     let stream_enabled = req.stream.unwrap_or(false);
-    // NR-8: a model's tool call is parsed from its whole completed turn, which the streaming NDJSON path emits
-    // token-by-token before the turn ends. Rather than return partial or wrong `tool_calls` mid-stream, tool calling
-    // requires a non-streamed request here (fail-closed, CWE-20). Plain streaming without tools is unchanged.
-    if tools_active && stream_enabled {
-        return Err(ApiError(RuntimeError::InvalidInput(
-            "tool calling on /api/chat requires \"stream\": false".into(),
-        )));
-    }
     // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
@@ -7002,7 +7019,7 @@ async fn handle_api_chat(
         .then(crate::ogec_output::TextClock::start);
     // CAP-358: per-span confidence colours (streamed requests only; ignored otherwise, like the clock). The copy
     // check searches the caller's own system / user / tool texts (capped in EpistemicStream::new, CWE-400).
-    let mut epi = (req.nexus_confidence && stream_enabled).then(|| {
+    let mut epi = (req.nexus_confidence && stream_enabled && !tools_active).then(|| {
         use crate::fourth_mode_confidence_stream as fmc;
         fmc::EpistemicStream::new(
             &fmc::context_of(
@@ -7066,6 +7083,10 @@ async fn handle_api_chat(
                 if let Some(c) = clock.as_mut() {
                     c.on_token();
                 }
+                if tools_active {
+                    // NBS-57: nothing is sent before the turn is complete; only a client that has gone ends it early.
+                    return !crate::request_cancel::requested();
+                }
                 if let Some(e) = epi.as_mut() {
                     e.observe(piece, crate::confidence::take_token_probability());
                 }
@@ -7097,12 +7118,33 @@ async fn handle_api_chat(
                 ),
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
             };
-            if let Some((_, injector, _)) = &inject {
+            // A held-back turn is sent whole after any undo, so it needs no rollback notice.
+            if let Some((_, injector, _)) = inject.as_ref().filter(|_| !tools_active) {
                 for (k, n) in rb.sync(injector, &mut sg) {
                     let _ = tx.blocking_send(Ok(notice_of(k, n)));
                 }
             }
-            if blocked.is_none() {
+            let mut has_tool_calls = false;
+            if tools_active {
+                // SECURITY: the complete turn passes the content gate before any of it is sent (W5-F6).
+                match result.as_ref().map(|r| (r, sg.check_full(&r.text))) {
+                    Ok((r, Ok(()))) => {
+                        let (message, calls) = ollama_message(&r.text, &tools, &tool_choice);
+                        has_tool_calls = calls;
+                        let mut frame = serde_json::json!({
+                            "model": model_clone, "message": message, "done": false
+                        });
+                        if let Some(c) = clock.as_mut() {
+                            frame["nexus_clock"] = c.stamp();
+                        }
+                        let mut line = frame.to_string();
+                        line.push('\n');
+                        let _ = tx.blocking_send(Ok(line));
+                    }
+                    Ok((_, Err(reason))) => blocked = Some(reason),
+                    Err(_) => {} // the last frame below carries the error
+                }
+            } else if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
                         let spans = epi.as_mut().map(|e| e.push(&t)).unwrap_or_default();
@@ -7129,7 +7171,7 @@ async fn handle_api_chat(
                     "model": model_clone,
                     "message": { "role": "assistant", "content": "" },
                     "done": true,
-                    "done_reason": r.finish_reason,
+                    "done_reason": if has_tool_calls { "tool_calls".into() } else { r.finish_reason },
                     "prompt_eval_count": r.prompt_tokens,
                     // NR-9: real prefix-cache hit count (additive; absent on upstream Ollama).
                     "prompt_cache_hit_tokens": r.cached_prompt_tokens,
@@ -7225,23 +7267,8 @@ async fn handle_api_chat(
     // DIAG-1: numbers only, and only while the local diagnostics switch is on.
     crate::diagnostics_store::record(&state, &clean_model, &res).await;
 
-    // NR-8: when tools were offered, parse the model's completed turn for a tool call and return it as Ollama
-    // `message.tool_calls` (arguments as a JSON object). The extractor validates each call against the declared
-    // tools and that its arguments parse (OWASP LLM07, CWE-20); non-tool prose is returned as `content` as before.
-    let (assistant_content, extracted_calls) = if tools_active {
-        crate::tool_calls::extract_tool_calls(&res.text, &tools, &tool_choice)
-    } else {
-        (Some(res.text.clone()), Vec::new())
-    };
-    let has_tool_calls = !extracted_calls.is_empty();
-    // Ollama always sends `content` as a string (""), never null, even on a pure tool-call turn.
-    let mut message = serde_json::json!({
-        "role": "assistant",
-        "content": assistant_content.unwrap_or_default(),
-    });
-    if has_tool_calls {
-        message["tool_calls"] = ollama_tool_calls_json(&extracted_calls);
-    }
+    // NR-8: when tools were offered, the model's completed turn is parsed for tool calls.
+    let (message, has_tool_calls) = ollama_message(&res.text, &tools, &tool_choice);
     // Ollama marks a tool-call turn with done_reason "tool_calls"; otherwise keep the model's own finish reason.
     let done_reason = if has_tool_calls {
         "tool_calls".to_string()
@@ -21922,6 +21949,32 @@ mod ollama_tool_call_tests {
         .is_err());
         assert!(crate::tool_calls::is_internal_role("Nexus.tools"));
         assert!(!crate::tool_calls::is_internal_role("tool"));
+    }
+
+    /// NBS-57: the message of a complete turn: a declared tool becomes a call, anything else stays text.
+    #[test]
+    fn a_complete_turn_becomes_text_or_calls() {
+        use crate::tool_calls::NormalizedToolChoice as Choice;
+        let tools: Vec<crate::tool_calls::ToolDefinition> =
+            serde_json::from_value(serde_json::json!([
+                {"type": "function", "function": {"name": "f", "parameters": {"type": "object"}}}
+            ]))
+            .unwrap();
+        let turn = r#"<tool_call>{"name": "f", "arguments": {"a": 1}}</tool_call>"#;
+        let (m, calls) = super::ollama_message(turn, &tools, &Choice::Auto);
+        assert!(calls);
+        assert_eq!(m["tool_calls"][0]["function"]["arguments"]["a"], 1);
+        assert_eq!(m["content"], "", "a string, never null");
+        for (text, tools, choice) in [
+            (turn, &tools[..0], Choice::Auto),
+            (turn, &tools[..], Choice::None),
+            (&turn[..40], &tools[..], Choice::Auto),
+            ("Hello.", &tools[..], Choice::Auto),
+        ] {
+            let (m, calls) = super::ollama_message(text, tools, &choice);
+            assert!(!calls && m.get("tool_calls").is_none(), "{text}");
+            assert_eq!(m["content"], text);
+        }
     }
 
     #[test]

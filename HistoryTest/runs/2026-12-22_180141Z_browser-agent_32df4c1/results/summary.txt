@@ -1,0 +1,11 @@
+id: 2026-12-22_180141Z_browser-agent_32df4c1
+verdict: pass
+verdict_reason: The second look at the fixes of 2026-12-22 found these weak spots.
+passed: 653
+failed: 0
+skipped: 25
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 32df4c16523725e767970cf1c980a028f52ebc5a
+machine: cloud

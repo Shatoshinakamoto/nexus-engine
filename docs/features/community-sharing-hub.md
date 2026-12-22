@@ -787,6 +787,35 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
 
 ## 8. Test evidence
 
+- CSH-46, CSH-48 and CSH-60, items in use and adapters on every served model (commit `45dc2be5`, 2026-12-22):
+  - A real runtime with the final program and three real public adapters, one after another: the model with the adapter
+    in use answers word for word like the model that another program merged the adapter into; use, restart, stop,
+    refusals and removal of all four kinds:
+    [2026-12-22_174522Z_share_45dc2be](../../HistoryTest/runs/2026-12-22_174522Z_share_45dc2be/RUN.md) (pass; 198 checks).
+  - Sixteen real adapter files from fifteen public repositories: twelve for Qwen2.5 0.5B, three for SmolLM2 135M on both
+    forms of that model. Where a merged copy exists, the scores of the next word differ by at most 0.00001 (0.41 to
+    1.19 without the adapter):
+    [2026-12-22_180221Z_runtime_45dc2be](../../HistoryTest/runs/2026-12-22_180221Z_runtime_45dc2be/RUN.md)
+    (16 of 20 pairs; the script had handed over the folder of the GGUF adapter instead of its file) and those four
+    pairs again:
+    [2026-12-22_180608Z_runtime_45dc2be](../../HistoryTest/runs/2026-12-22_180608Z_runtime_45dc2be/RUN.md) (pass).
+  - The whole runtime library and 29 server and program tests:
+    [2026-12-22_175351Z_runtime_45dc2be](../../HistoryTest/runs/2026-12-22_175351Z_runtime_45dc2be/RUN.md)
+    (1,848 passed, 8 failed because the cloud drive had less than the 16 GiB that the runtime keeps free) and the five
+    programs with those tests again, with more free space:
+    [2026-12-22_175732Z_runtime_45dc2be](../../HistoryTest/runs/2026-12-22_175732Z_runtime_45dc2be/RUN.md) (pass).
+  - The share, redact, swarm, bench, distil and ollama crates:
+    [2026-12-22_175355Z_share_45dc2be](../../HistoryTest/runs/2026-12-22_175355Z_share_45dc2be/RUN.md) (pass; 738 passed, 0 failed).
+  - The desktop core:
+    [2026-12-22_174522Z_desktop_45dc2be](../../HistoryTest/runs/2026-12-22_174522Z_desktop_45dc2be/RUN.md) (pass; 720 passed, 0 failed).
+  - The desktop page with parity fixtures, type check, build, texts and unit tests:
+    [2026-12-22_174755Z_desktop_45dc2be](../../HistoryTest/runs/2026-12-22_174755Z_desktop_45dc2be/RUN.md) (pass; 694 passed, 0 failed).
+  - Browser check in light and dark:
+    [2026-12-22_174832Z_desktop_45dc2be](../../HistoryTest/runs/2026-12-22_174832Z_desktop_45dc2be/RUN.md)
+    (333 passed, 2 failed. The 2 are one older step of the Develop page that fails on main too; every step of this
+    change passes in both themes).
+  - Still to be checked on Windows 11: plan steps CSH-PC-4.
+
 - CSH-PC-3b fixes 3 to 5, CSH-59 and the own swarm folder of a desktop copy, SWM-20 (commit `0ad5296b`, 2026-12-22):
   - Rust unit tests of the share, redact, swarm, runtime and desktop crates:
     [2026-12-22_142259Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_142259Z_share_0ad5296/RUN.md)

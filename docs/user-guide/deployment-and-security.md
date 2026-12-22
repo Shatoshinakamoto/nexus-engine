@@ -22,6 +22,10 @@ Do not change the Compose port mapping to `11435:11435` on an internet-facing ma
 
 The default Compose configuration starts the deterministic mock upstream. It does not require Ollama, a model download, or a GPU.
 
+The build also reads the `nexus-database` repository, which must lie in the folder beside this one
+(`git clone https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database`). It needs Docker Compose 2.17 or
+newer.
+
 ```bash
 ./scripts/gen-container-token.sh
 docker compose up --build
@@ -43,7 +47,7 @@ The optional Compose profile adds an Ollama service. Explicitly disable mock mod
 ```bash
 NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
 docker compose exec ollama ollama pull llama3.2
-curl --fail http://127.0.0.1:11435/api/tags
+curl --fail -H "Authorization: Bearer $(cat secrets/nexus_p2p_token)" http://127.0.0.1:11435/api/tags
 ```
 
 The model download can be several gigabytes. Check available disk space first.

@@ -1,3 +1,68 @@
+## 2026-12-22 — Community items are used, stopped and removed by the runtime, each time after a full check (CSH-46, CSH-48, CSH-60)
+- **Type:** hardening (a new feature with its controls) and patch (one fault in the hub client, found by the new gate)
+- **CVE / CWE / advisory:** none. CWE-862 and CWE-829 (nothing from a stranger is used by itself, nothing is run), CWE-345 and CWE-494 (signature, withdrawal list and every file hash checked at each use), CWE-20 and CWE-754 (an adapter is carried over exactly or not at all), CWE-22 and CWE-59 (names from allow-lists, links never followed), CWE-362, CWE-367 and CWE-667 (one request at a time, copy and hash in one pass), CWE-400 and CWE-770 (limits before any reading), CWE-451 (the dialog says what changes), CWE-522 and CWE-918 (the key stays on this computer), CWE-636 (a damaged record stops changes), CWE-732 (owner-only, not executable); OWASP LLM03 and LLM04; NIST SP 800-53 AC-3, AU-2, CM-11, SI-7, SI-10; NIST SP 800-218 PW.4.
+- **Severity:** not scored. The fault in the hub client could only be reached with the management token and changed no
+  check: every download is still verified before it is installed.
+- **Affected:** new `crates/nexus-runtime/src/{share_use,share_installed,adapter_bind,served_model}.rs`; `adapter_generations.rs`, `nxu.rs`, `direct_load.rs`, `engine.rs`, `network_training.rs`, `server.rs`, `server/desktop_routes.rs`, `share_fit.rs`, `share_hub.rs`, `share_routes.rs`; `crates/nexus-share/src/{fit,kinds}.rs`; `claude-rust/core/src/{bridge,describe_share,endpoints,methods,share_cli}.rs`; `claude-ui/src` (card "My community items"). No new dependency.
+- **What changed:** an installed item can be put to use in one step, stopped and removed. An adapter is written again in NEXUS's own update format for the exact model file, signed with this installation's key and marked with the item it came from. In `share_hub.rs` (since CSH-10) a request that was refused as `busy` freed the lock of the request that was running (CWE-362, CWE-667); the guard that frees the lock is now made only by the request that took it.
+- **Why it is secure now:**
+
+  | Threat | Control |
+  |---|---|
+  | A page or a script puts a stranger's adapter into your model without you noticing | the routes need the management token and refuse other origins; the desktop shell asks in a dialog of its own that names the item, its address, the model and what changes; the request carries the signed listing you saw, and only that item is used |
+  | Files that were changed after the download, or an item that was withdrawn since | every use checks the signature, the withdrawal list and the SHA-256 of each file again, on a private copy that nobody else can write |
+  | An adapter that breaks or drowns a model | every layer has to exist in the model with the same size; unknown training options refuse the whole adapter; only attention and MLP projections may change; at most 50 percent change to one layer (measured, not claimed), rank 128, 512 MiB; the same verifier runs again at every load |
+  | Our signature on a stranger's work | the generation keeps the item's address as its origin, is shown as "Community adapter", and network training never offers it as this node's own training |
+  | A name that points somewhere else, or takes the place of something of yours | quorum ids, skill folders and model names are built from allow-listed words with a prefix of their own; only another version of the same package by the same key may replace what was made before (`name_taken`) |
+  | A quorum whose texts look like something else in a list or a dialog | control and text-direction characters are removed from every text before it is saved, and the author text always ends with the first digits of the publisher's key (CWE-150, CWE-451) |
+  | A skill with scripts | the files are copied without the executable bit and nothing starts them; Develop reads the folder only after you attach it |
+  | A request that is refused ends the one that is running, or lets a third one start beside it | the guard that frees the lock is made only when the lock was free; three refused requests in a row leave the running one alone (unit tests for both locks, and the gate with a real adapter) |
+  | Stopping deletes your own work | a quorum or skill folder that changed since is kept, and the answer names it |
+  | The key of the runtime sent to another computer | `nexus share` accepts only addresses on this computer, checked before a request is made and again by the shared local-only client |
+
+- **Residual risk:** the checks say who made an adapter and that it is applied exactly. They do not say what it teaches: an adapter can make a model give bad or harmful answers with a small change. The card names the publisher and the strongest change, and stopping the adapter brings the earlier answers back. A skill's text can contain instructions aimed at an AI model (OWASP LLM01); read it before you attach it. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
+- **Verification:** the whole flow with three real public adapters (`HistoryTest/runs/2026-12-22_174522Z_share_45dc2be`, 198 checks), sixteen real adapter files against merged models (`HistoryTest/runs/2026-12-22_180221Z_runtime_45dc2be` and `HistoryTest/runs/2026-12-22_180608Z_runtime_45dc2be`), the runtime (`HistoryTest/runs/2026-12-22_175351Z_runtime_45dc2be` and `HistoryTest/runs/2026-12-22_175732Z_runtime_45dc2be`), the smaller crates (`HistoryTest/runs/2026-12-22_175355Z_share_45dc2be`) and the desktop (`HistoryTest/runs/2026-12-22_174522Z_desktop_45dc2be`, `HistoryTest/runs/2026-12-22_174755Z_desktop_45dc2be`, `HistoryTest/runs/2026-12-22_174832Z_desktop_45dc2be`). Section 8 of the [feature page](features/community-sharing-hub.md) says what each run shows and why some of their steps ran twice. The secret scan of these runs reported one public key in a test log; it is listed with its reason in the [ignore list](files/gitleaks-ignore.md).
+
+## 2026-12-22 — Browser agent: write gate, approval questions and password masking
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-532 (sensitive information in a log), CWE-598, CWE-862, CWE-451, CWE-362, CWE-400
+- **Severity:** no CVSS score assigned. The browser reaches allowed sites only, in a fresh profile; the pages of an allowed site would have to use it.
+- **Affected:** `nexus-browse` and the Browser agent card of NEXUS Desktop: `crates/nexus-proxy/src/mcp_nx/browser.rs`, `browser_agent.rs`, `src/bin/nexus-browse.rs`.
+- **What changed:** a service worker gets the write gate from the browser, not from its tab, so it keeps it when the tab opens another site. A refused write leads to a question only when the repeated action itself caused it, and that question can now be reached on every page. After an approved action new WebSocket connections are refused at once, and open ones are cut within five seconds. A typed password is compared byte by byte with every form an address can give it, before texts are shortened, and is hidden in approval questions. A browser that ends stops the run at once with its report.
+- **Why it is secure now:** no write leaves the browser without a yes for the action that caused it (NIST AC-3, AC-6, OWASP LLM06); the question names what that action sends (CWE-451); reports and questions hold no typed password (CWE-532, CWE-598); waiting is bounded (CWE-400).
+- **Residual risk:** GET requests are not gated, so a page can put data into an address of an allowed site. A password shorter than three characters is hidden only in the step that typed it. A write in the first milliseconds of a new page can still be counted for the click before, which asks once too often.
+- **Verification:** `HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1`.
+
+## 2026-12-22 — Broad child-safety screen: whole ordinary words are exempt from the stem match (NTI-154)
+- **Type:** patch (false refusals)
+- **CVE / CWE / advisory:** none; CWE-176, CWE-180, CWE-400, NIST SC-24, AC-3
+- **Severity:** no CVSS score assigned. Harmless text was refused; nothing was let through.
+- **Affected:** `crates/nexus-runtime/src/media_minor_detector.rs` (`names_sexual`), rule `ms-child-safety-broad-screen` only
+- **What changed:** a reviewed list of whole words that begin like a sexual word but have no sexual reading is no longer counted. The stems themselves are unchanged.
+- **Why it is secure now:** anything not on the list is judged as before, so an unknown compound or form still counts. A listed word is exempt only when the person wrote it plainly; letters joined by the folding (spaced letters, zero-width or soft hyphen characters, leet digits) still count, so the list cannot hide a word. The locked core `ms-child-safety-block` was not changed.
+- **Accepted risk:** the exempt words themselves can no longer trigger the broad screen. Words with any sexual reading in a supported language were left out of the list, so some false flags remain.
+- **Verification:** the 101 media tests that passed before the change (`HistoryTest/runs/2026-12-22_175220Z_child-safety-nti154-before_bddc814`) pass after it, with 4 new ones (`HistoryTest/runs/2026-12-22_175913Z_child-safety-nti154_bddc814`). The census of 2026-12-13 was not re-run because its texts are not on this machine; the change can only remove broad hits, never add any.
+
+## 2026-12-22 — Front matter: the model's list of organisations can only choose names the document has (NTI-152)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`
+- **What changed:** at most one extra request per document asks the loopback model for the organisations and their roles.
+- **Why it is secure now:** at most 20 entries are read, each is length-checked, and a name is used only when the document contains it and passes grounding again. A failed request leaves the first answer. The request uses the shared local-only client (NIST SC-7). No dependency was added.
+- **Known problem, not changed here:** the switchable broad child-safety screen refuses the harmless pair "menores de 18 años" and "Sexta" (sixth). It fails closed: the conversion stops and nothing is written. The locked core is a different rule and did not cause it. Plan row `NTI-154`.
+- **Verification:** 0 ungrounded values in 48 unseen documents, 4 of 4 non-loopback endpoints refused; the accuracy target was missed by one document (`HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568`); unit and privacy tests (`HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e`).
+
+## 2026-12-22 — Settings import: the saved change is the allowed change
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-345, CWE-367, CWE-20, CWE-532
+- **Severity:** no CVSS score assigned. Local only, and every import still needs the person's yes. Using it needs a settings file from someone else, for the key list also its passphrase.
+- **Affected:** NEXUS Desktop and `nexus-settings`: `claude-rust/core/src/settings_bundle.rs`, `settings_plan.rs`, `settings_bridge.rs`, `bridge.rs` (saving desktop settings), `secrets.rs`, `bin/nexus-settings.rs`; `crates/nexus-redact` (new `redact_keys`).
+- **What changed:** the plain list of key names must equal the names in the encrypted part, and each key is checked before anything is written. Project names are trimmed and unique in a file. Placeholders of a redacted file never replace the receiver's project texts, folders, notes, connections or connectors. All questions, also the one about desktop settings, come before the first write; then the plan is made again and compared with the allowed one. The question masks keys only and says when it does.
+- **Why it is secure now:** the yes covers the change that is saved (NIST AC-3, CM-5): one list, computed from the stores, checked again after the answer (CWE-367), and any difference stops the import (fail closed, CWE-636). Readable addresses let the person see where a connection goes (CWE-451), and keys stay off the screen (CWE-532).
+- **Residual risk:** between the last check and the save there is a moment without a lock over all stores. A disk or key store that fails while saving leaves a part of the import; the message names it. `nexus-settings import --apply` asks no question.
+- **Verification:** `HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705`.
+
 ## 2026-12-22 — Escalation in `decide`: an unconfirmed answer never reads as confirmed, and only a signed local score chooses the second model (NBS-48, NXDB-74)
 - **Type:** hardening (new opt-in options of a local command; one shared input check)
 - **CVE / CWE / advisory:** none; CWE-636, CWE-345, CWE-367, CWE-835, CWE-400, CWE-20, CWE-863, CWE-117, CWE-73; NIST SI-7, SI-10, SI-17, AC-3

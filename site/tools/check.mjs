@@ -22,7 +22,9 @@
  *            7. labs       every Visual Lab spec is sound, its generated scene and page
  *                          files are up to date, and every source file and name it
  *                          cites exists in this repository (see tools/labs.mjs)
- *            8. diagrams   every diagram was drawn at build time; one that failed
+ *            8. pages      a guide, tutorial or example names only commands, options, routes
+ *                          and variables that exist (see tools/lib/page-checks.mjs)
+ *            9. diagrams   every diagram was drawn at build time; one that failed
  *                          would be shown to readers as its raw source text
  *
  * Usage:   node check.mjs [--links-only] [--json]
@@ -47,6 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { checkEcosystem } from './ecosystem.mjs';
 import { checkLabs, loadSpecs } from './labs.mjs';
 import { syncLabPages } from './lab-pages.mjs';
+import { PENDING, checkPages } from './lib/page-checks.mjs';
 import { validateSpec } from '../assets/lab/studio-model.js';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -228,7 +231,16 @@ if (!args.has('--links-only')) {
   for (const id of stale) add('labs', `content/lab/${id}.page`, 'the page file is missing or out of date (run the site build)');
 }
 
-/* ---------------------------------------------------------------- 8. diagrams that were not drawn */
+/* ---------------------------------------------------------------- 8. hand-written pages */
+
+// A guide, tutorial or example may only name programs, options, routes, scripts, variables and files that exist, and
+// needs a status and an honest box (see lib/page-checks.mjs). Pages on the PENDING list are older and not rewritten yet.
+// SECURITY: a page that promises what the code does not have fails the check (CWE-1104, NIST SP 800-53 SA-11).
+if (!args.has('--links-only')) {
+  for (const p of checkPages({ siteDir: SITE }).problems) if (!PENDING.has(p.file)) add('pages', `content/${p.file}`, p.msg);
+}
+
+/* ---------------------------------------------------------------- 9. diagrams that were not drawn */
 
 if (!args.has('--links-only')) {
   // The build leaves `diagrams/<hash>.failed` beside a diagram it could not draw, and the page then shows the
