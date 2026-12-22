@@ -6,7 +6,7 @@
 - **What changed:** the plain list of key names must equal the names in the encrypted part, and each key is checked before anything is written. Project names are trimmed and unique in a file. Placeholders of a redacted file never replace the receiver's project texts, folders, notes, connections or connectors. All questions, also the one about desktop settings, come before the first write; then the plan is made again and compared with the allowed one. The question masks keys only and says when it does.
 - **Why it is secure now:** the yes covers the change that is saved (NIST AC-3, CM-5): one list, computed from the stores, checked again after the answer (CWE-367), and any difference stops the import (fail closed, CWE-636). Readable addresses let the person see where a connection goes (CWE-451), and keys stay off the screen (CWE-532).
 - **Residual risk:** between the last check and the save there is a moment without a lock over all stores. A disk or key store that fails while saving leaves a part of the import; the message names it. `nexus-settings import --apply` asks no question.
-- **Verification:** `HistoryTest/runs/@RUN@`.
+- **Verification:** `HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705`.
 
 ## 2026-12-22 — Escalation in `decide`: an unconfirmed answer never reads as confirmed, and only a signed local score chooses the second model (NBS-48, NXDB-74)
 - **Type:** hardening (new opt-in options of a local command; one shared input check)

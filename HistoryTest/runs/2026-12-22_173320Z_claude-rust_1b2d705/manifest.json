@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1f11c69db83523c473d43627368806dc30235995d9bae353af90cccb48e12473",
+   "size": 2566
+  },
+  "command.txt": {
+   "sha256": "bcb56b4b77a3095bdbdcb0dc2bd6fc2fc97e7dbd28ef1a89e37895e770da338f",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "840b8915ecdb0e67d249bcbbb786c701b2dad9b86c28532c11515af08c9067da",
+   "size": 130
+  },
+  "logs/tmp.fF220g31wT/claude-rust-core.log": {
+   "sha256": "20364d38552a5123bbd93ab4a2957c23f4876cdd110f782295c3c9d282cbd995",
+   "size": 59120
+  },
+  "logs/tmp.fF220g31wT/nexus-redact.log": {
+   "sha256": "05f18d8628bad8bee09cb7392e9cd82d5c2d44f2170145d1bc14bf3ed153b3da",
+   "size": 1679
+  },
+  "results/summary.txt": {
+   "sha256": "98f47b9185b49818112c761dff82feac7a8411815f9bf06416f8dc0bd5eb56b1",
+   "size": 360
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd36597655efd863a91f436acd959e6cd7f00a06262732ed73ecb789da714b11",
+  "run_id": "2026-12-22_171218Z_browser-agent_2e6e6a9"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T17:33:20Z",
+  "commit": "1b2d705233038fc4d33a81016f9c02f79972bec0",
+  "count_unit": "",
+  "date_utc": "2026-12-22T17:33:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_173320Z_claude-rust_1b2d705",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 721,
+  "record": "imported",
+  "redactions": {
+   "logs/tmp.fF220g31wT/claude-rust-core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 19,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Settings import: what you allow is what is saved",
+  "verdict": "pass",
+  "verdict_reason": "Follow-up of pull request 550: a second review found cases where the saved change was not the one in the question."
+ },
+ "schema": 1
+}

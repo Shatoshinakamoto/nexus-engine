@@ -1,0 +1,11 @@
+id: 2026-12-22_173320Z_claude-rust_1b2d705
+verdict: pass
+verdict_reason: Follow-up of pull request 550: a second review found cases where the saved change was not the one in the question.
+passed: 721
+failed: 0
+skipped: 19
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1b2d705233038fc4d33a81016f9c02f79972bec0
+machine: cloud

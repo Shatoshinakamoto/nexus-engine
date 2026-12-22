@@ -19,7 +19,7 @@
 - An export of two projects with one name numbers the second one, `Demo (2)`, and says so in the file's notes.
 - `nexus-settings import --apply` leaves out desktop settings that cannot be used and imports the rest, as its plan says.
   Before, it stopped after the projects were saved.
-- Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md).
+- Run: [`2026-12-22_173320Z_claude-rust_1b2d705`](../HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705/RUN.md).
 
 ## 2026-12-22 - A second model for the unsure answers, named or chosen by its signed score (NBS-48, second half; NXDB-74)
 
