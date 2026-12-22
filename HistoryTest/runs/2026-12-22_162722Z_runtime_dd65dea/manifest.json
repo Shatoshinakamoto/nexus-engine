@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6df380d72f95fe6ac73a61ff9d7263405825233cfbda8a30b701cd7d35a094ff",
+   "size": 1889
+  },
+  "command.txt": {
+   "sha256": "df9c8c19f2a26f4546ea6c5decd6ca6947e154e81655437470914d450a28a25d",
+   "size": 314
+  },
+  "environment.md": {
+   "sha256": "739dd07206ae48e66bc2a62623d6b02212dbe48f1a7c0ba3a9e9b89ff4a777cc",
+   "size": 399
+  },
+  "logs/output.log": {
+   "sha256": "a44dc3e236d8a5ea1404c1638149be26553a6163841cc52a7e510eb6bd42b0c6",
+   "size": 9159
+  },
+  "results/summary.txt": {
+   "sha256": "365aa13488427811fbd7591137c6c690176dd8bfd79a2134aba2a84fd876ccdf",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9540b3b23ab9e2347870cbabcb5138fd3f057b8be1b82bfceeed3a27a42d1e92",
+  "run_id": "2026-12-22_162718Z_runtime_dd65dea"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/engine-sandbox-refusals-179795117910327",
+  "collected_utc": "",
+  "commit": "dd65deae0d43e6a9fe98daef529412572da0c2e7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T16:27:22Z",
+  "dirty": false,
+  "duration_s": 16.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_162722Z_runtime_dd65dea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 89,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Library tests of every helper that runs in a sandbox, and of the list of system calls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,134 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.43s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/52919da99d6bc597/out/nexus_runtime-52919da99d6bc597)
+
+running 89 tests
+test doc_convert::tests::labels_are_allow_listed_and_case_insensitive ... ok
+test doc_convert::tests::native_labels_are_separate_from_helper_labels ... ok
+test doc_convert::tests::locate_ignores_relative_env_and_never_searches_path ... ok
+test doc_convert::tests::parent_refuses_before_spawning ... ok
+test doc_convert::tests::plain_text_and_markdown_are_taken_as_they_are ... ok
+test doc_convert::tests::strip_controls_removes_escapes_but_keeps_text ... ok
+test doc_ocr::tests::language_allow_list ... ok
+test doc_convert::tests::answers_are_checked_strictly ... ok
+test doc_ocr::tests::png_signature_and_crc ... ok
+test doc_ocr::tests::resolve_refuses_relative_and_bad_values ... ok
+test dreaming::tests::trits_round_trip ... ok
+test doc_ocr::tests::stitch_keeps_page_order_and_names_gaps ... ok
+test dreaming::tests::unauthorized_never_runs ... ok
+test embodb_nxdb::tests::answers_are_checked ... ok
+test isolation::tests::all_six_profiles_are_declared_with_the_spec_layers ... ok
+test isolation::tests::denied_sets_match_the_spec ... ok
+test isolation::tests::every_plan_has_a_filter_that_lets_the_helper_start ... ok
+test isolation::tests::profile_report_reflects_this_build ... ok
+test isolation::tests::rlimits_match_the_profiles ... ok
+test isolation::tests::spawn_hardening_gate_fails_closed_where_it_cannot_enforce ... ok
+test isolation::tests::store_writer_limits_only_lower ... ok
+test doc_convert::tests::ocr_fallback_revalidates_the_answer ... ok
+test isolation::tests::windows_and_macos_declarations_carry_their_mechanisms ... ok
+test nxdb_routes::tests::a_config_change_keeps_every_key_it_does_not_name ... ok
+test doc_convert::tests::native_conversion_is_bounded_and_refuses_by_code ... ok
+test nxdb_routes::tests::helpers_are_found_by_absolute_path_or_beside_the_runtime_only ... ok
+test nxdb_routes::tests::helper_answers_are_checked_field_by_field ... ok
+test isolation::tests::the_store_writer_jail_changes_only_its_store ... ok
+test nxdb_routes::tests::off_by_default_names_are_not_paths_and_configs_are_checked ... ok
+test nxdb_routes::tests::op_answers_are_checked ... ok
+test isolation::tests::isolated_runner_rejects_relative_and_kills_timed_out_group ... ok
+test nxdb_routes::tests::op_route_is_off_by_default_names_stores_and_refuses_unknown_ops_before_spawning ... ok
+test nxdb_routes::tests::nxdb_lessons_and_notebook_ops_work_end_to_end ... ok
+test nxdb_routes::tests::store_folders_must_hold_a_real_router ... ok
+test nxdb_routes::tests::passage_ranges_are_checked_and_rebuild_the_same_block ... ok
+test nxdb_routes::tests::sweep_source_needs_the_master_switch ... ok
+test nxdb_routes::tests::the_gate_fit_leaves_out_only_what_the_gate_refuses ... ok
+test nxdb_routes::tests::op_writes_change_only_the_store_and_reads_change_nothing ... ok
+test nxdb_routes::tests::the_helper_runs_read_only_on_linux ... ok
+test nxdb_routes::tests::sweep_slices_from_the_helper ... ok
+test polyglot_p2p_and_dreaming::tests::polyglot_transports_and_tandemforge_dream_autopilot_enforce_sandbox_and_uacl ... ok
+test sandboxed_converter::real_escape_tests::child_hardening_seccomp_filter_blocks_exec_write_unlink_and_network ... ok
+test nxdb_routes::tests::the_real_content_gate_refuses_two_harmless_passages_together_and_the_fit_keeps_the_rest ... ok
+test sandboxed_converter::real_escape_tests::real_converter_cannot_exhaust_memory_or_file_size_quietly ... ok
+test sandboxed_converter::real_escape_tests::real_converter_cannot_open_a_network_socket ... ok
+test sandboxed_converter::real_escape_tests::real_converter_garbage_output_is_not_accepted ... ok
+test sandboxed_converter::real_escape_tests::real_converter_good_output_is_accepted ... ok
+test nxdb_routes::tests::op_route_with_the_real_nxdb_helper ... ok
+test sandboxed_converter::tests::allowlist_validation_refuses_bad_converters ... ok
+test sandboxed_converter::tests::argv_and_env_are_fixed_and_display_safe ... ok
+test sandboxed_converter::tests::display_safe_reason_keeps_the_cause_and_drops_paths ... ok
+test sandboxed_converter::tests::output_verification_accepts_only_safe_formats ... ok
+test sandboxed_converter::tests::refusal_classes_hold_before_any_spawn ... ok
+test sandboxed_converter::tests::seccomp_program_denies_the_named_calls_and_lets_the_converter_start ... ok
+test sandboxed_converter::tests::stderr_sanitisation_drops_paths_and_control_bytes ... ok
+test sandboxed_converter::tests::the_profile_label_says_what_this_build_applies ... ok
+test sandboxed_converter::tests::the_real_spawn_holds_the_fds_and_the_profile_and_refuses_the_stub_output ... ok
+test speech_tts_worker::tests::a_relative_or_missing_executable_is_not_configured ... ok
+test speech_tts_worker::tests::a_voice_is_found_only_with_both_files_and_a_safe_name ... ok
+test nxdb_routes::tests::the_helper_gets_fixed_args_the_prompt_on_stdin_and_is_capped_and_timed ... ok
+test speech_tts_worker::tests::the_text_never_appears_in_the_arguments_and_speed_maps_to_length_scale ... ok
+test speech_tts_worker::tests::the_worker_environment_is_cleared_and_offline ... ok
+test speech_tts_worker::tests::hostile_input_and_a_missing_worker_fail_with_fixed_strings ... ok
+test supervisor::tests::restart_budget_and_backoff_are_enforced ... ok
+test supervisor::tests::spec_validation_refuses_shell_shapes_and_missing_programs ... ok
+test supervisor::tests::orphan_sweep_prunes_dead_and_never_touches_the_current_boot ... ok
+test syscall_policy::tests::a_filter_for_a_child_names_no_process ... ok
+test syscall_policy::tests::a_helper_can_still_start_where_the_filter_comes_first ... ok
+test syscall_policy::tests::a_stricter_sandbox_refuses_everything_that_a_looser_one_refuses ... ok
+test syscall_policy::tests::every_call_is_in_exactly_one_group ... ok
+test syscall_policy::tests::every_number_belongs_to_its_name ... ok
+test syscall_policy::tests::every_sandbox_refuses_the_network_queues_other_processes_and_kernel_controls ... ok
+test syscall_policy::tests::filters::every_filter_does_what_its_lists_say ... ok
+test syscall_policy::tests::filters::every_filter_is_a_valid_program ... ok
+test syscall_policy::tests::filters::no_helper_types_into_a_terminal ... ok
+test syscall_policy::tests::filters::reading_sandboxes_open_for_reading_only ... ok
+test syscall_policy::tests::filters::the_converter_reads_files_and_starts_nothing ... ok
+test syscall_policy::tests::filters::the_parser_can_start_threads_and_nothing_else ... ok
+test torch_convert::tests::names_are_checked ... ok
+test torch_convert::tests::non_zip_input_is_refused ... ok
+test supervisor::tests::supervised_backend_survives_a_crash_and_gives_up_within_budget ... ok
+test sandboxed_converter::real_escape_tests::real_converter_denied_other_processes_namespaces_and_queued_io ... ok
+test voice_clone_worker::tests::a_relative_or_missing_executable_is_not_configured ... ok
+test voice_clone_worker::tests::non_wav_input_and_a_missing_worker_fail_with_fixed_strings ... ok
+test voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths ... ok
+test voice_clone_worker::tests::weights_are_found_only_when_every_file_is_a_regular_file ... ok
+test unx_routes::bml11_dialect_keepalive_tests::a_client_gets_keep_alives_while_the_model_is_busy ... ok
+test unx_routes::bml11_dialect_keepalive_tests::text_restarts_the_keep_alive_timer ... ok
+test sandboxed_converter::real_escape_tests::real_converter_that_hangs_or_floods_stderr_is_cut_off ... ok
+
+test result: ok. 89 passed; 0 failed; 0 ignored; 0 measured; 1541 filtered out; finished in 15.52s
+

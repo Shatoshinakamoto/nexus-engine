@@ -119,7 +119,7 @@ async fn cap435_body() {
         cache: Arc::new(nexus_proxy::ToolCache::new()),
         failure_memory: Arc::new(nexus_proxy::FailureMemory::new()),
         verifier: Arc::new(nexus_proxy::Verifier::new()),
-        http_client: nexus_tls::http_client(),
+        http_client: nexus_tls::RoutedClient::new(|b| b).unwrap(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),

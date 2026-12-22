@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --test mpx_think -- --nocapture --test-threads 1

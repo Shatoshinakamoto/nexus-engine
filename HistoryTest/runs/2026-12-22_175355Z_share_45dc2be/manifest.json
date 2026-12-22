@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "29d0781e296a678823983aa785c37482eac701cb88985eddd7a6da7e77056daf",
+   "size": 1748
+  },
+  "command.txt": {
+   "sha256": "b69bfda261632ab77c3125a6f907a7256271a39e8937e8985b3b28ce543fe82e",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "857434f18262cca1db898c167f182dc9cc49d8524be8918598f59837d8fbb33f",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "9dced27ea899434c8bde1d26c4a19712548246e80a45d8ad2f6ecdf206ee30db",
+   "size": 61157
+  },
+  "results/summary.txt": {
+   "sha256": "36a35ce8778f423151b19ac5316fdb2e4e42225df60083ae7aa00e10307e6bf6",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf9a2955ebe09c3d658373384f9c1e2afd70342ffd361ef7d71e900dc5f5b8da",
+  "run_id": "2026-12-22_174832Z_desktop_45dc2be"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "45dc2be56301bb512fa76e70b63453c99fa37cfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T17:53:55Z",
+  "dirty": false,
+  "duration_s": 44.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_175355Z_share_45dc2be",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 738,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Community sharing crates on the joined tree: share, redact, swarm, bench, distil, ollama (CSH-46, CSH-48, CSH-60)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "409edae2cba67273ed76c5fe46897ded2379534ac36f7742e43013574b9bb6b8",
+   "size": 3824
+  },
+  "command.txt": {
+   "sha256": "249c9d9270091ee2beda3f304a9e4b4b60805d7c157a92219ecd4ec235feedfe",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "e1f0d05ea0c51ca6aaa24971d08f6983ce1683f8f528af3dcbf33e6a86b45136",
+   "size": 208
+  },
+  "logs/clippy-nexus-runtime.log": {
+   "sha256": "4846c05ac1e2581e3f07bf6b0cff332271d5f7805f1d17859579c0e6d9588c7f",
+   "size": 894
+  },
+  "logs/engine-e28.sh": {
+   "sha256": "73a0f8dcd60b995915a3bbd5c08a6c21876553827119f27e2366e3c65e6365e8",
+   "size": 2300
+  },
+  "logs/final-checks.sh": {
+   "sha256": "b56702817de21f96be5ce706978a305a6e287e05e13e8d459ddeb4d26959dde2",
+   "size": 1048
+  },
+  "logs/full-suite-debug.log": {
+   "sha256": "b5afb7f225ebffc2779bb47317fb15eba24fef538a14b2cd412255ca7ae91288",
+   "size": 290361
+  },
+  "logs/full-suite-rerun-with-free-disk.log": {
+   "sha256": "c3fdbda3ff616a0866e08c7c1b8f58c9da5b241a4ac5f0914398b5240d63906b",
+   "size": 2097
+  },
+  "logs/output.log": {
+   "sha256": "5d782e54323b85a50597925d05200efaa8f5e6c5c5eb85c518ef085564bfe653",
+   "size": 808
+  },
+  "logs/release-evidence-37e08d01.log": {
+   "sha256": "86a88679d77ec6d38f8d88f8abf13e23b7ca1bad1e06a56e4463f1c948cc2e8a",
+   "size": 6424
+  },
+  "results/summary.txt": {
+   "sha256": "95b0acf89f65c28c6aa3ebbc438a9a690d352fae9d9203789a0e47b213e0bd70",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0bd9e592bbe29c8ef15d566e0aa9205890b71238c6abdb76bf318a70af92bc0c",
+  "run_id": "2026-12-22_150519Z_docs_32373e0"
+ },
+ "run": {
+  "area": "runtime-media-plan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "27b659c46e248dfefc56df0266ddfa94c4f3b768",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:10:53Z",
+  "dirty": false,
+  "duration_s": 77.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_151053Z_runtime-media-plan_27b659c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3472,
+  "record": "captured",
+  "redactions": {
+   "logs/full-suite-debug.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-E28, LTX-E29, LTX-E30)",
+  "shortened_logs": [],
+  "skipped": 125,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SD-Turbo streamed load, sliced attention and planner hook: full crate suite, a real picture request, repository checks, ",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

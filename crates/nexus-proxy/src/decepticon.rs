@@ -292,11 +292,11 @@ impl DecepticonOpPlan {
 #[derive(Clone)]
 pub struct DecepticonClient {
     cfg: DecepticonConfig,
-    http: reqwest::Client,
+    http: nexus_tls::RoutedClient,
 }
 
 impl DecepticonClient {
-    pub fn new(cfg: DecepticonConfig, http: reqwest::Client) -> Self {
+    pub fn new(cfg: DecepticonConfig, http: nexus_tls::RoutedClient) -> Self {
         Self { cfg, http }
     }
 

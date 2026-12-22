@@ -21,3 +21,4 @@ export * from './host/gateway-http.js';
 export * from './host/approvals.js';
 export * from './host/sse-event-limit.js';
 export * from './host/sse-post-limit.js';
+export * from './host/local-fetch.js';

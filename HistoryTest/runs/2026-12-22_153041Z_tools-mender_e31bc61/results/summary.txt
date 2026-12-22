@@ -1,0 +1,11 @@
+id: 2026-12-22_153041Z_tools-mender_e31bc61
+verdict: pass
+verdict_reason: not recorded
+passed: 28
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 24.2
+commit: e31bc6121841f663127a30fc51710c54163bc508
+machine: pc

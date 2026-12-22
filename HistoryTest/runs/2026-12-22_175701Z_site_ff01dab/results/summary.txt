@@ -1,0 +1,11 @@
+id: 2026-12-22_175701Z_site_ff01dab
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 53
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 87.8
+commit: ff01dabe48389f97797bb1a0a6da61106141152c
+machine: cloud

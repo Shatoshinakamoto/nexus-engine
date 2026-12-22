@@ -80,7 +80,7 @@ export function CommunityHub({ status, refresh }: { status: HubStatus | null; re
           <KeyValues
             items={[
               ["Hub", status.url],
-              ["Access key", { saved: "saved on this computer", environment: "from this computer's settings", none: "none", invalid: "not usable" }[status.accessKey]],
+              ["Access key", { saved: "saved on this computer", environment: "from the runtime's environment", none: "none", invalid: "not usable" }[status.accessKey]],
               ["Mature listings", status.mature ? "read too" : "left out"],
               [
                 "Revocation list",

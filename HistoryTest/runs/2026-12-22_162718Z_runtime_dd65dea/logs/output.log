@@ -1,0 +1,63 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.82s
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/build/nexus-runtime/ec721692481e64e9/out/fourth_mode_cap_contracts-ec721692481e64e9)
+
+running 2 tests
+test cap410_sleep_cycle_dreaming ... ok
+test cap546_isolated_workspace_api ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 123 filtered out; finished in 0.40s
+
+     Running tests/runtime_integration.rs (target/debug/build/nexus-runtime/a62405fc1842b0ad/out/runtime_integration-a62405fc1842b0ad)
+
+running 10 tests
+test isolation_self_probe ... ok
+test isolation_route_reports_profiles ... ok
+test sandboxed_converter_route_refuses_and_gates_unverified_output ... ok
+test serving_supervisor::orphan_sweep_kills_a_previous_runs_helper_but_never_a_reused_pid ... ok
+test serving_supervisor::isolation_profile_is_applied_to_the_real_helper_process ... ok
+test serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused ... ok
+test supervised_spec_with_isolation_spawns_hardened ... ok
+test serving_supervisor::supervisor_routes_start_an_isolated_helper_and_sweep ... ok
+test serving_supervisor::crashed_helper_is_restarted_with_a_new_pid_then_budget_stops_it ... ok
+test serving_supervisor::health_probe_keeps_a_healthy_helper_and_restarts_a_silent_one ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 2.31s
+

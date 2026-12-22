@@ -73,9 +73,9 @@ flowchart LR
 | GGML type | Status | Cost |
 |---|---|---|
 | F32, F16, Q8_0, Q4_0 | **native, zero-copy** | None: the engine reads the mapped file. |
-| Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K | **transcoded** to Q8_0 (or `q4_0` / `f16` by setting) | RAM about 1.06 bytes per weight at Q8_0; one dequant pass at load. Q4_K / Q6_K stay in place with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`, opt-in since 2026-12-07). |
-| Q4_1, Q5_0, Q5_1, Q8_1, IQ4_NL, IQ4_XS, TQ1_0, TQ2_0, MXFP4, BF16 | **transcoded** | Same. BF16 stays in place with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`). |
-| IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S | **refused** (no dequant tables yet) | `NFL-2b`: port the IQ codebook grids from ggml (MIT) with tests against reference vectors. |
+| Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K | **transcoded** to Q8_0 (or `q4_0` / `f16` by setting) | RAM about 1.06 bytes per weight at Q8_0; one dequant pass at load. Q4_K / Q5_K / Q6_K stay in place with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`, opt-in since 2026-12-07), Q2_K / Q3_K with `NEXUS_LOWBIT_NATIVE=1` (`BML-1`). **Default since 2026-12-22:** all types with a kernel stay in place in a file whose main type is Q2_K (CPU with AVX2) and in any file whose copy does not fit in memory (`BML-12`) ([native low-bit kernels](../features/native-lowbit-kernels.md)). |
+| Q4_1, Q5_0, Q5_1, Q8_1, IQ4_NL, IQ4_XS, TQ1_0, TQ2_0, MXFP4, BF16 | **transcoded** | Same. BF16 stays in place with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`), IQ4_XS with `NEXUS_LOWBIT_NATIVE=1` (`BML-1`). |
+| IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S | **transcoded** since 2026-12-22 (`BML-1`; refused before) | Same, through the codebook decoder checked against ggml ([IQ decoder](../features/iq-quant-dequant.md)). In place with `NEXUS_LOWBIT_NATIVE=1`. |
 | I8, I16, I32, F64 | **transcoded** when they appear in a weight | Rare in LLM GGUFs. |
 
 ### 2.3 Safetensors dtypes
@@ -159,7 +159,8 @@ picker (Standard, Native, Mamba, Fourth: the proxy's `active_model_mode`). Besid
 - **Converted** (direct loading off): only `.nexus` / `.nxm` files are listed and loaded.
 - **Direct** (default): the runtime also lists and runs GGUF files, installed Ollama and LM Studio models and
   safetensors folders, with no conversion. A tooltip says tensors in K-quant or BF16 types are re-encoded into RAM
-  at load (Q8_0) unless the runtime runs with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`, opt-in).
+  at load (Q8_0) unless the runtime runs with `NEXUS_KQUANT_NATIVE=1` (`NFL-2`, opt-in). Since 2026-12-22 the text on
+  the Model files page also names the exception: a Q2_K file on a processor with AVX2 is read straight from the file.
 
 The same switch, with the transcode policy and RAM cap, is on the Runtime page. Models loaded directly carry a
 "direct" badge and their source in the model picker. The setting is saved by the runtime

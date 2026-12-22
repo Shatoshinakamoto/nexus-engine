@@ -3,8 +3,10 @@
 // Purpose: read-only `POST /v1/nexus/media/plan` (LTX-E1..E4): asks the media job planner (`media_plan.rs`)
 //          whether a picture or video request would run on this machine right now and how long it would take.
 //          Nothing is generated, loaded or written. Manual: docs/features/media-job-planner.md.
-// Request: JSON `{ "job": { "engine", "width", "height", "steps", "frames"?, "decode"? },
-//          "mode"?: "cautious"|"brave", "confirmed"?: bool, "allow_preview"?: bool, "resident"?: bool }`.
+// Request: JSON `{ "job": { "engine", "width", "height", "steps", "frames"?, "decode"?, "attention"? },
+//          "mode"?: "cautious"|"brave", "confirmed"?: bool, "allow_preview"?: bool, "resident"?: bool,
+//          "allow_sliced"?: bool, "decoders_loaded"?: [bool, bool, bool] }` (LTX-E29 / LTX-E30: the last two
+//          and `attention`; `decoders_loaded` is full, banded, tiny).
 // Response: the `media_plan::Plan` as JSON (verdict, basis, admit, numbers, reasons, time estimate).
 // Opt-in:  off unless `NEXUS_MEDIA_PLAN_ROUTE=1` (or `true` / `on`); when off the route answers 404.
 // Trust boundary: the body comes from a client and is untrusted; the state file is this machine's own.
@@ -12,7 +14,8 @@
 //   - CWE-20 / NIST SP 800-53 SI-10: unknown JSON fields are refused; every number is range-checked by
 //     `media_plan::validate` against the engine's own limits; a bad body gets a fixed 400 text.
 //   - CWE-22 / CWE-200: the request names no file. The only path used is the server's own
-//     `<models>/media_plan/state.json`; the answer carries numbers and fixed sentences, never a path.
+//     `<models>/media_plan/state.json` (`state-fast.json` with `NEXUS_SD_KERNELS=fast`); the answer carries numbers
+//     and fixed sentences, never a path.
 //   - CWE-400: the body is bounded by the server's body limit; the state file is size-capped; the work runs on
 //     a blocking thread so a slow disk cannot stall the async runtime.
 //   - NIST AC-3: deny by default (404 until switched on); the route sits behind the server's normal auth layer.
@@ -32,6 +35,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 
+use crate::image_diffusion_candle::Kernels;
 use crate::media_plan::{self, MediaJob, Mode, Options};
 use crate::server::RuntimeAppState;
 
@@ -54,9 +58,21 @@ pub fn enabled() -> bool {
         )
 }
 
-/// Where this machine's planner state lives: `<models>/media_plan/state.json`.
+/// Where this machine's planner state lives: `<models>/media_plan/state.json`, or `state-fast.json` when SD-Turbo
+/// runs on NEXUS's kernels (`NEXUS_SD_KERNELS=fast`, LTX-E32).
+///
+/// SECURITY: CWE-400 - a finished job is a proof that such a job fits. The two kernel sets need different amounts of
+/// memory and time, so a proof made with one must never count for the other.
 pub fn state_path(models_dir: &Path) -> PathBuf {
-    models_dir.join("media_plan").join("state.json")
+    state_path_for(models_dir, Kernels::from_env())
+}
+
+/// The rule behind [`state_path`].
+fn state_path_for(models_dir: &Path, kernels: Kernels) -> PathBuf {
+    models_dir.join("media_plan").join(match kernels {
+        Kernels::Candle => "state.json",
+        Kernels::Fast => "state-fast.json",
+    })
 }
 
 /// Memory that is free right now, in bytes. When the operating system gives no reading, the small fallback of
@@ -88,6 +104,13 @@ pub struct PlanRequest {
     /// The engine is already loaded.
     #[serde(default)]
     pub resident: bool,
+    /// LTX-E29: sliced attention (the same picture up to float rounding) may be offered.
+    #[serde(default)]
+    pub allow_sliced: bool,
+    /// LTX-E30: which decoders the loaded engine holds (full, banded, tiny); absent = the job's decoder is
+    /// loaded. Exactly three booleans or the body is refused.
+    #[serde(default)]
+    pub decoders_loaded: Option<[bool; 3]>,
 }
 
 fn err(code: StatusCode, msg: &str) -> Response {
@@ -121,6 +144,8 @@ pub async fn handle_media_plan_post(
             confirmed: req.confirmed,
             allow_preview: req.allow_preview,
             resident: req.resident,
+            allow_sliced: req.allow_sliced,
+            decoders_loaded: req.decoders_loaded,
         };
         media_plan::plan(&req.job, opts, available_now(), &st)
     })
@@ -129,5 +154,24 @@ pub async fn handle_media_plan_post(
         Ok(Ok(plan)) => Json(plan).into_response(),
         Ok(Err(media_plan::Invalid(msg))) => err(StatusCode::BAD_REQUEST, &msg),
         Err(_) => err(StatusCode::INTERNAL_SERVER_ERROR, "plan failed"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// LTX-E32: what was learned with one set of kernels is never read for the other.
+    #[test]
+    fn each_kernel_set_keeps_its_own_state() {
+        let dir = Path::new("models");
+        let (candle, fast) = (
+            state_path_for(dir, Kernels::Candle),
+            state_path_for(dir, Kernels::Fast),
+        );
+        // The default keeps the file it always had.
+        assert_eq!(candle, dir.join("media_plan").join("state.json"));
+        assert_ne!(candle, fast);
+        assert_eq!(candle.parent(), fast.parent());
     }
 }

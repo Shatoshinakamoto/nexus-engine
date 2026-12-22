@@ -88,6 +88,7 @@ pub(crate) async fn call_collect(
         body,
         wants_thinking: false,
         session: None,
+        think_budget: None,
     };
     let r = attempt(state, cfg, &job, cand, &n, None, &tx, true).await;
     drop(tx);
@@ -977,7 +978,7 @@ fn names_from(v: &Value) -> Vec<String> {
 }
 
 async fn get_json(
-    http: &reqwest::Client,
+    http: &nexus_tls::RoutedClient,
     url: &str,
     headers: &[(&str, String)],
     timeout: Duration,

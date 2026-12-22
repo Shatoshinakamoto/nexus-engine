@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; python3.11 -I -m unittest discover -s tests -p "test_bench_line_endings.py"; python3.11 -I -m unittest discover -s scripts/bench; python3.11 -I -m unittest discover -s scripts/lcb

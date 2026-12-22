@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What NEXUS can remember and learn · NEXUS Engine</title>
+<meta name="description" content="The category database that adds your own notes to a chat, lessons kept from failed tools, web sites and code learned on request. What is stored, in which file, and how to make NEXUS forget it.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="What NEXUS can remember and learn">
+<meta property="og:description" content="The category database that adds your own notes to a chat, lessons kept from failed tools, web sites and code learned on request. What is stored, in which file, and how to make NEXUS forget it.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html" aria-current="page">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>What NEXUS can remember and learn</span></p>
+<article class="content prose">
+<h1 id="what-nexus-can-remember-and-learn">What NEXUS can remember and learn</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Teaching, forgetting, lessons and site learning have passed real runs on Windows, but code learning has only automated tests, learned code does not reach a chat, the category database in the desktop's Chat view was tested on Linux only, and that database misses many exact look-ups.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/catdb-and-site-learning.html">See it move: Category DB &amp; Background Site Learning</a><a class="pill pill-lab" href="../lab/experience-memory.html">See it move: Experience Memory &amp; Swarm Lessons</a><a class="pill" href="../reference/features/catdb-context.html">Full reference: Category database (catdb) for .dbrt and NEXUS models</a><a class="pill" href="../reference/features/experience-memory.html">Full reference: Experience memory: the database learns from failures</a><a class="pill" href="../reference/features/site-learning.html">Full reference: Site learning</a><a class="pill" href="../reference/features/code-learning.html">Full reference: Code intelligence</a><a class="pill" href="../reference/features/agent-memory.html">Full reference: Agent memory contract (remember / recall / rollback / search)</a><a class="pill" href="../reference/features/nxdb-chat-context.html">Full reference: NXDB store chat context (nexus_nxdb, NXDB-39)</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>NEXUS can keep notes in database files on your own computer and show the fitting ones to a model when you ask
+something. The model itself does not change: it is like handing somebody the right page before they answer. You can
+teach it text, web sites and code, and it can keep a lesson from an error. Nothing is learned until you switch it on or
+run a command, and each kind of memory can be forgotten.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li><strong>Give a chat your own notes.</strong> The <strong>category database</strong> (catdb for short) sorts text into a tree of categories,
+such as <code>science/space</code>. For each question it picks the fitting branch and passes a few passages to the model.</li>
+<li><strong>Keep lessons from errors.</strong> When a tool fails, NEXUS can store one lesson for that kind of error, and later its fix.</li>
+<li><strong>Learn a web site.</strong> NEXUS reads a site slowly, page by page, into a database that works offline.</li>
+<li><strong>Learn a code base.</strong> A command cuts a folder or a public repository into functions and types, and makes them
+searchable with their licence.</li>
+<li><strong>Give agents a memory.</strong> An agent can save a note and find it again later.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Category database</td>
+<td>Off. Used on Windows</td>
+<td>Model Workshop, <strong>Category database</strong>, switch <strong>Category database on</strong></td>
+</tr>
+<tr>
+<td>Context without asking for it</td>
+<td>Off</td>
+<td><strong>Use with bound models automatically</strong>, after you tie a database to a model. Reaches the desktop's Chat view since 22 December 2026 (tested on Linux, not yet on Windows)</td>
+</tr>
+<tr>
+<td>NXDB stores (a second kind of store)</td>
+<td>Off. Needs the separate <code>nxdb</code> helper program. Used on Windows</td>
+<td>Model Workshop, <strong>NXDB stores</strong>, switch <strong>NXDB stores on</strong></td>
+</tr>
+<tr>
+<td>Lessons from failed tool calls</td>
+<td>Off. Checked on Windows</td>
+<td>Set <code>NEXUS_PROXY_LESSONS_DB</code> to a <code>.catdb</code> file before starting <code>nexus-proxy</code></td>
+</tr>
+<tr>
+<td>Site learning</td>
+<td>Off. Checked on Windows</td>
+<td><strong>Site learning on</strong>, with the category database on and Offline Mode off</td>
+</tr>
+<tr>
+<td>Site pages that need JavaScript</td>
+<td>Off</td>
+<td><strong>Render JavaScript</strong>, plus a setting in <code>sitelearn.json</code> and a helper program</td>
+</tr>
+<tr>
+<td>Sharing lessons, sites or read-only copies with other computers</td>
+<td>Off</td>
+<td>Keys in <code>catdb.json</code> and <code>sitelearn.json</code>, see the end of this page</td>
+</tr>
+<tr>
+<td>Code learning</td>
+<td>A command you run yourself. Not tested on Windows</td>
+<td><code>nexus-codeingest learn</code></td>
+</tr>
+<tr>
+<td>Agents writing memories</td>
+<td>Off, agents may only read</td>
+<td><code>nexus-catdb --db FILE mcp --allow-write</code></td>
+</tr>
+<tr>
+<td>Reading other agents' chat logs</td>
+<td>Off for each source</td>
+<td><code>nexus-catdb --db FILE transcripts enable claude-code</code> or <code>codex</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works-step-by-step">How it works, step by step</h2>
+<ol>
+<li><strong>You teach something.</strong> The text is cut into passages. The words in each passage are counted for its category and
+every category above it.</li>
+<li><strong>You ask a question.</strong> Its words are compared with those counts, and the search goes down the best-fitting branches.</li>
+<li><strong>A few passages are added.</strong> The category database gives at most 4 passages and 4,000 characters, in a message of
+their own, labelled as reference data with their source.</li>
+<li><strong>The model answers</strong> with that text at hand.</li>
+</ol>
+<p>A program asks for this on <code>/v1/chat/completions</code> or <code>/api/chat</code> with the field <code>nexus_catdb</code> or <code>nexus_nxdb</code> and a
+database name. In the desktop's Chat view you can pick an NXDB store. A category database cannot be picked there, but
+one that you tied to the model is used when <strong>Use with bound models automatically</strong> is on. If such a database cannot be
+read, the chat goes on without it and the runtime's log says why.</p>
+<p><strong>Lessons</strong>: an error message is stripped of numbers, paths and other changing parts, so the same kind of error usually
+lands in the same lesson. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified
+and the raw error texts are deleted. When a new session repeats the failing call and is blocked, the known fix is shown
+as text. NEXUS never runs it.</p>
+<p><strong>Sites</strong> are read one page every 5 seconds at most, up to 300 pages and three links deep, unless you change it, and
+again by themselves after 30 days. Asking sooner fetches nothing.</p>
+<h2 id="what-is-stored-and-how-to-forget-it">What is stored, and how to forget it</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>How to forget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Passages</td>
+<td><code>.nexus-catdb/&lt;name&gt;.catdb</code> in your models folder</td>
+<td><strong>Forget passage</strong> in the desktop, or <code>nexus-catdb --db FILE forget ID</code></td>
+</tr>
+<tr>
+<td>Lessons</td>
+<td>The <code>.catdb</code> file you named</td>
+<td><code>nexus-catdb --db FILE lessons delete SIGNATURE</code></td>
+</tr>
+<tr>
+<td>Agent memories</td>
+<td>The same kind of file</td>
+<td><code>nexus-catdb --db FILE memory forget KEY</code>. Agents cannot do this</td>
+</tr>
+<tr>
+<td>Sites</td>
+<td>A list in <code>.nexus-catdb/sitelearn.ledger</code>, the text in the database you chose</td>
+<td><strong>Forget site and what it taught</strong>. In a terminal, <code>--forget-passages</code> is needed or the text stays</td>
+</tr>
+<tr>
+<td>NXDB stores</td>
+<td>The store you registered</td>
+<td>One document at a time. Taking a store off the list deletes nothing</td>
+</tr>
+<tr>
+<td>Imported chat logs</td>
+<td>The <code>.catdb</code> file you named</td>
+<td><code>nexus-catdb --db FILE transcripts forget SOURCE</code></td>
+</tr>
+<tr>
+<td>Code</td>
+<td>The file you gave with <code>--db</code></td>
+<td>Only by deleting that file</td>
+</tr>
+</tbody>
+</table></div>
+<p>Forgetting a passage takes its own word counts out again and overwrites the text in the file. A log line stays, with the
+category and a fingerprint (SHA-256) of the text. Your backups are not touched.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>Off by default.</strong> While the switch is off, NEXUS neither teaches, searches nor adds context. The terminal commands
+still work.</li>
+<li><strong>Private files.</strong> On Linux and macOS category databases are readable by your account only. On Windows they have the
+rights of your models folder, until site learning locks that folder to your account. The code database gets no
+such protection.</li>
+<li><strong>Notes are data, not orders.</strong> Added text is labelled as reference data and passes the same content check as your
+own message (OWASP LLM01). It can still mislead a model.</li>
+<li><strong>Secrets are searched for.</strong> Keys and passwords found in error texts, learned pages and imported logs are removed
+before storing (CWE-532). The search is not perfect, and text you teach by hand is stored as it is.</li>
+<li><strong>No reading of private networks.</strong> Unless you change its settings, site learning uses https only and refuses
+addresses inside your own network (CWE-918). It always obeys <code>robots.txt</code>, where a site says what may be read.</li>
+<li><strong>Code is only read</strong>, never run. Repositories are copied over https from four known hosts, unless you add one, and
+the copy is deleted afterwards.</li>
+</ul>
+</div></aside>
+<h2 id="what-the-tests-showed">What the tests showed</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What was tried</th>
+<th>Machine</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Find the right page among 240,942 encyclopedia texts</td>
+<td>Cloud, 4 processor cores</td>
+<td>Category database 53.5 % by exact item (54.9 % with 12 passages), 73.4 % by topic. NXDB store 99.1 % and 88.5 %. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_204915Z_catdb_365a39e/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Failed tool call, fix, success</td>
+<td>Windows PC</td>
+<td>Repeat call blocked, fix shown, raw errors cleared. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_131236Z_catdb_6ef782c/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Hints from similar errors, 300 real errors</td>
+<td>Windows PC</td>
+<td>At first only 6.4 % of hints were right. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_131431Z_catdb_6ef782c/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>The same 300 errors after a repair</td>
+<td>Windows PC</td>
+<td>All 12 hints were right, but 93.5 % of the possible matches were missed. Such hints are off by default. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_134342Z_catdb_7f2411c/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Learn a public repository's pages</td>
+<td>Windows PC</td>
+<td>16 pages. A second request fetched nothing, private addresses were refused. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_134352Z_sitelearn_6ef782c/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Learn a site into an NXDB store, then forget it</td>
+<td>Windows PC</td>
+<td>15 pages, store empty afterwards. The desktop part was not tried. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_080347Z_sitelearn-nxdb_5413904/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Category database in both chat routes: automatic, switched off, named, unknown name, damaged settings file</td>
+<td>Cloud, small test model</td>
+<td>Each case did what this page says. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Ask about that site, then something unrelated</td>
+<td>Windows PC</td>
+<td>Correct answer with its source, no source for the unrelated question. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>The Chat view does not show which passages it used</strong> from a category database. The button <strong>Try a prompt</strong> in the
+Model Workshop shows them.</li>
+<li><strong>The category database misses things.</strong> It compares words, not meaning. In the large test it found the exact item
+about half the time, was slower to search, and three times larger than the NXDB store.</li>
+<li><strong>It does not notice a damaged passage.</strong> One changed byte in a stored text was served as if nothing had happened. The
+NXDB store refused it.</li>
+<li><strong>Learned code does not reach your chats.</strong> You search it with a command. No archived run shows a real repository
+being fetched, and passwords inside code are stored too.</li>
+<li><strong>Word, Excel and PDF files</strong> can be taught only on 64-bit Linux. Text and Markdown work everywhere.</li>
+<li><strong>Learning is not training.</strong> No model is changed. See <a href="network-training.html">Network training</a>.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>In the desktop, open Model Workshop, <strong>Category database</strong>, switch it on, press <strong>Create database</strong>, paste a text and
+press <strong>Teach</strong>. From a terminal, built from source:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-catdb -p nexus-codeingest   <span class="hljs-comment"># the programs land in target/release</span>
+nexus-catdb --db notes.catdb add-category home/garden
+nexus-catdb --db notes.catdb teach --category home/garden --file garden.md
+nexus-catdb --db notes.catdb context <span class="hljs-string">&quot;When do I plant tomatoes?&quot;</span>
+nexus-catdb --db notes.catdb passages      <span class="hljs-comment"># shows the ids</span>
+nexus-catdb --db notes.catdb forget 1</code></pre></div>
+<p>Learn a folder of code and find what an MIT project may reuse:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-codeingest learn ./my-project --db code.db
+nexus-codeingest search <span class="hljs-string">&quot;parse config&quot;</span> --db code.db --lang Rust --target-license MIT</code></pre></div>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Category database, lessons and agent memory: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-catdb</code></a></li>
+<li>Routes and chat hook: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/catdb_routes.rs" rel="noopener noreferrer" class="src-link"><code>catdb_routes.rs</code></a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxdb_routes.rs" rel="noopener noreferrer" class="src-link"><code>nxdb_routes.rs</code></a></li>
+<li>Lessons in the proxy: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/failure_memory.rs" rel="noopener noreferrer" class="src-link"><code>failure_memory.rs</code></a></li>
+<li>Site learning: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sitelearn/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-sitelearn</code></a></li>
+<li>Code learning: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-codeingest/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-codeingest</code></a></li>
+<li>Desktop screens: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/CategoryDatabase.tsx" rel="noopener noreferrer" class="src-link"><code>CategoryDatabase.tsx</code></a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/LearnedSites.tsx" rel="noopener noreferrer" class="src-link"><code>LearnedSites.tsx</code></a></li>
+</ul>
+</div></aside>
+<p>All settings: <a href="../reference/configuration/catdb-json.html"><code>catdb.json</code></a>,
+<a href="../reference/configuration/nxdb-json.html"><code>nxdb.json</code></a> and
+<a href="../reference/configuration/sitelearn-json.html"><code>sitelearn.json</code></a>. See also
+<a href="documents-and-notebook.html">Documents and the notebook</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/documents-and-notebook.html"><span>Previous</span>Reading documents and asking your own sources</a><a class="pager-next" href="../learn/quality-and-docs-hub.html"><span>Next</span>The quality hub and the documenter</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#what-is-stored-and-how-to-forget-it">What is stored, and how to forget it</a></li><li class="toc-l2"><a href="#what-the-tests-showed">What the tests showed</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f5939c1a56b0a63c070c3e8cf2a411630f44493e9a1aa5d7916641613e547a0b",
+   "size": 1734
+  },
+  "command.txt": {
+   "sha256": "66004f4e9d2b8d948e4bda8826503c2a1ded55313c990e1b86372a561b081e48",
+   "size": 650
+  },
+  "environment.md": {
+   "sha256": "5020f47167ce17b715bc9e511e4ab4c32177562785a517cc1b3b334ba2441ff8",
+   "size": 126
+  },
+  "logs/merged_checks.out": {
+   "sha256": "af5792812661b60cede476e95f06cf28ec098bd4f7da311c5ada558d2db39ade",
+   "size": 1028
+  },
+  "results/summary.txt": {
+   "sha256": "64f9afe76367e9bb8fc700b290ad840945bbcc8e9bf7098fdfbf0f2775b1acda",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81ec1a1a5dff9dad77b52d28c689ae47b5fe18b9fb38aef75b2c60884f52ec25",
+  "run_id": "2026-12-22_154031Z_mcp-gateway_75575ae"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T15:55:27Z",
+  "commit": "012e10df07f90437093f2c7477c4d0e976db7f19",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:55:27Z",
+  "dirty": true,
+  "duration_s": 660.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_155527Z_runtime_012e10d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 38,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime tests that use the catalog index, after the score fix, on the merged tree",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

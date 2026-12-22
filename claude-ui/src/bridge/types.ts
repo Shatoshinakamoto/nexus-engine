@@ -261,6 +261,11 @@ export const RUNTIME_ACTIONS = [
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
+  "shareInstalled",
+  "shareUse",
+  "shareStopUse",
+  "shareRemove",
   "shareList",
   "benchPick",
   "sharePack",
@@ -457,6 +462,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "sharePack",
   "shareIpfsFetch",
   "shareIpfsPin",
+  // CSH-46/48: using an item changes how a model answers or copies files into place; removing deletes this copy.
+  // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
+  "shareUse",
+  "shareRemove",
   // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
   "shareHubSettings",
   "shareHubSync",

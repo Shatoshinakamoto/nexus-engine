@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80b513f11f7f7f992125e585895ea4f6b05b2a3b89019da19fdfa004cdf3040c",
+   "size": 1898
+  },
+  "artifacts/units.sh": {
+   "sha256": "1f5e0a8845c7e9f589925c172fbc829f52f1c37ce57d3ee4dd3785044d692630",
+   "size": 250
+  },
+  "command.txt": {
+   "sha256": "95546eaa86e78471eeb6cbd844ab198d356d5aa046de1e86d5fb25cc3fbc156f",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "f41203e799cd932555299a67e1ab6283f6bbcfa93f5fccb74a48c9eebcd19c48",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "39e693ed35f41c2434d5471314ec381ad7ae7e6fd427378b5ad7e15f491b992c",
+   "size": 2745
+  },
+  "results/summary.txt": {
+   "sha256": "e235f362d605876cac3ed50974d47a4b011a8711c1125a85f6d75f4f1a415139",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "19279acf6cd0ff83245ce3f7131645a710bb31dc90d46c1e94aad99ac20bc496",
+  "run_id": "2026-12-22_163135Z_bench_1a699c7"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1a699c7ca21aaadd560100f97b87be9ec1d565b4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T16:41:03Z",
+  "dirty": true,
+  "duration_s": 2.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_164103Z_bench_1a699c7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Unit tests: escalation in decide, model pick, decision options, the comparison script (NBS-48, NXDB-74)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

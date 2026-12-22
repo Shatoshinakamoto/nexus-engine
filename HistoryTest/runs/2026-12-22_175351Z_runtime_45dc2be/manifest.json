@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c7b397829656998b567e1fc464d225a9a04ea51d0e91303ea180793a26746236",
+   "size": 2785
+  },
+  "command.txt": {
+   "sha256": "dd34c7ab93ff9871b079afc8cfb1db7a5e002d66494b32a4563b2b541ffc0829",
+   "size": 826
+  },
+  "environment.md": {
+   "sha256": "7d7b862e2b0aa49bd85f9d2fabe484daa721cbf3db8c164afcdb5c7ef09f77e2",
+   "size": 232
+  },
+  "logs/output.log": {
+   "sha256": "ce10f08a7bab2b92d0976a5bf331beddadb9f5bb60f17abf0d72e39a4675be95",
+   "size": 157301
+  },
+  "results/summary.txt": {
+   "sha256": "019020b05018817520753aabe5a19e6e4b5dc840c2715202c181ce83ad93cbfb",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf9a2955ebe09c3d658373384f9c1e2afd70342ffd361ef7d71e900dc5f5b8da",
+  "run_id": "2026-12-22_174832Z_desktop_45dc2be"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "45dc2be56301bb512fa76e70b63453c99fa37cfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T17:53:51Z",
+  "dirty": false,
+  "duration_s": 131.7,
+  "exit_code": 101,
+  "failed": 8,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_175351Z_runtime_45dc2be",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1848,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime with community items in use: the whole library and 29 server and program tests (CSH-46, CSH-48, CSH-60)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

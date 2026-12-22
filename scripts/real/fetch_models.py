@@ -220,6 +220,24 @@ SPEC = {
                             "unet/config.json", "unet/diffusion_pytorch_model.safetensors", "vae/config.json", "vae/diffusion_pytorch_model.safetensors"],
                      role="small one-step text-to-image model (SD-Turbo, 512x512) for the image backend; user-installed, never bundled",
                      licence_override=("stabilityai-community", "Stability AI Community License (LICENSE.md in the repository): research and non-commercial use free, limited commercial use needs registration; user-installed, never bundled (UNX-LEG)")),
+    # LTX-E31 step 0 (2026-12-22, owner decision "Fetch and measure"): the reference measurement of Sana against
+    # SD-Turbo (scripts/research/ltx_e31_sana_step0.py). Never bundled, not read by any product code. The text
+    # encoder and tokenizer are byte-identical in both repositories, so only the first entry carries them; that entry
+    # is therefore under the Gemma terms and needs --accept-licence. Both are `large` (7.2 and 2.3 GiB), so a run that
+    # names no model never fetches them.
+    "sana-sprint-0.6b": dict(repo="Efficient-Large-Model/Sana_Sprint_0.6B_1024px_diffusers", large=True,
+                             files=["LICENSE", "model_index.json", "scheduler/scheduler_config.json", "text_encoder/config.json",
+                                    "text_encoder/model-00001-of-00002.safetensors", "text_encoder/model-00002-of-00002.safetensors",
+                                    "text_encoder/model.safetensors.index.json", "tokenizer/special_tokens_map.json",
+                                    "tokenizer/tokenizer.json", "tokenizer/tokenizer.model", "tokenizer/tokenizer_config.json",
+                                    "transformer/config.json", "transformer/diffusion_pytorch_model.safetensors",
+                                    "vae/config.json", "vae/diffusion_pytorch_model.safetensors"],
+                             role="Sana-Sprint 0.6B text-to-image, 1 to 4 steps, 1024 px (diffusion transformer, 32x autoencoder, Gemma-2 2B text encoder); reference runs of LTX-E31 only",
+                             licence_stricter=("gemma", "Model card Apache-2.0 (transformer and autoencoder); the Gemma-2 2B text encoder in the same repository is under the Gemma Terms of Use (https://ai.google.dev/gemma/terms). The stricter terms decide: fetched only with --accept-licence (owner decision 2026-12-22, test use only)")),
+    "sana-600m-512": dict(repo="Efficient-Large-Model/Sana_600M_512px_diffusers", large=True,
+                          files=["LICENSE", "model_index.json", "scheduler/scheduler_config.json", "transformer/config.json",
+                                 "transformer/diffusion_pytorch_model.fp16.safetensors", "vae/config.json", "vae/diffusion_pytorch_model.safetensors"],
+                          role="Sana 0.6B text-to-image, 20 steps, 512 px: transformer and autoencoder only (text encoder and tokenizer come from sana-sprint-0.6b); reference runs of LTX-E31 only"),
     # NRT-7 (2026-12-01): a multi-step text-to-image model for the native deterministic schedulers (DDIM, UniPC) with
     # classifier-free guidance. Stable Diffusion 2.1-base (512x512, epsilon prediction) under CreativeML Open RAIL++-M,
     # which is on the allow-list. Stability AI took its own repository down; this is the community mirror, so the
@@ -518,6 +536,10 @@ def cmd_pin(a: argparse.Namespace) -> int:
         # A card saying only "other" names no licence either (it points at a file); the recorded override applies.
         if (not lic or lic.lower() == "other") and "licence_override" in s:
             lic, lic_note = s["licence_override"]
+        # SECURITY: a repository can carry a part under stricter terms than its card says (Sana: Apache-2.0 card, but
+        # the Gemma-2 text encoder in it is under the Gemma terms). The stricter licence decides the gate (LTX-E31).
+        if "licence_stricter" in s:
+            lic, lic_note = s["licence_stricter"]
         # A card that says `other` names its licence in `license_name` (LFM2: lfm1.0); that name is what the gate checks.
         if lic == "other" and isinstance(card.get("license_name"), str):
             lic = card["license_name"]

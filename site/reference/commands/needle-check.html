@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/real/needle_check.py - long-context needle check · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/real/needle_check.py - long-context needle check">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<details class="side-group" open><summary>Commands <span class="count">136</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agency_agents_sync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/compare-escalation.html">compare_escalation.py: is a second model worth asking?</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/csh-fit-check.html">csh_fit_check.sh</a></li><li><a href="../../reference/commands/csh-hub-check.html">csh_hub_check.sh</a></li><li><a href="../../reference/commands/csh-keys-check.html">csh_keys_check.sh</a></li><li><a href="../../reference/commands/csh-use-check.html">csh_use_check.sh</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fast_anything_sync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latency_lab (test tooling)</a></li><li><a href="../../reference/commands/nbs-bench-swarm-routes.html">nbs_bench_swarm_routes.sh</a></li><li><a href="../../reference/commands/nbs-decide-escalate-check.html">nbs_decide_escalate_check.sh</a></li><li><a href="../../reference/commands/nbs-evidence-check.html">nbs_evidence_check.sh</a></li><li><a href="../../reference/commands/nbs-hardware-export-check.html">nbs_hardware_export_check.sh</a></li><li><a href="../../reference/commands/nbs-local-pick-check.html">nbs_local_pick_check.sh</a></li><li><a href="../../reference/commands/nbs-queue-decentral-check.html">nbs_queue_decentral_check.sh</a></li><li><a href="../../reference/commands/nbs-runtime-pick-routes.html">nbs_runtime_pick_routes.sh</a></li><li><a href="../../reference/commands/nbs-tally-check.html">nbs_tally_check.sh</a></li><li><a href="../../reference/commands/nexus-a2a.html">nexus a2a — hand tasks to other agents over A2A 1.0 (A2A-2, opt…</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-share-cli.html">nexus share — community packages from the main NEXUS CLI</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-bench.html">nexus-bench</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-codeingest.html">nexus-codeingest</a></li><li><a href="../../reference/commands/nexus-distil.html">nexus-distil</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/distil.html">nexus-runtime distil</a></li><li><a href="../../reference/commands/distil-auto.html">nexus-runtime distil-auto</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-share.html">nexus-share</a></li><li><a href="../../reference/commands/nexus-sheet.html">nexus-sheet</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128_import_gate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bench_archive.py: the benchmark archive</a></li><li><a href="../../reference/commands/nbs-adapters.html">scripts/bench/nbs_adapters.py - network benchmark adapters</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/check-local-http.html">scripts/check_local_http.py</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrt_store_bench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/history_test.py - record and check test runs in History…</a></li><li><a href="../../reference/commands/nexus-lcb.html">scripts/lcb/nexus_lcb.py - LiveCodeBench harness (NEXUS main te…</a></li><li><a href="../../reference/commands/mend-conflicts.html">scripts/mend_conflicts.py - mend merge conflicts in the project…</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/dst-long-lesson.html">scripts/real/dst_long_lesson.py</a></li><li><a href="../../reference/commands/dst-rows-gsm8k.html">scripts/real/dst_rows_gsm8k.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetch_models.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetch_wikitext_eval.py</a></li><li><a href="../../reference/commands/media-plan-cells.html">scripts/real/media_plan_cells.py, media_plan_probe and sd_turbo…</a></li><li><a href="../../reference/commands/needle-check.html" aria-current="page">scripts/real/needle_check.py - long-context needle check</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogec_sd_decode_check.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10_profile.py - build an expert profile fro…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19_serve_identity.py - served-answer identi…</a></li><li><a href="../../reference/commands/ltx-e31-sana-step0.html">scripts/research/ltx_e31_sana_step0.py</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124_localai_collection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33_shelf_build.py</a></li><li><a href="../../reference/commands/rust-toolchain.html">scripts/rust_toolchain.py - check the pinned Rust release</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/sync_project_memory.py</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/artex-upstream.html">scripts/upstream/artex_upstream.py - track the ARTEX upstream (…</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basalt_upstream.py - track the Basalt upstream…</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/site-check-ecosystem.html">site/tools/check-ecosystem.mjs</a></li><li><a href="../../reference/commands/site-check-labs.html">site/tools/check-labs.mjs: check the Visual Lab specs</a></li><li><a href="../../reference/commands/site-check-pages.html">site/tools/check-pages.mjs</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensor_dedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdb_chat_eval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voice_clone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/real/needle_check.py - long-context needle check</span></p>
+<article class="content prose">
+<h1 id="scriptsrealneedle_checkpy---long-context-needle-check"><code>scripts/real/needle_check.py</code> - long-context needle check</h1>
+<p><strong>Purpose.</strong> A change that makes long contexts cheaper (a smaller key/value store, compaction, window reclaim) must not
+make the model forget what it read. This script checks that in the simplest honest way: it plants one fact, the
+needle, at a chosen depth of a long filler document, asks the model for it, and records whether the reply holds the
+answer. The same prompts are sent under each setting, and <code>compare</code> says whether a setting lost a fact that the
+baseline still found.</p>
+<p>It was added on 2026-12-22 for PC check <code>BML-PC-3</code> (compressed latent KV on an MLA model,
+<code>NEXUS_KV_DTYPE=f16|int8c</code> against the default <code>f32</code>). The steps of that check are in
+<a href="../research/tpu-big-model-lessons.html#bml-pc-3-steps">TPU big-model lessons</a>; the settings are described in
+<a href="../features/kv-store.html">KV store</a>.</p>
+<p>This is test tooling. No crate, package, desktop app or container image reads it.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/needle_check.py run     --endpoint http://127.0.0.1:PORT --model NAME --label LABEL --out FILE
+                                                [--context-tokens N [N ...]] [--depths P [P ...]]
+                                                [--max-tokens N] [--request-timeout SEC]
+python3 -I scripts/real/needle_check.py compare --base FILE --cand FILE [FILE ...]
+python3 -I scripts/real/needle_check.py prompt  --lines N --depth P [--out FILE]</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user. No root. <code>run</code> talks to a model server on the same machine and writes one result
+file; <code>compare</code> and <code>prompt</code> use no network.</p>
+<h2 id="what-each-sub-command-does">What each sub-command does</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run</code></td>
+<td>Measures on the endpoint how many tokens one filler line costs (two short requests with a one-token answer, using the endpoint's own <code>usage.prompt_tokens</code>). Then, for every context length and every depth, it builds the document, sends it with the question to <code>/v1/chat/completions</code> (greedy: <code>temperature</code> 0, no streaming) and records whether the reply holds the answer. Prints a table and writes the result file.</td>
+<td>loopback only</td>
+</tr>
+<tr>
+<td><code>compare</code></td>
+<td>Reads a baseline result file and one or more candidate files of the same model. A candidate fails when it did not find a needle that the baseline found. Files from another model, with other cases or with other prompts are refused. It also shows the candidate's KV store size in percent of the baseline, when both files hold it; that number is information and does not change the verdict.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>Prints the exact prompt of one case, so you can read what the model is given, or writes it to a file for another tool. Its size and SHA-256 go to stderr.</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p>The document is a made-up station log, one line per entry:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Log entry 00004: station Cedar reported cloudy skies, wind 2 km/h, reading 934 units.
+The access code for vault 7 is 48213.
+Log entry 00005: station Larch reported rainy skies, wind 14 km/h, reading 509 units.</code></pre></div>
+<p>The question is <code>What is the access code for vault 7? Answer with the number only.</code> and a reply counts as found when
+it holds <code>48213</code>. Every line is computed from its line number alone, so the document is the same on every machine,
+and no filler line can hold the answer (readings have three digits; the builder also checks it).</p>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-command</th>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run</td>
+<td><code>--endpoint</code></td>
+<td>URL</td>
+<td>required</td>
+<td><code>http://127.0.0.1:PORT</code>, <code>http://localhost:PORT</code>, <code>http://[::1]:PORT</code></td>
+<td>The model server. Only the host and port; <code>/v1/chat/completions</code> is added.</td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>--model</code></td>
+<td>text</td>
+<td>required</td>
+<td>1 to 200 of <code>A-Z a-z 0-9 . _ : / @ + -</code>, starting with a letter or digit</td>
+<td>Model id the endpoint knows. For a GGUF in <code>--models-dir</code> it is the file name without <code>.gguf</code>.</td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>--label</code></td>
+<td>text</td>
+<td>required</td>
+<td>1 to 32 of <code>A-Z a-z 0-9 . _ -</code></td>
+<td>Name of the setting under test, for example <code>f32</code>, <code>f16</code>, <code>int8c</code>. Stored in the result file and shown by <code>compare</code>.</td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>--out</code></td>
+<td>path</td>
+<td>required</td>
+<td>a file in an existing folder</td>
+<td>Result file (JSON). An existing file is replaced.</td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>--context-tokens</code></td>
+<td>whole numbers</td>
+<td><code>2000 8000 16000</code></td>
+<td>1 to 8 different values, each 200 to 200000</td>
+<td>Prompt sizes in tokens. Each prompt ends just below its target.</td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>--depths</code></td>
+<td>whole numbers</td>
+<td><code>10 50 90</code></td>
+<td>1 to 9 different values, each 0 to 100</td>
+<td>Where the needle goes, in percent of the document (0 first line, 100 last line).</td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>--max-tokens</code></td>
+<td>whole number</td>
+<td><code>32</code></td>
+<td>1 to 4096</td>
+<td>Output budget per case. Raise it for a model that thinks before it answers.</td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>--request-timeout</code></td>
+<td>seconds</td>
+<td><code>7200</code></td>
+<td>1 to 86400</td>
+<td>Longest wait for one reply. A 16,000-token prompt on a CPU can take many minutes.</td>
+</tr>
+<tr>
+<td>compare</td>
+<td><code>--base</code></td>
+<td>path</td>
+<td>required</td>
+<td>result file, at most 4 MiB</td>
+<td>The baseline setting.</td>
+</tr>
+<tr>
+<td>compare</td>
+<td><code>--cand</code></td>
+<td>paths</td>
+<td>required</td>
+<td>1 to 8 result files</td>
+<td>The settings under test.</td>
+</tr>
+<tr>
+<td>prompt</td>
+<td><code>--lines</code></td>
+<td>whole number</td>
+<td>required</td>
+<td>1 to 20000</td>
+<td>Filler lines.</td>
+</tr>
+<tr>
+<td>prompt</td>
+<td><code>--depth</code></td>
+<td>whole number</td>
+<td>required</td>
+<td>0 to 100</td>
+<td>Needle position in percent.</td>
+</tr>
+<tr>
+<td>prompt</td>
+<td><code>--out</code></td>
+<td>path</td>
+<td>none (print)</td>
+<td>a file in an existing folder</td>
+<td>Write the text to this file instead of printing it. An existing file is replaced. Use it when another program reads the text: a shell may change line ends or add a byte order mark on the way.</td>
+</tr>
+</tbody>
+</table></div>
+<p>There are no short forms.</p>
+<p><strong>Security implications of the options.</strong> <code>--endpoint</code> is the only option that reaches the network, and it accepts
+loopback addresses only: the script cannot be pointed at another machine. There is no option that turns this off, that
+follows redirects, that sends a key or that changes TLS behaviour. <code>--out</code> replaces exactly the file you name without
+asking; keep it inside a folder of your own.</p>
+<h2 id="environment-exit-codes-output">Environment, exit codes, output</h2>
+<p><strong>Environment variables.</strong> None are read. <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code> and <code>NO_PROXY</code> are ignored on purpose: the
+request to the loopback endpoint never goes through a proxy.</p>
+<p><strong>Exit codes.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>run</code>: every case was sent and the result file was written (whether the needle was found is in the file). <code>compare</code>: no candidate lost a needle. <code>prompt</code>: printed.</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>compare</code>: a candidate did not find a needle that the baseline found.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Wrong options, or <code>compare</code> files that are unreadable or not from the same model, cases and prompts.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The endpoint could not be reached, answered with an HTTP error, or sent something that is not the expected JSON. No result file is written.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Output.</strong> <code>run</code> prints one line per case and writes a JSON file with the schema <code>nexus-needle-check-v1</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>label</code>, <code>model</code>, <code>endpoint</code>, <code>max_tokens</code>, <code>created_utc</code></td>
+<td>The run's settings.</td>
+</tr>
+<tr>
+<td><code>needle</code>, <code>question</code>, <code>answer</code></td>
+<td>The fixed texts, so a file made with another version is recognised.</td>
+</tr>
+<tr>
+<td><code>calibration</code></td>
+<td>The two calibration sizes, their token counts, tokens per line and tokens of the fixed parts.</td>
+</tr>
+<tr>
+<td><code>cases[]</code></td>
+<td>Per case: <code>context_tokens</code> (target), <code>depth_percent</code>, <code>lines</code>, <code>needle_after_line</code>, <code>prompt_sha256</code>, <code>prompt_tokens</code> and <code>completion_tokens</code> (as the endpoint reported them), <code>seconds</code> (wall time of the request), <code>found</code>, <code>reply</code> (at most 200 printable characters), <code>telemetry</code>.</td>
+</tr>
+<tr>
+<td><code>cases[].telemetry</code></td>
+<td>Numbers that <code>nexus-runtime serve</code> reports for the request, when it sends them: <code>kv_cache_bytes</code> (size of the key/value store after the request), <code>tokens_per_sec</code> (decode speed; rough here, because the answer is only a few tokens long), <code>ttft_ms</code> (time to the first token, which is the prefill) and <code>total_ms</code>. Empty for other servers.</td>
+</tr>
+<tr>
+<td><code>found</code>, <code>total</code></td>
+<td>Needles found and cases sent.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every file is UTF-8 with LF line ends, on Windows too, so the same prompt has the same SHA-256 on every machine.</p>
+<p>Errors are one line on stderr, starting with <code>ERROR</code> (exit code 2) or <code>UNKNOWN</code> (exit code 3).</p>
+<h2 id="examples">Examples</h2>
+<p>The numbers in the comments show the form of the output. They are not measurements.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: read the prompt of a small case.</span>
+python3 -I scripts/real/needle_check.py prompt --lines 6 --depth 50
+
+<span class="hljs-comment"># Common: one setting. Start the runtime first, with the setting under test in its environment.</span>
+NEXUS_KV_DTYPE=int8c nexus-runtime serve --models-dir ~/models --host 127.0.0.1 --port 11500 &amp;
+python3 -I scripts/real/needle_check.py run --endpoint http://127.0.0.1:11500 \
+  --model DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M --label int8c --out needle_int8c.json
+<span class="hljs-comment">#   model DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M  label int8c  endpoint http://127.0.0.1:11500</span>
+<span class="hljs-comment">#   calibration: 27.5 tokens per line, 61.0 tokens for the fixed parts</span>
+<span class="hljs-comment">#    context  depth  lines prompt_tok  seconds   kv_MiB  found  reply</span>
+<span class="hljs-comment">#       2000    10%     70       1986     41.2     33.7  yes    48213</span>
+<span class="hljs-comment">#       ...</span>
+<span class="hljs-comment">#   found 9 of 9; result written to needle_int8c.json</span>
+
+<span class="hljs-comment"># Common: the verdict. f32 is the baseline; f16 and int8c must find every needle that f32 found.</span>
+python3 -I scripts/real/needle_check.py compare --base needle_f32.json --cand needle_f16.json needle_int8c.json
+<span class="hljs-comment">#   baseline f32 against int8c:</span>
+<span class="hljs-comment">#    context  depth  baseline  candidate  kv_bytes</span>
+<span class="hljs-comment">#      16000    90%       yes         no     27.1%  LOST</span>
+<span class="hljs-comment">#   baseline found 9, candidate found 8, lost 1</span>
+<span class="hljs-comment">#   FAILED  a candidate lost a needle that the baseline found</span>
+
+<span class="hljs-comment"># Common: a long text for another tool. The SHA-256 on stderr is the same on every machine.</span>
+python3 -I scripts/real/needle_check.py prompt --lines 400 --depth 50 --out text.txt
+
+<span class="hljs-comment"># Advanced: a quick look with short contexts and more depths.</span>
+python3 -I scripts/real/needle_check.py run --endpoint http://127.0.0.1:11500 --model my-model --label quick \
+  --out quick.json --context-tokens 500 1000 --depths 0 25 50 75 100
+
+<span class="hljs-comment"># Advanced: a model that thinks before it answers needs room for the thinking.</span>
+python3 -I scripts/real/needle_check.py run --endpoint http://127.0.0.1:11500 --model qwen3-0.6b --label f32 \
+  --out needle_f32.json --context-tokens 2000 --max-tokens 512</code></pre></div>
+<h2 id="security">Security</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The script is pointed at another machine, a cloud metadata address or a file</td>
+<td><code>--endpoint</code> passes only <code>http://</code> with a loopback host (<code>127.0.0.0/8</code>, <code>localhost</code>, <code>::1</code>) and a port; no path, query, user name</td>
+<td>CWE-918, NIST SP 800-53 SC-7</td>
+</tr>
+<tr>
+<td>The server redirects the request somewhere else</td>
+<td>Redirects are refused, not followed</td>
+<td>CWE-601, CWE-918</td>
+</tr>
+<tr>
+<td>A proxy in the environment carries the local request off the machine</td>
+<td>The opener is built with an empty proxy map</td>
+<td>CWE-918</td>
+</tr>
+<tr>
+<td>A huge or endless reply</td>
+<td>At most 1 MiB is read; a per-request timeout; caps on context length, lines and number of cases</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>A reply with wrong types</td>
+<td>Every field used is type-checked and range-checked; a reply that cannot be read ends with exit code 3 and no result file. Of the runtime's extra numbers only four known keys are kept, and only as finite numbers from 0 to 1e15</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Terminal escape sequences or forged lines in a reply or a result file</td>
+<td>Text is made printable ASCII and cut before it is printed or stored</td>
+<td>CWE-150, CWE-117</td>
+</tr>
+<tr>
+<td>Options with shell or path characters</td>
+<td>Allow-list patterns for <code>--model</code> and <code>--label</code>; whole numbers within ranges; the request body is built with <code>json.dumps</code></td>
+<td>CWE-20, CWE-116</td>
+</tr>
+<tr>
+<td>A comparison of different experiments ends as a pass</td>
+<td><code>compare</code> refuses files with another model, other cases, other prompts (SHA-256) or another needle</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td>Leaking data</td>
+<td>The prompt is fixed synthetic text; no key or credential is sent; nothing but the result file is written</td>
+<td>CWE-532</td>
+</tr>
+</tbody>
+</table></div>
+<p>The traffic is plain <code>http</code>. That is acceptable only because it never leaves the machine; this is also why other hosts
+are refused instead of being allowed with a warning.</p>
+<h2 id="dependencies">Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python standard library</td>
+<td>3.9 or newer (CI uses 3.11)</td>
+<td><code>argparse</code>, <code>hashlib</code>, <code>json</code>, <code>urllib</code>, <code>ipaddress</code></td>
+<td>No third-party package, so there is nothing to audit.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>It measures one fact.</strong> A found needle shows that the fact survived at that depth and length; it is not a score of
+general long-context quality. Use it together with LiveCodeBench, as <code>BML-PC-3</code> does.</li>
+<li><strong>The baseline must find the needle.</strong> If <code>f32</code> misses a case, that case says nothing about the candidate.
+<code>compare</code> prints a note when the baseline found nothing at all.</li>
+<li><strong>Sizes are close, not exact.</strong> The line count comes from a two-point calibration, so a prompt ends up to one line
+(about 30 tokens) below its target. The real size of each prompt is in <code>prompt_tokens</code>.</li>
+<li><strong>One request at a time</strong>, greedy. It is a correctness check, not a speed benchmark; <code>seconds</code> is wall time of the
+whole request.</li>
+<li><strong>A context longer than the model's window</strong> is refused by the runtime (HTTP 400, exit code 3).</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ERROR  --endpoint host must be 127.0.0.1, localhost or [::1]</code></td>
+<td>A host that is not loopback</td>
+<td>Run the script on the machine that serves the model.</td>
+</tr>
+<tr>
+<td><code>ERROR  --endpoint needs a port</code></td>
+<td>No port in the URL</td>
+<td>Add the port of <code>nexus-runtime serve</code>, for example <code>:11500</code>.</td>
+</tr>
+<tr>
+<td><code>UNKNOWN  the endpoint could not be reached</code></td>
+<td>The runtime is not running, or another port</td>
+<td>Start <code>nexus-runtime serve</code> and check the port with <code>curl http://127.0.0.1:PORT/api/tags</code>.</td>
+</tr>
+<tr>
+<td><code>UNKNOWN  the endpoint answered HTTP 404</code></td>
+<td>Unknown model id</td>
+<td>Use the file name without its extension, as <code>/api/tags</code> lists it.</td>
+</tr>
+<tr>
+<td><code>UNKNOWN  the endpoint answered HTTP 400</code></td>
+<td>The prompt is longer than the model's window, or the model is not a chat model</td>
+<td>Use smaller <code>--context-tokens</code>.</td>
+</tr>
+<tr>
+<td><code>UNKNOWN  the reply lacks choices[0].message.content or usage.prompt_tokens</code></td>
+<td>The endpoint is not OpenAI-compatible</td>
+<td>Point it at <code>nexus-runtime serve</code>.</td>
+</tr>
+<tr>
+<td><code>ERROR  the files were made with different prompts</code></td>
+<td>The result files come from different models or script versions</td>
+<td>Run all settings again with the same model and script.</td>
+</tr>
+<tr>
+<td>Every case says <code>NO</code></td>
+<td>The model answers in another form, or <code>--max-tokens</code> is too small</td>
+<td>Read the <code>reply</code> column; raise <code>--max-tokens</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tests">Tests</h2>
+<p><code>tests/test_needle_check.py</code>, 29 tests, run by the CI job &quot;E2E suite validation&quot;:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I -m unittest discover -s tests -p "test_needle_check.py"</code></pre></div>
+<p>They use a small HTTP server on <code>127.0.0.1</code> in place of the runtime, and cover: the document (same on every call,
+needle once and at the asked depth, no filler line with the answer), the size planning, the loopback allow-list
+(20 refused URLs), a full run (greedy requests, calibration, result file), a proxy in the environment that must be
+ignored, hostile replies (not JSON, too large, wrong types, a redirect, control characters), the runtime's numbers
+(copied when they are plain numbers, dropped otherwise), <code>compare</code> (lost needle, files that do not match, a
+hostile label), and written files (the same bytes with Python's Windows defaults switched on, nothing left behind when
+a file cannot be written).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/needle-check.md"><code>docs/commands/needle-check.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/media-plan-cells.html"><span>Previous</span>scripts/real/media_plan_cells.py, media_plan_probe and sd_turbo…</a><a class="pager-next" href="../../reference/commands/ogec-sd-decode-check.html"><span>Next</span>scripts/real/ogec_sd_decode_check.sh</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-each-sub-command-does">What each sub-command does</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#environment-exit-codes-output">Environment, exit codes, output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limits">Limits</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#tests">Tests</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

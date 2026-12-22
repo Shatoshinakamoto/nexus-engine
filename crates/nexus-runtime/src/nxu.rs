@@ -76,7 +76,8 @@ pub const BODY_PREFIX: &[u8] = b"NXU-BODY-V1\n";
 pub const MAX_HEADER_BYTES: u64 = 512 * 1024;
 /// Default largest `.nxu` file (bytes).
 pub const DEFAULT_MAX_UPDATE_BYTES: u64 = 256 * 1024 * 1024;
-/// Largest LoRA rank.
+/// Largest LoRA rank of an update nobody chose by hand (training jobs, network mode): the default of
+/// [`VerifyPolicy::max_rank`].
 pub const MAX_RANK: u64 = 64;
 /// Most target tensors in one update.
 pub const MAX_TARGETS: usize = 1024;
@@ -432,8 +433,9 @@ fn lora_names(target: &str) -> Option<(String, String)> {
     ))
 }
 
-/// Checks every manifest field's range (design section 5.2).
-fn check_manifest(m: &Manifest) -> Result<(), Refusal> {
+/// Checks every manifest field's range (design section 5.2). `max_rank` is the largest LoRA rank to accept
+/// ([`VerifyPolicy::max_rank`]).
+fn check_manifest(m: &Manifest, max_rank: u64) -> Result<(), Refusal> {
     // SECURITY (NTI-91): v1 = Ed25519 only, v2 = hybrid Ed25519 + ML-DSA-65; anything else is refused. The
     // post-quantum fields must be absent in v1 and exactly shaped in v2 (CWE-20).
     match m.v {
@@ -465,7 +467,7 @@ fn check_manifest(m: &Manifest) -> Result<(), Refusal> {
         && m.targets
             .windows(2)
             .all(|w| w[0].as_bytes() < w[1].as_bytes())
-        && (1..=MAX_RANK).contains(&m.rank)
+        && (1..=max_rank).contains(&m.rank)
         && (1..=1_000_000).contains(&m.alpha_milli)
         && m.parent.as_deref().is_none_or(|p| is_hex(p, 64))
         && is_hex(&m.body_sha256, 64)
@@ -542,11 +544,25 @@ pub struct ParsedUpdate {
     data_offset: usize,
 }
 
+impl ParsedUpdate {
+    /// The numbers of tensor `name`, decoded; `bytes` must be the file this was parsed from.
+    ///
+    /// `None` for an unknown name, or when `bytes` is another file (the range is checked again, CWE-125).
+    pub fn tensor_f32(&self, bytes: &[u8], name: &str) -> Option<Vec<f32>> {
+        let t = self.tensors.get(name)?;
+        let raw = bytes.get(self.data_offset..)?.get(t.start..t.end)?;
+        Some(decode(t.dtype, raw))
+    }
+}
+
 /// Checks that depend on the node's own rules, not the file.
 #[derive(Debug, Clone)]
 pub struct VerifyPolicy {
     pub max_update_bytes: u64,
     pub max_rel_norm: f64,
+    /// Largest accepted LoRA rank. [`MAX_RANK`] everywhere, except for a community adapter a person chose
+    /// (`adapter_generations::MAX_HUB_RANK`). It bounds the r x r work and memory per target (CWE-400).
+    pub max_rank: u64,
     /// Public keys (64 hex) whose updates are refused.
     pub banned_peers: BTreeSet<String>,
     /// When set, only these public keys are accepted ("trusted peers only").
@@ -573,6 +589,7 @@ impl VerifyPolicy {
         Self {
             max_update_bytes: DEFAULT_MAX_UPDATE_BYTES,
             max_rel_norm: DEFAULT_MAX_REL_NORM,
+            max_rank: MAX_RANK,
             banned_peers: BTreeSet::new(),
             trusted_peers: None,
             max_dp_epsilon: None,
@@ -740,7 +757,7 @@ pub fn parse_and_authenticate(
     }
     let manifest: Manifest =
         serde_json::from_value(mv.clone()).map_err(|_| Refusal::ManifestInvalid)?;
-    check_manifest(&manifest)?;
+    check_manifest(&manifest, policy.max_rank)?;
 
     // 4. Signature, then validity window.
     let msg = signed_bytes(&mv)?;
@@ -827,7 +844,9 @@ pub fn parse_and_authenticate(
 // -----------------------------------------------------------------------------
 
 /// What the verifier needs to know about a base model the caller trusts.
-pub trait BaseView {
+///
+/// `Sync`: [`check_against_base`] reads several changed tensors at the same time.
+pub trait BaseView: Sync {
     /// SHA-256 (lowercase hex) of the base file.
     fn sha256(&self) -> &str;
     /// Family id, when known.
@@ -916,26 +935,167 @@ pub struct VerifiedUpdate {
 
 /// `||B·A||_F` without forming `B·A`: `sqrt(sum_ij (BᵀB)_ij (AAᵀ)_ij)`, in f64.
 /// `a` is `[r, in]`, `b` is `[out, r]`, both row-major.
+///
+/// Both products are symmetric, so only one half is computed and the other half is read from it. The terms are
+/// still added in the old order, so the answer is the same number to the last bit (a rank 64 adapter needs half
+/// the time).
 pub fn lora_delta_frobenius(a: &[f32], b: &[f32], r: usize, inp: usize, out: usize) -> f64 {
-    let mut g = vec![0f64; r * r]; // BᵀB
+    let mut g = vec![0f64; r * r]; // BᵀB, upper half
     for row in 0..out {
         let br = &b[row * r..(row + 1) * r];
         for i in 0..r {
-            for j in 0..r {
+            for j in i..r {
                 g[i * r + j] += br[i] as f64 * br[j] as f64;
             }
         }
     }
-    let mut s = 0f64;
+    let mut h = vec![0f64; r * r]; // AAᵀ, upper half
     for i in 0..r {
         let ai = &a[i * inp..(i + 1) * inp];
-        for j in 0..r {
+        for j in i..r {
             let aj = &a[j * inp..(j + 1) * inp];
-            let h: f64 = ai.iter().zip(aj).map(|(x, y)| *x as f64 * *y as f64).sum();
-            s += g[i * r + j] * h;
+            h[i * r + j] = ai.iter().zip(aj).map(|(x, y)| *x as f64 * *y as f64).sum();
+        }
+    }
+    let mut s = 0f64;
+    for i in 0..r {
+        for j in 0..r {
+            let at = i.min(j) * r + i.max(j);
+            s += g[at] * h[at];
         }
     }
     s.max(0.0).sqrt()
+}
+
+/// Most changed tensors checked at the same time by [`check_against_base`].
+const CHECK_WORKERS: usize = 4;
+
+/// Memory the checking threads may use together for decoded base tensors (one tensor is always allowed).
+const CHECK_MEMORY: usize = 512 * 1024 * 1024;
+
+/// Checks one changed tensor (shape, values, size of the change) and answers `||(alpha/r)·B·A||_F / ||W||_F`.
+///
+/// # Errors
+/// The verifier's refusal for this tensor.
+fn check_target(
+    bytes: &[u8],
+    parsed: &ParsedUpdate,
+    base: &dyn BaseView,
+    policy: &VerifyPolicy,
+    t: &str,
+) -> Result<f64, Refusal> {
+    let m = &parsed.manifest;
+    let r = m.rank as usize;
+    let scale = (m.alpha_milli as f64 / 1000.0) / r as f64;
+    let data = &bytes[parsed.data_offset..];
+    let ws = base.shape(t).ok_or(Refusal::WrongBase)?;
+    if ws.len() != 2 {
+        return Err(Refusal::ShapeMismatch);
+    }
+    let (out, inp) = (ws[0], ws[1]);
+    let (an, bn) = lora_names(t).ok_or(Refusal::TargetNotAllowed)?;
+    let ta = &parsed.tensors[&an];
+    let tb = &parsed.tensors[&bn];
+    if ta.shape != [r, inp] || tb.shape != [out, r] {
+        return Err(Refusal::ShapeMismatch);
+    }
+    // 8. Values.
+    let a = decode(ta.dtype, &data[ta.start..ta.end]);
+    let b = decode(tb.dtype, &data[tb.start..tb.end]);
+    for v in a.iter().chain(b.iter()) {
+        if !v.is_finite() {
+            return Err(Refusal::NonFinite);
+        }
+        if v.abs() > MAX_ABS_VALUE {
+            return Err(Refusal::ValueTooLarge);
+        }
+    }
+    let wn = base.frobenius(t).ok_or(Refusal::BaseUnreadable)?;
+    if !wn.is_finite() || wn <= 0.0 {
+        return Err(Refusal::BaseUnreadable);
+    }
+    let rel = scale * lora_delta_frobenius(&a, &b, r, inp, out) / wn;
+    // SECURITY: NaN compares as `None` and is refused (fail closed).
+    if !matches!(
+        rel.partial_cmp(&policy.max_rel_norm),
+        Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
+    ) {
+        return Err(Refusal::NormTooLarge);
+    }
+    Ok(rel)
+}
+
+/// Runs [`check_target`] for every signed target with a few threads (each load of a model with an adapter waits
+/// for this, and it reads every changed base tensor).
+///
+/// The answer does not depend on the threads: numbers are stored per target, and when several targets are refused
+/// the first one in the signed order decides, as with one thread.
+///
+/// # Errors
+/// The refusal of the first refused target.
+///
+/// # Security
+/// Threads are bounded by [`CHECK_WORKERS`] and by [`CHECK_MEMORY`] for the largest changed tensor, so an update
+/// for a very large model cannot multiply the memory needed (CWE-400).
+fn relative_norms(
+    bytes: &[u8],
+    parsed: &ParsedUpdate,
+    base: &dyn BaseView,
+    policy: &VerifyPolicy,
+) -> Result<BTreeMap<String, f64>, Refusal> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let targets = &parsed.manifest.targets;
+    let largest = targets
+        .iter()
+        .filter_map(|t| base.shape(t))
+        .map(|s| s.iter().fold(4usize, |n, d| n.saturating_mul(*d)))
+        .max()
+        .unwrap_or(1);
+    let workers = (CHECK_MEMORY / largest.max(1))
+        .min(CHECK_WORKERS)
+        .min(std::thread::available_parallelism().map_or(1, |n| n.get()))
+        .min(targets.len())
+        .max(1);
+    let next = AtomicUsize::new(0);
+    // Index of the first refused target found so far: later targets need no check any more.
+    let refused = AtomicUsize::new(usize::MAX);
+    let work = || {
+        let mut done = Vec::new();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            if i >= targets.len() || i > refused.load(Ordering::Relaxed) {
+                return done;
+            }
+            let r = check_target(bytes, parsed, base, policy, &targets[i]);
+            if r.is_err() {
+                refused.fetch_min(i, Ordering::Relaxed);
+            }
+            done.push((i, r));
+        }
+    };
+    let mut all = Vec::with_capacity(targets.len());
+    std::thread::scope(|s| {
+        let others: Vec<_> = (1..workers).map(|_| s.spawn(work)).collect();
+        all.extend(work());
+        for o in others {
+            match o.join() {
+                Ok(part) => all.extend(part),
+                // SECURITY: a thread that stopped early means "not checked": refuse (fail closed, CWE-754).
+                Err(_) => all.push((usize::MAX, Err(Refusal::BaseUnreadable))),
+            }
+        }
+    });
+    all.sort_by_key(|(i, _)| *i);
+    let mut norms = BTreeMap::new();
+    for (i, r) in all {
+        let rel = r?;
+        norms.insert(targets[i].clone(), rel);
+    }
+    // SECURITY: every signed target must have been checked (CWE-354).
+    if norms.len() != targets.iter().collect::<BTreeSet<_>>().len() {
+        return Err(Refusal::BaseUnreadable);
+    }
+    Ok(norms)
 }
 
 /// Verifier steps 6-8 (design section 5.3): base match, tensor allow-list and
@@ -973,47 +1133,7 @@ pub fn check_against_base(
     if present != expected {
         return Err(Refusal::TensorSetMismatch);
     }
-    let r = m.rank as usize;
-    let scale = (m.alpha_milli as f64 / 1000.0) / r as f64;
-    let data = &bytes[parsed.data_offset..];
-    let mut rel_norms = BTreeMap::new();
-    for t in &m.targets {
-        let ws = base.shape(t).ok_or(Refusal::WrongBase)?;
-        if ws.len() != 2 {
-            return Err(Refusal::ShapeMismatch);
-        }
-        let (out, inp) = (ws[0], ws[1]);
-        let (an, bn) = lora_names(t).ok_or(Refusal::TargetNotAllowed)?;
-        let ta = &parsed.tensors[&an];
-        let tb = &parsed.tensors[&bn];
-        if ta.shape != [r, inp] || tb.shape != [out, r] {
-            return Err(Refusal::ShapeMismatch);
-        }
-        // 8. Values.
-        let a = decode(ta.dtype, &data[ta.start..ta.end]);
-        let b = decode(tb.dtype, &data[tb.start..tb.end]);
-        for v in a.iter().chain(b.iter()) {
-            if !v.is_finite() {
-                return Err(Refusal::NonFinite);
-            }
-            if v.abs() > MAX_ABS_VALUE {
-                return Err(Refusal::ValueTooLarge);
-            }
-        }
-        let wn = base.frobenius(t).ok_or(Refusal::BaseUnreadable)?;
-        if !wn.is_finite() || wn <= 0.0 {
-            return Err(Refusal::BaseUnreadable);
-        }
-        let rel = scale * lora_delta_frobenius(&a, &b, r, inp, out) / wn;
-        // SECURITY: NaN compares as `None` and is refused (fail closed).
-        if !matches!(
-            rel.partial_cmp(&policy.max_rel_norm),
-            Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
-        ) {
-            return Err(Refusal::NormTooLarge);
-        }
-        rel_norms.insert(t.clone(), rel);
-    }
+    let rel_norms = relative_norms(bytes, parsed, base, policy)?;
     Ok(VerifiedUpdate {
         update_id: parsed.update_id.clone(),
         key_id: parsed.key_id.clone(),
@@ -1233,7 +1353,7 @@ pub fn normalise_adapter_name(name: &str) -> &str {
     name.strip_prefix("base_model.model.").unwrap_or(name)
 }
 
-/// Builds and signs a `.nxu` file in memory.
+/// Builds and signs a `.nxu` file in memory, with a rank of at most [`MAX_RANK`].
 ///
 /// Targets and rank are derived from the tensor names and shapes; every
 /// tensor must belong to a complete `lora_A` / `lora_B` pair of an allowed
@@ -1247,6 +1367,21 @@ pub fn build_update(
     key: &SigningKey,
     tensors: &[AdapterTensor],
     req: &SignRequest,
+) -> Result<Vec<u8>, String> {
+    build_update_ranked(key, tensors, req, MAX_RANK)
+}
+
+/// [`build_update`] with another rank limit. A file with a rank above [`MAX_RANK`] is refused by every verifier whose
+/// [`VerifyPolicy::max_rank`] was not raised, so such a file is for this installation only (a community adapter bound
+/// to a local model, hub plan row CSH-48) and never for the network.
+///
+/// # Errors
+/// As [`build_update`].
+pub fn build_update_ranked(
+    key: &SigningKey,
+    tensors: &[AdapterTensor],
+    req: &SignRequest,
+    max_rank: u64,
 ) -> Result<Vec<u8>, String> {
     if tensors.is_empty() {
         return Err("the adapter has no tensors".into());
@@ -1298,8 +1433,8 @@ pub fn build_update(
         targets.insert(target);
     }
     let rank = rank.ok_or("no adapter pairs")?;
-    if rank == 0 || rank as u64 > MAX_RANK {
-        return Err("rank must be between 1 and 64".into());
+    if rank == 0 || rank as u64 > max_rank {
+        return Err(format!("rank must be between 1 and {max_rank}"));
     }
     if targets.len() > MAX_TARGETS {
         return Err("too many target tensors".into());
@@ -1365,7 +1500,7 @@ pub fn build_update(
     }
     let parsed: Manifest =
         serde_json::from_value(manifest.clone()).map_err(|_| "internal manifest error")?;
-    check_manifest(&parsed).map_err(|e| e.to_string())?;
+    check_manifest(&parsed, max_rank).map_err(|e| e.to_string())?;
 
     let mut header = table;
     header
@@ -1681,6 +1816,72 @@ mod tests {
     }
 
     #[test]
+    fn half_of_the_gram_matrices_gives_the_same_number_to_the_last_bit() {
+        // The formula as it was before both halves were shared, term by term.
+        let whole = |a: &[f32], b: &[f32], r: usize, inp: usize, out: usize| {
+            let mut s = 0f64;
+            for i in 0..r {
+                for j in 0..r {
+                    let mut g = 0f64;
+                    for o in 0..out {
+                        g += b[o * r + i] as f64 * b[o * r + j] as f64;
+                    }
+                    let h: f64 = (0..inp)
+                        .map(|x| a[i * inp + x] as f64 * a[j * inp + x] as f64)
+                        .sum();
+                    s += g * h;
+                }
+            }
+            s.max(0.0).sqrt()
+        };
+        for (r, inp, out) in [(1, 5, 3), (7, 33, 29), (16, 64, 48)] {
+            let a: Vec<f32> = (0..r * inp).map(|i| (i as f32 * 0.7371).sin()).collect();
+            let b: Vec<f32> = (0..out * r).map(|i| (i as f32 * 0.3119).cos()).collect();
+            assert_eq!(
+                lora_delta_frobenius(&a, &b, r, inp, out).to_bits(),
+                whole(&a, &b, r, inp, out).to_bits()
+            );
+        }
+    }
+
+    #[test]
+    fn threads_change_neither_the_numbers_nor_the_refusal() {
+        let k = key("threads");
+        let name = |i: usize| format!("model.layers.{i}.mlp.down_proj.weight");
+        let mut tensors = Vec::new();
+        let mut b = base();
+        for i in 0..40 {
+            let mut pair = adapter(1.0 + i as f32 / 40.0).split_off(2);
+            for t in &mut pair {
+                t.name = t.name.replace("layers.0.", &format!("layers.{i}."));
+            }
+            tensors.extend(pair);
+            b.shapes.insert(name(i), vec![OUT, INP]);
+            b.norms.insert(name(i), 100.0 + i as f64);
+        }
+        let bytes = build_update(&k, &tensors, &req()).unwrap();
+        let policy = VerifyPolicy::at(NOW);
+        let v = verify(&bytes, &b, &policy).unwrap();
+        let parsed = parse_and_authenticate(&bytes, &policy).unwrap();
+        assert_eq!(v.rel_norms.len(), 40);
+        for (t, rel) in &v.rel_norms {
+            let one = check_target(&bytes, &parsed, &b, &policy, t).unwrap();
+            assert_eq!(one.to_bits(), rel.to_bits(), "{t}");
+        }
+        // Several layers are refused for different reasons: the first one in the signed order decides, always.
+        let order = &v.manifest.targets;
+        b.norms.insert(order[30].clone(), 0.0);
+        b.norms.insert(order[12].clone(), 1e-9);
+        b.norms.insert(order[13].clone(), f64::NAN);
+        for _ in 0..50 {
+            assert_eq!(
+                verify(&bytes, &b, &policy).unwrap_err(),
+                Refusal::NormTooLarge
+            );
+        }
+    }
+
+    #[test]
     fn tampering_with_any_signed_byte_is_refused() {
         let k = key("tamper");
         // Data byte flipped, body hash not updated.
@@ -1708,6 +1909,56 @@ mod tests {
             refusal(&assemble(&canonical(&h).unwrap(), &data)),
             Refusal::BadSignature
         );
+    }
+
+    /// An adapter with one target and rank `r`.
+    fn ranked(r: usize) -> Vec<AdapterTensor> {
+        let stem = T1.strip_suffix(".weight").unwrap();
+        vec![
+            AdapterTensor {
+                name: format!("{stem}.lora_A.weight"),
+                dtype: Dt::F32,
+                shape: vec![r, INP],
+                data: encode(Dt::F32, &vec![0.01; r * INP]),
+            },
+            AdapterTensor {
+                name: format!("{stem}.lora_B.weight"),
+                dtype: Dt::F32,
+                shape: vec![OUT, r],
+                data: encode(Dt::F32, &vec![0.01; OUT * r]),
+            },
+        ]
+    }
+
+    #[test]
+    fn a_rank_above_64_needs_a_signer_and_a_policy_that_allow_it() {
+        let k = key("rank");
+        assert!(build_update(&k, &ranked(64), &req()).is_ok());
+        assert_eq!(
+            build_update(&k, &ranked(65), &req()).unwrap_err(),
+            "rank must be between 1 and 64"
+        );
+        let f = build_update_ranked(&k, &ranked(65), &req(), 128).unwrap();
+        // SECURITY: every verifier that was not told otherwise refuses it.
+        assert_eq!(
+            verify(&f, &base(), &VerifyPolicy::at(NOW)).unwrap_err(),
+            Refusal::ManifestInvalid
+        );
+        let wide = VerifyPolicy {
+            max_rank: 128,
+            ..VerifyPolicy::at(NOW)
+        };
+        verify(&f, &base(), &wide).unwrap();
+        assert_eq!(
+            build_update_ranked(&k, &ranked(129), &req(), 128).unwrap_err(),
+            "rank must be between 1 and 128"
+        );
+        // The numbers of a parsed file, by name.
+        let p = parse_and_authenticate(&f, &wide).unwrap();
+        let name = "model.layers.0.self_attn.q_proj.lora_A.weight";
+        assert_eq!(p.tensor_f32(&f, name).unwrap(), vec![0.01; 65 * INP]);
+        assert_eq!(p.tensor_f32(&f, "nothing"), None);
+        assert_eq!(p.tensor_f32(&f[..64], name), None);
     }
 
     #[test]

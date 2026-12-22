@@ -1,233 +1,137 @@
 /**
  * File: site/assets/lab/boot.js
- * Purpose: Start every Visual Lab scene on a page. Each `.lab-embed[data-lab-scene]`
- *          element names a scene; its module and three.js load only when the
- *          element comes near the viewport. When a scene ships both the original
- *          Claude visualizer (`scenes/<id>.js`, kept untouched) and a Gemini 3D
- *          math/runtime simulation (`scenes-gemini/<id>.js`), this loader renders
- *          a switcher bar so the reader can toggle between both visualizers live.
+ * Purpose: Lazy-load and mount every Visual Lab scene of this site
+ *          (`.lab-embed[data-lab-scene]`). Every lab ships two views: one that
+ *          walks through the steps (`./scenes/<id>.js`, the "Claude view") and
+ *          one that charts the numbers (`./scenes-gemini/<id>.js`, the "Gemini
+ *          view"), with a toolbar to switch between them in place. Switching
+ *          destroys the old view first so WebGL resources are released.
  *
- * Inputs:  data-lab-scene (scene id), data-lab-autoplay (optional flag),
- *          optional `?visualizer=claude|gemini` URL query parameter,
- *          and localStorage key `nexus.lab.visualizer`.
- * Outputs: a switcher bar (when dual-engine) + a LabPlayer per element (see core.js).
+ * Inputs:  `data-lab-scene` (allow-listed scene ID), optional `data-lab-autoplay`,
+ *          optional `?visualizer=structural|claude|gemini` URL query parameter,
+ *          and `localStorage` key `nexus.lab.visualizer`.
+ * Outputs: switcher toolbar + `LabPlayer` instance mounted into the embed host.
+ *
+ * Trust boundary: URL query parameters and `data-lab-scene` attributes are
+ *          validated against an explicit scene-ID allow-list and fixed relative
+ *          import prefixes before calling dynamic `import()`.
  *
  * Security controls:
- *   - Scene ids are validated against an allow-list regex AND explicit scene sets
- *     and imported only from fixed same-origin relative folders (`./scenes/` or
- *     `./scenes-gemini/`) so markup or query params can never cause arbitrary
- *     module loading (CWE-829, CSP `script-src 'self'`).
- *   - All DOM nodes use `textContent` and CSS classes, never `innerHTML` or
- *     inline styles (CWE-79, CSP `style-src 'self'`).
+ *   - CWE-829 / CSP (`script-src 'self'`): scene IDs must match `ID` regex AND
+ *     exist in `CLAUDE_SCENES` / `GEMINI_SCENES`; modules load strictly from
+ *     same-origin `./scenes/` or `./scenes-gemini/`.
+ *   - CWE-79 / CSP (`style-src 'self'`): zero `innerHTML`, zero inline styles;
+ *     all text written via `textContent`.
+ *   - CWE-400: calls `player.destroy()` before switching engines to release
+ *     Three.js geometries, materials, RAF loops, and WebGL contexts cleanly.
  *
- * Dependencies: core.js, scenes/*.js, scenes-gemini/*.js (same origin).
+ * Dependencies: `./core.js`, `./scenes/*.js`, `./scenes-gemini/*.js`.
  */
 
 const ID = /^[a-z0-9][a-z0-9-]{0,48}$/;
 const STORAGE_KEY = 'nexus.lab.visualizer';
 
-/** Original Claude visualizer scenes (preserved byte-for-byte untouched). */
+/** Structural Visualizer scenes (`./scenes/<id>.js`). */
 const CLAUDE_SCENES = new Set([
+  'audit-chain',
+  'batching',
   'capability-router',
+  'catdb-and-site-learning',
+  'conversation-memory',
+  'cycle-modes',
+  'dbrt-architecture',
   'direct-loading',
   'dynamic-slicing',
+  'embodied-databases',
+  'experience-memory',
   'file-formats',
+  'fit-check',
+  'gpu-safety',
+  'held-tool-calls',
   'mid-prompt-injection',
+  'model-detection-and-tagging',
+  'model-fusion',
+  'model-growth-fusion-dp',
+  'native-backported-runtimes',
   'network-training',
   'neuro-synaptic',
-  'peer-swarm',
-  'rubiks-cube',
-  'sliced-execution',
-  'sweep-modes',
-  'tool-pipeline',
-  'rubiks-flow-topologies',
-  'cycle-modes',
-  'native-backported-runtimes',
-  'ternary-absmean-kernels',
-  'sandbox-os-airlock',
   'omnimodal-cortex-mpx',
-  'model-detection-and-tagging',
-  'paged-kv-speculative-serving',
-  'model-growth-fusion-dp',
   'packer-memory-and-safeguards',
-  'dbrt-architecture',
-  'catdb-and-site-learning',
-  'experience-memory',
-  'embodied-databases',
+  'paged-kv-speculative-serving',
+  'peer-swarm',
+  'private-updates',
+  'prompt-reuse',
+  'quantised-weights',
+  'quick-decisions',
+  'remembered-answers',
+  'rubiks-cube',
+  'rubiks-flow-topologies',
+  'sandbox-os-airlock',
+  'settings-share-codes',
+  'site-learning',
+  'sliced-execution',
   'sqlite-nx-cognitive-workspace',
-  'nxdb-physics-bounds',
-  'nxdb-storage-probe',
-  'nxdb-tier-planner',
-  'nxdb-batched-ioring',
-  'nxdb-sliced-sketches',
-  'nxdb-count-min-sketch',
-  'nxdb-focal-composer',
-  'nxdb-escalation-policy',
-  'nxdb-guard-registry',
-  'nxdb-wear-budget',
-  'nxdb-commit-journal',
-  'nxdb-lazy-router',
-  'nxdb-moe-placement',
-  'nxdb-polyglot-nxm',
-  'nxdb-body-records',
-  'mdc-cpu-topology',
-  'mdc-bandwidth-knee',
-  'mdc-numa-pools',
-  'mdc-wgpu-safety-ring',
-  'mdc-multi-gpu-pipeline',
-  'mdc-cubecl-backend',
-  'rtm-exact-hsum-kernels',
-  'rtm-batched-q8-matvec',
-  'rtm-shared-prefix-attn',
-  'rtm-tensor-dedup',
-  'lat-speculative-lookup',
-  'lat-kv-residency-budget',
-  'fm-segment-encryption',
-  'fm-neural-raid',
-  'fm-occ-blackboard',
-  'fm-lease-broker',
-  'fm-stagnation-escape',
-  'fm-airlock-concept-map',
-  'fm-dpapi-key-sealing',
-  'fm-sla-memory-envelope',
-  'fm-nxrepro-replay',
-  'fm-epistemic-calibration',
-  'conv-gguf-to-nxdb',
-  'conv-ollama-blob-import',
-  'conv-safetensors-nx',
-  'grow-depth-upscaling',
-  'grow-ffn-widening',
-  'grow-moe-upcycling',
-  'merge-ties-dare-slerp',
-  'self-train-growth-caps',
-  'nxu-signed-deltas',
-  'dba-category-adapters',
-  'vision-clip-encoder-cache',
-  'diffusion-dit-latent-cache',
-  'audio-musicgen-streaming',
-  'audio-voxtral-duplex',
-  'ogec-barge-in-vad',
-  'emb-screen-atlas-dhash',
-  'emb-task-ledger-leases',
-  'emb-code-graph-replace',
-  'emb-blind-secret-vault',
-  'emb-vocal-gesture-synth',
-  'alr-engine-protocol-v1',
-  'alr-python-reference-engine',
-  'alr-cpp-kernel-abi',
-  'alr-conformance-harness',
-  'swm-fit-card-routing',
-  'swm-nat-stun-quic',
-  'swm-signed-lesson-bundles',
-  'proxy-n-engine-router',
+  'sweep-modes',
+  'ternary-absmean-kernels',
+  'tool-pipeline',
 ]);
 
-/** Gemini 3D mathematical & runtime simulation scenes (12 dual-engine + 15 extended). */
+/** Gemini 3D Packet & Math Simulation scenes (`./scenes-gemini/<id>.js`). */
 const GEMINI_SCENES = new Set([
+  'audit-chain',
+  'batching',
   'capability-router',
+  'catdb-and-site-learning',
+  'conversation-memory',
+  'cycle-modes',
+  'dbrt-architecture',
   'direct-loading',
   'dynamic-slicing',
+  'embodied-databases',
+  'experience-memory',
   'file-formats',
+  'fit-check',
+  'gpu-safety',
+  'held-tool-calls',
   'mid-prompt-injection',
+  'model-detection-and-tagging',
+  'model-fusion',
+  'model-growth-fusion-dp',
+  'native-backported-runtimes',
   'network-training',
   'neuro-synaptic',
-  'peer-swarm',
-  'rubiks-cube',
-  'sliced-execution',
-  'sweep-modes',
-  'tool-pipeline',
-  'rubiks-flow-topologies',
-  'cycle-modes',
-  'native-backported-runtimes',
-  'ternary-absmean-kernels',
-  'sandbox-os-airlock',
   'omnimodal-cortex-mpx',
-  'model-detection-and-tagging',
-  'paged-kv-speculative-serving',
-  'model-growth-fusion-dp',
   'packer-memory-and-safeguards',
-  'dbrt-architecture',
-  'catdb-and-site-learning',
-  'experience-memory',
-  'embodied-databases',
+  'paged-kv-speculative-serving',
+  'peer-swarm',
+  'private-updates',
+  'prompt-reuse',
+  'quantised-weights',
+  'quick-decisions',
+  'remembered-answers',
+  'rubiks-cube',
+  'rubiks-flow-topologies',
+  'sandbox-os-airlock',
+  'settings-share-codes',
+  'site-learning',
+  'sliced-execution',
   'sqlite-nx-cognitive-workspace',
-  'nxdb-physics-bounds',
-  'nxdb-storage-probe',
-  'nxdb-tier-planner',
-  'nxdb-batched-ioring',
-  'nxdb-sliced-sketches',
-  'nxdb-count-min-sketch',
-  'nxdb-focal-composer',
-  'nxdb-escalation-policy',
-  'nxdb-guard-registry',
-  'nxdb-wear-budget',
-  'nxdb-commit-journal',
-  'nxdb-lazy-router',
-  'nxdb-moe-placement',
-  'nxdb-polyglot-nxm',
-  'nxdb-body-records',
-  'mdc-cpu-topology',
-  'mdc-bandwidth-knee',
-  'mdc-numa-pools',
-  'mdc-wgpu-safety-ring',
-  'mdc-multi-gpu-pipeline',
-  'mdc-cubecl-backend',
-  'rtm-exact-hsum-kernels',
-  'rtm-batched-q8-matvec',
-  'rtm-shared-prefix-attn',
-  'rtm-tensor-dedup',
-  'lat-speculative-lookup',
-  'lat-kv-residency-budget',
-  'fm-segment-encryption',
-  'fm-neural-raid',
-  'fm-occ-blackboard',
-  'fm-lease-broker',
-  'fm-stagnation-escape',
-  'fm-airlock-concept-map',
-  'fm-dpapi-key-sealing',
-  'fm-sla-memory-envelope',
-  'fm-nxrepro-replay',
-  'fm-epistemic-calibration',
-  'conv-gguf-to-nxdb',
-  'conv-ollama-blob-import',
-  'conv-safetensors-nx',
-  'grow-depth-upscaling',
-  'grow-ffn-widening',
-  'grow-moe-upcycling',
-  'merge-ties-dare-slerp',
-  'self-train-growth-caps',
-  'nxu-signed-deltas',
-  'dba-category-adapters',
-  'vision-clip-encoder-cache',
-  'diffusion-dit-latent-cache',
-  'audio-musicgen-streaming',
-  'audio-voxtral-duplex',
-  'ogec-barge-in-vad',
-  'emb-screen-atlas-dhash',
-  'emb-task-ledger-leases',
-  'emb-code-graph-replace',
-  'emb-blind-secret-vault',
-  'emb-vocal-gesture-synth',
-  'alr-engine-protocol-v1',
-  'alr-python-reference-engine',
-  'alr-cpp-kernel-abi',
-  'alr-conformance-harness',
-  'swm-fit-card-routing',
-  'swm-nat-stun-quic',
-  'swm-signed-lesson-bundles',
-  'proxy-n-engine-router',
+  'sweep-modes',
+  'ternary-absmean-kernels',
+  'tool-pipeline',
 ]);
 
 /** Read preferred visualizer engine ('claude' | 'gemini'), validated strictly. */
 function readPreferredEngine() {
   try {
-    const qp = new URLSearchParams(window.location.search).get('visualizer');
-    if (qp === 'claude' || qp === 'gemini') return qp;
+    const qp = (new URLSearchParams(window.location.search).get('visualizer') || '').toLowerCase();
+    if (qp === 'claude' || qp === 'structural') return 'claude';
+    if (qp === 'gemini') return 'gemini';
   } catch { /* ignore malformed URL */ }
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === 'claude' || saved === 'gemini') return saved;
-  } catch { /* storage disabled */ }
+  } catch { /* storage blocked */ }
   return 'claude';
 }
 
@@ -237,7 +141,7 @@ function savePreferredEngine(engine) {
   try { window.localStorage.setItem(STORAGE_KEY, engine); } catch { /* ignore */ }
 }
 
-/** Create an element with class and text (CWE-79: textContent only). */
+/** Create a DOM node with class and textContent (CWE-79). */
 function el(tag, cls, text) {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -245,16 +149,17 @@ function el(tag, cls, text) {
   return node;
 }
 
-/** Load one scene into its element, mounting the Claude/Gemini switcher when both exist. */
+/** Load one lab into its host container with live dual-engine switcher. */
 async function start(host) {
   if (host.dataset.labStarted) return;
   host.dataset.labStarted = '1';
   const id = host.dataset.labScene || '';
-  // SECURITY: allow-listed id and fixed relative folder (CWE-829).
+  // SECURITY: strict allow-list check prevents arbitrary relative module loading (CWE-829).
   if (!ID.test(id) || (!CLAUDE_SCENES.has(id) && !GEMINI_SCENES.has(id))) {
-    host.textContent = 'Unknown scene.';
+    host.textContent = 'Unknown Visual Lab scene.';
     return;
   }
+
   const hasClaude = CLAUDE_SCENES.has(id);
   const hasGemini = GEMINI_SCENES.has(id);
   const autoplay = host.hasAttribute('data-lab-autoplay');
@@ -269,27 +174,26 @@ async function start(host) {
   let player = null;
   let loadSeq = 0;
 
-  let btnClaude = null;
+  let btnStructural = null;
   let btnGemini = null;
-  let statusBadge = null;
 
   if (hasClaude && hasGemini) {
     switcher.append(el('span', 'lab-switcher-label', 'Visualizer:'));
     const grp = el('div', 'lab-switcher-group');
-    btnClaude = el('button', 'btn lab-sw-btn', 'Claude Visualizer (Original)');
-    btnClaude.type = 'button';
-    btnClaude.dataset.engine = 'claude';
-    btnGemini = el('button', 'btn lab-sw-btn', 'Gemini Visualizer (3D Math & Runtime Sim)');
+    btnStructural = el('button', 'btn lab-sw-btn', 'Claude view: the steps');
+    btnStructural.type = 'button';
+    btnStructural.dataset.engine = 'claude';
+    btnGemini = el('button', 'btn lab-sw-btn', 'Gemini view: the numbers');
     btnGemini.type = 'button';
     btnGemini.dataset.engine = 'gemini';
-    grp.append(btnClaude, btnGemini);
-    statusBadge = el('span', 'lab-switcher-note', 'Original Claude visualizer preserved untouched · switch anytime');
-    switcher.append(grp, statusBadge);
+    grp.append(btnStructural, btnGemini);
+    const note = el('span', 'lab-switcher-note', 'Two views of the same lab. Switch any time.');
+    switcher.append(grp, note);
   } else if (hasGemini) {
     switcher.append(
       el('span', 'lab-switcher-label', 'Visualizer:'),
-      el('span', 'chip chip-req', 'Gemini 3D Math & Runtime Simulation'),
-      el('span', 'lab-switcher-note', 'Interactive Three.js simulation with live formulas and runtime telemetry'),
+      el('span', 'chip chip-req', 'Gemini view'),
+      el('span', 'lab-switcher-note', 'Interactive 3D scene. Its numbers are worked examples, not measurements.'),
     );
   }
 
@@ -297,9 +201,9 @@ async function start(host) {
   host.append(stageHost);
 
   const syncButtons = () => {
-    if (btnClaude) {
-      btnClaude.classList.toggle('is-on', activeEngine === 'claude');
-      btnClaude.setAttribute('aria-pressed', String(activeEngine === 'claude'));
+    if (btnStructural) {
+      btnStructural.classList.toggle('is-on', activeEngine === 'claude');
+      btnStructural.setAttribute('aria-pressed', String(activeEngine === 'claude'));
     }
     if (btnGemini) {
       btnGemini.classList.toggle('is-on', activeEngine === 'gemini');
@@ -317,24 +221,24 @@ async function start(host) {
       player = null;
     }
     stageHost.textContent = '';
-    stageHost.append(el('p', 'muted lab-loading', `Loading ${engine === 'gemini' ? 'Gemini 3D simulation' : 'Claude visualizer'} …`));
+    stageHost.append(el('p', 'muted lab-loading', `Loading the ${engine === 'gemini' ? 'Gemini' : 'Claude'} view …`));
     try {
-      // SECURITY: fixed allow-listed relative module paths only (CWE-829).
+      // SECURITY: fixed allow-listed same-origin relative module paths only (CWE-829).
       const modPath = engine === 'gemini' ? `./scenes-gemini/${id}.js` : `./scenes/${id}.js`;
       const [{ LabPlayer }, mod] = await Promise.all([import('./core.js'), import(modPath)]);
-      if (seq !== loadSeq) return; // superseded by a newer toggle click
+      if (seq !== loadSeq) return;
       player = new LabPlayer(stageHost, mod.default, { autoplay });
       host.labPlayer = player;
     } catch (err) {
       if (seq !== loadSeq) return;
       stageHost.textContent = '';
-      stageHost.append(el('p', 'muted', 'This scene could not start in this browser.'));
+      stageHost.append(el('p', 'muted', 'This 3D scene could not start in this browser.'));
       console.error('[lab]', engine, id, err);
     }
   };
 
-  if (btnClaude) {
-    btnClaude.addEventListener('click', () => {
+  if (btnStructural) {
+    btnStructural.addEventListener('click', () => {
       if (activeEngine === 'claude') return;
       savePreferredEngine('claude');
       mount('claude');

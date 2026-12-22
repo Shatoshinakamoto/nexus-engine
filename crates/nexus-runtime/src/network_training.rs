@@ -960,6 +960,17 @@ pub fn may_publish<B: BaseView>(
         .map_err(|r| format!("not shared: {}", r.code()))
 }
 
+/// Whether the enabled generation `g` is this node's own to offer to others: not a merged round (the loop sends those
+/// itself) and not a shared adapter the person took from the community hub.
+///
+/// # Security
+/// A community item in use is signed again here for the exact model file (hub plan row CSH-48), so by its signature it
+/// looks like this node's own training. Its mark keeps it from being sent out as that (CWE-345), and keeps someone
+/// else's work from being passed on without its licence and its publisher's name.
+fn is_own_training(g: &crate::adapter_generations::Generation) -> bool {
+    g.source != Source::Network && g.hub.is_none()
+}
+
 /// Packs a `.nxu` for the wire (byte-shuffle stride 4: merged rounds are F32).
 pub fn pack_for_wire(nxu_bytes: &[u8]) -> Result<Vec<u8>, String> {
     crate::nxu_wire::pack(
@@ -1232,7 +1243,7 @@ async fn model_tick(
                 .status()
                 .map(|s| s.published.contains(&g.update_id))
                 .unwrap_or(true);
-            if !done && g.source != Source::Network {
+            if !done && is_own_training(&g) {
                 let base = crate::lora_overlay::NexusBase::new(engine.file(), sha_hex.clone());
                 if may_publish(policy, &base, &bytes, nxu::unix_now()).is_ok() {
                     to_publish.push(bytes);
@@ -1747,6 +1758,41 @@ mod tests {
         let chain = store.chain("tiny", &r2.generation.update_id).unwrap();
         assert_eq!(chain.len(), 2);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_community_adapter_in_use_is_never_offered_as_own_training() {
+        let own = crate::adapter_generations::Generation {
+            update_id: "a".repeat(64),
+            file: format!("gen-{}.nxu", "a".repeat(16)),
+            parent: None,
+            signer: "b".repeat(16),
+            rank: 4,
+            targets: 2,
+            dp_epsilon_milli: Some(3000),
+            issued_at: 1,
+            expires_at: 2,
+            added_at: 1,
+            bytes: 10,
+            source: Source::File,
+            hub: None,
+        };
+        assert!(is_own_training(&own));
+        let merged = crate::adapter_generations::Generation {
+            source: Source::Network,
+            ..own.clone()
+        };
+        assert!(!is_own_training(&merged));
+        let item = crate::adapter_generations::Generation {
+            hub: Some(
+                crate::adapter_generations::HubOrigin::new(
+                    "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy",
+                )
+                .unwrap(),
+            ),
+            ..own
+        };
+        assert!(!is_own_training(&item));
     }
 
     #[test]

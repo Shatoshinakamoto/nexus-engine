@@ -9,7 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LOCAL_PRESETS, envVarAllowed, forPlatform, joinCommandLine, localId, localProblem, presetArgv, splitCommandLine } from "../src/lib/localConnectors";
+import { LOCAL_PRESETS, envVarAllowed, forPlatform, isolationConfines, joinCommandLine, localId, localProblem, networkHint, presetArgv, splitCommandLine } from "../src/lib/localConnectors";
 import { createMockBridge } from "../src/bridge/mock.ts";
 
 describe("command line", () => {
@@ -23,6 +23,20 @@ describe("command line", () => {
     for (const argv of [["npx", "-y", "@modelcontextprotocol/server-filesystem@2.4.2", "/srv/My Notes"], ["uvx", "it's", "{folder}", ""]]) {
       assert.deepEqual(splitCommandLine(joinCommandLine(argv)), argv);
     }
+  });
+});
+
+describe("network wording", () => {
+  it("says the network is off only where a sandbox switches it off (CWE-693)", () => {
+    for (const iso of ["bubblewrap", "seatbelt"]) {
+      assert.equal(isolationConfines(iso), true);
+      assert.match(networkHint(false, iso), /^No network access/);
+    }
+    for (const iso of ["windows-job", "windows-low-integrity", "none", "", "docker"]) {
+      assert.equal(isolationConfines(iso), false, iso);
+      assert.match(networkHint(false, iso), /^Not blocked/);
+    }
+    assert.match(networkHint(true, "none"), /npx/);
   });
 });
 

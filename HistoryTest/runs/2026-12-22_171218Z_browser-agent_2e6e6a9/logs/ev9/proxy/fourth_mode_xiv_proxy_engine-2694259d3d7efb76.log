@@ -1,0 +1,11 @@
+
+running 6 tests
+test xiv_proxy_engine_backpressure_every_endpoint ... ok
+test xiv_proxy_engine_attribution_every_endpoint ... ok
+test xiv_proxy_engine_savepoint_db_endpoints ... ok
+test xiv_proxy_engine_deterministic_every_endpoint ... ok
+test xiv_proxy_engine_wire_every_endpoint ... ok
+test xiv_proxy_profile_rollback_db_group ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+

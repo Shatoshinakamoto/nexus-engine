@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/scripts/research/nti105_front_matter_gate.py", line 295, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/nexus-engine/scripts/research/nti105_front_matter_gate.py", line 291, in main
+    return cmd_all(p.parse_args())
+  File "/home/user/nexus-engine/scripts/research/nti105_front_matter_gate.py", line 174, in cmd_all
+    work.mkdir()
+    ~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/pathlib/_local.py", line 722, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: '/home/user/scratch/nti145/gate7'

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running big models with less memory · NEXUS Engine</title>
+<meta name="description" content="Low-bit weights used in place without unpacking, the expert tier for mixture-of-experts models, the compressed latent cache of DeepSeek-style models, reading models in slices, the shared memory budget and the RAM ceiling, and which of them you switch on.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Running big models with less memory">
+<meta property="og:description" content="Low-bit weights used in place without unpacking, the expert tier for mixture-of-experts models, the compressed latent cache of DeepSeek-style models, reading models in slices, the shared memory budget and the RAM ceiling, and which of them you switch on.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group" open><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html" aria-current="page">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Running big models</span><span class="sep">/</span><span>Running big models with less memory</span></p>
+<article class="content prose">
+<h1 id="running-big-models-with-less-memory">Running big models with less memory</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Files made of Q2_K weights are used in place by default. Most other parts are switches that are off by default, because some were slower or showed no gain, or are not measured on Windows yet.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/sliced-execution.html">See it move: Layer-sliced execution</a><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill" href="../reference/features/native-lowbit-kernels.html">Full reference: Native low-bit GGUF kernels (BML-1) and short verify windows</a><a class="pill" href="../reference/features/native-kquant-kernels.html">Full reference: Native K-quant and BF16 kernels</a><a class="pill" href="../reference/features/expert-tier.html">Full reference: Decaying hot-expert tier and expert profile</a><a class="pill" href="../reference/features/kv-store.html">Full reference: Compressed KV pages</a><a class="pill" href="../reference/features/big-model-slicing.html">Full reference: Big-model slicing, dynamic slicing and sliced fusing</a><a class="pill" href="../reference/features/native-deepseek.html">Full reference: Native DeepSeek</a><a class="pill" href="../reference/features/model-residency-budget.html">Full reference: One memory budget across loaded models</a><a class="pill" href="../reference/features/ram-ceiling.html">Full reference: RAM ceiling for slice plans (fourth mode CAP-423)</a><a class="pill" href="../reference/features/iq-quant-dequant.html">Full reference: IQ quantization dequantizer (iq_dequant)</a><a class="pill" href="../tutorials/direct-native-formats.html">Follow along: Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A language model is a huge list of numbers, called weights. People shrink models by storing each number with fewer
+bits, for example 4 or 3 instead of 16. NEXUS works directly on the packed numbers where this was measured to be the better
+choice. Other small formats it unpacks into a larger one when it loads the model, which costs memory; a switch changes
+that. Other parts on this page keep only
+useful pieces of a model in memory, shrink the notes a model keeps about your chat, or stop several models from filling your
+computer. Most of them are off until you switch them on, because less memory often means a bit less speed.</p>
+</div></aside>
+<p>For the basics of models that don't fit in memory, read <a href="big-models.html">running models bigger than your RAM</a> first.</p>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Using <code>Q4_0</code>, <code>Q8_0</code> and <code>F16</code> weights in place</td>
+<td>On</td>
+<td>Nothing to do</td>
+</tr>
+<tr>
+<td>Using a <code>Q2_K</code> file in place, with everything in it</td>
+<td>On, if the processor has AVX2</td>
+<td>Nothing to do. <code>NEXUS_LOWBIT_NATIVE=0</code> switches it off</td>
+</tr>
+<tr>
+<td>Using any of the files below in place because a converted copy would not fit in memory</td>
+<td>On</td>
+<td>Nothing to do. Both switches at <code>0</code> make the copy anyway</td>
+</tr>
+<tr>
+<td>Using smaller <code>Q3_K</code>, <code>IQ1</code>, <code>IQ2</code>, <code>IQ3</code> and <code>IQ4_XS</code> files in place</td>
+<td>Off</td>
+<td><code>NEXUS_LOWBIT_NATIVE=1</code> and <code>NEXUS_KQUANT_NATIVE=1</code></td>
+</tr>
+<tr>
+<td>Using smaller <code>Q4_K</code>, <code>Q5_K</code>, <code>Q6_K</code> and <code>BF16</code> files in place</td>
+<td>Off</td>
+<td><code>NEXUS_KQUANT_NATIVE=1</code></td>
+</tr>
+<tr>
+<td>Expert tier</td>
+<td>Off</td>
+<td><code>NEXUS_EXPERT_TIER=1</code></td>
+</tr>
+<tr>
+<td>Reading each expert once when checking guessed words (speculative decoding)</td>
+<td>Off</td>
+<td><code>NEXUS_BATCHED_VERIFY=1</code></td>
+</tr>
+<tr>
+<td>Latent cache of DeepSeek-style models, stored once</td>
+<td>On for those models</td>
+<td>Nothing to do</td>
+</tr>
+<tr>
+<td>Compressing that cache, and the cache of other models</td>
+<td>Off</td>
+<td><code>NEXUS_KV_DTYPE=f16</code> or <code>NEXUS_KV_DTYPE=int8c</code></td>
+</tr>
+<tr>
+<td>One memory budget for all loaded models</td>
+<td>Off</td>
+<td><code>NEXUS_RESIDENCY_BUDGET_MB=12000</code></td>
+</tr>
+<tr>
+<td>RAM ceiling for plans with several slices at once</td>
+<td>On</td>
+<td>Nothing to do</td>
+</tr>
+<tr>
+<td>Planning and checking a model in slices</td>
+<td>A command you run</td>
+<td><code>nexus-ollama slice-plan</code>, <code>nexus-ollama slice-run</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The names in capitals are environment variables of <code>nexus-runtime</code>. Set them before you start it. To switch in-place use or
+<code>NEXUS_BATCHED_VERIFY</code> on, the value must be exactly <code>1</code>.</p>
+<h2 id="low-bit-weights-in-place">Low-bit weights in place</h2>
+<p>A GGUF file with a name like <code>Q4_K_M</code> or <code>IQ3_XS</code> stores weights in blocks of 256. NEXUS can turn such blocks into <code>Q8_0</code>,
+about one byte per weight. Or it uses them in place: the file is mapped into memory as it is, and the calculation unpacks one
+block at a time, uses it and forgets it.</p>
+<p>Many files mix several formats, so NEXUS decides once for the whole file, by the format that holds the most weights. If that
+is <code>Q2_K</code>, the file is used in place, because the Windows PC wrote twice as fast that way. A file whose converted copy would
+not fit in the computer's memory is used in place too, whatever its format: slow is better than not at all. For all other
+files the two switches decide, and it is best to set both.</p>
+<p>This has a second benefit. The conversion to <code>Q8_0</code> rounds the numbers once more. The in-place path uses the file's own
+numbers, so its answers are closer to what the file really says.</p>
+<h2 id="the-expert-tier">The expert tier</h2>
+<p>A mixture-of-experts model is split into many small parts, the experts, and uses only a few of them for each word. When the
+model is larger than your memory, the operating system decides which experts stay in RAM. The expert tier helps it: it counts which
+experts are used, keeps the popular ones and hands the memory of the others back. Counts fade as the model writes on, so an expert that
+was popular earlier can lose its place. The tier never changes an answer, only what stays in memory. It may keep a quarter of
+your RAM; <code>NEXUS_EXPERT_TIER_MB</code> changes that. It only helps with weights used in place, so a <code>Q4_K_M</code> model also needs
+<code>NEXUS_KQUANT_NATIVE=1</code>.</p>
+<p>You can record a typical session with <code>NEXUS_EXPERT_TRACE</code> (a new file), turn it into a list with the script
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/research/bsl10_profile.py" rel="noopener noreferrer" class="src-link">bsl10_profile.py</a>, and start the next session with
+<code>NEXUS_EXPERT_PROFILE</code>. The idea comes from the MIT-licensed project Basalt; no code was copied.</p>
+<h2 id="the-compressed-latent-cache">The compressed latent cache</h2>
+<p>While a model writes, it keeps notes about every earlier word. This is the KV cache, and in long chats it gets big.
+DeepSeek-style models already keep a short summary per word, a latent row of 576 values per layer. NEXUS stores this row
+once. <code>f16</code> halves its size with 2 bytes per value, and <code>int8c</code> uses about 1 byte per value.</p>
+<aside class="callout formula"><p class="callout-title">Bytes per word and layer</p><div class="callout-body">
+<p>A row has 512 summary values and 64 position values. In the default format this is</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>576</mn><mo>×</mo><mn>4</mn><mo>=</mo><mn>2304</mn><mtext> bytes</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">576 \times 4 = 2304 \text{ bytes}.</annotation></semantics></math></span></div>
+<p>With <code>int8c</code> each value takes 1 byte, plus one 4-byte scale for every group of 64 values:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>576</mn><mo>+</mo><mstyle scriptlevel="0" displaystyle="false"><mfrac><mn>576</mn><mn>64</mn></mfrac></mstyle><mo>×</mo><mn>4</mn><mo>=</mo><mn>612</mn><mtext> bytes, about </mtext><mn>27</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">576 + \tfrac{576}{64} \times 4 = 612 \text{ bytes, about } 27\,\%.</annotation></semantics></math></span></div>
+<p>The first 16 words of a chat stay in the exact format.</p>
+</div></aside>
+<h2 id="slices-budget-and-ceiling">Slices, budget and ceiling</h2>
+<ul>
+<li><strong>Slices.</strong> <code>slice-plan</code> reads only the file header and shows how a model would be cut. <code>slice-run</code> loads every slice
+under a memory limit, takes a fingerprint of each and checks a sample of the numbers. If memory gets tight, it cuts slices
+smaller while it runs. By default it uses half of your free memory and reads the whole model twice, which takes long for
+a big one. This checks a model; it does not write text. Text comes from the normal runtime, which also runs DeepSeek models.</li>
+<li><strong>Residency budget.</strong> With a budget set, all loaded models share it. When a new model doesn't fit, the one unused for the longest
+time is unloaded. A model that is answering is never unloaded; the new one is refused instead. <code>NEXUS_RESIDENCY_PIN</code> names
+models that must stay.</li>
+<li><strong>RAM ceiling.</strong> A program can ask the runtime for a plan in which several slices work at once, through
+<code>/v1/nexus/slices/configure</code> or <code>/v1/nexus/sweeps/start</code>. Such a plan may use at most 70 % of the memory that is free at that
+moment (<code>CEILING_FRACTION</code>). A larger plan is made smaller, or refused. The <code>slice-run</code> command does not use this ceiling.</li>
+</ul>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Model files count as untrusted. Sizes and positions named in a file are checked before the weights are read, so a damaged file
+gives an error, not a read outside the data (CWE-125, CWE-190).</li>
+<li>Slices and plans have hard limits (CWE-400, CWE-770). Loaded models have one only after you set a residency budget.</li>
+<li>The expert tier hands back only pages that belong to a read-only file, never your data. A profile file is checked
+before use (CWE-20).</li>
+<li>A switch with a wrong value leaves the part off.</li>
+</ul>
+</div></aside>
+<h2 id="what-was-measured">What was measured</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Machine</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md" rel="noopener noreferrer" class="src-link">Qwen 2.5 7B <code>Q4_K_M</code> in place</a></td>
+<td>Cloud, 4 virtual cores</td>
+<td>Loads in 0.1 s instead of 73.8 s; reads 15 tokens in 6.4 s instead of 4.8; writes 2.80 tokens per second instead of 3.04; the 8 tokens compared were the same</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958/RUN.md" rel="noopener noreferrer" class="src-link">Qwen 2.5 Coder 1.5B, <code>IQ3_XS</code> and <code>Q2_K</code> in place</a></td>
+<td>Cloud</td>
+<td>Peak memory 1.10 GiB instead of 2.40, and 1.02 instead of 2.35; the same score on 20 coding tasks</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af/RUN.md" rel="noopener noreferrer" class="src-link">Speed of the same models after a rework</a></td>
+<td>Cloud</td>
+<td><code>Q2_K</code> reaches 0.78 to 0.91 of the normal speed on a quiet machine, <code>IQ3_XS</code> about 0.7 on a busy one. Before it was 0.12 to 0.57</td>
+</tr>
+<tr>
+<td>The same models on the PC, with the faster code</td>
+<td>Windows PC, Ryzen 9 5900X</td>
+<td><code>Q2_K</code> writes 28.3 to 29.4 tokens per second instead of 13.5 to 13.8, with 728 MiB instead of 2,355. <code>IQ3_XS</code> writes 12.7 to 16.7 instead of 11.0 to 12.9, with 781 MiB instead of 2,407. The first word comes 0.04 to 0.25 seconds later</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a/RUN.md" rel="noopener noreferrer" class="src-link">Expert tier, Granite 4 Tiny, memory limited to 2,500 MB</a></td>
+<td>Cloud</td>
+<td>The 80 tokens compared were the same, <strong>no speed gain</strong></td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_103701Z_runtime-bml_afa8463/RUN.md" rel="noopener noreferrer" class="src-link">Latent cache, DeepSeek Coder V2 Lite</a></td>
+<td>Cloud</td>
+<td>At 2,176 tokens 135.4 MB by default, 67.7 with <code>f16</code>, 36.7 with <code>int8c</code>. Over 128 steps <code>int8c</code> chose the same next token in 99.2 % on code and 97.7 % on a shorter prose text</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee/RUN.md" rel="noopener noreferrer" class="src-link">Residency budget tests</a></td>
+<td>Cloud</td>
+<td>11 of 11 passed</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md" rel="noopener noreferrer" class="src-link">DeepSeek V3 with 671 billion parameters, <code>Q4_0</code> in place</a></td>
+<td>Windows PC, 96 GB RAM</td>
+<td>It answers with 2.0 GB of private memory, but the first token took 141 to 172 seconds and each later one 9 to 12</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>Weights in place start the answer a little later, because reading your question takes more calculation. On a computer where the
+processor and not the memory is the slow part, they can also write more slowly.</li>
+<li>The PC measurement used one small model. <code>IQ3_XS</code> was faster there too, but by a changing amount, and on the cloud machine it
+read a long question 1.2 to 1.5 times slower than the copy. So it stays a switch.</li>
+<li>The fast version needs a processor with AVX2. Others use a slower path. Of the smallest formats, only <code>Q2_K</code> and <code>IQ3_XS</code> files
+were tried as real models on the PC. On the cloud machine <code>IQ4_XS</code> and <code>Q3_K_M</code> wrote 1.3 to 1.5 times faster in place, and
+<code>IQ2_M</code> no faster. They stay switches until the PC has measured them. <code>IQ1</code> was tested with made-up numbers only.</li>
+<li>The expert tier was not measured on Windows, where memory is handed back in another way. It switches itself off beside some
+other memory switches.</li>
+<li><code>int8c</code> loses a little accuracy. It was not tested on very long chats or on a task score for DeepSeek-style models.</li>
+<li><code>NEXUS_BATCHED_VERIFY</code> was tried only on a small made-up model. It matters only when a model is larger than half your RAM.</li>
+<li>The residency budget works with estimates. The new model is loaded before the old one leaves, so for a moment both take
+memory. Leave some room below your real RAM.</li>
+<li>The RAM ceiling checks once per request, not all the time.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Keep packed weights packed in every file (a Q2_K file needs no switch)</span>
+NEXUS_KQUANT_NATIVE=1 NEXUS_LOWBIT_NATIVE=1 nexus-runtime serve --models-dir ./models
+
+<span class="hljs-comment"># Unpack a Q2_K file too, as before</span>
+NEXUS_LOWBIT_NATIVE=0 nexus-runtime serve --models-dir ./models
+
+<span class="hljs-comment"># A DeepSeek-style model with a smaller cache</span>
+NEXUS_KV_DTYPE=int8c nexus-runtime serve --models-dir ./models
+
+<span class="hljs-comment"># All loaded models share 12,000 MiB, one of them always stays</span>
+NEXUS_RESIDENCY_BUDGET_MB=12000 NEXUS_RESIDENCY_PIN=qwen2.5-7b nexus-runtime serve --models-dir ./models
+
+<span class="hljs-comment"># See how a big model would be cut, then check it</span>
+nexus-ollama slice-plan --model ./models/big-00001-of-00009.gguf
+nexus-ollama slice-run --model ./models/big-00001-of-00009.gguf --budget auto</code></pre></div>
+<p>In PowerShell, set a variable first, for example <code>$env:NEXUS_KQUANT_NATIVE = &quot;1&quot;</code>, then start the runtime.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/lowbit.rs" rel="noopener noreferrer" class="src-link">lowbit.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/lowbit_avx2.rs" rel="noopener noreferrer" class="src-link">lowbit_avx2.rs</a>
+and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/iq_dequant.rs" rel="noopener noreferrer" class="src-link">iq_dequant.rs</a>: packed weights.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/expert_tier.rs" rel="noopener noreferrer" class="src-link">expert_tier.rs</a>: the expert tier.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/kv_store.rs" rel="noopener noreferrer" class="src-link">kv_store.rs</a>: cache formats.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/big_model.rs" rel="noopener noreferrer" class="src-link">big_model.rs</a>: slices.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/residency.rs" rel="noopener noreferrer" class="src-link">residency.rs</a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/ram_ceiling.rs" rel="noopener noreferrer" class="src-link">ram_ceiling.rs</a>:
+budget and ceiling.</li>
+<li>Every option of the slice commands: <a href="../reference/commands/nexus-ollama-big-model.html">slice commands</a>.</li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/big-models.html"><span>Previous</span>Running models bigger than your RAM</a><a class="pager-next" href="../learn/rubiks-cube-runtime.html"><span>Next</span>The Rubik's Cube runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#low-bit-weights-in-place">Low-bit weights in place</a></li><li class="toc-l2"><a href="#the-expert-tier">The expert tier</a></li><li class="toc-l2"><a href="#the-compressed-latent-cache">The compressed latent cache</a></li><li class="toc-l2"><a href="#slices-budget-and-ceiling">Slices, budget and ceiling</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -15,6 +15,9 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+# SECURITY: owner-only key files and folders, on Windows too (`key_file`, SWM-20, CWE-732). Workspace crate; every
+# dependency it brings was already in this crate's tree.
+nexus-pq-sign.workspace = true
 # NTI-92: workspace TLS provider (aws-lc-rs, post-quantum hybrid key exchange first) and reqwest client helpers.
 nexus-tls.workspace = true
 # Async UDP sockets and timers for the STUN client and responder loop.

@@ -20,11 +20,12 @@
 //!   when the stored consent is already current.
 //! - NIST AU-2 / CWE-117: every exposure change and kill is recorded as a sanitized security event.
 //! - Fail closed: an unreadable or invalid settings file reads as "off" and refuses changes until fixed locally.
+//! - CWE-732 (SWM-20): a settings folder outside the usual place is made readable by its owner only when it is new.
 //! - GET views never create a key and never return file paths (CWE-200).
 //!
-//! Dependencies: nexus-swarm (settings, identity), axum, serde.
+//! Dependencies: nexus-swarm (settings, identity), nexus-pq-sign (private folders), axum, serde.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use axum::extract::State;
@@ -42,19 +43,65 @@ use crate::server::RuntimeAppState;
 /// Environment variable overriding the settings file location.
 pub const ENV_SETTINGS: &str = "NEXUS_SWARM_SETTINGS";
 
-/// Settings file: `NEXUS_SWARM_SETTINGS`, else `swarm.json` in the per-user NEXUS folder (next to the growth limits:
-/// `%APPDATA%\nexus`, `~/.config/nexus`).
+/// Settings file: `NEXUS_SWARM_SETTINGS`, else [`usual_settings_path`]. NEXUS Desktop sets the variable for a copy
+/// started with `--nexus-data-dir` (SWM-20), so such a copy has a swarm folder and a node identity of its own.
 pub fn default_settings_path() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os(ENV_SETTINGS) {
         if !p.is_empty() {
             return Some(PathBuf::from(p));
         }
     }
+    usual_settings_path()
+}
+
+/// `swarm.json` in the per-user NEXUS folder (next to the growth limits: `%APPDATA%\nexus`, `~/.config/nexus`).
+fn usual_settings_path() -> Option<PathBuf> {
     Some(
         crate::growth_limits::default_policy_path()?
             .parent()?
             .join("swarm.json"),
     )
+}
+
+/// Makes the folder of a settings file that is not in the usual place, readable by its owner only, when it does not
+/// exist yet. Does nothing for the usual folder and for a folder that exists: those keep their permissions.
+///
+/// Called before anything is written there: at the start of the server and before the settings are saved.
+///
+/// # Errors
+/// A fixed text without the path when the folder cannot be made, or cannot be made private (then it is removed
+/// again, so nothing is left that looks usable).
+///
+/// # Security
+/// `NEXUS_SWARM_SETTINGS` and `--settings` may name any place, for example a second drive on Windows, where new
+/// folders usually let every signed-in account read and change what is in them. This folder decides whether this
+/// computer is in the swarm and which peers it trusts, and holds the node key and the saved hub key, so nobody else
+/// may read or write in it (CWE-732, CWE-276, NIST AC-3). Everything made inside inherits this on Windows.
+pub fn prepare_settings_folder(settings_path: &Path) -> Result<(), String> {
+    if usual_settings_path().as_deref() == Some(settings_path) {
+        return Ok(());
+    }
+    let Some(dir) = settings_path
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty() && !d.exists())
+    else {
+        return Ok(());
+    };
+    std::fs::create_dir_all(dir)
+        .map_err(|_| "swarm settings: the folder could not be created".to_string())?;
+    nexus_pq_sign::key_file::lock_new_dir(dir, false).map_err(|_| {
+        let _ = std::fs::remove_dir(dir);
+        "swarm settings: the folder could not be made private".to_string()
+    })
+}
+
+/// Saves the settings; a new folder outside the usual place is made private first.
+///
+/// # Errors
+/// Those of [`prepare_settings_folder`] and of the settings writer.
+pub fn save_settings(path: &Path, s: &SwarmSettings) -> Result<(), String> {
+    prepare_settings_folder(path)?;
+    ss::save(path, s)
 }
 
 /// Node key: `swarm/identity.pk8` next to the settings file.
@@ -324,7 +371,7 @@ pub async fn handle_settings_post(
             let mut s = ss::load(&path).map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
             let events =
                 apply_change(&mut s, &change).map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
-            ss::save(&path, &s).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+            save_settings(&path, &s).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
             if change.enabled == Some(true) {
                 kill::release();
             }
@@ -354,7 +401,7 @@ pub fn kill_now(path: Option<&std::path::Path>) -> Result<(), String> {
     let path = path.ok_or("no settings location")?;
     let mut s = ss::load(path).unwrap_or_default();
     s.enabled = false;
-    ss::save(path, &s)?;
+    save_settings(path, &s)?;
     record_events(&["kill-switch"]);
     Ok(())
 }
@@ -434,5 +481,42 @@ mod tests {
         assert!(
             serde_json::from_str::<SettingsChange>(r#"{"inference_peers":"everyone"}"#).is_err()
         );
+    }
+
+    /// SWM-20: a settings folder that does not exist yet is made for its owner only, and the swarm there starts like
+    /// a fresh install; a folder that exists keeps its permissions.
+    #[test]
+    fn a_new_settings_folder_is_private_and_starts_switched_off() {
+        let d = std::env::temp_dir().join(format!("nexus-swarm-own-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let own = d.join("copy").join("peer-swarm").join("swarm.json");
+        // Looking makes nothing.
+        assert_eq!(status_view(Some(&own))["state"], "off");
+        assert!(!d.join("copy").exists());
+        prepare_settings_folder(&own).unwrap();
+        assert!(own.parent().unwrap().is_dir() && !own.exists());
+        let s = ss::load(&own).unwrap();
+        assert!(!s.enabled && s.consent_version == 0, "nobody accepted here");
+        assert_eq!(existing_node_id(&own), None);
+        save_settings(&own, &s).unwrap();
+        assert!(own.is_file());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode(own.parent().unwrap()), 0o700, "for its owner only");
+            // A folder the person made keeps its permissions.
+            let theirs = d.join("theirs");
+            std::fs::create_dir(&theirs).unwrap();
+            std::fs::set_permissions(&theirs, std::fs::Permissions::from_mode(0o750)).unwrap();
+            save_settings(&theirs.join("swarm.json"), &s).unwrap();
+            assert_eq!(mode(&theirs), 0o750);
+        }
+        // A file in the way is an error, not a panic, and a name without a folder is left to the writer.
+        std::fs::write(d.join("file"), b"x").unwrap();
+        assert!(prepare_settings_folder(&d.join("file").join("sub").join("swarm.json")).is_err());
+        assert!(prepare_settings_folder(Path::new("swarm.json")).is_ok());
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

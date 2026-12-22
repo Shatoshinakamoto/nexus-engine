@@ -1,0 +1,11 @@
+id: 2026-12-22_161156Z_bench_9d09f01
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 33.5
+commit: 9d09f01dfc2cde549dcee6f487be27c50cf68b6b
+machine: cloud

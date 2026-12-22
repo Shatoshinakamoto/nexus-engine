@@ -1,0 +1,7 @@
+
+running 2 tests
+test tests::a_failed_start_says_why ... ok
+test tests::windows_is_named_as_the_reason ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -73,6 +73,7 @@ pub mod gguf;
 pub mod licence_pool;
 pub mod llamafile;
 pub mod lmstudio;
+pub mod native_weights;
 pub mod nexus_format;
 pub mod nfl_formats;
 pub mod nxm_dbrt_segments;
@@ -128,6 +129,7 @@ pub use ggml_ternary_bridge::{
 };
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
 pub use lmstudio::{discover_lmstudio_dir, list_lmstudio_models, LmStudioKind, LmStudioModel};
+pub use native_weights::{CopyPlan, NativeWeights};
 pub use nexus_format::{
     ConversionReport, DirectRegion, DirectRegionData, HardwareProfileHint, LayerConversionMetrics,
     LowBitKind, NexusFile, NexusHeader, NexusManifest, NexusSourceInfo, NexusTensorDtype,
@@ -156,9 +158,10 @@ pub use safetensors_nx::{
 };
 pub use synth::{
     build_synthetic_deepseek2_gguf, build_synthetic_gemma4_moe_gguf,
-    build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
-    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
-    build_synthetic_qwen35_gguf, build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
+    build_synthetic_hybrid_safetensors, build_synthetic_lowbit_gguf,
+    build_synthetic_mamba_safetensors, build_synthetic_moe_safetensors,
+    build_synthetic_ollama_store, build_synthetic_packed_moe_gguf, build_synthetic_qwen35_gguf,
+    build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
 };
 pub use universal::{
     compute_nxm_segments_root, sniff_universal_container_magic,

@@ -72,8 +72,12 @@ keeps the best paths. Context: the prompt's 32 most frequent tokens become a quo
 each route with at least 5 % probability, then over everything to fill `k` passages; the block is cut to
 `max_chars` (default 4,000).
 
-Chat: `POST /v1/chat/completions` accepts `nexus_catdb: "<name>"`. With `auto_bound` on, a database bound to the
-chat's model is used without the field. The block is inserted as its own `system` message after the caller's system
+Chat: `POST /v1/chat/completions` and `POST /api/chat` accept `nexus_catdb: "<name>"`. With `auto_bound` on, a
+database bound to the chat's model is used without the field. Both routes use one function
+(`server::add_catdb_chat_context`); until 2026-12-22 only the first had it, so the desktop's Chat view, which goes
+through the proxy's `/api/chat`, got no context. A database that is used automatically but cannot be read adds nothing
+and leaves a warning in the runtime log; one that the request names is refused with `400 catdb: <code>`. The proxy
+passes the field on only as a name (`[a-z0-9_-]{1,48}`) and refuses it for a model that Ollama serves. The block is inserted as its own `system` message after the caller's system
 prompt and passes the same content gate as the prompt. If the gate refuses the block as a whole (2026-12-13), the
 runtime leaves out the passages it refuses (first each one refused on its own, then the lowest-ranked while the rest is
 still refused), keeps the `[n]` numbers of the rest, gates what is left again and sends it; with nothing left no block
@@ -141,7 +145,9 @@ Following these controls does not by itself make the system compliant with any s
 
 Desktop: Model Workshop › Category database › turn it on (you are asked first) › create a database (optionally
 "Give its context to model") › teach passages › "Try a prompt" shows the route and the context block. To give a
-model's chats the context automatically, also turn on "Use with bound models automatically".
+model's chats the context automatically, also turn on "Use with bound models automatically". That works in the
+desktop's own Chat view and for programs that call `/v1/chat/completions` or `/api/chat`. The Chat view does not list
+the passages that were used; "Try a prompt" shows them.
 
 HTTP (management token required):
 
@@ -202,7 +208,7 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
   prompt's words directly.
 - The research cache trusts the caller to store what the link really said; it records the content digest and time,
   not a proof of origin.
-- `auto_bound` gives every chat of a bound model the context; a database built from untrusted pages can carry
+- `auto_bound` gives every chat of a bound model the context, also in the desktop's Chat view; a database built from untrusted pages can carry
   injection text. Keep it off for databases filled from the open web, or review them first.
 - Documents (`NTI-71`): the route body cap is 4 MiB, so about 3 MiB of document fits through HTTP; use
   `nexus-catdb teach FILE` for bigger files (32 MiB). The helper runs on Linux x86_64 only for now (Windows/macOS
@@ -217,6 +223,7 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 | Symptom | Cause and fix |
 |---|---|
 | `409 {"error":"catdb_disabled"}` | Turn it on: desktop switch or `POST /v1/nexus/catdb/config {"enabled": true}` |
+| chat `400 the category database was refused: <code>` | the proxy's wording of the row below, with the same code |
 | chat `400 catdb: not_found` | the `nexus_catdb` name has no `<name>.catdb` file; list with `GET /v1/nexus/catdb/list` |
 | `bad_category` | use lowercase `a-z 0-9 _ -` segments separated by `/`, at most 6 |
 | `no_tokens` | the text has no word of 2+ letters or digits (stop words are ignored) |
@@ -232,6 +239,8 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 | `413` from the route | the JSON body is over 4 MiB; use `nexus-catdb teach FILE` |
 
 ## 8. Test evidence
+
+- `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292` (pass): `catdb_is_opt_in_and_adds_routed_context_to_chats` (tests/convert_dbrt_catdb_http.rs) checks both chat routes: automatic use, the switch off, a named and an unknown database, and a damaged settings file.
 
 - `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (pass): the desktop counters (categories, passages, links) re-read after teach, Teach a file, remember and forget (PC check 2026-12-13: they stayed at 0).
 

@@ -1,0 +1,11 @@
+id: 2026-12-22_152139Z_site_c3fc33f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 26.0
+commit: c3fc33f452320e2137050389da0ccefd8f0cfc27
+machine: cloud

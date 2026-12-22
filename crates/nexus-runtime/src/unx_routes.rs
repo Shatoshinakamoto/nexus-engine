@@ -639,6 +639,8 @@ pub async fn handle_v1_nexus_isolation() -> Response {
         json!({
             "target": target.as_str(),
             "denied_syscalls": crate::isolation::denied_syscalls(target),
+            // null for a profile that refuses a list and allows the rest
+            "allowed_syscalls": target.sandbox().allowed_only(),
             "rlimits": crate::isolation::rlimits(target)
                 .iter()
                 .map(|&(r, cur, max)| json!({
@@ -653,6 +655,8 @@ pub async fn handle_v1_nexus_isolation() -> Response {
     Json(json!({
         "platform": crate::isolation::PlatformId::current().as_str(),
         "linux_enforced": crate::isolation::linux_enforced(),
+        // Every sandbox answers "no such call" from this number on: nobody has looked at those calls yet.
+        "first_unreviewed_syscall": crate::syscall_policy::FIRST_UNREVIEWED,
         "targets": {
             "cpu-parser": target_json(crate::isolation::IsolationTarget::CpuParser),
             "gpu-helper": target_json(crate::isolation::IsolationTarget::GpuHelper),
@@ -662,7 +666,7 @@ pub async fn handle_v1_nexus_isolation() -> Response {
             .iter()
             .map(|&(name, detail)| json!({ "limit": name, "detail": detail }))
             .collect::<Vec<_>>(),
-        "self_imprisonment": "the cpu parser installs its full filter at startup (a pre-exec install would block its own execve); every hardening failure aborts the child",
+        "self_imprisonment": "the cpu parser starts under a filter that lets it read files and change none, and installs its full filter itself at startup, an allow-list (a pre-exec install would block its own execve); every hardening failure aborts the child",
     }))
     .into_response()
 }
@@ -1877,16 +1881,22 @@ fn anthropic_error_kind(status: StatusCode) -> &'static str {
 /// Calls the neutral OpenAI chat surface with a translated body. On success it returns the raw response (JSON, or
 /// an SSE stream when the body asked for one); a refusal comes back as `(status, {"refused": message})` so each
 /// dialect can wrap it in its own error envelope (`UNX-API-10`).
+///
+/// `think_budget` (BML-11) is the thinking budget a dialect client sent in its own field. It becomes a thinking cap
+/// when the model has a thinking block, see [`crate::server::OpenAiChatRequest`].
 async fn call_neutral_chat(
     state: Arc<RuntimeAppState>,
     neutral: serde_json::Value,
+    think_budget: Option<usize>,
 ) -> Result<Response, (StatusCode, serde_json::Value)> {
-    let req: crate::server::OpenAiChatRequest = serde_json::from_value(neutral).map_err(|e| {
-        (
-            StatusCode::BAD_REQUEST,
-            serde_json::json!({ "refused": format!("translation-invalid:{e}") }),
-        )
-    })?;
+    let mut req: crate::server::OpenAiChatRequest =
+        serde_json::from_value(neutral).map_err(|e| {
+            (
+                StatusCode::BAD_REQUEST,
+                serde_json::json!({ "refused": format!("translation-invalid:{e}") }),
+            )
+        })?;
+    req.think_budget = think_budget;
     match crate::server::handle_v1_chat_completions(State(state), Json(req)).await {
         Ok(response) if response.status().is_success() => Ok(response),
         Ok(response) => {
@@ -1924,9 +1934,10 @@ async fn run_chat_dialect(
     state: Arc<RuntimeAppState>,
     mut neutral: serde_json::Value,
     _id: &str,
+    think_budget: Option<usize>,
 ) -> Result<serde_json::Value, (StatusCode, serde_json::Value)> {
     neutral["stream"] = Value::Bool(false);
-    let response = call_neutral_chat(state, neutral).await?;
+    let response = call_neutral_chat(state, neutral, think_budget).await?;
     let body_bytes = axum::body::to_bytes(
         response.into_body(),
         crate::api_surface::LIMIT_TEXT_BYTES as usize,
@@ -1999,8 +2010,9 @@ impl DialectEncoder {
     }
 }
 
-/// NTI-100: how long the dialect stream may stay silent before a keep-alive is sent. A 14k-token coding-agent
-/// prompt takes many minutes to read on a 4-core CPU; without keep-alives clients give up on an idle stream.
+/// NTI-100: how long the dialect stream may stay silent towards the client before a keep-alive is sent. A 14k-token
+/// coding-agent prompt takes many minutes to read on a 4-core CPU; without keep-alives clients and tunnels give up on
+/// an idle stream.
 const DIALECT_KEEPALIVE: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// Most bytes one SSE frame from the neutral surface may hold before the stream is ended as malformed (CWE-400).
@@ -2020,11 +2032,49 @@ async fn stream_chat_dialect(
     mut neutral: serde_json::Value,
     wire: DialectWire,
     model: String,
+    think_budget: Option<usize>,
 ) -> Result<Response, (StatusCode, serde_json::Value)> {
-    use futures_util::StreamExt;
     neutral["stream"] = Value::Bool(true);
-    let response = call_neutral_chat(state, neutral).await?;
-    let upstream = response.into_body().into_data_stream();
+    let response = call_neutral_chat(state, neutral, think_budget).await?;
+    let body_stream = dialect_sse_body(
+        response.into_body().into_data_stream(),
+        wire,
+        &model,
+        DIALECT_KEEPALIVE,
+    );
+    let mut resp = Response::new(axum::body::Body::from_stream(body_stream));
+    resp.headers_mut().insert(
+        axum::http::header::CONTENT_TYPE,
+        axum::http::HeaderValue::from_static("text/event-stream"),
+    );
+    resp.headers_mut().insert(
+        axum::http::header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("no-cache"),
+    );
+    Ok(resp)
+}
+
+/// The body of a streamed dialect answer: reads the neutral SSE stream `upstream` and yields the client's SSE frames
+/// (see [`stream_chat_dialect`]). A keep-alive goes out whenever the CLIENT has received nothing for `keepalive`.
+///
+/// BML-11: the time is counted from the last bytes sent to the client, not from the last bytes read from `upstream`.
+/// The neutral stream sends SSE comments of its own every 15 seconds while the model reads a prompt or writes a tool
+/// call. They are not passed on, but they used to restart the timer, a moment before it ran out each time, so a
+/// dialect client never got a keep-alive (29 s of silence measured while a 1,200-token prompt was read on a busy
+/// 4-core machine, 2026-12-22).
+///
+/// Security: availability of long answers behind proxies and tunnels that close idle connections (NIST SP 800-53
+/// SC-5); a keep-alive is a constant of the encoder, never client or model text (CWE-93).
+fn dialect_sse_body<S, E>(
+    upstream: S,
+    wire: DialectWire,
+    model: &str,
+    keepalive: std::time::Duration,
+) -> impl futures_util::Stream<Item = Result<axum::body::Bytes, std::convert::Infallible>>
+where
+    S: futures_util::Stream<Item = Result<axum::body::Bytes, E>> + Unpin,
+{
+    use futures_util::StreamExt;
     struct St<S> {
         upstream: S,
         buf: Vec<u8>,
@@ -2032,16 +2082,19 @@ async fn stream_chat_dialect(
         ids: std::collections::HashMap<usize, bool>,
         last_usage: (Option<u64>, Option<u64>),
         done: bool,
+        /// When the next keep-alive is due, unless something else is sent before.
+        ping_at: tokio::time::Instant,
     }
     let st = St {
         upstream,
         buf: Vec::new(),
-        enc: DialectEncoder::new(wire, &model),
+        enc: DialectEncoder::new(wire, model),
         ids: Default::default(),
         last_usage: (None, None),
         done: false,
+        ping_at: tokio::time::Instant::now() + keepalive,
     };
-    let body_stream = futures_util::stream::unfold(st, |mut st| async move {
+    futures_util::stream::unfold(st, move |mut st| async move {
         use nexus_router9::translate::Ev;
         if st.done {
             return None;
@@ -2104,6 +2157,7 @@ async fn stream_chat_dialect(
                     st.done = true;
                 }
                 if !out.is_empty() {
+                    st.ping_at = tokio::time::Instant::now() + keepalive;
                     return Some((
                         Ok::<_, std::convert::Infallible>(axum::body::Bytes::from(out)),
                         st,
@@ -2117,12 +2171,16 @@ async fn stream_chat_dialect(
             // Opening frames go out at once, so the client sees a live response while the prompt is read.
             let opening = st.enc.start();
             if !opening.is_empty() {
+                st.ping_at = tokio::time::Instant::now() + keepalive;
                 return Some((Ok(axum::body::Bytes::from(opening)), st));
             }
-            let next = match tokio::time::timeout(DIALECT_KEEPALIVE, st.upstream.next()).await {
+            // The deadline stays the same while frames without content arrive (see the function's comment). Data that is
+            // ready is read first, so a late poll never puts a keep-alive in front of text.
+            let next = match tokio::time::timeout_at(st.ping_at, st.upstream.next()).await {
                 Ok(n) => n,
                 Err(_) => {
                     let ka = st.enc.heartbeat();
+                    st.ping_at = tokio::time::Instant::now() + keepalive;
                     return Some((Ok(axum::body::Bytes::from(ka)), st));
                 }
             };
@@ -2155,17 +2213,119 @@ async fn stream_chat_dialect(
                 }
             }
         }
-    });
-    let mut resp = Response::new(axum::body::Body::from_stream(body_stream));
-    resp.headers_mut().insert(
-        axum::http::header::CONTENT_TYPE,
-        axum::http::HeaderValue::from_static("text/event-stream"),
-    );
-    resp.headers_mut().insert(
-        axum::http::header::CACHE_CONTROL,
-        axum::http::HeaderValue::from_static("no-cache"),
-    );
-    Ok(resp)
+    })
+}
+
+#[cfg(test)]
+mod bml11_dialect_keepalive_tests {
+    use super::*;
+    use futures_util::StreamExt;
+    use std::time::{Duration, Instant};
+
+    type Frame = Result<axum::body::Bytes, std::convert::Infallible>;
+
+    /// A stand-in for the neutral stream: `n` times `frame`, `every` apart, then one text chunk and the end.
+    fn neutral(
+        frame: &'static str,
+        n: usize,
+        every: Duration,
+    ) -> impl futures_util::Stream<Item = Frame> + Unpin {
+        Box::pin(futures_util::stream::unfold(0, move |i| async move {
+            let data = match i {
+                i if i < n => {
+                    tokio::time::sleep(every).await;
+                    frame
+                }
+                i if i == n => concat!(
+                    "data: {\"choices\":[{\"delta\":{\"content\":\"answer\"},\"finish_reason\":null}]}\n\n",
+                    "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
+                ),
+                _ => return None,
+            };
+            Some((Ok(axum::body::Bytes::from_static(data.as_bytes())), i + 1))
+        }))
+    }
+
+    /// Runs a dialect stream to its end. Returns the frames sent to the client, each with the silence before it.
+    async fn collect(
+        upstream: impl futures_util::Stream<Item = Frame> + Unpin,
+        wire: DialectWire,
+        keepalive: Duration,
+    ) -> Vec<(Duration, String)> {
+        let mut out = Vec::new();
+        let mut last = Instant::now();
+        let mut body = std::pin::pin!(dialect_sse_body(upstream, wire, "m", keepalive));
+        while let Some(Ok(bytes)) = body.next().await {
+            let now = Instant::now();
+            out.push((now - last, String::from_utf8(bytes.to_vec()).unwrap()));
+            last = now;
+        }
+        out
+    }
+
+    /// Whether a frame is a keep-alive: an SSE comment, with Anthropic's `ping` event on that wire.
+    fn is_keep_alive(frame: &str, wire: DialectWire) -> bool {
+        match wire {
+            DialectWire::Anthropic => frame.contains("event: ping"),
+            DialectWire::Responses => frame.starts_with(": "),
+        }
+    }
+
+    /// The runtime's own keep-alives inside the neutral stream must not hold back the client's keep-alives. Before the
+    /// fix this gave none: every comment restarted the timer.
+    #[tokio::test]
+    async fn a_client_gets_keep_alives_while_the_model_is_busy() {
+        let keepalive = Duration::from_millis(50);
+        for wire in [DialectWire::Anthropic, DialectWire::Responses] {
+            // 40 comments 10 ms apart: at least 400 ms without anything for the client.
+            let frames = collect(
+                neutral(":\n\n", 40, Duration::from_millis(10)),
+                wire,
+                keepalive,
+            )
+            .await;
+            let text_at = frames
+                .iter()
+                .position(|(_, f)| f.contains("answer"))
+                .expect("the text arrives");
+            let pings = frames[..text_at]
+                .iter()
+                .filter(|(_, f)| is_keep_alive(f, wire))
+                .count();
+            assert!(pings >= 3, "{pings} keep-alives in {frames:?}");
+            // The neutral stream's own comments are not passed on, so the opening, the keep-alives and the text are all.
+            assert_eq!(text_at, pings + 1, "{frames:?}");
+        }
+    }
+
+    /// A keep-alive is sent only after the client has received nothing for the whole interval: text restarts the timer.
+    #[tokio::test]
+    async fn text_restarts_the_keep_alive_timer() {
+        let keepalive = Duration::from_millis(100);
+        const TEXT: &str =
+            "data: {\"choices\":[{\"delta\":{\"content\":\"word \"},\"finish_reason\":null}]}\n\n";
+        for wire in [DialectWire::Anthropic, DialectWire::Responses] {
+            // Text every 40 ms for 400 ms: a timer that text does not restart would send three keep-alives.
+            let frames = collect(
+                neutral(TEXT, 10, Duration::from_millis(40)),
+                wire,
+                keepalive,
+            )
+            .await;
+            for (silence, frame) in &frames {
+                if is_keep_alive(frame, wire) {
+                    // Only a stalled test machine gets here. A timer that text does not restart would be due 20 ms
+                    // after a word; half the interval tells the two apart and leaves room for a slow machine.
+                    assert!(
+                        *silence >= keepalive / 2,
+                        "a keep-alive after only {silence:?}"
+                    );
+                }
+            }
+            let words: usize = frames.iter().map(|(_, f)| f.matches("word ").count()).sum();
+            assert!(words >= 10, "all text arrives: {frames:?}");
+        }
+    }
 }
 
 /// `POST /v1/messages` (`PAR-B3`, `UNX-API-10`): the Anthropic messages
@@ -2197,9 +2357,21 @@ pub async fn handle_v1_dialect_anthropic_messages(
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
+    // BML-11: the client's thinking budget. The translation above has already refused a malformed one.
+    let think_budget = crate::dialects::anthropic_think_budget(&body)
+        .ok()
+        .flatten();
     if neutral.get("stream").and_then(Value::as_bool) == Some(true) {
         // NTI-100: Claude Code always streams.
-        return match stream_chat_dialect(state, neutral, DialectWire::Anthropic, model).await {
+        return match stream_chat_dialect(
+            state,
+            neutral,
+            DialectWire::Anthropic,
+            model,
+            think_budget,
+        )
+        .await
+        {
             Ok(resp) => resp,
             Err((status, refused)) => {
                 let message = refused
@@ -2217,9 +2389,13 @@ pub async fn handle_v1_dialect_anthropic_messages(
             }
         };
     }
-    match run_chat_dialect(state, neutral, "anthropic-messages").await {
+    match run_chat_dialect(state, neutral, "anthropic-messages", think_budget).await {
         Ok(chat) => {
             let mut answer = crate::dialects::chat_to_anthropic_message(&chat, &model);
+            // BML-11: the counters are there when the budget was used as a cap, so a client can tell.
+            if let Some(t) = chat.get("nexus_think") {
+                answer["nexus_think"] = t.clone();
+            }
             if !notes.is_empty() {
                 answer["nexus_dialect_notes"] =
                     Value::Array(notes.into_iter().map(Value::String).collect());
@@ -2272,7 +2448,8 @@ pub async fn handle_v1_dialect_responses(
         .to_string();
     if neutral.get("stream").and_then(Value::as_bool) == Some(true) {
         // NTI-100: Codex always streams.
-        return match stream_chat_dialect(state, neutral, DialectWire::Responses, model).await {
+        return match stream_chat_dialect(state, neutral, DialectWire::Responses, model, None).await
+        {
             Ok(resp) => resp,
             Err((status, refused)) => {
                 let message = refused
@@ -2290,7 +2467,7 @@ pub async fn handle_v1_dialect_responses(
             }
         };
     }
-    match run_chat_dialect(state, neutral, "responses").await {
+    match run_chat_dialect(state, neutral, "responses", None).await {
         Ok(chat) => {
             let mut answer = crate::dialects::chat_to_responses(&chat, &model);
             if !notes.is_empty() {

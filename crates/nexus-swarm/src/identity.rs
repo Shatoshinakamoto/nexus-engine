@@ -10,16 +10,22 @@
 //! Security controls:
 //! - NIST SP 800-57 5.2 / `SWM-D2`: this key is used only for the swarm. It is never the `.nxu` update-signing key,
 //!   the media provenance key or any P2P-AI key, so a signature made for one purpose cannot be replayed in another.
-//! - CWE-732 / NIST SC-12: folder 0700 and file 0600 on Unix (on Windows the per-user profile folder's ACL applies);
-//!   atomic create through a temporary file and `hard_link`, so a concurrent start never overwrites a key.
+//! - CWE-732 / NIST SC-12: a new key file is readable by its owner only before the first key byte is written (0600 on
+//!   Unix, an owner-only access list on Windows), and so is the folder when this code makes it (0700 / owner-only;
+//!   `nexus_pq_sign::key_file`). Until SWM-20 the Windows side relied on the user profile, which does not cover a
+//!   settings folder on another drive. Atomic create through a temporary file and `hard_link`, so a concurrent start
+//!   never overwrites a key.
 //! - A present but unreadable or malformed key is an error and is never silently replaced (that would change the
 //!   node's identity and break every trust entry peers hold for it).
 //! - Key bytes never appear in errors or logs (CWE-532); errors are fixed reason codes.
 //! - Ed25519 from `ring` (vetted implementation); key generation from the OS CSPRNG (CWE-330).
 //!
-//! Dependencies: ring (already pinned `=0.17.14`), hex.
+//! Dependencies: ring (already pinned `=0.17.14`), hex, nexus-pq-sign (the workspace's rules for private key files).
 
+use std::io::Write;
 use std::path::Path;
+
+use nexus_pq_sign::key_file;
 
 use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
@@ -64,7 +70,11 @@ impl NodeIdentity {
             return Self::load(path);
         }
         let dir = path.parent().ok_or("swarm-key-path-invalid")?;
+        let existed = dir.exists();
         std::fs::create_dir_all(dir).map_err(|_| "swarm-key-folder-unavailable")?;
+        // SECURITY: a folder made here is for its owner only, on Windows through an access list that its files inherit
+        // (CWE-732). On Unix a folder that other swarm files made first is tightened as well.
+        key_file::lock_new_dir(dir, existed).map_err(|_| "swarm-key-folder-permissions")?;
         restrict(dir, 0o700).map_err(|_| "swarm-key-folder-permissions")?;
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new())
             .map_err(|_| "swarm-key-generation-failed")?;
@@ -73,8 +83,19 @@ impl NodeIdentity {
             .and_then(|n| n.to_str())
             .ok_or("swarm-key-path-invalid")?;
         let tmp = dir.join(format!("{name}.tmp-{}", std::process::id()));
-        std::fs::write(&tmp, pkcs8.as_ref()).map_err(|_| "swarm-key-write-failed")?;
-        restrict(&tmp, 0o600).map_err(|_| "swarm-key-permissions")?;
+        // Left over from a start that stopped half way with the same process id: it was never a key in use.
+        let _ = std::fs::remove_file(&tmp);
+        // SECURITY: private before the first key byte is written, and never an existing file (CWE-732, CWE-59).
+        let mut f = key_file::create_private(&tmp).map_err(|e| match e.as_str() {
+            "key-permissions" => "swarm-key-permissions",
+            _ => "swarm-key-write-failed",
+        })?;
+        let written = f.write_all(pkcs8.as_ref()).and_then(|()| f.sync_all());
+        drop(f);
+        if written.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+            return Err("swarm-key-write-failed");
+        }
         // `hard_link` fails if another process created the key first: use theirs, never overwrite.
         let linked = std::fs::hard_link(&tmp, path);
         let _ = std::fs::remove_file(&tmp);
@@ -158,6 +179,22 @@ mod tests {
                 0o700
             );
         }
+        // The key is private by the same check the signing keys use, on every platform, and nothing is left beside it.
+        key_file::check_private(&path).unwrap();
+        assert_eq!(
+            std::fs::read_dir(path.parent().unwrap()).unwrap().count(),
+            1
+        );
+        // A leftover of a start that stopped half way does not get in the way of a new key.
+        let again = dir.join("again").join("identity.pk8");
+        std::fs::create_dir_all(again.parent().unwrap()).unwrap();
+        let leftover = again.with_file_name(format!("identity.pk8.tmp-{}", std::process::id()));
+        std::fs::write(&leftover, b"half").unwrap();
+        assert_ne!(
+            NodeIdentity::load_or_create(&again).unwrap().node_id(),
+            a.node_id()
+        );
+        assert!(!leftover.exists());
         // A corrupted key is an error, never replaced.
         std::fs::write(&path, b"not a key").unwrap();
         assert_eq!(

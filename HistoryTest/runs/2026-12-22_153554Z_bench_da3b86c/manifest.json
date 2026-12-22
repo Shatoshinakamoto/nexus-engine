@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10b03126ed0bcd691ea4831a57276df13492bcadf4472928de8181b29b7f494f",
+   "size": 1787
+  },
+  "command.txt": {
+   "sha256": "ec47d935b764f5e128d1f9cb4ab66ed1606e967a10337cb92c604b93356d9696",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "97aee47608957dbcb3dd56716f719a3fb784a338d852d63537e5740088c127a0",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "0e447d912bc9bf01ed23cfabab839e03e038c3df1471d0ab8816f2508e8e0ccb",
+   "size": 1241
+  },
+  "results/summary.txt": {
+   "sha256": "0831ba26956d784f753562ff3be475b99c82b6924fb2fb0632d03060a0c132bd",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b0536d66086e23ffca658c95b63b300490331f914cad0b288729a582366f80c3",
+  "run_id": "2026-12-22_153000Z_bench_da3b86c"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "da3b86cbc2a6097bc5bfeada23a29c88073bcd27",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:35:54Z",
+  "dirty": true,
+  "duration_s": 233.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_153554Z_bench_da3b86c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hugging Face job of nexus-p2p-network with the strict nexus-bench, provider waits when Hugging Face says too many reques",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

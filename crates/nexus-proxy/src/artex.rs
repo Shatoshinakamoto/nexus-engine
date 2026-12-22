@@ -230,12 +230,12 @@ impl Engagement {
 /// client from the proxy so TLS settings and the connection pool are reused.
 pub struct ArtexClient<'a> {
     cfg: &'a ArtexConfig,
-    http: &'a reqwest::Client,
+    http: &'a nexus_tls::RoutedClient,
 }
 
 impl<'a> ArtexClient<'a> {
     /// New client over an existing reqwest client (e.g. `AppState.http_client`).
-    pub fn new(cfg: &'a ArtexConfig, http: &'a reqwest::Client) -> Self {
+    pub fn new(cfg: &'a ArtexConfig, http: &'a nexus_tls::RoutedClient) -> Self {
         ArtexClient { cfg, http }
     }
 
@@ -404,7 +404,10 @@ impl InstallSpec {
 /// - Byte-capped download (CWE-400); integrity verified against the pinned hash before
 ///   the bytes are returned (CWE-494, NIST SI-7). A mismatch returns an error and the
 ///   bytes are dropped.
-pub async fn download_pinned(spec: &InstallSpec, http: &reqwest::Client) -> Result<Vec<u8>> {
+pub async fn download_pinned(
+    spec: &InstallSpec,
+    http: &nexus_tls::RoutedClient,
+) -> Result<Vec<u8>> {
     if std::env::var(INSTALL_ENV).ok().as_deref() != Some("1") {
         return Err(ArtexError::Disabled(format!(
             "{INSTALL_ENV} is not set to 1"
@@ -608,7 +611,7 @@ mod tests {
             .enable_all()
             .build()
             .unwrap();
-        let client = nexus_tls::http_client();
+        let client = nexus_tls::RoutedClient::new(|b| b).unwrap();
         let r = rt.block_on(download_pinned(&spec, &client));
         assert!(matches!(r, Err(ArtexError::Disabled(_))));
     }

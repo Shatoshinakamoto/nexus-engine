@@ -1,0 +1,5 @@
+
+running 1 test
+test thinking_cap_over_http_on_a_real_reasoning_model ... [nexus-runtime] loaded 'think.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+BML11-HTTP route=/v1/chat/completions stream=false nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/v1/chat/completions stream=true nexus_think={"capped":1,"cues":0,"tokens":24}

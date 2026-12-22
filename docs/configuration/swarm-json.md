@@ -10,12 +10,18 @@ The peer swarm settings (feature page: [`features/peer-swarm.md`](../features/pe
 |---|---|---|
 | Built-in default | everything off | used when the file is missing |
 | Settings file | `NEXUS_SWARM_SETTINGS` if set; else `swarm.json` in the growth-limits folder (`%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` or `~/.config/nexus/` elsewhere) | `--settings` on the command overrides |
-| Node key | `swarm/identity.pk8` next to the settings file | created by `swarm identity`; private |
+| NEXUS Desktop started with `--nexus-data-dir=<folder>` | `<folder>/peer-swarm/swarm.json` | since 2026-12-22 (`SWM-20`): the app sets `NEXUS_SWARM_SETTINGS` for the runtime it starts, so that copy has its own settings, consent and node key ([`commands/claude-rust.md`](../commands/claude-rust.md#a-copy-with-its-own-data-folder)) |
+| Node key | `swarm/identity.pk8` next to the settings file | created by `swarm identity` or when the swarm first starts; private |
 
 The file is read at every command and request, so changes apply without a restart. A file that is not a regular
 file, is over 64 KiB, has an unknown key or breaks a rule below is an error, and the swarm is treated as **off**
 (fail closed). Writes are atomic (temp file, then rename). Format: JSON (no comments), so the keys are documented
 here. No key holds a secret.
+
+**Folder permissions.** The usual folder keeps the permissions of your profile. Any other folder is made readable and
+writable by its owner only (0700; on Windows an owner-only access list that everything inside inherits) when the
+runtime or the command makes it. A folder that exists keeps the permissions it has, so make sure nobody else can write
+there: this file decides whether this computer is in the swarm and which peers it trusts (CWE-732, NIST AC-3).
 
 ## Keys
 

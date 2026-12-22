@@ -98,7 +98,7 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 8] = [
+const LONG_ACTIONS: [&str; 10] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -110,6 +110,10 @@ const LONG_ACTIONS: [&str; 8] = [
     "runtime.nxuUnpack",
     // NTI-107: a notebook answer waits for the local model (the runtime gives it at most 110 s).
     "runtime.catdbOp",
+    // CSH-46/48: the adapter a model used before is checked again, which can mean reading a large model file. The
+    // runtime finishes the work also when the answer comes too late.
+    "runtime.shareStopUse",
+    "runtime.shareRemove",
 ];
 
 /// The services as the bridge needs them (the supervisor in the app, a fake in tests).
@@ -389,6 +393,17 @@ impl Drop for Inflight<'_> {
     fn drop(&mut self) {
         self.0.fetch_sub(1, Ordering::SeqCst);
     }
+}
+
+/// Desktop settings that were checked and, where needed, allowed by the person, but not written yet. It holds the
+/// settings turn, so nothing else can save desktop settings between the answer and the write (CWE-367).
+struct ReadyConfig<'a> {
+    _turn: tokio::sync::MutexGuard<'a, ()>,
+    next: DesktopConfig,
+    changes: Vec<crate::config_diff::ConfigChange>,
+    asked: bool,
+    digest: String,
+    action: String,
 }
 
 /// The bridge: dispatcher plus handlers.
@@ -1906,26 +1921,44 @@ impl Bridge {
 
     /// Saves checked settings after the right confirmation; shared by set, reset and import.
     async fn save_config(&self, next: DesktopConfig, action: &str) -> Result<Value, BridgeError> {
-        let _turn = self.config_turn.lock().await;
+        match self.ready_config(next, action).await? {
+            Ok(ready) => self.store_config(ready).await,
+            Err(answer) => Ok(answer),
+        }
+    }
+
+    /// Why a new engine state file cannot be used; None when it can, or when it is not new.
+    ///
+    /// Security: checked on disk before any dialog, so the person is never asked about a file the proxy start would
+    /// refuse (owner, permissions, SQLite header; CWE-73, CWE-732).
+    async fn new_engine_state_problem(&self, next: &DesktopConfig) -> Result<Option<String>, BridgeError> {
+        let mine = self.deps.config.get().engine_state_path;
+        let Some(path) = next.engine_state_path.clone().filter(|p| mine.as_deref() != Some(p.as_str())) else {
+            return Ok(None);
+        };
+        let host = Arc::clone(&self.deps.setup);
+        let problem = blocking(move || Ok(host.engine_state_problem(&path))).await?;
+        Ok(problem.map(|p| format!("That engine state file cannot be used. {p}")))
+    }
+
+    /// The first half of [`Bridge::save_config`]: checks, and the person's answer. Nothing is written yet, so an import
+    /// can ask everything before it changes anything.
+    /// @returns the settings to store, or the answer for the window when there is nothing to change ("ok") or when
+    /// they are refused or declined.
+    async fn ready_config(
+        &self,
+        next: DesktopConfig,
+        action: &str,
+    ) -> Result<Result<ReadyConfig<'_>, Value>, BridgeError> {
+        let turn = self.config_turn.lock().await;
         let prev = self.deps.config.get();
         let changes = config_changes(&prev, &next);
         // Nothing to change: no dialog and no write (an import of the current settings, a reset of defaults).
         if changes.is_empty() {
-            return Ok(json!({ "ok": true, "config": prev.to_value() }));
+            return Ok(Err(json!({ "ok": true, "config": prev.to_value() })));
         }
-        // SECURITY: a new engine state file is checked on disk before the dialog, so the person is never asked about
-        // a file the proxy start would refuse (owner, permissions, SQLite header; CWE-73, CWE-732).
-        if let Some(path) = next
-            .engine_state_path
-            .clone()
-            .filter(|p| prev.engine_state_path.as_deref() != Some(p.as_str()))
-        {
-            let host = Arc::clone(&self.deps.setup);
-            if let Some(problem) = blocking(move || Ok(host.engine_state_problem(&path))).await? {
-                return Ok(
-                    json!({ "ok": false, "error": format!("That engine state file cannot be used. {problem}"), "code": "E_BAD_REQUEST" }),
-                );
-            }
+        if let Some(problem) = self.new_engine_state_problem(&next).await? {
+            return Ok(Err(json!({ "ok": false, "error": problem, "code": "E_BAD_REQUEST" })));
         }
         let sensitive = changes.iter().any(|c| c.sensitive);
         let approval: Option<ApprovalRequest> = if action == "config.reset" {
@@ -1942,9 +1975,16 @@ impl Bridge {
             let answer = self.deps.approvals.request(req).await?;
             digest = answer.digest;
             if answer.decision != Decision::Allowed {
-                return Ok(declined(answer.decision, "Your settings were not changed."));
+                return Ok(Err(declined(answer.decision, "Your settings were not changed.")));
             }
         }
+        Ok(Ok(ReadyConfig { _turn: turn, next, changes, asked: approval.is_some(), digest, action: action.into() }))
+    }
+
+    /// The second half of [`Bridge::save_config`]: writes the settings and the audit entry.
+    async fn store_config(&self, ready: ReadyConfig<'_>) -> Result<Value, BridgeError> {
+        let ReadyConfig { _turn, next, changes, asked, digest, action } = ready;
+        let action = action.as_str();
         let store = Arc::clone(&self.deps.config);
         let next_value = next.to_value();
         let to_save = next_value.clone();
@@ -1955,7 +1995,7 @@ impl Bridge {
                     saved.hf_mirror.as_deref(),
                     saved.hf_mirror_trust_hashes,
                 );
-                if approval.is_none() {
+                if !asked {
                     // Non-sensitive saves are recorded too (NIST CM-3), with labels only, never key values.
                     let labels = changes
                         .iter()
@@ -1982,7 +2022,7 @@ impl Bridge {
                 Ok(json!({ "ok": true, "config": saved.to_value() }))
             }
             Err(e) => {
-                if approval.is_some() {
+                if asked {
                     let detail =
                         utf16_prefix(&format!("Allowed, but saving failed: {}", e.message), 300);
                     self.audit(NewAuditEntry {
@@ -4007,6 +4047,85 @@ mod tests {
         assert!(ap["done"].to_string().contains("updated project Shared"));
         // A used handle is gone.
         assert_eq!(s.ok("settings.bundleApply", json!({"handle": handle})).await["ok"], false);
+        // Every change is named in the native question, desktop settings one by one (fault found 2026-12-22: they were
+        // one line, "merged over yours", and only the first 40 lines were shown).
+        let import = |sections: Value| json!({"input": json!({"format": "nexus-settings/1", "profile": "full", "sections": sections}).to_string()});
+        let pv = s.ok("settings.bundlePreview", import(json!({"desktopConfig": {"appearance": {"theme": "dark"}, "mockUpstream": true}}))).await;
+        assert!(pv["plan"].to_string().contains("Appearance theme: dark"), "{pv}");
+        s.answers(Some(false));
+        let before = s.asked();
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await["declined"], true);
+        assert_eq!(s.asked(), before + 1);
+        let shown = s.dialog.asked.lock().unwrap().last().unwrap().detail.clone();
+        assert!(shown.contains("Appearance theme: dark") && shown.contains("Offline demo replies turned on"), "{shown}");
+        // A list that is too long for one dialog is asked in parts; a no to any part changes nothing.
+        let projects: Vec<Value> = (0..60).map(|i| json!({"name": format!("Bulk {i}"), "description": format!("About {i}.")})).collect();
+        let pv = s.ok("settings.bundlePreview", import(json!({"projects": projects}))).await;
+        assert_eq!(pv["plan"].as_array().unwrap().len(), 121);
+        let before = s.asked();
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await["declined"], true);
+        assert_eq!(s.asked(), before + 1);
+        s.answers(Some(true));
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await["ok"], true);
+        let asked: Vec<String> = s.dialog.asked.lock().unwrap()[before + 1..].iter().map(|q| format!("{}\n{}\n{}", q.message, q.detail, q.allow_label)).collect();
+        let all = asked.join("\n");
+        assert!((0..60).all(|i| all.contains(&format!("Project \"Bulk {i}\": create")) && all.contains(&format!("\"About {i}.\""))), "every project is named");
+        assert!(asked[0].contains("part 1 of 2") && asked[0].contains("until you allow every part"), "{}", asked[0]);
+        assert_eq!(asked.iter().filter(|q| q.ends_with("\nImport")).count(), 1, "only the last page of the last part can import");
+        assert!(asked.last().unwrap().ends_with("\nImport"));
+        // A file that a store refuses is refused before the person is asked, and nothing of it is written.
+        let pv = s.ok("settings.bundlePreview", import(json!({"projects": [{"name": "Half"}], "routing": {"mode": "nonsense"}}))).await;
+        let before = s.asked();
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert!(r["ok"] == false && r["error"].as_str().unwrap().starts_with("Routing: "), "{r}");
+        assert_eq!(s.asked(), before);
+        let names = s.ok("develop.get", json!({})).await.to_string();
+        assert!(names.contains("Bulk 59") && !names.contains("\"Half\""));
+        // The file changes something that another program changes too while the question is open: nothing is written
+        // (CWE-367). The same file, previewed again, works.
+        let one = json!({"desktopConfig": {"appearance": {"theme": "light"}}, "projects": [{"name": "Bulk 1", "description": "From the file."}]});
+        let pv = s.ok("settings.bundlePreview", import(one.clone())).await;
+        let dev = s.dir.join("develop");
+        *s.dialog.meanwhile.lock().unwrap() = Some(Box::new(move || {
+            crate::develop::DevelopStore::new(dev)
+                .update(|b, now| {
+                    let id = b.projects.iter().find(|p| p.name == "Bulk 1").unwrap().id.clone();
+                    crate::develop::apply(b, crate::develop::Actor::Person, "projectUpdate", &json!({"id": id, "description": "From the file."}), now)
+                })
+                .unwrap();
+        }));
+        let theme = || serde_json::from_str::<Value>(&s.config.export_json()).unwrap()["appearance"]["theme"].clone();
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert!(r["error"].as_str().unwrap().contains("while the question was open"), "{r}");
+        assert_eq!(theme(), "system");
+        let pv = s.ok("settings.bundlePreview", import(one)).await;
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert_eq!((r["ok"].clone(), theme()), (json!(true), json!("light")), "{r}");
+        // An engine state file that cannot be used is refused before the question, and a no to the second question,
+        // the one about sensitive desktop settings, keeps the other parts out as well.
+        let made = || async { s.ok("develop.get", json!({})).await.to_string().contains("\"Late\"") };
+        let late = json!([{"name": "Late"}]);
+        let gone = s.dir.join("no-such.db").to_string_lossy().into_owned();
+        let pv = s.ok("settings.bundlePreview", import(json!({"desktopConfig": {"engineStatePath": gone}, "projects": late}))).await;
+        let before = s.asked();
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert!(r["error"].as_str().unwrap().starts_with("Nothing was imported. That engine state file cannot be used."), "{r}");
+        assert_eq!((s.asked(), made().await), (before, false));
+        let pv = s.ok("settings.bundlePreview", import(json!({"desktopConfig": {"mockUpstream": true}, "projects": late}))).await;
+        s.dialog.queue.lock().unwrap().extend([true, false]);
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert!(r["declined"] == true && r["error"].as_str().unwrap().starts_with("Nothing was imported."), "{r}");
+        assert_eq!((s.asked(), made().await), (before + 2, false));
+        // The person can read which computer an address belongs to; only a key is masked, and the line says so.
+        let key = format!("ghp_{}", "a1B2".repeat(9));
+        let pv = s
+            .ok("settings.bundlePreview", import(json!({"projects": [{"name": "Hosts", "description": "http://192.168.1.20:11434", "instructions": format!("Use {key}")}]})))
+            .await;
+        s.answers(Some(false));
+        s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        let shown = s.dialog.asked.lock().unwrap().last().unwrap().detail.clone();
+        assert!(shown.contains("http://192.168.1.20:11434"), "{shown}");
+        assert!(!shown.contains(&key) && shown.contains("(hidden: it looks like a key; the preview shows it)"), "{shown}");
         // Revoke needs the right token.
         let bad = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": "0".repeat(32)})).await;
         assert_eq!(bad["ok"], false);
@@ -4038,6 +4157,9 @@ mod tests {
         let ids: Vec<&str> = pr["value"]["presets"].as_array().unwrap().iter().map(|p| p["id"].as_str().unwrap()).collect();
         assert_eq!(ids, ["qwen-code", "codex", "claude-code"]);
         assert_eq!(pr["value"]["refused"][0]["tool"], "aider");
+        // The card gets the word for what limits a WORKER here, never the local connectors' Windows job (CWE-693).
+        let guard = crate::cli_worker::protection(&crate::mcp_stdio::Isolation::detect());
+        assert_eq!(pr["value"]["sandbox"], guard.label);
         s.answers(Some(true));
         let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
             .as_str()
@@ -4433,6 +4555,16 @@ mod tests {
         s.answers(Some(false));
         assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "payload": {"id": cid}})).await["declined"], true);
         s.answers(Some(true));
+        // Every argument is in the question: until 2026-12-22 it stopped after 24 of up to 64.
+        let argv: Vec<String> = std::iter::once("true".to_string()).chain((1..64).map(|i| format!("arg-{i}-end"))).collect();
+        let long = s.ok("develop.act", json!({"action": "checkAdd", "payload": {"projectId": pj, "name": "long", "argv": argv}})).await;
+        let long_id = long["value"]["id"].clone();
+        assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "payload": {"id": long_id}})).await["ok"], true, "{long}");
+        {
+            let asked = s.dialog.asked.lock().unwrap();
+            let shown: String = asked.iter().map(|a| a.detail.as_str()).collect::<Vec<_>>().join("\n");
+            assert!((1..64).all(|i| shown.contains(&format!("arg-{i}-end"))), "{shown}");
+        }
         assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "payload": {"id": cid}})).await["ok"], true);
         let run = s.ok("develop.act", json!({"action": "checkRun", "payload": {"id": cid, "workspaceId": ws}})).await;
         assert_eq!(run["run"]["passed"], true, "{run}");
@@ -4797,7 +4929,8 @@ mod tests {
             return;
         }
         let marker = s.dir.join("ran.txt");
-        let code_text = format!("open({:?}, 'w').write('x')\nprint(6 * 7)", marker.to_string_lossy());
+        // The end of a long line is in the question too: until 2026-12-22 it stopped after 200 characters.
+        let code_text = format!("open({:?}, 'w').write('x')\nprint(6 * 7)\nx = 1{}; print('the end')", marker.to_string_lossy(), " + 1".repeat(120));
         s.answers(Some(false));
         let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
         assert_eq!(r["ok"], false, "{r}");
@@ -4805,6 +4938,7 @@ mod tests {
         assert!(!marker.exists(), "declined = not run");
         let detail = s.dialog.asked.lock().unwrap()[0].detail.clone();
         assert!(detail.contains("Network: off") && detail.contains("print(6 * 7)"), "{detail}");
+        assert!(detail.replace('\n', "").contains("the end"), "{detail}");
         s.answers(Some(true));
         let r = s.ok("code.run", json!({"lang": "python", "code": "print(6 * 7)"})).await;
 
@@ -6004,6 +6138,24 @@ mod tests {
             "allowHttp": true, "private": [{"host": "shop.test", "address": "127.0.0.1:9"}],
             "model": "test-model", "maxSteps": 5
         })
+    }
+
+    /// The programs that ship with the app are found in its `bin/` folder: on Linux that folder is not near the app's
+    /// own program, so until 2026-12-22 a shipped nexus-browse would not have been found.
+    #[tokio::test]
+    async fn shipped_programs_are_found_in_the_apps_bin_folder() {
+        let s = setup("bridge-shipped", vec![]);
+        let find = |dir: Option<&std::path::Path>| super::fast_bridge::find_program("nexus-browse", dir);
+        let bin = s.dir.join("bin");
+        assert_eq!(s.bridge.bundled_bin(), Some(bin.as_path()));
+        let file = bin.join(format!("nexus-browse{}", std::env::consts::EXE_SUFFIX));
+        assert_ne!(find(Some(bin.as_path())), Some(file.clone()), "nothing is there yet");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(&file, "x").unwrap();
+        assert_eq!(find(Some(bin.as_path())), Some(file.clone()));
+        // SECURITY: a relative folder is never searched (CWE-426), and a development build has none.
+        assert_ne!(find(Some(std::path::Path::new("bin"))), Some(file.clone()));
+        assert_ne!(find(None), Some(file));
     }
 
     /// NTI-78: a run starts only after "Start", each risky action is relayed to the native dialog and the answer

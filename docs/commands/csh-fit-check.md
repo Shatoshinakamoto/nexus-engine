@@ -1,9 +1,9 @@
-# `csh_fit_check.sh`: adapter fit grades and search filters on a real runtime (CSH-44, CSH-45)
+# `csh_fit_check.sh`: adapter fit grades and search filters on a real runtime (CSH-44, CSH-45, CSH-59)
 
 `scripts/real/csh_fit_check.sh` starts a real `nexus-runtime` and checks the routes behind the desktop's "Check
 against my models" button and "More filters" (see
-[features/community-sharing-hub.md](../features/community-sharing-hub.md), section 4c). Security references: CWE-20,
-CWE-22, CWE-306, CWE-352, CWE-667, CWE-732.
+[features/community-sharing-hub.md](../features/community-sharing-hub.md), sections 2 and 4c). Security references:
+CWE-20, CWE-22, CWE-59, CWE-306, CWE-345, CWE-352, CWE-667, CWE-732.
 
 ## Synopsis
 
@@ -44,12 +44,18 @@ The script takes no flags. It needs `bash`, `curl`, `python3` (standard library 
    file must have been kept. Before the fix of 2026-12-22 the lock stayed taken until the runtime restarted.
 5. **Search filters**: `fits=mine`, `licence`, `kind`, `sort=smallest`, `max_bytes`, `min_score`, `publisher`; eight
    malformed values are refused; with no models installed `fits=mine` answers nothing.
-6. **Real model (optional)**: with `REAL_GGUF`, an adapter of the model's own layer size is "Compatible variant" and
+6. **Files that are not a whole model (step 4b, CSH-59)**: a model without the adapter's block says which blocks it
+   has; a part of a split model whose first file is missing is graded "Unknown" as a part; a picture encoder is named
+   as an encoder; a model split into two files is one row with the size of both, and a layer that only its second file
+   holds counts; no exact match is offered for it, asking anyway hashes nothing, and nothing is remembered; no reason
+   says "fewer layers"; a link in place of a part does not complete the model; `nexus-share profile` reports the same
+   roles.
+7. **Real model (optional)**: with `REAL_GGUF`, an adapter of the model's own layer size is "Compatible variant" and
    a 64x64 adapter is refused with the real size in the reason.
 
 ## Exit codes and output
 
-- `0` and a last line `PASS`: every check passed. Each check prints `ok <name>`.
+- `0` and a last line `PASS`: every check passed (60 checks, 64 with `REAL_GGUF`). Each check prints `ok <name>`.
 - `1`: the first failed check prints `FAIL <name>: <answer>` and the script stops.
 - `FAIL the big file was read in under 0.3 s; ...` is not a product fault: the sparse file was too small for this
   machine, so step 3b was not exercised. Set `CSH_FIT_HUGE_MB` higher.
