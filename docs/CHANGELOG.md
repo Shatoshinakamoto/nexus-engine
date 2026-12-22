@@ -1,3 +1,8 @@
+## 2026-12-22 - Sheprd concepts plan: statuses
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: SHP-6 and SHP-14 core built in nexus-p2p-ide, SHP-N5 built in
+  nexus-p2p-network (network half of SHP-17); MASTER-UNIFIED row now 40/1/5/34.
+
 ## 2026-12-21 - Auto-plan: cap speed-path thread recommendation at 8 (PRC-51); PC findings PRC-05/10
 
 ### Changed
