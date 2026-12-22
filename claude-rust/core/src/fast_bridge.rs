@@ -143,6 +143,23 @@ impl Bridge {
                 cmd.env(k, v);
             }
         }
+        // NTI-147: on Windows with a gnu default Rust toolchain, Node ports cannot build (napi-build needs
+        // libnode.dll). When the person set no toolchain and an msvc one is installed, the run uses it.
+        // SECURITY: the name is allow-list checked in fast_kit before it reaches the environment (CWE-20); the
+        // person's own RUSTUP_TOOLCHAIN is never replaced.
+        if cfg!(windows) {
+            let person_set = std::env::var_os("RUSTUP_TOOLCHAIN").is_some();
+            let home = std::env::var_os("RUSTUP_HOME")
+                .map(std::path::PathBuf::from)
+                .or_else(|| std::env::var_os("USERPROFILE").map(|h| std::path::PathBuf::from(h).join(".rustup")));
+            if let Some(home) = home {
+                // Two small file reads, off the async threads.
+                let pick = tokio::task::spawn_blocking(move || kit::msvc_toolchain_in(&home, person_set)).await;
+                if let Ok(Some(toolchain)) = pick {
+                    cmd.env("RUSTUP_TOOLCHAIN", toolchain);
+                }
+            }
+        }
         cmd.env("NEXUS_DEVELOP_FAST", "1");
         let mut child = cmd.spawn().map_err(|_| bad("fast-anything could not be started."))?;
         let mut out = child.stdout.take();
@@ -211,9 +228,10 @@ impl Bridge {
         let parsed = kit::parse_json(&run.out);
         match (run.code, parsed) {
             (Some(0), Some(v)) => json!({ "ok": true, "value": view(&v) }),
+            // NTI-147: error_text adds a plain-words hint when the output shows the gnu toolchain failure.
             (_, Some(v)) => json!({ "ok": false, "code": "E_FAILED", "value": view(&v),
-                "error": kit::error_tail(&run.err) }),
-            _ => json!({ "ok": false, "code": "E_FAILED", "error": kit::error_tail(&run.err) }),
+                "error": kit::error_text(&run.err, &run.out) }),
+            _ => json!({ "ok": false, "code": "E_FAILED", "error": kit::error_text(&run.err, &run.out) }),
         }
     }
 
