@@ -3,9 +3,10 @@
 //! Purpose: NTI-78, the native browser agent (NTI-10, `nexus-browse`) in NEXUS Desktop. The person types a task,
 //! picks the sites the run may reach, and watches a report of every step, approval and refused write. Bridge
 //! methods:
-//! - `browse.start {task, hosts[], startUrl?, allowHttp?, private[]?, model?, maxSteps?}`: checks the request,
-//!   asks in a native dialog that names the task, every site and the model ("Start"), then starts `nexus-browse
-//!   --approval-pipe` with a fixed argument list and a cleared environment;
+//! - `browse.start {task, hosts[], startUrl?, allowHttp?, private[]?, model?, maxSteps?, readMenus?}`: checks the
+//!   request, asks in a native dialog that names the task, every site and the model ("Start"), then starts
+//!   `nexus-browse --approval-pipe` with a fixed argument list and a cleared environment. `readMenus` (NTI-134, on
+//!   unless false) lets the agent read the start site's menu pages itself before its first step; the dialog says so;
 //! - `browse.status`: the current or last run (state, counts, the report when it finished);
 //! - `browse.stop`: stops the run (the browser and the program end).
 //!
@@ -82,6 +83,9 @@ pub(crate) struct StartPlan {
     pub private: Vec<(String, std::net::SocketAddr)>,
     pub model: Option<String>,
     pub max_steps: u16,
+    /// NTI-134: let the agent read the start site's menu pages itself before the first model call (read only),
+    /// so it finds pages behind menus. On unless the window turns it off (`readMenus: false`).
+    pub read_menus: bool,
 }
 
 /// What the window sees of a run.
@@ -174,7 +178,16 @@ fn valid_model(m: &str) -> bool {
 /// characters other than line breaks and tabs, every site is a plain host name, the start page is on a listed site
 /// with an allowed scheme, private addresses only for listed exact hosts.
 pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
-    const KEYS: [&str; 7] = ["task", "hosts", "startUrl", "allowHttp", "private", "model", "maxSteps"];
+    const KEYS: [&str; 8] = [
+        "task",
+        "hosts",
+        "startUrl",
+        "allowHttp",
+        "private",
+        "model",
+        "maxSteps",
+        "readMenus",
+    ];
     let obj = p.as_object().ok_or("Send the task and the sites.")?;
     if obj.keys().any(|k| !KEYS.contains(&k.as_str())) {
         return Err("Unknown field in the request.");
@@ -263,6 +276,12 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
             _ => return Err("Steps must be a whole number from 1 to 50."),
         },
     };
+    // NTI-134: a plain switch; anything but true or false is refused (CWE-20).
+    let read_menus = match obj.get("readMenus") {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err("Reading the menus first is either on or off."),
+    };
     Ok(StartPlan {
         task: task.to_string(),
         hosts,
@@ -271,6 +290,7 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
         private,
         model,
         max_steps,
+        read_menus,
     })
 }
 
@@ -342,6 +362,10 @@ pub(crate) fn browse_args(
         format!("--chromium={}", chromium.to_string_lossy()),
         format!("--max-steps={}", plan.max_steps),
     ]);
+    if !plan.read_menus {
+        // NTI-134: the person turned the agent's own page reading off; the agent then opens no page by itself.
+        a.push("--no-scout".into());
+    }
     if no_sandbox {
         // SECURITY-WARNING: INSECURE — DEV ONLY (root in a throw-away container; see NO_SANDBOX_ENV).
         a.push("--insecure-no-sandbox".into());
@@ -523,6 +547,13 @@ impl Bridge {
             crate::describe::quote(&model, 128),
             plan.max_steps
         ));
+        if plan.read_menus && plan.start_url.is_some() {
+            // NTI-134: the person is told before the start that the agent opens pages by itself (NIST AU-2).
+            detail.push(
+                "Before its first step it reads up to 60 pages of the start page's site by itself, to find pages behind menus. It only reads: nothing is clicked, typed or sent."
+                    .into(),
+            );
+        }
         if offline {
             detail.push("Offline Mode is on: starting this run is a one-time exception for the sites above.".into());
         }
@@ -532,7 +563,7 @@ impl Bridge {
         let body = json!({
             "task": plan.task, "hosts": plan.hosts, "startUrl": plan.start_url, "allowHttp": plan.allow_http,
             "private": plan.private.iter().map(|(h, a)| json!({"host": h, "address": a.to_string()})).collect::<Vec<_>>(),
-            "model": model, "maxSteps": plan.max_steps,
+            "model": model, "maxSteps": plan.max_steps, "readMenus": plan.read_menus,
         });
         let req = ApprovalRequest {
             action: "browse.start".into(),
@@ -797,6 +828,12 @@ mod tests {
         assert_eq!(ok.start_url.as_deref(), Some("https://www.docs.example/hours"));
         assert_eq!(ok.max_steps, 20);
         assert!(!ok.allow_http && ok.private.is_empty() && ok.model.is_none());
+        // NTI-134: reading the menus first is on unless the window says false; only true or false is taken.
+        assert!(ok.read_menus);
+        let off = check_start(&json!({"task": "x", "hosts": ["a.example"], "readMenus": false})).unwrap();
+        assert!(!off.read_menus);
+        assert!(check_start(&json!({"task": "x", "hosts": ["a.example"], "readMenus": "no"})).is_err());
+        assert!(check_start(&json!({"task": "x", "hosts": ["a.example"], "readMenus": 0})).is_err());
         let bad = |v: Value| check_start(&v).is_err();
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "extra": 1})));
         assert!(bad(json!({"task": " ", "hosts": ["a.example"]})));
@@ -871,6 +908,12 @@ mod tests {
         assert!(browse_args(&plan, "e", "m", Path::new("/c"), true)
             .iter()
             .any(|x| x == "--insecure-no-sandbox"));
+        // NTI-134: `--no-scout` is passed only when the person turned the page reading off.
+        assert!(!a.iter().any(|x| x == "--no-scout"));
+        let mut quiet = plan.clone();
+        quiet.read_menus = false;
+        let b = browse_args(&quiet, "e", "m", Path::new("/c"), false);
+        assert_eq!(b.iter().filter(|x| *x == "--no-scout").count(), 1, "{b:?}");
     }
 
     #[test]

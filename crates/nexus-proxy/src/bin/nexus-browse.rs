@@ -122,6 +122,11 @@ struct Cli {
     /// With --memory: forget this task's remembered answer page first (for example after a wrong answer).
     #[arg(long, requires = "memory")]
     forget_route: bool,
+    /// NTI-134: do not let the agent open pages by itself before the first step. By default it reads up to 30
+    /// pages of the start page's own site (read only: menus and pages that name the task) and shows the model
+    /// which pages match. Turning this off removes no safety check.
+    #[arg(long)]
+    no_scout: bool,
 }
 
 /// Exit codes: 0 done, 1 run error, 2 bad arguments, 3 stopped by a budget, 4 model or browser error.
@@ -387,6 +392,8 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
         download_dir: dl,
         // NTI-132: the loop guards stay on in the command (the switch exists for A/B measurements).
         loop_guards_off: false,
+        // NTI-134: the site scout is on unless the person turns it off with --no-scout.
+        scout_off: cli.no_scout,
     };
     let tty_ok = std::fs::OpenOptions::new()
         .read(true)

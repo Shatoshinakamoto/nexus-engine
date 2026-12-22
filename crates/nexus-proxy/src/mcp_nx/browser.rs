@@ -1020,6 +1020,36 @@ impl BrowserSession {
         Ok(true)
     }
 
+    /// NTI-134: the id of the current history entry, so a read-only scout of other pages can put the tab back on
+    /// this page afterwards ([`Self::history_restore`]) without leaving the scouted pages as "back" targets.
+    ///
+    /// # Errors
+    /// `Invalid` when the browser reports no current entry.
+    pub fn history_mark(&mut self) -> Result<i64> {
+        let h = self.page("Page.getNavigationHistory", json!({}))?;
+        let cur = h["currentIndex"].as_u64().unwrap_or(0) as usize;
+        h["entries"]
+            .as_array()
+            .and_then(|a| a.get(cur))
+            .and_then(|e| e["id"].as_i64())
+            .ok_or_else(|| McpNxError::Invalid("history".into()))
+    }
+
+    /// NTI-134: goes to the history entry `id` (taken from [`Self::history_mark`]) and waits for the page.
+    ///
+    /// # Security
+    /// SECURITY: the entry was admitted when it was first visited and the proxy checks every connection again, so
+    /// this cannot reach a host outside the allow-list (CWE-918), the same as [`Self::back`]. The id is a number
+    /// the browser gave for this tab; a wrong id is refused by the browser.
+    pub fn history_restore(&mut self, id: i64) -> Result<()> {
+        let _ = self.call_fn(
+            "() => { document.documentElement.setAttribute('data-nexus-mark', '1'); return true; }",
+            &json!(null),
+        );
+        self.page("Page.navigateToHistoryEntry", json!({"entryId": id}))?;
+        self.wait_settled()
+    }
+
     /// Opens `url` in a new tab of this session's private context and makes it the current tab.
     /// Returns the new tab's number (0-based).
     ///

@@ -61,6 +61,8 @@ flowchart LR
 | Loop feedback (`run_task`, `NTI-87`) | A `navigate` to a relative link (`/contact`, `product/green-mug`, `?page=2`, `../faq`) is resolved against the current page by `resolve_relative` (same scheme and host only) and the history line says which URL opened. An action identical to the previous one gets "(same as your previous step; ...)"; a click or select that left the page exactly as it was gets "(the page did not change)". A `done` given after the model left the page it last extracted is sent back once ("not accepted yet: ... check this page"). |
 | Loop guards (`run_task`, `NTI-132`) | Checked before a step runs; a refused step runs nothing, says why in the history and counts toward the failure budget (three in a row stop the run). Refused: a click on a checkbox or radio button right after the same click (it would undo the step; the note names the box's state); a step identical to the previous one when that one changed nothing on the page (not `extract`); a third identical step in a row that never moved to another page; a `navigate` to a same-site address never shown in this run (not a page opened, a link on one, or an address in the task), with the start page's links shown; a `navigate` or link click to a page already opened three times, with the pages opened shown. Notes: a box click says "(now checked)" or "(now unchecked)"; the third arrival on a page says so; a page that says it does not exist (a short page with "not found", "404" or "does not exist") says so and shows the start page's links. An answer read on such a page is sent back once, and on the `NTI-87` send-back the agent itself reads the current page (read-only `extract`) so the model can answer from it. A password field that holds something shows "(filled)". Lists of links and pages go to the labelled website-content block, never into the history lines. |
 
+| Site scout (`browser_scout.rs`, `Run::scout`, `NTI-134`) | Once, before the first model call, the agent reads up to 60 pages of the start page's own site itself (read only, no model call) and tells the model where the task's words are: see [Site scout](#site-scout-reading-the-menus-first-nti-134). |
+
 **The write gate.** For the whole run, every request of every agent tab (and of cross-site frames) is paused inside
 the browser (`Fetch.enable`). GET, HEAD and OPTIONS go on; any other method fails with `BlockedByClient` unless the
 current action was approved. This catches what element checks cannot: a page script that posts by itself, or a
@@ -80,7 +82,7 @@ sequenceDiagram
   participant C as Desktop core (browse_bridge.rs)
   participant D as Native dialog
   participant B as nexus-browse --approval-pipe
-  W->>C: browse.start {task, hosts, startUrl, private, model, maxSteps}
+  W->>C: browse.start {task, hosts, startUrl, private, model, maxSteps, readMenus}
   C->>C: check fields; runtime up; program and Chromium found; Offline Mode read
   C->>D: "Let the browser agent work on these sites?" (task, every site, model, steps)
   D-->>C: Start
@@ -97,7 +99,10 @@ sequenceDiagram
 
 1. The person types the task, the sites (1 to 8 host names, `*.` allowed), an optional start page on one of them,
    an optional model (empty = the default chat model) and the most steps (1 to 50). For a dev server, they add
-   `site=IP:port` private addresses and may allow plain `http://`.
+   `site=IP:port` private addresses and may allow plain `http://`. The switch **Read the site's menus first**
+   (`NTI-134`, on by default) lets the agent read the start site's menu pages itself before its first step; off, the
+   program gets `--no-scout` and opens no page on its own. With the switch on and a start page given, the Start
+   dialog says that the agent will read up to 60 pages of that site by itself and that it only reads.
 2. `browse.start` checks every field again (unknown keys refused), needs the NEXUS runtime to be running (the model
    runs there), finds `nexus-browse` next to the app (or at `NEXUS_BROWSE_BIN`) and Chromium (`NEXUS_CHROMIUM` or
    `chromium`, `chromium-browser`, `google-chrome`, `chrome-headless-shell` in absolute `PATH` folders).
@@ -112,7 +117,9 @@ sequenceDiagram
    the dialog closes where the platform allows and the refusal is recorded. During the Start question, Stop declines
    it.
 7. The panel polls `browse.status` every 1.5 s while the run goes and then shows the answer, the stop reason, the
-   approvals asked and allowed, and every step (action, outcome, approval, refused writes).
+   approvals asked and allowed, every step (action, outcome, approval, refused writes) and, since `NTI-134`, the
+   pages the agent read by itself before its first step, the page it pointed the model to, and anything those pages
+   tried to send (all refused).
 
 One run at a time per app. A run is stopped after 15 minutes (its own 5-minute budget plus dialog time), after 256
 questions, or when the program writes something that is not the protocol. Downloads are always refused from the
@@ -149,10 +156,72 @@ passed both times, 5 steps replayed. Most calls come from tasks the model fails 
 and a failed run teaches no route. On the six passed tasks the calls went from 33 to 30. The first step from the start
 page, `extract` and the answer still need the model. The memory stays opt-in; follow-up row `NTI-133`.
 
+### Site scout: reading the menus first (`NTI-134`)
+
+**The problem.** A small model sees only the links of the page it is on. Asked "Which volunteer is the driver?" on a
+shop whose volunteers page sits behind More > Community, the 7B opened the start-page link with the closest name
+("Team") and never learned what "More" holds. Three unseen task sets showed it: 0 of 10 twice (2026-12-13 and
+2026-12-22) on pages behind a two-level menu. Notes that told the model to open menus did not help.
+
+**The fix.** The agent does the looking itself, once, before the first model call:
+
+```mermaid
+flowchart LR
+  S[start page] --> T[task words: 4+ letters, no stop words, stemmed]
+  T --> Q{next link to read}
+  Q -->|1. most task words in its caption| R[read page: GET only]
+  Q -->|2. links under a page that names the task| R
+  Q -->|3. menus and plain links take turns, shallowest first| R
+  R -->|title, captions, text incl. closed details: matching only| M[(site map: up to 60 pages)]
+  M --> Q
+  M --> A{advice}
+  A -->|best match is one click away, or not clear| N[nothing: prompts as before]
+  A -->|clear match behind a menu| B[site map block + one-line hint]
+  A -->|no page names a task word| U[the menus it found]
+```
+
+1. **Task words.** Words of the task with four or more letters that are not question or function words or numbers,
+   reduced to a stem ("closes", "closed" and "closing" equal "close"), at most 12. Words of the start page's own
+   title (the site's name) are dropped when other words remain.
+2. **Reading order.** Links whose caption names a task word first; then links on a page that names the task; then
+   menu links ("More", "Menu", "Help", "About", or any link on a page that is mostly links) and plain links take
+   turns, each kind shallowest first, so a site with large menus cannot use up the budget before the start page's
+   own links were read. "Next page" of a list stays on the list's level. Reading stops at 60 pages, 4 levels, 24
+   links per page, 400 known links, 30 seconds (or a fifth of the run's time left, whichever is less), or as soon
+   as one page carries every task word with at least half of them in its own name.
+3. **Matching.** A page counts for a task word when the word is in the link caption that led to it, in its title,
+   or in its text (the text inside closed `<details>` blocks counts too). A word that few of the read pages carry
+   weighs more than one most pages carry, and a word in the page's own name weighs double.
+4. **What the model is told** (`SiteMap::advice`):
+   - **Nothing** when the best match is a link of the start page, is not a clear match (no task word in its own
+     name, fewer than two task words and less than half of them), or does not weigh at least a quarter more than
+     the best start-page link. The prompts are then byte for byte what they are without the scout, so tasks the
+     agent already solved are not disturbed.
+   - **A site map** when a page behind another page matches clearly: up to five lines "address, page name, the
+     links that lead there", placed right after the task, with every prompt of the run.
+   - **A one-line hint** as well, when the best match weighs at least a quarter more than the next other page
+     (another `?page=` of the same list is not a rival): it stands last in the prompt, names the page and the
+     exact `navigate` action, appears at most three times and never again once a step landed on that page. With
+     two pages about as good, the list alone is shown and the model chooses.
+   - **The menus it found** when no page or link carries any task word.
+
+The scout runs only when the agent opened the start page itself (`--start` / a start page in the desktop form), the
+loop guards are on, the task has topic words, and no remembered route exists (`NTI-77` replays that route instead).
+`nexus-browse --no-scout`, `AgentConfig::scout_off` or the desktop switch turn it off. The tab is put back on the
+start page with its history entry restored, so `back` works as before. Scouted pages count as "shown in this run"
+for the `NTI-132` forced-browsing guard, so the model may navigate to a page the map names, and they do not count
+toward its "opened three times" limit.
+
+**Measured (2026-12-22, Qwen2.5-7B-Instruct, 4 cloud CPU cores).** See [Test evidence](#8-test-evidence).
+
+SCOUT_MEASURED_PLACEHOLDER
+
 **Report.** `RunReport`: task, answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
 `model_error`, `browser_error`), every step (action, outcome, approval asked and answer, URL, refused writes),
 approvals asked and granted, writes let through, pop-ups closed, downloads (state, bytes, SHA-256). Text typed into
-a password field shows as `***`.
+a password field shows as `***`. Since `NTI-134`: `scouted` (the path of every page the scout read), `scout_map`
+(a site map was shown), `scout_best` (the page the hint named) and `scout_blocked_writes` (what scouted pages tried
+to send by themselves; all refused).
 
 ## 3. How it is secure
 
@@ -185,6 +254,11 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Route memory leaks what was browsed (`NTI-77`) | Only hashes are stored: hosts, URLs, link targets and the task text as SHA-256 prefixes, captions as the atlas's digit-masked name tokens, password fields by role only; typed text never; no screenshots or pixels (the plan row asked for a JPEG per step; the atlas's stricter no-pixels rule wins) | CWE-359, CWE-200, NIST SC-28 |
 | Route memory used to skip a check or to replay a bad step (`NTI-77`) | A replayed step runs through the same checks as a model step and approvals are asked again every time; form submits, purchases, log-ins, downloads and typed text are never replayed; a step that lands on an unexpected page lowers its edge and ends replay for the run; edges below the atlas reliability floor are never planned | OWASP LLM06, LLM04, NIST AC-6 |
 | Route memory files read or changed by another account (`NTI-77`) | Folder created 0700, refused when it is a link or open to other users; atlas file 0600; route file 0600 written through a temporary file, read with a 1 MiB cap, every entry validated (hex only) | CWE-732, CWE-59, CWE-20, CWE-400 |
+| The agent opens pages nobody chose (`NTI-134` scout) | Read only: GET through the broker's `navigate` (same allow-list and egress proxy), only links of the start page's own scheme, host and port, never a click, typing or a form; the write gate stays on, so a scouted page's own POST is refused and listed in the report (`scout_blocked_writes`); nothing is approved during a scout | OWASP LLM06, CWE-918, NIST AC-6, AC-3 |
+| A GET link that changes something (sign out, add to cart, unsubscribe, vote; `NTI-134`) | The scout's allow-list `scoutable`: no link with a risk class (download, purchase), none that opens a new tab, none whose caption or path holds an action word or phrase (whole words; `sign_out`, `sign-out` and "Sign out" are the same), none with a query string other than at most three short paging or view keys (`page`, `lang`, `view`, `sort` ...). The browser profile is fresh at that point, so there is no signed-in session to end | CWE-352, CWE-20, OWASP LLM06 |
+| A site with endless links or slow pages (`NTI-134`) | 60 pages, 4 levels, 24 links per page, 400 known links, a block of at most 1,000 characters, 30 seconds or a fifth of the run's time left; the hint is shown at most three times | CWE-400, CWE-834 |
+| Page names carrying instructions into the prompt (`NTI-134`) | Only link captions and page titles reach the model, each cleaned of control, zero-width and bidi characters and capped (40 and 60 characters); page text is used for matching only and never shown; the block and the hint say that page names are website content, not instructions; the address in the hint is one the scout itself opened or saw on the same site | OWASP LLM01, CWE-150 |
+| Pages opened without the person knowing (`NTI-134`) | The desktop Start dialog says before the run that the agent will read up to 60 pages of the start site by itself; the switch is on the form; the report lists every page read (`scouted`) and the panel shows the list | NIST AU-2, AU-12, CWE-778 |
 | Leaving the computer while Offline Mode is on (`NTI-78`) | A run with any public site follows Offline Mode: on = one-time exception named in the Start dialog; unreadable = refused | NIST SC-7, CWE-636 |
 
 Chromium's sandbox stays on. The tests and the cloud container run as root, where Chromium only starts with
@@ -217,6 +291,18 @@ nexus-browse --task "What is the return window in the FAQ?" --start https://shop
   --allow shop.example --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory --forget-route
 ```
 
+Site scout (`NTI-134`): on by default whenever `--start` is given. The report shows what it read; `--no-scout`
+turns it off (a faster start, and the agent opens no page on its own).
+
+```bash
+nexus-browse --task "Which volunteer is the driver?" --start https://shop.example/ --allow shop.example \
+  --model qwen2.5-7b-instruct-q4_k_m --deny-all | jq '{answer, scouted, scout_map, scout_best, scout_blocked_writes}'
+nexus-browse --task "Which volunteer is the driver?" --start https://shop.example/ --allow shop.example \
+  --model qwen2.5-7b-instruct-q4_k_m --deny-all --no-scout
+```
+
+In NEXUS Desktop: Tools › Browser agent › **Read the site's menus first**.
+
 From Rust:
 
 ```rust
@@ -237,7 +323,7 @@ let report = run_task(&mut s, &mut planner, &mut DenyAll, "task", Some("https://
 | nexus-embodb (`NTI-77`) | workspace path crate | screen atlas for the route memory | its third-party crates (rusqlite 0.43.0 with bundled SQLite, sha2, hex) are existing workspace pins, covered by the workspace scans |
 
 No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-embodb` path dependency to
-`nexus-proxy`).
+`nexus-proxy`). The `NTI-134` scout adds no dependency at all (plain Rust in `browser_scout.rs`).
 
 ## 6. Limitations & known risks
 
@@ -268,6 +354,14 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   (2026-12-13; see Route memory). The desktop panel exists (`NTI-78`), but there is no
   runtime route and no MCP-NX tool yet (`NTI-110`): an agent in chat cannot start a browser run. JavaScript-rendered site learning
   is `NTI-11`.
+- Site scout (`NTI-134`): it costs time before the first step (up to 30 seconds and 60 page loads; on the local test
+  site a fraction of a second per page), and the site sees those page loads. It matches words, not meaning: a task
+  that says "phone" does not find a page that only says "call us", and a non-English site gets little from the
+  English stop-word list and endings. A page that needs a sign-in, a search box or a script-built menu is not found
+  (the scout follows plain links only). A site that changes state on a plain GET link whose caption and path look
+  harmless is not protected by the scout's allow-list; keep `--allow` narrow or use `--no-scout` there. The scout
+  helps the model reach the right page; it does not help with what comes after (counting entries over two list
+  pages still fails with the 7B).
 - Desktop (`NTI-78`): Linux and macOS only (on Windows, use `nexus-browse` inside WSL); downloads are always refused;
   one run at a time; the panel shows the report after the run, not each step live; the `NTI-PC-78` click-through on a
   real desktop is still to do.
@@ -289,6 +383,11 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `--memory must be a folder closed to other users` | `chmod 700` the folder (or let `nexus-browse` create it); it must not be a link and must hold only route-memory files. |
 | A repeated task still asks the model every step | The steps type text, submit forms or click risky buttons (never replayed), the page layout changed, or the task text or start URL differ from the first run. |
 | A repeated task keeps giving the same wrong answer | Run it once with `--forget-route`. |
+| The run waits before its first step (`NTI-134`) | The agent is reading the site's menu pages (at most 30 seconds). `--no-scout`, or the desktop switch "Read the site's menus first", skips it. |
+| `scouted` is empty in the report (`NTI-134`) | No `--start` page was given, the task has no topic word of four or more letters, a remembered route exists (`--memory`), the scout is off, or the time budget is too short (under 5 seconds left). |
+| `scouted` lists pages but `scout_map` is false (`NTI-134`) | Expected for a task whose page is a link of the start page, or when no page matched clearly: the model then sees exactly what it saw before `NTI-134`. |
+| The hint names the wrong page (`NTI-134`) | The scout matches words. Use the page's own words in the task, name the address in the task, or run with `--no-scout`. The hint is shown at most three times and the model may ignore it. |
+| `scout_blocked_writes` is not empty (`NTI-134`) | A page the scout read tried to send data by itself (often an analytics beacon). The write gate refused it; nothing left the browser. |
 | Desktop: "Start the NEXUS runtime on Home first" | The model runs on the NEXUS runtime; start it on Home, then press Start again. |
 | Desktop: "The nexus-browse program was not found" | Install the CLI tools next to NEXUS Desktop, or set `NEXUS_BROWSE_BIN` to the absolute path of `nexus-browse`. |
 | Desktop: "No Chromium was found" | Install Chromium, or set `NEXUS_CHROMIUM` to the browser's absolute path. |

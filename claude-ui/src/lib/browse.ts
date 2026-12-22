@@ -61,6 +61,8 @@ export interface BrowseForm {
   privateLines: string;
   model: string;
   maxSteps: number;
+  /** NTI-134: let the agent read the site's menu pages itself first (finds pages behind menus). */
+  readMenus: boolean;
 }
 
 /** Builds the `browse.start` request, or says what to fix. */
@@ -106,6 +108,8 @@ export function startRequest(f: BrowseForm): { ok: true; req: BrowseStartRequest
   if (model) req.model = model.slice(0, 128);
   if (!Number.isInteger(f.maxSteps) || f.maxSteps < 1 || f.maxSteps > 50) return { ok: false, error: "Steps must be from 1 to 50." };
   req.maxSteps = f.maxSteps;
+  // NTI-134: on is the default, so only "off" is sent.
+  if (!f.readMenus) req.readMenus = false;
   return { ok: true, req };
 }
 
@@ -149,10 +153,45 @@ export interface StepRow {
   blocked: string;
 }
 
+/** Report text as a capped plain string; anything that is not a string becomes "" (CWE-400, CWE-20). */
+function cap(s: unknown, n: number): string {
+  return typeof s === "string" ? (s.length > n ? `${s.slice(0, n)}…` : s) : "";
+}
+
+/** NTI-134: what the agent read by itself before its first step, as capped plain text for the panel. */
+export interface ScoutNote {
+  /** How many pages it read. */
+  count: number;
+  /** Their paths, comma-separated (the first 60). */
+  pages: string;
+  /** The page it pointed the model to, or "". */
+  best: string;
+  /** What those pages tried to send by themselves (all refused), or "". */
+  blocked: string;
+}
+
+/**
+ * NTI-134: the agent's own page reading of a run, or null when it read nothing (switched off, no start page, or
+ * a program from before NTI-134).
+ * Security: paths and URLs come from websites, so they stay plain capped strings for React text (CWE-79, CWE-400).
+ */
+export function scoutNote(r: BrowseReport | null): ScoutNote | null {
+  if (!r || !Array.isArray(r.scouted)) return null;
+  const paths = r.scouted.filter((p): p is string => typeof p === "string" && p !== "");
+  if (paths.length === 0) return null;
+  const more = paths.length > 60 ? ` … (${paths.length - 60} more)` : "";
+  const writes = Array.isArray(r.scout_blocked_writes) ? r.scout_blocked_writes.filter((w): w is string => typeof w === "string") : [];
+  return {
+    count: paths.length,
+    pages: paths.slice(0, 60).map((p) => cap(p, 120)).join(", ") + more,
+    best: cap(r.scout_best, 120),
+    blocked: writes.slice(0, 10).map((w) => cap(w, 120)).join("; ") + (writes.length > 10 ? ` … (${writes.length - 10} more)` : ""),
+  };
+}
+
 /** The report's steps as rows (text capped so one long page string cannot stretch the panel, CWE-400). */
 export function stepRows(r: BrowseReport | null): StepRow[] {
   if (!r || !Array.isArray(r.steps)) return [];
-  const cap = (s: unknown, n: number) => (typeof s === "string" ? (s.length > n ? `${s.slice(0, n)}…` : s) : "");
   return r.steps.slice(0, 200).map((s) => ({
     n: typeof s.n === "number" ? s.n : 0,
     action: cap(s.action, 300),

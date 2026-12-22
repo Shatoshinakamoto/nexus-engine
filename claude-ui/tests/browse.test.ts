@@ -11,9 +11,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseSites, siteCovers, startRequest, stepRows, stopLabel, validSite, type BrowseForm } from "../src/lib/browse";
+import { parseSites, scoutNote, siteCovers, startRequest, stepRows, stopLabel, validSite, type BrowseForm } from "../src/lib/browse";
 
-const base: BrowseForm = { task: "Find the hours", sites: "example.com", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15 };
+const base: BrowseForm = { task: "Find the hours", sites: "example.com", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, readMenus: true };
 
 test("site names follow the core's rule", () => {
   for (const ok of ["example.com", "*.example.com", "a-b.example.org", "localhost", "shop.test"]) assert.ok(validSite(ok), ok);
@@ -44,6 +44,11 @@ test("the form becomes a checked start request", () => {
   assert.ok(bad({ sites: "*.example.com", privateLines: "*.example.com=127.0.0.1:80" }));
   assert.ok(bad({ maxSteps: 0 }));
   assert.ok(bad({ maxSteps: 51 }));
+  // NTI-134: reading the menus first is the default, so only "off" travels in the request.
+  const quiet = startRequest({ ...base, readMenus: false });
+  assert.ok(quiet.ok && quiet.req.readMenus === false);
+  const usual = startRequest(base);
+  assert.ok(usual.ok && !("readMenus" in usual.req));
 });
 
 test("report rows are capped plain text", () => {
@@ -61,6 +66,33 @@ test("report rows are capped plain text", () => {
   assert.equal(stopLabel("weird"), "It stopped.");
 });
 
+test("NTI-134: the pages the agent read by itself are shown as capped plain text", () => {
+  const report = {
+    task: "t", answer: "Tomas", stop: "done", seconds: 1, approvals_asked: 0, approvals_granted: 0, writes_passed: [], popups_closed: 0, downloads: [], steps: [],
+  };
+  // A program from before NTI-134, a run with the reading switched off, and a broken field show nothing.
+  assert.equal(scoutNote(null), null);
+  assert.equal(scoutNote(report), null);
+  assert.equal(scoutNote({ ...report, scouted: [] }), null);
+  assert.equal(scoutNote({ ...report, scouted: "x" as unknown as string[] }), null);
+  const note = scoutNote({
+    ...report,
+    scouted: ["/more", "/community", `/<img src=x onerror=alert(1)>${"y".repeat(500)}`, 7 as unknown as string],
+    scout_map: true,
+    scout_best: "/community/volunteers",
+    scout_blocked_writes: Array.from({ length: 12 }, (_, i) => `POST https://example.com/beacon/${i}`),
+  });
+  assert.ok(note);
+  assert.equal(note.count, 3);
+  assert.ok(note.pages.startsWith("/more, /community, /<img") && note.pages.length < 400);
+  assert.equal(note.best, "/community/volunteers");
+  assert.ok(note.blocked.startsWith("POST https://example.com/beacon/0; ") && note.blocked.endsWith("… (2 more)"));
+  const many = scoutNote({ ...report, scouted: Array.from({ length: 70 }, (_, i) => `/p${i}`) });
+  assert.ok(many && many.count === 70 && many.pages.endsWith("… (10 more)") && !many.pages.includes("/p60,"));
+  assert.equal(many.best, "");
+  assert.equal(many.blocked, "");
+});
+
 test("the panel only asks, reads and stops; it renders report text as text", () => {
   const src = readFileSync(new URL("../src/components/BrowserAgent.tsx", import.meta.url), "utf8");
   const calls = [...src.matchAll(/bridge\.([a-zA-Z]+)\.([a-zA-Z]+)\(/g)].map((m) => `${m[1]}.${m[2]}`);
@@ -68,4 +100,6 @@ test("the panel only asks, reads and stops; it renders report text as text", () 
   assert.ok(!src.includes("dangerouslySetInnerHTML") && !src.includes("href="));
   const methods = readFileSync(new URL("../src/bridge/methods.ts", import.meta.url), "utf8");
   assert.ok(!/"browse\.(approve|allow|decide)"/.test(methods));
+  // NTI-134: the switch for the agent's own page reading is on the form, with words a person can read.
+  assert.ok(src.includes("Read the site's menus first") && src.includes('set("readMenus", v)'));
 });

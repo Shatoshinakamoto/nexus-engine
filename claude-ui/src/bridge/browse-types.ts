@@ -24,6 +24,8 @@ export interface BrowseStartRequest {
   private?: BrowsePrivate[];
   model?: string;
   maxSteps?: number;
+  /** NTI-134: false turns off the agent's own reading of the site's menu pages before its first step. */
+  readMenus?: boolean;
 }
 
 /** One step of the agent's report (nexus-proxy browser_agent::StepLog). `approval` is [kind, allowed]. */
@@ -48,6 +50,14 @@ export interface BrowseReport {
   writes_passed: string[];
   popups_closed: number;
   downloads: [string, number, string][];
+  /** NTI-134: the pages the agent read by itself before its first step, as paths (absent from older programs). */
+  scouted?: string[];
+  /** NTI-134: whether a site map was shown to the model. */
+  scout_map?: boolean;
+  /** NTI-134: the page the agent pointed the model to, when one page matched the task clearly. */
+  scout_best?: string | null;
+  /** NTI-134: what those pages tried to send by themselves; the browser refused every one. */
+  scout_blocked_writes?: string[];
 }
 
 /** Run states: the start dialog is open, the agent works, or the run ended. */
