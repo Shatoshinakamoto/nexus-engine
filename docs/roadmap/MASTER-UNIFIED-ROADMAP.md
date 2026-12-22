@@ -63,6 +63,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Autonomous distillation and LoRA service](AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) (`DST-0`..`DST-14`, `LTS-1`..`LTS-9`) | 24 | 9 | 2 | 13 | 2026-12-22: `crates/nexus-distil` (proof per skill, licence gate, signed ledger, LoRA job record), `nexus-runtime distil` and `distil-auto`; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, no accuracy gain shown yet); DST-14 done 2026-12-22: answers compared row by row, a lesson is dropped only on a clear loss, `nexus-distil answer-rows`, long-lesson runner; the long lesson itself is PC check DST-PC-1 (1,000 held-out questions, fixed beforehand); Go record reader with the same rule on nexus-p2p-network main |
 | [Autonomous distillation and LoRA service](AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) (`DST-0`..`DST-14`, `LTS-1`..`LTS-9`) | 24 | 8 | 2 | 14 | 2026-12-22: `crates/nexus-distil` (proof per skill, licence gate, signed ledger, LoRA job record), `nexus-runtime distil` and `distil-auto`; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, adapter dropped by the answer check, no accuracy gain shown yet); Go record reader on nexus-p2p-network main |
 | [Sheprd concepts](SHEPRD-CONCEPTS-PLAN.md) (`SHP-1`..`SHP-25`, `SHP-N1`..`SHP-N15`) | 40 | 3 | 13 | 24 | 2026-12-22: nexus-p2p-ide has SHP-1/2/3/4/5/6/8/9/14 built with UI (path locks, checkpoints, agent worktrees, overlap reports, repository memory, review notes, test rail, rewind and fork, budgets; engine halves not built); nexus-p2p-network has SHP-N2, SHP-N4, SHP-N5 built and SHP-N1 fleet log, SHP-N6 dispatch ranking, SHP-N15 port forward partly built; NEXUS/TandemForge rows plan only |
+| [LTX concepts](LTX-CONCEPTS-PLAN.md) (`LTX-E1`..`LTX-E31`, `LTX-D1`..`LTX-D3`, `LTX-N1`..`LTX-N3`, `LTX-X1`..`LTX-X7`, `LTX-I1`..`LTX-I7`, `LTX-T1`..`LTX-T6`) | 57 | 2 | 6 | 49 | 2026-12-22: plan written from LTX Desktop, the Lightricks repositories and ltx.io (ideas only). Built: LTX-X1 conflict mender in nexus-engine, nexus-p2p-ide and TandemForge (a real merge of the engine's logs mended in 1.14 s, marker check in CI); LTX-E1..E5 media job planner, opt-in (law fitted to 26 real SD-Turbo pictures; held-out peak memory within 0.4 %, time 5.8 % mean error). Not yet wired into the image path. Three measured findings became rows LTX-E28..E30 (load peak 3 GiB above resident; denoiser memory dominates from 704 px; banded decode slower than full). PC checks LTX-PC-1..3 open |
 | [Omasheet concepts](OMASHEET-CONCEPTS-PLAN.md) (`OMS-E1`..`E10`, `D1`..`D6`, `N1`..`N4`, `I1`..`I4`, `T1`..`T4`, `X1`..`X2`) | 30 | 2 | 1 | 27 | 2026-12-21: OMS-E1 + OMS-X1 `crates/nexus-sheet` (`.nxs` plain-text sheets: units, exact arithmetic, uncertainty; [feature](../features/nxs-sheets.md), [format](../files/nxs-sheet-format.md), [command](../commands/nexus-sheet.md)); OMS-X2 credited here only; other repos' rows copied into their roadmaps |
 | [FocusQueue and Kairos-IDE concepts](FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md) (`FQK-1`..`FQK-42`) | 42 | 0 | 1 | 41 | 2026-12-22: plan only. Ideas from FocusQueue (no licence published) and Kairos-IDE (AGPL-3.0-only); the "Choose your IDE" design keeps P2P-AI-IDE as the default and offers Kairos as an optional separate program; FQK-1 partial (credit rows and the plan in three repositories); nothing else built |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
@@ -203,6 +204,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Passive (background) training (2026-11-30)](../features/passive-training.md)
 - [Per-model automatic training settings (2026-12-01)](../features/auto-tuning.md)
 - [Fit predictor and Q8 kernel lab, experimental (2026-12-05)](../features/fit-predictor.md)
+- [Media job planner: will this picture run here and how long, experimental (LTX-E1..E4, 2026-12-22)](../features/media-job-planner.md)
 - [CPU kernel modes and batched Q8_0 kernel, RTM-5..7 (2026-12-05)](../features/cpu-kernel-modes.md)
 - [Differential privacy for training (2026-12-01)](../features/differential-privacy.md)
 - [Adapter generations applied at model load (2026-12-01)](../features/adapter-generations.md)
@@ -425,6 +427,9 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`claude-rust/scripts/fido-signing-key.py`: a signing key only your FIDO2 security key can unlock](../commands/fido-signing-key.md)
 - [`scripts/gen-container-token.sh` — generate the container bearer token secret](../commands/gen-container-token.md)
 - [`scripts/history_test.py` - record and check test runs in `HistoryTest/`](../commands/history-test.md)
+- [`scripts/mend_conflicts.py` - mend the append-only logs after a merge and check for conflict markers (LTX-X1)](../commands/mend-conflicts.md)
+- [`scripts/real/media_plan_cells.py` and `media_plan_probe` - measure real pictures and fit the planner's law (LTX-E5)](../commands/media-plan-cells.md)
+- [`site/tools/check-ecosystem.mjs` - checks the links between the public NEXUS sites, offline or live](../commands/site-check-ecosystem.md)
 - [Command Reference: `nexus-cli`](../commands/nexus-cli.md)
 - [Command Reference: `nexus-ir`](../commands/nexus-ir.md)
 - [Command Reference: `nexus-proxy`](../commands/nexus-proxy.md)
@@ -471,6 +476,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 - [`.cargo/config.toml`: workspace build settings (rustc stack for Windows release builds, 2026-12-12)](../configuration/cargo-config.md)
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
+- [`site/vercel.json` - which branches Vercel deploys, redirects and every security header of the public site](../configuration/site-vercel.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
 - [`growth-limits.json`: growth caps policy](../configuration/growth-limits.md)
 - [`passive-training.json`: passive training policy](../configuration/passive-training.md)
@@ -485,6 +491,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 Per-file references for the registry manifests, header fixtures, schemas, allowlists and signing configurations the build depends on.
 
 - [NEXUS Desktop (redesign): allow-lists and deny-lists](../files/claude-desktop-allowlists.md)
+- [`site/tools/ecosystem.json` - the list of public NEXUS sites every page links to, with both allow-lists](../files/site-ecosystem.md)
 - [Develop board file (`develop/board.json`)](../files/develop-board.md)
 - [NEXUS Desktop (redesign): the data folder](../files/claude-desktop-data-folder.md)
 - [macOS entitlements of NEXUS Desktop: `claude-rust/src-tauri/gateway.entitlements.plist`](../files/claude-desktop-entitlements.md)

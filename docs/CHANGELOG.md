@@ -24,6 +24,86 @@
 
 Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests, 6 runner tests, roadmap checks](../HistoryTest/runs/2026-12-22_121103Z_distil_ddfbf45/RUN.md),
 [second real run with Qwen2.5 0.5B and 1.5B](../HistoryTest/runs/2026-12-22_112026Z_distil_13f62b8/RUN.md).
+## 2026-12-22 - Conflict mender: an old entry that only gained a blank line is reported as edited
+
+### Fixed
+- `scripts/mend_conflicts.py`: on a real merge the other side had added an entry and one blank line after an
+  old entry. The merged file was right, but the report said "1 removed". Entries in a replaced run are now
+  paired by their heading line, so that case reads "1 edited, 0 removed". Replaying the real merge with the
+  fixed tool gives the same file as before. A whitespace edit against a real edit of the same entry is now
+  refused as "both sides changed the entry" (before: "one side removed"). Three new tests (28 in all).
+- Run: [checks after the fixes and the merge of main](../HistoryTest/runs/2026-12-22_122805Z_runtime-media-plan_46ef1b5/RUN.md):
+  28 mender tests, 15 planner unit tests, the live route test and 13 fit-script tests pass; clippy and the format
+  check are clean on the planner's targets; end-to-end tiers 1 and 2 pass 100 of 100 each. The replay of the real
+  merge is archived in nexus-p2p-ide (`2026-12-22_121201Z_tools-mender_3f9d90a`).
+
+## 2026-12-22 - LTX concepts plan, conflict mender and media job planner (LTX-X1, LTX-E1..E5)
+
+### Added
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md`: what LTX Desktop, the Lightricks repositories and ltx.io do that NEXUS,
+  P2P-AI-IDE and TandemForge can learn from (ideas only), with a licence table, a gap analysis and 57 rows.
+  Credits in `CREDITS.md`.
+- `scripts/mend_conflicts.py` (LTX-X1), `tests/test_mend_conflicts.py` (25 tests) and
+  `docs/commands/mend-conflicts.md`: after a merge, keeps both sides' entries of `docs/CHANGELOG.md` and
+  `docs/SECURITY-LOG.md` from Git's base, ours and theirs versions, rebuilds the HistoryTest index, and refuses
+  everything it is not sure about. `--check` fails when a tracked text file still holds conflict markers. A real
+  two-sided merge of this repository's logs was mended in 1.14 s.
+- `crates/nexus-runtime/src/media_plan.rs` and `media_plan_route.rs` (LTX-E1..E4, experimental, opt-in): a media job
+  planner. `POST /v1/nexus/media/plan` (404 unless `NEXUS_MEDIA_PLAN_ROUTE=1`) says whether a picture or video
+  request fits in the memory that is free now, which cheaper way would work, and how long it will take stage by
+  stage. Cautious by default; Brave needs `confirmed: true`. It keeps this machine's proofs and failures in
+  `<models>/media_plan/state.json`. The SD-Turbo law is fitted to 26 real pictures: on 10 held-out pictures peak
+  memory is within 0.4 % and total time within 5.8 % on average. It runs nothing and is not yet called by the
+  image path. Manual: `docs/features/media-job-planner.md`.
+- `crates/nexus-runtime/examples/media_plan_probe.rs`, `scripts/real/media_plan_cells.py` (LTX-E5, first version),
+  `tests/test_media_plan_cells.py` (13 tests) and `docs/commands/media-plan-cells.md`: measure real pictures (peak
+  memory and seconds per stage, one process each) and fit the planner's law with held-out cells.
+- Plan rows LTX-E28..E30 from the measurement: SD-Turbo peaks at 7.74 GiB while loading against 4.70 GiB kept; the
+  denoiser's working memory (3.50 GiB at 768 pixels) sets the peak from 704 pixels up; the banded decoder is slower
+  than the full one at every size.
+- Plan row LTX-E31 with section 4.5.1 (asked by the coordinator; `OGEC-8` waits on it): a native diffusion
+  transformer engine with flow-matching samplers. Plan only, nothing built. Licences and sizes of nine candidate
+  models were read at source; Sana 0.6B and Sana-Sprint 0.6B (Apache-2.0 model card, Gemma terms for the text
+  encoder, 8.2 GiB) are the only ones that fit the 15 GB cloud machine. The tensor library already ships Z-Image,
+  FLUX.1 and SD3 model code, but none of those weights fit. Verdict: measure the reference pipeline first, build
+  only with a measured gain.
+
+### Changed
+- `.github/workflows/ci.yml`, job `e2e-validate`: new last step "No merge conflict markers in tracked files"
+  (`python3 -I scripts/mend_conflicts.py --check`). `docs/configuration/ci-workflow.md` lists it.
+- `crates/nexus-runtime/src/lib.rs` and `server.rs`: two module lines and one route line for the planner.
+
+## 2026-12-22 - FocusQueue credit corrected: no licence published, ideas only (FQK-1)
+
+### Fixed
+- FocusQueue was credited as MIT, and as a port, in three places. Its repository publishes no licence and nothing
+  of it was copied; only the idea of an ordered focus queue was used. Corrected:
+  - `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs`: the registry entry is `spdx: "NONE"` with the new
+    mode `InteropMode::IdeasOnly` (was `MIT`, `NativePort`). A new test keeps "no licence" and "ideas only" together
+    for every entry.
+  - `site/content/learn/credits.page`: FocusQueue has its own row, "No licence published", ideas only. The row it
+    shared with models.dev, 9router and bubblewrap keeps "MIT / LGPL-2.0" for those three.
+  - `docs/roadmap/universal-500k-wave2/E01.tsv`: the 2,500 FocusQueue rows (`UEG2-500K-037501`..`UEG2-500K-040000`)
+    carry the status `ideas_only_no_licence` instead of `verified_contract`, with a note on the index page
+    [`roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md`](roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md).
+  - `CREDITS.md`: the "still to correct" sentence now says what was corrected.
+- `scripts/master-roadmap-check.py` failed on three docs pages added the same day
+  (`commands/site-check-ecosystem.md`, `configuration/site-vercel.md`, `files/site-ecosystem.md`). They are linked
+  from `roadmap/MASTER-UNIFIED-ROADMAP.md` and the roadmap checklist is regenerated.
+
+## 2026-12-22 - Fix: `cargo clippy` failed on main under Rust 1.100 (IQ1 block writer)
+
+### Fixed
+- `crates/nexus-ollama/src/iq_dequant.rs` `write_iq1`: `out.chunks_exact_mut(8)` is now `out.as_chunks_mut::<8>().0`.
+  The CI runner follows the newest stable Rust (rustc 1.100.1), whose clippy has the lint
+  `chunks_exact_to_as_chunks`: it rejects a constant chunk size, so the "cargo clippy" step failed on main and on every
+  open pull request. The line came in with the BML-1b kernels on a cloud box whose Rust (1.97) does not know the lint.
+  The split is the same (the caller checks that the output holds exactly 256 values, so there are 32 groups of 8 and
+  nothing left over), and decoded IQ1_S / IQ1_M weights still match the ggml oracle. `as_chunks_mut` is stable since
+  Rust 1.88; the workspace minimum is 1.95.
+- Checked with the runner's toolchain over the whole workspace (33 crates, no other new lint) and on Rust 1.95.0. Run
+  [`2026-12-22_122735Z_ci-clippy_bbbf458`](../HistoryTest/runs/2026-12-22_122735Z_ci-clippy_bbbf458/RUN.md).
+
 ## 2026-12-22 - Front matter: the model names each person's role, author gate met on set 5 (NTI-149)
 
 ### Changed
@@ -146,6 +226,7 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
 
 ### Removed
 - The hand-written project lists on the home page, the credits page and in the footer.
+
 ## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
 
 ### Added
@@ -167,6 +248,7 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   code builds the request and reads the real runtime's reply.
 - Runs: [unit and parity](../HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md),
   [real runtime and model](../HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md).
+
 ## 2026-12-22 - ENW-29: optional intent tag per skill in nexus-embodb packs
 
 ### Added

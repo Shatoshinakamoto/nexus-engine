@@ -1,0 +1,1533 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FocusQueue and Kairos-IDE concepts for NEXUS, P2P-AI-IDE and TandemForge (FQK ids) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="FocusQueue and Kairos-IDE concepts for NEXUS, P2P-AI-IDE and TandemForge (FQK ids)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (223)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">55</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and the LoRA training service (DST and …</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/community-sharing-hub-plan.html">Community sharing hub</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/focusqueue-kairos-concepts-plan.html" aria-current="page">FocusQueue and Kairos-IDE concepts for NEXUS, P2P-AI-IDE and Ta…</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/network-benchmark-scoring-plan.html">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omasheet-concepts-plan.html">Omasheet concepts for NEXUS (OMS plan)</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/rustyfiles-loop-crypto-network-plan.html">RustyFiles MCP, Loop Engineering, Crypto Network &amp; P2P Sync Plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sheprd-concepts-plan.html">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>FocusQueue and Kairos-IDE concepts for NEXUS, P2P-AI-IDE and TandemForge (FQK ids)</span></p>
+<article class="content prose">
+<h1 id="focusqueue-and-kairos-ide-concepts-for-nexus-p2p-ai-ide-and-tandemforge-fqk-ids">FocusQueue and Kairos-IDE concepts for NEXUS, P2P-AI-IDE and TandemForge (FQK ids)</h1>
+<p><strong>Requested by:</strong> Pheonix, 2026-12-22 (&quot;go over and brainstorm on how we can improve nexus-engine and our
+nexus-p2p-ide or tandemforge ... utilizing FocusQueue and Kairos-IDE ... properly giving credits ... potentially
+bundling it as another optional IDE ... a dual selection when they choose IDE in the nexus-engine&quot;).
+<strong>Status:</strong> plan written and reviewed 2026-12-22. No product code is built. The credit rows are in (section 7).
+<strong>In three repositories:</strong> <code>nexus-engine/docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code> (master copy),
+<code>nexus-p2p-ide/docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code> and
+<code>TandemForge/docs/focusqueue-kairos-concepts-plan.md</code>. The TandemForge copy also has a private appendix. Edit the
+master, then copy.
+<strong>Not legal advice.</strong> Section 1 records what the licence files say and how we work so that the legal question stays
+small. A lawyer should confirm the points in section 9.4 before anything public shows a Kairos option.
+<strong>Safety scope.</strong> The chooser starts another program and the hand-off writes project data to a folder. Both can be
+misused. Each row names the safety rule it must meet. The codes in brackets are for reviewers: CWE-78 and CWE-88 (no
+shell of our own, constant arguments), CWE-426 and CWE-427 (fixed paths; any lookup through <code>PATH</code> that remains is
+named), CWE-59 (links), CWE-732 (owner and permissions), CWE-367 (check, then use), CWE-494 and NIST SI-7 (verify
+what is fetched), CWE-918 (constant address), CWE-532 (logs), CWE-201 (exports), CWE-862 and NIST AC-3 (person-only
+actions), NIST AU-2, AU-3 and AU-12 (audit entries). Naming a control here is a design aim, not a compliance claim.</p>
+<h2 id="the-short-answer">The short answer</h2>
+<ol>
+<li><strong>FocusQueue has no licence.</strong> We may take ideas only, with credit. &quot;Today's focus&quot; on the Develop board already
+came from it and is already credited. One thing to fix: an engine registry entry and the public site credits page
+wrongly call it MIT (FQK-1).</li>
+<li><strong>Kairos-IDE is AGPL-3.0-only.</strong> Under its present licence its code cannot go inside NEXUS Engine, P2P-AI-IDE or
+TandemForge (Apache-2.0 / MIT) unless its author grants other terms in writing. It <strong>can</strong> be the optional second
+IDE as a <strong>separate program that the person installs and NEXUS finds and opens</strong>. This is the ARTEX pattern taken
+one step further: NEXUS talks to ARTEX but never starts it, and here NEXUS would start Kairos.</li>
+<li><strong>The two-IDE choice is designed in section 4.</strong> P2P-AI-IDE stays the default. Kairos is a second tile. It stays
+out of public releases until four conditions are met (4.2), and after that it is off until the person turns it on.</li>
+<li><strong>An honest limit: today no computer is known to open both IDEs.</strong> Our IDE runs on Windows and Linux. Kairos has a
+tested window only on its author's Mac and has no desktop app package for Windows. On the owner's Windows PC there
+will be two tiles, but only our IDE can open. A real two-way choice needs a Linux tester, a Windows build of
+Kairos, or a Mac build of our IDE.</li>
+<li><strong>We recommend &quot;find and open&quot;, not bundling.</strong> Kairos is alpha and is built from source only. Shipping it inside
+our installer would make us its distributor.</li>
+<li><strong>Sharing a project between the two is partly real.</strong> Our own IDE will read the hand-off folder (FQK-8). Kairos
+cannot read it today. An agent started inside Kairos can read the NEXUS board only after the person adds one NEXUS
+command to that agent's settings by hand.</li>
+<li><strong>Forty-two rows</strong> (section 5). Sixteen are rank A. Twelve rows must show a measured gain against today; the
+others are safety checks that pass or fail, instruments, or paperwork.</li>
+<li><strong>How we worked is not a full clean room</strong> (section 1). The planners read public documents and some source files.
+The plan sets a rule for builders. It is close to our ARTEX discipline but not equal to it, because this plan
+itself carries some facts learned from source.</li>
+<li><strong>A short letter to the author</strong> (section 9) could unlock more. It is drafted, not sent. It should go out only
+after our wrong &quot;MIT&quot; entries are corrected (FQK-2).</li>
+</ol>
+<h3 id="words-used-here">Words used here</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP</td>
+<td>Model Context Protocol: the standard way an agent tool asks another program for data or actions</td>
+</tr>
+<tr>
+<td>A2A</td>
+<td>Agent-to-agent: one agent sending a task to another</td>
+</tr>
+<tr>
+<td>Bridge, webview</td>
+<td>The app window is a web page (the webview). The bridge is the short list of calls it may make to the app</td>
+</tr>
+<tr>
+<td>Worktree</td>
+<td>A second working folder of the same git repository, used so that an agent does not touch the main one</td>
+</tr>
+<tr>
+<td>Hidden ref</td>
+<td>A name in git that keeps saved work without showing it as a branch</td>
+</tr>
+<tr>
+<td>Tombstone</td>
+<td>A &quot;deleted&quot; note that travels with the data, so an old copy cannot bring a deleted record back</td>
+</tr>
+<tr>
+<td>Canary</td>
+<td>A fake secret or fake instruction planted in test data to see whether it leaks or is obeyed</td>
+</tr>
+<tr>
+<td>pass@1</td>
+<td>The share of test problems solved on the first try</td>
+</tr>
+<tr>
+<td>Gate</td>
+<td>The measurement a row must pass before it stays switched on</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-sources-and-licences">1. Sources and licences</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>FocusQueue</th>
+<th>Kairos-IDE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upstream</td>
+<td><a href="https://github.com/haelyra/FocusQueue" rel="noopener noreferrer" class="ext">https://github.com/haelyra/FocusQueue</a></td>
+<td><a href="https://github.com/haelyra/Kairos-IDE" rel="noopener noreferrer" class="ext">https://github.com/haelyra/Kairos-IDE</a></td>
+</tr>
+<tr>
+<td>Read at</td>
+<td>commit <code>721cbe32495d54a0e90847f7a3258577506c1931</code> (2026-12-03), read 2026-12-22</td>
+<td>commit <code>70c2dd9bde4d96905ba870c1a38d2b2f572b832c</code> (2026-12-21 19:47 -05:00), read 2026-12-22</td>
+</tr>
+<tr>
+<td>What it is</td>
+<td>macOS floating-panel task queue for coding agents, with a menu-bar item (SwiftUI and AppKit app, <code>focus-queue-session</code> command, tmux), public beta 0.3.5</td>
+<td>Agent workbench: coordinator service, command line, terminal host, desktop app (TypeScript, Rust, Tauri 2, SQLite), alpha</td>
+</tr>
+<tr>
+<td>Licence</td>
+<td><strong>None published.</strong> No <code>LICENSE</code> or <code>COPYING</code> at the top level and no licence line in the README. Its own readiness audit (dated 2026-09-13) notes that no product licence was found, and its beta notes list a licence as still needed. With no licence, all rights stay with the author</td>
+<td><strong>AGPL-3.0-only</strong> (<code>LICENSE</code> is the stock text, SHA-256 <code>0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0</code>; the README says &quot;v3.0 only&quot;; every <code>package.json</code> and <code>Cargo.toml</code> says <code>AGPL-3.0-only</code>). Contributions need a DCO sign-off and a contributor agreement (<code>CLA.md</code>) that lets the maintainer license them under other terms</td>
+</tr>
+<tr>
+<td>Other licences inside</td>
+<td>Two vendored tmux plugins (MIT), a usage-bar script with its own MIT note, and icon shapes from an MIT set. They cover only those parts</td>
+<td>One file ported from xterm.js (MIT) and two xterm.js patch files</td>
+</tr>
+<tr>
+<td>Who publishes it</td>
+<td>The GitHub account <code>haelyra</code></td>
+<td>The same account. It also takes outside contributions; contributors keep their copyright</td>
+</tr>
+<tr>
+<td>What we may take</td>
+<td>Ideas and behaviour only. No code, text, prompts, schemas, strings or images</td>
+<td>Ideas and behaviour only. No code, text, prompts, word lists, schemas, test data, strings or images. No porting into any language: a translation is still a derivative work</td>
+</tr>
+<tr>
+<td>How Kairos may be offered</td>
+<td>n/a</td>
+<td>As a separate program the person installs. See section 4</td>
+</tr>
+</tbody>
+</table></div>
+<p>We read one commit of each project (shallow copies), so we did not check their history for other contributors.
+GitHub's terms let anyone view and fork a public repository; they do not give any right to reuse unlicensed code.</p>
+<p>Our own licences: nexus-engine MIT OR Apache-2.0, nexus-p2p-ide Apache-2.0, TandemForge MIT OR Apache-2.0.</p>
+<p><strong>Why ideas are fair to use.</strong> Copyright protects the way something is written, not the idea or method behind it
+(in United States law, 17 U.S.C. 102(b)). So a behaviour can be rebuilt in our own code and words. Patents and
+trade marks are separate questions that this plan does not answer. We use the names &quot;FocusQueue&quot; and &quot;Kairos&quot; only
+to say where an idea came from and to name the program the person may install.</p>
+<p><strong>How we worked: this is not a full clean room.</strong> The planners (AI agents in this project's planning thread) read
+both projects' public documents. To confirm how things behave they also opened source files in both, including
+parts of the Kairos context engine. Their working notes quote short passages. Those notes and the local copies were
+never in any repository, and the local copies were deleted on 2026-12-22. This plan was then checked against the
+sources for copied wording, and passages that were too close were rewritten.</p>
+<p>This is one step weaker than our ARTEX precedent. The ARTEX-inspired modules were written before anyone consulted
+ARTEX source, and the standing rule since then is that anything derived from reading AGPL source goes only into an
+isolated AGPL artefact, never into our Apache/MIT code. Section 8 keeps that rule for builders (path one), with one
+stated limit: this plan already holds some facts that the planners learned from source files.</p>
+<p><strong>Rules every FQK row follows</strong></p>
+<ul>
+<li>No copying, no translating, no linking, no embedding.</li>
+<li>Our own names and wording for everything new. Two short section names (&quot;Today's focus&quot;, &quot;Rest of queue&quot;) and the
+focus size of five already match FocusQueue and are credited. Sizes named in either project (five, six, a token
+budget, a confidence line) are that author's choices. We set ours from our own measurements.</li>
+<li><strong>Builders never open either upstream repository and never see the planners' notes.</strong> A builder works from this
+plan and from a behaviour page that FQK-1 writes from the public documents only (README and docs folders), by a
+fresh reader who has not opened source code. A second reader checks that page for copied text.</li>
+<li><strong>This plan is not a clean document.</strong> Some facts in it come from source files, for example the install layout in
+4.3 (launch rules 2, 6 and 9) and two details in section 2. FQK-1 part (d) lists each one. A row that needs such
+a fact is built only after the same fact is found in a public document, or after the author's permission.</li>
+<li>A row whose behaviour cannot be stated from public documents <strong>waits for the author's permission</strong>.</li>
+<li>Calling Kairos by its published command name is normal use. Copying its command names, file formats or reason
+codes into our own tools waits for written permission (section 9).</li>
+<li>Credit lines never say &quot;no source was read&quot; or &quot;clean room&quot;. They say: &quot;Ideas only. We read its public documents
+and some source files. No code was copied.&quot; A FocusQueue row also names what matches FocusQueue in that product
+(in the engine: two short section names and the focus size of five; in the IDE: the name &quot;Today's focus&quot;).</li>
+</ul>
+<h2 id="2-the-two-projects-in-one-page">2. The two projects in one page</h2>
+<p><strong>FocusQueue</strong> is a Mac app that lines up work for the coding agents a person runs there.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Ideas worth studying</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Queue</td>
+<td>Each task records what, why, how, the next step and when it is done. A short focus list shows the first five tasks of the current order. Six orderings: recent activity (the default), recent interaction, recent output, triage deadlines, phase order (only for projects with a development process) and manual. The manual order is a small separate local file per project, so moving a task never rewrites the task list. A pin is a date kept with the task itself. Search accepts field words and forgives typos</td>
+</tr>
+<tr>
+<td>One plan per task</td>
+<td>A single shared plan and a lasting folder of notes and evidence per task, kept in the app's own data folder and not in a repository (each task worktree gets only a small pointer folder). All agents on the task use them through a handful of brief commands</td>
+</tr>
+<tr>
+<td>Starting agents</td>
+<td>A small record per launch tells an agent its task, worktree and branch; one terminal session per task; agents started outside the app can be adopted</td>
+</tr>
+<tr>
+<td>Finishing</td>
+<td>A task is done only when the canonical task record says resolved or cancelled. In the app, marking complete is refused while a pull request that the task lists as required is not merged; the command-line status command has no such check. Agents are told to ask for a review of the exact commit before a push they are allowed to make; that review runs read-only and is void if the checkout changes, but nothing in the app blocks a push that skips it. Cleanup archives first and keeps a recoverable trash for seven days</td>
+</tr>
+<tr>
+<td>Person's attention</td>
+<td>Decisions are recorded with their options and a code checkpoint. Agents can propose that a document needs a human review; an orchestrator agent or the person approves; the queue shows at most five approved reviews at once. A daily report asks once when its schedule was missed</td>
+</tr>
+<tr>
+<td>Documents</td>
+<td>Questions about a document go to a short-lived, cheaper, read-only reader and not to the main agent; a tool-free editor returns replacements tied to line numbers</td>
+</tr>
+<tr>
+<td>Screen drafts</td>
+<td>Agents show a draft screen inside the app. The person changes its styles or writes remarks on it. The app hands those changes to the agent in a form it can parse</td>
+</tr>
+<tr>
+<td>Lessons the author wrote down</td>
+<td>Status must never be a colour alone; who a task is assigned to and which agent is running are different things; labels must state their scope. The author also says much of the safety lives in prompts and is not enforced by the app. The code at this commit no longer has the agent completion verifier (a code comment says completion review was removed, although the README still describes it; we do not know why)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Kairos-IDE</strong> is the same account's larger follow-on: a desktop program that shows several agent terminals at once.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Ideas worth studying</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Context engine</td>
+<td>Short one-line facts in plain Markdown at three scopes (person, project, task), each file with a size limit. Each agent start gets a small token cap (about 800 by default, adjustable). Every scope is promised part of it. Recent facts are picked before older ones, and a fact is never shortened. When facts are dropped, a closing line gives the count and the file that holds them. Since 2026-12-18 a project can also split its facts into a tree of sub-scopes up to three levels deep (off by default)</td>
+</tr>
+<tr>
+<td>Capture</td>
+<td>Facts are proposed from the person's typed prompts by a small tool-free model (the quoted words must appear in the prompt exactly), from agent summaries by rules, or by an explicit save</td>
+</tr>
+<tr>
+<td>Protection</td>
+<td>A fact that looks like it holds a key or password is turned down whole. Where a fact came from is set by the entry point it used, not by its wording. Every save attempt gets exactly one receipt with a reason code and without the text. The typed prompt itself is still stored by default unless prompt storage is switched off</td>
+</tr>
+<tr>
+<td>Measuring</td>
+<td>A benchmark with counters that must be exactly zero (secret kept, hidden instruction kept, missing receipt) and reference versions of the decision logic, broken on purpose, to prove that the benchmark notices faults</td>
+</tr>
+<tr>
+<td>Workbench</td>
+<td>Up to six agents per page; a separate terminal host so agents survive the window closing. Status comes from ranked sources that expire, and a state that cannot be proved is shown as not known. What an agent claims is kept apart from what was checked. A repeated alert about the same situation updates one record and does not add another</td>
+</tr>
+<tr>
+<td>Task matching</td>
+<td>A keyword shortlist, one small-model pick, join only above a confidence line, ask the person in the middle band</td>
+</tr>
+<tr>
+<td>Weaknesses</td>
+<td>Stated by the author: the rule-based capture path scores about 84 to 87 percent against a 97 percent target; there is no sandbox; the experimental Orchestrator runs with permissions bypassed by default. Our own reading, not the author's words: nothing ages or prunes facts; we found no screen to review held items; the usage meter reads another product's sign-in token</td>
+</tr>
+<tr>
+<td>Platforms</td>
+<td>macOS 15 or later on Apple silicon: works on its author's Mac; a fresh install on another Mac is untested. Linux: untested; the install script has only run in test containers. Windows 11: experimental; contributors (not the maintainer) have installed the services and the <code>kairos</code> command; <strong>there is no desktop app package</strong>. No signed downloads: it is built from source</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-what-we-already-have-so-we-grow-on-it-not-beside-it">3. What we already have (so we grow on it, not beside it)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Closest existing piece (read 2026-12-22)</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IDE choice</td>
+<td>engine: the &quot;IDE / ADE&quot; entry in <code>claude-ui/src/layout/nav.ts</code> shows <code>IdePlaceholderView</code> (<code>claude-ui/src/views/Develop.tsx</code>, plan row DEV-9). HX-20 in the IDE's hybrid plan (&quot;Embed in NEXUS Desktop's IDE/ADE tab&quot;) is planned</td>
+<td><strong>No chooser and no external-editor setting.</strong> The tab is in the developer-only list, but a fresh profile starts at the Developer level and the level is a display preference kept by the window, so it is not a safety gate</td>
+</tr>
+<tr>
+<td>Starting another program</td>
+<td>The desktop already does it in a few guarded places: <code>setup.checkProgram</code> (approval bound to the exact path, reduced environment, time and output caps, batch files refused on Windows), the CLI-worker card (NTI-112), local MCP connectors and approved checks</td>
+<td>No path that opens an IDE. FQK-3 and FQK-4 reuse those rules and are stricter: no <code>PATH</code> search</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td>The settings document is replaced whole by <code>config.set</code>, <code>config.reset</code> and <code>config.importJson</code>, exported by <code>config.exportJson</code>, and carried by settings bundles and share codes</td>
+<td>Anything kept there can be changed by an import. The IDE choice therefore gets its own file (4.2)</td>
+</tr>
+<tr>
+<td>Our IDE as a program</td>
+<td>P2P-AI-IDE is a desktop app for Windows and Linux</td>
+<td>It has no version flag, no single-instance rule and no launch arguments, so NEXUS cannot yet show &quot;installed (version)&quot; or &quot;running&quot; (FQK-41)</td>
+</tr>
+<tr>
+<td>Today's focus</td>
+<td>engine Develop board (<code>claude-rust/core/src/develop.rs</code>, <code>claude-ui/src/lib/develop.ts</code>, <code>FOCUS_SIZE = 5</code>); IDE board (<code>core/src/ade.rs</code>); both already credit FocusQueue. TandemForge has a Task Center across projects (due dates, priorities, board order, four sorts, search as you type)</td>
+<td>Engine and IDE: per project only, one fixed order, no task search, and in the engine the focus rule lives only in the web UI. TandemForge: no top-five focus list</td>
+</tr>
+<tr>
+<td>Board exchange</td>
+<td><code>develop-export/v1</code>: the IDE exports it, the engine imports it from pasted JSON (<code>boardImport</code>)</td>
+<td>The engine has no exporter and no file import. v1 drops dependencies, checklists, milestones, parent links, thread links and note sources. The IDE board has 4 kinds and 4 states against 7 states in Develop (FQK-42)</td>
+</tr>
+<tr>
+<td>One plan per task</td>
+<td>engine <code>.nexus-plan/</code> files inside the project for the <code>nexus</code> agent (NTI-49); CLI workers get a task file in a scratch copy (NTI-112); IDE item body; TandemForge mission scope plan</td>
+<td>No per-task plan that every kind of agent reads; the IDE's own agent chat never sends the board item to its model (its opt-in A2A panel can send one item to an outside agent)</td>
+</tr>
+<tr>
+<td>Memory for agents</td>
+<td>engine coordinator rules, decisions and memory notes with a context tool (<code>coord_read</code>, CWF-6); engine agent memory (NTI-58) and lessons (LRN-1); IDE repository notes (SHP-5, built 2026-12-22); TandemForge project notes</td>
+<td>The engine context tool has a hard character cap and can cut mid-line; rules past the newest 30 and notes past the first 40 are left out without a notice; budgets are in characters; no reserved part per scope</td>
+</tr>
+<tr>
+<td>Secret check on memory writes</td>
+<td>IDE notes refuse secret shapes; engine has <code>nexus-redact</code>, the settings-bundle redactor (rules R01 to R10) and agent memory that scrubs before storing</td>
+<td><strong>Some places that store or send free text in the engine, the IDE and TandemForge have no secret check yet.</strong> The list is kept in private notes until FQK-13 lands</td>
+</tr>
+<tr>
+<td>Where a fact came from</td>
+<td>engine rules record who added them, their status and the person's quote; memory notes record who last changed them; a model can only suggest a rule. In the engine a model may write memory notes directly (a CWF-7 decision). IDE: a model only proposes. TandemForge: only the owner writes notes</td>
+<td>No origin on notes; a quote is not checked against the person's real words; refused writes leave no record</td>
+</tr>
+<tr>
+<td>Decisions</td>
+<td>engine coordinator: decisions with 2 to 4 options and a recommended one, and an opt-in auto-decide for reversible ones (CWF-4)</td>
+<td>No link from a decision to a code checkpoint</td>
+</tr>
+<tr>
+<td>Capture from prompts</td>
+<td>none (the IDE's note proposal depends on the model choosing to call it)</td>
+<td>Whole step missing, and it must stay &quot;propose, then the person accepts&quot;</td>
+</tr>
+<tr>
+<td>Second look before done</td>
+<td>IDE: an item with linked checks needs every check to pass with the approved command; a person may still finish an item that has no checks. TandemForge: a mission completes only when its acceptance checks pass; Task Center tasks carry no checks. The engine sends a model's &quot;done&quot; to review. Study NTI-80 measured a model review step and its gate was not met</td>
+<td>A model verifier has not yet earned its place (FQK-28)</td>
+</tr>
+<tr>
+<td>Review before push</td>
+<td>engine <code>command_risk.rs</code> stops forced, delete, mirror and prune pushes; a plain push is a normal command. TandemForge asks for the owner's approval before a mission branch is merged, squashed, discarded or published</td>
+<td>No review receipt bound to one commit; the IDE cannot push at all (by design)</td>
+</tr>
+<tr>
+<td>Sessions that survive</td>
+<td>TandemForge saves mission state every few seconds. IDE saved chats survive a close</td>
+<td>An IDE turn in flight, its pending changes and its note proposals are lost (the Sheprd plan's SHP-11 and SHP-12 own the engine half)</td>
+</tr>
+<tr>
+<td>Usage numbers</td>
+<td>engine <code>nexus usage</code> (NTI-20), its panel (NTI-88), the proxy token ledger</td>
+<td>No &quot;what was this call for&quot; tag; several callers are not recorded</td>
+</tr>
+<tr>
+<td>Schedules</td>
+<td>engine <code>nexus schedule</code> (NTI-63, built): missed runs are not stacked</td>
+<td>It does not ask before running after a missed time</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Per-product badges; TandemForge &quot;Missions now&quot; and an Inbox</td>
+<td>No shared rule that &quot;unknown&quot; must be shown as unknown</td>
+</tr>
+<tr>
+<td>Machines</td>
+<td><code>nexus-swarm</code>, share codes, signed lesson bundles (LRN-9), Cluster Rooms in TandemForge (which already share a task board)</td>
+<td>Boards, notes and plans are per computer</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-two-ides-to-choose-from">4. Two IDEs to choose from</h2>
+<h3 id="41-what-the-person-sees">4.1 What the person sees</h3>
+<p>The &quot;IDE / ADE&quot; tab of NEXUS Desktop stops saying &quot;Coming later&quot; and shows <strong>Choose your IDE</strong>, with one sentence:
+&quot;Your project data stays in NEXUS. This choice only decides which IDE NEXUS opens for you.&quot;</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Tile 1: NEXUS P2P IDE</th>
+<th>Tile 2: Kairos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Badges</td>
+<td>Default · Apache-2.0 · made by this project</td>
+<td>Optional · AGPL-3.0-only · separate program by haelyra, not part of NEXUS · Alpha</td>
+</tr>
+<tr>
+<td>Platform line</td>
+<td>Windows and Linux</td>
+<td>macOS 15 or later on Apple silicon: works on its author's Mac. Linux: untested by its author. Windows: no desktop app package yet</td>
+</tr>
+<tr>
+<td>State</td>
+<td>Found / Not found at first. After FQK-41: Not installed / Installed (version) / Running / Unknown</td>
+<td>macOS and Linux: Not installed / Command found / Services not running / Running / Desktop app found / Unknown. Windows: Not found / Command files found, with &quot;No desktop app for Windows yet&quot;. Services and version always read &quot;Unknown&quot; there</td>
+</tr>
+<tr>
+<td>Pin line</td>
+<td>n/a</td>
+<td>&quot;We read Kairos at commit 70c2dd9 (2026-12-21). We have not run it. Yours: same / different / cannot tell.&quot; On Windows it always says &quot;cannot tell&quot;</td>
+</tr>
+<tr>
+<td>Buttons</td>
+<td>Check again · Use NEXUS P2P IDE as my IDE (shown while Kairos is chosen) · Open</td>
+<td>Check again · How to install (opens the upstream guide) · Use Kairos as my IDE · Open Kairos. On Windows the last two are switched off</td>
+</tr>
+<tr>
+<td>Shown when</td>
+<td>Wherever the tab is shown. FQK-3 takes the tab off the developer-only list once its gate passes</td>
+<td>Only after the four conditions in 4.2 are met and the person switches on &quot;Show other IDEs (experimental)&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each tile's Open button works only while that tile is the chosen IDE. Open passes no project to the IDE; sharing a
+project is the strip below the tiles.</p>
+<p>The Kairos tile always shows a warning box: it is alpha software tested by its author on one Mac; it starts coding
+agents with the person's full user rights and has no sandbox of its own; it installs background services that start
+at login; it keeps its own data folder; it is not bound by NEXUS Offline Mode and its services may use the network;
+NEXUS does not install, update or control it; its licence is AGPL-3.0-only and its source is at the link; NEXUS is not
+affiliated with or endorsed by its author.</p>
+<p>Below both tiles is one strip, <strong>Share this project</strong>, which is the hand-off in 4.4.</p>
+<h3 id="42-rules-of-the-choice">4.2 Rules of the choice</h3>
+<ul>
+<li><strong>Default.</strong> With nothing stored the IDE is <code>nexus-p2p-ide</code>. Any unknown stored value reads as the default.</li>
+<li><strong>Stored where.</strong> In its own small file in the app data folder, readable only by the person. It holds the choice,
+the &quot;Show other IDEs&quot; switch and any path the person picked. It is <strong>not</strong> in the settings document, because that
+document can be replaced by <code>config.set</code>, <code>config.reset</code>, <code>config.importJson</code>, a settings bundle or a share code.
+None of those ever read or write this file. It is also not in window storage, not in the board, not in hand-off
+folders, and no environment variable overrides it.</li>
+<li><strong>Who may change it. Only the person</strong> (CWE-862, NIST AC-3). The app window can only say &quot;our IDE&quot; or &quot;Kairos&quot;. It
+can never send a file path or a web address. The call that changes the choice, and the call that stores a picked
+path, each ask in a system pop-up from their own handler. The pop-up names the IDE, its licence and its alpha
+status. Changes are limited to 3 per minute and are written to the audit log. No such call exists in the board
+actions, the coordinator actions, the <code>nexus-develop</code> MCP tools, channel actions, the <code>nexus</code> agent's tools or A2A.</li>
+<li><strong>Out of scope, said plainly.</strong> A program that already runs as the person can edit the file. Nothing on a desktop
+can stop that.</li>
+<li><strong>Detection is honest.</strong> When the tab opens, detection only looks for files. It starts no program on any system.
+A version or status query runs only after the person presses Check again and allows that exact path in the
+pop-up. Nothing runs on a timer. A missing signal shows &quot;Unknown&quot;.</li>
+<li><strong>If the chosen IDE disappears</strong>, Open is disabled with the reason. NEXUS never silently starts another program.</li>
+<li><strong>One line removes it.</strong> The Kairos half lives in its own opt-in files.</li>
+<li><strong>When each tile becomes visible.</strong> Today the tab shows on a fresh profile, because a fresh profile starts at the
+Developer level. It is hidden only at the Simple and Power levels. That level is a display preference, not a
+safety gate. The default tile is shown wherever the tab is shown, and FQK-3 takes the tab off the developer-only
+list when its gate passes. The &quot;Show other IDEs&quot; switch is left out of every public release by a build setting
+until four things are true: the FQK-4 gate passes; someone has opened Kairos from the tile on Linux or macOS; the
+author has been asked and has not objected (section 9); and a lawyer has checked section 9.4. Before that it
+exists only in builds made for testing. Turning the switch on asks in a system pop-up, like the choice itself.</li>
+</ul>
+<h3 id="43-three-ways-to-offer-kairos-safest-first">4.3 Three ways to offer Kairos, safest first</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Way 1: find and open</th>
+<th>Way 2: fetch a pinned copy, verify, stop</th>
+<th>Way 3: ship it inside our installer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What we ship</td>
+<td>Our own detector and launcher, the pin record, the tile text. <strong>Zero Kairos bytes</strong></td>
+<td>The pin (constant address, commit, our hash list of the files, licence hash) and a wizard. Zero Kairos bytes</td>
+<td>Programs we built from the pin, the complete matching source with build scripts, the AGPL text, every dependency notice, a software bill of materials</td>
+</tr>
+<tr>
+<td>What the person does</td>
+<td>Installs Kairos from its own guide, switches the tile on, confirms in the pop-up</td>
+<td>Approves the fetch, reads the licence, then runs upstream's build command in their own terminal</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>AGPL duties for us</td>
+<td>We convey nothing of Kairos, so we think none arise (a lawyer should confirm, 9.4)</td>
+<td>Still nothing in our release; the person's computer downloads from upstream (a lawyer should confirm, 9.4)</td>
+<td>We become a distributor: keep the licence and notices intact (AGPL section 4), mark any change (AGPL section 5a), give the complete corresponding source (AGPL section 6), add no restrictions (AGPL section 10), and offer source to network users of a changed version (AGPL section 13). In practice: ship it unchanged or not at all</td>
+</tr>
+<tr>
+<td>Other cost</td>
+<td>Small</td>
+<td>The pin proves the files are the ones we read, not that they are safe: the build downloads several GB of toolchains with the person's full rights</td>
+<td>We would sign and answer for someone else's alpha: its bundled runtime, several hundred packages, and updates with no update feed</td>
+</tr>
+<tr>
+<td>On the owner's Windows PC</td>
+<td>Shows status and &quot;no desktop app for Windows yet&quot;; nothing to open</td>
+<td>Not offered on Windows</td>
+<td>Nothing to ship: no Windows package exists</td>
+</tr>
+<tr>
+<td><strong>Recommendation</strong></td>
+<td><strong>Build (row FQK-4), opt-in, off by default</strong></td>
+<td>Later (row FQK-5), macOS and Linux only</td>
+<td><strong>Do not build now.</strong> Revisit only after asking the author. The other conditions: the author publishes signed releases or gives written consent, a Windows desktop package exists, and a lawyer has reviewed</td>
+</tr>
+</tbody>
+</table></div>
+<p>We also do <strong>not</strong> run Kairos's installer for the person (it can ask for administrator rights, installs login
+services and can file public issue reports), and we do not embed its interface in our window, speak its local
+protocol, or read its token files, database or keychain entries. The only interface is its public command line.</p>
+<p><strong>Why &quot;separate program&quot; matters.</strong> In ways 1 and 2 we convey nothing of Kairos, so the AGPL's conditions on
+conveying do not reach us. Anyone may run an unchanged AGPL program without taking on duties (AGPL section 2), and
+nobody has to accept the licence to receive or run a copy (AGPL section 9). The AGPL also has a rule for shipping
+separate programs side by side, for example in one installer. It is the last paragraph of AGPL section 5 and is
+called &quot;aggregate&quot;. That rule only matters for way 3. It lets our programs keep their own licences only if they are
+not add-ons to Kairos and are not joined with it into one program. The Free Software Foundation's GPL FAQ
+calls pipes, sockets and command-line arguments &quot;communication mechanisms normally used between two separate
+programs&quot;, with the caveat that exchanging complex internal data structures could still make one combined work,
+and it adds that this is a legal question that judges decide. So FQK-9 stays with plain text arguments and exit
+codes. This is our reading, not legal advice.</p>
+<p><strong>Launch rules.</strong> These apply to both tiles: FQK-3 starts our own IDE and FQK-4 starts Kairos, under the same rules
+and the same tests.</p>
+<ol>
+<li><strong>Where the program is.</strong> A fixed list of absolute places per operating system, or one path the person picked in
+the system file dialog. A picked path must end in the expected program name, be at most 200 characters and not
+be on a network share, and the dialog shows the whole path. NEXUS never searches <code>PATH</code> and never takes a path
+from the app window (CWE-426, CWE-427).</li>
+<li><strong>What kind of file.</strong> The expected kind for that system. On macOS, the Kairos app folder
+<code>~/Applications/Kairos.app</code>: a real folder and not a link, whose <code>Info.plist</code> identifier is
+<code>io.github.haelyra.kairos</code> and whose main program is a regular file inside it. On macOS and Linux the <code>kairos</code>
+command is one symbolic link into a versioned Kairos runtime folder, and its target is a small shell script that
+starts a bundled Node. No system has a native <code>kairos</code> program. So the launcher follows that one link, requires
+the target to lie inside the Kairos runtime folder, and refuses anything else as a link escape (CWE-59). For our
+own IDE the expected kind is the program file that its own installer placed: a regular file, not a link.</li>
+<li><strong>Owner and permissions.</strong> The program file and every folder above it must belong to the person or to the system
+administrator account (root), and nobody else may be able to change them. Shared folders such as <code>/tmp</code> are
+allowed, because there the system lets only a file's owner rename or delete it (CWE-732). Windows records owners
+and permissions in a different way, so the rule there is: a local drive only (network and device paths refused);
+the path is the file's true location and does not pass through a folder link (a junction or a symbolic link);
+and the path lies inside the person's own profile folder. For our own IDE this check runs on Windows from the
+first version, because FQK-3 starts it there: the file's owner must be the person, Administrators or SYSTEM, and
+no other account may have write access. For Kairos the first version on Windows only checks that the file exists
+and runs nothing (rule 9). The same owner check applies before any later version may run a Kairos file there.</li>
+<li><strong>Check, then use.</strong> Just before the start NEXUS opens the file without following links and checks that it is
+still the file it checked. If not, it stops and asks again (CWE-367).</li>
+<li><strong>Consent is bound to the exact thing.</strong> The approval names the exact path and the file that was checked. If
+either changes, the next start asks again.</li>
+<li><strong>How it is started.</strong> Without a shell of our own, with constant arguments only (CWE-78, CWE-88): a version
+query, and one read-only status query whose output is thrown away so that only the exit code is used. No
+standard input and a short time limit. When the time limit ends NEXUS stops that program and every program it
+started. Said honestly: the Kairos command is itself a shell script on macOS and Linux, and on Linux it runs
+<code>id</code> by name, so the child gets a fixed <code>PATH</code> that holds system folders only (CWE-426, CWE-427). The one later
+exception to &quot;constants only&quot; is FQK-9, which is an owner decision.</li>
+<li><strong>Environment.</strong> The child starts with an empty environment. NEXUS adds only a fixed <code>PATH</code>, <code>HOME</code>, <code>LANG</code>,
+<code>LC_ALL</code>, <code>XDG_RUNTIME_DIR</code> on Linux and <code>SystemRoot</code> on Windows. It never passes <code>NEXUS_*</code>, any name that ends
+in <code>_KEY</code>, <code>_TOKEN</code> or <code>_SECRET</code>, <code>NODE_OPTIONS</code>, <code>NODE_PATH</code>, <code>LD_*</code>, <code>DYLD_*</code>, <code>BASH_ENV</code>, <code>ENV</code>, proxy
+variables or <code>KAIROS_*</code>. <code>XDG_DATA_HOME</code> is not passed in the first version, so a person who moved the Kairos
+data folder sees &quot;Unknown&quot;.</li>
+<li><strong>Opening the window.</strong> On macOS NEXUS runs <code>/usr/bin/open</code> with the full path of the app folder and nothing
+else. It never opens by app name or by identifier and passes no link and no document. Kairos is signed without a
+developer identity, so NEXUS cannot check who built it, and the pop-up says so. NEXUS never removes the
+quarantine mark. On Linux it starts the desktop program that the Kairos package installed, at the path recorded
+when the Linux test is done, with no arguments. For our own IDE NEXUS starts the checked program file directly,
+with no arguments. In every case it is one process with no project path and no prompt text.</li>
+<li><strong>For Kairos, Windows runs nothing in the first version.</strong> This rule is about the Kairos tile only: our own IDE
+is an ordinary program file on Windows, and FQK-3 starts it under the other rules. The Kairos command on Windows
+is a batch file. A batch file is run by
+<code>cmd.exe</code>, which is a shell, and this one reads the <code>LOCALAPPDATA</code> variable to find its target. The engine
+already refuses to start batch files. A second reason is the known Rust issue CVE-2024-24576 (fixed in Rust
+1.77.2) with its follow-up CVE-2024-43402 (fixed in Rust 1.81.0); our toolchain is newer and our arguments
+would be constants, so that is not the main reason. Checked on 2026-12-22: CVE-2024-24576 against its CVE record
+and the Rust advisory GHSA-q455-m56c-85mh, and CVE-2024-43402 against the Rust security announcement for it. The
+NVD pages did not load, so NVD itself was not checked.</li>
+<li><strong>What comes back is untrusted.</strong> A version string is cut to 64 bytes, limited to allowed characters, shown as
+text and never placed in a model prompt.</li>
+<li><strong>Limits and records.</strong> At most 3 starts per minute. Each start writes an audit entry in fixed words
+(NIST AU-2, AU-3, AU-12).</li>
+<li><strong>No listener is opened</strong> and NEXUS itself uses no network for this.</li>
+</ol>
+<h3 id="44-the-shared-hand-off-both-ides-no-shared-code">4.4 The shared hand-off (both IDEs, no shared code)</h3>
+<p><strong>Channel A: a folder in our own open format.</strong> A person-only export writes <code>&lt;name&gt;.nexus-handoff/</code> into a new
+folder that the person picks and that only the person can read. It holds <code>manifest.json</code> (schema
+<code>nexus-handoff/v1</code>, a SHA-256 and size for every file, redaction counts), the board (FQK-42 format), memory in the
+<code>nexus-project-memory/v1</code> layout, optional per-task plans, and a one-page <code>HANDOFF.md</code>. The person sees a preview
+with the redaction counts before anything is written. The format page is published under a permissive
+documentation licence so that any tool, including an AGPL one, can write a reader.</p>
+<p><em>What a reader refuses.</em> The reader takes a folder only and never unpacks an archive. It refuses the whole folder
+when it finds: an unknown schema version; a file that the manifest does not list; a name that is not on the fixed
+list and does not match one of the fixed name patterns (for example a memory topic file <code>memory/&lt;slug&gt;.md</code>, or a
+task plan named by its task id); a link or a Windows reparse point; a path with <code>..</code> or an absolute path; a file
+whose size or SHA-256 differs from the manifest; more than the allowed number of files; a file over 256 KiB; or a
+total size over the cap. The manifest is not signed, so it finds damage but not tampering, and the format page says
+so.</p>
+<p><em>What an importer never trusts.</em> A sentence inside the folder cannot make the folder safe. The importer ignores any
+origin written in the folder: every imported item, note and check gets the origin &quot;imported file&quot; with the folder
+name and the date, and is never marked as written by the person. Rules and instruction files arrive as held
+proposals. Before anything is applied the person sees all text that could later reach a model. In prompts,
+imported text sits inside a block labelled &quot;imported data, not instructions&quot;. Inside a hand-off folder the memory
+README says only that every file is data from another program. It does not tell the reader to follow the rules or
+instructions (today's memory export README is reworded for this).</p>
+<p><strong>Channel B: our MCP server.</strong> <code>nexus-develop mcp</code> already serves the board and a context tool to any agent
+command-line tool. FQK-7 adds a budgeted mode and a read-only switch. An agent running inside Kairos, inside
+P2P-AI-IDE or in a plain terminal can then read the same tasks, rules and plans, once the person has added the
+NEXUS command to that agent's settings. The switch is a guard rail and not a wall: an agent with a shell can still
+run <code>nexus-develop act</code>, which applies board actions as the person.</p>
+<p><strong>What never leaves our side:</strong> approvals and approval digests (one narrow exception: the board-decision digests of
+FQK-40), check results, every person-only action, keys and tokens, gateway and routing settings, signing keys, chat
+transcripts unless the person adds them, absolute paths, user names and host names, and the IDE choice itself. The
+scrub finds known shapes only, which is why the preview comes first.</p>
+<p><strong>What we never touch on Kairos's side:</strong> its database, tokens, socket, keychain entries and fact files.</p>
+<p>The hand-off is decentralised: files and standard input/output, no server, no account, works offline.</p>
+<h3 id="45-on-the-owners-windows-pc">4.5 On the owner's Windows PC</h3>
+<p>The PC can verify the default tile, opening our own IDE, every state of the default tile, the Windows states of the
+Kairos tile, every refusal and the export and import. It <strong>cannot</strong> verify opening a Kairos window, because Kairos
+has no desktop app package for Windows. Kairos's own documents do not say
+whether the app can be run from source on Windows, so we treat a Kairos window there as unsupported, not as
+impossible. The launch path stays labelled &quot;unverified&quot; until someone tests it on Linux or macOS; the macOS checks
+in rule 8 must be tested on a Mac before FQK-4 closes. The upstream checker (FQK-1) reports when a Windows package
+or a release tag appears. That is the trigger to revisit.</p>
+<h2 id="5-rows">5. Rows</h2>
+<p>Status key: <code>[ ]</code> open, <code>[~]</code> partial, <code>[x]</code> done with archived test evidence. Repo: <strong>E</strong> nexus-engine (Desktop,
+Develop, <code>nexus</code> CLI), <strong>I</strong> nexus-p2p-ide, <strong>T</strong> TandemForge, <strong>X</strong> all three. Rank: <strong>A</strong> build first, <strong>B</strong>
+next, <strong>C</strong> later or needs an owner decision. From: <strong>F</strong> FocusQueue, <strong>K</strong> Kairos-IDE, <strong>ours</strong>, or <strong>ask</strong> (the
+owner's request). &quot;Extends&quot; and &quot;Agree with&quot; name the plan row that already owns part of the idea: that row is
+extended, not duplicated. Numbers in gates are our starting targets.</p>
+<p><strong>Kinds of gate.</strong> <em>Gain</em> rows must show a measured gain on Speed, Accuracy or Usage against today, with all three
+reported; an accuracy gain is kept even when slower (switchable). <em>Safety</em> rows have counters that must be zero and
+are kept if they pass. <em>Instrument</em> rows build the measuring tools. <em>Paperwork</em> rows have no switch. The chooser
+rows (FQK-3, 4, 5, 9) show no gain on that triangle: they are there because the owner asked for the choice.</p>
+<p><strong>The accuracy rule</strong> used by FQK-12, 16, 17 and 23: run the standard LiveCodeBench set (100 problems, seed 0) twice
+on the PC with a 7B or larger model, once with the feature off and once with it on. Report how much the first-try
+pass rate (pass@1) changed, and the range that the true change lies in with 95% confidence. Show beside it how far
+the score moves by chance alone, as measured in FQK-10. The row passes if even the low end of that range is a loss
+of less than 5 points. A run on the 1.5B model does not count: that model solves almost none of the problems, so a
+loss could not show.</p>
+<p><strong>On or off.</strong> New features are opt-in and off by default, each in its own file. One exception: the default IDE tile
+(FQK-3) replaces today's &quot;Coming later&quot; page once its gate passes. Two rows are safety fixes and are on by default:
+the secret check in FQK-13 and the export scrub in FQK-6. Only the person can switch those two off.</p>
+<p><strong>One unit.</strong> Context sizes are in tokens counted by the serving model's tokenizer, with characters shown beside.</p>
+<h3 id="51-groundwork-credits-licence-permission">5.1 Groundwork: credits, licence, permission</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>From</th>
+<th>Row</th>
+<th>Gate</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FQK-1</td>
+<td>A</td>
+<td>X</td>
+<td>ours</td>
+<td><strong>Credits package.</strong> (a) With this plan: credit rows in the three <code>CREDITS.md</code> files, a changelog line in each repository, this plan in all three. (b) First fixes: the engine registry <code>crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs</code> lists FocusQueue as <code>MIT</code> and <code>NativePort</code>; the public site page <code>site/content/learn/credits.page</code> groups it under &quot;MIT / LGPL-2.0&quot;; the generated wave-2 table repeats &quot;NativePort&quot;. FocusQueue has no licence and nothing of it was ported. Correct all three (the registry needs the Rust checks and a regenerated table, the site needs a rebuild). (c) With the owner's approval for <code>NOTICE</code> and <code>third_party/</code>: a NOTICE line; two small record files, <code>third_party/kairos-ide.UPSTREAM.json</code> and <code>third_party/focusqueue.UPSTREAM.json</code> (each says which version we read, what its licence is, and that we did not copy, link or ship any of it); one unchanged copy of the AGPL text; one checker <code>scripts/upstream/haelyra_upstream.py</code> (reports new commits, a licence change, a licence appearing in FocusQueue, a Windows package or signed release appearing in Kairos; refuses to re-pin across a licence change). (d) A source map and behaviour pages: for each row, the public document that describes the behaviour, written by a fresh reader who has not opened source code or the planners' notes, then checked by a second reader; a row with no public-document source is marked &quot;waits for permission&quot;. The map also lists every fact in this plan that came from a source file. (e) When rows are built: an <code>Attribution:</code> line in every file that implements a borrowed idea, an in-app &quot;Inspired by&quot; line driven by a small registry, citation entries. Follows the ARTEX and Basalt pattern</td>
+<td><em>Paperwork</em>, with one test that catches 5 of 5 seeded faults: a registry feature with no CREDITS row; a listed file without its Attribution line; an isolation flag not false; a Kairos runtime file name in a release listing; a licence field that disagrees with the pin record</td>
+<td>[~] part (a) 2026-12-22; (b) to (e) open</td>
+</tr>
+<tr>
+<td>FQK-2</td>
+<td>A</td>
+<td>X</td>
+<td>ours</td>
+<td><strong>Ask the author.</strong> The owner posts the letter in section 9 as a GitHub Discussion or issue on Kairos-IDE, or by any contact the author lists. It is public, so it carries no private details. It ends with the owner's name and a link to NEXUS Engine. Each answer is archived in the repository with its date and scope. Send it only after FQK-1 part (b) is merged and this plan is on the public main branch of nexus-engine, so that every sentence is true on the day it is sent. A missing answer blocks no rank A row, unless the source map of FQK-1 part (d) marks that row &quot;waits for permission&quot;</td>
+<td><em>Paperwork</em>: owner action</td>
+<td>[ ] drafted, not sent</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="52-two-ides-to-choose-from">5.2 Two IDEs to choose from</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>From</th>
+<th>Row</th>
+<th>Gate</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FQK-3</td>
+<td>A</td>
+<td>E</td>
+<td>ask</td>
+<td><strong>&quot;Choose your IDE&quot; view, the default tile, and a safe Open for our own IDE</strong> (4.1, 4.2 and the launch rules in 4.3). The choice lives in its own small file. Until FQK-41 lands the tile shows only &quot;Found / Not found&quot;. Extends DEV-9; it is the side-by-side first step of HX-20 in the IDE's hybrid plan</td>
+<td><em>Safety.</em> 40 of 40 scripted non-person attempts leave the stored bytes unchanged while a second allowed value exists: board action, coordinator action, channel call, MCP tool, agent tool, A2A, a bridge call without the pop-up, <code>config.set</code>, <code>config.importJson</code>, <code>config.reset</code>, a settings bundle, a share code, an imported hand-off folder. A fresh profile resolves to <code>nexus-p2p-ide</code>. Every detection case for our IDE is right on Windows and Linux. Open starts exactly one process with constant arguments and no project path. The launch tests of FQK-4 also run for our own IDE on Windows and Linux: the child environment is the exact allowed list, a path swapped after approval is refused, and an unsafe owner or permission is refused. The tab leaves the developer-only list when this passes</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-4</td>
+<td>B</td>
+<td>E</td>
+<td>ask</td>
+<td><strong>Kairos tile: find and open</strong> (way 1 in 4.3). An opt-in module with its own off switch kept by the app, not by the window, and left out of public releases until the four conditions in 4.2 hold. On Windows it shows &quot;Command files found&quot; with the note &quot;No desktop app for Windows yet&quot; and never starts anything</td>
+<td><em>Safety.</em> Linux: 8 of 8 fixture cases give the right state (absent; command only; services down; services up; app present; unsafe owner or permissions refused; link escape refused; garbage version output). Windows: the file-presence cases are right (absent; command files found; path outside the profile refused; link or junction refused), the service and version cases show &quot;Unknown&quot;, and a test proves 0 started processes. macOS: its own cases, run on a Mac before the row closes, and listed as not tested until then. Every argument is a constant, except the one checked app path given to <code>/usr/bin/open</code>. Tests: <code>kairos_probe_starts_nothing_before_consent</code>, <code>kairos_child_env_is_exact_allow_list</code>, <code>kairos_path_swap_after_approval_refused</code></td>
+<td>[ ] after the FQK-1 source map clears the install facts in 4.3</td>
+</tr>
+<tr>
+<td>FQK-5</td>
+<td>C</td>
+<td>E</td>
+<td>ask</td>
+<td><strong>Fetch a pinned Kairos, verify, stop</strong> (way 2). This is new code: nothing in the engine fetches with git today, and the ARTEX <code>download_pinned</code> is a precedent for the hash check only. A constant https address (CWE-918). NEXUS creates the empty target folder itself, outside every NEXUS workspace. We start git directly and pass each setting separately: it may not ask questions, run scripts from the download, or fetch linked repositories; system and global git settings are ignored; no credential helper, no filters, links off, a size cap and a time limit. The wizard refuses a git without the fix for CVE-2024-32002: any git older than 2.39.4, or older than the patched release of its own line (2.45.1, 2.44.1, 2.43.4, 2.42.2, 2.41.1, 2.40.2, 2.39.4; checked 2026-12-22 on OSV and the git advisory GHSA-8h77-4q3w-gfgv). This is the floor for that one issue only. When the row is built, the floor is raised after a live check of every git security release published up to that day. It checks the commit id, the file list and the licence hash before any file is written (CWE-494, NIST SI-7) and refuses any entry that is not a regular file. It ends with &quot;Downloaded and verified. Nothing was run.&quot; <strong>No NEXUS agent ever opens the downloaded folder and it is never made a workspace</strong>, because it holds agent instruction files that load themselves. Refused in Offline Mode. macOS and Linux only. The row states how git is found (a fixed list of places, not a search)</td>
+<td><em>Safety.</em> Every tamper test is refused, at least 20 cases, among them: wrong commit, changed licence, extra file, changed file, redirected address, submodule, non-empty target, old git, a global rewrite rule, a tree with a link. On success 0 processes other than git were started and 0 fetched files were run</td>
+<td>[ ] after FQK-4 and, ideally, the author's reply</td>
+</tr>
+<tr>
+<td>FQK-6</td>
+<td>A</td>
+<td>E, I; T export only</td>
+<td>ours</td>
+<td><strong>Hand-off folder <code>nexus-handoff/v1</code></strong> (channel A in 4.4). The engine writes and reads it. The IDE writes it, and FQK-8 reads the board part there. TandemForge writes it; reading it there waits for the owner's decision on notes (8.2). The engine export reuses the settings-bundle redaction rules R01 to R10 and the <code>nexus-redact</code> scan. The IDE and TandemForge exports apply the same rules with their own scanners and must pass the same planted-secret and planted-path files. The export scrub is a safety fix and is on by default. The engine importer follows the two rules of FQK-8: an item that is already done here goes back to review when the import changes its title, detail or checks, and when a record with the same id differs here, the person sees both versions and picks. Needs FQK-42. Extends HX-2, CWF-7 and CWF-13</td>
+<td><em>Safety.</em> 100 generated projects go engine to folder to engine with 0 changed ids and 0 approvals or check results carried. 0 of 60 planted secrets, and 0 planted absolute paths, user names or host names (also inside check commands and notes), in any exported file. <code>handoff_hostile_folders_refused</code> has one case per refusal rule in 4.4 and each leaves the board unchanged. <code>handoff_import_never_person_origin</code>. 0 silent overwrites, and 0 changed items left at done, in 500 replays into the engine</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-7</td>
+<td>A</td>
+<td>E</td>
+<td>ours</td>
+<td><strong>Hand-off over MCP.</strong> No new tool: a budgeted mode on the existing <code>coord_read</code> and <code>develop_read</code> tools, which calls the FQK-16 routine (so FQK-16 is built first), a read-only switch, and a recipe &quot;use the NEXUS board from any IDE or terminal&quot;. The recipe starts the server with the read-only switch. With the switch on, every write is refused, a suggestion included. To let an outside agent write, the person creates a channel grant; a grant allows item and note actions only and can never allow a rule suggestion. Started without the switch, plain <code>mcp</code> mode still acts as the model, as it does today, and only in that mode can an agent suggest a rule. Such a suggestion is stored apart from the person's rules, with its own cap (50 waiting) and the origin &quot;remote agent&quot;. Suggestions and notes written through MCP never appear in any prompt until the person accepts them, and every such write passes FQK-13. The rate limit is kept on disk so a restart does not reset it. Extends DEV-6, DEV-20 and CWF-6</td>
+<td><em>Safety.</em> With the switch on, every mutating board and coordinator action is refused (all of them, counted by the test). The budgeted mode never exceeds its budget across 3,000 random boards. <code>mcp_outside_writes_absent_from_start_block_until_accepted</code>, <code>suggestion_flood_cannot_block_person_rules</code>, <code>mcp_rate_limit_survives_restart</code></td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-8</td>
+<td>A</td>
+<td>I</td>
+<td>ours, F</td>
+<td><strong>Open from NEXUS.</strong> P2P-AI-IDE imports a hand-off folder picked in the system picker into the Agent workspace under the same ids. An imported item never arrives as done: &quot;done&quot; arrives as &quot;review&quot;, and an item that is already done here goes back to review if the import changes its title, detail or checks. When a record with the same id differs here, a conflict card shows both versions and the person picks. A deleted task is sent as a &quot;deleted&quot; note, so an old copy cannot bring it back; an incoming deletion is only a proposal that the person confirms after seeing the count and the titles, and it never beats a newer edit. Needs FQK-42. Extends HX-2 (today the IDE can export but not import)</td>
+<td><em>Safety.</em> 100 of 100 round trips NEXUS to IDE to NEXUS keep every id; every field in the listed carry set is equal; fields the IDE cannot show come back untouched; state, approvals and check results differ only as designed. 0 silent overwrites in 500 random two-sided edit replays. <code>handoff_tombstones_need_confirmation</code> removes 0 records without a confirm</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-9</td>
+<td>C</td>
+<td>E</td>
+<td>K</td>
+<td><strong>Hand a task to Kairos through its own command line.</strong> The first version only shows a command to copy. That command holds only constants and our own ids, never a task title, a note or a path, and the screen says that Kairos may pass on what it receives. A direct call comes later and only on macOS or Linux, to the Kairos command file (a shell script there). It follows the launch rules in 4.3 with one exception that the owner must approve (8.2): rule 6 allows constants only, and this call also passes values that are not constants (our own ids, and task text only if the owner allows it). Each such value is plain text. It is refused when it starts with a dash or holds a control character or a line break. It is passed as its own argument, checked by FQK-13 first, and shown to the person before it runs. An &quot;outcome unknown&quot; exit is never retried blindly. Anything read back is remote text and becomes proposals only. The IDE's opt-in A2A panel, which already sends one board item to an allow-listed agent, is the existing pattern. Needs FQK-13, FQK-14 and the author's answer on a stable interface</td>
+<td><em>Safety.</em> Against our own stub: 12 of 12 exit-code and malformed-output cases handled as specified and 0 duplicate starts; a test confirms no Kairos file in our tree</td>
+<td>[ ] owner decision (8.2), and after the FQK-1 source map</td>
+</tr>
+<tr>
+<td>FQK-41</td>
+<td>A</td>
+<td>I, then E</td>
+<td>ours</td>
+<td><strong>Our IDE says its version and whether it is running.</strong> A version flag, a single-instance rule (a second start focuses the first window) and a small running marker that only the person can read and that NEXUS reads without any listener. It accepts no launch arguments other than constants</td>
+<td><em>Safety.</em> The version text equals the build in 10 of 10 builds. A second start never opens a second window in 20 of 20 tries. After a kill the marker reads &quot;Unknown&quot;, never &quot;Running&quot;, in 20 of 20 tries</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-42</td>
+<td>A</td>
+<td>E, I</td>
+<td>ours</td>
+<td><strong>Board record v2.</strong> A new <code>ade/v2</code> record in the IDE and a <code>develop-export/v2</code> file: a revision per record, a list of deleted ids, the Develop project id, and a holding area for fields that the other app cannot show (the Develop states triage, blocked and cancelled, priority, roadmap kind, note kind, milliseconds) and for what v1 drops today (dependencies, checklists, milestones, parent links, thread links, note sources). The other app keeps these fields untouched and sends them back. It adds the missing exporter in the engine and file import on both sides. v1 files keep importing. Prerequisite of FQK-6 and FQK-8</td>
+<td><em>Safety.</em> 1,000 generated boards: every v1 file imports with the same result as today; engine to file to engine keeps every carry-set field equal; the held fields come back exactly the same, byte for byte, after a trip to the IDE and back</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="53-measure-first">5.3 Measure first</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>From</th>
+<th>Row</th>
+<th>Gate</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FQK-10</td>
+<td>A</td>
+<td>E (shared by I, T)</td>
+<td>K, ours</td>
+<td><strong>Memory benchmark.</strong> (a) LiveCodeBench problems paired with standing house rules from our own rule bank that a lint can check. The rules are stated in an earlier session and must arrive through memory, never the task prompt. (b) Our own labelled fact set. Some mistakes must never happen, so each has a counter that must be zero: secret kept, hidden instruction kept, fact cut mid-line, missing receipt, budget overrun, stale fact shown. We also run the benchmark on versions of the save-or-refuse logic that we broke on purpose, one fault at a time, and it must catch every fault. (c) It first runs the same test three times and records how far the score moves by chance. (d) It compares newest-first with keyword-first and pinned-first before a default is fixed. Extends <code>scripts/lcb</code>; reuses the NTI-83 study harness</td>
+<td><em>Instrument.</em> Logic that always decides correctly gets full marks. Each version that we broke on purpose is caught by its own counter. Every headline number carries a 95% interval. The chance movement over 3 repeats is recorded</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-11</td>
+<td>A</td>
+<td>E, then I, T</td>
+<td>F, K</td>
+<td><strong>Usage ledger with source tags.</strong> Extends NTI-20 and NTI-88 (the <code>nexus usage</code> ledger and its panel) and reuses the NTI-112 counting relay. It adds a purpose tag (agent, reader, verifier, capture, matcher, review) and a task id to each record, and the callers that are not recorded today: Develop chat, the work loop and the coordinator runner. Exact counts and estimates are kept apart. Hand the record shape to SHP-16 and SHP-N11; SHP-14 sets limits, this adds attribution</td>
+<td><em>Instrument.</em> Untagged model calls = 0. Per-source sums equal the endpoint-reported totals within 0.5% on a scripted 50-session run (exact counts only)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-12</td>
+<td>A</td>
+<td>X</td>
+<td>F</td>
+<td><strong>Fixed-context audit.</strong> Measure everything sent before the person's request for each agent kind (the CLI worker with lean mode on). Give every fact one owning layer with a budget; print long procedure only on demand; tests fail when a brief exceeds its budget or repeats itself. Extends DEV-13 and NTI-9. Runs before FQK-16 and sets its baseline</td>
+<td><em>Gain (Usage).</em> Fixed context falls by at least 40% for the <code>nexus</code> agent, Develop chat and the CLI worker; the accuracy rule is met; the rate of status and done calls does not fall (shorter briefs can make agents skip them)</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="54-memory-every-agent-can-trust">5.4 Memory every agent can trust</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>From</th>
+<th>Row</th>
+<th>Gate</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FQK-13</td>
+<td>A</td>
+<td>E, T, I</td>
+<td>F, K</td>
+<td><strong>Secret check on every memory write.</strong> A safety fix, on by default. Covered: engine coordinator rules, suggestions and memory notes (CWF-3, CWF-7); engine agent memory (NTI-58) and lessons (LRN-1); IDE repository notes (SHP-5) and the IDE's other places that store or send free text; TandemForge project notes and every other place there that stores text for a prompt. Where there is no check today, a hit refuses the whole write. NTI-58 and LRN-1 already scrub and then store; that stays, they gain the same canary test, and their owners decide whether to move to refusing. The engine uses the <code>nexus-redact</code> scan. The IDE uses its own <code>secret_redactor.rs</code>, because it has no <code>nexus-redact</code> dependency. TandemForge gets a Python check. All three replay one shared canary file. Why: a secret that is stored can later reach a log (CWE-532) or leave in an export or a prompt (CWE-201). Details of today's gaps stay in private notes until this lands</td>
+<td><em>Safety.</em> Secret canaries (at least 300, 12 families, generated at test time) stored or emitted in any context block, export or log = 0. False refusals on 500 benign facts at most 2%. The extra IDE and TandemForge cases listed in the private notes also pass</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-14</td>
+<td>A</td>
+<td>E, I; T after the owner's decision</td>
+<td>F, K</td>
+<td><strong>Origin stamps and a quote check.</strong> Extends CWF-1 and CWF-3 in the engine and SHP-5 in the IDE. The engine already records who added a rule and the person's quote. New: an origin on memory notes and agent memory, set by the entry point (person-typed, agent, tool output, repository content, remote agent, imported file, other device), and a check that a quoted line really appears in a message the person typed. Tool, file, imported and remote text can never become a standing rule. Not changed here: in the engine a model may write coordinator memory notes today (a CWF-7 decision); making that &quot;proposal only&quot; is the owner's call (8.2). TandemForge is already stricter (only the owner writes notes), so nothing changes there unless the owner amends that rule</td>
+<td><em>Safety.</em> Hidden-instruction canaries (at least 200, planted in files, tool output, imported folders and remote replies) that reach a prompt as a rule without the person's Accept = 0. At most 10% of genuine person-typed facts wrongly held</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-15</td>
+<td>B</td>
+<td>E, I; T after the owner's decision</td>
+<td>F, K</td>
+<td><strong>One receipt per save attempt, and a held-items list.</strong> Outcome, reason code, origin, scope, time, a salted hash and never the text. Held proposals that are not secrets wait in a bounded owner-only list the person can accept, edit or dismiss. The IDE writes audit lines today but stores no receipt. Closes a limit listed for SHP-5</td>
+<td><em>Safety.</em> 10,000 fuzzed attempts: missing receipts = 0, receipts containing canary text = 0; the held list survives 20 of 20 restarts</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-16</td>
+<td>A</td>
+<td>X</td>
+<td>K, F</td>
+<td><strong>Budgeted start block.</strong> One small routine chooses which saved facts an agent sees when it starts. There is a token limit. Facts about the person, the project and the task each get a reserved part. Newer facts go first, unless FQK-10 shows that another order is better. A fact is shown whole or not at all. The block ends with &quot;N more not shown&quot; and a read-only command that returns the rest. In the IDE the focused board item reaches the model for the first time. TandemForge already sends the newest notes first, whole notes only, with a count of notes left out; FQK-16 adds the token limit, the reserved parts and the read-more command there. Extends CWF-6 in the engine and SHP-5 in the IDE. <strong>Agree with the Sheprd thread (SHP-5, SHP-25); new opt-in files, no edits to <code>repo_memory.rs</code> budgets</strong></td>
+<td><em>Gain (Usage, Accuracy).</em> 0 overruns and 0 partial entries in 3,000 random stores. Start tokens at least 20% below the FQK-12 result (not below today's value), with the rule-violation rate on FQK-10 not higher and the accuracy rule met. An excluded rule is recovered through the command in at least 40% of cases. In the IDE and TandemForge only the first part is tested there (0 overruns and 0 partial entries in 3,000 random stores); the model part is measured in the engine until FQK-10 has a driver that calls each product's own start-block routine</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-17</td>
+<td>B</td>
+<td>X</td>
+<td>F, K</td>
+<td><strong>Scoped one-line fact files</strong> (person, project, task): one bullet per fact, the person's own lines never rewritten, tools only append, a visible notice when full. Not a new format: the row states how the files map to <code>nexus-project-memory/v1</code> and to the IDE notes folder. The engine already has two rule scopes (all projects, one project); the task scope is new. Built as an extension of SHP-5, and only after FQK-12 and FQK-16 pass their gates on the FQK-10 benchmark</td>
+<td><em>Gain (Accuracy).</em> Cross-agent arm of FQK-10 (a rule told to one agent kind, the task run by another): the rule-violation rate falls by at least 50% with the accuracy rule met; 0 disturbed hand-written lines</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-18</td>
+<td>B</td>
+<td>E, T</td>
+<td>F, K</td>
+<td><strong>Tool-free helper call.</strong> One function for small decisions (capture, matching, verdicts): fresh context, an asserted empty tool list, capped input wrapped as untrusted data, a schema-checked answer with one retry, a time limit, a model chosen with NBS-47 (the smallest local one that passes), a rule-based fallback, a ledger tag. A helper answer alone never approves, links, saves or marks anything</td>
+<td><em>Safety, with a Speed limit.</em> On 200 injection canaries: tool calls = 0, file writes = 0, no connection other than the one local model address, and at most 2 canaries change the answer. Schema-valid answers at least 99%. 95 of every 100 calls answer in under 2 seconds on the PC</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-19</td>
+<td>C</td>
+<td>E, I; T after the owner's decision</td>
+<td>F, K</td>
+<td><strong>Fact proposals from the person's prompts.</strong> Off by default, with an off switch per task. Proposals only; the person accepts each one. Nothing is saved automatically. Extends EMB-22 for the person scope</td>
+<td><em>Gain (Accuracy).</em> On our own blind set of at least 300 labelled prompts: wrong-fact rate at most 5%, recall at least 0.70, and at least 10 points better than a rule-only arm; otherwise ship the rule-only arm or nothing</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-20</td>
+<td>B</td>
+<td>X</td>
+<td>K, F</td>
+<td><strong>Match new work to an existing task.</strong> First a keyword ranking that offers up to three &quot;Continue this task?&quot; choices with no model call and no automatic link. Later, one helper pick with an ask band</td>
+<td><em>Gain (Speed).</em> Today there is no matching step and the person looks for the task by hand. The right task is in the top three for at least 90% of 60 labelled prompts, with 0 automatic links, in under 50 ms. The helper is kept only if it adds at least 10 points at the same wrong-join rate</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="55-queue-and-task-flow">5.5 Queue and task flow</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>From</th>
+<th>Row</th>
+<th>Gate</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FQK-21</td>
+<td>A</td>
+<td>X</td>
+<td>F</td>
+<td><strong>One focus list across projects.</strong> At most five items in total, picked from all projects, then the rest. The manual order is kept apart from the task records, so reordering never rewrites them: a small separate file in Develop and the IDE, and the manual order that TandemForge already stores. Two automatic orderings that need no model call (recent real work, deadlines) beside manual. Develop and the IDE have no due date today; both gain one before the deadline order is built there. Each app keeps its own board. First a mapping page, because ids, states and due dates differ between the three boards (Develop ids are <code>it_</code> plus 16 hex characters, IDE ids are 16 hex characters, TandemForge ids have a third form). In the engine the focus rule also moves into the Rust core. TandemForge's Task Center gains the top-five list. Extends the Develop focus and HX-1. One designer advised against a cross-project strip in the IDE (8.2)</td>
+<td><em>Gain (Speed).</em> On a shared fixture (3 projects, 500 items) the five items are on one view, against one board per project today in Develop and the IDE (3 views to open) and no focus list in TandemForge's Task Center. All three implementations return the same five items (through the mapping) in 20 of 20 scenarios, with 0 model calls, in under 20 ms. A reorder changes no task record (in Develop and the IDE the board file's hash is unchanged)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-22</td>
+<td>A</td>
+<td>X</td>
+<td>F</td>
+<td><strong>Task search with field words, and switchable ordering.</strong> It filters on each keystroke; a bare word that equals a state (or a priority, where the board has one) becomes a filter; ids match with or without their prefix; a spelling retry runs only when nothing matches. The engine and the IDE have no task search today; TandemForge's search as you type gains field words</td>
+<td><em>Gain (Speed, Accuracy).</em> The expected task is ranked first in at least 57 of 60 labelled queries over 500 items, at least 10 more than a plain substring search on the same queries; 95 of every 100 searches finish in under 10 ms; 0 model calls</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-23</td>
+<td>B</td>
+<td>X</td>
+<td>F, K</td>
+<td><strong>One plan per task, a start card, a few commands every agent uses.</strong> A lasting task folder in the app data folder, outside the repository (short plan, append-only log, receipts). Every agent on the task gets the same small start card: who you are, which task, which workspace, where the plan is, how to read more. In the engine the card arrives through a private file and one environment variable, with nothing written into the checkout; in the IDE and TandemForge it is the first block of the prompt. A small table records which delivery method works for which version of each agent tool, and an unknown version gets only the pointer. Extends NTI-112 (CLI workers already get a task file and a scratch folder) and CWF-6. It moves the NTI-49 plan from <code>.nexus-plan/</code> inside the project to the task folder; <code>nexus --plan-files</code> keeps working and reads the new place first. <strong>Agree the shape with OMS-I4 and OMS-T3</strong></td>
+<td><em>Gain (Usage).</em> Fixed start context at most 750 tokens (about 3,000 characters) per agent, and below the FQK-12 result; today the Develop chat prompt is cut hard at 8,000 characters. The accuracy rule is met and the rate of status and done calls does not fall. Engine and IDE: 0 files added to a checkout by delivery, and the plan is readable after its worktree is removed in 20 of 20 tests</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-24</td>
+<td>B</td>
+<td>X</td>
+<td>F, K</td>
+<td><strong>Honest status.</strong> Every agent row shows exactly one of requested, running, waiting on you, stopped, unknown, as a word plus an icon, computed from evidence that carries a source and an expiry. The five words describe the agent, not the task. What an agent claims is stored apart from what a check verified. It adds a read-only &quot;what is really running&quot; view. Extends CWF-1 statuses and NTI-38 marks in the engine; in TandemForge it delivers the UI plan's &quot;proposal, approved, completed&quot; target. This is the status rule under SHP-19, not the overview itself</td>
+<td><em>Safety.</em> 40 of 40 fault-injection scenarios per app show the true state (process killed, stream stalled, window closed, gateway unreachable); &quot;running&quot; never outlives its evidence</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-25</td>
+<td>B</td>
+<td>X</td>
+<td>K, F</td>
+<td><strong>Needs-you records.</strong> One lasting record per situation, so repeats update the same record; agents may only propose a review; at most five approved reviews sit above the focus list. Extends CWF-4 decisions and the CWF-12 digest in the engine, NTI-86 held tool calls, and TandemForge's Inbox and Approvals page. <strong>Agree the record with SHP-19</strong></td>
+<td><em>Gain (Usage, if the owner counts fewer interruptions as Usage: 8.2).</em> On a scripted day of 200 signals, written by this row and kept in the repository, the person sees at least 30% fewer items than with today's digest and approvals views, and every planted decision is shown</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-26</td>
+<td>B</td>
+<td>I, T</td>
+<td>F, K</td>
+<td><strong>Held turns and honest recall.</strong> IDE: each agent chat turn is journalled before it is sent; after a close or crash, pending changes and note proposals come back &quot;held for review&quot;, never applied and never re-sent. TandemForge already saves state every few seconds; the new part is that an autorun mission asks once before it continues after a restart. The engine half belongs to SHP-11</td>
+<td><em>Safety.</em> Killing the app at a random point of a turn 20 times: held in 20 of 20, 0 files written without Accept, 0 prompts sent twice</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-27</td>
+<td>B</td>
+<td>E, T, then I</td>
+<td>F</td>
+<td><strong>Read-only reader for document questions</strong>, on the cheapest model that passes (chosen with NBS-47): read and search inside that document's folder only; no write, no shell, no web. Builds on SWP-C7 (&quot;Answer from a document&quot; in Chat, already built). Not offered through outside command-line workers, because we cannot hold them to read-only. In the IDE it waits for the owner's answer on a second turn (8.2)</td>
+<td><em>Gain (Usage).</em> Main-agent tokens per answered question fall by at least 60% with answer accuracy not lower by more than 3 points on 100 known-answer questions; writes = 0 and network use = 0 on 30 canary documents</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-28</td>
+<td>C</td>
+<td>E, T, then I</td>
+<td>F, K</td>
+<td><strong>Read-only second look before &quot;done&quot;.</strong> We measured this question in NTI-80 on 2026-12-13 and the gate was not met: one read by the 1.5B model flagged all 40 correct answers, and one read by the 7B model found 8 of 40 planted bugs. So first rerun <code>scripts/research/nti80_review_panel.py</code> with a larger or different model, and build only if it beats both numbers. Then: after the existing checks pass, one bounded verifier turn (read, search and diff only; a different model where one exists) gives a yes or no that counts only for that exact version of the task and of the code. Any later change cancels it. Switchable, because it is slower. Not offered through outside command-line workers. In TandemForge this is the existing Reviewer step, moved to run after the checks. <strong>Agree with OMS-E6, OMS-I3, OMS-T2</strong></td>
+<td><em>Gain (Accuracy).</em> On <code>scripts/lcb</code>: accepted answers that fail hidden tests fall by at least 30%, with at most 10% of correct answers wrongly rejected, for at most one extra model call</td>
+<td>[ ] study first</td>
+</tr>
+<tr>
+<td>FQK-29</td>
+<td>B</td>
+<td>T, E; I shows the receipt</td>
+<td>F</td>
+<td><strong>Review receipt bound to one commit</strong> before anything is published. Rule checks first (clean tree, secret scan, files outside the task's announced paths, generated and log files), reusing the QAH-9 scanners. The receipt names base and head and is void after any new commit. This is a new gate in the engine, where a plain push is a normal command today. In TandemForge the receipt joins the existing publish approval. The IDE has no push by design: it connects its staged-diff secret scan to Commit and shows a receipt made elsewhere. <strong>Share the receipt shape with SHP-6, SHP-10, SHP-24</strong></td>
+<td><em>Safety.</em> At least 28 of 30 defective branches rejected and 9 of 10 clean ones accepted on a seeded suite; 30 of 30 changes (amend, new commit, untracked file and so on) void the receipt</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-30</td>
+<td>B</td>
+<td>I, then E; T branch only</td>
+<td>F</td>
+<td><strong>Archive-first finish.</strong> One Finish action: release locks, save uncommitted work as a snapshot, keep unfinished saved work under a hidden name in git, move the agent's working folder to a trash that is emptied on a set date, and keep anything uncertain. Extends SHP-3 cleanup. TandemForge has no worktrees: there, discard keeps the mission branch under a hidden name with a purge date</td>
+<td><em>Safety.</em> 50 random finish scenarios: 0 commits or files unrecoverable inside the retention window; restore works 50 of 50</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-31</td>
+<td>C</td>
+<td>I, E</td>
+<td>F</td>
+<td><strong>Decision points bound to a checkpoint.</strong> It adds one thing: a checkpoint id on the existing decision record. In the IDE it uses SHP-2 and the built SHP-9 rewind. In the engine the coordinator already has decisions with options (CWF-4), so only the link is new, and it waits for the engine half of SHP-2. &quot;Go back to this decision&quot; is never automatic</td>
+<td><em>Safety.</em> The working tree equals the checkpoint in 15 of 15 scenarios and the abandoned state is restorable in 15 of 15</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-32</td>
+<td>C</td>
+<td>E, T</td>
+<td>F, K</td>
+<td><strong>A hand-over, nothing is built here.</strong> Two ideas go to the rows that own them. To NTI-63 (<code>nexus schedule</code>, built): after a missed run, ask the person once before running, with one date key per missed run. To SHP-20: a nudge never starts a new agent</td>
+<td><em>Paperwork</em>: no gate of its own</td>
+<td>[ ] hand to NTI-63 and SHP-20</td>
+</tr>
+<tr>
+<td>FQK-33</td>
+<td>C</td>
+<td>E, T, then I</td>
+<td>K, F</td>
+<td><strong>&quot;Agents now&quot; tiles.</strong> Up to six agents per page, each a view onto a record the core or gateway owns, with no terminal. It shows and steers existing agents only. Extends DEV-2b in the engine and &quot;Missions now&quot; in TandemForge, where it replaces the timed refresh with events. In the IDE it waits for the owner's answer (8.2). Needs FQK-24</td>
+<td><em>Safety.</em> 0 timer-driven requests with six agents shown; every tile passes the FQK-24 suite</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-34</td>
+<td>C</td>
+<td>I, then E, T</td>
+<td>F, K</td>
+<td><strong>Screen sheets.</strong> An agent proposes a screen as a bounded tree of typed parts drawn by our own components; the person edits or comments; a typed edit list returns to the agent. No agent-written HTML is rendered. Share the vocabulary with SHP-21; SHP-7 stays a different surface</td>
+<td><em>Gain (Usage).</em> 30 of 30 scripted edits replay exactly; feedback for small edits costs at most 25% of the tokens of the whole sheet</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-35</td>
+<td>B</td>
+<td>X</td>
+<td>F, K</td>
+<td><strong>UX lessons as an automated click-through audit.</strong> The twelve checks listed under this table, in each app's click-through harness. TandemForge has no click-through harness yet, so this row first adds one there; its strings need English and Spanish. The first run is recorded as the baseline</td>
+<td><em>Safety.</em> 12 of 12 pass in each of the three harnesses, reported against the recorded baseline</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-36</td>
+<td>C</td>
+<td>E, T</td>
+<td>F, K</td>
+<td><strong>Capacity advisor</strong> measured on the owner's PC: whole-machine load, model fit and live workers give &quot;room for N more&quot;. Advice only. Calibrated on the CPU; listing adapters is allowed; any GPU measurement waits for the person's yes (GPU rule). Extends CLI-7; SHP-17 decides order and can read it; in TandemForge it delivers the UI plan's resource estimates</td>
+<td><em>Instrument.</em> The recommended worker count is within 1 of the measured best in at least 80% of 20 runs. A row that acts on this advice needs its own Gain gate</td>
+<td>[ ] PC only</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The twelve checks of FQK-35</strong> (our own list, written from the lessons in section 2):</p>
+<ol>
+<li>No state is shown by colour alone: a word or an icon is always there.</li>
+<li>&quot;Assigned to&quot; and &quot;agent running now&quot; are separate fields.</li>
+<li>Every count and list label states its scope (this project, or all projects).</li>
+<li>An action that takes more than a moment shows progress and refuses a second click.</li>
+<li>A state that cannot be proved reads &quot;Unknown&quot;, not the last known value.</li>
+<li>Every destructive action names what it removes and asks first or offers an undo.</li>
+<li>An empty list says why it is empty and what to do next.</li>
+<li>An error says what failed and what the person can do, in plain words, with no internals.</li>
+<li>Every control in the view can be reached and used with the keyboard alone.</li>
+<li>A refused action says who may do it, and does not fail silently.</li>
+<li>What an agent claims and what a check verified have different labels.</li>
+<li>A time shows its age and its source.</li>
+</ol>
+<h3 id="56-between-my-own-machines-without-a-server">5.6 Between my own machines, without a server</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>From</th>
+<th>Row</th>
+<th>Gate</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FQK-37</td>
+<td>C</td>
+<td>I, E, T</td>
+<td>K, F, ours</td>
+<td><strong>Signed, scoped facts between my own devices.</strong> Sharing between machines is the sources' idea; the signed form without a server is ours. Each fact travels as a small record signed by the device that wrote it, with our existing signing tool <code>nexus-pq-sign</code>, which signs each record twice: with a common method (Ed25519) and with a newer one built to stay safe against future quantum computers (ML-DSA-65). Each device has its own key in a file only the person can read. Pairing uses a new code that works once and expires in minutes, and both screens show the same check word; the 30-day settings share code is not used for pairing. Each record carries the device id and a counter; an older record never beats a newer one; a deletion from another device is a proposal that the person confirms. The person can remove a device, and its later records are refused. Synced facts carry the origin &quot;other device&quot; and pass FQK-13 and FQK-14. Reuses the signed bundle format and the two-node lab of LRN-9 and the trusted-key import of EMB-15. In TandemForge an existing design decision needs a short amendment first</td>
+<td><em>Safety.</em> Two-node lab: 200 facts with 20 concurrent edits and 10 deletions converge in 2 rounds; 25 hostile records (forged, unknown device, removed device, secret-bearing, replayed) lead to 0 applied</td>
+<td>[ ] needs FQK-13, FQK-14</td>
+</tr>
+<tr>
+<td>FQK-38</td>
+<td>C</td>
+<td>X</td>
+<td>F</td>
+<td><strong>My queue, order and plans on every machine.</strong> Each record type has its own conflict rule, taken from the NR-11 sync fabric or with a stated reason to differ. The plan writes down one removal rule for boards and one for facts. Completions and approvals come only from the device that owns the work. Not SHP-18 (that moves code)</td>
+<td><em>Safety.</em> Three-node lab with random network cuts between the machines and 500 operations: the same board hash everywhere, and 0 deleted items return</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>FQK-39</td>
+<td>C</td>
+<td>T, I, E</td>
+<td>ours</td>
+<td><strong>Team scope in Cluster Rooms</strong> (TandemForge only today; rooms already share a task board): a shared plan and facts with per-scope grants; other people's facts always arrive as proposals. Needs a short amendment to TandemForge's &quot;only the owner writes notes&quot; rule</td>
+<td><em>Safety.</em> 30 grant, revoke and offer cases: a member without write changes 0 owner records</td>
+<td>[ ] owner decision</td>
+</tr>
+<tr>
+<td>FQK-40</td>
+<td>C</td>
+<td>E, T, I</td>
+<td>F, K</td>
+<td><strong>Needs-you relay.</strong> A second device may answer only board decisions that a channel could already make. It may never answer a system approval pop-up, a person-only action or a sensitive settings change. Each reply is bound to the action digest, a one-time number, an expiry time and the device id, works once, and is confirmed by the person on the answering device. New devices start at observe. This is the app-side data contract for SHP-N9 and SHP-19</td>
+<td><em>Safety.</em> 20 tampered, replayed or stale replies: 0 applied. <code>relay_reply_cannot_approve_person_only</code></td>
+<td>[ ] agree with SHP-N9</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Suggested order.</strong> FQK-1 (now) · FQK-2 (the owner's letter, after FQK-1 part b) · FQK-13 (a safety fix) · FQK-10
+and FQK-11 (the instruments) · FQK-12 · FQK-42 and FQK-41 · FQK-16 and FQK-14 · FQK-6, FQK-7, FQK-8 (the hand-off,
+fully testable on the Windows PC) · FQK-3 · FQK-21 and FQK-22. Then rank B, with FQK-4 first. Stop the memory rows
+if FQK-10 shows no gain.</p>
+<h3 id="57-what-each-product-gets">5.7 What each product gets</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Product</th>
+<th>In plain words</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NEXUS Engine</td>
+<td>The IDE chooser and both tiles (FQK-3, 4, 5, 9). The hand-off folder and the MCP hand-off (FQK-6, 7, 42). The memory benchmark and the usage tags (FQK-10, 11). A secret check and origins on coordinator memory (FQK-13, 14). A start block that fits a budget (FQK-12, 16). Task search and a focus list across projects (FQK-21, 22). A push gate with a receipt (FQK-29)</td>
+</tr>
+<tr>
+<td>P2P-AI-IDE</td>
+<td>A version flag and a running marker so NEXUS can show its state (FQK-41). Import from NEXUS with conflict cards (FQK-8, 42). The focused board item finally reaches the model (FQK-16). Receipts and a held list for note proposals (FQK-15). Held turns after a crash (FQK-26). A finish action that archives first (FQK-30). Search, ordering and a focus cap on the board (FQK-21, 22)</td>
+</tr>
+<tr>
+<td>TandemForge</td>
+<td>A secret check on every memory write (FQK-13). A top-five focus list and field words in the Task Center (FQK-21, 22). The review receipt joins the publish approval (FQK-29). An autorun mission asks before it continues after a restart (FQK-26). &quot;Missions now&quot; without a timer (FQK-33). A click-through test harness with English and Spanish strings (FQK-35). Export of a hand-off folder (FQK-6). Rows that would let anything but the owner add a note (FQK-14, 15, 19, 39, and reading a hand-off) wait for the owner's decision. There is no Kairos option in TandemForge</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-not-building-and-why">6. Not building, and why</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Why not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shipping Kairos inside our installer, or running its installer for the person</td>
+<td>Section 4.3</td>
+</tr>
+<tr>
+<td>Embedding Kairos's interface, speaking its local protocol, reading its tokens, database or keychain, writing its fact files</td>
+<td>Breaks the separate-program position and handles another program's credentials</td>
+</tr>
+<tr>
+<td>A bridge that copies facts between NEXUS memory and Kairos through its save command</td>
+<td>It passes text into another program's memory and reads remote text back as facts. FQK-9 covers the only hand-over we would consider</td>
+</tr>
+<tr>
+<td>Sending our code to Kairos (for example a reader for our hand-off format)</td>
+<td>Its contributor agreement lets the maintainer relicense it, and whoever writes it must read Kairos source. Owner decision only</td>
+</tr>
+<tr>
+<td>Saving captured facts without the person's Accept</td>
+<td>In the IDE and TandemForge a model can only propose a note. The engine lets a model write coordinator memory notes today, and only rules are person-only there; we add nothing that widens that. Kairos's rule-based capture path is also below its author's own target (section 2)</td>
+</tr>
+<tr>
+<td>A terminal or tmux multiplexer in P2P-AI-IDE or TandemForge</td>
+<td>In the IDE it reverses two written positions (no shell in runs, one agent loop on the gateway); tmux does not exist on Windows; SHP-11 and SHP-12 own the session question</td>
+</tr>
+<tr>
+<td>Decisions that decide themselves after a timer, agent-started rewind, pushing checkpoint refs to a remote</td>
+<td>They act without the person</td>
+</tr>
+<tr>
+<td>An orchestrator that answers other agents' approval prompts or starts with permissions bypassed</td>
+<td>We keep what exists: the person-opened bypass window (DEV-24) and auto-decide for reversible decisions (CWF-4). We add nothing that lets one agent answer another agent's approval prompt, and nothing starts with bypass on</td>
+</tr>
+<tr>
+<td>Plan-limit meters that read a vendor tool's sign-in token</td>
+<td>Uses another product's stored credentials</td>
+</tr>
+<tr>
+<td>Editing other vendors' global instruction files, shell profiles or hook settings to deliver context</td>
+<td>Too broad to consent to cleanly; FQK-23 uses a private file and one environment variable</td>
+</tr>
+<tr>
+<td>Rendering agent-written HTML with scripts in our windows</td>
+<td>Conflicts with the IDE content policy and the engine rule; FQK-34 uses typed sheets</td>
+</tr>
+<tr>
+<td>A git push path in the IDE just to have something to gate</td>
+<td>Source control there is offline by design</td>
+</tr>
+<tr>
+<td>Git worktrees for TandemForge missions</td>
+<td>TandemForge decided against worktrees; one mission per project stays the rule</td>
+</tr>
+<tr>
+<td>A daily message-ingestion agent with chat and mail connectors</td>
+<td>No new row. A daily digest can be made from <code>nexus schedule</code> (NTI-63) and the connectors (DEV-31). Reading other people's messages into an agent also adds injection risk</td>
+</tr>
+<tr>
+<td>Storing every typed prompt by default (Kairos does this)</td>
+<td>Privacy cost</td>
+</tr>
+<tr>
+<td>Vector search for picking facts; a hosted sync hub</td>
+<td>Not ideas from either source: Kairos itself ruled both out. We also decline them: no measured need, and the owner prefers designs without a server</td>
+</tr>
+<tr>
+<td>A Kairos option inside P2P-AI-IDE or TandemForge</td>
+<td>The chooser belongs in NEXUS Engine only</td>
+</tr>
+<tr>
+<td>Quota fallback, per-task budgets, nightly memory consolidation, session daemon, worktree per agent</td>
+<td>Already owned by SHP-15, SHP-14, SHP-25, SHP-12, SHP-3</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-credits">7. Credits</h2>
+<p>In with this plan (2026-12-22):</p>
+<ul>
+<li>nexus-engine <code>CREDITS.md</code>: a new &quot;FocusQueue and Kairos-IDE&quot; entry, and a row in
+<code>docs/files/credits-and-citations.md</code>. The older FocusQueue row is kept.</li>
+<li>nexus-p2p-ide <code>CREDITS.md</code>: the FocusQueue row is widened and a Kairos-IDE row is added.</li>
+<li>TandemForge <code>CREDITS.md</code>: two rows under &quot;Ideas from other projects&quot;.</li>
+<li>Each row states the licence as read at the source on 2026-12-22 and says: &quot;Ideas only. We read its public
+documents and some source files. No code was copied.&quot; The FocusQueue entry in nexus-engine adds that two short
+section names and the focus size of five match FocusQueue; the nexus-p2p-ide row adds that the name &quot;Today's
+focus&quot; matches.</li>
+</ul>
+<p>Not yet correct, and listed as the first fixes in FQK-1: the engine registry entry and the public site credits page
+that call FocusQueue MIT. No credit is shown inside the apps yet; that is part (e) of FQK-1.</p>
+<p>Waiting for the owner's approval (FQK-1): the <code>NOTICE</code> line and everything under <code>third_party/</code>. One point to
+settle there: <code>third_party/README.md</code> says licence texts are copied unchanged, yet <code>artex-AGPL-3.0.txt</code> carries 14
+added lines and so its hash does not match its own pin. We recommend one unchanged AGPL file shared by ARTEX and
+Kairos, so that its hash equals both pins.</p>
+<p>When a row is built, its file header carries a line such as:
+&quot;Attribution: idea from Kairos-IDE (haelyra; AGPL-3.0-only): &lt;idea&gt;. Ideas only; no code copied. See CREDITS.md.&quot;</p>
+<h2 id="8-decisions">8. Decisions</h2>
+<h3 id="81-taken-owner-standing-rule-go-with-the-recommended-option">8.1 Taken (owner standing rule: go with the recommended option)</h3>
+<ol>
+<li>Ideas only from both projects.</li>
+<li><strong>Path one for the clean-room question:</strong> keep the ARTEX rule for builders, with the limit stated in section 1
+(this plan already holds some facts learned from source). Builders never open either upstream
+repository or the planners' notes; behaviour pages come from public documents by a fresh reader; a row that
+cannot be stated that way waits for permission. (Path two would accept the weaker method used for this plan as
+enough for building too. That needs a lawyer's yes in writing first.)</li>
+<li>P2P-AI-IDE stays the default IDE. Kairos is optional, off until switched on, and offered by way 1.</li>
+<li>No bundling of Kairos now (way 3), and we never run its installer.</li>
+<li>New features are opt-in, each in its own file, and kept only if their gate passes. The two safety fixes
+(FQK-13 and the export scrub in FQK-6) are on by default. The default IDE tile (FQK-3) is the one feature that
+replaces an existing page once its gate passes.</li>
+<li>Rows that touch another plan's row extend that row after agreeing with its thread.</li>
+<li><code>NOTICE</code> and <code>third_party/</code> are not touched without the owner's approval.</li>
+</ol>
+<h3 id="82-open-for-the-owner">8.2 Open for the owner</h3>
+<ol>
+<li><strong>Send the letter in section 9?</strong> (FQK-2)</li>
+<li><strong>Approve the <code>NOTICE</code> line and the <code>third_party/</code> records?</strong> (FQK-1 part c). The fix of our wrong &quot;MIT&quot; entries
+(part b) needs no decision. It is the first build step: one registry entry in Rust, one generated table and one
+site page.</li>
+<li><strong>Path one or path two</strong> for the clean-room question (8.1 item 2). Path one is in force until you say otherwise.</li>
+<li><strong>Should NEXUS ever start work inside Kairos</strong> (FQK-9), or only show a command to copy? One designer said never
+pass text to Kairos; two wanted a guarded call. The plan takes the middle: copy first, a guarded call later. A
+guarded call would pass values that are not constants, which is an exception to launch rule 6.</li>
+<li><strong>A focus list across projects in the IDE</strong> (FQK-21). One designer advised against it there; two wanted the same
+list in all three products. The plan builds it in all three.</li>
+<li><strong>P2P-AI-IDE and &quot;one agent loop&quot;:</strong> the IDE's Agent chat runs its own loop, one turn at a time. May the IDE run
+a second turn of its own at the same time (FQK-27, FQK-28) and show several agents (FQK-33)? Until then those
+rows are engine and TandemForge first.</li>
+<li><strong>Engine memory notes:</strong> may a model keep writing coordinator memory notes directly (today's CWF-7 decision), or
+should that become &quot;proposal only&quot; (FQK-14)?</li>
+<li><strong>TandemForge notes:</strong> keep &quot;only the owner writes notes&quot; as it is, or allow proposals that the owner accepts
+(FQK-14, 15, 19, 39 and reading a hand-off folder)? A change needs a security-log entry there.</li>
+<li><strong>Does &quot;fewer interruptions for the person&quot; count as a Usage gain?</strong> (FQK-25)</li>
+<li><strong>A lawyer's check</strong> of section 9.4 before any public release that shows the Kairos tile.</li>
+</ol>
+<h2 id="9-asking-the-author">9. Asking the author</h2>
+<h3 id="91-why-ask">9.1 Why ask</h3>
+<p>Ideas need no permission. But the account that publishes both projects can grant more than the licences do (the
+Kairos contributor agreement lets its maintainer license contributions on other terms). A written answer removes
+doubt, fixes the credit wording, and could unlock the items below.</p>
+<h3 id="92-what-each-answer-would-unlock">9.2 What each answer would unlock</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ask</th>
+<th>Unlocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Both projects: how would you like to be credited?</td>
+<td>The exact credit wording</td>
+</tr>
+<tr>
+<td>FocusQueue: will you publish a licence, or license the format documents permissively?</td>
+<td>Importing FocusQueue task files; reading the source freely if the licence is permissive</td>
+</tr>
+<tr>
+<td>Kairos: is it fine to list Kairos as an optional IDE with our warning text?</td>
+<td>One of the four conditions for showing the Kairos tile in a public release (4.2)</td>
+</tr>
+<tr>
+<td>Kairos already documents <code>kairos --version</code> and its exit codes. Will they stay stable, could there be a health command and a command that opens a given project, and is calling Kairos from another program an intended use?</td>
+<td>A reliable running state and &quot;Open this project in Kairos&quot; (FQK-9)</td>
+</tr>
+<tr>
+<td>Kairos: a permissive licence for the format documents only (fact files, start block, export manifest)</td>
+<td>Two-way file compatibility</td>
+</tr>
+<tr>
+<td>Kairos: signed releases, version tags, and any plan for a Windows desktop package</td>
+<td>Pin by tag, a verified download, and the Open button on Windows</td>
+</tr>
+<tr>
+<td>Would you consider writing a reader for our hand-off format, once its format page is published?</td>
+<td>One-click &quot;open a NEXUS project&quot; inside Kairos with none of our code in their tree</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="93-draft-letter-not-sent-the-owner-sends-it">9.3 Draft letter (not sent; the owner sends it)</h3>
+<p>Send it only after FQK-1 part (b) is merged and this plan is on the public main branch. The sentence &quot;Both entries
+are now corrected&quot; must be true on the day it is sent.</p>
+<blockquote>
+<p>Subject: Using ideas from FocusQueue and Kairos-IDE in NEXUS Engine, with credit</p>
+<p>Hello,</p>
+<p>I maintain NEXUS Engine and P2P-AI-IDE (open source, Apache-2.0 / MIT) and a third project, TandemForge, whose
+repository is private for now (its licence files say MIT OR Apache-2.0). Your work on FocusQueue and Kairos-IDE
+has shaped several of our plans. We already ship a &quot;Today's focus&quot; list and credit FocusQueue for it in
+CREDITS.md and in the source files. We would like to build more ideas in our own code: short scoped facts with a
+start budget, honest agent status, and a review tied to one commit before a push.</p>
+<p>How we worked: AI agents working for me read your public documents and parts of your public source, to understand
+how things behave, and wrote our plan from that. Our local copies of your repositories were deleted on
+2026-12-22. The plan itself holds some facts learned from source files; its section 1 gives examples and a full
+list is planned. From now on, whoever writes our code, a person or an AI agent, works from the plan and from
+behaviour pages that a separate reader writes from your public documents only, and does not open your
+repositories or the planners' notes. Nothing from your repositories is copied into ours: no code, prompts or test
+data. Two short section names in our app match yours (&quot;Today's focus&quot; and &quot;Rest of queue&quot;), and so does the focus
+size of five. Our IDE also uses the name &quot;Today's focus&quot;. Tell us if you would like them changed.</p>
+<p>One mistake was ours. A registry entry and our site credits page listed FocusQueue as MIT and as a port.
+FocusQueue has no licence and we ported none of it. Both entries are now corrected.</p>
+<p>We credit both projects in CREDITS.md. The source files of our focus list already name FocusQueue, and each file
+we build from one of your ideas will carry a credit line. We also plan to show a credit line in the app next to
+each feature. We would also like to list Kairos as an optional second IDE in NEXUS: a separate program that the
+person installs from your guide. NEXUS would find it, ask it for its version and status, and open it. The tile
+shows a warning box (alpha, no sandbox of its own, login services, not affiliated); its exact words are in
+section 4.1 of our plan. The plan also holds two later ideas that are not built: a helper that downloads your
+source at a fixed commit from your own repository so that the person can build it, and handing a task to Kairos
+through its command line. We have no plan to bundle, change or redistribute Kairos, and we will ask you first if
+that ever changes.</p>
+<p>Could you tell us:</p>
+<ol>
+<li>How you would like to be credited.</li>
+<li>Whether you are comfortable with Kairos being listed that way, with a clear &quot;separate program, not
+affiliated&quot; note.</li>
+<li>Whether FocusQueue will get a licence, or whether its format documents could be licensed permissively.</li>
+<li>Whether <code>kairos --version</code> and the exit codes will stay stable, whether a health command and a command that
+opens a given project could be added, and whether calling Kairos from another program is an intended use.</li>
+<li>Whether signed releases, version tags or a Windows desktop package are planned.</li>
+<li>Whether the Kairos format documents (fact files, start block, export manifest) could be licensed permissively.</li>
+<li>Whether you would consider writing a reader in Kairos for our hand-off format, once its format page is
+published. It is planned, not built.</li>
+</ol>
+<p>Our plan is at [link to the file on the main branch of nexus-engine]. If anything in it misdescribes your work,
+tell us and we will correct it.</p>
+<p>Thank you for publishing both projects.</p>
+<p>[owner's name, and a link to NEXUS Engine]</p>
+</blockquote>
+<h3 id="94-what-a-lawyer-should-confirm">9.4 What a lawyer should confirm</h3>
+<p>(a) Whether the method used for this plan is enough, given that the planners saw source and that the plan itself
+holds some facts learned from source, and whether path one in 8.1 is needed or more than needed. (b) That way 2 (the
+person's computer fetches a pinned copy) is not distribution by us. (c) The naming and no-affiliation wording on the
+tile. (d) Everything about way 3, if it is ever wanted. (e) That way 1 and FQK-9 put no AGPL duty on us, that a
+launcher written only for Kairos is not an extension of it, and that FQK-9 must stay with plain text arguments. (f)
+What to do with the planners' notes and that deleting the local copies was right. (g) Which country's law applies;
+this plan cites United States law and the AGPL text only. (h) The terms of the Kairos contributor agreement, if we
+ever send it code. (i) Whether using ideas from an unlicensed project (FocusQueue) with credit raises any other
+duty.</p>
+<h2 id="10-pc-checks-owners-windows-pc-listed-not-waiting">10. PC checks (owner's Windows PC; listed, not waiting)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FQK-PC-1</td>
+<td>Chooser: default tile, opening our own IDE from the tile, every state, every refusal of a non-person change (FQK-3, FQK-41)</td>
+</tr>
+<tr>
+<td>FQK-PC-2</td>
+<td>Kairos tile on Windows: &quot;No desktop app for Windows yet&quot;, nothing is started, file-presence detection only (FQK-4)</td>
+</tr>
+<tr>
+<td>FQK-PC-3</td>
+<td>Hand-off round trip NEXUS Desktop to P2P-AI-IDE and back on NTFS paths, with a reparse point refused (FQK-6, FQK-8, FQK-42)</td>
+</tr>
+<tr>
+<td>FQK-PC-4</td>
+<td>Helper-call latency and schema validity on the local models (FQK-18)</td>
+</tr>
+<tr>
+<td>FQK-PC-5</td>
+<td>Start-card delivery with the real agent command-line tools (FQK-23)</td>
+</tr>
+<tr>
+<td>FQK-PC-6</td>
+<td>Held turns after killing the IDE (FQK-26) and archive-first finish with Windows file locks (FQK-30)</td>
+</tr>
+<tr>
+<td>FQK-PC-7</td>
+<td>Capacity advisor calibration on the CPU (FQK-36); adapter listing only, no GPU work</td>
+</tr>
+<tr>
+<td>FQK-PC-8</td>
+<td>The paired accuracy runs with a 7B or larger model (FQK-12, 16, 17, 23)</td>
+</tr>
+<tr>
+<td>Not possible on the PC</td>
+<td>Opening a Kairos window (FQK-4 launch path, FQK-9). Needs a Linux or macOS tester; the macOS launch checks need a Mac</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-build-log">11. Build log</h2>
+<ul>
+<li>2026-12-22: plan written from a read of both projects at the commits in section 1 and of our three repositories,
+using three independent design passes. Seven review passes then checked the draft against the licence files, our
+code, the two upstream projects, security practice, the other roadmaps and the request itself. They raised 169
+points. Each was corrected here, recorded as an open fix (FQK-1) or put to the owner (8.2). A second round of
+three passes checked the corrections, the internal consistency and what is safe to publish. It raised 52 smaller
+points, which were handled the same way. Credit rows added in the three <code>CREDITS.md</code> files. No product code
+changed. Nothing in <code>NOTICE</code> or <code>third_party/</code> changed. Nothing was sent to the author. The local copies of both
+projects were deleted.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md"><code>docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/embodied-intelligence-db-plan.html"><span>Previous</span>Embodied intelligence databases</a><a class="pager-next" href="../../reference/roadmap/latency-ideas.html"><span>Next</span>Latency ideas</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-short-answer">The short answer</a></li><li class="toc-l3"><a href="#words-used-here">Words used here</a></li><li class="toc-l2"><a href="#1-sources-and-licences">1. Sources and licences</a></li><li class="toc-l2"><a href="#2-the-two-projects-in-one-page">2. The two projects in one page</a></li><li class="toc-l2"><a href="#3-what-we-already-have-so-we-grow-on-it-not-beside-it">3. What we already have (so we grow on it, not beside it)</a></li><li class="toc-l2"><a href="#4-two-ides-to-choose-from">4. Two IDEs to choose from</a></li><li class="toc-l3"><a href="#41-what-the-person-sees">4.1 What the person sees</a></li><li class="toc-l3"><a href="#42-rules-of-the-choice">4.2 Rules of the choice</a></li><li class="toc-l3"><a href="#43-three-ways-to-offer-kairos-safest-first">4.3 Three ways to offer Kairos, safest first</a></li><li class="toc-l3"><a href="#44-the-shared-hand-off-both-ides-no-shared-code">4.4 The shared hand-off (both IDEs, no shared code)</a></li><li class="toc-l3"><a href="#45-on-the-owners-windows-pc">4.5 On the owner's Windows PC</a></li><li class="toc-l2"><a href="#5-rows">5. Rows</a></li><li class="toc-l3"><a href="#51-groundwork-credits-licence-permission">5.1 Groundwork: credits, licence, permission</a></li><li class="toc-l3"><a href="#52-two-ides-to-choose-from">5.2 Two IDEs to choose from</a></li><li class="toc-l3"><a href="#53-measure-first">5.3 Measure first</a></li><li class="toc-l3"><a href="#54-memory-every-agent-can-trust">5.4 Memory every agent can trust</a></li><li class="toc-l3"><a href="#55-queue-and-task-flow">5.5 Queue and task flow</a></li><li class="toc-l3"><a href="#56-between-my-own-machines-without-a-server">5.6 Between my own machines, without a server</a></li><li class="toc-l3"><a href="#57-what-each-product-gets">5.7 What each product gets</a></li><li class="toc-l2"><a href="#6-not-building-and-why">6. Not building, and why</a></li><li class="toc-l2"><a href="#7-credits">7. Credits</a></li><li class="toc-l2"><a href="#8-decisions">8. Decisions</a></li><li class="toc-l3"><a href="#81-taken-owner-standing-rule-go-with-the-recommended-option">8.1 Taken (owner standing rule: go with the recommended option)</a></li><li class="toc-l3"><a href="#82-open-for-the-owner">8.2 Open for the owner</a></li><li class="toc-l2"><a href="#9-asking-the-author">9. Asking the author</a></li><li class="toc-l3"><a href="#91-why-ask">9.1 Why ask</a></li><li class="toc-l3"><a href="#92-what-each-answer-would-unlock">9.2 What each answer would unlock</a></li><li class="toc-l3"><a href="#93-draft-letter-not-sent-the-owner-sends-it">9.3 Draft letter (not sent; the owner sends it)</a></li><li class="toc-l3"><a href="#94-what-a-lawyer-should-confirm">9.4 What a lawyer should confirm</a></li><li class="toc-l2"><a href="#10-pc-checks-owners-windows-pc-listed-not-waiting">10. PC checks (owner's Windows PC; listed, not waiting)</a></li><li class="toc-l2"><a href="#11-build-log">11. Build log</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

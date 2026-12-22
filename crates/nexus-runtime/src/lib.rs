@@ -349,6 +349,11 @@ pub mod fit_facts;
 // Read-only GET /v1/nexus/fit, off unless NEXUS_FIT_ROUTE=1 (IDE HX-13, 2026-12-08). Remove with the route line.
 pub mod fit_recommend;
 pub mod fit_route_http;
+// LTX-E1..E4 (2026-12-22): media job planner ("will this picture run here, and how long?"): pure logic, a memory
+// law fitted to measured runs, Cautious / Brave, this machine's proof frontier, staged time estimate.
+pub mod media_plan;
+// Read-only `POST /v1/nexus/media/plan`; 404 unless NEXUS_MEDIA_PLAN_ROUTE=1.
+pub mod media_plan_route;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
 pub mod kv_attention;
