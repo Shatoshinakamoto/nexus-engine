@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 16:03:50 | browser-agent | `e504d1d` | pass | [Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets](runs/2026-12-22_160350Z_browser-agent_e504d1d/RUN.md) |
+| 2026-12-22 16:00:33 | site | `4fa9230` | pass | [Engine site: guides after the sandbox and Ask me first fixes](runs/2026-12-22_160033Z_site_4fa9230/RUN.md) |
 | 2026-12-22 15:51:01 | local-only-http | `4405d09` | pass | [local-only-http](runs/2026-12-22_155101Z_local-only-http_4405d09/RUN.md) |
 | 2026-12-22 15:50:55 | release-chat-leak | `4976515` | fail | [release-chat-leak](runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md) |
 | 2026-12-22 15:40:31 | mcp-gateway | `75575ae` | pass | [Ask me first on read-only tools: gateway, CLI and live proxy check](runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md) |

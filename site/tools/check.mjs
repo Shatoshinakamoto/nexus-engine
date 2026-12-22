@@ -144,7 +144,7 @@ if (!args.has('--links-only')) {
  */
 const SCRUB = [
   { name: 'e-mail address', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
-    allow: [/^noreply@/, /@example\.(com|org|net)$/, /@users\.noreply\.github\.com$/, /^git@github\.com$/, /^release@nexusengine\.dev$/, /\.(png|jpg|svg|js|css|json)$/i, /^[0-9a-f]+@[0-9a-z.:-]+$/i, /@(v?\d|latest|sha256)/, /^support@(anthropic|github)\.com$/] },
+    allow: [/^noreply@/, /@example\.(com|org|net)$/, /@([a-z0-9-]+\.)*example$/i /* reserved name, RFC 2606 */, /@users\.noreply\.github\.com$/, /^git@github\.com$/, /^release@nexusengine\.dev$/, /\.(png|jpg|svg|js|css|json)$/i, /^[0-9a-f]+@[0-9a-z.:-]+$/i, /@(v?\d|latest|sha256)/, /^support@(anthropic|github)\.com$/] },
   { name: 'machine name', re: /\bSatoshiNakamoto\b/g, allow: [] },
   { name: 'Windows user folder', re: /[A-Z]:\\Users\\[A-Za-z0-9._-]+/g, allow: [/\\Users\\(me|you|user|alice|bob|name|USERNAME|<[^>]*>|%USERNAME%|Public)$/i] },
   { name: 'home folder with a user name', re: /\/(?:home|Users)\/[A-Za-z][A-Za-z0-9._-]+/g, allow: [/\/(home|Users)\/(user|me|you|alice|bob|name|nexus|runner|username|USER|linuxbrew|vscode|node|ubuntu)$/] },

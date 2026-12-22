@@ -113,7 +113,7 @@ Every tool carries an operator-owned `side_effect_level`:
 
 | Risk class | Caching & execution rule | Operator grant required on `nexus-proxy` | Owner approval option (`NEXUS_MCP_APPROVAL_TOOLS`) |
 |---|---|---|---|
-| **`readonly`** | Observational (`read_file`, `git_status`). Eligible local calls may use bounded exact/semantic cache (`<= 1,024` entries, `<= 60 s` TTL); live Gateway calls bypass cache. | Allowed once on `NEXUS_MCP_ALLOWED_TOOLS` | Cannot be placed in approval list (rejected at start) |
+| **`readonly`** | Observational (`read_file`, `git_status`). Eligible local calls may use bounded exact/semantic cache (`<= 1,024` entries, `<= 60 s` TTL); live Gateway calls bypass cache. | Allowed once on `NEXUS_MCP_ALLOWED_TOOLS` | Can require one-time human approval (`HTTP 202`), for example for a tool that reads private files; one yes allows one read |
 | **`write`** | State-mutating (`write_file`, `http_post`). Never cached; side-effecting calls carrying caller idempotency keys are refused until durable idempotency exists. | Must appear explicitly in `NEXUS_ALLOW_WRITE_TOOLS` | Can require one-time human approval (`HTTP 202`) |
 | **`destructive`** | Irreversible (`delete_file`, `db_drop_table`). Default fallback when a policy key is missing in NEXUS Desktop (`claude-desktop.json`). | Must appear explicitly in `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` | Strongly recommended for one-time human approval (`HTTP 202`) |
 
