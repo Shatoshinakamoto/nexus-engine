@@ -633,6 +633,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [MDC-18 test hardware gaps](MDC-18-HARDWARE-GAPS.md)
 - [EMB-18b file journal study](../research/emb18b-file-journal-study.md)
 - [`nexus-lcb` LiveCodeBench command](../commands/nexus-lcb.md)
+- [`scripts/real/needle_check.py` - long-context needle check (BML-PC-3)](../commands/needle-check.md)
 - [LiveCodeBench test method](../qa/livecodebench-method.md)
 - [Fourth mode GPU co-execution column](../features/fourth-mode-gpu-column.md)
 - [Fourth mode GPU texture-to-tensor](../features/fourth-mode-gpu-texture-tensor.md)

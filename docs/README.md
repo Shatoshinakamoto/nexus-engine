@@ -526,6 +526,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/latency-lab.md`](./commands/latency-lab.md) | `latency_lab` (test tooling): tokeniser, prefill, decode, sampler and pool-dispatch latency of one model, as JSON |
 | [`docs/commands/grow.md`](./commands/grow.md) | `nexus-runtime grow` and `grow-scan`: grow a GGUF model (depth, widen, MoE) from a JSON plan, optionally into a `.nxm`; find growable local models. |
 | [`docs/commands/nexus-lcb.md`](./commands/nexus-lcb.md) | `scripts/lcb/nexus_lcb.py`: LiveCodeBench harness (fetch, select, gen, sandboxed eval, score, compare). |
+| [`docs/commands/needle-check.md`](./commands/needle-check.md) | `scripts/real/needle_check.py`: plants one fact in a long document, asks a locally served model for it, and compares settings (a compressed KV store against `f32`, for example); used by `BML-PC-3`. |
 | [`docs/commands/basalt-upstream.md`](./commands/basalt-upstream.md) | `scripts/upstream/basalt_upstream.py`: report Basalt upstream commits since the pin per `BSL` item, licence-change check, move the pin after review. |
 | [`docs/commands/artex-upstream.md`](./commands/artex-upstream.md) | `scripts/upstream/artex_upstream.py`: report ARTEX upstream commits since the pin, verify the AGPL-3.0 LICENSE hash, move the pin after review; never copies ARTEX code. |
 | [`docs/commands/bsl19-serve-identity.md`](./commands/bsl19-serve-identity.md) | `scripts/research/bsl19_serve_identity.py`: served answers one at a time vs many at once must be byte-identical (BSL-19). |
