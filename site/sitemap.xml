@@ -345,6 +345,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/passive-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/retrieval-settings</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/router9-json</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-live-workflow</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-vercel</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/sitelearn-json</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/swarm-json</loc></url>
@@ -391,7 +392,9 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-adapters</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-bench-swarm-routes</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-local-pick-check</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-queue-decentral-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-runtime-pick-routes</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-tally-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/network-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-a2a</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-artex</loc></url>

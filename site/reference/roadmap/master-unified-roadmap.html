@@ -33,8 +33,8 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (223)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (116)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -206,10 +206,10 @@ its author's claim. The status words of <a href="../qa/real-run/readme.html">rea
 <tr>
 <td><a href="network-benchmark-scoring-plan.html">Network benchmark scoring and universal score</a> (<code>NBS-0</code>..<code>NBS-54</code>; <a href="../research/benchmark-catalog-2026-12.html">benchmark catalog</a>)</td>
 <td>55</td>
-<td>24</td>
-<td>13</td>
+<td>25</td>
+<td>12</td>
 <td>18</td>
-<td>NBS-0/1/2/3/12/13/14/15/16/17/18/19/20/22/23/24/26/28/32/34/43/44/45/46 done; NBS-33/35/36/37/39/40/41/47/49 partial; NBS-48, 50..54 for scores per hardware and choosing peers by score (plan 8.9, NBS-D13); NBS-32..38 added 2026-12-22 for the owner rule that benchmarking is decentralized like CSH (plan 8.7, NBS-D11); NBS-39..42 for the Hugging Face developer API and optional desktop provider bundle (plan 8.8, NBS-D12) (NBS-19 queue-log replica, snapshot witness and sealed item vault on the master; NBS-23 import review queue + <code>--reviews</code> reader), NBS-4/21/25/27 partial (federation of result records between trusted gateways; gateway benchmark queue, scheduler, second-provider verification and <code>p2pbench</code> provider in nexus-p2p-network; benchmark adapters GSM8K, MATH-500, BBH, MMLU-Pro, IFEval; signed speed and usage facts; Epoch AI + LMArena + HF importers, name keys, <code>nexus-bench block</code> Markdown results section) 2026-12-21: crate <code>crates/nexus-bench</code> (registry, signed result/import records, scorer, <a href="../features/network-benchmark-scoring.html">feature</a>, <a href="../files/bench-record-formats.html">formats</a>, <a href="../commands/nexus-bench.html">command</a>, <a href="../commands/nbs-adapters.html">adapters</a>); survey script <code>scripts/research/nbs_hf_card_survey.py</code>; reuses <code>scripts/lcb</code>, <code>crates/nexus-share</code> catalog, P2P-AI reputation/canaries/compute receipts</td>
+<td>NBS-0/1/2/3/12/13/14/15/16/17/18/19/20/22/23/24/26/28/32/33/34/43/44/45/46 done; NBS-35/36/37/39/40/41/47/49 partial; NBS-48, 50..54 for scores per hardware and choosing peers by score (plan 8.9, NBS-D13); NBS-32..38 added 2026-12-22 for the owner rule that benchmarking is decentralized like CSH (plan 8.7, NBS-D11); NBS-39..42 for the Hugging Face developer API and optional desktop provider bundle (plan 8.8, NBS-D12) (NBS-19 queue-log replica, snapshot witness and sealed item vault on the master; NBS-23 import review queue + <code>--reviews</code> reader), NBS-4/21/25/27 partial (federation of result records between trusted gateways; gateway benchmark queue, scheduler, second-provider verification and <code>p2pbench</code> provider in nexus-p2p-network; benchmark adapters GSM8K, MATH-500, BBH, MMLU-Pro, IFEval; signed speed and usage facts; Epoch AI + LMArena + HF importers, name keys, <code>nexus-bench block</code> Markdown results section) 2026-12-21: crate <code>crates/nexus-bench</code> (registry, signed result/import records, scorer, <a href="../features/network-benchmark-scoring.html">feature</a>, <a href="../files/bench-record-formats.html">formats</a>, <a href="../commands/nexus-bench.html">command</a>, <a href="../commands/nbs-adapters.html">adapters</a>); survey script <code>scripts/research/nbs_hf_card_survey.py</code>; reuses <code>scripts/lcb</code>, <code>crates/nexus-share</code> catalog, P2P-AI reputation/canaries/compute receipts</td>
 </tr>
 <tr>
 <td><a href="autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and LoRA service</a> (<code>DST-0</code>..<code>DST-14</code>, <code>LTS-1</code>..<code>LTS-9</code>)</td>
@@ -430,6 +430,8 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../features/benchmark-record-swarm.html">Benchmark records between peers without a gateway (NBS-34)</a></li>
 <li><a href="../commands/nbs-bench-swarm-routes.html"><code>nbs_bench_swarm_routes.sh</code>: benchmark record routes in the real runtime</a></li>
 <li><a href="../commands/nbs-local-pick-check.html"><code>nbs_local_pick_check.sh</code>: smallest installed model that meets a minimum score</a></li>
+<li><a href="../commands/nbs-tally-check.html"><code>nbs_tally_check.sh</code>: verdicts and standing from public benchmark records</a></li>
+<li><a href="../commands/nbs-queue-decentral-check.html"><code>nbs_queue_decentral_check.sh</code>: queue order, claim winner and draws from signed records</a></li>
 <li><a href="../commands/nbs-runtime-pick-routes.html"><code>nbs_runtime_pick_routes.sh</code>: the runtime's model pick by minimum score</a></li>
 <li><a href="../features/benchmark-archive.html">Benchmark archive (<code>HistoryTest/benchmarks/</code>): full reports, metrics and zipped raw data per benchmark</a></li>
 <li><a href="../features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models: the drive slowdown issue and the <code>storage_*</code> switches</a></li>
@@ -750,6 +752,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../configuration/growth-limits.html">growth-limits.json (2026-11-30)</a></li>
 <li><a href="../configuration/ci-workflow.html"><code>.github/workflows/ci.yml</code> - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps</a></li>
 <li><a href="../configuration/site-vercel.html"><code>site/vercel.json</code> - which branches Vercel deploys, redirects and every security header of the public site</a></li>
+<li><a href="../configuration/site-live-workflow.html"><code>.github/workflows/site-live.yml</code> - publishes the public site only when <code>site/</code> changed on <code>main</code></a></li>
 <li><a href="../configuration/claude-desktop-json.html"><code>claude-desktop.json</code>: NEXUS Desktop (redesign) settings</a></li>
 <li><a href="../configuration/growth-limits.html"><code>growth-limits.json</code>: growth caps policy</a></li>
 <li><a href="../configuration/passive-training.html"><code>passive-training.json</code>: passive training policy</a></li>

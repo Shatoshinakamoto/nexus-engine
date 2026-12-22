@@ -33,8 +33,8 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (223)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (116)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -77,6 +77,10 @@
 <tr>
 <td><a href="../configuration/site-vercel.html"><code>docs/configuration/site-vercel.md</code></a></td>
 <td><code>site/vercel.json</code>: which branches deploy, when a deployment is skipped, redirects and every security header.</td>
+</tr>
+<tr>
+<td><a href="../configuration/site-live-workflow.html"><code>docs/configuration/site-live-workflow.md</code></a></td>
+<td><code>.github/workflows/site-live.yml</code>: moves the branch Vercel deploys, only when <code>site/</code> changed on <code>main</code>.</td>
 </tr>
 <tr>
 <td><a href="../user-guide/getting-started.html"><code>docs/user-guide/getting-started.md</code></a></td>
@@ -721,6 +725,14 @@
 <tr>
 <td><a href="../commands/nbs-runtime-pick-routes.html"><code>docs/commands/nbs-runtime-pick-routes.md</code></a></td>
 <td><code>scripts/real/nbs_runtime_pick_routes.sh</code>: real check of <code>GET /v1/nexus/bench/pick</code> in the built runtime, with a real model (NBS-47)</td>
+</tr>
+<tr>
+<td><a href="../commands/nbs-queue-decentral-check.html"><code>docs/commands/nbs-queue-decentral-check.md</code></a></td>
+<td><code>scripts/real/nbs_queue_decentral_check.sh</code>: real check of <code>nexus-bench queue</code> order, claim winner, tamper refusal and verification draws from signed records (NBS-32/33)</td>
+</tr>
+<tr>
+<td><a href="../commands/nbs-tally-check.html"><code>docs/commands/nbs-tally-check.md</code></a></td>
+<td><code>scripts/real/nbs_tally_check.sh</code>: real check of <code>nexus-bench queue tally</code>, every peer's own verdict per benchmark result and standing per key from public records (NBS-33)</td>
 </tr>
 <tr>
 <td><a href="../commands/nbs-local-pick-check.html"><code>docs/commands/nbs-local-pick-check.md</code></a></td>

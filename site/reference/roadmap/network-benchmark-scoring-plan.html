@@ -33,8 +33,8 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (223)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (116)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -1230,7 +1230,7 @@ providers, then media types.</p>
 <tr>
 <td>NBS-29</td>
 <td>IDE</td>
-<td>Benchmark block in the IDE community panel</td>
+<td>Built by the community hub thread as its row CSH-33 (agreed 2026-12-22; the panel file is its <code>CommunityPanel.tsx</code>). Benchmark block in the IDE community panel</td>
 <td>25</td>
 </tr>
 <tr>
@@ -1254,7 +1254,7 @@ providers, then media types.</p>
 <tr>
 <td>NBS-33</td>
 <td>engine</td>
-<td><strong>Partial 2026-12-22</strong> (order, winner with admission list, signed verification draws, agreement built; local verdict and reputation tally open). Rules anyone can compute (8.7): queue order from job records, claim conflicts by rendezvous rank, verifiable verification selection, local verdict and reputation tally from records</td>
+<td><strong>Done 2026-12-22</strong> (order, winner with admission list, signed verification draws, agreement; <code>tally.rs</code> + <code>nexus-bench queue tally</code>: each peer's own verdict per result and standing per key, the NBS-18 rule for any number of re-runs, gate <code>scripts/real/nbs_tally_check.sh</code>). Limits: jobs with more than one shard get no verdicts (a result does not name its shard), the Go node and the runtime don't call the tally yet, nothing acts on strikes. Rules anyone can compute (8.7): queue order from job records, claim conflicts by rendezvous rank, verifiable verification selection, local verdict and reputation tally from records</td>
 <td>32, 18</td>
 </tr>
 <tr>
@@ -1272,7 +1272,7 @@ providers, then media types.</p>
 <tr>
 <td>NBS-36</td>
 <td>P2P-AI</td>
-<td><strong>Partial 2026-12-22</strong> (<code>p2pbench swarm-publish</code> hands a provider's result records to the peer network; <code>p2pbench swarm-work</code> (P2P main 4de818ee2) takes one-shard jobs straight from the peer network: witness, claim, run only as the winner among admitted keys, publish; the Go claim rule matches <code>decentral.rs</code> in 14 shared cases and was checked against a real runtime and model; open: jobs with more shards, the verify role, fetching the model from the community share, Windows and macOS). <code>p2pbench</code> decentralized mode: claim from the swarm or any relay, not one gateway URL</td>
+<td><strong>Partial 2026-12-22</strong> (<code>p2pbench swarm-publish</code> hands a provider's result records to the peer network; <code>p2pbench swarm-work</code> (first on P2P main as 4de818ee2; a squash of another pull request removed it by mistake, PR 763 restored it as 9797caee6, and the unit tests and the real end-to-end check passed again on that commit, P2P main a10508bdc) takes one-shard jobs straight from the peer network: witness, claim, run only as the winner among admitted keys, publish; the Go claim rule matches <code>decentral.rs</code> in 14 shared cases and was checked against a real runtime and model; open: jobs with more shards, the verify role, fetching the model from the community share, Windows and macOS). <code>p2pbench</code> decentralized mode: claim from the swarm or any relay, not one gateway URL</td>
 <td>33, 35</td>
 </tr>
 <tr>
