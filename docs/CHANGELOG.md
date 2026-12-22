@@ -28,6 +28,15 @@
 - `docs/commands/nexus-bench.md`: the synopsis is the tool's own help text, kept equal by a test; two rows of the
   options table had a cell too many; `sign-result` prints the public key as `key`, not `public_key`.
 
+## 2026-12-22 - Public site: the browser guide follows the closed gaps of the write gate
+
+### Changed
+- [Browser guide](../site/content/learn/browser-agent.page): it now says what is on main since pull request 546. Live
+  connections, background workers, nested frames and pop-ups can no longer send around the question, WebRTC stays inside
+  the list of allowed sites, and the report leaves out the task and hides a typed password everywhere. The limits stay on
+  the page: requests that only read are not held, pages that need a live connection show no live data, and the command
+  line holds the task while it runs.
+
 ## 2026-12-22 - Fix: a model posted with its licence text shows its benchmark score in the catalog (NBS-26)
 
 ### Fixed

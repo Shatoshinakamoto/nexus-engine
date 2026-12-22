@@ -1406,7 +1406,7 @@ providers, then media types.</p>
 <tr>
 <td>NBS-56</td>
 <td>engine</td>
-<td>Every older <code>nexus-bench</code> command refuses an option it does not take, as <code>evidence</code> and <code>evidence-check</code> do since NBS-48 (<code>only_flags</code>). Today an unknown option is skipped together with the argument after it, so a mistyped <code>--require-pq</code> drops the post-quantum requirement without a word (CWE-636). Give each command its allow-list, then run every gate that calls the tool in nexus-engine and nexus-p2p-network</td>
+<td><strong>Done 2026-12-22</strong> (<code>crates/nexus-bench/src/cli.rs</code>: one table with the options and the number of arguments of every command, checked before any file is read; tests in <code>cli.rs</code> and <code>crates/nexus-bench/tests/cli_options.rs</code>, which also keeps the synopsis on the docs page equal to the help text). Every <code>nexus-bench</code> command refuses an option it does not take, an option without its value or given twice, and a wrong number of arguments. Before, an unknown option was skipped together with the argument after it, so a mistyped <code>--require-pq</code> dropped the post-quantum requirement without a word (CWE-636). Every gate that calls the tool in nexus-engine and nexus-p2p-network was run on the new program</td>
 <td>1</td>
 </tr>
 <tr>
