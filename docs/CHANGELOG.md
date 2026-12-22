@@ -1,3 +1,29 @@
+## 2026-12-22 - Distillation: answers compared row by row, and a long lesson with its rule fixed beforehand (DST-14)
+
+### Changed
+- `nexus-runtime distil` and `distil-auto`: the answer check asks the same held-out questions without and with the adapter
+  and counts only answers that changed. A lesson is dropped when the lost answers are clearly more than the gained ones
+  (Wilson 95 % bound, in whole numbers), no longer for any lower total: in the first real run one answer of 20 had dropped a
+  lesson. The report names `answers_verdict` (`better`, `worse`, `no_clear_difference`) and `largest_change`. The loss check
+  and the size check now come before the answer rounds. Docs: [distil](commands/distil.md),
+  [distil-auto](commands/distil-auto.md), [feature page](features/autonomous-distillation.md).
+- Result and check records may hold `wins` and `losses`. Records without them keep their bytes and the older strict rule.
+  Docs: [record formats](files/distil-record-formats.md#answers-row-by-row).
+
+### Added
+- `nexus-distil answer-rows`: how many held-out questions show a gain of a given size
+  ([nexus-distil](commands/nexus-distil.md#how-many-answers-to-check)).
+- `scripts/real/dst_rows_gsm8k.py` ([page](commands/dst-rows-gsm8k.md)): rows for real runs from one pinned file.
+- `scripts/real/dst_long_lesson.py` ([page](commands/dst-long-lesson.md)): one long lesson, judged by a pass rule and a
+  number of questions that are fixed before it starts. Works on Windows.
+
+### Fixed
+- Both answer rounds use the same held-out rows. Before, the first round ran before over-long rows were left out, so the
+  two rounds could cover different rows.
+- The distillation pages are linked from the master roadmap; `scripts/master-roadmap-check.py` failed on main without them.
+
+Runs: RUNS_TODO
+
 ## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
 
 ### Added

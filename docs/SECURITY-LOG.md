@@ -1,3 +1,13 @@
+## 2026-12-22 — Distillation gate: answers judged row by row in whole numbers; the size of a test is fixed before the lesson (DST-14)
+- **Type:** hardening (rule change in a feature that is `off` by default)
+- **CVE / CWE / advisory:** none. CWE-345 (the decision is recomputed from signed counts; the number of questions and the pass rule are given before training), CWE-190 (128-bit arithmetic on 32-bit counts), CWE-20 (ranges; the four counts must fit together), CWE-494 (the GSM8K file and both model files are checked by SHA-256), CWE-78 (the runner starts the job with a fixed argument list, no shell), CWE-73 (the runner writes only into a new folder).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-distil/src/answers.rs` (new), `record.rs`, `bin/nexus-distil.rs`; `crates/nexus-runtime/src/distil_job.rs`, `distil_auto.rs`; `scripts/real/dst_rows_gsm8k.py`, `scripts/real/dst_long_lesson.py` (new). No new third-party dependency: existing crates and the Python standard library.
+- **What changed:** a lesson is dropped when it lost clearly more held-out answers than it gained (Wilson 95 % bound), not for any lower total; `wins` and `losses` are part of the signed result; the report says whether the answers are proven `better`. A runner for long lessons takes the number of questions and the pass rule on the command line.
+- **Why it is secure now:** the rule is whole-number arithmetic, so the Rust and the Go reader decide alike on every record; counts that do not add up are refused (`bad_answers`); `kept` over clearly worse answers is not a valid record (`gate_not_passed`); a result cannot be made to look decided by choosing the number of questions afterwards; a changed download or model file ends a run before training.
+- **Not covered:** a small loss of accuracy that chance could explain passes the gate, by design, and with few checked answers that margin is wide; `kept` is not proven better; records without `wins` and `losses` are judged by the older rule. Formal compliance needs an assessment.
+- **Verification:** VERIF_TODO
+
 ## 2026-12-22 — Desktop "Score on this computer" card: read-only, checked inputs and cleaned answers (NBS-47)
 - **Type:** hardening (new desktop card and one read-only bridge action)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-79, CWE-150, CWE-400, CWE-636
