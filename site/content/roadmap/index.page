@@ -20,8 +20,6 @@ Software projects easily lose track of what actually works versus what was only 
 <span class="stat"><b>{{roadmap.unx_rows}}</b> Universal .nxm tasks</span>
 <span class="stat"><b>{{tests.runs}}</b> archived HistoryTest runs</span>
 <span class="stat"><b>{{roadmap.entries}}</b> total census source entries</span>
-<span class="stat"><b>{{roadmap.universal_goals}}</b> Universal Expansion goals (<code>nexus-engine</code>)</span>
-<span class="stat"><b>{{roadmap.ecosystem_goals}}</b> ecosystem-wide Universal goals (5 repos)</span>
 
 </div>
 
@@ -59,9 +57,9 @@ Tracked from `docs/roadmap/DESKTOP-UI-PORT-GOALS.md` (`claude-ui/` + `claude-rus
 ```gen capabilities
 ```
 
-## Universal Expansion Matrices &amp; Wave 1–5 Full-Stack Additions ({{roadmap.universal_goals}} goals)
+## Generated idea lists
 
-```gen universal-expansion
+```gen idea-lists
 ```
 
 ## Recursive roadmap census
