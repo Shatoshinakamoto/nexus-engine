@@ -499,6 +499,8 @@ pub mod sweep_exec;
 pub mod sweep_plus;
 /// SWP-15/16: sweep slices from the document index, the `.nxdataset` ledger and a confined codebase folder.
 pub mod sweep_sources;
+/// Which system calls each helper sandbox refuses, and the seccomp filters made from that.
+pub mod syscall_policy;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;

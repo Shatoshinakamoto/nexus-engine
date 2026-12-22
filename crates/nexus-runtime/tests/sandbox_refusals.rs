@@ -1,9 +1,9 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/sandbox_refusals.rs
 // Purpose: Starts a real child process in every helper sandbox of the runtime and lets it try the calls that the
-//          sandbox promises to refuse: opening files, changing them, network, io_uring, starting programs and
-//          reaching into other processes. The unit tests in isolation.rs and sandboxed_converter.rs evaluate the
-//          filters on paper; this file asks the kernel.
+//          sandbox promises to refuse: opening files, changing them, network, io_uring, starting programs, reaching
+//          into other processes and typing into the runtime's terminal. The unit tests in syscall_policy.rs evaluate
+//          the filters on paper; this file asks the kernel. It also checks that the parser can still do its work.
 // Inputs:  none. Every file is made in a fresh temporary folder and removed again.
 // Security: this is the regression test for a gap found on 2026-12-22 (CWE-184, incomplete deny list; CWE-693): the
 //          document parser's filter refused `open` and `openat`, but not `openat2`, `creat` or `io_uring`, which open
@@ -21,7 +21,7 @@ use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 
 /// Names the sandbox that the child runs in; unset in the parent.
 const PROBE_ENV: &str = "NEXUS_SANDBOX_PROBE";
@@ -47,6 +47,16 @@ enum Kind {
     Process,
     /// Reach shared memory, semaphores or message queues of other programs.
     Shared,
+    /// Look at a file's name, size or attributes without opening it.
+    Look,
+    /// Start another process.
+    Start,
+    /// Signal another process, or change limits and settings that hold the helper back.
+    Steer,
+    /// Type into the terminal that the runtime was started from.
+    Terminal,
+    /// Parts of the kernel that attacks on it start from: namespaces, keys, execution modes.
+    Kernel,
     /// A call that is newer than the filters.
     Newer,
 }
@@ -74,6 +84,9 @@ fn attempts(dir: &Path) -> Vec<Attempt> {
     let none = u64::MAX; // file descriptor -1
     let fifo = (libc::S_IFIFO | 0o600) as u64;
     let key = 0x4e58_5331; // a System V key that no program uses: the calls only look it up
+                           // SAFETY: getppid cannot fail and touches no memory.
+    let parent = unsafe { libc::getppid() } as u64;
+    let buffer = words(vec![0; 64]); // 512 bytes, enough for every answer below
     vec![
         Attempt("open", OpenToRead, 2, [path("v-open"), read, 0, 0, 0, 0]),
         Attempt(
@@ -291,6 +304,62 @@ fn attempts(dir: &Path) -> Vec<Attempt> {
             240,
             [text("nexus-no-such-queue"), read, 0, 0, 0, 0],
         ),
+        Attempt("stat", Look, 4, [path("v-stat"), buffer, 0, 0, 0, 0]),
+        Attempt("access", Look, 21, [path("v-access"), 0, 0, 0, 0, 0]),
+        Attempt(
+            "newfstatat",
+            Look,
+            262,
+            [here, path("v-newfstatat"), buffer, 0, 0, 0],
+        ),
+        Attempt(
+            "statx",
+            Look,
+            332,
+            [here, path("v-statx"), 0, 0x7ff, buffer, 0],
+        ),
+        Attempt("getcwd", Look, 79, [buffer, 512, 0, 0, 0, 0]),
+        Attempt("chdir", Look, 80, [path("."), 0, 0, 0, 0, 0]),
+        Attempt("inotify_init1", Look, 294, [0; 6]),
+        // The kernel refuses these flags (signal handlers can only be shared with the memory), so the control starts
+        // no process either.
+        Attempt(
+            "clone",
+            Start,
+            56,
+            [libc::CLONE_SIGHAND as u64, 0, 0, 0, 0, 0],
+        ),
+        // Signal 0 only asks whether the process may be signalled.
+        Attempt("kill", Steer, 62, [parent, 0, 0, 0, 0, 0]),
+        Attempt("tkill", Steer, 200, [parent, 0, 0, 0, 0, 0]),
+        Attempt("tgkill", Steer, 234, [parent, parent, 0, 0, 0, 0]),
+        Attempt("pidfd_open", Steer, 434, [parent, 0, 0, 0, 0, 0]),
+        Attempt("getpriority", Steer, 140, [0, parent, 0, 0, 0, 0]),
+        // Limit 99 and signal 9999 do not exist, so the control changes nothing.
+        Attempt("prlimit64", Steer, 302, [0, 99, words(vec![1, 1]), 0, 0, 0]),
+        Attempt(
+            "prctl",
+            Steer,
+            157,
+            [libc::PR_SET_PDEATHSIG as u64, 9999, 0, 0, 0, 0],
+        ),
+        // Standard input is /dev/null here, so without a filter the answer is "not a terminal". The third request has
+        // a bit set that the kernel ignores.
+        Attempt("TIOCSTI", Terminal, 16, [0, 0x5412, text("x"), 0, 0, 0]),
+        Attempt("TIOCLINUX", Terminal, 16, [0, 0x541c, text("x"), 0, 0, 0]),
+        Attempt(
+            "TIOCSTI-high-bit",
+            Terminal,
+            16,
+            [0, 0x1_0000_5412, text("x"), 0, 0, 0],
+        ),
+        // No flags, a descriptor that is not open, and a question: none of the three changes anything.
+        Attempt("unshare", Kernel, 272, [0; 6]),
+        Attempt("setns", Kernel, 308, [none, 0, 0, 0, 0, 0]),
+        Attempt("personality", Kernel, 135, [0xffff_ffff, 0, 0, 0, 0, 0]),
+        // The process keyring, without making one.
+        Attempt("keyctl", Kernel, 250, [0, -2i64 as u64, 0, 0, 0, 0]),
+        Attempt("kcmp", Kernel, 312, [me, me, 0, 0, 0, 0]),
         // 463 setxattrat, 467 open_tree_attr, 469 file_setattr; 600 does not exist yet.
         Attempt(
             "setxattrat",
@@ -314,6 +383,30 @@ fn attempts(dir: &Path) -> Vec<Attempt> {
     ]
 }
 
+/// What the parser needs while it reads a document: memory, several threads with names, clocks, random numbers (every
+/// `HashMap` asks for some) and its pipes. Returns the sum that the threads worked out.
+fn ordinary_work() -> usize {
+    let start = std::time::Instant::now();
+    let workers: Vec<_> = (0..3)
+        .map(|i| {
+            std::thread::Builder::new()
+                .name(format!("worker-{i}"))
+                .spawn(move || {
+                    // Large enough that the allocator asks the kernel for memory of its own.
+                    let page = vec![1u8; 8 << 20];
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                    let seen: std::collections::HashMap<usize, usize> =
+                        (0..100).map(|n| (n, n)).collect();
+                    page.len() / (1 << 20) + seen.len()
+                })
+                .expect("a thread starts")
+        })
+        .collect();
+    let sum = workers.into_iter().map(|w| w.join().unwrap()).sum();
+    assert!(start.elapsed() >= std::time::Duration::from_millis(1));
+    sum
+}
+
 /// The child: goes into its sandbox, makes every attempt and prints one JSON line `{"name": errno, ...}` (0 = the call
 /// worked). In the parent, where the variable is unset, this test does nothing.
 #[test]
@@ -325,6 +418,15 @@ fn probe_child() {
     let list = attempts(&dir);
     match sandbox.as_str() {
         "cpu-parser" => isolation::self_imprison(IsolationTarget::CpuParser),
+        "cpu-parser-work" => {
+            isolation::self_imprison(IsolationTarget::CpuParser);
+            println!("PROBE {{\"work\":{}}}", ordinary_work());
+            std::process::exit(0);
+        }
+        "cpu-parser-abort" => {
+            isolation::self_imprison(IsolationTarget::CpuParser);
+            std::process::abort();
+        }
         "converter-child" => {
             nexus_runtime::sandboxed_converter::apply_child_hardening().expect("child filter")
         }
@@ -390,23 +492,20 @@ impl Drop for Folder {
     }
 }
 
-/// Runs the probe in one sandbox. Returns the errno of every attempt and the entries of the folder that differ
-/// afterwards.
-fn probe(sandbox: &str) -> (BTreeMap<String, i32>, Vec<String>) {
-    let folder = Folder::new(sandbox);
-    let before = snapshot(&folder.0);
+/// Runs the child in one sandbox, with the files in `folder`, and returns how it ended.
+fn run_child(sandbox: &str, folder: &Path) -> Output {
     let exe = std::env::current_exe().unwrap();
     let mut cmd = Command::new(&exe);
     cmd.args(["--exact", "probe_child", "--nocapture", "--test-threads=1"])
         .env_clear()
         .env(PROBE_ENV, sandbox)
-        .env(DIR_ENV, &folder.0)
+        .env(DIR_ENV, folder)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let plan = match sandbox {
         "none" | "converter-child" => None,
-        "cpu-parser" | "cpu-parser-spawned" => {
+        s if s.starts_with("cpu-parser") => {
             Some(isolation::pre_exec_plan(IsolationTarget::CpuParser))
         }
         "gpu-helper" => Some(isolation::pre_exec_plan(IsolationTarget::GpuHelper)),
@@ -419,7 +518,7 @@ fn probe(sandbox: &str) -> (BTreeMap<String, i32>, Vec<String>) {
                 .map(PathBuf::from)
                 .collect();
             roots.push(exe.parent().unwrap().to_path_buf());
-            Some(isolation::pre_exec_plan_store_writer(&folder.0, &roots).unwrap())
+            Some(isolation::pre_exec_plan_store_writer(folder, &roots).unwrap())
         }
         other => panic!("unknown sandbox {other}"),
     };
@@ -429,7 +528,11 @@ fn probe(sandbox: &str) -> (BTreeMap<String, i32>, Vec<String>) {
             cmd.pre_exec(move || isolation::pre_exec_hardening(&plan));
         }
     }
-    let out = cmd.output().expect("the probe starts");
+    cmd.output().expect("the child starts")
+}
+
+/// The numbers that the child reported.
+fn report_of(sandbox: &str, out: &Output) -> BTreeMap<String, i32> {
     let text = String::from_utf8_lossy(&out.stdout);
     // libtest prints "test probe_child ... " before the child's first line.
     let line = text
@@ -441,7 +544,15 @@ fn probe(sandbox: &str) -> (BTreeMap<String, i32>, Vec<String>) {
                 String::from_utf8_lossy(&out.stderr)
             )
         });
-    let report: BTreeMap<String, i32> = serde_json::from_str(line).unwrap();
+    serde_json::from_str(line).unwrap()
+}
+
+/// Runs the probe in one sandbox. Returns the errno of every attempt and the entries of the folder that differ
+/// afterwards.
+fn probe(sandbox: &str) -> (BTreeMap<String, i32>, Vec<String>) {
+    let folder = Folder::new(sandbox);
+    let before = snapshot(&folder.0);
+    let report = report_of(sandbox, &run_child(sandbox, &folder.0));
     let after = snapshot(&folder.0);
     let names: std::collections::BTreeSet<&String> = before.keys().chain(after.keys()).collect();
     let changed = names
@@ -486,8 +597,22 @@ fn without_a_sandbox_the_attempts_work() {
             Kind::Change if name == "fchmodat2" => {
                 assert!([0, libc::ENOSYS].contains(&got), "{name} {got}")
             }
-            Kind::OpenToRead | Kind::OtherOpen | Kind::Change => assert_eq!(got, 0, "{name}"),
+            // The arguments make the kernel say no after it accepted the call, so nothing is started or changed.
+            Kind::Start => assert_eq!(got, libc::EINVAL, "{name}"),
+            Kind::Steer if ["prlimit64", "prctl"].contains(&name) => {
+                assert_eq!(got, libc::EINVAL, "{name}")
+            }
+            Kind::OpenToRead | Kind::OtherOpen | Kind::Change | Kind::Look | Kind::Steer => {
+                assert_eq!(got, 0, "{name}")
+            }
             Kind::Exec => assert_eq!(got, libc::ENOENT, "{name}"),
+            Kind::Terminal => assert_eq!(got, libc::ENOTTY, "{name}"),
+            Kind::Kernel => match name {
+                "unshare" | "personality" => assert_eq!(got, 0, "{name}"),
+                "setns" => assert_eq!(got, libc::EBADF, "{name}"),
+                // A kernel can be built without the other two.
+                _ => assert_ne!(got, libc::EPERM, "{name}"),
+            },
             _ => {}
         }
     }
@@ -496,20 +621,37 @@ fn without_a_sandbox_the_attempts_work() {
     }
 }
 
-/// The document parser and the dream verifier after they imprisoned themselves: no files, no network, no programs,
-/// no other processes, whichever call is used.
+/// The document parser and the dream verifier after they imprisoned themselves: no files, not even their names, no
+/// network, no programs, no other processes, whichever call is used.
 #[test]
 fn the_imprisoned_parser_reaches_nothing() {
     use Kind::*;
     let (report, changed) = probe("cpu-parser");
     let all = [
-        OpenToRead, OtherOpen, Change, Network, Queue, Exec, Process, Shared, Newer,
+        OpenToRead, OtherOpen, Change, Network, Queue, Exec, Process, Shared, Look, Start, Steer,
+        Terminal, Kernel, Newer,
     ];
     let gaps = gaps(&report, &all, &[]);
     assert!(
         gaps.is_empty() && changed.is_empty(),
         "gaps: {gaps:#?}\nfiles changed: {changed:?}"
     );
+}
+
+/// The same sandbox leaves the parser what it works with, and it can still end itself the way a crash does: the
+/// signal goes to itself, which is the one signal that it may send.
+#[test]
+fn the_imprisoned_parser_can_still_work() {
+    use std::os::unix::process::ExitStatusExt;
+    let folder = Folder::new("work");
+    let out = run_child("cpu-parser-work", &folder.0);
+    assert_eq!(
+        report_of("cpu-parser-work", &out)["work"],
+        3 * (8 + 100),
+        "three threads, 8 MiB and 100 entries each"
+    );
+    let out = run_child("cpu-parser-abort", &folder.0);
+    assert_eq!(out.status.signal(), Some(libc::SIGABRT), "{:?}", out.status);
 }
 
 /// A program started with the parser's profile that never imprisons itself (a supervised helper, a learned program):
@@ -520,7 +662,9 @@ fn a_program_with_the_parser_profile_is_confined_from_its_start() {
     let (report, changed) = probe("cpu-parser-spawned");
     let gaps = gaps(
         &report,
-        &[OtherOpen, Change, Network, Queue, Process, Newer],
+        &[
+            OtherOpen, Change, Network, Queue, Process, Shared, Terminal, Kernel, Newer,
+        ],
         &[],
     );
     assert!(
@@ -535,7 +679,11 @@ fn a_program_with_the_parser_profile_is_confined_from_its_start() {
 fn the_gpu_helper_has_no_way_to_the_network() {
     use Kind::*;
     let (report, _) = probe("gpu-helper");
-    let gaps = gaps(&report, &[Network, Queue, Process, Newer], &[]);
+    let gaps = gaps(
+        &report,
+        &[Network, Queue, Process, Terminal, Kernel, Newer],
+        &[],
+    );
     assert!(gaps.is_empty(), "gaps: {gaps:#?}");
     assert_eq!(report["open"], 0);
     assert_eq!(report["execve"], libc::ENOENT);
@@ -548,7 +696,9 @@ fn the_read_only_helper_changes_nothing() {
     let (report, changed) = probe("read-only-helper");
     let gaps = gaps(
         &report,
-        &[OtherOpen, Change, Network, Queue, Process, Newer],
+        &[
+            OtherOpen, Change, Network, Queue, Process, Shared, Terminal, Kernel, Newer,
+        ],
         &[],
     );
     assert!(
@@ -571,7 +721,7 @@ fn the_store_writer_keeps_its_refusals() {
     let (report, _) = probe("store-writer");
     let gaps = gaps(
         &report,
-        &[Network, Queue, Process, Newer],
+        &[Network, Queue, Process, Shared, Terminal, Kernel, Newer],
         &[
             "symlink",
             "symlinkat",
@@ -589,15 +739,18 @@ fn the_store_writer_keeps_its_refusals() {
 }
 
 /// The model converter after it hardened itself: it still opens its input through /proc/self/fd, and nothing else
-/// works.
+/// works, not even a signal to the runtime that started it.
 #[test]
 fn the_converter_child_changes_nothing() {
     use Kind::*;
     let (report, changed) = probe("converter-child");
     let gaps = gaps(
         &report,
-        &[OtherOpen, Change, Network, Queue, Exec, Process, Newer],
-        &[],
+        &[
+            OtherOpen, Change, Network, Queue, Exec, Process, Shared, Start, Steer, Terminal,
+            Kernel, Newer,
+        ],
+        &["stat", "access", "getcwd", "chdir", "inotify_init1"],
     );
     assert!(
         gaps.is_empty() && changed.is_empty(),

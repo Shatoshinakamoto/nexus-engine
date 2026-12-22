@@ -154,9 +154,11 @@ pub struct SupervisedSpec {
     pub memory_limit_mb: Option<u64>,
     /// The isolation profile applied at spawn (`UNX-RUN-03`): on Linux
     /// x86_64 the pre-exec hardening (no-new-privs, die-with-parent,
-    /// rlimits, best-effort namespaces and, for the GPU helper, the
-    /// seccomp network filter); the parser additionally calls
-    /// `isolation::self_imprison` at startup before reading input.
+    /// rlimits, best-effort namespaces and a seccomp filter, see
+    /// `syscall_policy.rs`); a parser of our own additionally calls
+    /// `isolation::self_imprison` before it looks at any input. Another
+    /// program with this profile keeps the first filter: it reads files
+    /// but changes none.
     /// `None` keeps the sanitized-environment baseline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub isolation: Option<crate::isolation::IsolationTarget>,
