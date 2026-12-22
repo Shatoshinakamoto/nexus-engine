@@ -172,7 +172,7 @@ the existing `cargo audit` / `npm audit` records in `docs/SECURITY-LOG.md`; no v
 | Symptom | Cause and fix |
 |---|---|
 | Runtime models missing in Chat | The runtime service is off or was disabled when the proxy started; start it and restart the proxy. |
-| "LoRA training and adapters need a .nexus model" | Convert the model with Output ".nexus" first. |
+| "LoRA training needs a .nexus model" | Convert the model with Output ".nexus" first. A finished adapter works on every model the runtime serves ([adapter generations](./adapter-generations.md)). |
 | "data file: input path must be absolute" | Give the full path of the `.jsonl`. |
 | Browse folder… shows an empty list and a typed path does nothing | Older builds opened the GTK chooser in "Recent"; it now opens in your home folder. Type the path after Ctrl+L. |
 | Grow refused: "a segment needs from < to" / "depth needs 1..=64 segments" | Fix the layer ranges; scan first so the layer count is known. |

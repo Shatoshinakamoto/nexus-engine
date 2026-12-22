@@ -298,6 +298,11 @@ Skills `SKILL.md` layout; no code taken. Code: `claude-ui/src/lib/mention.ts`, `
   `HistoryTest/runs/2026-12-13_023832Z_claude-ui_3a7079f` (556 unit tests passed),
   `HistoryTest/runs/2026-12-13_023851Z_claude-ui_3a7079f` (245 browser checks passed: the smoke test attaches a
   `skills` folder, checks "review from skills" in the palette with axe, and Tab attaches "skill review").
+- **A skill from the community (CSH-46, 2026-12-22).** "Attach in Develop" on the card "My community items" (Swarm page)
+  attaches the folder of that one skill to the open chat. A folder with a `SKILL.md` at its top is then listed as one
+  skill with the folder's name. Only this folder is attached, so no other skill comes into the chat's reach (NIST AC-6).
+  Its scripts are files like any other here: attaching runs nothing. See
+  [community-sharing-hub.md](./community-sharing-hub.md), section 4g.
 
 `NTI-38` is done.
 

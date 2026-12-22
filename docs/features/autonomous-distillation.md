@@ -177,8 +177,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 - Records without `wins` and `losses` are judged by the older strict rule, a lower total fails.
 - A 0.5B student with a 1.5B teacher needs 9 to 13 GB of memory from the start of the training on (peak 12.1 GiB in the
   300-step run).
-- An adapter for a model that is loaded straight from a GGUF file works with `run --adapter` and inside `distil`.
-  `update verify`, the adapter library of `serve` and `generations` need a `.nexus` model.
+- An adapter for a model that is loaded straight from a GGUF file works with `run --adapter`, inside `distil` and, since
+  2026-12-22 (CSH-60), with the adapter library of `serve` and with `generations`. `update verify` still reads only a
+  `.nexus` model or a single `.safetensors` file as the base.
 - The held-out loss is measured against the rows' own answers. In `answers` mode a student can become more accurate in the
   teacher's style and still be dropped; `--check-answers` shows it but does not override the loss rule.
 - A result names the SHA-256 of the model files, the plan their content ids. `distil-auto` checks both; a report handed in

@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 built (PC recheck open) and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. **Part 2** (2026-12-22, section 11a): rows CSH-28..59 connect the hub to the newer capabilities (benchmarks, distillation, embodied packs, low-bit kernels) and list what the hub itself still lacks, each with a verdict and one owner. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 built (PC recheck open) and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. **Part 2** (2026-12-22, section 11a): rows CSH-28..60 connect the hub to the newer capabilities (benchmarks, distillation, embodied packs, low-bit kernels) and list what the hub itself still lacks, each with a verdict and one owner. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -311,11 +311,12 @@ idea is listed twice.
 
 - **Install stops at a folder.** The desktop fetches a package into `swarm/share/installed/<cid>/` and nothing more.
   No step hands a quorum to the quorum list, an adapter to the adapter library or a skill to the skill importer.
+  (Closed the same day by CSH-46, CSH-48 and CSH-60.)
 - **Fit grades are CLI only.** `nexus-share fit` and `search --fits-model` exist. The desktop card accepts a grade
   but nothing computes one, so the owner's first ask ("which model is this adapter for, what else does it fit") is
-  not answered in the app.
+  not answered in the app. (Closed the same day by CSH-44.)
 - **Desktop search is thin.** Words, kind, category and tag. Licence, size, publisher, post-quantum only, newest
-  version only, score floors and sort are CLI only.
+  version only, score floors and sort are CLI only. (Closed the same day by CSH-45.)
 - **Proof cannot travel with an item.** A `lora` package may hold one adapter file, `adapter_config.json` and docs.
   Signed benchmark or training records are refused as "file not allowed".
 - **Votes, leases and recruiting are CLI only.**
@@ -348,9 +349,9 @@ idea is listed twice.
 |---|---|---|---|---|---|
 | CSH-44 | **Fit grades in the desktop.** A listed adapter is graded against every model installed here (Exact, Same weights, Compatible variant, ...) with the plain reason, and search gets "only what fits my models" | `fit.rs`, `lineage.rs`, the runtime's models folder | **Yes, first.** It is the owner's first ask, and the logic exists | CSH | **Done 2026-12-22** (runtime `share_fit.rs`, routes `GET`/`POST /v1/nexus/swarm/share/fit`, `fits=mine` in search, desktop `ShareFit.tsx`; feature page section 4c). Known limit: `fits=mine` misses PEFT adapters that state neither a family nor a base hash. PC check: "Check against my models" with a real adapter |
 | CSH-45 | **Full search in the desktop**: licence, largest size, newest version only, post-quantum only, score floor, sort (newest, score, smallest) | `index.rs` filters | **Yes, cheap.** The index already does it | CSH | **Done 2026-12-22** (search route filters `licence`, `max_bytes`, `latest`, `pq`, `publisher`, `min_score`, `score_type`, `min_type_score`, `bench_verified`, `sort`; "More filters" in the desktop; feature page section 4c) |
-| CSH-46 | **Use an installed item.** One step hands a verified package to the importer of its kind: quorum to the quorum list, adapter to the adapter library (one click only for the three shape-proven grades), skill to the skill importer with its own approval steps. Other kinds show where the files are | existing importers (`/v1/nexus/quorums`, `/v1/nexus/adapters/library`, `/v1/nexus/skills/import`) | **Yes.** Usage: today a fetched item sits in a folder. Safety: nothing runs; the importers' own checks still apply | CSH (calls the importers, does not change them) | Planned, build 2nd |
+| CSH-46 | **Use an installed item.** One step puts a verified package where its kind belongs: an adapter on a model that it was shown to fit, a quorum in the quorum list, a skill in a skills folder that Develop can attach, a model in My Models. Other kinds show where the files are. (Corrected while building: the first text named `/v1/nexus/skills/import`, but that route takes signed mesh capsules, not `SKILL.md` folders; and a PEFT or GGUF adapter has to be fitted to the exact model file before any library can take it) | the quorum list, the adapter generations, `fit.rs`, direct loading | **Yes.** Usage: before, a fetched item sat in a folder. Safety: nothing is used by itself and nothing runs; every use checks signature, withdrawal and file hashes again | CSH | **Done 2026-12-22** (runtime `share_use.rs`, `share_installed.rs`, `adapter_bind.rs`; routes `share/installed`, `share/use`; desktop card "My community items"; `nexus share installed`, `use`; feature page section 4g). Checked with a real model: with a shared adapter in use it answers word for word like the same model with that adapter merged by another program |
 | CSH-47 | **Update notices.** An installed item shows "a newer version is listed" (same publisher key and name). For text kinds the change is shown before updating. Never automatic | the index's version order, the `parent` field | **Yes, cheap.** Safety: a person sees what a skill update changes | CSH | Planned, build 4th |
-| CSH-48 | **Installed list with remove**: what is installed, where it went, remove it | `share/status` | **Yes, small** | CSH | Planned |
+| CSH-48 | **Installed list with stop and remove**: what is installed, what uses it, stop using it, remove it. What the person changed since is kept | `share/status`, CSH-46 | **Yes, small.** Trying a stranger's item is only safe to offer when going back is one click | CSH | **Done 2026-12-22** with CSH-46 (routes `share/stop`, `share/remove`; `nexus share stop`, `remove`). Stopping an adapter brings back what the model used before |
 | CSH-49 | **"Works with" both ways.** For a model I have: the listed adapters that fit it. For an adapter: the other listed variants of its base (quants, conversions) from the lineage graph | CSH-44, `lineage.rs` | **Yes.** The second half of the owner's first ask | CSH | Planned after CSH-44 |
 | CSH-50 | **Votes from the desktop.** "It worked" or "it did not", offered only after the item was used here | `vote.rs`, hub vote routes | **Yes.** It fills the "Reported working" grade with real reports | CSH | Planned |
 | CSH-51 | **Keep-available button.** "Keep this available for 14 days" signs a lease; recruit picks run by themselves when a publisher is away | `lease.rs`, `recruit.rs` | **Yes.** Availability is the owner's ask; today it needs the CLI | CSH | Planned |
@@ -362,11 +363,12 @@ idea is listed twice.
 | CSH-57 | **Publisher page**: every item of one key, the verified badge, first seen, conflicts | `index.rs` | **Small yes** | CSH | Planned |
 | CSH-58 | **Search on the hub's side for very large hubs** | hub search route | **Not now.** Local search does not tell the hub what a person looks for; that privacy is worth more until listings pass roughly 50,000 | none | Not planned |
 | CSH-59 | **A split model is one model** (added 2026-12-22 from the PC check). Large GGUF models are stored as several files and a vision model has its encoder in a file of its own. The fit check reads all files of a set as one model, shows one row for it, and names an encoder, an adapter file or a missing part for what it is | `fit.rs`, `split.no` / `split.count` in the GGUF header, the runtime's own split loader rules | **Yes.** True answers for the biggest models, which are the split ones; a wrong reason makes a person distrust the right ones | CSH | **Done 2026-12-22** (`fit.rs` `ModelRole`, `SplitName`; `share_fit.rs`; `nexus-share profile`, `fit`, `pack`, `verify`, `install`). Known limit: a split model has no single SHA-256, so "Check for an exact match" is not offered for it |
+| CSH-60 | **Adapters on every model that can be loaded** (added 2026-12-22 while building CSH-46). Adapter generations worked on `.nexus` files only, but most people chat with GGUF, safetensors, Ollama or LM Studio models that load directly. The store now names a model the way it is served, and ties an adapter to the SHA-256 of the file that is really loaded | `adapter_generations.rs`, `direct_load.rs` | **Yes.** Without it "use this adapter" would have said no for most of the owner's models | CSH; used by Model Workshop (NT-05) and native formats (NFL) without a change on their side | **Done 2026-12-22** (`served_model.rs`). It also holds for adapters from the person's own training. Known limit: NXDB model folders cannot take adapters |
 
 ### 11a.4 Build order
 
-1. CSH-44 with CSH-45 (fit grades and full search in the desktop).
-2. CSH-46 (use an installed item).
+1. CSH-44 with CSH-45 (fit grades and full search in the desktop). **Done 2026-12-22.**
+2. CSH-46 with CSH-48 and CSH-60 (use, stop and remove an installed item). **Done 2026-12-22.**
 3. CSH-28 (proof records), then tell the DST thread that CSH-29 is ready for LTS-5.
 4. CSH-47 (update notices), CSH-43 (real-gateway test), CSH-37 (one score for packs).
 5. The rest in table order. Rows marked Waiting start when the row they wait on lands.
@@ -472,6 +474,25 @@ off and no node id, and the Community page lists none of the usual packages and 
 the hub; each dialog names the folder or package, the address and who is contacted, and none shows program text such
 as `{"source":`; (10) hub key: type a key into the hub form, the card says "saved on this computer", the key field
 comes back empty, and the desktop's log and the confirmation do not contain the key.
+
+**CSH-PC-3c so far (2026-12-22, engine 267cd3dd):** step 6 PASSED (pack and install of a skill with CRLF files work,
+both files are byte for byte those of the source). The steps that need the screen are prepared and wait for the PC.
+
+**CSH-PC-4 (to run, engine main with CSH-46 or later; CPU only, no GPU work):** "My community items" on Windows with a
+real adapter, in the desktop test copy (`--nexus-data-dir=A:\nexus-tests\...`), so the usual folders stay as they are.
+Material: a small chat model as GGUF, for example SmolLM2 135M Instruct F16, and a public PEFT adapter for it, for
+example `picard47at/SmolLM2_135M_Instruct_TaiwanChat`, packed with `nexus-share pack --kind lora`; a model of the owner's
+from Ollama or LM Studio that the fit list offers, if there is one. (1) install the package, open Swarm: the card shows it
+with size, licence and publisher key and "Use with a model"; (2) the fit list opens, a fitting model has "Use", an encoder
+or a model of another size has none; (3) press "Use": the dialog of Windows names the adapter, its address and the model;
+"No" changes nothing; (4) "Yes": the badge says "In use" or "Starts at the next load", the strongest change is shown, and
+the model's answer to a fixed question at temperature 0 changes; (5) restart the app: still in use, same answer; (6) "Stop
+using": the first answer is back; (7) use it again, then "Remove from this computer": the dialog names the item, the first
+answer is back, the folder in `swarm\share\installed` is gone; (8) the SHA-256 of the model file is the same before and
+after; (9) a quorum shows up in Runtime › Quorums with the key in its author line and is gone after "Stop using"; (10) a
+skill: "Add to my skills", "Attach in Develop", type `@` in a Develop chat; change its `SKILL.md`, stop it: the message
+names the folder in `skills-kept`; (11) a model package shows up in My Models as `hub--...` and can be loaded; stop it
+while an answer is being written: a plain sentence, nothing half done; (12) light and dark, and a narrow window.
 
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.

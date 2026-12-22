@@ -150,6 +150,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`csh_fit_check.sh`: adapter fit grades and search filters on a real runtime](../commands/csh-fit-check.md)
 - [`csh_hub_check.sh`: the community hub client against a real hub](../commands/csh-hub-check.md)
 - [`csh_keys_check.sh`: Windows line endings and the publisher key folder on a real runtime](../commands/csh-keys-check.md)
+- [`csh_use_check.sh`: community items in use on a real runtime, with a real adapter against its merged model](../commands/csh-use-check.md)
 - [`nbs_tally_check.sh`: verdicts and standing from public benchmark records](../commands/nbs-tally-check.md)
 - [`nbs_hardware_export_check.sh`: scores per model and hardware class from signed records](../commands/nbs-hardware-export-check.md)
 - [`nbs_evidence_check.sh`: evidence lines from signed benchmark results](../commands/nbs-evidence-check.md)
@@ -440,6 +441,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`scripts/real/media_plan_cells.py` and `media_plan_probe` - measure real pictures and fit the planner's law (LTX-E5)](../commands/media-plan-cells.md)
 - [`scripts/research/ltx_e31_sana_step0.py` - Sana against SD-Turbo in the reference code (LTX-E31 step 0)](../commands/ltx-e31-sana-step0.md)
 - [`site/tools/check-ecosystem.mjs` - checks the links between the public NEXUS sites, offline or live](../commands/site-check-ecosystem.md)
+- [`site/tools/check-pages.mjs` - checks the guides, tutorials and examples of the public site against the code](../commands/site-check-pages.md)
 - [`site/tools/check-labs.mjs` - checks that every Visual Lab follows the code it names](../commands/site-check-labs.md)
 - [Command Reference: `nexus-cli`](../commands/nexus-cli.md)
 - [Command Reference: `nexus-ir`](../commands/nexus-ir.md)
@@ -534,6 +536,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
 - [Community hub files](../files/share-hub-files.md)
 - [Fit check files](../files/share-fit-files.md)
+- [Community items in use: files and folders](../files/share-use-files.md)
 - [Distillation and LoRA job records](../files/distil-record-formats.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 
