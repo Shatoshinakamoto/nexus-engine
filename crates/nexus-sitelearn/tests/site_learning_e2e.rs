@@ -385,7 +385,7 @@ async fn a_site_at_its_page_cap_still_refreshes() {
     set_sql_params(
         &dir,
         "UPDATE site SET max_pages = ?1, next_refresh_at = 0",
-        &[&(learned as i64)],
+        &[&learned],
     );
 
     let r = sl.tick(Duration::from_secs(20)).await.unwrap();
