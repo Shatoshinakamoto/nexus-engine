@@ -1,0 +1,118 @@
+# Lessons for big models from the "321B on a free TPU" video (BML study, 2026-12-22)
+
+Study page, no code change. Asked by the owner on 2026-12-22: analyse the video
+<https://youtu.be/vW4OnCrUDWo> ("I Ran a 321B AI Model on a 128MB Laptop for FREE", Outskill, 28 min 19 s,
+watched through its full transcript) and say what NEXUS should learn from it for big models and tokens per second.
+Row ids `BML-n`. Owner rule 2026-12-06 applies: list, test, build only what measures as a win (speed, accuracy or
+usage, the 2026-12-13 triangle).
+
+## 1. What the video really shows
+
+The title and the "little to no resources" claim are misleading. The laptop (128 MB of graphics memory) is only a
+browser. All the work runs on rented-for-free Google hardware:
+
+| Level | Where it runs | Model | Measured in the video |
+|---|---|---|---|
+| 1 | Kaggle notebook, 2x Tesla T4 (15 GB each) | Qwen 3.6 35B (coding), ~22 GB, Ollama | ~80 tok/s |
+| 2 | Kaggle **TPU v5e-8**: 8 chips x 16 GB HBM, ~378 GB host RAM, 9 h sessions, queue (they waited ~16 h) | GLM-5.3-Flash, 320B MoE, **18B active**, ~110 GB of 3-bit weights | ~82 tok/s, 110 GB loaded in 3.2 min |
+| 3 | Own PC, 12 GB gaming GPU | Qwen 3.8 27B "squeezed" (~10 GB quant), Ollama + Claude Code | ~15 tok/s; one fix took 23 min |
+| Bonus | NVIDIA hosted API (build.nvidia.com) via Kilo Code | GLM, Nemotron, MiniMax | ~40 requests/min |
+
+So the speed comes from **~128 GB of HBM at ~6.5 TB/s across eight chips** plus a model that only touches 18B of
+its 320B parameters per token. Nothing about it is "little resources". The video itself is a how-to; the real
+engineering is in the engine it uses, which we read in full:
+
+- **kaggle-tpu-lab**, <https://github.com/ARahim3/kaggle-tpu-lab> (MIT, commit `9a31b851`, 2026-10-07),
+  folder `glm53-flash/`: about 5,400 lines of JAX + Pallas written for this one model. Its own measured numbers:
+  ~75 tok/s plain decode, **~165 tok/s with speculative decoding**, 1,700-1,950 tok/s prefill, 262k context,
+  three concurrent streams. The video's ~82 tok/s matches the plain or a lighter configuration.
+- Model facts: [GLM-5.3-Flash on Hugging Face](https://huggingface.co/zai-org/GLM-5.3-Flash) (MIT),
+  [architecture card](https://sebastianraschka.com/llm-architecture-gallery/models/glm-5-3-flash.md):
+  320B total / 18B active, 288 routed experts (8 per token) + 1 shared, 34 Kimi-Delta-Attention (linear) layers +
+  11 MLA layers with a DeepSeek sparse-attention indexer, 1 MTP layer.
+
+Speed sanity check: 18B active at ~3.5 bits for experts and int8 elsewhere is roughly 9-10 GB read per token. At
+6.5 TB/s that is a ceiling of several hundred tok/s, so 75-165 tok/s is believable and still bandwidth-bound.
+The same model on the owner's Ryzen 5900X (DDR4, ~45 GB/s measured class) would have a ceiling near **4-5 tok/s
+even if all 110 GB fit in RAM**. The lessons below are about getting NEXUS close to its own ceiling, not about
+matching a TPU.
+
+## 2. The techniques that make it fast (from the engine source)
+
+1. **Experts stay at 3 bits in memory; dequant happens inside the matvec.** Routed experts are 95 % of the
+   weights. They keep Unsloth's UD-IQ3_XXS GGUF blocks (IQ2_S / IQ3_S / IQ4_XS by layer) and decode them inside a
+   fused Pallas kernel. Nothing is ever expanded to int8 or float in memory (`resident.py`, `pallas_moe.py`).
+2. **A "planar" repack of the GGUF blocks.** Each block field (codes, signs, high bits, scales, `d`) becomes its
+   own dense 32-bit array, transposed so a vector lane = a matrix row (`planes.py`). No unaligned byte slicing in
+   the hot loop; the bytes are identical to the GGUF, only reordered once at load.
+3. **Pay per distinct expert, not per token.** For prefill and for verifying a speculative block, the kernel groups
+   the routed rows and decodes each *distinct* expert once (`group_plan`). Consecutive tokens share many experts, so
+   a 4-token verify costs far less than 4 single-token steps.
+4. **Speculative decoding that survives MoE.** DFlash 2 (block-diffusion drafter, 5 layers, fed by the big model's
+   own hidden states) proposes 4-8 tokens in one forward; one batched verify accepts ~2.6 tokens per step with
+   exact rejection sampling. Block size and on/off are chosen **from measured step costs** and fall back to plain
+   decode when acceptance is low (`scheduler.py`). That is what turns 75 into 165 tok/s.
+5. **Tensor-parallel over 8 chips.** Heads and expert intermediate columns are split across chips; each chip reads
+   only its slice, so bandwidth adds up. Attention caches are sharded by position.
+6. **Cheap long context.** MLA latent cache stored int8 with a per-token scale; prefill in 1024-token pieces into
+   donated buffers so nothing grows with the prompt; KDA layers keep a fixed recurrent state (no KV cache).
+7. **Agent-friendly prefix caching.** A finished conversation stays resident; when room is needed it is parked in
+   host RAM as a compact snapshot and restored on its next turn (27k tokens resume in about a second). System
+   prompts are pinned.
+8. **Startup engineering.** Weights are read from 33 files in parallel and packed in 8 threads (110 GB in 3.2 min);
+   compiled programs are shipped as a cache so warm-up drops from 27 min to under 1 min.
+9. **Serving niceties.** OpenAI + Anthropic APIs, thinking budget that closes reasoning and forces an answer,
+   keep-alive pings every 15 s so a tunnel does not drop long tool calls, bounded queue with 503/429.
+
+## 3. What NEXUS has today (checked on main `9a996f11`)
+
+| Technique | NEXUS today | Gap |
+|---|---|---|
+| Low-bit experts kept packed | IQ1..IQ4 decoders are exact and ggml-oracle checked (`nexus-ollama/src/iq_dequant.rs`), but direct GGUF loading **transcodes IQ* and Q2_K/Q3_K to Q8_0 at load** (`direct.rs` default `QuantPolicy::Q8_0`; `compiler.rs::engine_dtype_for` only keeps F32/F16/Q8_0/Q4_0, and Q4_K/Q5_K/Q6_K/BF16 behind `NEXUS_KQUANT_NATIVE=1`) | A 3-bit expert becomes 8.5 bits: **~2.6x more RAM and ~2.6x more bytes read per token**. GLM-5.3-Flash would need ~290 GB instead of 110 GB. This is the biggest gap. |
+| Fused dequant-matvec | `kquant.rs` `matvec_q4_k/q5_k/q6_k/bf16` | No Q2_K / Q3_K / IQ2_S / IQ3_S / IQ3_XXS / IQ4_XS kernels |
+| Distinct-expert grouping | `batch_moe_block` with parallel experts (#415/#438); `moe_union_experts` estimate (BSL-12) | Need to confirm each distinct expert is read once per batched step and per speculative verify, and measure it |
+| Speculation | draft-model speculation, lookup (k4 up to 1.42x on PC), adaptive (RTM-16 `auto_plan`), MTP self-drafter opt-in (BSL-4), early-exit (slower on CPU) | No hidden-state block drafter (DFlash/EAGLE class); MoE verify cost not tied to distinct experts |
+| Multi-device split | `placement.rs` plans (advisory only), swarm slices/experts over peers | No tensor-parallel execution on one box or across peers |
+| Linear attention | Qwen3.5 Gated DeltaNet native | KDA (Kimi Delta Attention) and the DSA sparse indexer not supported, so GLM-5.3-Flash cannot load |
+| Prefix caching | prefix cache default (LC-40), disk prefix (NXDB-32), media prefix (BSL-17) | Host-RAM parking of whole sessions + pinned system prompt: check against LC-40 before building |
+| KV compression | per-model | int8 latent KV with per-token scale for MLA |
+| Hot experts | DRV-5 hot expert cache, NNS-9 elastic precision, BSL-9 tier policy plan | fine |
+| Parallel load | sliced loads, `big_model.rs` | measure parallel file reads + repack threads on PC A: |
+
+## 4. Ranked ideas (BML rows)
+
+Order = expected tokens/s gain for big models on the owner's hardware, per unit of work. Every row needs a measured
+win before it becomes a default (owner rule). Accuracy must stay bit-identical to the reference dequant (the oracle
+tests already exist).
+
+| Id | Idea | Expected effect | Proof needed |
+|---|---|---|---|
+| `BML-1` | **Keep IQ2_S / IQ3_S / IQ3_XXS / IQ4_XS / Q2_K / Q3_K tensors in place** (new `NexusTensorDtype`s) with fused AVX2 dequant-matvec kernels in `nexus-ternary-kernels`, opt-in like NFL-2 | ~2.6x less RAM and bytes per token for 2-3 bit GGUFs; models like Qwen3-235B-A22B or GLM-5.3-Flash IQ3 become loadable on 128 GB machines; decode speed up to ~2x where memory-bound (PC), maybe slower where compute-bound (cloud 4 vCPU) | Bit-identical outputs vs transcoded path on a real IQ3 GGUF; tok/s and peak RAM cloud + PC (A:), LiveCodeBench smoke unchanged |
+| `BML-2` | **Planar repack at load** for those blocks (fields split into aligned u32 planes, same bytes) | Lets BML-1 kernels use straight SIMD loads; worth it only if BML-1 is compute-bound | A/B kernel lab, same output |
+| `BML-3` | **Distinct-expert grouping in batched steps and speculative verify**: decode each distinct expert once, multiply all rows routed to it | Verify of a k-token draft costs ~union of experts instead of k x top-k; makes speculation pay off on MoE (today early-exit and drafts were break-even or slower on CPU) | Count expert reads per verify (target = `moe_union_experts` bound), tok/s with lookup/draft spec on a real MoE (Granite/Qwen3-30B-A3B) |
+| `BML-4` | **Spec policy from measured step costs**: extend RTM-16 `auto_plan` to pick draft block size per model and fall back to plain decode online when acceptance drops | Avoids the slow-down cases already seen (0.94-0.97x) | Replay on PC, never below 1.0x |
+| `BML-5` | **Hidden-state block drafter** (DFlash/EAGLE style) as an optional drafter type, loading published drafter checkpoints | The engine's 75 -> 165 tok/s jump came from this | Only after BML-3; check each drafter's licence (GLM's DFlash 2 drafter is CC BY-NC-ND, research only) |
+| `BML-6` | **int8 latent KV with per-token scale** for MLA models (DeepSeek, GLM) | Halves KV RAM at long context | Needle test + LCB unchanged vs f16/f32 KV |
+| `BML-7` | **Session parking**: move an idle conversation's KV to a compact host/disk snapshot and restore on next turn; pin system prompts | Agent tools (Claude Code, nexus CLI) resume long sessions in ~1 s | First diff against LC-40 / NXDB-32 / BSL-17 to avoid a duplicate |
+| `BML-8` | **KDA + DSA indexer** support so GLM-5.3-Flash loads natively (reuse the Gated DeltaNet code) | One more top open 320B model on the native runtime | Float64 reference on a tiny config, then a real run from A: (110 GB) on PC |
+| `BML-9` | **Tensor-parallel split** of heads / expert columns across devices (one PC GPU + CPU, or swarm peers on a fast LAN) | Bandwidth adds up across devices; this is the TPU's real trick | Belongs to MDC-9 executor and swarm; needs owner GPU consent (gpu_safety rules) |
+| `BML-10` | **Parallel multi-file load + threaded repack** for sharded GGUF / safetensors | Shorter time to first token on 100+ GB models | Load time on A: before/after |
+| `BML-11` | **Serving**: keep-alive pings during long tool-call generation and a thinking budget that forces an answer, on `/v1/messages` and `/v1/chat/completions` (check what nexus-proxy / router9 already do first) | Fewer dropped agent calls behind tunnels | Check existing code; test through a Cloudflare tunnel |
+
+## 5. Cross-repo notes
+
+- **nexus-p2p-network / nexus-p2p-private:** the "free cloud notebook + tunnel + API key" pattern is how many
+  users will reach big models. A NEXUS node could run in such a session and advertise itself to the swarm for its
+  session length. Check each provider's terms first (Kaggle allows one account per person; free tiers are not
+  private), and treat such nodes as untrusted compute (existing receipt / verification rules apply).
+- **9router-nexus:** add a provider preset for an OpenAI/Anthropic-compatible endpoint whose URL changes per
+  session (tunnels), with key handling that never writes the key into chats or logs (the video's own rule 3).
+- **nexus-database:** no direct lesson.
+- **The video's advice to paste errors back to the agent** is what LRN experience memory and the self-testing loops
+  already do; nothing new.
+
+## 6. Recommendation
+
+Start with **BML-1 + BML-3**. They are pure CPU work (no GPU consent needed), use the oracle tests NEXUS already
+has, and attack the two reasons big MoE models are slow or impossible on the owner's PC today: 3-bit weights are
+inflated to 8.5 bits, and speculative verification of MoE models reads too many experts.
