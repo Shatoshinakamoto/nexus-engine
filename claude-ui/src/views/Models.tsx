@@ -85,7 +85,7 @@ const FORMAT_LABEL: Record<ModelFormat, string> = {
 
 function OfflineModeBar() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const offline = useAsync(
     () => (runtimeUp ? asLoad(bridge.runtime.call<{ offline_mode: boolean; allow_lan_p2p: boolean }>("offlineGet")) : Promise.resolve({ ok: true as const, data: { offline_mode: true, allow_lan_p2p: false } })),
     [runtimeUp],
@@ -376,7 +376,7 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
 
 function OnDisk() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const scan = useAsync<ScanResult>(async () => ({ ok: true, data: await bridge.models.scan() }), []);
   const [format, setFormat] = useState<"all" | ModelFormat>("all");
   const [taskGroup, setTaskGroup] = useState<TaskGroupFilter>("all");
@@ -594,7 +594,7 @@ function GetModels() {
 
 function Verify() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const models = useAsync(() => asLoad(bridge.runtime.call<{ data?: { id: string }[] }>("models")), [runtimeUp]);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -639,7 +639,7 @@ function Verify() {
 
 function BackendsAndStores() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const backends = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<{ backends?: { id: string; display_name: string; spdx_license: string; connection_mode: string; status: string; unlocks?: string[] }[] }>("backendsGet")) : Promise.resolve({ ok: true as const, data: { backends: [] } })), [runtimeUp]);
   const stores = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<{ models_dir?: string; scanned_files?: number; ollama_store_entries?: unknown[]; shard_and_sidecar_groups?: unknown[] }>("modelStores")) : Promise.resolve({ ok: true as const, data: null })), [runtimeUp]);
   const taxonomy = useAsync(() => (runtimeUp ? asLoad(bridge.runtime.call<TaxonomyBody>("taxonomyGet")) : Promise.resolve({ ok: true as const, data: null })), [runtimeUp]);

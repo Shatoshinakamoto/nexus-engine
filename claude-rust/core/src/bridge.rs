@@ -577,7 +577,17 @@ impl Bridge {
 
             "models.scan" => {
                 let roots = field(&p, "roots").cloned();
-                let config_roots = d.config.get().model_roots;
+                let mut config_roots = d.config.get().model_roots;
+                // PC finding 2026-12-22 (NXDB-51): with no folder chosen, the runtime this app starts keeps its
+                // models in `<data dir>/models` (crate::launch), but the scan looked only at the chosen folders
+                // and the common caches, so models converted there were not listed.
+                // SECURITY: a path the app builds from its own data folder, never from the window (CWE-22); the
+                // scan itself still refuses links and reads names and sizes only.
+                if let Some(own) = d.develop_dir.parent().map(|p| p.join("models")).and_then(|p| p.to_str().map(str::to_string)) {
+                    if !config_roots.contains(&own) {
+                        config_roots.push(own);
+                    }
+                }
                 let home = d.home.clone();
                 blocking(move || {
                     scan_models(roots.as_ref(), &config_roots, ScanLimits::default(), &home)
