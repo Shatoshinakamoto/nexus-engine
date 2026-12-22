@@ -366,6 +366,8 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/claude-rust</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/claude-ui</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/conformance-suite</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-fit-check</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-hub-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/cube-bench-report</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/dbrt-store-bench</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/decide</loc></url>
@@ -375,6 +377,8 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/distil-auto</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/distil</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/docs-tests</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/dst-long-lesson</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/dst-rows-gsm8k</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/elastic</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/external-signing</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/fast-anything-sync</loc></url>
@@ -394,6 +398,8 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/mend-conflicts</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-adapters</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-bench-swarm-routes</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-evidence-check</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-hardware-export-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-local-pick-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-queue-decentral-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nbs-runtime-pick-routes</loc></url>
@@ -499,6 +505,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/router9-providers</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/settings-bundle-format</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/settings-dictionary</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/share-fit-files</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/share-hub-files</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/share-package-format</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/signpath-artifact-configuration</loc></url>

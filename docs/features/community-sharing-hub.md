@@ -41,15 +41,15 @@ This core makes those packages and checks them:
 
 ```mermaid
 flowchart LR
-  S[person's folder] -->|stage: copy, redact, kind check| T[staging copy]
-  T -->|hash files, UnixFS DAG| M[unsigned manifest]
-  M -->|sign Ed25519 (+ ML-DSA-65)| SM[manifest.json canonical]
-  T -->|export| C[content.car]
-  SM & C --> P[(any provider: peer, hub, IPFS)]
-  P -->|install: verify signature, re-hash blocks, root CID, file hashes, kind check, compat| I[new folder]
-  A[LoRA compat block] --> F{fit grade}
-  MP[model profile: GGUF / safetensors headers] --> F
-  L[lineage graph] --> F
+  S["person's folder"] -->|"stage: copy, redact, kind check"| T["staging copy"]
+  T -->|"hash files, UnixFS DAG"| M["unsigned manifest"]
+  M -->|"sign Ed25519 (+ ML-DSA-65)"| SM["manifest.json canonical"]
+  T -->|"export"| C["content.car"]
+  SM & C --> P[("any provider: peer, hub, IPFS")]
+  P -->|"install: verify signature, re-hash blocks, root CID, file hashes, kind check, compat"| I["new folder"]
+  A["LoRA compat block"] --> F{"fit grade"}
+  MP["model profile: GGUF / safetensors headers"] --> F
+  L["lineage graph"] --> F
 ```
 
 Modules: `canonical.rs` (signed JSON text), `manifest.rs` (fields, checks, sign/verify), `cid.rs` + `unixfs.rs` +

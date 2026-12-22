@@ -98,6 +98,8 @@ const USAGE: &str = "usage:
   nexus-bench host export PATH... --out FILE [--admitted HEX[,HEX]] [--cards-only] [--min-items N] [--max-age-days N]
                     [--now TIME] [--require-pq]
   nexus-bench host export-check FILE
+  nexus-bench evidence PATH... [--model-file FILE] [--require-pq]
+  nexus-bench evidence-check FILE
 every command that reads records also takes [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23):
   imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports.
 or [--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
@@ -447,6 +449,8 @@ fn main() {
     load_reviews(&a, cmd == "reviews");
     match cmd.as_str() {
         "host" => cmd_host(&a), // NBS-43/44: per-hardware host cards, minimum-score peer filter (host.rs)
+        "evidence" => cmd_evidence(&a), // NBS-48: one line per verified result for records kept elsewhere
+        "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
@@ -1765,6 +1769,163 @@ fn cmd_host(a: &Args) {
         }
         _ => usage(),
     }
+}
+
+/// Most result files one `evidence` call takes, and most lines `evidence-check` reads (CWE-400).
+const MAX_EVIDENCE_FILES: usize = 1_000;
+const MAX_EVIDENCE_LINES: usize = 100_000;
+
+/// Stops with a fixed code and the input it belongs to.
+///
+/// Security: the code is a fixed word and the path is the caller's own argument, printed with Rust's debug
+/// escaping, so a file name with control characters can't write terminal escapes (CWE-117, CWE-150). No file
+/// content is ever printed (CWE-209).
+fn fail_at(code: &str, path: &Path) -> ! {
+    eprintln!("error: {code}: {:?}", path.display().to_string());
+    std::process::exit(1)
+}
+
+/// Stops with exit code 2 when the command line holds an option the command does not take, or one of `once`
+/// more than one time.
+///
+/// Security: a mistyped option must stop the command, not be skipped. `--requir-pq` would otherwise drop the
+/// post-quantum requirement without a word and take the next file name as its value (fail closed, CWE-636,
+/// CWE-20). The option is the caller's own text and is printed with debug escaping (CWE-117). The review options
+/// that every command accepts stay allowed.
+// TODO(security): the older commands of this tool still skip options they do not know; give each of them the
+// same check (plan row NBS-56).
+fn only_flags(a: &Args, allowed: &[&str], once: &[&str]) {
+    const REVIEW: [&str; 4] = [
+        "--reviews",
+        "--reviews-key",
+        "--reviews-trust",
+        "--reviewed-only",
+    ];
+    let unknown = a
+        .flags
+        .iter()
+        .map(|(f, _)| f.as_str())
+        .find(|f| !allowed.contains(f) && !REVIEW.contains(f));
+    let twice = once
+        .iter()
+        .find(|k| a.flags.iter().filter(|(f, _)| f == *k).count() > 1);
+    if let Some(f) = unknown.or(twice.copied()) {
+        eprintln!("error: unknown or repeated option {f:?}");
+        std::process::exit(2)
+    }
+}
+
+/// `nexus-bench evidence PATH... [--model-file FILE] [--require-pq]` (plan row NBS-48, nexus-database row NXDB-73).
+///
+/// Verifies every signed result under the paths and prints one `nexus-bench-evidence-v1` line each, in the order
+/// given (a folder stands for its `.json` files in name order). A store that keeps its own records about models
+/// (an NXDB lineage) takes these lines as they are and needs no signature code of its own.
+///
+/// With `--model-file`, the file is hashed once, after every record verified; every record must name that file as
+/// its model, and each line then carries the file's plain SHA-256 (`model_sha256`).
+///
+/// Output: the lines on standard output and nothing else. Exit code 1 with one fixed code on standard error when
+/// any input is refused; then NO line is printed, so a caller never stores half a list by mistake.
+///
+/// Security: every file is untrusted and verified first (CWE-347); all or nothing (CWE-636); at most 1,000
+/// records of at most 512 KiB each, links refused (CWE-400, CWE-59); the model is read in one streamed pass for
+/// both of its ids and refused when its size changed while it was read (CWE-367); an option this command does not
+/// take stops it (CWE-636).
+fn cmd_evidence(a: &Args) {
+    use nexus_bench::evidence::{EvidenceLine, ModelFile};
+    only_flags(a, &["--model-file", "--require-pq"], &["--model-file"]);
+    let files = expand(&a.pos);
+    if files.is_empty() {
+        usage();
+    }
+    if files.len() > MAX_EVIDENCE_FILES {
+        fail("too_many_files");
+    }
+    let p = policy(a);
+    let reg = Registry::builtin();
+    // Records first. They are small; a refused record must stop the call before a model of many gigabytes is
+    // read for nothing (CWE-400).
+    let mut lines: Vec<EvidenceLine> = files
+        .iter()
+        .map(|f| {
+            let bytes = read_capped(f).unwrap_or_else(|e| fail_at(e, f));
+            EvidenceLine::from_signed(&reg, &bytes, p, None).unwrap_or_else(|e| fail_at(&e, f))
+        })
+        .collect();
+    if let Some(f) = a.one("--model-file") {
+        let path = PathBuf::from(f);
+        // SECURITY: lstat inside `open_plain`: a link or a special file is not hashed (CWE-59).
+        let file = open_plain(&path);
+        let size = file
+            .metadata()
+            .unwrap_or_else(|_| fail_at("unreadable", &path))
+            .len();
+        let m = ModelFile::read(std::io::BufReader::with_capacity(1 << 20, file))
+            .unwrap_or_else(|_| fail_at("unreadable", &path));
+        // SECURITY: a file that grew or shrank while it was read is not the file that was named (CWE-367).
+        if m.bytes != size {
+            fail_at("model_changed", &path);
+        }
+        // SECURITY: every record must name this file as its model; one that does not stops the whole call, and
+        // the error names that record (CWE-345, CWE-636).
+        lines = lines
+            .into_iter()
+            .zip(&files)
+            .map(|(l, f)| l.bind(&m).unwrap_or_else(|e| fail_at(e, f)))
+            .collect();
+    }
+    let text: Vec<String> = lines
+        .iter()
+        .zip(&files)
+        .map(|(l, f)| l.to_line().unwrap_or_else(|e| fail_at(e, f)))
+        .collect();
+    // Printed only now: every input passed (all or nothing).
+    let mut out = std::io::stdout().lock();
+    for l in &text {
+        if writeln!(out, "{l}").is_err() {
+            std::process::exit(1);
+        }
+    }
+}
+
+/// `nexus-bench evidence-check FILE`: the reference reader of `nexus-bench-evidence-v1` lines.
+///
+/// Reads a text file of lines (blank lines are skipped), checks each one exactly as a consumer must, and prints
+/// the counts. Exit code 1 with the code and the line number at the first line that is refused.
+///
+/// Security: a line is unsigned and derived. Passing this check says it is well formed, not that it is true: the
+/// proof is the signed record the line names by hash (CWE-345). The file is size-capped, links are refused, and at
+/// most 100,000 lines are read (CWE-400, CWE-59).
+fn cmd_evidence_check(a: &Args) {
+    use nexus_bench::evidence::{EvidenceLine, EVIDENCE_FORMAT};
+    only_flags(a, &[], &[]);
+    if a.pos.len() != 1 {
+        usage();
+    }
+    let buf = read_capped_large(Path::new(&a.pos[0]));
+    let (mut lines, mut bound) = (0usize, 0usize);
+    for (i, raw) in buf.split(|b| *b == b'\n').enumerate() {
+        // A Windows line ending is not part of the line.
+        let line = raw.strip_suffix(b"\r").unwrap_or(raw);
+        if line.iter().all(u8::is_ascii_whitespace) {
+            continue;
+        }
+        if lines >= MAX_EVIDENCE_LINES {
+            fail("too_many_lines");
+        }
+        let e = EvidenceLine::parse(line).unwrap_or_else(|c| {
+            eprintln!("error: {c} (line {})", i + 1);
+            std::process::exit(1)
+        });
+        lines += 1;
+        bound += usize::from(e.model_sha256.is_some());
+    }
+    if lines == 0 {
+        fail("no_evidence_lines");
+    }
+    print_json(
+        &serde_json::json!({"ok": true, "format": EVIDENCE_FORMAT, "lines": lines, "with_model_sha256": bound}),
+    );
 }
 
 /// `nexus-bench queue ...` (plan section 8.7, rows NBS-32/33): sign and verify decentralized queue records and

@@ -2699,14 +2699,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_123153Z_site_d3b16b6,2026-12-22T12:31:53Z,site,d3b16b6,claude/project-thread-y2fgpw,cloud container,pass,8,0,0,"Public site: site-live publishing rule, workflow script tests and site checks"
 2026-12-22_123608Z_distil_a1eccd0,2026-12-22T12:36:08Z,distil,a1eccd0,,cloud container,pass,11,0,0,"DST-14 after the fourth merge of main, short list, stop on first error: lock, format, crate tests, runtime distil tests,"
 2026-12-22_124102Z_distil_2753f1d,2026-12-22T12:41:02Z,distil,2753f1d,,cloud container,pass,11,0,0,"DST-14 after the fifth merge of main (sites change only), short list, stop on first error"
+2026-12-22_124242Z_browser-agent-nti134_403a716,2026-12-22T12:42:42Z,browser-agent-nti134,403a716,,cloud container,fail,0,10,,NTI-134 third held-out browser task set with the 7B: 0 of 10 (gate needs 8)
 2026-12-22_124433Z_bench_d1ccc43,2026-12-22T12:44:33Z,bench,d1ccc43,,cloud container,pass,119,0,0,nexus-bench crate tests with the hardware export (NBS-55)
 2026-12-22_124503Z_bench_d1ccc43,2026-12-22T12:45:03Z,bench,d1ccc43,,cloud container,pass,,,,Real-binary gate for the hardware export: scripts/real/nbs_hardware_export_check.sh (NBS-55)
 2026-12-22_124525Z_bench_d1ccc43,2026-12-22T12:45:25Z,bench,d1ccc43,,cloud container,pass,,,,Hardware export from real result records of Qwen2.5-0.5B (NBS-55)
+2026-12-22_125126Z_fast-card-nti147_abcb77f,2026-12-22T12:51:26Z,fast-card-nti147,abcb77f,,cloud container,pass,22,0,1,NTI-147 second half: msvc toolchain pick and hint for the Speed up card (unit tests)
 2026-12-22_125202Z_share_a9c3d75,2026-12-22T12:52:02Z,share,a9c3d75,main,cloud container,pass,781,0,19,"Fit grades and full search in the desktop: Rust unit tests, fmt and clippy (CSH-44, CSH-45)"
 2026-12-22_125827Z_share_a9c3d75,2026-12-22T12:58:27Z,share,a9c3d75,main,cloud container,pass,50,0,0,"Fit grades and full search on a real runtime with a real model header (CSH-44, CSH-45)"
 2026-12-22_125903Z_desktop_a9c3d75,2026-12-22T12:59:03Z,desktop,a9c3d75,main,cloud container,pass,662,0,2,"Fit grades and full search in the desktop: parity fixtures, type check, build and unit tests (CSH-44, CSH-45)"
 2026-12-22_130422Z_desktop_a9c3d75,2026-12-22T13:04:22Z,desktop,a9c3d75,main,cloud container,partial,299,2,0,"Fit grades and full search in the desktop: browser check in light and dark (CSH-44, CSH-45)"
 2026-12-22_130512Z_docs_c6c56bf,2026-12-22T13:05:12Z,docs,c6c56bf,claude/project-thread-s298rl,cloud container,pass,,,,Docs checks after recording the FQK credit fixes and the open licence decision
+2026-12-22_131943Z_bench_9a88a96,2026-12-22T13:19:43Z,bench,9a88a96,,cloud container,pass,130,0,0,nexus-bench crate tests with evidence lines (NBS-48)
+2026-12-22_132000Z_bench_9a88a96,2026-12-22T13:20:00Z,bench,9a88a96,,cloud container,pass,,,,Gate: nexus-bench evidence and evidence-check with the real binaries (NBS-48)
+2026-12-22_132009Z_bench_9a88a96,2026-12-22T13:20:09Z,bench,9a88a96,,cloud container,pass,5,0,0,"Evidence lines from real result records of Qwen2.5-0.5B, bound to the real model file (NBS-48)"
+2026-12-22_133602Z_docs_851cf8d,2026-12-22T13:36:02Z,docs,851cf8d,,cloud container,pass,,,,Docs checks after the Sheprd plan sync (third PC pass results)
 2026-12-22_133712Z_share_8b4645a,2026-12-22T13:37:12Z,share,8b4645a,main,cloud container,pass,795,0,19,"Hub PC fixes 1 and 2: Rust unit tests, Tauri compile check, fmt and clippy (CSH-PC-3b)"
+2026-12-22_134137Z_site_ee55099,2026-12-22T13:41:37Z,site,ee55099,claude/project-thread-y2fgpw,cloud container,pass,11,0,0,"Site: all diagrams drawn, reference pages rebuilt, undrawn-diagram gate (11 tests) plus site checks"
 2026-12-22_134540Z_share_8b4645a,2026-12-22T13:45:40Z,share,8b4645a,main,cloud container,pass,34,0,0,Hub PC fixes 1 and 2 on a real runtime: key folder and Windows line endings (CSH-PC-3b)
 2026-12-22_134558Z_desktop_8b4645a,2026-12-22T13:45:58Z,desktop,8b4645a,main,cloud container,pass,663,0,2,"Hub PC fix 2 in the desktop window code: launch plan, parity fixtures, build and unit tests (CSH-PC-3b)"

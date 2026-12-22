@@ -40,7 +40,7 @@ sequenceDiagram
   L->>H: run inside per-call scope (attribution 14, seed 17, width factor 16)
   H-->>L: answer
   L->>E: fault / handler error / canary gate (19)
-  E->>S: restore (cognitive_revert) or commit; journal row closed
+  E->>S: restore (cognitive_revert) or commit, journal row closed
   L->>E: deterministic lock (17), attribution footer (14)
   L->>E: wire-out (6)
   L-->>C: answer or descriptor

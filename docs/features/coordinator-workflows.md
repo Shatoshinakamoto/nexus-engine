@@ -28,14 +28,14 @@ sequenceDiagram
   participant C as Coordinator (MCP, --thread=C)
   P->>S: resourceCreate "Owner PC", ruleAdd, roleSet C coordinator
   A->>S: queueJoin PC -> granted
-  B->>S: queueJoin PC -> waiting ("keep working; you'll get a message")
+  B->>S: queueJoin PC -> waiting ("keep working, you'll get a message")
   B->>S: develop_read (other work)
   A->>S: release PC
   S-->>S: grant next waiter, post "Your turn" to B, "handoff" to C
   B->>S: any next tool call
   S-->>B: tool result + "Your turn on Owner PC ..."
   C->>S: any next tool call
-  S-->>C: tool result + "A released Owner PC; next: B"
+  S-->>C: tool result + "A released Owner PC, next: B"
 ```
 
 - **Delivery ("wake")**: each MCP server is bound to one thread. After every tool call it reads the store; if the
