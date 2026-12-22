@@ -1,3 +1,21 @@
+## 2026-12-22 - Front matter finds the issuing organisation; the authors gate on set 7 is missed by one document (NTI-152)
+
+### Changed
+- `nexus-docconv --front-matter` asks the local model one more question when the organisation is missing or could be the
+  customer. Companies, quoted people and chairs are kept out of the authors more often.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 7`, an organisation target of 85 percent, and `--resume`, which
+  finishes a stopped run without asking any document twice.
+
+### Measured
+- Gate on new set 7 (48 documents, written by a helper that saw neither the rules nor the earlier sets): authors 89.6%
+  (43 of 48, target 90%): **not met**. Organisation 91.7% (75.0% on set 6; the documents differ), overall 90.6%,
+  nothing ungrounded. [Run](../HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568/RUN.md), with a note about the
+  one-hour limit that stopped its first part. About 93 s per document (59 s on set 6).
+
+### Known problems
+- The broad child-safety word screen refused a harmless Spanish notice, because "Sexta" (sixth) begins with "sex".
+- Follow-ups `NTI-153` and `NTI-154`.
+
 ## 2026-12-22 - Requests to servers on this computer ignore proxies and redirects
 
 ### Security
