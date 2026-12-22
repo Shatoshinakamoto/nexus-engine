@@ -13,6 +13,9 @@
 - Run: [docs tests](../HistoryTest/runs/2026-12-22_115610Z_docs_60ef7da/RUN.md), 5 of 6 pass. The one failure is
   the roadmap index check on five distillation pages that are not linked from the roadmap yet; it fails the same way
   without this change.
+- Run after merging main: [docs tests](../HistoryTest/runs/2026-12-22_120409Z_docs_462680e/RUN.md), 5 of 6 pass.
+  The roadmap index check now fails on three site pages that main added and has not linked from the roadmap yet
+  (the five distillation pages are fixed on main); it fails the same way on main without this change.
 
 ## 2026-12-22 - Public site: the NEXUS sites reference each other from one checked list
 
