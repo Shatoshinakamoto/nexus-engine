@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -p nexus-runtime --test nxdb49_heal_vs_scratch_real -- --nocapture

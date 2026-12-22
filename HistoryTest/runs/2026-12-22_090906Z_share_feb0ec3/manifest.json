@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3bd6790d17320c1a8939419ccc711ad32082fe01a1c9bf16014fa1e1062c383d",
+   "size": 1737
+  },
+  "command.txt": {
+   "sha256": "6f42d994af44b10d3c89ed7e97139b6adeb0d296ce4633a82a0252ce6d376937",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "fad5bf7afc054c6e4030a0926fbf678531ca5c8c1f75753d7cdb4d4f70cbd53c",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "9b8b608e8c5838d4d57cab1f98b1686c0c80d6be56f3c34bd000821f66d3d367",
+   "size": 1440
+  },
+  "results/summary.txt": {
+   "sha256": "1d58ca86fd78b7f334f2e4eaae7324412f584995e6a174e4562bfdeb52f8dffa",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3c5e920bec3a114e0c599d1d16b9034dfe2394207e57bc32471e40c7381fac2c",
+  "run_id": "2026-12-22_080516Z_bench_ded80c0"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "feb0ec376b5062602bd15e40a1f2f45cd3c45c9e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T09:09:06Z",
+  "dirty": false,
+  "duration_s": 178.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_090906Z_share_feb0ec3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 632,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

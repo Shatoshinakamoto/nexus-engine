@@ -84,7 +84,7 @@ fn err(code: StatusCode, e: &str) -> Response {
 }
 
 /// The swarm state folder (`<settings dir>/swarm`), whether or not the swarm runs.
-fn swarm_dir() -> Option<PathBuf> {
+pub(crate) fn swarm_dir() -> Option<PathBuf> {
     let p = crate::swarm_api::default_settings_path()?;
     crate::swarm_api::identity_path(&p)
         .parent()
@@ -364,8 +364,31 @@ pub async fn pin_package(
 }
 
 /// Settings plus the gate: IPFS must be on and Offline Mode off.
+/// IPFS settings: `NEXUS_SHARE_IPFS` from the environment when set, otherwise the `share_ipfs` switch in `swarm.json`
+/// (the desktop's Community card); every other setting comes from the environment.
+///
+/// # Security
+/// Off when neither says on, and off when the settings file cannot be read (CWE-636).
+fn ipfs_config() -> Result<IpfsConfig, String> {
+    let saved = crate::swarm_api::default_settings_path()
+        .and_then(|p| nexus_swarm::settings::load(&p).ok())
+        .is_some_and(|s| s.share_ipfs);
+    config_with(&|k| std::env::var(k).ok(), saved)
+}
+
+/// [`ipfs_config`] over a variable lookup and the saved switch (tests).
+fn config_with(get: &dyn Fn(&str) -> Option<String>, saved: bool) -> Result<IpfsConfig, String> {
+    IpfsConfig::from_vars(&|k| {
+        let v = get(k);
+        if k == ipfs::SWITCH_ENV && v.as_deref().is_none_or(|x| x.trim().is_empty()) {
+            return saved.then(|| "on".to_string());
+        }
+        v
+    })
+}
+
 async fn gate(state: &Arc<crate::server::RuntimeAppState>) -> Result<IpfsConfig, Response> {
-    let cfg = IpfsConfig::from_env().map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, &e))?;
+    let cfg = ipfs_config().map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, &e))?;
     if !cfg.enabled {
         return Err(err(StatusCode::CONFLICT, "ipfs is off"));
     }
@@ -381,7 +404,7 @@ pub async fn handle_status(State(state): State<Arc<crate::server::RuntimeAppStat
     let offline = crate::remote_records::offline_mode(&state).await;
     let last = last().lock().unwrap_or_else(|p| p.into_inner()).clone();
     let token_set = std::env::var(ipfs::PINNING_TOKEN_ENV).is_ok_and(|t| !t.trim().is_empty());
-    match IpfsConfig::from_env() {
+    match ipfs_config() {
         Ok(c) => Json(json!({"ok": true, "settings": c.status(token_set), "offline_mode": offline, "last": last}))
             .into_response(),
         Err(e) => err(StatusCode::UNPROCESSABLE_ENTITY, &e),
@@ -501,5 +524,29 @@ pub async fn handle_pin(
             record("ipfs-pin-failed");
             err(StatusCode::BAD_GATEWAY, &e)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_environment_wins_over_the_saved_switch() {
+        let with = |env: Option<&str>, saved: bool| {
+            let v = env.map(String::from);
+            config_with(
+                &|k| (k == ipfs::SWITCH_ENV).then(|| v.clone()).flatten(),
+                saved,
+            )
+            .unwrap()
+            .enabled
+        };
+        assert!(!with(None, false));
+        assert!(with(None, true));
+        assert!(with(Some(" "), true));
+        // An operator who sets it off keeps it off, whatever the desktop saved (CWE-636).
+        assert!(!with(Some("off"), true));
+        assert!(with(Some("on"), false));
     }
 }

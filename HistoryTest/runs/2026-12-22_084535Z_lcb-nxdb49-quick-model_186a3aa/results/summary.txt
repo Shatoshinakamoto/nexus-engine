@@ -1,0 +1,11 @@
+id: 2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa
+verdict: partial
+verdict_reason: 0.5B is at the LCB floor; the merge rambles to the token limit. The PC run at 1.5B is the real measurement (PC-NXDB-49-1).
+passed: 1
+failed: 79
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 186a3aa849c37e1d48bcf162f484357665574f58
+machine: cloud

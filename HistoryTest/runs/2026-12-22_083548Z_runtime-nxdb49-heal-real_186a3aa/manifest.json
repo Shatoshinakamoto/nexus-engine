@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bbb0de67c4e1dd640b23b9316aebab910c3b4fd9ba8019bbc680f8b73e03e873",
+   "size": 1665
+  },
+  "command.txt": {
+   "sha256": "00c30e3192ae0228d9ed52e4e58a87b42e8747967d452e41b033111e6d889fdb",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "2fe22cf3956eeaae76b35875e343d2e9a94d74b4348009e0bd8c6f0022c5ba21",
+   "size": 384
+  },
+  "logs/output.log": {
+   "sha256": "fe52a900a717451bc5fa9673bb5125da6d7b461fb27c7cb4c2162c5bb255b7e2",
+   "size": 1756
+  },
+  "results/summary.txt": {
+   "sha256": "c5ff28dd6a4b2c120d8f4564e8490ed059cecebd643151b6db5a00816e340048",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8012e2323107f7c578fb5950b010d3543e764e8aca1388f6232f7a7fab6c0885",
+  "run_id": "2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a"
+ },
+ "run": {
+  "area": "runtime-nxdb49-heal-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "186a3aa849c37e1d48bcf162f484357665574f58",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T08:35:48Z",
+  "dirty": false,
+  "duration_s": 2184.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-49-3 quick model + Heal vs best source vs from scratch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

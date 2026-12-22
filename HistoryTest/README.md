@@ -166,6 +166,14 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 09:27:52 | runtime-ogec | `3fd0f0e` | pass | [OGEC-9c look-ahead plate: trail, pan, still and proxy checks at 512 px](runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md) |
+| 2026-12-22 09:13:57 | runtime-nxdb49-distil-real | `186a3aa` | pass | [NXDB-49-2 distil savings: teacher tokens saved by distilled store pages](runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) |
+| 2026-12-22 09:09:06 | share | `feb0ec3` | pass | [Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)](runs/2026-12-22_090906Z_share_feb0ec3/RUN.md) |
+| 2026-12-22 09:06:39 | bench | `50ddcab` | pass | [Minimum-score rule: shared test cases](runs/2026-12-22_090639Z_bench_50ddcab/RUN.md) |
+| 2026-12-22 08:45:35 | lcb-nxdb49-quick-model | `186a3aa` | partial | [NXDB-49-1 cloud smoke: store merge of Qwen2.5 0.5B base + Instruct vs Instruct, LCB v6 easy 40](runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) |
+| 2026-12-22 08:35:48 | runtime-nxdb49-heal-real | `186a3aa` | pass | [NXDB-49-3 quick model + Heal vs best source vs from scratch](runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md) |
+| 2026-12-22 08:24:02 | bench | `a3bc8f1` | pass | [Adapters: item shards](runs/2026-12-22_082402Z_bench_a3bc8f1/RUN.md) |
+| 2026-12-22 08:05:16 | bench | `ded80c0` | pass | [Host card and peer filter gate (NBS-43/44)](runs/2026-12-22_080516Z_bench_ded80c0/RUN.md) |
+| 2026-12-22 08:05:07 | bench | `ded80c0` | pass | [Host cards and minimum-score peer filter (NBS-43/44): crate tests](runs/2026-12-22_080507Z_bench_ded80c0/RUN.md) |
 | 2026-12-22 07:52:44 | bench | `2cec4b4` | pass | [NBS-37 clippy: nexus-bench, warnings as errors](runs/2026-12-22_075244Z_bench_2cec4b4/RUN.md) |
 | 2026-12-22 07:52:15 | bench | `2cec4b4` | partial | [NBS-37 docs and source checks: E2E tier 2, F-20](runs/2026-12-22_075215Z_bench_2cec4b4/RUN.md) |
 | 2026-12-22 07:52:14 | bench | `2cec4b4` | partial | [NBS-37 docs and source checks: E2E tier 1, F-20](runs/2026-12-22_075214Z_bench_2cec4b4/RUN.md) |

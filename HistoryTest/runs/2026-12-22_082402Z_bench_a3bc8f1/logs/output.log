@@ -1,0 +1,32 @@
+test_build_items (test_nbs_adapters.Bookkeeping.test_build_items) ... ok
+test_fixed_child_refuses_traversal (test_nbs_adapters.Bookkeeping.test_fixed_child_refuses_traversal) ... error: bad_name
+error: bad_name
+ok
+test_pins_are_hex (test_nbs_adapters.Bookkeeping.test_pins_are_hex) ... ok
+test_quick_selection_picks_positions_of_the_base_set (test_nbs_adapters.Bookkeeping.test_quick_selection_picks_positions_of_the_base_set) ... error: bad_selection
+error: bad_selection
+error: bad_selection
+error: selection_is_for_another_pack
+error: bad_selection
+error: bad_selection
+error: selection_excludes_limit_and_seed
+ok
+test_selection_is_seeded_and_stable (test_nbs_adapters.Bookkeeping.test_selection_is_seeded_and_stable) ... ok
+test_shards_cover_every_item_once (test_nbs_adapters.Bookkeeping.test_shards_cover_every_item_once) ... error: shard_has_no_items
+error: bad_shard
+error: bad_shard
+error: bad_shard
+error: bad_shard
+ok
+test_bbh (test_nbs_adapters.Extraction.test_bbh) ... ok
+test_boxed (test_nbs_adapters.Extraction.test_boxed) ... ok
+test_gsm8k (test_nbs_adapters.Extraction.test_gsm8k) ... ok
+test_hostile_output_is_fast (test_nbs_adapters.Extraction.test_hostile_output_is_fast) ... ok
+test_jsonl_keeps_unicode_separators (test_nbs_adapters.Extraction.test_jsonl_keeps_unicode_separators) ... ok
+test_math_normalise (test_nbs_adapters.Extraction.test_math_normalise) ... ok
+test_mmlu_pro (test_nbs_adapters.Extraction.test_mmlu_pro) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.011s
+
+OK

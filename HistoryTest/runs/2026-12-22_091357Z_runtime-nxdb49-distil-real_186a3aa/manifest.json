@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2d7f8f5c796cc7c6cab980c0f714f29797c070f35a788c434ee88777c4e05c94",
+   "size": 1672
+  },
+  "command.txt": {
+   "sha256": "aa2dafe535db9ea7fae296478b0cce2ff4bec1f31af679556bff61307bf86f92",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "86a0fbc1c775917b152c85bacf9f057350bee89645cde4a61a8db293accc0ba3",
+   "size": 471
+  },
+  "logs/output.log": {
+   "sha256": "0af255296d0b849742b76b8324357be309649dd1fe863ea2a3630047734ea193",
+   "size": 1177
+  },
+  "results/summary.txt": {
+   "sha256": "0313b7e1b4412e300c2e48193539a8d1e5d8827ef1d10ff38f5c560d6acd9cab",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa4b29152f58b9f51368b31aa5b981f9fd3cd90f2c57302459f1657459a15921",
+  "run_id": "2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa"
+ },
+ "run": {
+  "area": "runtime-nxdb49-distil-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "186a3aa849c37e1d48bcf162f484357665574f58",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T09:13:57Z",
+  "dirty": false,
+  "duration_s": 120.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-49-2 distil savings: teacher tokens saved by distilled store pages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

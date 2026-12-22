@@ -224,7 +224,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 171] = [
+pub const RUNTIME_ACTIONS: [&str; 175] = [
     "health",
     "models",
     "safeguardsGet",
@@ -338,6 +338,10 @@ pub const RUNTIME_ACTIONS: [&str; 171] = [
     "shareSearch",
     "shareManifest",
     "shareList",
+    "sharePack",
+    "shareIpfsStatus",
+    "shareIpfsFetch",
+    "shareIpfsPin",
     // P2P porting plan Phase A/D: owner-local P2P-AI control routes (reads and checks only, nothing is written).
     "p2pControlStatus",
     "p2pControlOptions",
@@ -444,7 +448,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 65] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 68] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -505,6 +509,9 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 65] = [
     "shareSeed",
     "shareFetch",
     "shareList",
+    "sharePack",
+    "shareIpfsFetch",
+    "shareIpfsPin",
     // Long, heavy local work: a slice run fills RAM, a fuse writes a new model, a GPU benchmark loads a model twice,
     // signing uses this computer's key.
     "sliceRunStart",

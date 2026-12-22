@@ -71,6 +71,16 @@ const SWITCHES: { key: SwarmSwitch; label: string; hint: string }[] = [
     label: "Share a public diagnostics summary",
     hint: "PUBLIC: anyone running NEXUS can read it. Rounded speed numbers and hardware ranges only (Runtime › Diagnostics shows it).",
   },
+  {
+    key: "share_community",
+    label: "Share community packages",
+    hint: "Seed the packages you choose (LoRA adapters, quorums, skills...) and fetch others. Works while the swarm is on.",
+  },
+  {
+    key: "share_ipfs",
+    label: "Also use public IPFS",
+    hint: "Optional: get community packages from public IPFS gateways, or pin yours there. The gateways see which package you ask for.",
+  },
   { key: "inference_enabled", label: "Help peers answer prompts", hint: "Peers may run parts of a model on this computer." },
   { key: "training_enabled", label: "Help peers train", hint: "Peers may send training work to this computer." },
 ];

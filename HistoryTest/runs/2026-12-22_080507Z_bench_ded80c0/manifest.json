@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ba3ee7a1a58776a89052a77f09fdfb36db70a495df9a69da86ae9da961188c5",
+   "size": 1521
+  },
+  "command.txt": {
+   "sha256": "ddee95c09c46db3cb0313289719ff0d39711d621cba607411712809727ad4e68",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "672d0b8e5c8c266b5600e91a115471d0385ce9b8f430dd9f7fd731aa8227c6d4",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "08dbfb7bb35d5833275b9eb2853159c9c11d48a27d9a4dc9b0877ac06f57fd6f",
+   "size": 6191
+  },
+  "results/summary.txt": {
+   "sha256": "cae768dbdf141dcf7ebce318950bd14661584a184203f42028c705cd84126d61",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "14b729c77316c2def60e3e19b5deeb3eee757bf7b4ecc6de73af981ea6cfc8b9",
+  "run_id": "2026-12-22_075244Z_bench_2cec4b4"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ded80c0d6175331542bc4d6c95307c5733023568",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T08:05:07Z",
+  "dirty": true,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_080507Z_bench_ded80c0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 88,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Host cards and minimum-score peer filter (NBS-43/44): crate tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

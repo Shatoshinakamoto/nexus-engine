@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "308e05d51f13c075e67b0cecf7c9762e13cbc059d2d2f3f43e197af068755b6b",
+   "size": 1509
+  },
+  "command.txt": {
+   "sha256": "6b4b655b5ddc9b75f203ab4e6cc9e2473920e7a3637ab4472049b484bfb59203",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "104b545c10a124c620f9917b472e62b4e7de1111e64a79da423737d8bc175709",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "15df8f65cbafd8b210d52c432194f020c9a05d493d9a6b26749a996d9108e664",
+   "size": 279
+  },
+  "results/summary.txt": {
+   "sha256": "68508b0fd343d6b7c34a139edc4afc3a42d97d2e6659b0e1e1ca7450d3655254",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "699e49ffa717c52a36aaa147871c39640a4c3c1878b880ce52b1c2ec4337593a",
+  "run_id": "2026-12-22_080507Z_bench_ded80c0"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ded80c0d6175331542bc4d6c95307c5733023568",
+  "count_unit": "",
+  "date_utc": "2026-12-22T08:05:16Z",
+  "dirty": true,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_080516Z_bench_ded80c0",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Host card and peer filter gate (NBS-43/44)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -6,7 +6,8 @@
  *          community by its signed manifest, after a summary of what it is (kind, licence, files, size, labels).
  * Inputs: `shareStatus`, `shareSearch` and `shareManifest` (local listing index and README preview) through the bridge; the person's chosen folder name and pasted manifest text (UNTRUSTED).
  * Outputs: `shareSeed`, `shareFetch` and `shareList` runtime calls (both SENSITIVE_RUNTIME_ACTIONS: the shell asks with a native
- *          confirmation first, NIST AC-3 / AU-2).
+ *          confirmation first, NIST AC-3 / AU-2); `shareIpfsFetch` and `shareIpfsPin` when public IPFS is on. The publish
+ *          wizard is CommunityPublish.tsx.
  * Security:
  *  - Seeding offers a package to the network and a fetch downloads one, so both are confirmed by the shell.
  *  - The summary is a preview only; the runtime verifies the signature and every block (CWE-345) and installs into
@@ -19,7 +20,9 @@
 import { useMemo, useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { manifestSummary, parseDetail, parseSearch, parseShareStatus, seedProblem, MAX_MANIFEST_CHARS } from "../lib/communityShare";
+import { parseIpfs, publishRefusal } from "../lib/communityPublish";
 import { formatBytes, SHARE_KINDS, type Listing } from "../lib/sharePreview";
+import { CommunityPublish } from "./CommunityPublish";
 import { SharePreview } from "./SharePreview";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TextArea } from "./ui";
@@ -28,6 +31,10 @@ export function CommunityShare() {
   const bridge = useBridge();
   const status = useAsync(() => asLoad(bridge.runtime.call<unknown>("shareStatus")), [], 15000);
   const s = useMemo(() => parseShareStatus(status.data), [status.data]);
+  // CSH-20/21: null on a runtime without the IPFS routes, so the buttons stay away.
+  const ipfsLoad = useAsync(() => asLoad(bridge.runtime.call<unknown>("shareIpfsStatus")), [], 15000);
+  const ipfs = useMemo(() => parseIpfs(ipfsLoad.data), [ipfsLoad.data]);
+  const ipfsReady = ipfs !== null && ipfs.on && !ipfs.offline;
   const [pkg, setPkg] = useState("");
   const [manifest, setManifest] = useState("");
   const [busy, setBusy] = useState(false);
@@ -92,13 +99,35 @@ export function CommunityShare() {
     status.refresh();
   };
 
+  /** Fetches from public IPFS gateways; the runtime verifies the same signature and blocks. */
+  const fetchIpfs = async () => {
+    if (!summary || !summary.ok) return toast("info", "Paste a signed nexus-share manifest first.");
+    setBusy(true);
+    const r = await bridge.runtime.call("shareIpfsFetch", { manifest });
+    setBusy(false);
+    if (r.ok) toast("ok", "Fetching from public IPFS", "The result shows above when it is done.");
+    else if (!r.declined) toast("danger", "Fetch not started", r.error);
+    ipfsLoad.refresh();
+  };
+
+  const pin = async () => {
+    const p = seedProblem(pkg);
+    if (p) return toast("info", p);
+    setBusy(true);
+    const r = await bridge.runtime.call("shareIpfsPin", { package: pkg });
+    setBusy(false);
+    if (r.ok) toast("ok", `${pkg} is on public IPFS`);
+    else if (!r.declined) toast("danger", "Not pinned", publishRefusal(r.error));
+  };
+
   return (
+    <>
     <Card title="Community" subtitle="Share LoRA adapters, quorums, skills and other packages with other NEXUS computers">
       {status.loading && !s ? <p>Loading…</p> : null}
       {s && !s.running ? (
         <Callout tone="info" title="Community sharing is off">
-          Turn on the peer swarm above and add <code>"share_community": true</code> to swarm.json to seed and fetch
-          community packages. It stays off until you choose it.
+          Turn on the peer swarm and "Share community packages" above to seed and fetch community packages. It stays off
+          until you choose it.
         </Callout>
       ) : null}
       {s?.running ? (
@@ -106,7 +135,7 @@ export function CommunityShare() {
           <KeyValues
             items={[
               ["Seeding store", `${formatBytes(s.storeBytes)} of ${formatBytes(s.storeCap)}`],
-              ["Ready to seed", s.packages.length ? s.packages.join(", ") : "none (pack into swarm/share/packages/)"],
+              ["Ready to seed", s.packages.length ? s.packages.join(", ") : "none (use Publish below)"],
               ["Installed", s.installed.length ? `${s.installed.length} package(s)` : "none"],
               [
                 "Last fetch",
@@ -118,6 +147,10 @@ export function CommunityShare() {
                 ) : (
                   "none yet"
                 ),
+              ],
+              [
+                "Public IPFS",
+                !ipfs ? "not available" : !ipfs.on ? "off" : ipfs.offline ? "on, but Offline Mode blocks it" : `on${ipfs.last ? ` (last fetch ${ipfs.last})` : ""}`,
               ],
             ]}
           />
@@ -146,7 +179,7 @@ export function CommunityShare() {
               </Button>
             </div>
           ))}
-          <Field label="Seed a package" hint="Packages packed with `nexus share pack` into the packages folder.">
+          <Field label="Seed a package" hint="Packages you signed below, or packed with `nexus share pack` into the packages folder.">
             <Select
               aria-label="Package to seed"
               value={pkg}
@@ -156,7 +189,12 @@ export function CommunityShare() {
           </Field>
           <Button onClick={seed} busy={busy} disabled={!pkg}>
             Seed
-          </Button>
+          </Button>{" "}
+          {ipfsReady && ipfs.canPin ? (
+            <Button variant="ghost" onClick={pin} busy={busy} disabled={!pkg}>
+              Publish on IPFS
+            </Button>
+          ) : null}
           <Field label="Fetch a package" hint="Paste the signed manifest.json exactly as published.">
             <TextArea
               aria-label="Signed manifest"
@@ -191,6 +229,11 @@ export function CommunityShare() {
               <Button onClick={fetchIt} busy={busy}>
                 Fetch and install
               </Button>{" "}
+              {ipfsReady ? (
+                <Button variant="ghost" onClick={fetchIpfs} busy={busy}>
+                  Fetch from IPFS
+                </Button>
+              ) : null}{" "}
               <Button variant="ghost" onClick={addListing} busy={busy}>
                 Add to my listings
               </Button>
@@ -200,5 +243,7 @@ export function CommunityShare() {
       ) : null}
       {status.error && !s ? <Callout tone="danger">{status.error}</Callout> : null}
     </Card>
+    <CommunityPublish seedReady={s?.running === true} onDone={status.refresh} />
+    </>
   );
 }
