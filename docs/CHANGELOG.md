@@ -1,3 +1,14 @@
+## 2026-12-22 - CSH-24 embodied-pack and nxdb-pack kinds
+
+### Added
+- `crates/nexus-share/src/packs.rs`: the `embodied-pack` kind checks its one pack file with nexus-embodb's verifier
+  (`pack::verify_head_with`, `verify_segment`, `pack_v2::check_segments`), `nxdb-pack` with nxdb's
+  `body_pack::verify`; manifests carry a strict pack compat block (format, pack key, apps, segments, Merkle root,
+  v2 counts). `nexus-share pack|verify|install --kind embodied-pack|nxdb-pack` now work.
+
+### Changed
+- nexus-share depends on nexus-embodb and nxdb (first-party, path dependencies; no new third-party crates).
+
 ## 2026-12-22 - CSH-25 community votes and "works with" reports
 
 ### Added

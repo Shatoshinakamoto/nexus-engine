@@ -5569,8 +5569,10 @@ name = "nexus-share"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "nexus-embodb",
  "nexus-pq-sign",
  "nexus-redact",
+ "nxdb",
  "regex",
  "ring",
  "rusqlite",

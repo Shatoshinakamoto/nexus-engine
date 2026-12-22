@@ -13,8 +13,8 @@
 //   - CWE-20 / CWE-400: per-kind file allow-lists, sizes and JSON depth caps; quorum rules mirror the runtime's
 //     own `validate_custom_quorum` so a package that passes here is one the runtime accepts.
 //   - CWE-200 / CWE-798: settings packages must be the redacted profile with `secrets: null`.
-//   - Fail closed: kinds whose validators are not built yet (embodied-pack, nxdb-pack, dataset) are refused with
-//     `kind_not_enabled` rather than accepted unchecked.
+//   - Fail closed: kinds whose validators are not built yet (dataset) are refused with `kind_not_enabled` rather
+//     than accepted unchecked. embodied-pack and nxdb-pack go through the existing pack verifiers (packs.rs, CSH-24).
 // Dependencies: serde/serde_json, crate::lora, crate::tensors.
 // =============================================================================
 
@@ -114,6 +114,12 @@ pub fn check_compat(kind: Kind, compat: Option<&Value>) -> Result<(), String> {
                 serde_json::from_value(v.clone()).map_err(|_| "bad_compat")?;
             c.check()
         }
+        (Kind::EmbodiedPack | Kind::NxdbPack, Some(v)) => {
+            let c: crate::packs::PackCompat =
+                serde_json::from_value(v.clone()).map_err(|_| "bad_compat")?;
+            c.check()
+        }
+        (Kind::EmbodiedPack | Kind::NxdbPack, None) => Err("bad_compat".into()),
         (_, None) => Ok(()),
         (_, Some(_)) => Err("compat_not_allowed".into()),
     }
@@ -247,7 +253,7 @@ fn is_doc(rel: &str) -> bool {
 /// `kind_not_enabled`, `empty_package`, `file_not_allowed:<path>`, `executable_refused`, `pickle_refused`, and
 /// kind-specific codes (`bad_quorum`, `settings_not_redacted`, `bad_skill`, ...).
 pub fn check_content(kind: Kind, dir: &Path) -> Result<KindReport, String> {
-    if matches!(kind, Kind::EmbodiedPack | Kind::NxdbPack | Kind::Dataset) {
+    if matches!(kind, Kind::Dataset) {
         return Err("kind_not_enabled".into());
     }
     let files = list_files(dir)?;
@@ -385,7 +391,27 @@ pub fn check_content(kind: Kind, dir: &Path) -> Result<KindReport, String> {
             let p = crate::fit::profile_model(dir, false)?;
             rep.compat = Some(serde_json::to_value(p.to_compat()).map_err(|_| "encode_failed")?);
         }
-        Kind::EmbodiedPack | Kind::NxdbPack | Kind::Dataset => unreachable!(),
+        Kind::EmbodiedPack | Kind::NxdbPack => {
+            // CSH-24: exactly one signed pack file plus docs; checked by the existing verifier for the kind.
+            let packs: Vec<_> = files
+                .iter()
+                .filter(|(r, _)| crate::packs::PACK_EXT.contains(&ext(r).as_str()))
+                .collect();
+            if packs.len() != 1 {
+                return Err("bad_pack_package".into());
+            }
+            for (rel, _) in &files {
+                if rel != &packs[0].0 && !is_doc(rel) {
+                    return not_allowed(rel);
+                }
+            }
+            rep.compat = Some(if kind == Kind::EmbodiedPack {
+                crate::packs::check_embodied(&packs[0].1)?
+            } else {
+                crate::packs::check_nxdb(&packs[0].1)?
+            });
+        }
+        Kind::Dataset => unreachable!(),
     }
     Ok(rep)
 }
@@ -596,8 +622,13 @@ mod tests {
     fn unbuilt_kinds_fail_closed() {
         let d = tmp("knot");
         std::fs::write(d.join("x.json"), "{}").unwrap();
-        for k in [Kind::EmbodiedPack, Kind::NxdbPack, Kind::Dataset] {
-            assert_eq!(check_content(k, &d).unwrap_err(), "kind_not_enabled");
+        assert_eq!(
+            check_content(Kind::Dataset, &d).unwrap_err(),
+            "kind_not_enabled"
+        );
+        // CSH-24: pack kinds are on now and need a real signed pack.
+        for k in [Kind::EmbodiedPack, Kind::NxdbPack] {
+            assert!(check_content(k, &d).unwrap_err().starts_with("pack_"));
         }
         assert_eq!(Kind::parse("embodied-pack"), Some(Kind::EmbodiedPack));
         assert_eq!(Kind::parse("nope"), None);

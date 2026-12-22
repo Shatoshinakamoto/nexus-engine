@@ -29,7 +29,7 @@ Peers will depend on these exact bytes: a change needs a new `format` id.
 | `publisher` | object | no | `display_name` (1-64 plain text), `account` (slug); display only, the key counts |
 | `files` | array | yes | 1-1,000 `{path, bytes, sha256, cid}`, sorted by path bytes, unique; path = `/`-joined segments `[A-Za-z0-9._-]`, no leading `.`, at most 8 deep |
 | `root_cid` | string | yes | CIDv1 of the content folder |
-| `compat` | object | `lora`, `model` only | `lora`: [LoRA block](#4-lora-compat-block); `model`: `{format, architecture?, family?, layer_fingerprint, layer_count}` |
+| `compat` | object | `lora`, `model`, `embodied-pack`, `nxdb-pack` only | `lora`: [LoRA block](#4-lora-compat-block); `model`: `{format, architecture?, family?, layer_fingerprint, layer_count}`; pack kinds: [pack block](#4a-pack-compat-block-embodied-pack-nxdb-pack) |
 | `redaction` | object | set by publish | `{rules: ["nxred1"], removed, report_sha256}` |
 | `labels` | object | no | `{contains_scripts, mature}` booleans |
 | `parent` | string | no | manifest CID this version updates or forks |
@@ -82,6 +82,24 @@ ipfs dag export ROOT > pkg.car                        # CAR vector (SHA-256 c0df
 | `tested_on` | at most 64 `{sha256, result: ok|fail, bench?, score_delta_milli?}` publisher claims |
 
 Install re-derives the block from the adapter file and requires it to equal the signed one (except `tested_on`).
+
+## 4a. Pack compat block (`embodied-pack`, `nxdb-pack`)
+
+The content is exactly one signed embodied pack file (`*.nxemb` or `*.json`, format `nexus-embodb-pack-v1` / `-v2`)
+plus docs. `embodied-pack` is checked with nexus-embodb's verifier, `nxdb-pack` with the NXDB body's
+`body_pack::verify`: signatures, Merkle root, every segment present and v2 items, against the pack's own key.
+
+| Field | Rule |
+|---|---|
+| `pack_format` | `nexus-embodb-pack-v1` or `nexus-embodb-pack-v2` |
+| `pack_key` | the pack's Ed25519 signing key, 64 lowercase hex (importers still need to trust it) |
+| `pack_post_quantum` | true for the hybrid envelope v2 |
+| `apps` | 1-64 app ids, each 1-128 characters without control characters |
+| `segments` | segments present, from `atlas`, `recipes`, `skills`, `sounds`, `vocal` |
+| `merkle_root` | 64 lowercase hex |
+| `recipes`, `sounds`, `vocal` | v2 item counts, at most 1,000,000 |
+
+Install verifies the pack again and requires the re-derived block to equal the signed one.
 
 ## 5. Index snapshot pages (`nexus-share-index-v1`)
 

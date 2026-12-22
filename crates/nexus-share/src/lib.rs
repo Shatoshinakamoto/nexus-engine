@@ -22,6 +22,7 @@ pub mod lease;
 pub mod lineage;
 pub mod lora;
 pub mod manifest;
+pub mod packs;
 pub mod preview;
 pub mod publish;
 pub mod snapshot;

@@ -1,3 +1,12 @@
+## 2026-12-22 — Embodied and NXDB packs in share packages use the existing verifiers (CSH-24)
+- **Type:** hardening (kinds that were refused are now accepted only after full verification)
+- **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (signatures, Merkle root, segment digests, v2 items by the existing verifiers; `NEXUS_REQUIRE_PQ`), CWE-20 / CWE-117 (strict pack compat block), NIST AC-3 (the pack key is shown but never trusted because of the share signature), CWE-400 / CWE-59 (verifier caps, regular files only).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/packs.rs` (new), `kinds.rs`, `lib.rs`, `Cargo.toml`, `Cargo.lock` (first-party path dependencies only; no new third-party crates, so no new CVE exposure).
+- **What changed:** `embodied-pack` and `nxdb-pack` no longer fail with `kind_not_enabled`; they pack and install only when the pack verifies, and install compares the re-derived compat block with the signed one.
+- **Why it is secure now:** a tampered segment or a re-signed head is refused by both verifiers (unit tests with the real cross-language vectors); trust in the pack publisher stays with the importer. Formal compliance needs an assessment.
+- **Verification:** HistoryTest run for this change (area `share`).
+
 ## 2026-12-22 — Signed community votes resist stuffing (CSH-25)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-347 (Ed25519 / hybrid signature, own domain `nexus-share-vote-v1`, canonical bytes only), OWASP API6 (one vote per key per item version and target, publisher's own key ignored, Wilson lower bound), CWE-20 / CWE-117 (allow-listed `with`, note without control characters), CWE-400 (16 KiB cap), CWE-613 (post-dated votes refused).

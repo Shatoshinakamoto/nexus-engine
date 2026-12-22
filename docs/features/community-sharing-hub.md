@@ -134,6 +134,7 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | Planted links in the block folder (T) | store folder must not be a link; names are the CID text only; temp + rename | CWE-59, CWE-22, CWE-367 |
 | Fake availability (S) | leases signed (domain `nexus-share-lease-v1`), bounded lifetime, one per key; availability only steers seeding, content is still checked by CID | CWE-347, CWE-613 |
 | Vote stuffing, fake "works with" (S, T) | votes signed (domain `nexus-share-vote-v1`), one per key per item version and target, publisher's own key ignored, Wilson lower bound; votes are a hint, content is checked by CID and the runtime's load check is the final word | CWE-347, OWASP API6, NIST SI-7 |
+| Forged or altered embodied / NXDB pack (T) | `embodied-pack` via nexus-embodb `pack` + `pack_v2`, `nxdb-pack` via nxdb `body_pack::verify`: signatures, Merkle root, every segment, v2 items, `NEXUS_REQUIRE_PQ`; re-verified on install and compared with the signed compat block; the pack key is shown, never trusted by the share signature | CWE-345, CWE-347, NIST SI-7, AC-3 |
 | Hostile vote text (T) | `with` allow-listed, `note` 280 characters without control characters, 16 KiB cap, canonical bytes only | CWE-20, CWE-117, CWE-400 |
 | Hostile search text or listing id from the app (T, I) | search words and filters length-capped and allow-listed before the index binds them; the listing CID parsed by its own parser and the install folder named by its canonical text; route errors are fixed codes | CWE-20, CWE-22, CWE-89, CWE-209 |
 | Fetching something unexpected from the desktop (E) | the card shows the signed manifest's kind, licence, size, signature and the scripts/mature labels before the button; seed, fetch and list need the shell's native confirmation; the runtime verifies again | CWE-345, NIST AC-3, AU-2 |
@@ -237,7 +238,9 @@ workspace OSV check of 2026-12-21 applies.
   lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
   feeding is the desktop/runtime wiring row.
 - `.nxm` models have no header reader here yet: their profile is `unknown` (shapes not checked).
-- `embodied-pack`, `nxdb-pack` and `dataset` kinds are refused (`kind_not_enabled`) until CSH-24/26.
+- The `dataset` kind is refused (`kind_not_enabled`) until CSH-26. `embodied-pack` and `nxdb-pack` (CSH-24) carry one
+  signed embodied pack checked by the existing verifiers against the pack's own key; importing it into an embodied
+  database or NXDB body still needs that key to be trusted there (the share signature does not make it trusted).
 - Redaction is best effort (same rules as logs); the publisher still reviews the staged copy.
 
 ## 7. Troubleshooting
