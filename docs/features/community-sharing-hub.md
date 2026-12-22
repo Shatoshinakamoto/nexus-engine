@@ -599,6 +599,16 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 8. Test evidence
 
+- CSH-PC-3b fixes 1 and 2, Windows line endings and the publisher key folder (commit `8b4645a`, 2026-12-22):
+  - Rust unit tests of the share, runtime and desktop crates, a compile check of the desktop app, format check and
+    clippy with the compiler version the GitHub checks use:
+    [2026-12-22_133712Z_share_8b4645a](../../HistoryTest/runs/2026-12-22_133712Z_share_8b4645a/RUN.md) (pass; 795 passed, 0 failed).
+  - The real runtime and the real `nexus-share`, three starts with different key folders:
+    [2026-12-22_134540Z_share_8b4645a](../../HistoryTest/runs/2026-12-22_134540Z_share_8b4645a/RUN.md) (pass; 34 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_134558Z_desktop_8b4645a](../../HistoryTest/runs/2026-12-22_134558Z_desktop_8b4645a/RUN.md) (pass; 663 passed, 0 failed).
+  - Still to be repeated on Windows 11: plan steps CSH-PC-3c.
+
 - CSH-44/45 fit grades and the full search in the desktop (commit `a9c3d75`, 2026-12-22):
   - Rust unit tests, format check and clippy with the compiler version the GitHub checks use:
     [2026-12-22_125202Z_share_a9c3d75](../../HistoryTest/runs/2026-12-22_125202Z_share_a9c3d75/RUN.md) (pass; 781 passed, 0 failed).
