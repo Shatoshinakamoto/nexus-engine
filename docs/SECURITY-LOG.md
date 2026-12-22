@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-runtime/src/hands_presence_routes.rs`, `claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/{endpoints,methods,describe}.rs`, `claude-ui/src/components/RemoteHands.tsx`
 - **What changed:** new runtime route and desktop card that create and remove a presence marker file for a remote-hands provider.
 - **Why it is secure now:** the runtime fixes the path and accepts one boolean (unknown fields refused); the folder is owner-only and the file is made with `create_new`, a symlink at the path is refused; the window's actions send fixed bodies; clearing the mark is a sensitive action (native confirmation and audit, NIST AC-3, AU-2) while setting it is instant; an unreadable state is shown as unknown, never as away. Residual risk: a holder of the management token can clear the mark without the desktop's confirmation.
-- **Verification:** `cargo test -p nexus-runtime --test hands_presence_http`, `npm test` in `claude-ui`, parity test of `claude-rust-core`; HistoryTest run RUNFOLDER.
+- **Verification:** `cargo test -p nexus-runtime --test hands_presence_http`, `npm test` in `claude-ui`, parity test of `claude-rust-core`; HistoryTest run `HistoryTest/runs/2026-12-22_115121Z_remote-hands-presence_5117c3b`.
 
 ## 2026-12-22 — IPFS gateways learned from routing must be public addresses; egress review of the share clients
 - **Type:** hardening

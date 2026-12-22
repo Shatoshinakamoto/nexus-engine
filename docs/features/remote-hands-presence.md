@@ -103,4 +103,4 @@ kit. CVE check: none needed for this change, because no package or version was a
 - `crates/nexus-runtime/tests/hands_presence_http.rs` (token, create and remove, modes, body checks, symlink).
 - `claude-ui/tests/hands.test.ts` (fixed bodies, only "away" sensitive, malformed answers, quoted flag).
 - `claude-rust` parity fixtures regenerated (`claude-rust/parity/fixtures.json`).
-- Run folder: RUNFOLDER
+- Run folder: `HistoryTest/runs/2026-12-22_115121Z_remote-hands-presence_5117c3b`
