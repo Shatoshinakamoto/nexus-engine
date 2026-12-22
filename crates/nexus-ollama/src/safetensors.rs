@@ -21,7 +21,7 @@
 
 use crate::error::{fmt_err, Error, Result};
 use crate::nexus_format::NexusTokenizer;
-use crate::quant::{bf16_to_f32, f16_to_f32};
+use crate::quant::GgmlType;
 use memmap2::Mmap;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -359,24 +359,19 @@ impl SafetensorsModel {
         }
         let raw = self.tensor_bytes(info)?;
         let n = info.num_elements;
+        // The float types are the bulk of every model: all cores, with the length checked (CWE-125).
+        let float = match info.dtype.as_str() {
+            "F32" => Some(GgmlType::F32),
+            "F16" => Some(GgmlType::F16),
+            "BF16" => Some(GgmlType::BF16),
+            _ => None,
+        };
+        if let Some(float) = float {
+            return crate::par_encode::unpack(float, raw, n);
+        }
         let mut out = vec![0.0f32; n];
 
         match info.dtype.as_str() {
-            "F32" => {
-                for i in 0..n {
-                    out[i] = f32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap());
-                }
-            }
-            "F16" => {
-                for i in 0..n {
-                    out[i] = f16_to_f32(u16::from_le_bytes([raw[i * 2], raw[i * 2 + 1]]));
-                }
-            }
-            "BF16" => {
-                for i in 0..n {
-                    out[i] = bf16_to_f32(u16::from_le_bytes([raw[i * 2], raw[i * 2 + 1]]));
-                }
-            }
             "I8" => {
                 for i in 0..n {
                     out[i] = raw[i] as i8 as f32;

@@ -152,8 +152,14 @@ again); it resolves Xcode project files, ours resolves the project logs, and no 
 For the comparison in row `LTX-E31` the reference pictures were made with [Sana and Sana-Sprint](https://github.com/NVlabs/Sana)
 by NVIDIA, MIT and co-authors (weights Apache-2.0 by their model cards; the Gemma-2 text encoder in the same download by
 Google under the Gemma Terms of Use), SD-Turbo by Stability AI (Stability AI Community Licence) and
-[diffusers](https://github.com/huggingface/diffusers) by Hugging Face (Apache-2.0). Test use only: no weights and no
-code of theirs are in this repository.
+[diffusers](https://github.com/huggingface/diffusers) by Hugging Face (Apache-2.0). No weights of theirs are in this
+repository.
+
+The native Sana-Sprint engine (`crates/nexus-runtime/src/image_diffusion_sana/`) is our own Rust code for the published
+design: "SANA-Sprint: One-Step Diffusion with Continuous-Time Consistency Distillation" (arXiv:2503.09641) and "SANA"
+(arXiv:2410.10629), with the 32x autoencoder of "Deep Compression Autoencoder" (arXiv:2410.10733). The
+instruction in front of every prompt (`text.rs`) is the text of the Sana project, word for word, under Apache-2.0,
+because the model was trained with it.
 The LTX model weights are under Lightricks' own community licences, are never bundled or fetched by NEXUS, and stay
 a person's own install; the plan lists each licence.
 

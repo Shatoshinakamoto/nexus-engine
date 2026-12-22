@@ -2085,7 +2085,7 @@
       "revision": "aa76e7f4f4928f378716b6716a2130fba3caf5b1",
       "licence": "gemma",
       "licence_note": "Model card Apache-2.0 (transformer and autoencoder); the Gemma-2 2B text encoder in the same repository is under the Gemma Terms of Use (https://ai.google.dev/gemma/terms). The stricter terms decide: fetched only with --accept-licence (owner decision 2026-12-22, test use only)",
-      "role": "Sana-Sprint 0.6B text-to-image, 1 to 4 steps, 1024 px (diffusion transformer, 32x autoencoder, Gemma-2 2B text encoder); reference runs of LTX-E31 only",
+      "role": "Sana-Sprint 0.6B text-to-image, 1 to 4 steps, 1024 px (diffusion transformer, 32x autoencoder, Gemma-2 2B text encoder); native engine docs/features/native-sana.md (opt-in, NEXUS_SANA=1) and reference runs of LTX-E31",
       "files": [
         {
           "path": "LICENSE",

@@ -6,8 +6,9 @@ Purpose: run one picture through the authors' reference code (Hugging Face diffu
   against it part by part.
 Where it fits: scripts/research/. Nothing in the product reads it. Manual: docs/features/native-sana.md, section 4.
 Inputs: MODEL, a Sana-Sprint folder made by scripts/real/fetch_models.py (pinned commit + SHA-256 per file); OUT, a new
-  .safetensors file; --size 512 or 1024. Trust boundary: the folder is third-party data, opened as safetensors and
-  JSON only.
+  .safetensors file; --size 512 or 1024; --text-numbers f32 (default: exact, needs 11 GiB of memory) or bf16 (as
+  stored and as the authors run it; it rounds every sum to 8 bits, so it shows how much rounding the picture stands).
+  Trust boundary: the folder is third-party data, opened as safetensors and JSON only.
 Outputs: OUT with `states` (text states the transformer reads), `noise`, `step_noise`, `latents` (after two steps) and
   `image`; on stdout one JSON line with seconds, token count and versions. No prompt or path is printed.
 Security:
@@ -45,6 +46,7 @@ def main() -> None:
     parser.add_argument("model", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--size", type=int, choices=(512, 1024), default=512)
+    parser.add_argument("--text-numbers", choices=("f32", "bf16"), default="f32")
     args = parser.parse_args()
     if not (args.model / "transformer").is_dir():
         parser.error("MODEL is not a Sana folder")
@@ -60,8 +62,8 @@ def main() -> None:
         seconds[name] = round(time.time() - start, 2)
         return result
 
-    # The text encoder in the file's own bfloat16, as the authors run it on a CPU.
-    text = transformers.AutoModel.from_pretrained(root + "/text_encoder", dtype=torch.bfloat16, **local).eval()
+    kind = {"f32": torch.float32, "bf16": torch.bfloat16}[args.text_numbers]
+    text = transformers.AutoModel.from_pretrained(root + "/text_encoder", dtype=kind, **local).eval()
     words = transformers.AutoTokenizer.from_pretrained(root + "/tokenizer", local_files_only=True)
     pipe = diffusers.SanaSprintPipeline.from_pretrained(
         root, text_encoder=text, tokenizer=words, transformer=None, vae=None, **local
@@ -110,6 +112,7 @@ def main() -> None:
         json.dumps(
             {
                 "size": args.size,
+                "text_numbers": args.text_numbers,
                 "seconds": seconds,
                 "text_tokens": out["states"].shape[0],
                 "threads": torch.get_num_threads(),
