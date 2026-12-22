@@ -1,0 +1,9 @@
+PASS: 753 reachable Markdown documents, 140767 source entries
+PASS master_roadmap_index_check
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+OK   38 features, 565 routes (68 proxy + 497 runtime), 13 CLI commands covered.
+checked 1550 files, 802 pages, 143978 internal links: no problems

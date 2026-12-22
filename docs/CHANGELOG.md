@@ -20,6 +20,16 @@
 - `"nexus_auto_context": false` on `/api/chat` and `/v1/chat/completions` turns automatic databases off for one request.
 - Run: [`2026-12-22_184833Z_runtime_9126202`](../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md).
 
+## 2026-12-22 - FocusQueue and Kairos plan: a Windows test installer of the fork comes first, and the letter says so (FQK)
+
+### Changed
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): the owner chose to build a Windows test installer in the separate
+  AGPL-3.0 fork first (8.1 item 9). The later parts, the contract page and the final names stay open (8.2 item 13).
+- The letter to the author (plan 9.3, ready and not sent; only the owner sends it) says that this work has started on a
+  branch with a draft pull request in the fork, and that nothing has been released.
+- [External IDE contract](files/external-ide-contract.md): status line and the note about the fork's name. No product
+  code changed in this repository.
+
 ## 2026-12-22 - SD-Turbo makes a 512-pixel picture in about 10 seconds instead of 40 (LTX-E32, opt-in), and the planner checked on the owner's PC
 
 ### Added
