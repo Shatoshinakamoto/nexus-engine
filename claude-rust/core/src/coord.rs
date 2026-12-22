@@ -493,7 +493,8 @@ pub fn coordinator_of(c: &Coord, project: &str) -> Option<String> {
         .map(|r| r.thread_id.clone())
 }
 
-fn settings_of(c: &Coord, project: &str) -> Settings {
+/// The switches of a project, or the cautious defaults when none were saved.
+pub(crate) fn settings_of(c: &Coord, project: &str) -> Settings {
     c.settings
         .iter()
         .find(|s| s.project_id == project)

@@ -137,7 +137,9 @@ impl Bridge {
             .await;
             return Ok(json!({ "ok": false, "error": format!("Not run: {e}."), "code": "E_UNAVAILABLE" }));
         }
-        let lines: Vec<String> = code.lines().take(400).map(|l| crate::describe::quote(l, 200)).collect();
+        // SECURITY: the whole block, line by line: code that is cut off would run unseen (CWE-451). A block that does
+        // not fit the dialog's pages is refused by crate::approvals, not shortened (CWE-636).
+        let lines: Vec<String> = code.lines().map(|l| crate::describe::quote(l, crate::describe::FULL)).collect();
         let mut detail = vec![
             format!("Language: {}", lang.name()),
             format!("Network: {}", if allow_net { "ON" } else { "off" }),

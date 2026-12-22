@@ -1,3 +1,13 @@
+## 2026-12-22 — Approval questions name every change, provider and argument
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-862, CWE-636, CWE-20
+- **Severity:** no CVSS score assigned. Nothing ran or was saved without the person's yes, but that yes could rest on a list that left things out. Using it needs a file, a check or a code block from someone else that the person imports or runs.
+- **Affected:** NEXUS Desktop and `nexus-settings`: `claude-rust/core/src/settings_bundle.rs`, `settings_bridge.rs` and `bin/nexus-settings.rs` (settings import), `describe.rs` (9router save and pool questions), `develop_bridge.rs` (Develop checks), `fast_bridge.rs` (scan), `usage_run_bridge.rs` (Run in sandbox).
+- **What changed:** the settings plan is made by a trial run on copies of the stores (`settings_plan.rs`) and names every difference, also the tool servers' variables. The questions no longer stop after a number of entries or characters. A question that does not fit is split into parts (settings) or refused. The 9router question names the key each provider gets and decides "Local" from the parsed host. A placeholder of a redacted file never replaces a path, folder or address.
+- **Why it is secure now:** the list comes from the change itself, so it cannot say less than what happens (NIST AC-3, CM-5). Nothing is cut without saying so; what does not fit fails closed (CWE-636). Text from the file is cleaned of control and bidirectional characters (CWE-150), and steering text is quoted (OWASP LLM01).
+- **Residual risk:** the confirmation shows the first 200 characters of a long text and its length; the whole text is in the preview. `nexus-settings import --apply` asks no question.
+- **Verification:** `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 — Autonomous distillation: the daily time limit holds for lessons that never finish
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-636 (not failing securely)

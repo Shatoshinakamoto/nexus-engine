@@ -14,7 +14,8 @@
 //!
 //! Security:
 //!  - Exporting secrets and applying any import both ask in a native dialog that lists what happens (NIST AC-3;
-//!    CWE-862). The window cannot apply an import by itself: the plan is shown by the shell, not the window.
+//!    CWE-862). The window cannot apply an import by itself: the plan is shown by the shell, not the window. Every
+//!    change is a line in that plan (crate::settings_plan); a long plan is asked in parts, never cut (CWE-451).
 //!  - Secret values never go to the window; they only leave inside a passphrase envelope (CWE-312, CWE-522).
 //!    The revoke token is returned once to the window that created the share (the person keeps it).
 //!  - Previewed bundles are kept in memory for 10 minutes under a random handle (at most 8), so the applied
@@ -31,6 +32,7 @@ use crate::describe::ApprovalRequest;
 use crate::develop::DevelopStore;
 use crate::settings_bundle::{self as sb, ExportOptions, Profile, Sources};
 use crate::settings_pack::{self as sp, Kdf, ShareToken};
+use crate::settings_plan::{self, Texts};
 use crate::settings_share::{self as ss, FolderStore};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{LazyLock, Mutex};
@@ -380,7 +382,8 @@ impl Bridge {
             Err(e) => return Ok(bad(e)),
         };
         let current = self.settings_sources(false).await?;
-        let plan = sb::plan(&bundle, &current);
+        // The preview shows every text in full; the confirmation later shows the start of long ones.
+        let plan = settings_plan::plan(&bundle, &current, Texts::Whole);
         let handle: String = crate::rng::random_bytes::<12>()
             .map_err(BridgeError::bad_request)?
             .iter()
@@ -432,22 +435,51 @@ impl Bridge {
             }
         };
         let current = self.settings_sources(false).await?;
-        let plan = sb::plan(&bundle, &current);
-        let req = ApprovalRequest {
-            action: "settings.import".into(),
-            target: format!("{} settings", bundle["profile"].as_str().unwrap_or("")),
-            title: "Import these settings?".into(),
-            detail: plan
-                .iter()
-                .take(40)
-                .map(|l| crate::errors::clean_text(l, 300))
-                .collect(),
-            body: json!({ "sha256": crate::audit::sha256_hex_bytes(sb::to_compact(&bundle).unwrap_or_default().as_slice()) }),
-            allow_label: Some("Import".into()),
+        // A file that a store's own check refuses is refused before the person is asked and before anything is
+        // written, so an import is never left half done.
+        if let Err(e) = settings_plan::dry_run(&bundle, &current) {
+            return Ok(bad(e));
+        }
+        let plan: Vec<String> = settings_plan::plan(&bundle, &current, Texts::Start)
+            .iter()
+            // SECURITY: a key somebody typed into an ordinary field is masked on screen (CWE-532); never shortened.
+            .map(|l| crate::errors::clean_text(l, usize::MAX))
+            .collect();
+        // SECURITY: every line is shown. A plan that does not fit one dialog is asked in parts, and all of them must
+        // be allowed before the first change (CWE-451, CWE-862, NIST AC-3).
+        let parts = match settings_plan::confirm_parts(&plan) {
+            Ok(p) => p,
+            Err(e) => return Ok(bad(e)),
         };
-        let answer = self.deps.approvals.request(&req).await?;
-        if answer.decision != Decision::Allowed {
-            return Ok(json!({ "ok": false, "declined": true, "error": "Nothing was changed." }));
+        let sha256 = crate::audit::sha256_hex_bytes(
+            sb::to_compact(&bundle).unwrap_or_default().as_slice(),
+        );
+        let n = parts.len();
+        for (i, lines) in parts.into_iter().enumerate() {
+            let part = i + 1;
+            let mut detail = Vec::with_capacity(lines.len() + 1);
+            if n > 1 {
+                detail.push(format!(
+                    "Part {part} of {n}. Nothing is changed until you allow every part."
+                ));
+            }
+            detail.extend(lines);
+            let of = if n > 1 { format!(", part {part} of {n}") } else { String::new() };
+            let req = ApprovalRequest {
+                action: "settings.import".into(),
+                target: format!("{} settings{of}", bundle["profile"].as_str().unwrap_or("")),
+                title: if n > 1 {
+                    format!("Import these settings? (part {part} of {n})")
+                } else {
+                    "Import these settings?".into()
+                },
+                detail,
+                body: json!({ "sha256": sha256, "part": part, "parts": n }),
+                allow_label: Some(if part == n { "Import".into() } else { "Next part".into() }),
+            };
+            if self.deps.approvals.request(&req).await?.decision != Decision::Allowed {
+                return Ok(json!({ "ok": false, "declined": true, "error": "Nothing was changed." }));
+            }
         }
         PENDING
             .lock()
@@ -486,10 +518,10 @@ impl Bridge {
         .await?;
         let _ = ids;
         done.extend(lines);
-        if let Some(cfg) = bundle["sections"].get("desktopConfig") {
+        if bundle["sections"].get("desktopConfig").is_some() {
             let cur: Value =
                 serde_json::from_str(&self.deps.config.export_json()).unwrap_or(json!({}));
-            match crate::config::validate_config(&sb::merge_config(&cur, cfg)) {
+            match crate::config::validate_config(&sb::next_config(&cur, &bundle).0) {
                 Ok(next) => {
                     let r = self.save_config(next, "config.importJson").await?;
                     done.push(if r["ok"] == true {

@@ -44,7 +44,7 @@ Exit: 0 passed, 1 failed, 2 not run.
 **In NEXUS Desktop (`NTI-89`).** In Chat, a finished answer's Python, JavaScript and shell blocks show a **Run in
 sandbox** button (other languages, help pages and answers still streaming show none). A click calls the bridge method
 `code.run {lang, code, allowNet?}` (`claude-rust/core/src/usage_run_bridge.rs`): the shell shows the **native**
-approval dialog (on Windows the button refuses before any dialog, see section 6) with the language, network setting and the code (default Cancel, audited); only "Run" continues. The
+approval dialog (on Windows the button refuses before any dialog, see section 6) with the language, network setting and the whole code (default Cancel, audited); only "Run" continues. A block that does not fit the dialog (8 pages of 12 lines) is refused, never shortened. The
 window has no field to skip the dialog. The block then runs exactly like `nexus run-code --sandbox on`: no sandbox
 means no run, no network, 60 s, output tail 16 KiB shown as plain text under the block.
 
