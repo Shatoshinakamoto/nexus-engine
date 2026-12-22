@@ -222,6 +222,44 @@ pub fn anthropic_to_internal(body: &Value) -> (Value, bool) {
     (out, thinking)
 }
 
+/// Largest `nexus_max_think_tokens` a NEXUS runtime accepts (`MAX_MIN_THINK_TOKENS` there).
+pub const MAX_THINK_TOKENS: u64 = 16_384;
+
+/// `BML-11`: the thinking budget of an Anthropic request, `"thinking": {"type": "enabled", "budget_tokens": n}`.
+///
+/// `None` when there is none, or when it is not a whole number above 0: the router has always ignored this field, and
+/// most models it routes to cannot use it, so a broken budget is no reason to refuse the request.
+/// Security: only a number leaves this function (CWE-20); it can only shorten a model's thinking (CWE-400).
+pub fn anthropic_think_budget(body: &Value) -> Option<u64> {
+    let thinking = body.get("thinking")?;
+    if thinking.get("type").and_then(Value::as_str) != Some("enabled") {
+        return None;
+    }
+    thinking
+        .get("budget_tokens")
+        .and_then(Value::as_u64)
+        .filter(|n| *n > 0)
+}
+
+/// `BML-11`: the thinking cap an OpenAI-style client asked for with NEXUS's own field `nexus_max_think_tokens`.
+/// `Ok(None)` when the field is absent, `null` or 0 (0 means "no cap", as in the runtime).
+///
+/// # Errors
+/// A short message when the value is not a whole number from 0 to [`MAX_THINK_TOKENS`]. The runtime refuses the same
+/// values, and a client that names this field expects it to be used, so it is not silently left out (CWE-20, CWE-754).
+pub fn openai_think_budget(body: &Value) -> Result<Option<u64>, String> {
+    match body.get("nexus_max_think_tokens") {
+        None | Some(Value::Null) => Ok(None),
+        Some(n) => match n.as_u64() {
+            Some(0) => Ok(None),
+            Some(n) if n <= MAX_THINK_TOKENS => Ok(Some(n)),
+            _ => Err(format!(
+                "nexus_max_think_tokens must be a whole number from 0 to {MAX_THINK_TOKENS}"
+            )),
+        },
+    }
+}
+
 /// Whether an OpenAI-shaped request asks for reasoning.
 pub fn openai_wants_thinking(body: &Value) -> bool {
     body.get("reasoning_effort").is_some_and(|v| v != "none")
@@ -1091,6 +1129,49 @@ pub fn offered_tools(body: &Value) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `BML-11`: only a real budget is passed on; a broken one is left out on the Anthropic route, where the router has
+    /// always ignored the field, and refused for NEXUS's own field (CWE-20).
+    #[test]
+    fn thinking_budgets_are_read_or_refused() {
+        let anthropic = |t: Value| anthropic_think_budget(&json!({ "thinking": t }));
+        assert_eq!(
+            anthropic(json!({"type":"enabled","budget_tokens":1024})),
+            Some(1024)
+        );
+        for none in [
+            Value::Null,
+            json!("enabled"),
+            json!({"budget_tokens":1024}),
+            json!({"type":"disabled","budget_tokens":1024}),
+            json!({"type":"adaptive"}),
+            json!({"type":"enabled"}),
+            json!({"type":"enabled","budget_tokens":0}),
+            json!({"type":"enabled","budget_tokens":-1}),
+            json!({"type":"enabled","budget_tokens":1.5}),
+            json!({"type":"enabled","budget_tokens":"1024"}),
+        ] {
+            assert_eq!(anthropic(none.clone()), None, "{none}");
+        }
+        assert_eq!(anthropic_think_budget(&json!({})), None);
+
+        let own = |n: Value| openai_think_budget(&json!({ "nexus_max_think_tokens": n }));
+        assert_eq!(openai_think_budget(&json!({})), Ok(None));
+        assert_eq!(own(Value::Null), Ok(None));
+        assert_eq!(own(json!(0)), Ok(None));
+        assert_eq!(own(json!(1)), Ok(Some(1)));
+        assert_eq!(own(json!(MAX_THINK_TOKENS)), Ok(Some(MAX_THINK_TOKENS)));
+        for bad in [
+            json!(MAX_THINK_TOKENS + 1),
+            json!(-1),
+            json!(1.5),
+            json!("64"),
+            json!([64]),
+            json!(true),
+        ] {
+            assert!(own(bad.clone()).is_err(), "{bad}");
+        }
+    }
 
     #[test]
     fn anthropic_request_maps_tools_results_and_images() {

@@ -11,7 +11,7 @@
 #            - the listing's scores equal the `nexus-bench export` row for that model;
 #            - score filters and sorts work, and an unscored listing still appears without score filters;
 #            - hostile filter values are refused (fail closed) and a malformed scores file is refused.
-# Usage: from the repository root: bash scripts/real/nbs_index_scores_real.sh
+# Usage: from the repository root: [NBS_SRC_DIR=DIR] bash scripts/real/nbs_index_scores_real.sh
 #        NBS_GGUF=PATH points at the GGUF (default /tmp/nbs4/models/qwen2.5-0.5b-instruct-q4_k_m.gguf).
 # Security: CWE-89 (score filters are bound parameters; a quote-bearing type is refused), CWE-20 (strict scores
 #          reader), CWE-345 (only verified records are scored; only verified manifests are listed). mktemp folder
@@ -27,7 +27,13 @@ cargo build -q -p nexus-bench -p nexus-share
 B="$PWD/target/debug/nexus-bench"; S="$PWD/target/debug/nexus-share"
 MAP="$PWD/crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
-python3 -I scripts/research/nbs_fetch_sources.py --out "$W/src" --source epoch >/dev/null
+# NBS_SRC_DIR (optional): reuse an earlier real download (folder epoch/ from nbs_fetch_sources.py). Several gates in a
+# row otherwise fetch the same file each time and the site answers 429.
+if [ -n "${NBS_SRC_DIR:-}" ] && [ -d "$NBS_SRC_DIR/epoch" ]; then
+  mkdir -p "$W/src"; cp -r "$NBS_SRC_DIR/epoch" "$W/src/epoch"; echo "source epoch: reused from NBS_SRC_DIR"
+else
+  python3 -I scripts/research/nbs_fetch_sources.py --out "$W/src" --source epoch >/dev/null
+fi
 python3 -I scripts/research/nbs_fetch_vendor.py --map "$MAP" --out "$W/page" >/dev/null
 "$B" import epoch "$W/src/epoch" --key-dir "$W/bkey" --out-dir "$W/rec/epoch" >/dev/null
 "$B" import vendor "$W/page/deepseek-r1-readme.page" --map "$MAP" --key-dir "$W/bkey" --out-dir "$W/rec/vendor" >/dev/null
@@ -36,6 +42,8 @@ mkdir -p "$W/rec/net"; cp HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8/resu
 # Two listings: the real model (one GGUF file) and an unscored settings pack.
 # A hard link (same file system) or a copy: pack refuses symbolic links.
 mkdir -p "$W/m" "$W/st"; ln "$GGUF" "$W/m/" 2>/dev/null || cp "$GGUF" "$W/m/"
+# The catalog takes a full copy of an Apache-2.0 model only with its licence text beside it (CSH-22).
+cp LICENSE-APACHE "$W/m/LICENSE"
 printf '{"format": "nexus-settings/1", "profile": "redacted", "settings": {"temperature": 0.2}}\n' > "$W/st/settings.json"
 "$S" pack "$W/m" --out "$W/pm" --kind model --name qwen25-05b-instruct-q4km --version 1.0.0 \
   --title "Qwen2.5 0.5B Instruct Q4_K_M" --summary "Small instruct model, GGUF Q4_K_M." --licence Apache-2.0 \
@@ -64,8 +72,9 @@ j = lambda n: json.load(open(f"{w}/{n}"))
 loaded, pm = j("loaded.json"), j("pm.json")
 model_cid = pm["manifest_cid"]
 manifest = j("pm/manifest.json")
-assert len(manifest["files"]) == 1
-file_cid = manifest["files"][0]["cid"]
+weights = [f for f in manifest["files"] if f["path"].endswith(".gguf")]
+assert len(weights) == 1 and len(manifest["files"]) == 2
+file_cid = weights[0]["cid"]
 ex = {m["model"]: m for m in j("scores.json")["models"]}
 assert file_cid in ex, "the archived run's model CID is the GGUF file CID"
 row = ex[file_cid]

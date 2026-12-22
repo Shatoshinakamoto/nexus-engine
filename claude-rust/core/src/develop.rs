@@ -68,6 +68,8 @@ pub const MAX_DETAIL: usize = 16 * 1024;
 pub const MAX_URL: usize = 2_048;
 pub const MAX_LIST: usize = 64;
 pub const MAX_ARGV: usize = 64;
+/// Docs folder of a new project when the person names none.
+pub const DEFAULT_DOCS_FOLDER: &str = "docs/develop";
 pub const MAX_ARG: usize = 4_096;
 /// Check run time limits, in seconds.
 pub const DEFAULT_CHECK_SECS: u64 = 600;
@@ -1004,7 +1006,7 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
                 description: text(p.get("description"), "description", MAX_DETAIL, true, false)?,
                 workspaces,
                 docs_folder: if docs_folder.is_empty() {
-                    "docs/develop".into()
+                    DEFAULT_DOCS_FOLDER.into()
                 } else {
                     docs_folder
                 },

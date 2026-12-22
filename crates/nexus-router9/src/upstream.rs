@@ -58,6 +58,46 @@ pub fn cap_output_tokens(b: &mut Value, cap: Option<u64>) {
     }
 }
 
+/// The reply limit in an OpenAI-shaped body (`max_tokens`, else `max_completion_tokens`).
+pub fn reply_limit(body: &Value) -> Option<u64> {
+    body.get("max_tokens")
+        .or(body.get("max_completion_tokens"))
+        .and_then(Value::as_u64)
+}
+
+/// `BML-11`: request header that hands a client's thinking budget to a NEXUS runtime on `/api/chat` and
+/// `/v1/chat/completions` (`THINK_BUDGET_HEADER` in `crates/nexus-runtime/src/server.rs`). The runtime uses it as a
+/// thinking cap when the model has a thinking block and leaves it out otherwise.
+pub const THINK_BUDGET_HEADER: &str = "x-nexus-think-budget";
+
+/// Largest value the runtime accepts in [`THINK_BUDGET_HEADER`]; more than any reply can use.
+const MAX_THINK_BUDGET_HEADER: u64 = 1_000_000;
+
+/// `BML-11`: the value of [`THINK_BUDGET_HEADER`] for one request, or `None` when the header is not sent.
+///
+/// `budget` is the client's thinking budget, `asked` the client's reply limit and `served` the limit in the request
+/// that goes upstream. When the router lowered the limit, a quarter of the reply is kept for the answer: the runtime
+/// sees only the lowered number, and a budget of 31,999 tokens in a reply of 4,096 would cap nothing. Without a limit
+/// upstream the runtime makes that room itself.
+///
+/// Security: sent only to providers without an API key and outside the P2P network, which is how local servers are
+/// configured. The router cannot tell which local server is a NEXUS runtime; the others ignore a header they do not
+/// know (RFC 9110, section 5.1), and a cloud provider learns nothing about the client's setup (CWE-200). The value is a
+/// number written by this function, so nothing from the client reaches the header line (CWE-113).
+pub fn think_wish(
+    p: &Provider,
+    budget: Option<u64>,
+    asked: Option<u64>,
+    served: Option<u64>,
+) -> Option<u64> {
+    let budget = budget.filter(|_| p.key_env.is_none() && !p.network)?;
+    let most = match served {
+        Some(s) if asked.is_none_or(|a| a > s) => s - s / 4,
+        _ => MAX_THINK_BUDGET_HEADER,
+    };
+    Some(budget.min(most).clamp(1, MAX_THINK_BUDGET_HEADER))
+}
+
 /// `NTI-21`: reads an HTTP `Retry-After` value given as delta-seconds. An HTTP-date or anything else gives `Some(0)`
 /// ("use the default cooldown"). SECURITY: the number is parsed with a length cap and later clamped by the
 /// dispatcher (`cooldown_max_s`), so a hostile or broken upstream cannot bench a member for days (CWE-400, CWE-20).
@@ -90,12 +130,14 @@ pub struct OllamaOpts<'a> {
 }
 
 /// Sends the request. Returns once response headers arrive (Ollama sends them after load + prefill).
+/// `think_budget` is the client's thinking budget, passed on as [`think_wish`] says (`BML-11`).
 pub async fn open(
-    http: &reqwest::Client,
+    http: &nexus_tls::RoutedClient,
     p: &Provider,
     model: &str,
     body: &Value,
     ol: Option<OllamaOpts<'_>>,
+    think_budget: Option<u64>,
 ) -> Result<UpStream, Fail> {
     let base = p.base_url.trim_end_matches('/');
     let key = p
@@ -121,6 +163,11 @@ pub async fn open(
             let b =
                 internal_to_ollama(model, body, o.num_ctx, o.num_predict, o.keep_alive, o.think);
             let mut r = http.post(format!("{base}/api/chat")).json(&b);
+            // BML-11: a budget is of no use when the router has switched thinking off for this request.
+            let budget = think_budget.filter(|_| o.think != Some(false));
+            if let Some(n) = think_wish(p, budget, reply_limit(body), o.num_predict) {
+                r = r.header(THINK_BUDGET_HEADER, n);
+            }
             if let Some(k) = &key {
                 r = r.bearer_auth(k);
             }
@@ -146,6 +193,10 @@ pub async fn open(
             let mut r = http.post(format!("{base}/chat/completions")).json(&b);
             for (name, value) in p2p_headers {
                 r = r.header(name, value);
+            }
+            // BML-11: the runtime's OpenAI route takes the same header as `/api/chat`.
+            if let Some(n) = think_wish(p, think_budget, reply_limit(body), reply_limit(&b)) {
+                r = r.header(THINK_BUDGET_HEADER, n);
             }
             if let Some(k) = &key {
                 r = r.bearer_auth(k);
@@ -263,6 +314,63 @@ impl UpStream {
                 Ok(None) => self.ended = true,
                 Err(e) => return Some(Err(format!("stream broke: {}", short(&e)))),
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod bml11_tests {
+    use super::*;
+
+    /// A provider with these extra config fields, read the way the config file is read.
+    fn provider(extra: Value) -> Provider {
+        let mut v =
+            serde_json::json!({"id":"p","format":"openai","base_url":"http://127.0.0.1:11436/v1"});
+        for (k, x) in extra.as_object().expect("an object") {
+            v[k] = x.clone();
+        }
+        serde_json::from_value(v).expect("a provider")
+    }
+
+    #[test]
+    fn a_budget_leaves_room_for_the_answer_when_the_limit_is_lowered() {
+        let p = provider(serde_json::json!({}));
+        // The client's own limit is served: its budget is its own business.
+        assert_eq!(
+            think_wish(&p, Some(1024), Some(2000), Some(2000)),
+            Some(1024)
+        );
+        assert_eq!(
+            think_wish(&p, Some(5000), Some(2000), Some(2000)),
+            Some(5000)
+        );
+        // The router lowered the limit, or chose one the client did not name: a quarter stays for the answer.
+        assert_eq!(
+            think_wish(&p, Some(31_999), Some(32_000), Some(4096)),
+            Some(3072)
+        );
+        assert_eq!(think_wish(&p, Some(8192), None, Some(4096)), Some(3072));
+        assert_eq!(
+            think_wish(&p, Some(100), Some(32_000), Some(4096)),
+            Some(100)
+        );
+        // No limit goes upstream: the runtime makes the room, because it knows the model's window.
+        assert_eq!(think_wish(&p, Some(8192), None, None), Some(8192));
+        // SECURITY: the header value stays in the range the runtime accepts, whatever the client sent (CWE-20).
+        assert_eq!(think_wish(&p, Some(u64::MAX), None, None), Some(1_000_000));
+        assert_eq!(think_wish(&p, Some(9), Some(5), Some(0)), Some(1));
+        assert_eq!(think_wish(&p, None, Some(32_000), Some(4096)), None);
+    }
+
+    /// SECURITY: a provider with an API key or in the P2P network never learns the budget (CWE-200).
+    #[test]
+    fn only_local_providers_get_the_budget() {
+        for extra in [
+            serde_json::json!({"key_env":"SOME_KEY"}),
+            serde_json::json!({"network":true}),
+        ] {
+            let p = provider(extra.clone());
+            assert_eq!(think_wish(&p, Some(1024), None, None), None, "{extra}");
         }
     }
 }

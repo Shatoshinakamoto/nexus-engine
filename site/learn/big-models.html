@@ -101,11 +101,13 @@ not fit; use Q4_0 or Q8_0 files, which run in place.</p>
 <p>The runtime maps each GGUF shard into its address space. A memory map does not read the file; the operating system
 loads a 4 KiB page the first time the program touches it and may drop it again when memory is short. Tensor types the
 native kernels run directly (q4_0, q8_0, f16) are used <strong>in place</strong>: the kernel reads the mapped bytes, so the
-private memory of the process stays small (2 GB for the 671B run). Other types are <strong>transcoded</strong> to q8_0 in RAM when
-the model loads, which costs memory the size of the converted tensors. Two switches, both off by default, keep more types
-in place: <code>NEXUS_KQUANT_NATIVE=1</code> for q4_k, q5_k, q6_k and bf16, and <code>NEXUS_LOWBIT_NATIVE=1</code> for q2_k, q3_k and most IQ
-types. They save memory, but <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-lowbit-kernels.md" rel="noopener noreferrer" class="src-link">text came out slower in the cloud tests</a>, and
-they are not measured on the Windows PC yet. See <a href="direct-loading.html">direct loading</a>.</p>
+private memory of the process stays small (2 GB for the 671B run). A file made mostly of q2_k weights is used in place too
+on a processor with AVX2, because on the owner's PC it
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-lowbit-kernels.md" rel="noopener noreferrer" class="src-link">wrote twice as fast that way</a> with a third of the memory. Other types are
+<strong>transcoded</strong> to q8_0 in RAM when the model loads, which costs memory the size of the converted tensors. Two switches keep
+them in place as well: <code>NEXUS_KQUANT_NATIVE=1</code> for q4_k, q5_k, q6_k and bf16, and <code>NEXUS_LOWBIT_NATIVE=1</code> for q3_k and most
+IQ types. They save memory but are off by default, because in most tests the text came out slower or not clearly faster. See
+<a href="direct-loading.html">direct loading</a>.</p>
 <aside class="callout formula"><p class="callout-title">Why the 671B model reads from disk on almost every token</p><div class="callout-body">
 <p>DeepSeek-V3 has 671B parameters but activates about 37B per token: the shared layers plus 8 routed experts out of 256
 in each MoE layer. At 4.5 bits per weight (q4_0 stores 32 weights in 18 bytes), 37B active parameters are about</p>

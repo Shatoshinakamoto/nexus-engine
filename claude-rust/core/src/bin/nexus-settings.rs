@@ -38,10 +38,11 @@ use claude_rust_core::coord::CoordStore;
 use claude_rust_core::develop::DevelopStore;
 use claude_rust_core::fsutil::{read_bytes_capped, read_text_capped, write_file_atomic};
 use claude_rust_core::keystore::{KeyStore, OsKeyStore};
-use claude_rust_core::paths::{data_dir_from_args, layout, BUNDLE_ID};
+use claude_rust_core::paths::{data_dir_from_args, ensure_layout, layout, BUNDLE_ID};
 use claude_rust_core::secrets::SecretStore;
 use claude_rust_core::settings_bundle::{self as sb, ExportOptions, Profile, Sources};
 use claude_rust_core::settings_pack::{self as sp, Kdf, ShareToken};
+use claude_rust_core::settings_plan;
 use claude_rust_core::settings_share::{self as ss, FolderStore};
 use claude_rust_core::vault::Vault;
 use serde_json::{json, Value};
@@ -631,8 +632,18 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         write_out(a, &sb::to_file_text(&b))?;
     }
     let want_secrets = !b["secrets"].is_null();
-    let current = sources(root, a, false).unwrap_or_default();
-    for line in sb::plan(&b, &current) {
+    let mut current = sources(root, a, false).unwrap_or_default();
+    if want_secrets {
+        // Names only (never values), so the plan can say which saved keys the file would replace.
+        let store = SecretStore::new(layout(root).secrets.clone(), key_store(), Arc::new(now_ms));
+        match store.list() {
+            Ok(l) => current
+                .secrets
+                .extend(l.into_iter().map(|m| (m.name, String::new()))),
+            Err(_) => println!("note: your saved keys could not be read, so a key this file replaces is not marked"),
+        }
+    }
+    for line in settings_plan::plan(&b, &current, settings_plan::Texts::Whole) {
         println!("{line}");
     }
     if !a.has("--apply") {
@@ -645,17 +656,56 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         }
         return Ok(());
     }
+    // Everything that can refuse the file does so here, before the first store is written: a store that cannot be
+    // read, a store's own check, a wrong passphrase and desktop settings that cannot be used.
     let l = layout(root);
     let dev = root.join("develop");
+    let vault = Vault::new(l.vault_dir.clone(), key_store());
+    let has = |s: &str| b["sections"].get(s).is_some();
+    if has("projects") || has("routing") {
+        DevelopStore::new(dev.clone()).load().map_err(|e| format!("the Develop board cannot be read: {e}"))?;
+        CoordStore::new(dev.clone()).load().map_err(|e| format!("the coordinator's file cannot be read: {e}"))?;
+    }
+    for (section, slot) in [("connections", "connections"), ("localConnectors", "local-connectors")] {
+        if has(section) {
+            vault.read_shell(slot).map_err(|e| format!("{slot} cannot be read: {}", e.message))?;
+        }
+    }
+    settings_plan::dry_run(&b, &current)?;
+    let secrets = if want_secrets {
+        SecretStore::new(l.secrets.clone(), key_store(), Arc::new(now_ms))
+            .list()
+            .map_err(|e| e.message)?;
+        sb::open_secrets(&b, &passphrase(a, true)?.unwrap_or_default())?
+    } else {
+        BTreeMap::new()
+    };
+    // A computer where the app was never opened has no data folder yet.
+    ensure_layout(&l).map_err(|_| "the data folder cannot be created")?;
     let mut done = Vec::new();
+    // The desktop settings go first: they are the one part with a check of the whole file.
+    if has("desktopConfig") {
+        let cs = claude_rust_core::config_store::ConfigStore::open(
+            l.config.clone(),
+            l.config_history.clone(),
+            Arc::new(now_ms),
+        )
+        .map_err(|_| "the desktop settings file cannot be opened")?;
+        let cur: Value = serde_json::from_str(&cs.export_json()).unwrap_or(json!({}));
+        let next = sb::next_config(&cur, &b).0;
+        match claude_rust_core::config::validate_config(&next) {
+            Ok(_) => {
+                cs.save(&next).map_err(|e| e.message)?;
+                done.push("merged desktop settings".into());
+            }
+            // The plan above says the same.
+            Err(e) => done.push(format!("skipped desktop settings: {e}")),
+        }
+    }
     let store = DevelopStore::new(dev.clone());
     let (ids, _) = store.update(|board, now| {
         done.extend(sb::apply_board(board, &b, now)?);
-        Ok(board
-            .projects
-            .iter()
-            .map(|p| (p.name.clone(), p.id.clone()))
-            .collect::<BTreeMap<_, _>>())
+        Ok(sb::project_ids(board))
     })?;
     if b["sections"]["projects"]
         .as_array()
@@ -666,19 +716,6 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         done.extend(lines);
     }
     done.extend(sb::apply_documenter(&dev, &b, &ids)?);
-    if let Some(cfg) = b["sections"].get("desktopConfig") {
-        let cs = claude_rust_core::config_store::ConfigStore::open(
-            l.config.clone(),
-            l.config_history.clone(),
-            Arc::new(now_ms),
-        )
-        .map_err(|_| "the desktop settings file cannot be opened")?;
-        let cur: Value = serde_json::from_str(&cs.export_json()).unwrap_or(json!({}));
-        cs.save(&sb::merge_config(&cur, cfg))
-            .map_err(|e| e.message)?;
-        done.push("merged desktop settings".into());
-    }
-    let vault = Vault::new(l.vault_dir.clone(), key_store());
     if b["sections"].get("connections").is_some() {
         let cur = vault.read_shell("connections").map_err(|e| e.message)?;
         let (v, lines) = sb::merge_connections(&cur, &b);
@@ -720,8 +757,6 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         }
     }
     if want_secrets {
-        let pass = passphrase(a, true)?.unwrap_or_default();
-        let secrets = sb::open_secrets(&b, &pass)?;
         let store = SecretStore::new(l.secrets.clone(), key_store(), Arc::new(now_ms));
         for (k, v) in &secrets {
             store

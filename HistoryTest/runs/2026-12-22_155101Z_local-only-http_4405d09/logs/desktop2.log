@@ -1,0 +1,46 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized] target(s) in 48.34s
+     Running unittests src/lib.rs (target/debug/build/claude-rust-core/a03630ca196b1cc8/out/claude_rust_core-a03630ca196b1cc8)
+
+running 26 tests
+test a2a_client::tests::a_clean_write_question_gets_the_answer_command ... ok
+test a2a_client::tests::jcs_matches_rfc8785 ... ok
+test a2a_client::tests::jsonrpc_address_must_be_on_the_card_host ... ok
+test a2a_client::tests::addresses_names_and_keys_are_checked ... ok
+test a2a_client::tests::remote_text_is_cleaned ... ok
+test a2a_client::tests::directory_address_follows_the_verified_card ... ok
+test a2a_client::tests::request_bodies_are_allow_listed ... ok
+test a2a_client::tests::verifies_a_go_gateway_card_and_refuses_tampering ... ok
+test bridge::local_mcp_bridge::tests::connector_dialog_shows_the_whole_command_line ... ok
+test a2a_client::tests::allow_list_round_trips_and_fails_closed ... ok
+test bridge::tests::forge_repositories_and_local_servers_follow_their_own_rules ... ok
+test bridge::tests::hub_localai_collection_offline_search ... ok
+test connections::tests::local_servers_take_http_only_on_this_computer_or_the_private_network ... ok
+test bridge::tests::local_connectors_run_only_approved_programs_and_ask_for_each_call ... ok
+test catalog_search::tests::plain_http_only_reaches_local_addresses ... ok
+test local_http::shared::tests::only_this_computer_is_local ... ok
+test settings_lan::tests::local_addresses_only ... ok
+test settings_bundle::tests::redacted_export_removes_local_detail_and_never_secret_values ... ok
+test settings_share::tests::relay_key_is_hidden_and_checked ... ok
+test settings_share::tests::relay_urls ... ok
+test settings_share::tests::folder_store_life_cycle ... ok
+test share_cli::tests::runtime_url_rules ... ok
+test share_cli::tests::unknown_commands_are_usage_errors ... ok
+test share_cli::tests::plans_routes_and_refuses_bad_input ... ok
+test local_http::shared::tests::local_client_refuses_other_machines ... ok
+test bridge::tests::a2a_desktop_entries_gate_validate_and_round_trip ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 638 filtered out; finished in 0.60s
+
+     Running tests/local_only.rs (target/debug/build/claude-rust-core/d8b74698b683e2de/out/local_only-d8b74698b683e2de)
+
+running 2 tests
+test body::a_redirect_never_receives_local_text ... ok
+test body::a_proxy_setting_never_receives_local_text ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.39s
+
+exit 0

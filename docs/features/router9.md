@@ -107,7 +107,7 @@ Components (`crates/nexus-router9/src/`):
 | `translate.rs` | Anthropic Messages ⇄ internal (OpenAI shape) ⇄ Ollama `/api/chat`, streaming parsers, SSE encoder with heartbeats, tool-call rescue. |
 | `ollama.rs` | `/api/ps`, `/api/show` (cached 5 min), token estimate, `plan_ctx`, preload. |
 | `strategy.rs` | Fallback, round robin (warm-only for local), smart (tags + needs + stickiness), fusion order, warm-first. |
-| `upstream.rs` | Opens the provider stream, reads the API key from the named environment variable at call time; reads `Retry-After` on 429/503 and trims output-token requests to the provider's `max_output_tokens`. |
+| `upstream.rs` | Opens the provider stream, reads the API key from the named environment variable at call time; reads `Retry-After` on 429/503, trims output-token requests to the provider's `max_output_tokens` and hands the client's thinking budget on (`BML-11`, see below). |
 | `responses.rs` | OpenAI Responses API ⇄ internal chat, and the Responses SSE event encoder (`NTI-28`). |
 | `gemini.rs` | Gemini API (`generateContent`, `streamGenerateContent`, `countTokens`) ⇄ internal chat, and the Gemini SSE chunk encoder (`NTI-99`). |
 | `status.rs` | Bounded status ring and counters, cleaned text (no control characters). |
@@ -139,6 +139,22 @@ Context sizing: `need = estimate(prompt) + max_tokens`; `num_ctx = round_up(max(
 loaded copy already has a larger window it is reused (no reload). If `need` exceeds
 `min(max_num_ctx, trained length)` the member is skipped with reason `too big for this model`.
 
+Thinking budget (`BML-11`, 2026-12-22): some clients say how many tokens a model may spend on thinking. The router hands
+that number to a local provider in the request header `x-nexus-think-budget`. A NEXUS runtime then closes the model's
+thinking block at that point, so it still answers ([mid-prompt extensions](mid-prompt-extensions.md)). Other local servers
+ignore the header.
+
+| Client | Field | Passed on |
+|---|---|---|
+| Anthropic (`/v1/messages`) | `"thinking": {"type": "enabled", "budget_tokens": n}` | when it is a whole number above 0 |
+| Gemini (`/v1beta/...`) | `generationConfig.thinkingConfig.thinkingBudget` | when it is above 0; -1 (the model decides) and 0 (off) set no cap |
+| OpenAI chat and Responses | NEXUS's own `nexus_max_think_tokens`, 0 to 16384 | when it is above 0; another value is refused with 400 |
+
+If the router has to lower the reply limit, for example from 32,000 to a provider's 4,096, it lowers the budget to three
+quarters of the reply, so an answer still fits. The router's own helper calls (router model, swarm, benchmark) send no
+budget; the panel and the judge of a fusion combo do. Providers with an API key (`key_env`), Anthropic-format providers and
+the P2P network never get the header.
+
 ## 3. How it is secure
 
 Threat model (STRIDE): clients on the machine or network send prompts (untrusted); the config names upstream
@@ -151,9 +167,10 @@ output is untrusted text; status text is shown in the UI.
 | Loopback bind | The binary binds `127.0.0.1`; any other address needs `NEXUS_ROUTER9_KEY` of at least 16 characters. | NIST SC-7, AC-3 |
 | Client key | Optional `NEXUS_ROUTER9_KEY` (Bearer, `x-api-key` or, for Gemini clients, `x-goog-api-key`), constant-time compare. A key in the URL (`?key=`) is never accepted, so it cannot end up in logs. | ASVS V2, CWE-208, CWE-598 |
 | Gemini surface (`NTI-99`) | The model name in the path is allow-listed (letters, digits, `-._:/@+`, 256 characters) and only three methods exist; the body must be a JSON object; contents (4,096), parts per content (4,096), function declarations (256), text per part (4 MiB) and schema depth (32) are capped; tool names must match `^[A-Za-z0-9_-]{1,64}$`; inline images, file links, executable code and hosted tools are dropped, never forwarded or run; `safetySettings` from the client are ignored, so a client cannot loosen a NEXUS guard (the locked child-safety rule stays); every SSE frame is one JSON object on one `data:` line (model text cannot add frames); a failure after streaming started is sent as a Gemini error object, so the client fails closed. | CWE-20, CWE-400, CWE-93, CWE-209, OWASP API4 |
-| Management calls | Cross-origin requests refused unless the Origin is localhost/Tauri; `NEXUS_MANAGEMENT_TOKEN` required when set. Desktop saves go through the native approval dialog that lists the provider URLs as Local or Remote (the first 40 of them; the config accepts up to 128). | CWE-352, CWE-862, NIST AC-6 |
+| Management calls | Cross-origin requests refused unless the Origin is localhost/Tauri; `NEXUS_MANAGEMENT_TOKEN` required when set. Desktop saves go through the native approval dialog, which lists every provider (up to 128) with its whole address, whether it is on this computer, the name of the key it gets and whether it is off. "Local" is decided from the host of the address, so `http://localhost.example.com` is Remote. | CWE-352, CWE-862, NIST AC-6 |
 | No secrets in config | `key_env` must be an UPPERCASE environment variable *name*; keys are read at call time and never stored, logged or returned (`/api/config` returns only `key_env_set: true/false`). | CWE-798, CWE-312, CWE-532 |
 | URL validation | Provider URLs: `http`/`https` only, no userinfo, no `{placeholder}`, no spaces. | CWE-918 (partial, see §6) |
+| Thinking budget header | The value is a number the router writes itself, 1 to 1,000,000, so no client text reaches a header line. It goes only to providers without an API key, so a cloud service learns nothing about the client's setup. It can only end thinking earlier. | CWE-113, CWE-20, CWE-200, CWE-400 |
 | Size caps | Config 1 MiB, 128 providers/combos/aliases, 32 members, 512-char strings, request body 24 MiB, stream line 4 MiB, status ring 200, session table 4096 (2 h TTL), model metadata 4 MiB. | CWE-400, CWE-770 |
 | Timeouts | Load, first-token and stall timeouts on every upstream; heartbeats never hold resources past them. | CWE-400 |
 | Log injection | Status and heartbeat text strip control characters and are capped at 200 characters. | CWE-117 |
@@ -256,6 +273,8 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
   so a client sees nothing while a cold model loads; Gemini CLI waits without a timeout of its own.
 - Small models (≤ 3B) often write tool calls as text or malformed JSON; rescue handles only well-formed single
   calls. Use 7B+ models for agents.
+- The thinking budget reaches a NEXUS runtime that is a provider itself (port 11436, as the one-click setup adds it). With
+  `nexus-proxy` (port 11435) as the provider it is lost, because the proxy passes the request body on, not its headers.
 - OAuth/subscription providers from 9router are intentionally not ported.
 - Real vendor clouds were not exercised; only local Ollama with real Claude Code and Hermes.
 - The planner's memory estimate (weights + f16 KV + 400 MiB) is an estimate; after loading, the keeper shows the
@@ -328,3 +347,5 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`034541Z_client-matrix-nti99_9a2f6a5`](../../HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) | Real Gemini CLI through router9 to `nexus-runtime` (Qwen2.5-Coder 1.5B), chat cell: by alias and by name | fail, 0/2: alias refused by the locked child-safety check ("explicit" + German "kind" in the CLI's prompt, see the note), name timed out at 480 s cold |
 | [`040459Z_client-matrix-nti99_9a2f6a5`](../../HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) | Same chat cell, local model by name, 25-minute timeout | pass, 1/1 (`ready` after 266 s) |
 | [`105301Z_router9_bb42b4b`](../../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) | NSR-40..42 network provider: selector headers, config rules, pool refusal (65 tests) | pass |
+| [`164636Z_runtime-bml_b1e524c`](../../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md) | Thinking budget (`BML-11`): the header with a scripted upstream, then Qwen3-0.6B in a NEXUS runtime behind the gateway, as an Ollama-style and as an OpenAI-style provider | pass: with a budget of 24 tokens the model answers, without one it is still thinking when the reply ends |
+| [`2026-12-22_170404Z_claude-rust_56b7b4d`](../../HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d/RUN.md) | The save question with 1, 40, 41 and 128 providers names each one with its key; look-alike local addresses are Remote | pass |

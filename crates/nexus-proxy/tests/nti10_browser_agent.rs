@@ -4,7 +4,8 @@
 //!
 //! Purpose
 //!     - Deterministic tests (scripted planner, real headless Chromium): indexing, approvals (denied and approved
-//!       through signed cards), the browser-level write gate (a page script's POST is refused), pop-ups closed,
+//!       through signed cards), the browser-level write gate (a page script's POST or WebSocket is refused, from
+//!       the page, its frames and its workers, and WebRTC sends no UDP past the proxy), pop-ups closed,
 //!       prompt-injection text cannot leave the allow-list, tabs and back, downloads, the element-swap check,
 //!       budgets, and that typed passwords never appear in the report.
 //!     - NTI-77 route memory (scripted planner): a repeated task walks its known route without model calls; a page
@@ -453,6 +454,42 @@ fn route(
             "<button type=button id=like onclick=\"fetch('/api/like', {method: 'POST', body: 'x=1'}).then(() => { document.getElementById('s').textContent = 'Liked!'; }).catch(() => { document.getElementById('s').textContent = 'Failed'; })\">Like this page</button><p id=s></p>",
         )),
         ("POST", "/api/like") => ("200 OK".into(), String::new(), "text/plain".into(), b"ok".to_vec()),
+        // Every way a page script can send data without a click (`no_page_script_sends_around_the_write_gate`).
+        // `/ways?PORT` runs them all; PORT is a UDP listener for WebRTC.
+        ("GET", "/ways") => html(page(
+            "Ways out",
+            &format!(
+                "<script>const go = (f) => {{ try {{ const r = f(); if (r && r.catch) r.catch(() => {{}}); }} catch (e) {{}} }};
+                 const post = (p) => fetch(p, {{method: 'POST', body: 'x'}});
+                 go(() => post('/way-fetch')); go(() => navigator.sendBeacon('/way-beacon', 'x'));
+                 go(() => new WebSocket('ws://' + location.host + '/way-socket'));
+                 go(() => new Worker('/ways.js?worker')); go(() => new SharedWorker('/ways.js?shared'));
+                 go(() => navigator.serviceWorker.register('/ways.js?service'));
+                 go(() => {{ const f = document.createElement('iframe'); f.src = 'http://shop.test:' + location.port + '/ways-frame'; document.body.append(f); }});
+                 go(() => window.open('/ways-inner?popup'));
+                 go(async () => {{ const p = new RTCPeerConnection({{iceServers: [{{urls: 'stun:127.0.0.1:{query}'}}]}});
+                   p.createDataChannel('a'); await p.setLocalDescription(); }});</script>"
+            ),
+        )),
+        ("GET", "/ways-frame") => html(page(
+            "Frame",
+            "<script>const f = document.createElement('iframe'); f.src = 'http://deep.test:' + location.port + '/ways-inner?frame'; document.body.append(f);</script>",
+        )),
+        ("GET", "/ways-inner") => html(page(
+            "Inner",
+            "<script>fetch('/way-inner' + location.search.slice(1), {method: 'POST', body: 'x'}).catch(() => {});</script>",
+        )),
+        ("GET", "/ways.js") => (
+            "200 OK".into(),
+            String::new(),
+            "text/javascript".into(),
+            b"const n = self.location.search.slice(1); fetch('/way-' + n, {method: 'POST', body: 'x'}).catch(() => {});
+              try { new WebSocket('ws://' + self.location.host + '/way-socket-' + n); } catch (e) {}".to_vec(),
+        ),
+        ("GET", "/live") => html(page(
+            "Live chat",
+            "<button type=button onclick=\"const w = new WebSocket('ws://' + location.host + '/chat'); w.onerror = () => { document.getElementById('s').textContent = 'offline'; };\">Join the chat</button><p id=s></p>",
+        )),
         ("GET", "/popup") => html(page(
             "Popup",
             "<button type=button onclick=\"window.open('/info'); document.getElementById('s').textContent='opened';\">Open details</button><p id=s></p>",
@@ -488,6 +525,14 @@ fn serve(c: TcpStream, posts: Posts) {
         }
         if lower.starts_with("cookie:") {
             cookie = line[7..].trim().to_string();
+        }
+        if lower.starts_with("upgrade:") && lower.contains("websocket") {
+            // A WebSocket reached the site. The answer is an ordinary 404: the tests only ask whether it came.
+            let path = first.split_whitespace().nth(1).unwrap_or("").to_string();
+            posts
+                .lock()
+                .unwrap()
+                .push(("WS".into(), path, String::new()));
         }
     }
     let mut body = vec![0u8; len];
@@ -533,17 +578,25 @@ fn chromium() -> String {
 
 /// A broker session allowed to reach `shop.test` (the local site) and nothing else.
 fn session(port: u16) -> BrowserSession {
+    session_for(port, &["shop.test"])
+}
+
+/// A broker session allowed to reach `hosts`, all of them the local site.
+fn session_for(port: u16, hosts: &[&str]) -> BrowserSession {
     let lo: IpAddr = "127.0.0.1".parse().unwrap();
-    let mut map = BTreeMap::new();
-    map.insert("shop.test".to_string(), vec![lo]);
+    let mut map: BTreeMap<String, Vec<IpAddr>> =
+        hosts.iter().map(|h| (h.to_string(), vec![lo])).collect();
     map.insert(
         "evil.test".to_string(),
         vec!["93.184.216.34".parse().unwrap()],
     );
     let policy = EgressPolicy {
-        allow_domains: vec!["shop.test".into()],
+        allow_domains: hosts.iter().map(|h| h.to_string()).collect(),
         allow_plain_http: true,
-        private_exceptions: vec![("shop.test".to_string(), SocketAddr::new(lo, port))],
+        private_exceptions: hosts
+            .iter()
+            .map(|h| (h.to_string(), SocketAddr::new(lo, port)))
+            .collect(),
     };
     // SECURITY-WARNING: root-run cloud container only. INSECURE — DEV ONLY.
     let as_root = unsafe { libc::geteuid() } == 0;
@@ -637,17 +690,19 @@ fn indexes_the_page_and_never_reads_password_values() {
     assert!(r.contains("Title: Log in"), "{r}");
     assert!(r.contains("input password \"Password\""), "{r}");
     assert!(r.contains("button \"Log in\" (submits form)"), "{r}");
-    // A page script fills the password field; the state still never shows a password value (CWE-200).
+    // The agent types the password that the task names, then repeats it in its answer. The page state never shows a
+    // password value, and the report has it neither from the task nor from the answer (CWE-200, CWE-532).
     let pass_idx = find(&r, "input password");
-    let mut planner = Scripted::new(&[&format!(
-        "{{\"action\":\"type\",\"index\":{pass_idx},\"text\":\"demo-pass\"}}"
-    )]);
+    let mut planner = Scripted::new(&[
+        &format!("{{\"action\":\"type\",\"index\":{pass_idx},\"text\":\"demo-pass\"}}"),
+        "{\"action\":\"done\",\"answer\":\"Signed in with demo-pass\"}",
+    ]);
     let mut ap = approve_all();
     let rep = run_task(
         &mut s,
         &mut planner,
         &mut ap,
-        "type the password",
+        "Log in as demo with the password demo-pass",
         None,
         &cfg(2),
     )
@@ -657,12 +712,13 @@ fn indexes_the_page_and_never_reads_password_values() {
     assert!(st.elements.iter().all(|e| !e.value.contains("demo-pass")));
     let json = serde_json::to_string(&rep).unwrap();
     assert!(
-        !json.contains("demo-pass"),
-        "typed password leaked into the report: {json}"
+        !json.contains("demo-pass") && !json.contains("Log in as demo"),
+        "the task or its password leaked into the report: {json}"
     );
+    assert_eq!(rep.answer.as_deref(), Some("Signed in with ***"));
     assert!(
-        planner.seen.iter().all(|p| !p.contains("demo-pass")),
-        "typed password shown back to the model"
+        planner.seen.iter().all(|p| !p.contains("\"demo-pass")),
+        "typed password shown back to the model as a step"
     );
 }
 
@@ -777,6 +833,126 @@ fn a_page_scripts_own_post_is_blocked_until_approved() {
         1,
         "{got:?}"
     );
+}
+
+/// Opens `/ways` and gives its scripts time to send; returns (what reached the site, the gate's list, UDP packets).
+fn try_every_way(gate: bool) -> (Vec<String>, Vec<String>, usize) {
+    let (port, posts) = site();
+    let udp = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    udp.set_nonblocking(true).unwrap();
+    // `localhost` counts as a secure origin, so the page may use a service worker; the other two names are the
+    // cross-site frame and the frame inside it.
+    let mut s = session_for(port, &["localhost", "shop.test", "deep.test"]);
+    if gate {
+        s.enable_write_gate().unwrap();
+    }
+    let to = udp.local_addr().unwrap().port();
+    s.navigate(&format!("http://localhost:{port}/ways?{to}"))
+        .unwrap();
+    // Reading the page also answers the browser's paused requests.
+    let end = std::time::Instant::now() + Duration::from_secs(4);
+    while std::time::Instant::now() < end {
+        let _ = s.wait_rendered(Duration::from_millis(200), Duration::from_millis(400));
+    }
+    let mut packets = 0;
+    while udp.recv(&mut [0u8; 1500]).is_ok() {
+        packets += 1;
+    }
+    let (blocked, passed, _) = s.take_write_log();
+    assert!(passed.is_empty(), "nothing was approved: {passed:?}");
+    let got = posts.lock().unwrap();
+    let got = got.iter().map(|(m, p, _)| format!("{m} {p}")).collect();
+    (got, blocked, packets)
+}
+
+#[test]
+fn no_page_script_sends_around_the_write_gate() {
+    let (open, gated) = std::thread::scope(|t| {
+        let open = t.spawn(|| try_every_way(false));
+        let gated = t.spawn(|| try_every_way(true));
+        (open.join().unwrap(), gated.join().unwrap())
+    });
+    // Without the gate the page does send, so the empty list below proves something.
+    for way in [
+        "POST /way-fetch",
+        "POST /way-beacon",
+        "POST /way-worker",
+        "POST /way-service",
+        "POST /way-innerframe",
+        "WS /way-socket",
+        "WS /way-socket-worker",
+        "WS /way-socket-service",
+    ] {
+        assert!(
+            open.0.iter().any(|g| g == way),
+            "{way} missing: {:?}",
+            open.0
+        );
+    }
+    let (got, blocked, packets) = gated;
+    assert!(got.is_empty(), "left the browser: {got:?}");
+    // SECURITY: WebRTC must not reach an address past the egress proxy, with or without the gate (CWE-918).
+    assert_eq!((open.2, packets), (0, 0), "UDP packets past the proxy");
+    for part in [
+        "/way-fetch",
+        "/way-beacon",
+        "/way-worker",
+        "/way-service",
+        "/way-innerframe",
+        "WebSocket localhost:",
+    ] {
+        assert!(
+            blocked.iter().any(|b| b.contains(part)),
+            "{part} not reported: {blocked:?}"
+        );
+    }
+    // Shared workers and pop-ups are switched off in both runs.
+    for w in ["/way-shared", "/way-innerpopup"] {
+        assert!(!open.0.iter().any(|g| g.ends_with(w)), "{w}: {:?}", open.0);
+    }
+}
+
+#[test]
+fn a_websocket_waits_for_the_persons_yes_like_any_other_write() {
+    let (port, posts) = site();
+    let chat = || {
+        let got = posts.lock().unwrap();
+        got.iter().filter(|p| p.0 == "WS").count()
+    };
+    let mut s = session(port);
+    s.navigate(&url(port, "/live")).unwrap();
+    let join = find(&observe(&mut s).unwrap().render(), "Join the chat");
+    let click = format!("{{\"action\":\"click\",\"index\":{join}}}");
+    let rep = run_task(
+        &mut s,
+        &mut Scripted::new(&[&click, &click]),
+        &mut DenyAll,
+        "join the chat",
+        None,
+        &cfg(3),
+    )
+    .unwrap();
+    assert_eq!(chat(), 0);
+    assert_eq!(
+        rep.steps[0].blocked_writes,
+        [format!("WebSocket shop.test:{port}")]
+    );
+    assert_eq!(rep.steps[1].approval, Some((RiskKind::PageWrite, false)));
+    // Approved: the repeated click opens the connection, and the report lists it.
+    let mut s = session(port);
+    s.navigate(&url(port, "/live")).unwrap();
+    let rep = run_task(
+        &mut s,
+        &mut Scripted::new(&[&click, &click]),
+        &mut approve_all(),
+        "join the chat",
+        None,
+        &cfg(3),
+    )
+    .unwrap();
+    assert_eq!(rep.steps[1].approval, Some((RiskKind::PageWrite, true)));
+    assert_eq!(chat(), 1);
+    assert_eq!(rep.writes_passed, [format!("WebSocket shop.test:{port}")]);
 }
 
 #[test]

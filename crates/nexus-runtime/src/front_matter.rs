@@ -801,36 +801,11 @@ pub fn name_from_title_answer(answer: &str, original: &str) -> Option<String> {
     signers::trimmed_to(original, &proposed)
 }
 
-/// The HTTP client for document text: it can reach only the loopback address in `url`.
-///
-/// # Security
-/// A default client follows `HTTP_PROXY`/`ALL_PROXY` and redirects, and both sent the whole document to another
-/// address (found 2026-12-22; CWE-200, CWE-441, CWE-601, NIST SC-7). So this client:
-/// - checks the address again with [`check_loopback`], whoever calls it;
-/// - uses no proxy, whatever the environment or system settings say;
-/// - follows no redirect: a 3xx answer is a failed request;
-/// - pins the name `localhost` to 127.0.0.1 and ::1, so a changed hosts file or resolver cannot move it (CWE-350).
-fn local_client(url: &reqwest::Url) -> Result<reqwest::Client, String> {
-    check_loopback(url.as_str())?;
-    let port = url.port_or_known_default().unwrap_or(80);
-    let local = [
-        std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, port)),
-        std::net::SocketAddr::from((std::net::Ipv6Addr::LOCALHOST, port)),
-    ];
-    nexus_tls::http_client_builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .resolve_to_addrs("localhost", &local)
-        .timeout(std::time::Duration::from_secs(300))
-        .build()
-        .map_err(|_| "front-matter-client".to_string())
-}
-
 /// One chat request to the loopback model; returns the text of the answer.
 ///
 /// # Security
-/// Sent with [`local_client`]: loopback only, no proxy, no redirect. 300 s timeout; the body is read in
-/// chunks and capped at [`MAX_ANSWER`] x 16 (CWE-400); the answer is data.
+/// Checked with [`check_loopback`] whoever calls it, then sent with [`nexus_tls::LocalClient`]: this computer only, no
+/// proxy, no redirect (CWE-200, CWE-601, NIST SC-7). 300 s timeout; the body is read in chunks and capped at [`MAX_ANSWER`] x 16 (CWE-400); the answer is data.
 async fn chat(
     url: reqwest::Url,
     model: &str,
@@ -841,8 +816,10 @@ async fn chat(
         "model": model, "temperature": 0, "max_tokens": max_tokens,
         "messages": [{"role": "user", "content": content}],
     });
-    let mut resp = local_client(&url)?
-        .post(url)
+    check_loopback(url.as_str())?;
+    let mut resp = nexus_tls::LocalClient::new(|b| b.timeout(std::time::Duration::from_secs(300)))
+        .and_then(|c| c.post(&url))
+        .map_err(|_| "front-matter-client".to_string())?
         .json(&body)
         .send()
         .await

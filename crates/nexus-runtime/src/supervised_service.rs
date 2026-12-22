@@ -11,8 +11,9 @@
 //   POST /v1/nexus/supervisor/sweep  {} - sweep helpers a previous run left behind (also done at start)
 //   GET  /v1/nexus/supervisor        list with pid, state, restarts, last exit code, isolation, sweep report
 // Isolation (2026-11-29): `isolation` "cpu-parser" | "gpu-helper" applies the `UNX-RUN-03` profile at spawn
-//   (no-new-privs, die-with-parent, rlimits, seccomp network filter for gpu-helper); a platform that cannot enforce
-//   it refuses the start (fail closed, CWE-636).
+//   (no-new-privs, die-with-parent, rlimits, and a seccomp filter: no network, no io_uring and no other processes
+//   for both, and no file changes for cpu-parser; syscall_policy.rs); a platform that cannot enforce it refuses the
+//   start (fail closed, CWE-636).
 // Orphan sweep (2026-11-29): each running helper is recorded next to the models folder with its process identity
 //   (start time, machine boot, executable); at the next start the helpers of an earlier run are killed only when
 //   the live process still has that identity, so a reused pid is never touched (CWE-283). Opt out with

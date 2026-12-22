@@ -9,7 +9,7 @@
 #            - the network-only Universal Score is never present for a model with imports only;
 #            - the Qwen run (network evidence) carries tokens per second from its usage facts;
 #            - export refuses to overwrite an existing file.
-# Usage: from the repository root: bash scripts/real/nbs_export_real.sh (network access to epoch.ai, huggingface.co).
+# Usage: from the repository root: [NBS_SRC_DIR=DIR] bash scripts/real/nbs_export_real.sh (network access to epoch.ai, huggingface.co).
 # Security: downloads via the fixed/reviewed-URL fetchers (size caps); mktemp folder removed on exit;
 #          set -euo pipefail. CWE-20 (strict read-back), CWE-345 (only verified records are scored).
 # Dependencies: bash, python3, target/debug/nexus-bench.
@@ -19,7 +19,13 @@ cargo build -q -p nexus-bench
 B="$PWD/target/debug/nexus-bench"
 MAP="$PWD/crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
-python3 -I scripts/research/nbs_fetch_sources.py --out "$W/src" --source epoch >/dev/null
+# NBS_SRC_DIR (optional): reuse an earlier real download (folder epoch/ from nbs_fetch_sources.py). Several gates in a
+# row otherwise fetch the same file each time and the site answers 429.
+if [ -n "${NBS_SRC_DIR:-}" ] && [ -d "$NBS_SRC_DIR/epoch" ]; then
+  mkdir -p "$W/src"; cp -r "$NBS_SRC_DIR/epoch" "$W/src/epoch"; echo "source epoch: reused from NBS_SRC_DIR"
+else
+  python3 -I scripts/research/nbs_fetch_sources.py --out "$W/src" --source epoch >/dev/null
+fi
 python3 -I scripts/research/nbs_fetch_vendor.py --map "$MAP" --out "$W/page" >/dev/null
 "$B" import epoch "$W/src/epoch" --key-dir "$W/key" --out-dir "$W/rec/epoch" >/dev/null
 "$B" import vendor "$W/page/deepseek-r1-readme.page" --map "$MAP" --key-dir "$W/key" --out-dir "$W/rec/vendor" >/dev/null

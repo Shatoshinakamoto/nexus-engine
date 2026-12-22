@@ -1,0 +1,222 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 8.23s
+     Running tests/egress_surface_audit.rs (target/debug/build/nexus-runtime/62f31c2515efe114/out/egress_surface_audit-62f31c2515efe114)
+
+running 2 tests
+test allowlist_is_sorted_and_unique ... ok
+test network_io_surface_matches_reviewed_allowlist ... FAILED
+
+failures:
+
+---- network_io_surface_matches_reviewed_allowlist stdout ----
+
+thread 'network_io_surface_matches_reviewed_allowlist' (31887) panicked at crates/nexus-runtime/tests/egress_surface_audit.rs:194:5:
+UN-AUDITED network I/O in 2 file(s) — a shipping module gained an outbound/listening socket without review. Review each for telemetry/SSRF (CWE-200/918), then add it to ALLOWED_NET_IO_FILES and docs/files/egress-allowlist.md with a reason:
+  crates/nexus-catdb/src/local_http.rs
+  crates/nexus-tls/src/local.rs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    network_io_surface_matches_reviewed_allowlist
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+error: test failed, to rerun pass `-p nexus-runtime --test egress_surface_audit`
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/build/nexus-runtime/f18bbc7bc560fb3d/out/fourth_mode_xiv_layer-f18bbc7bc560fb3d)
+
+running 33 tests
+test xiv_api_shape_progress_sse_and_ws_every_endpoint ... ok
+test xiv_api_shape_schema_validation_every_endpoint ... ok
+test xiv_grid_slices_pin_locks_cells_in_ram ... ok
+test xiv_grid_slices_pin_large_region_bounded ... ok
+test xiv_layer_audit_chain_every_endpoint ... ok
+test xiv_api_shape_sdk_compat_every_endpoint ... ok
+test xiv_layer_binary_frame_every_endpoint ... ok
+test xiv_layer_as_of_every_endpoint ... ok
+test xiv_layer_dry_run_every_get_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_epistemic_sweep_state_growth ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_error_envelope_schema_triggered_endpoints ... ok
+test xiv_layer_error_envelope_every_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_layer_merkle_etag_every_endpoint ... ok
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_scrub_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_sla_header_bounds_sweep_growth_latent ... ok
+test xiv_layer_policy_hooks_every_endpoint ... ok
+test xiv_layer_streamed_answers_frames_and_receipts ... ok
+test xiv_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_layer_sla_header_every_get_endpoint ... ok
+test xiv_grid_convert_linearize_ssm_distils_attention ... ok
+test xiv_layer_telemetry_stream_every_endpoint ... ok
+test xiv_layer_tenant_scoped_sweeps ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_streamed_endpoints_qualities ... ok
+test xiv_layer_verifier_gate_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+test xiv_layer_webhook_every_endpoint ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.15s
+
+     Running tests/front_matter_stays_local.rs (target/debug/build/nexus-runtime/2431d95f3c236afd/out/front_matter_stays_local-2431d95f3c236afd)
+
+running 3 tests
+test a_proxy_setting_never_receives_the_document ... ok
+test a_redirect_never_receives_the_document ... ok
+test an_address_that_is_not_local_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/p2p_node_live.rs (target/debug/build/nexus-runtime/46e9c750c5ac6f87/out/p2p_node_live-46e9c750c5ac6f87)
+
+running 1 test
+test the_real_go_node_starts_and_stops_under_the_supervisor ... ignored, needs a built P2P-AI Go node (NEXUS_P2P_NODE_GO_BIN)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/p2p_node_routes.rs (target/debug/build/nexus-runtime/2e49e93dc60c46cd/out/p2p_node_routes-2e49e93dc60c46cd)
+
+running 1 test
+test node_routes_are_off_by_default_then_prepare_without_echoing_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/telemetry_recent_tail.rs (target/debug/build/nexus-runtime/7ba537b1c6f3dc3a/out/telemetry_recent_tail-7ba537b1c6f3dc3a)
+
+running 1 test
+test recent_route_and_tail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/tool_share_flow.rs (target/debug/build/nexus-runtime/08360b671745e2f7/out/tool_share_flow-08360b671745e2f7)
+
+running 1 test
+test share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+error: 1 target failed:
+    `-p nexus-runtime --test egress_surface_audit`
+exit 101
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 0.34s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/d6d78d3cd4b1d007/out/nexus_runtime-d6d78d3cd4b1d007)
+
+running 34 tests
+test front_matter::tests::endpoint_and_model_checks ... ok
+test front_matter::tests::a_missing_or_generic_title_comes_from_the_headline ... ok
+test front_matter::tests::dates_in_many_forms ... ok
+test front_matter::tests::grounding_drops_what_the_document_does_not_say ... ok
+test front_matter::tests::nti113_more_honorifics_and_trailing_roles ... ok
+test front_matter::tests::yaml_cannot_be_broken_by_a_value ... ok
+test front_matter::tests::nti151_the_title_answer_can_only_shorten_a_name ... ok
+test front_matter::tests::parse_is_strict_and_never_fails ... ok
+test front_matter::tests::nti113_authors_strip_honorifics_keep_companies_out_and_read_signers ... ok
+test front_matter_signers::tests::a_name_ends_at_the_line_break ... ok
+test front_matter_signers::tests::headline_skips_a_generic_heading ... ok
+test front_matter_signers::tests::addressed_people_and_the_labelled_line ... ok
+test front_matter_signers::tests::nti151_title_marks_by_shape_and_trimming ... ok
+test front_matter_signers::tests::organisation_tail_and_initials ... ok
+test front_matter_signers::tests::roles_and_quoted_people_are_removed ... ok
+test front_matter_signers::tests::mailboxes_departments_and_prose_are_not_signers ... ok
+test front_matter_signers::tests::signers_from_contact_lines_in_several_languages ... ok
+test p2p_node_setup::tests::a_symlinked_node_folder_is_refused ... ok
+test p2p_node_setup::tests::body_refuses_unknown_fields ... ok
+test p2p_node_setup::tests::config_is_loopback_only_never_pulls_and_never_serves_master ... ok
+test p2p_node_setup::tests::expired_nat_and_orchestrator_join_files_are_refused_and_write_nothing ... ok
+test p2p_node_setup::tests::names_models_role_and_port_are_allow_listed_before_the_join_file ... ok
+test p2p_node_setup::tests::a_gateway_behind_nat_gets_the_reach_block_from_its_join_file ... ok
+test p2p_node_setup::tests::the_go_node_accepts_the_written_config ... ignored, needs a built P2P-AI Go node (NEXUS_P2P_NODE_GO_BIN)
+test telemetry_tail::tests::format_refuses_control_characters ... ok
+test telemetry_tail::tests::url_rules ... ok
+test tool_share_connector::tests::bodies_refuse_unknown_fields ... ok
+test tool_share_connector::tests::calls_resolve_only_to_tools_of_the_share ... ok
+test p2p_node_setup::tests::backend_choices_are_checked_and_tokens_only_go_to_files ... ok
+test tool_share_connector::tests::gateway_urls_are_https_or_loopback_http_only ... ok
+test tool_share_connector::tests::names_follow_the_gateways_patterns ... ok
+test p2p_node_setup::tests::prepare_writes_an_owner_only_folder_without_the_token_in_the_config ... ok
+test tool_share_connector::tests::results_with_credentials_or_too_large_never_leave ... ok
+test front_matter_signers::tests::a_contact_line_deep_inside_a_long_document_is_ignored ... ok
+
+test result: ok. 33 passed; 0 failed; 1 ignored; 0 measured; 1567 filtered out; finished in 0.07s
+
+exit 0

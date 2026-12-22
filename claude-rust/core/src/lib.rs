@@ -41,6 +41,8 @@ pub mod js;
 pub mod launch;
 pub mod limits;
 pub mod links;
+// The one client for servers on this computer (same source as nexus_tls::local).
+pub mod local_http;
 pub mod methods;
 pub mod netenv;
 pub mod p2p_join;
@@ -48,6 +50,7 @@ pub mod redact;
 pub mod settings_bundle;
 pub mod settings_cm;
 pub mod settings_pack;
+pub mod settings_plan;
 pub mod settings_lan;
 pub mod settings_share;
 pub mod setup;

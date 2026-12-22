@@ -381,7 +381,8 @@ impl Bridge {
             .argv
             .iter()
             .enumerate()
-            .take(24)
+            // SECURITY: every argument is listed (a check may have 64): one that is left out would run unseen
+            // (CWE-451). The dialog pages a long list.
             .map(|(i, a)| {
                 format!(
                     "{} {}",

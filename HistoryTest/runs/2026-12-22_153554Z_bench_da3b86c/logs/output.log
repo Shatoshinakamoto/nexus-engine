@@ -1,0 +1,19 @@
+683809717b8c3e7fc3e7f9e74999e321811678d41e762baca996e43fa6a9f8b2  /home/user/nbs56-engine/target/debug/nexus-bench
+33bbbd31c025735c03f8a593b5debd1781a8c5fbcbe4021ef9b23e9a65460c20  /tmp/nbs56/bin/p2pbench
+nexus-p2p-network bce0201cfee63df2758bd3a032cd6902450e3a9f, with these changed files:
+ P2P-AI-Nodes/Go/internal/benchprov/hf.go      | 64 +++++++++++++++++++++-----
+ P2P-AI-Nodes/Go/internal/benchprov/hf_test.go | 65 ++++++++++++++++++++++++++-
+ scripts/real/nbs_own_score_e2e.sh             |  5 ++-
+ scripts/real/nbs_swarm_work_e2e.sh            |  5 +++
+ 4 files changed, 126 insertions(+), 13 deletions(-)
+asked for HuggingFaceTB/SmolLM2-135M-Instruct at 12fd25f77366
+provider without a pack declined, refusals: 1
+shard run 1 finished, nothing kept
+shard run 2 finished, nothing kept
+shard run 3 finished, nothing kept
+shard run 4 finished, nothing kept
+model as recorded: HuggingFaceTB/SmolLM2-135M-Instruct (safetensors)
+score per shard: [0, 0, 0, 0]
+combined score: {"benchmark": "gsm8k", "benchmark_version": "1", "data_sha256": "65ec5cf44b3b1752e385f1dcd2556a70bc8ed79a93e589393a65bb82cfd42802", "method": "item_mean", "n_items": 8, "value_micro": 0}
+same answer after a gateway restart
+Hugging Face benchmark end-to-end: PASS

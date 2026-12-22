@@ -1,0 +1,8 @@
+named second model: 7 sure, 4 accepted after asking again, 1 uncertain; as worked out here
+a second model that can't be opened: every answer is printed, 5 marked next_model_failed, exit code 1
+temperatures: 6 sure, 5 accepted, 1 uncertain; a missing or wrong temperature stops the command
+chosen by score: smallest larger model that is good enough, with its proof; another computer's 99 %, a model of the same size, one without a temperature and one with a refused licence are not taken; the newest run decides
+wrong or missing settings, names with terminal escapes and a bad last item stop the command before a model loads
+Traceback (most recent call last):
+  File "<stdin>", line 283, in <module>
+KeyError: 'bafybeicbs6ngdwv6frigjvsefitvzx74wuenh4tze5czn2zyf56ghidwcm'

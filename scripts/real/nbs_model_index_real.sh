@@ -7,7 +7,8 @@
 #            - every WER is a fraction in (0, 0.5] (percent on the card divided by 100; nothing guessed);
 #            - every record verifies and cites the repo URL, the file digest and the model-index key;
 #            - OpenAI's whisper-small card gives clean < other (a sanity check on the clean/other split).
-# Usage: from the repository root: bash scripts/real/nbs_model_index_real.sh (network access to huggingface.co).
+# Usage: from the repository root: [NBS_SRC_DIR=DIR] bash scripts/real/nbs_model_index_real.sh (network access to
+#          huggingface.co).
 # Security: download via scripts/research/nbs_fetch_sources.py (fixed URLs, size caps, strict repo-id file names:
 #          CWE-918, CWE-22, CWE-400); throw-away keys in a mktemp folder removed on exit; set -euo pipefail.
 #          CWE-20 (ambiguous percent/fraction values skipped, never guessed), CWE-345.
@@ -17,7 +18,14 @@ set -euo pipefail
 cargo build -q -p nexus-bench
 B="$PWD/target/debug/nexus-bench"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
-python3 -I scripts/research/nbs_fetch_sources.py --out "$W/src" --source huggingface --hf-limit 150
+# NBS_SRC_DIR (optional): reuse an earlier real download (folder huggingface/ from nbs_fetch_sources.py, taken with the
+# same --hf-limit 150). The 150 most used models of each kind take several minutes to read one by one.
+if [ -n "${NBS_SRC_DIR:-}" ] && [ -d "$NBS_SRC_DIR/huggingface" ]; then
+  mkdir -p "$W/src"; cp -r "$NBS_SRC_DIR/huggingface" "$W/src/huggingface"
+  echo "source huggingface: reused from NBS_SRC_DIR"
+else
+  python3 -I scripts/research/nbs_fetch_sources.py --out "$W/src" --source huggingface --hf-limit 150
+fi
 "$B" import huggingface "$W/src/huggingface" --key-dir "$W/key" --out-dir "$W/rec" > "$W/import.json"
 "$B" verify "$W/rec" > "$W/verify.json"
 python3 -I - "$W" <<'PY'

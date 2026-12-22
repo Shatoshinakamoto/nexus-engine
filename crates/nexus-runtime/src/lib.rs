@@ -318,7 +318,7 @@ pub mod lora_native;
 pub mod lora_overlay;
 pub mod lora_train;
 pub mod lora_tune;
-/// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS), opt-in `NEXUS_LOWBIT_NATIVE=1`.
+/// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS); the default for `Q2_K` files.
 pub mod lowbit;
 // BML-1b: AVX2 kernels behind `lowbit` (called only after a runtime CPU check).
 #[cfg(target_arch = "x86_64")]
@@ -502,6 +502,8 @@ pub mod sweep_exec;
 pub mod sweep_plus;
 /// SWP-15/16: sweep slices from the document index, the `.nxdataset` ledger and a confined codebase folder.
 pub mod sweep_sources;
+/// Which system calls each helper sandbox refuses, and the seccomp filters made from that.
+pub mod syscall_policy;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;
@@ -528,6 +530,8 @@ pub mod catdb_snapshot_routes;
 pub mod category_adapters;
 /// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
 pub mod convert_repack;
+/// NBS-48 / NXDB-74: `decide` asks a second model once when the first is unsure (docs/commands/decide.md).
+pub mod decide_escalate;
 /// NXDB-58.13: NXDB body backend of the embodied routes (`embodb.json` `backend: "nxdb"`).
 pub mod embodb_nxdb;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).

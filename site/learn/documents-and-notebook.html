@@ -165,7 +165,7 @@
 </ul>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
-<li>The parser runs in its own process with an empty environment, a memory limit and a time limit. It first receives the document, then blocks the usual system calls for opening files, starting programs and using the network, and only then parses it (CWE-250, NIST <code>SC-39</code>).</li>
+<li>The parser runs in its own process with an empty environment, a memory limit and a time limit. It first receives the document. Then it gives up every system call it does not need, so it can no longer open a file, start a program or use the network, and only then does it parse (CWE-250, NIST <code>SC-39</code>). A test program <a href="../reference/files/helper-sandbox-calls.html">tried 81 such calls inside each helper</a>.</li>
 <li>Tesseract runs in a second, weaker lock: it has no network and cannot change files, but it can still read them.</li>
 <li>A helper that is not locked in is refused, never used anyway (CWE-636).</li>
 <li>Input and output sizes are capped (CWE-400), and control characters are removed from the text (CWE-150, CWE-117).</li>

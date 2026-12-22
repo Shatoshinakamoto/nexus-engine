@@ -76,7 +76,7 @@ All of these ran in a Linux cloud container.
 - **Notebook:** four question sets with the same 7B model gave [16 of 20](repo:HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01/RUN.md), [13 of 20](repo:HistoryTest/runs/2026-12-20_133829Z_notebook-nti114_df722ba/RUN.md), [20 of 24](repo:HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083/RUN.md) and, after better ranking, [23 of 24](repo:HistoryTest/runs/2026-12-22_102440Z_notebook-nti148_aab54f9/RUN.md) right answers. The target was 90 %, so the first three sets failed. In the last run all 4 questions without an answer in the sources were refused. One normal question was wrongly blocked by a safety filter, so that run counts as partial.
 
 :::secure How it is kept safe
-- The parser runs in its own process with an empty environment, a memory limit and a time limit. It first receives the document, then blocks the usual system calls for opening files, starting programs and using the network, and only then parses it (CWE-250, NIST `SC-39`).
+- The parser runs in its own process with an empty environment, a memory limit and a time limit. It first receives the document. Then it gives up every system call it does not need, so it can no longer open a file, start a program or use the network, and only then does it parse (CWE-250, NIST `SC-39`). A test program [tried 81 such calls inside each helper](doc:docs/files/helper-sandbox-calls.md).
 - Tesseract runs in a second, weaker lock: it has no network and cannot change files, but it can still read them.
 - A helper that is not locked in is refused, never used anyway (CWE-636).
 - Input and output sizes are capped (CWE-400), and control characters are removed from the text (CWE-150, CWE-117).

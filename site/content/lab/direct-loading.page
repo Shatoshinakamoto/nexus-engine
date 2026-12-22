@@ -25,9 +25,10 @@ rather than running a broken model.
 | Type in the file | What the loader does | Memory |
 |---|---|---|
 | F32, F16, Q8_0, Q4_0 | **zero-copy**: a view into the read-only map of the source file | none beyond the page cache |
-| Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K, Q4_1, Q5_0, Q5_1, IQ4_NL, IQ4_XS, TQ1_0, TQ2_0, MXFP4, BF16 | **transcoded once** at load to Q8_0 (default), Q4_0 or F16 | weights × bytes per weight of the target |
-| IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S | **refused** until `NFL-2b` | - |
-| FP8, GPTQ, AWQ, MLX 4/8-bit, bitsandbytes (safetensors) | **refused** until `NFL-4` | - |
+| Every tensor of a GGUF file whose main type is Q2_K, on a processor with AVX2 | **zero-copy** as well: packed weights run as stored | none beyond the page cache |
+| Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K, Q4_1, Q5_0, Q5_1, IQ1 to IQ4, TQ1_0, TQ2_0, MXFP4, BF16 in other files | **transcoded once** at load to Q8_0 (default), Q4_0 or F16 | weights × bytes per weight of the target |
+| FP8, GPTQ, AWQ, MLX 4/8-bit (safetensors) | **decoded once** at load, then stored like the row above | weights × bytes per weight of the target |
+| bitsandbytes and EXL2 (safetensors) | **refused** | - |
 | Pickle `.bin` / `.pt` | never loaded in-process; only the sandboxed converter may read them | - |
 
 Bytes per weight come from each type's block layout: Q8_0 stores 32 weights in 34 bytes, Q4_0 in 18 bytes, Q4_K
@@ -69,8 +70,9 @@ unknown fields and records a security event, because it changes which files the 
 ```
 
 :::honest Status
-`NFL-1` (this loader) is implemented with tests and real runs. Native K-quant and BF16 kernels (`NFL-2`), so those
-types stay zero-copy, are still to do; until then they are transcoded. A direct model has no compiled payload
+`NFL-1` (this loader) is implemented with tests and real runs. The engine can also compute with K-quant, BF16 and
+low-bit weights as they are stored. Only Q2_K files use this by default, because only they were clearly faster on the
+owner's PC; [two switches](../learn/low-bit-and-experts.html) turn it on for the others. A direct model has no compiled payload
 digest, so `NEXUS_VERIFY_WEIGHTS` does not apply; Ollama blobs can be checked against their content address. The
 tensor mixes in the scene are examples for a 0.5B-class model.
 :::
