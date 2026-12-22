@@ -20,6 +20,80 @@
 Page: [media job planner](features/media-job-planner.md) sections 2f, 2g and 2k. Plan: LTX-E2, E3, E4, E32 and LTX-PC-2 done. Runs:
 `HistoryTest/runs/@@E32@@` and `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
 
+## 2026-12-22 - Public site: a page may only name commands, options, routes and settings that exist
+
+### Added
+- `site/tools/check-pages.mjs` ([page](commands/site-check-pages.md)): compares the guides, tutorials and examples of the
+  site with the source and refuses a program, option, route, script, crate or `NEXUS_...` variable that does not exist, a
+  broken generator block, a guide without its boxes for plain words and for limits, and wording that promises too much.
+  `check.mjs` runs the same rules. In the old pages it found 214 problems, among them `GET /ready`, five options of
+  `nexus-embodb` and the variable `NEXUS_MGMT_TOKEN`, none of which exist. 52 old pages are on a list until they are
+  rewritten; a new page can't be.
+
+### Changed
+- [features/public-website.md](features/public-website.md) says that the site is deployed from the branch `site-live`.
+
+### Fixed
+- The formula of a lab breaks into lines on a narrow screen.
+- Run: [`2026-12-22_175701Z_site_ff01dab`](../HistoryTest/runs/2026-12-22_175701Z_site_ff01dab/RUN.md).
+
+## 2026-12-22 - Browser agent: repeated clicks reach you, and the gate holds in more places
+
+### Fixed
+- "Repeat the same action to ask the person" did not work on a page that shows nothing when its write is refused: the
+  loop guard refused the repeat. It now asks, also for a choice in a list and a typed text.
+- What the next page tries by itself is no longer offered as if the link had caused it, and after an approved action the
+  agent no longer suggests to repeat it.
+- An approved WebSocket was cut before a slow site had answered. It now has until the site has answered and nothing moved
+  for a second, five seconds at most; new connections are refused as soon as the action has settled.
+- A service worker stays behind the write gate when its tab opens another site.
+- A password typed into a password field is found in an address whatever way the page escaped it, before long texts are
+  shortened, and it is hidden in approval questions too.
+- A browser that ends during a run was reported after 30 seconds as a timeout, and the report was lost. The run now stops
+  at once with `browser_error` and prints the report.
+- On Windows `nexus-browse` gives the reason also when flags are missing
+  ([how the gate works](features/browser-agent.md), [exit codes](commands/nexus-browse.md)).
+- Run: [`2026-12-22_180141Z_browser-agent_32df4c1`](../HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1/RUN.md).
+
+## 2026-12-22 - Ordinary words such as "Sexta", "nuevo" and "Nudeln" no longer trip the broad child-safety screen (NTI-154)
+
+### Fixed
+- The switchable broad screen refused harmless texts that name children and have a word that only begins like a sexual
+  word. Whole ordinary words in English, Spanish, French, German, Italian, Portuguese and Dutch are now left out. Real
+  forms, unlisted compounds and disguised spellings are still caught. The always-on core matches whole words and is
+  unchanged. [How it works and what is still flagged](features/child-safety-broad-screen.md#6-limitations-and-known-risks).
+
+## 2026-12-22 - Agent steps work on a P2P-AI node with a NEXUS runtime (NBS-57)
+
+### Fixed
+- `POST /api/chat` with tools and `"stream": true` is answered: one line with the complete message, then the last line
+  with the counts. It was refused before, and P2P-AI nodes always stream, so every agent step on a node with
+  `nexus-runtime` ended as an error ([how it works](features/native-tool-calls.md)). Requests without tools and
+  requests that are not streamed answer as before.
+
+### Tests
+- `crates/nexus-runtime/tests/ollama_tools_stream_http.rs` and one unit test; the real check is
+  `scripts/min_score_e2e.sh` in nexus-p2p-ide.
+  Run: `HistoryTest/runs/2026-12-22_175010Z_runtime_7aae4f0`.
+
+## 2026-12-22 - Front matter finds the issuing organisation; the authors gate on set 7 is missed by one document (NTI-152)
+
+### Changed
+- `nexus-docconv --front-matter` asks the local model one more question when the organisation is missing or could be the
+  customer. Companies, quoted people and chairs are kept out of the authors more often.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 7`, an organisation target of 85 percent, and `--resume`, which
+  finishes a stopped run without asking any document twice.
+
+### Measured
+- Gate on new set 7 (48 documents, written by a helper that saw neither the rules nor the earlier sets): authors 89.6%
+  (43 of 48, target 90%): **not met**. Organisation 91.7% (75.0% on set 6; the documents differ), overall 90.6%,
+  nothing ungrounded. [Run](../HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568/RUN.md), with a note about the
+  one-hour limit that stopped its first part. About 93 s per document (59 s on set 6).
+
+### Known problems
+- The broad child-safety word screen refused a harmless Spanish notice, because "Sexta" (sixth) begins with "sex".
+- Follow-ups `NTI-153` and `NTI-154`.
+
 ## 2026-12-22 - Settings import: what you allow is what is saved
 
 ### Fixed
