@@ -146,8 +146,11 @@ audit:
 	@command -v cargo-audit >/dev/null 2>&1 && cargo audit || echo "cargo-audit not installed (cargo install cargo-audit)"
 	@npm audit --omit=dev || true
 
+# The Rust stage of `Dockerfile` copies the crate `nxdb` from the nexus-database repository, which lies beside this one.
+# SECURITY: a folder on this computer. Without the option the build looks for an image called "nexus-database" in a
+# public registry, where a stranger could take that name (CWE-427).
 docker-build:
-	docker build -t nexus-engine:local .
+	docker build --build-context nexus-database=../nexus-database -t nexus-engine:local .
 
 docker-run:
 	./scripts/gen-container-token.sh

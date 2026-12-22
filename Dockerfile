@@ -19,7 +19,16 @@ COPY packages ./packages
 COPY benchmarks ./benchmarks
 RUN npm run build
 
-FROM rust:1-bookworm AS rust
+# The official Rust image of the release pinned in rust-toolchain.toml, by digest (looked up 2026-12-22 on Docker Hub).
+# Raise the tag and the digest together with the pin, in the same commit: docs/configuration/rust-toolchain.md.
+# SECURITY: a digest cannot be moved to another image, a tag can (CWE-829, NIST SP 800-161 SR-3).
+FROM docker.io/library/rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS rust
+# SECURITY: with a digest the tag above is only a label. This stops the build when the image brings another compiler than
+# the pinned one, for example after a raise that forgot the digest (NIST SP 800-53 CM-2). The pin file gets another name
+# in here, because rustup would act on a file named rust-toolchain.toml and download that release instead of failing.
+# `tr` removes the carriage returns that a checkout on Windows can add.
+COPY rust-toolchain.toml /tmp/rust-pin.toml
+RUN tr -d '\r' < /tmp/rust-pin.toml | grep -Fxq "channel = \"$(rustc --version | cut -d ' ' -f 2)\""
 WORKDIR /build
 COPY --from=nexus-database Cargo.toml /nexus-database/Cargo.toml
 COPY --from=nexus-database crates/nxdb /nexus-database/crates/nxdb

@@ -86,8 +86,8 @@ These sign and verify the NEXUS server list. The format is in [`files/nexus-stun
 ## Container image
 
 ```sh
-# Build (from the repository root; podman or docker).
-podman build -f deploy/nexus-stuns/Containerfile -t nexus-stuns:dev .
+# Build (from the repository root; podman or docker). The nexus-database repository must lie beside this one.
+podman build --build-context nexus-database=../nexus-database -f deploy/nexus-stuns/Containerfile -t nexus-stuns:dev .
 
 # Basic: STUN only, rootless, read-only root, no capabilities, UDP 3478 only.
 podman run -d --name nexus-stuns --read-only --cap-drop=ALL --security-opt no-new-privileges \
@@ -105,12 +105,23 @@ podman run -d --read-only --cap-drop=ALL --security-opt no-new-privileges \
 podman logs nexus-stuns 2>&1 | head -1        # the "pin" to publish in the signed list
 ```
 
+`--build-context nexus-database=../nexus-database` gives the build a second folder. Cargo reads the manifest of every crate
+in the workspace, also when it builds only this one, and two crates name `nxdb` from the
+[nexus-database](https://github.com/Shatoshinakamoto/nexus-database) repository. Always pass it: without it the build looks for
+an image called `nexus-database` on a public registry, where a stranger could take that name (CWE-427). Nothing from that
+folder is compiled into `nexus-stuns`. The other flags are described in the
+[podman build manual](https://docs.podman.io/en/latest/markdown/podman-build.1.html).
+
 On OpenShift the image fits `restricted-v2`: it uses a non-root numeric UID, needs no capabilities and works with a
 read-only root filesystem. Use a UDP `Service`.
 
 Image security settings (also commented in the Containerfile):
-- Base images are pinned by digest: `rust:1.90-bookworm` for the build, `ubi9/ubi-micro` 9.9 to run. UBI micro has no
-  shell and no package manager.
+- Base images are pinned by digest: `rust:1.100.1-bookworm` for the build, `ubi9/ubi-micro` 9.9 to run. UBI micro has no
+  package manager and no download tool. It does contain `bash` and the basic file commands (coreutils), so the other
+  settings below still matter if someone breaks into the server.
+- The builder is the official image of the Rust release that
+  [`rust-toolchain.toml`](../configuration/rust-toolchain.md) pins. The build stops when the image brings another compiler,
+  and [`scripts/rust_toolchain.py`](rust-toolchain.md) compares both files in CI and once a week.
 - The binary is static (musl) and read-only.
 - The service runs as user 10001.
 - The only writable path is `/var/lib/nexus-stuns`, mode 0700.

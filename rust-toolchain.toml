@@ -15,10 +15,13 @@
 #   1. Rust publishes a stable release every six weeks (next expected: 1.101.0 on 2026-12-24, 1.102.0 on
 #      2027-02-04) and point releases in between. Raise the pin within 14 days of a release, and at once when the
 #      release fixes a security advisory in rustc, cargo or the standard library.
-#   2. Change `channel` below, then run in this folder: `python3 -I scripts/rust_toolchain.py check`,
-#      `cargo fmt -- --check`, `cargo clippy --workspace --all-targets --keep-going -- -D warnings` and the tests.
+#   2. Change `channel` below. Change the Rust image (tag and digest) in Dockerfile and deploy/nexus-stuns/Containerfile
+#      in the same commit: rustup does not choose the image that a container build starts from.
+#   3. Run in this folder: `python3 -I scripts/rust_toolchain.py check`, `cargo fmt -- --check`,
+#      `cargo clippy --workspace --all-targets --keep-going -- -D warnings` and the tests.
 #      Fix new lints in the same change, record it in docs/CHANGELOG.md, archive the run in HistoryTest/.
-# Checked by: tests/test_rust_toolchain.py (run by CI) fails if `channel` is not one exact release.
+# Checked by: tests/test_rust_toolchain.py (run by CI) fails if `channel` is not one exact release, or if a container
+#             file does not build with the image of that release.
 [toolchain]
 # The pinned release. One exact version, never `stable`, `beta`, `nightly` or a two-part number such as `1.100`:
 # those move without a change to this file. Pinned on 2026-12-22 (the newest stable release on that day).
