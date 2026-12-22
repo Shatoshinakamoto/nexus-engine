@@ -167,6 +167,8 @@ runs.
 |---|---|---|---|---|
 | 2026-12-22 11:43:16 | bench | `0e140fd` | pass | [Runtime pick route and the desktop card's own code against the real model (NBS-47)](runs/2026-12-22_114316Z_bench_0e140fd/RUN.md) |
 | 2026-12-22 11:42:13 | desktop | `0e140fd` | pass | [Desktop Score on this computer card: helpers, bridge path, Rust parity (NBS-47)](runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md) |
+| 2026-12-22 11:37:22 | embodb-enw29 | `ec0ad64` | pass | [ENW-29 intent tag per skill in nexus-embodb](runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md) |
+| 2026-12-22 11:35:22 | docs | `0d877d7` | partial | [Docs tests after the Sheprd plan sync (wave 4): 5 of 6 pass](runs/2026-12-22_113522Z_docs_0d877d7/RUN.md) |
 | 2026-12-22 11:04:56 | share-egress | `0394d38` | pass | [Egress review of the share clients; learned IPFS gateways must be public](runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md) |
 | 2026-12-22 10:51:47 | bench | `13c75d5` | pass | [NBS-47 runtime pick route in the built runtime, with a real model](runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) |
 | 2026-12-22 10:50:02 | distil | `0b7ec8f` | pass | [distillation checks on the second merge of main (0b7ec8f5): lock file, format, lint, 53 tests, training tests in a relea](runs/2026-12-22_105002Z_distil_0b7ec8f/RUN.md) |
