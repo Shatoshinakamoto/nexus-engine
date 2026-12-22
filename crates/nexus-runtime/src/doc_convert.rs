@@ -10,15 +10,17 @@
 // Design (UNX-SR-07, docs/specs/unx-backend-protocol-and-isolation.md): the parser never runs in the runtime
 // process. Conversion happens in the `nexus-docconv` helper binary, which
 //   1. reads exactly one document from stdin (capped before any parsing),
-//   2. imprisons itself with the CPU-parser seccomp profile (`isolation::self_imprison`: no open/openat, no
-//      unlink, no exec, no network) BEFORE touching a byte of the document,
+//   2. imprisons itself with the CPU-parser seccomp profile (`isolation::self_imprison`: an allow-list that leaves
+//      it memory, threads, clocks and the pipes it already has; no other file, no exec, no network, no other
+//      process) BEFORE touching a byte of the document,
 //   3. checks that a file open now really fails (observed, not assumed) and reports it,
 //   4. runs the `anydoc` converter (MIT) under `catch_unwind`, and
 //   5. answers one JSON object on stdout.
 // The parent side ([`convert_isolated`]) spawns the helper with a fixed argv (protocol flag + an allow-listed
 // format label), an empty environment, `PR_SET_NO_NEW_PRIVS`, die-with-parent and the CPU-parser rlimits
-// (2 GiB address space, 600 s CPU, no file writes, 64 handles), a wall-clock timeout, and a capped read of the
-// answer. An answer from a helper that could still open files is refused.
+// (2 GiB address space, 600 s CPU, no file writes, 64 handles), a filter that already refuses the network and
+// every file change while the helper is being loaded, a wall-clock timeout, and a capped read of the answer. An
+// answer from a helper that could still open files is refused.
 //
 // Inputs:  document bytes from a person or a crawl (UNTRUSTED), a format label (validated against an allow-list).
 // Outputs: Markdown text plus the converter id and the input's SHA-256, or a short display-safe refusal code.
@@ -491,8 +493,9 @@ pub fn run_helper_main_opts(label: &str, page_images: bool) -> i32 {
         return EXIT_IO;
     }
     let too_large = buf.len() > MAX_INPUT_BYTES;
-    // SECURITY: from here on open/exec/network syscalls fail with EPERM (CWE-250, NIST SC-39). Every failure to
-    // install the filter aborts the process, so no byte is parsed unimprisoned.
+    // SECURITY: from here on only memory, threads, clocks and the open pipes work; every other syscall fails
+    // (CWE-250, NIST SC-39, syscall_policy.rs). Every failure to install the filter aborts the process, so no byte
+    // is parsed unimprisoned.
     crate::isolation::self_imprison(crate::isolation::IsolationTarget::CpuParser);
     // Observed, not assumed: the parent refuses an answer from a helper that could still open files.
     let imprisoned = std::fs::File::open("/proc/self/status").is_err();

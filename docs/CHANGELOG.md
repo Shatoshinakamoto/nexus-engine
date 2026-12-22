@@ -1,3 +1,31 @@
+## 2026-12-22 - Helper sandboxes: one list of system calls for all of them, and only the needed calls for the two file parsers
+
+Every helper sandbox had its own list of refused system calls, and each list missed ways around its own rule. For
+example, the document parser could not use `open` and `openat`, but `openat2`, `creat` and io_uring opened the same
+file. Details and evidence: [SECURITY-LOG.md](SECURITY-LOG.md), entry of the same day.
+
+### Added
+- `crates/nexus-runtime/src/syscall_policy.rs`: every call that Linux 6.10 knows, in exactly one group, and the rules of
+  the six sandboxes. Manual: [files/helper-sandbox-calls.md](files/helper-sandbox-calls.md).
+- `crates/nexus-runtime/tests/sandbox_refusals.rs`: a real process in every sandbox tries 81 calls, with a control run
+  outside of any sandbox.
+- `GET /v1/nexus/isolation`: `allowed_syscalls`, `first_unreviewed_syscall` and the layers `no-file-changes`,
+  `no-other-processes` and `no-kernel-controls`. `denied_syscalls` of `cpu-parser` now holds every call that is not
+  allowed.
+
+### Changed
+- The document parser, the dream verifier and the PyTorch converter may make only the calls that they need once they
+  have started. Before, everything was allowed that was not on a list.
+- A program that is started with the `cpu-parser` profile has a filter from its start: it reads files, changes none and
+  has no network. **A supervised service of your own with `isolation: "cpu-parser"` that writes files stops working**
+  (the write answers "not permitted"). The profile always promised this, but nothing enforced it.
+- No helper can use io_uring, reach into other programs, use namespaces, mounts, kernel keys, bpf or performance
+  events, or type into the terminal that the runtime was started from.
+
+### Fixed
+- `GET /v1/nexus/isolation` said that a speech helper on Linux can write only to its scratch folder. Nothing enforces
+  that, so it says now which layer would.
+
 ## 2026-12-22 - `nexus-bench` stops at an option it does not take (NBS-56)
 
 ### Changed
