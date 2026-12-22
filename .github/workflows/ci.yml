@@ -4,9 +4,18 @@ name: CI
 permissions:
   contents: read
 
+# What starts a run:
+#   - a push to main: every state of main is tested (see concurrency below for what happens while a run is going);
+#   - a pull request into main: when it is opened or gets a new commit. GitHub tests the merge of the branch with
+#     main, and starts no run while the pull request has a merge conflict;
+#   - by hand (Actions tab, or `gh workflow run ci.yml --ref <branch>`): the way to test a branch without a pull
+#     request.
+# Pushes to other branches start nothing (since 2026-12-22). They used to, so a commit on a branch with a pull
+# request was tested twice (16 of 16 pull request commits that day) and a branch pushed together with main twice as
+# well (13 commits), while 92 jobs were waiting for the account's limit of jobs that may run at the same time.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
