@@ -1,3 +1,13 @@
+## 2026-12-22 — Speed up card sets `RUSTUP_TOOLCHAIN` from a checked folder name (NTI-147)
+- **Type:** hardening (new input that reaches a child process environment)
+- **CVE / CWE / advisory:** none. CWE-20 (toolchain name allow-list), CWE-59 and CWE-400 (settings file read as a regular file with a size cap; bounded folder listing), CWE-526 (still only the allow-listed environment reaches the child).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `claude-rust/core/src/fast_kit.rs`, `claude-rust/core/src/fast_bridge.rs` (Windows only at run time).
+- **What changed:** when rustup's default is a Windows gnu toolchain and the person set none, the card's fast-anything run gets `RUSTUP_TOOLCHAIN` set to an installed msvc toolchain; a `libnode.dll` failure gets a plain-words hint.
+- **Why it is secure now:** the value comes from a folder name in the person's own rustup folder and must be letters, digits, `.`, `_`, `-`, at most 80 bytes, starting with a letter or digit, so no path or option can pass; the person's own setting is never replaced; any read error leaves the run as before; nothing is installed or downloaded.
+- **Not covered:** someone who can already write the person's rustup folder can add a toolchain there; that is the same trust as rustup itself.
+- **Verification:** `cargo test -p claude-rust-core --lib fast` 22 passed (3 new, with hostile names and an oversized settings file); clippy clean on the two files; not yet run on Windows. Run: `HistoryTest/runs/2026-12-22_125126Z_fast-card-nti147_abcb77f`.
+
 ## 2026-12-22 — Distillation gate: answers judged row by row in whole numbers; the size of a test is fixed before the lesson (DST-14)
 - **Type:** hardening (rule change in a feature that is `off` by default)
 - **CVE / CWE / advisory:** none. CWE-345 (the decision is recomputed from signed counts; the number of questions and the pass rule are given before training), CWE-190 (128-bit arithmetic on 32-bit counts), CWE-20 (ranges; the four counts must fit together), CWE-494 (the GSM8K file and both model files are checked by SHA-256), CWE-78 (the runner starts the job with a fixed argument list, no shell), CWE-73 (the runner writes only into a new folder).

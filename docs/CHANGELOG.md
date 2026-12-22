@@ -1,3 +1,11 @@
+## 2026-12-22 - Speed up card: the right Rust toolchain on Windows by itself (NTI-147)
+
+### Added
+- On Windows, when rustup's default toolchain is a gnu one and no `RUSTUP_TOOLCHAIN` is set, the Speed up card runs
+  fast-anything with an installed msvc toolchain, so Node ports can build. A failure that names `libnode.dll` now
+  ends with the one install command in plain words. Not yet run on Windows (PC check `NTI-PC-147`).
+  Run: [2026-12-22_125126Z_fast-card-nti147_abcb77f](../HistoryTest/runs/2026-12-22_125126Z_fast-card-nti147_abcb77f/RUN.md)
+
 ## 2026-12-22 - Browser agent: third held-out task set, 7B result 0 of 10 (NTI-134)
 
 ### Added

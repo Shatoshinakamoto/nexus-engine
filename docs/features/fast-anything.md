@@ -142,6 +142,7 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 | Speed up card: "The NEXUS runtime is not running" | Start the runtime on Home; the card's port step talks to it on 127.0.0.1. |
 | Speed up card: "Rust crates are not downloaded yet" | Run the `cargo fetch --manifest-path ...` line the card shows, once, with network; then port again. |
 | Speed up card: the model says it verified, but the port shows Failed | Only the Verify result counts; the model's text is its own claim. Press Verify or port again. |
+| Speed up card on Windows: a Node port fails with `libnode.dll not found` | The default Rust toolchain is the gnu one. Run `rustup toolchain install stable-x86_64-pc-windows-msvc` once; the card then uses it by itself (`NTI-147`). Your own `RUSTUP_TOOLCHAIN` is never replaced. |
 | Speed up card: "Verify this port first" | Switch on is offered only for a port that passed every recorded call; press Verify, or port again. |
 | Gateway refuses to start: `NEXUS_MCP_APPROVER_TOKEN` | The fast-anything preset holds tools for approval; set a separate approver token (32+ bytes). |
 | `--fast-anything answered version ...` in package.mjs | Build it from `third_party/fast-anything` (the pin), not another copy. |
@@ -210,6 +211,15 @@ Since NTI-PC-8 (2026-12-13) the card says what to do in that case and keeps the 
   and the card shows the one command to run once with network:
   `cargo fetch --manifest-path "<project>/.fast/ports/<port>/Cargo.toml"`. NEXUS never runs it itself (the sandbox
   stays offline, NIST SC-7); the card shows it only for an answer that starts with `cargo fetch `.
+- **Windows with a gnu Rust default (`NTI-147`).** napi-build cannot build a Node port with the windows-gnu
+  toolchain (it needs `libnode.dll`). When the person set no `RUSTUP_TOOLCHAIN` and rustup's `settings.toml` names a
+  `...-pc-windows-gnu` default, the bridge sets `RUSTUP_TOOLCHAIN` for the card's fast-anything run to an installed
+  msvc toolchain of the same processor (same channel first, then `stable`, then the first name in sorted order).
+  The name comes from a folder name, so it must pass an allow-list (letters, digits, `.`, `_`, `-`, at most 80
+  bytes: CWE-20); the settings file is read only as a regular file of at most 64 KiB and at most 256 folder names
+  are looked at (CWE-59, CWE-400). Nothing is installed or downloaded. When no msvc toolchain is installed and the
+  run's output names `libnode.dll`, the card's error ends with the one `rustup toolchain install` command to run.
+  Unit tests: `HistoryTest/runs/2026-12-22_125126Z_fast-card-nti147_abcb77f`; the Windows run is PC check `NTI-PC-147`.
 - **The model's summary is not proof.** The agent's closing summary is the model's own text: on the PC a 7B wrote that
   it had verified the port although its verify call had been refused. The bridge now returns it apart as
   `modelSummary`, the card shows it under "The model said (its own words, not a check)", and the toast, badges and
