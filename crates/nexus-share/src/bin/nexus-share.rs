@@ -71,6 +71,9 @@ const USAGE: &str = "usage:
   nexus-share availability --manifest FILE LEASE_FILE...
   nexus-share vote --manifest FILE --key-dir DIR --out FILE (--works | --broken) [--with LABEL] [--note TEXT] [--pq]
   nexus-share votes --manifest FILE VOTE_FILE...
+  nexus-share away --manifest FILE... --key-dir DIR --out FILE [--days N] [--pq]
+  nexus-share recruit --manifest FILE... [--lease FILE]... [--away FILE]... [--seeding CID]...
+                      [--free-bytes N] [--max-item-bytes N] [--max-items N]
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
          [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
@@ -728,6 +731,100 @@ fn main() {
             }
             let t = tally(&votes, &cid, &v.publisher_key);
             print_json(&serde_json::json!({"tally": t, "rejected": rejected}));
+        }
+        "away" => {
+            // CSH-13 publisher-away mode: "keep my items up for N days", only for the signer's own listings.
+            let key_dir = PathBuf::from(a.req("--key-dir"));
+            let key = load_key(&key_dir);
+            let me = hex::encode(ring::signature::KeyPair::public_key(&key).as_ref());
+            let mut cids = Vec::new();
+            for f in a.many("--manifest") {
+                let b = std::fs::read(&f).unwrap_or_else(|_| fail("read_failed"));
+                let v = verify_bytes(&b, policy(&a)).unwrap_or_else(|e| fail(&e));
+                // SECURITY: nobody can ask others to host someone else's listings (CWE-345).
+                if v.publisher_key != me {
+                    fail("not_your_listing");
+                }
+                cids.push(v.manifest_cid);
+            }
+            if cids.is_empty() {
+                usage();
+            }
+            let pq = a.has("--pq").then(|| {
+                PqSigningKey::load_or_create_at(&key_path_beside(
+                    &key_dir.join("share-ed25519.pk8"),
+                ))
+                .unwrap_or_else(|e| fail(&e))
+            });
+            let days = a
+                .one("--days")
+                .map(|d| d.parse().unwrap_or_else(|_| usage()))
+                .unwrap_or(nexus_share::lease::MAX_DAYS);
+            let now = now_secs();
+            let b = nexus_share::recruit::Away::new(&cids, now, days)
+                .sign(&key, pq.as_ref(), now)
+                .unwrap_or_else(|e| fail(&e));
+            let out = PathBuf::from(a.req("--out"));
+            if out.exists() {
+                fail("out_exists");
+            }
+            std::fs::write(&out, &b).unwrap_or_else(|_| fail("write_failed"));
+            print_json(
+                &serde_json::json!({"ok": true, "items": cids.len(), "days": days.clamp(1, 30)}),
+            );
+        }
+        "recruit" => {
+            // CSH-13 recruit action: which followed items this node should take a lease on.
+            let now = now_secs();
+            let num = |k: &str, d: u64| {
+                a.one(k)
+                    .map(|v| v.parse().unwrap_or_else(|_| usage()))
+                    .unwrap_or(d)
+            };
+            let budget = nexus_share::recruit::Budget {
+                free_bytes: num("--free-bytes", 20_000_000_000),
+                max_item_bytes: num("--max-item-bytes", 4 << 30),
+                max_items: usize::try_from(num("--max-items", 3)).unwrap_or(3).min(100),
+            };
+            let mut leases = Vec::new();
+            for f in a.many("--lease") {
+                let b = std::fs::read(&f).unwrap_or_else(|_| fail("read_failed"));
+                if let Ok(l) = nexus_share::lease::verify(&b, policy(&a), now) {
+                    leases.push(l);
+                }
+            }
+            let mut away = Vec::new();
+            for f in a.many("--away") {
+                let b = std::fs::read(&f).unwrap_or_else(|_| fail("read_failed"));
+                if let Ok(x) = nexus_share::recruit::verify_away(&b, policy(&a), now) {
+                    away.push(x);
+                }
+            }
+            let seeding = a.many("--seeding");
+            let mut cands = Vec::new();
+            for f in a.many("--manifest") {
+                let b = std::fs::read(&f).unwrap_or_else(|_| fail("read_failed"));
+                let v = verify_bytes(&b, policy(&a)).unwrap_or_else(|e| fail(&e));
+                let mc = v.manifest_cid.to_string();
+                cands.push(nexus_share::recruit::Candidate {
+                    manifest_cid: mc.clone(),
+                    publisher_key: v.publisher_key.clone(),
+                    bytes: v.manifest.files.iter().map(|x| x.bytes).sum(),
+                    seedable: nexus_share::licence::may_seed(&v.manifest).is_ok(),
+                    followed: true,
+                    seeding: seeding.contains(&mc),
+                    // SECURITY: only leases for exactly this listing and content count.
+                    leases: leases
+                        .iter()
+                        .filter(|l| {
+                            l.lease.manifest_cid == mc && l.lease.root_cid == v.manifest.root_cid
+                        })
+                        .cloned()
+                        .collect(),
+                });
+            }
+            let picks = nexus_share::recruit::pick(&cands, &away, budget, now);
+            print_json(&serde_json::json!({"picks": picks, "considered": cands.len()}));
         }
         _ => usage(),
     }

@@ -296,6 +296,10 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 7. Troubleshooting
 
+- `not_your_listing` from `away`: an away request may only name listings signed with the same key.
+- `recruit` prints no picks: every followed item is healthy (3+ providers, not ending within 2 days), already
+  seeded, not seedable (licence or pointer-only), or larger than the budget (`--free-bytes`, `--max-item-bytes`).
+
 - `ipfs is off` (409): set `NEXUS_SHARE_IPFS=on` and restart the runtime; `offline mode is on`: turn Offline Mode off.
 - `bad_ipfs_url:<variable>` (422): that setting is not an https DNS name or a loopback http address.
 - `ipfs_fetch_failed:<last error>`: no gateway returned a CAR that verifies (`not_a_car`, `http_status:<n>`,

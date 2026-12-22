@@ -28,6 +28,7 @@ pub mod manifest;
 pub mod packs;
 pub mod preview;
 pub mod publish;
+pub mod recruit;
 pub mod snapshot;
 pub mod tensors;
 pub mod unixfs;

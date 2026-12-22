@@ -1,3 +1,12 @@
+## 2026-12-22 — Recruit picks and away requests cannot make nodes host others' items (CSH-13)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (away requests canonical and signed, counted only for listings signed by the same key; CLI refuses to sign for other publishers' listings), CWE-400 / CWE-770 (picks within free bytes, per-item size and item count; requests capped at 16 KiB, 500 items, 30 days, no post-dating), CWE-613 (bounded lifetimes), licence rules (CSH-22) for seedability.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/recruit.rs` (new), `lib.rs`, `bin/nexus-share.rs`; `claude-rust/core/src/share_cli.rs` (pass-through list). No new dependencies.
+- **What changed:** the recruit flag became an action (which items to seed) and publishers can sign away requests.
+- **Why it is secure now:** recruiting is a hosting hint only; content is still verified on fetch, and a stranger's request has no effect. Formal compliance needs an assessment.
+- **Verification:** HistoryTest run for this change (area `share`).
+
 ## 2026-12-22 — Optional public IPFS client is off by default, SSRF-limited and trustless (CSH-20/21)
 - **Type:** hardening (new outbound feature, default off)
 - **CVE / CWE / advisory:** none. CWE-918 (settings only https DNS names or loopback http; routing-found gateways DNS-on-443-TLS only, IP literals dropped; no redirects; CIDs re-parsed), CWE-345 (every gateway CAR installed through the full verifier; tampered CAR refused in the lab test), CWE-400 / CWE-409 (CAR capped by the signed sizes, routing answers 1 MiB, idle timeouts, one fetch at a time), CWE-522 / CWE-532 (pinning token from the environment per request, Bearer only to the configured service, never logged or returned), CWE-636 / NIST SC-7 (off by default, refused under Offline Mode), NIST AU-2 (fixed-text events).
