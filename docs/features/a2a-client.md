@@ -36,10 +36,10 @@ sequenceDiagram
     N->>R: GET /v1/nexus/offline
     R-->>N: offline_mode: false (anything else = refuse)
     N->>A: GET Agent Card
-    N->>N: JWS EdDSA signature over RFC 8785 card, pinned key; JSON-RPC address on the card host
+    N->>N: JWS EdDSA signature over RFC 8785 card, pinned key, JSON-RPC address on the card host
     N->>A: POST JSON-RPC SendMessage (A2A-Version: 1.0, Bearer from NEXUS_A2A_TOKEN_*)
     A-->>N: Task (INPUT_REQUIRED with a write question, or COMPLETED with the answer)
-    N-->>P: cleaned text, labelled untrusted; the approve command for a write question
+    N-->>P: cleaned text, labelled untrusted, the approve command for a write question
 ```
 
 - **Allow-list** `<data>/a2a/agents.json` (version 1): `{name, card_url, key, token_env}` per agent, at most 64.

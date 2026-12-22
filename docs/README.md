@@ -12,6 +12,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/files/site-ecosystem.md`](./files/site-ecosystem.md) | `site/tools/ecosystem.json`: the list of public NEXUS sites every page links to, every entry and both allow-lists. |
 | [`docs/commands/site-check-ecosystem.md`](./commands/site-check-ecosystem.md) | `site/tools/check-ecosystem.mjs`: checks the links between the NEXUS sites, offline or with `--live`. |
 | [`docs/configuration/site-vercel.md`](./configuration/site-vercel.md) | `site/vercel.json`: which branches deploy, when a deployment is skipped, redirects and every security header. |
+| [`docs/configuration/site-live-workflow.md`](./configuration/site-live-workflow.md) | `.github/workflows/site-live.yml`: moves the branch Vercel deploys, only when `site/` changed on `main`. |
 | [`docs/user-guide/getting-started.md`](./user-guide/getting-started.md) | Step-by-step tutorial: install, build, run the proxy (mock + real Ollama), and basic usage. |
 | [`docs/user-guide/using-with-clients.md`](./user-guide/using-with-clients.md) | How to connect Continue.dev, Open WebUI, curl, and Python clients to NEXUS. |
 | [`docs/user-guide/deployment-and-security.md`](./user-guide/deployment-and-security.md) | Local Docker deployment, mock versus real Ollama, persisted state, backups, and network security boundaries. |
@@ -166,20 +167,28 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-a2a.md`](./commands/nexus-a2a.md) | `nexus a2a` (A2A-2, opt-in): hand tasks to allow-listed Agent2Agent 1.0 agents with pinned, signed Agent Cards; every flag, env, exit codes. |
 | [`docs/features/community-sharing-hub.md`](./features/community-sharing-hub.md) | Community sharing hub: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades and lineage (CSH-1..7). |
 | [`docs/files/share-hub-files.md`](./files/share-hub-files.md) | Community hub settings, sync position and held revocation list of the desktop runtime. |
+| [`docs/files/share-fit-files.md`](./files/share-fit-files.md) | Remembered model hashes and the optional lineage graph behind the desktop's adapter fit grades (CSH-44). |
 | [`docs/files/share-package-format.md`](./files/share-package-format.md) | The `nexus-share-v1` manifest, canonical JSON, signature domain, CID and CAR layout. |
 | [`docs/commands/nexus-share-cli.md`](./commands/nexus-share-cli.md) | `nexus share` (CSH-11): community status/seed/fetch through the runtime, other share commands through the nexus-share tool. |
 | [`docs/commands/nexus-share.md`](./commands/nexus-share.md) | `nexus-share` CLI: cid, pack, verify, install, inspect-lora, profile, fit. |
 | [`docs/features/network-benchmark-scoring.md`](./features/network-benchmark-scoring.md) | Network benchmark scoring core (`crates/nexus-bench`, NBS-1/3/20): benchmark registry, signed result and import records with citations, gap-closed / axis / type scores and the NEXUS Universal Score. |
 | [`docs/features/autonomous-distillation.md`](./features/autonomous-distillation.md) | Autonomous distillation (DST-1..7, LTS-1): who teaches whom, the training gate, the ledger, limits and risks. |
-| [`docs/commands/nexus-distil.md`](./commands/nexus-distil.md) | `nexus-distil` CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap. |
+| [`docs/commands/nexus-distil.md`](./commands/nexus-distil.md) | `nexus-distil` CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap, answer-rows. |
 | [`docs/commands/distil.md`](./commands/distil.md) | `nexus-runtime distil`: one model teaches another; the adapter is kept only when the student improves on held-out rows. |
 | [`docs/commands/distil-auto.md`](./commands/distil-auto.md) | `nexus-runtime distil-auto`: one autonomous step or a timer, and its configuration file. |
 | [`docs/files/distil-record-formats.md`](./files/distil-record-formats.md) | `nexus-distil-plan-v1`, `-result-v1`, `-check-v1` and `nexus-lora-job-v1` record fields. |
+| [`docs/commands/dst-rows-gsm8k.md`](./commands/dst-rows-gsm8k.md) | `scripts/real/dst_rows_gsm8k.py`: training and held-out rows from one pinned GSM8K file, the same bytes on every machine. |
+| [`docs/commands/dst-long-lesson.md`](./commands/dst-long-lesson.md) | `scripts/real/dst_long_lesson.py`: one long distillation lesson judged by a pass rule and a number of questions fixed beforehand (DST-14). |
 | [`docs/commands/nbs-bench-swarm-routes.md`](./commands/nbs-bench-swarm-routes.md) | `scripts/real/nbs_bench_swarm_routes.sh`: real check of the benchmark record routes in the built runtime (NBS-34). |
 | [`docs/commands/nbs-runtime-pick-routes.md`](./commands/nbs-runtime-pick-routes.md) | `scripts/real/nbs_runtime_pick_routes.sh`: real check of `GET /v1/nexus/bench/pick` in the built runtime, with a real model (NBS-47) |
 | [`docs/commands/nbs-queue-decentral-check.md`](./commands/nbs-queue-decentral-check.md) | `scripts/real/nbs_queue_decentral_check.sh`: real check of `nexus-bench queue` order, claim winner, tamper refusal and verification draws from signed records (NBS-32/33) |
+| [`docs/commands/nbs-hardware-export-check.md`](./commands/nbs-hardware-export-check.md) | `scripts/real/nbs_hardware_export_check.sh`: real check of `nexus-bench host export`, scores per model and hardware class as the `nexus-bench-hardware-v1` file, and of its reference reader (NBS-55) |
+| [`docs/commands/nbs-evidence-check.md`](./commands/nbs-evidence-check.md) | `scripts/real/nbs_evidence_check.sh`: real check of `nexus-bench evidence`, one `nexus-bench-evidence-v1` line per verified result for records kept elsewhere (model lineage in nexus-database), and of its reference reader (NBS-48) |
 | [`docs/commands/nbs-tally-check.md`](./commands/nbs-tally-check.md) | `scripts/real/nbs_tally_check.sh`: real check of `nexus-bench queue tally`, every peer's own verdict per benchmark result and standing per key from public records (NBS-33) |
 | [`docs/commands/nbs-local-pick-check.md`](./commands/nbs-local-pick-check.md) | `scripts/real/nbs_local_pick_check.sh`: real check of `nexus-bench host pick`, the smallest installed model that meets a minimum score on this computer (NBS-47) |
+| [`docs/commands/csh-fit-check.md`](./commands/csh-fit-check.md) | `scripts/real/csh_fit_check.sh`: real-runtime check of the adapter fit grades and the wider community search filters (CSH-44, CSH-45). |
+| [`docs/commands/csh-keys-check.md`](./commands/csh-keys-check.md) | `scripts/real/csh_keys_check.sh`: real-runtime check that a skill with Windows line endings is signed byte for byte and that a separate publisher key folder leaves the usual one alone (CSH-PC-3b). |
+| [`docs/commands/csh-hub-check.md`](./commands/csh-hub-check.md) | `scripts/real/csh_hub_check.sh`: two real runtimes share a package through a real P2P-AI gateway hub, with revocation (CSH-10, CSH-18). |
 | [`docs/features/benchmark-record-swarm.md`](./features/benchmark-record-swarm.md) | Benchmark records between peers without a gateway (NBS-34): `share_bench`, request types 50/51, local routes, limits. |
 | [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1` and `nexus-bench-import-v1` record fields, the benchmark registry and weight profile files. |
 | [`docs/commands/nexus-bench.md`](./commands/nexus-bench.md) | `nexus-bench` CLI: registry, profiles, sign-result, sign-import, verify, score, cite. |

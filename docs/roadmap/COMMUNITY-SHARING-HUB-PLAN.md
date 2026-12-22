@@ -329,7 +329,7 @@ idea is listed twice.
 | CSH-29 | **Share a trained or distilled adapter in one step** (the hub half of LTS-5). After a kept distillation or LoRA job the person can say yes to "Share to the community": the `.nxu` is packed with its fit block, its lineage (base, teacher, parent adapter) and its proof records (CSH-28). Publishing stays a separate yes. An adapter trained on `private` data is not offered the step without an extra warning, because an adapter can reveal parts of its training data | LTS-5, DST-8, CSH-28, the publish route `share/pack` | **Yes.** It closes train, prove, share. The hub half is small once CSH-28 exists | DST thread owns the button and the call (LTS-5). CSH owns the pack interface it calls | Interface offered to the DST thread; waits on CSH-28 |
 | CSH-30 | **Distillation ledger records over the block exchange** (DST-9). A signer's records are content-addressed blocks, so seeders keep them available when the signer is offline; no new transport | DST-9, the CSH-12 exchange | **Later.** Worth it once two or more machines run distillation. Until then local ledgers are enough | DST thread (it tells this thread before it starts); CSH gives block fetch by content id | Waiting |
 | CSH-31 | **Scores for hardware like mine.** A model listing shows the measured score and speed on this computer's hardware class, from host cards (NBS-43), and search can ask for "meets score X on hardware like mine" | NBS-43..45, the scores file `nexus-bench-scores-v1` | **Yes for showing.** Usage: nobody downloads 40 GB to learn it crawls here. Only measured numbers are shown | NBS thread owns the rule and the export; CSH stores and shows the rows | Planned; needs host-card rows in the export (asked) |
-| CSH-32 | **The smallest listed model that is good enough.** Search sort "smallest first" among listings that meet a score floor: the hub-wide twin of NBS-47's pick among installed models | NBS-26 scores in the index, NBS-47 | **Yes, small.** Usage: less disk and memory for the same floor. Limit said on the card: listing scores are the network's, not this computer's | CSH | Planned with CSH-45 |
+| CSH-32 | **The smallest listed model that is good enough.** Search sort "smallest first" among listings that meet a score floor: the hub-wide twin of NBS-47's pick among installed models | NBS-26 scores in the index, NBS-47 | **Yes, small.** Usage: less disk and memory for the same floor. Limit said on the card: listing scores are the network's, not this computer's | CSH | **Sort done 2026-12-22** with CSH-45 (`SortBy::Smallest`, `--sort smallest`, "Smallest first" in the desktop next to the score floor). Per-hardware scores on the card wait for CSH-31 |
 | CSH-33 | **Scores in the IDE community panel.** The benchmark block (NBS-29) and the commons score of packs (ENW-21 leftover) on the IDE's item view | NBS-25 block, ENW-21 | **Yes, small.** Same facts in both apps | CSH builds it in its own panel file (IDE `CommunityPanel.tsx`), with the NBS thread's block text | Planned; NBS thread asked to hand NBS-29 over |
 | CSH-34 | **Quant facts on model listings.** The quant kinds inside a GGUF (Q4_K_M, IQ2_XS, ...) are read at pack time into the signed compat block, so they show and filter without a download. The desktop marks "runs natively here" from the runtime's own list of native low-bit kernels (BML-1), never from the publisher | BML-1 native low-bit kernels, `tensors.rs` header reader | **Label: yes, cheap** (usage: pick a quant this computer runs). **Badge: after the BML PC result.** A new compat field needs the Rust, Go and IDE readers changed together | CSH; the big-model thread owns the list of native kinds | Planned |
 | CSH-35 | **Tool-call format on model listings** (PRC-19): which tool-call format the model's chat template speaks, read at pack time | PRC-19 formats | **Maybe.** Helps people who need tool calls. Build only if the format can be read from the header without loading the model; otherwise skip | CSH with the native-tools thread's detector | Check first |
@@ -346,8 +346,8 @@ idea is listed twice.
 
 | Id | Idea | Builds on | Worth it | Owner | Status |
 |---|---|---|---|---|---|
-| CSH-44 | **Fit grades in the desktop.** A listed adapter is graded against every model installed here (Exact, Same weights, Compatible variant, ...) with the plain reason, and search gets "only what fits my models" | `fit.rs`, `lineage.rs`, the runtime's models folder | **Yes, first.** It is the owner's first ask, and the logic exists | CSH | Planned, build 1st |
-| CSH-45 | **Full search in the desktop**: licence, largest size, newest version only, post-quantum only, score floor, sort (newest, score, smallest) | `index.rs` filters | **Yes, cheap.** The index already does it | CSH | Planned, build 1st with CSH-44 |
+| CSH-44 | **Fit grades in the desktop.** A listed adapter is graded against every model installed here (Exact, Same weights, Compatible variant, ...) with the plain reason, and search gets "only what fits my models" | `fit.rs`, `lineage.rs`, the runtime's models folder | **Yes, first.** It is the owner's first ask, and the logic exists | CSH | **Done 2026-12-22** (runtime `share_fit.rs`, routes `GET`/`POST /v1/nexus/swarm/share/fit`, `fits=mine` in search, desktop `ShareFit.tsx`; feature page section 4c). Known limit: `fits=mine` misses PEFT adapters that state neither a family nor a base hash. PC check: "Check against my models" with a real adapter |
+| CSH-45 | **Full search in the desktop**: licence, largest size, newest version only, post-quantum only, score floor, sort (newest, score, smallest) | `index.rs` filters | **Yes, cheap.** The index already does it | CSH | **Done 2026-12-22** (search route filters `licence`, `max_bytes`, `latest`, `pq`, `publisher`, `min_score`, `score_type`, `min_type_score`, `bench_verified`, `sort`; "More filters" in the desktop; feature page section 4c) |
 | CSH-46 | **Use an installed item.** One step hands a verified package to the importer of its kind: quorum to the quorum list, adapter to the adapter library (one click only for the three shape-proven grades), skill to the skill importer with its own approval steps. Other kinds show where the files are | existing importers (`/v1/nexus/quorums`, `/v1/nexus/adapters/library`, `/v1/nexus/skills/import`) | **Yes.** Usage: today a fetched item sits in a folder. Safety: nothing runs; the importers' own checks still apply | CSH (calls the importers, does not change them) | Planned, build 2nd |
 | CSH-47 | **Update notices.** An installed item shows "a newer version is listed" (same publisher key and name). For text kinds the change is shown before updating. Never automatic | the index's version order, the `parent` field | **Yes, cheap.** Safety: a person sees what a skill update changes | CSH | Planned, build 4th |
 | CSH-48 | **Installed list with remove**: what is installed, where it went, remove it | `share/status` | **Yes, small** | CSH | Planned |
@@ -430,6 +430,34 @@ README" was invisible (a button with a label but no text). Fixed the same day.
 wizard: check a folder with a planted fake token, the review names file, line and kind, sign after accepting;
 (3) hub card: save a hub address, the key field is a password field and comes back empty, "Get new listings" shows
 a count, "Get from the hub" installs, "List on the hub" publishes; (4) the IDE Publish tab.
+
+**CSH-PC-3b result (2026-12-22, engine 5e7e037e5, IDE 8e9cdf3): partial.** Passed in light and dark: "Show README",
+the publish wizard, "Get from the hub", "List on the hub", new listings and changing the hub, the replay badge, and
+the IDE Publish tab. The Kubo cross-check (Kubo 0.43.2) passed 9 of 9 and the LM Studio library fit passed (26 GGUF
+files answered with a reason, none `no_weights`). Not run: listing from the IDE (needs a key typed into a password
+field) and fetch on a second node. Five findings:
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | A `SKILL.md` with Windows line endings (every skill checked out by git on Windows) is refused as `bad_skill`, in the IDE and in `nexus-share pack` | **Fixed 2026-12-22**: the header is read with LF or CRLF and with a byte order mark; no file is rewritten (feature page 4d) |
+| 2 | Signing in the desktop test copy (`--nexus-data-dir`) put its key into the person's real `~/.nexus/share-keys` | **Fixed 2026-12-22**: such a copy keeps its keys in `<data folder>/share-keys`; the usual folder is unchanged for everyone else (feature page 4e) |
+| 3 | The desktop drops `NEXUS_SHARE_HUB_KEY` from the runtime it starts | Open: to be documented (the drop is a deliberate control; the key goes into the hub form) |
+| 4 | The hub download, folder check and signing confirmations show raw request text | Open |
+| 5 | Five vision projectors and the second part of a split model are described as "it has fewer layers" | Open |
+
+Found while fixing 2 and not fixed: a `--nexus-data-dir` copy still uses the per-user swarm settings folder
+(`swarm/share/` with the packages, the index and the hub settings, and the peer identity). Giving such a copy its own
+swarm folder also gives it another peer identity, so it is an open decision for the peer swarm, not a hub change.
+
+**CSH-PC-3c (to run, after the fixes above):** on Windows, with the desktop test copy started with
+`--nexus-data-dir=A:\nexus-tests\...`: (1) note the files and their change times in
+`%USERPROFILE%\.nexus\share-keys`; (2) in the copy, check and sign a skill folder that git checked out (CRLF): the
+review opens and signing works; (3) `<data folder>\share-keys\share-ed25519.pk8` now exists and only your account
+may read it (`icacls`); (4) `%USERPROFILE%\.nexus\share-keys` has the same files and change times as in step 1;
+(5) the publisher key shown for the new package differs from the one a package signed in the normal desktop
+shows; (6) `nexus-share pack` on the same CRLF skill works, and `nexus-share install` of that package gives files
+equal to the source (`fc /b`); (7) on an adapter listing, "Check against my models" lists the installed models with
+a grade and a reason (the PC step of CSH-44).
 
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.

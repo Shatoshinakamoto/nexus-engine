@@ -35,7 +35,7 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
 | `--top-k` | 64 | 1..=1024 | Teacher probabilities kept per position |
 | `--max-seq` | 512 | 2..=1024 | Longest lesson in tokens; longer rows are skipped and counted |
 | `--max-new` | 384 | 1..=1024 | Longest answer of teacher and student; unfinished answers are dropped |
-| `--check-answers` | 0 | 0..=2,000 | Held-out rows the student answers before and after. Fewer right answers drop the adapter |
+| `--check-answers` | 0 | 0..=2,000 | Held-out rows the student answers without and with the adapter, the same rows both times. The adapter is dropped when it lost clearly more answers than it gained. [How many](nexus-distil.md#how-many-answers-to-check) |
 | `--key` | as `train-lora` | PKCS#8 Ed25519 | Signs the adapter |
 | `--lifetime-hours` | 168 | 1..=720 | Validity of the adapter |
 | `--max-resident-mb` | 3/4 of free memory | MiB | Refuses before the teacher starts when the student's weights would not fit |
@@ -51,9 +51,16 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
 
 1. Limits, files and links are checked. Rows that repeat a benchmark item or a held-out prompt are removed.
 2. The teacher prepares one lesson per step in file order, then its memory is freed.
-3. The held-out loss is measured, the student trains, and it is measured again.
-4. The adapter is kept when the loss fell by at least 1 % **and** the checked answers did not get worse.
-5. A kept adapter is signed, checked by this node's own verifier and written. A dropped one is only reported.
+3. The held-out loss is measured, the student trains, and it is measured again. A loss that did not fall by at least
+   1 % ends the lesson (`loss_gain_too_small`).
+4. The adapter is signed and checked by this node's own verifier. One that changes a weight matrix by more than 5 % ends
+   the lesson (`norm_too_large`); `largest_change` says by how much.
+5. With `--check-answers`, the student answers the same held-out rows without and with the adapter. Only answers that
+   changed count. The adapter is dropped when the lost answers are clearly more than the gained ones (Wilson 95 % bound,
+   `answers_got_worse`). One answer more or less never decides.
+6. A kept adapter is written. A dropped one is only reported.
+
+The cheap checks come first: a lesson that fails the loss or the size check costs no answer round.
 
 An answer is right when its last number equals the last number in the reference's last line, or, without a number, when it
 contains that line. Do not use `answer` for tasks this rule cannot judge.
@@ -61,7 +68,16 @@ contains that line. Do not use `answer` for tasks this rule cannot judge.
 ## Output
 
 One JSON line: `run` (also written to `--report`), `update_id`, `answers_dropped`, `too_long`, `first_loss`, `last_loss`,
-`teacher_seconds`, `train_seconds`. Fields of `run`: [distil-record-formats](../files/distil-record-formats.md).
+`teacher_seconds`, `train_seconds`, `answers_verdict`, `largest_change`. Fields of `run`:
+[distil-record-formats](../files/distil-record-formats.md).
+
+| Field | Meaning |
+|---|---|
+| `answers_verdict` | `better`: proven by the rule that chooses a teacher (at least 100 rows, 6 changed answers, 2 points, Wilson 95 % bound). `worse`: clearly more lost than gained, the adapter is dropped. `no_clear_difference`: neither. Absent without `--check-answers` |
+| `largest_change` | Largest share by which the adapter changes one weight matrix; the verifier allows 0.05. Absent when the loss check ended the lesson |
+
+**Kept is not proven better.** A kept adapter passed the loss and the size check and did not answer clearly worse. Only
+`answers_verdict: better` says its answers improved.
 
 `reason` is `kept`, `loss_gain_too_small`, `answers_got_worse`, or a verifier code such as `norm_too_large` (lower `--lr`
 or `--steps`).

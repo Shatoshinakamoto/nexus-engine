@@ -543,6 +543,8 @@ pub mod lessons_share;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
+/// Fit grades of a listed adapter against the models installed here, and "fits my models" search (CSH-44).
+pub mod share_fit;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
 pub mod share_hub;
 /// Optional public IPFS for community packages (CSH-20/21).

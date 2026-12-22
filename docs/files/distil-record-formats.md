@@ -44,12 +44,33 @@ benchmark records.
 | `teacher_base`, `student_base` | SHA-256 of the model files |
 | `train_sha256`, `heldout_sha256`, `train_rows`, `heldout_rows` | Digests of both row files and the rows used |
 | `loss_before_micro`, `loss_after_micro` | Mean held-out loss of the student |
-| `answers` | `n`, `before`, `after`: checked answers, when measured |
+| `answers` | `n`, `before`, `after`: checked answers, when measured. Optional `wins` and `losses`, both or neither: the same rows compared one by one ([below](#answers-row-by-row)) |
 | `kept`, `reason`, `adapter_cid` | The decision. `kept` with numbers that fail the gate is refused |
 | `overlap_checked`, `rows_removed` | Whether benchmark items were compared, and the rows left out |
 | `hardware`, `wall_ms` | Shown, never compared |
 
 Dropped runs are recorded too, so nobody repeats them.
+
+### Answers, row by row
+
+| Field | Meaning |
+|---|---|
+| `n` | Held-out rows the student answered, the same rows before and after the lesson |
+| `before`, `after` | Right answers without and with the adapter |
+| `wins` | Rows that were wrong before and right after |
+| `losses` | Rows that were right before and wrong after |
+
+The four counts must fit together: `wins` is at most `n - before`, `losses` at most `before`, and
+`before + wins = after + losses`. A record that breaks this, or carries only one of `wins` and `losses`, is refused
+(`bad_answers`).
+
+**The gate with them.** `kept` is refused only when the losses are clearly more than the wins: `losses > wins` and
+`(losses - wins)² × 10000 > 38416 × (losses + wins)`. That is the Wilson 95 % bound above one half (38416 = 1.96² × 10000),
+in whole numbers, so every reader decides alike. Four losses against no win are clear, three are not; 337 against 288 lies
+exactly on the bound and is not clear.
+
+**Without them** (records written before 2026-12-22, or by a writer that only counts): `kept` is refused when `after` is
+below `before`. The older records keep their bytes and their content ids.
 
 ## `nexus-distil-check-v1`: a second measurement
 

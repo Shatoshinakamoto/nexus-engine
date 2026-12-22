@@ -1,0 +1,11 @@
+id: 2026-12-22_124102Z_distil_2753f1d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 11
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 33.9
+commit: 2753f1dbdd8cf0ceec715c88828a0fa3d09dad78
+machine: cloud

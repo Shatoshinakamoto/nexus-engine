@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "88cc5785dcb27ef17ea636cbe350a887e70019db2fb80d5837785224f3cefe9f",
+   "size": 2384
+  },
+  "artifacts/rust-checks.sh": {
+   "sha256": "eb382b0cb0b130fca245436af817d3e875e302bfa9749e7c3f05c1c0f82276fc",
+   "size": 1795
+  },
+  "command.txt": {
+   "sha256": "32f5057ba903f237f6f73e0d1c978cd05dd756e215fa460bc8b26db6eba0755e",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "0ffc5b9b768514f6f1e83c2d218357e07b98b76e7d49dc1337074f17a6424c64",
+   "size": 333
+  },
+  "logs/output.log": {
+   "sha256": "47518dae767db29396c517afb79fb16520e20728a683a22ac2d4fbaaa1330874",
+   "size": 64397
+  },
+  "results/summary.txt": {
+   "sha256": "409583845282e5d638423b387aff40a7e951abd2d00e513e25e34ff4a253d779",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92c5703307aa788ccceedb29f9665161999ce6951fa6b63b29efe125a7e627da",
+  "run_id": "2026-12-22_124102Z_distil_2753f1d"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "a9c3d75ed7085b9f7b56a22e3db9a68a03bbe932",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T12:52:02Z",
+  "dirty": false,
+  "duration_s": 343.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_125202Z_share_a9c3d75",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 781,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 19,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fit grades and full search in the desktop: Rust unit tests, fmt and clippy (CSH-44, CSH-45)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 scripts/docs-tests.py; a=$?; python3 scripts/master-roadmap-inventory.py --check; b=$?; exit $((a+b))

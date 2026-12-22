@@ -504,6 +504,23 @@ result for (model, hardware, benchmark) decides, so a card can't hide a worse la
 maximum age, `confident` (the lower end of a 95 % interval must pass) and `confirm` (N admitted peers agree item by
 item on the same data and settings). Every doubt refuses the peer with a fixed reason.
 
+**Shown per hardware (built, NBS-55).** `nexus-bench host export` writes `nexus-bench-hardware-v1`: per model and
+hardware class the number of hosts and, per benchmark, the middle host's value (of two the worse), the range, and
+the hosts' own speed and memory figures. One key is one host and its newest result decides, as in the filter, with
+the same default limits (30 days, 100 items). The caller can count only admitted keys and only results on a live
+card. It is its own file beside the scores export,
+because readers of that file refuse unknown fields. Speed and memory stay display only, as the table above says.
+
+**Evidence for records kept elsewhere (built, first half of NBS-48).** `nexus-bench evidence` verifies signed
+results and prints one `nexus-bench-evidence-v1` line each: the record's SHA-256 and id, the signer, the model's
+content id, the benchmark, the value in whole millionths, the direction, the item count, the hardware text, the
+time, the benchmark version and a hash over the run settings. With `--model-file` it also prints the model file's
+plain SHA-256, but only when that file is the model the signed record names; any other file stops the call. A store
+that keeps its own records about models (the lineage of a merged or grown model in nexus-database) keeps these
+lines beside its record and never copies the signature check. A line is derived and unsigned: the proof stays the
+signed record it names by hash. `nexus-bench evidence-check` is the reference reader, and
+`crates/nexus-bench/tests/data/evidence-vectors.json` holds good and refused lines for readers written elsewhere.
+
 **Selection rules for all callers.**
 1. A score floor only **removes** peers. It never adds one and never lowers a trust, licence or approval rule.
 2. No peer left means a clear refusal with reasons, or the caller's stated fallback. The floor is never dropped silently.
@@ -518,13 +535,14 @@ item on the same data and settings). Every doubt refuses the peer with a fixed r
 | nexus-engine | `nexus-runtime` picks the smallest installed model that meets a floor for the task, instead of a fixed name; the desktop shows "your score on this computer" beside the network's, and warns when a local run is clearly lower (wrong template, broken quant or kernel) | NBS-47 |
 | nexus-p2p-network | per-request and per-tier floors in the gateway router, shown in the "why this node" view; `climb-best` starts from measured scores, not only priors; federation placement and mission helpers use the same filter; distillation picks teachers from paired results | NBS-45 |
 | nexus-p2p-network (provider) | `p2pbench` scores the owner's own models when idle and publishes the host card | NBS-46 |
-| nexus-database | NXDB stores and merged or grown models carry result CIDs in their lineage, so a merge that lowers a score is visible; the escalation step picks the next model by floor | NBS-48 |
+| nexus-database | NXDB stores and merged or grown models carry benchmark evidence beside their lineage (lines from `nexus-bench evidence`, each naming its signed record by hash), so a merge that lowers a score is visible; the escalation step picks the next model by floor | NBS-48 (nexus-database rows NXDB-73 and NXDB-74) |
 | 9router-nexus | combos order or skip models by a floor per task; imported scores keep their "imported" label and source | NBS-49 |
 | tandemforge | the model registry shows coding and tool-call scores per model and computer; mission roles state a floor, which fits its "smallest capable model" principle | NBS-50 |
 | nexus-p2p-ide | a floor per agent role (planner, coder, reviewer) in settings, and scores in the model picker | NBS-51 |
 | nexus-p2p-private | the master stores and witnesses host cards for its federations as one optional source; admins set the default admitted keys | NBS-52 |
 | arena-nexus-engine | its auto-mode and compression experiments report paired scores as well as speed, so a faster method that loses accuracy is seen at once | NBS-53 |
 | artex | the operator can require a tool-call and instruction-following floor before a model may drive an autonomous run; it reads the public JSON only, so its AGPL code stays separate, and no offensive benchmark is added | NBS-54 |
+| nexus-engine (catalog) | a model's page shows what hosts measured on each hardware class (score, speed, memory, number of hosts), so a reader sees the model "on hardware like mine"; the community hub builds the view (its row CSH-31) from the `nexus-bench-hardware-v1` export | NBS-55 |
 
 **Further ideas from the brainstorm, not yet rows:** route by task class with a different benchmark for each; canary
 items mixed into normal traffic to notice a peer that swapped its model; automatic re-scoring after a driver or runtime
@@ -620,13 +638,15 @@ providers, then media types.
 | NBS-45 | P2P-AI | **Done 2026-12-22** (nexus-p2p-network `docs/features/minimum-score-routing.md`; shared vectors `crates/nexus-bench/tests/data/host-vectors.json`). Gateway: read host cards from nodes, Go filter kept identical by vectors, minimum score per request and per tier, reasons in the routing explanation | 44 |
 | NBS-46 | P2P-AI | **Done 2026-12-22** (`p2pbench own`; Windows run open). `p2pbench` opt-in: score the owner's own models when idle, sign and publish the host card, re-score after changes | 43, 17 |
 | NBS-47 | engine | **Partial 2026-12-22** (`host::local_score`, `host::pick_smallest`, `nexus-bench host pick`, gate `scripts/real/nbs_local_pick_check.sh`; runtime route `GET /v1/nexus/bench/pick`, `bench_pick.rs`, gate `scripts/real/nbs_runtime_pick_routes.sh`; desktop card "Score on this computer" on the Swarm page, `claude-ui` `BenchPick.tsx`, bridge action `benchPick`). Open: comparing with the network's score in the card, a model name that picks inside a chat request, models stored as folders, click-through in the packaged app on Windows (PC). Runtime and desktop: smallest installed model that meets a floor; "your score on this computer" against the network's | 44 |
-| NBS-48 | nexus-database | Result CIDs in model lineage; escalation picks the next model by floor | 44 |
+| NBS-48 | engine, nexus-database | **Partial 2026-12-22** (engine side of the first half: `evidence.rs`, `nexus-bench evidence` and `evidence-check`, shared vectors `crates/nexus-bench/tests/data/evidence-vectors.json`, gate `scripts/real/nbs_evidence_check.sh`). Split agreed with the nexus-database thread: it stores the lines beside a lineage record and shows them (its row NXDB-73, in nexus-database); the escalation step that picks the next model by floor is built here in `nexus-runtime decide`, calling the `nxdb` escalation policy unchanged (its row NXDB-74). Open: NXDB-73 in nexus-database; the escalation step. Result evidence in model lineage; escalation picks the next model by floor | 44 |
 | NBS-49 | 9router-nexus | **Partial 2026-12-22** (9router-nexus pull request 6, merged: `open-sse/services/benchFloor.js`, combo setting `scoreFloor`, `NEXUS_BENCH_SCORES_FILE`, 18 tests; reads the `nexus-bench-scores-v1` export). Open: dashboard form; image, speech, search and fetch combos. Combos ordered or filtered by a floor per task, imported scores labelled | 44, 26 |
 | NBS-50 | tandemforge | Scores in the model registry, floor per mission role | 44 |
 | NBS-51 | nexus-p2p-ide | Floor per agent role, scores in the model picker | 45, 29 |
 | NBS-52 | Private | Master stores and witnesses host cards as an optional source; default admitted keys | 43 |
 | NBS-53 | arena-nexus-engine | Experiments report paired scores beside speed | 44 |
 | NBS-54 | artex | Tool-call and instruction-following floor before an autonomous run; public JSON only, no offensive benchmark | 45 |
+| NBS-55 | engine | **Done 2026-12-22** (`hardware.rs`, `nexus-bench host export` and `host export-check`, example file `crates/nexus-bench/tests/data/hardware-export-v1.json`, gate `scripts/real/nbs_hardware_export_check.sh`). Scores per model and hardware class as their own export `nexus-bench-hardware-v1` for catalog pages, asked by the community hub thread (its row CSH-31 builds the view). Open, outside this row: nothing writes the file on a schedule or passes it between peers, and the desktop does not show it | 43, 26 |
+| NBS-56 | engine | Every older `nexus-bench` command refuses an option it does not take, as `evidence` and `evidence-check` do since NBS-48 (`only_flags`). Today an unknown option is skipped together with the argument after it, so a mistyped `--require-pq` drops the post-quantum requirement without a word (CWE-636). Give each command its allow-list, then run every gate that calls the tool in nexus-engine and nexus-p2p-network | 1 |
 | NBS-38 | Private, engine | Sealed items with k-of-n custodians (threshold release); owner decision on custodians | 19 |
 
 ## 13. Owner decisions (auto-decided with the recommended option; each is a switch or a default)

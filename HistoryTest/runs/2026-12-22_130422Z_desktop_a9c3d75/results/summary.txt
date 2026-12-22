@@ -1,0 +1,11 @@
+id: 2026-12-22_130422Z_desktop_a9c3d75
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 299
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 231.0
+commit: a9c3d75ed7085b9f7b56a22e3db9a68a03bbe932
+machine: cloud

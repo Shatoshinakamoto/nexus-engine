@@ -16,7 +16,9 @@
 pub mod aliases;
 pub mod csv;
 pub mod decentral;
+pub mod evidence;
 pub mod export;
+pub mod hardware;
 pub mod hfexport;
 pub mod host;
 pub mod importers;

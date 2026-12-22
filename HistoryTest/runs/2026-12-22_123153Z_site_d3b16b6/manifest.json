@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3f4dd1374e35938e21c0daf161ab16cc94d75b5db367e2dcbfcf836ddebb1a2d",
+   "size": 1894
+  },
+  "command.txt": {
+   "sha256": "1fe83212999710b6fc181e74cecad6967fdac79264f1f44b9e037db417ac4a10",
+   "size": 353
+  },
+  "environment.md": {
+   "sha256": "65a5d124925915af35fa95f5bc942ed8a5a3497d0cffdee87f679124e54beaf2",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "dfd0743f27eb19e54da37a15818f64ac6d0feacbd07766fa23fa45f82d4b8abe",
+   "size": 2091
+  },
+  "results/summary.txt": {
+   "sha256": "88a4b00e1970f44a90e33fc3bd1571c2f203cf87de10cae69ea1e79e8e9da3a4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5669b7199fac0c2a5035b4c1999e0c83f7a4d98fd55ddf20a01d887e02bd806c",
+  "run_id": "2026-12-22_122533Z_runtime_819f0d6"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "claude/project-thread-y2fgpw",
+  "collected_utc": "",
+  "commit": "d3b16b64c85a8d67dd20e6e7f9ea2f9933a3506d",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:31:53Z",
+  "dirty": true,
+  "duration_s": 22.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_123153Z_site_d3b16b6",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Public site: site-live publishing rule, workflow script tests and site checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

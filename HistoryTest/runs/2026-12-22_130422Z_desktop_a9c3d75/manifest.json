@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f0c0201aff97ad80b5eb63ce6f293b655e95b7982c47e5fcf413d8c8a3616b9",
+   "size": 2580
+  },
+  "artifacts/browser-check.sh": {
+   "sha256": "4f3db53bf0a9dd170e4ba42f5f2e20639b3fca57ae08ca91f8427358cbae5be6",
+   "size": 1364
+  },
+  "command.txt": {
+   "sha256": "6f548f83d471fed1f218ac92ac2ad9844b5a11f0b58aa9ad3457bb7390423712",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "8b72052e91d6f75c0679bb8cbf2d551861e952e4d6314dee73b4722d299f644f",
+   "size": 285
+  },
+  "logs/output.log": {
+   "sha256": "387321ee021b59f9459737956bca1d2b98fc25f6cd92cd1b02da965a160915cc",
+   "size": 15338
+  },
+  "results/summary.txt": {
+   "sha256": "228b3e000d5238b32891c8d18be3eb8cd41e925dc205d7ccfc6c6da081c1d77e",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa48c152d94959c462b8f1d01f649e39357f50825895db4f4d9592b3d4a7d1a7",
+  "run_id": "2026-12-22_125903Z_desktop_a9c3d75"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "a9c3d75ed7085b9f7b56a22e3db9a68a03bbe932",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T13:04:22Z",
+  "dirty": false,
+  "duration_s": 231.0,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_130422Z_desktop_a9c3d75",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 299,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fit grades and full search in the desktop: browser check in light and dark (CSH-44, CSH-45)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

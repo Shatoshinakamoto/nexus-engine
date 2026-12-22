@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/mendconflicts.py - mend merge conflicts in the project logs · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/mendconflicts.py - mend merge conflicts in the project logs">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<details class="side-group" open><summary>Commands <span class="count">125</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agencyagentssync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/csh-fit-check.html">cshfitcheck.sh</a></li><li><a href="../../reference/commands/csh-hub-check.html">cshhubcheck.sh</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fastanythingsync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nbs-bench-swarm-routes.html">nbsbenchswarmroutes.sh</a></li><li><a href="../../reference/commands/nbs-evidence-check.html">nbsevidencecheck.sh</a></li><li><a href="../../reference/commands/nbs-hardware-export-check.html">nbshardwareexportcheck.sh</a></li><li><a href="../../reference/commands/nbs-local-pick-check.html">nbslocalpickcheck.sh</a></li><li><a href="../../reference/commands/nbs-queue-decentral-check.html">nbsqueuedecentralcheck.sh</a></li><li><a href="../../reference/commands/nbs-runtime-pick-routes.html">nbsruntimepickroutes.sh</a></li><li><a href="../../reference/commands/nbs-tally-check.html">nbstallycheck.sh</a></li><li><a href="../../reference/commands/nexus-a2a.html">nexus a2a — hand tasks to other agents over A2A 1.0 (A2A-2, opt…</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-share-cli.html">nexus share — community packages from the main NEXUS CLI</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-bench.html">nexus-bench</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-distil.html">nexus-distil</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/distil.html">nexus-runtime distil</a></li><li><a href="../../reference/commands/distil-auto.html">nexus-runtime distil-auto</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-share.html">nexus-share</a></li><li><a href="../../reference/commands/nexus-sheet.html">nexus-sheet</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128importgate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/nbs-adapters.html">scripts/bench/nbsadapters.py - network benchmark adapters</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/nexus-lcb.html">scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main tes…</a></li><li><a href="../../reference/commands/mend-conflicts.html" aria-current="page">scripts/mendconflicts.py - mend merge conflicts in the project …</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/dst-long-lesson.html">scripts/real/dstlonglesson.py</a></li><li><a href="../../reference/commands/dst-rows-gsm8k.html">scripts/real/dstrowsgsm8k.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/media-plan-cells.html">scripts/real/mediaplancells.py and mediaplanprobe - measure rea…</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10profile.py - build an expert profile from…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19serveidentity.py - served-answer identity…</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124localaicollection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33shelfbuild.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/artex-upstream.html">scripts/upstream/artexupstream.py - track the ARTEX upstream (i…</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basaltupstream.py - track the Basalt upstream …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/site-check-ecosystem.html">site/tools/check-ecosystem.mjs</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdbchateval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (44)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/mendconflicts.py - mend merge conflicts in the project logs</span></p>
+<article class="content prose">
+<h1 id="scriptsmend_conflictspy---mend-merge-conflicts-in-the-project-logs"><code>scripts/mend_conflicts.py</code> - mend merge conflicts in the project logs</h1>
+<p><strong>Purpose.</strong> Many threads add entries to the top of <code>docs/CHANGELOG.md</code> and <code>docs/SECURITY-LOG.md</code> at the same time, and each test run adds a line to the generated <code>HistoryTest</code> index. So almost every merge of <code>main</code> stops with conflicts in those four files, although nothing really conflicts: both sides only added entries. Mending them by hand is slow and has twice ended with conflict markers committed and pushed. This command resolves exactly that case and nothing else, and has a <code>--check</code> mode that finds conflict markers before a commit.</p>
+<p>It is plan row <strong>LTX-X1</strong> in <a href="../roadmap/ltx-concepts-plan.html"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a>. The idea (understand the change each side made, go back to the common version, apply both changes again) follows <a href="https://github.com/Lightricks/Kintsugi" rel="noopener noreferrer" class="ext">Kintsugi</a> by Lightricks (MIT), which does it for Xcode project files. Only the idea is used; no Kintsugi code.</p>
+<p>This is repository tooling. No crate, package, desktop app or container image reads it.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 scripts/mend_conflicts.py [--repo DIR] [--dry-run] [--no-add]
+python3 scripts/mend_conflicts.py [--repo DIR] --check</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user. No root, no network. It calls <code>git</code> in the repository and, for the HistoryTest index only, this repository's own <code>scripts/history_test.py index</code>.</p>
+<h2 id="what-it-does">What it does</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>How it is mended</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/CHANGELOG.md</code>, <code>docs/SECURITY-LOG.md</code>, <code>CHANGELOG.md</code></td>
+<td>Reads the three versions Git keeps for a conflicted file (the common base, ours, theirs). Splits each into whole entries (an entry starts at a <code>## </code> line outside a code fence). Works out which entries each side added, edited or removed, and writes the base with both sides' changes applied again. New entries from ours come first, then theirs. An entry that is identical on both sides is kept once.</td>
+</tr>
+<tr>
+<td><code>HistoryTest/INDEX.csv</code>, <code>HistoryTest/README.md</code></td>
+<td>The hand-written part of the README is merged three ways with <code>git merge-file</code>. The table and <code>INDEX.csv</code> are generated files, so they are rebuilt from the run folders with <code>scripts/history_test.py index</code>.</td>
+</tr>
+<tr>
+<td>Any other conflicted file</td>
+<td>Left exactly as Git wrote it and named on the output (<code>LEFT</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>It never edits the text between conflict markers. It works from Git's three clean versions, so it gives the same result whatever conflict style Git was set to.</p>
+<p><strong>When it refuses.</strong> The file stays exactly as Git left it, the line starts with <code>REFUSED</code>, and the exit code is 2:</p>
+<ul>
+<li>both sides changed the same old entry in different ways;</li>
+<li>one side removed an entry that the other side edited;</li>
+<li>both sides created the file (there is no common base version);</li>
+<li>one of the three versions already contains conflict markers (an earlier bad merge was committed);</li>
+<li>the file is not valid UTF-8, is larger than 32 MiB, or is a link;</li>
+<li>the result would lose an entry or still contain markers (a last self-check before anything is written);</li>
+<li>both sides changed the hand-written text of <code>HistoryTest/README.md</code> in the same place.</li>
+</ul>
+<p><strong>Measured (2026-12-22, cloud container).</strong> A real two-sided merge of this repository in a throw-away worktree (one new entry in each log and one new test run per side; logs of 1.2 MiB with 961 entries and 1.3 MiB with 845 entries; 2,665 run folders): Git stopped with four conflicted files, and all four were mended and staged in 1.14 s. <code>--check</code> over the 26,851 tracked files took 1.18 s. Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_113601Z_tools-mender_b080736/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_113601Z_tools-mender_b080736</code></a>.</p>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--repo</code></td>
+<td>folder</td>
+<td><code>.</code></td>
+<td>A folder inside the repository to work on.</td>
+<td>The repository top is taken from <code>git rev-parse --show-toplevel</code>; file names come from Git and are checked against the allow-list.</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>none</td>
+<td>off</td>
+<td>Reports what would be mended; changes no file and stages nothing.</td>
+<td>Safe to run at any time.</td>
+</tr>
+<tr>
+<td><code>--no-add</code></td>
+<td>none</td>
+<td>off</td>
+<td>Writes the mended files but does not run <code>git add</code> on them.</td>
+<td>Use it when you want to read the result with <code>git diff</code> first.</td>
+</tr>
+<tr>
+<td><code>--check</code></td>
+<td>none</td>
+<td>off</td>
+<td>Mends nothing. Lists tracked text files that still hold a full conflict block and exits 1 when there is one.</td>
+<td>Read-only. Run it before every commit that follows a merge, rebase or stash pop.</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>none</td>
+<td></td>
+<td>Prints the usage text.</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no option that forces a refused file through, by design.</p>
+<p><code>--check</code> counts a block only when an opening line (<code>&lt;</code> seven times), a line of seven <code>=</code> and a closing line (<code>&gt;</code> seven times) follow each other in that order, so a Markdown heading underline does not trip it. It skips binary files, files over 8 MiB, the search/replace edit format that coding agents print (opening label <code>SEARCH</code>, closing label <code>REPLACE</code>), and everything under <code>HistoryTest/runs/</code>: archived runs hold captured output word for word and are append-only, so a finding there could never be fixed.</p>
+<h2 id="environment-exit-codes-output">Environment, exit codes, output</h2>
+<p>No environment variable is read. Git is run with <code>GIT_TERMINAL_PROMPT=0</code> and <code>LC_ALL=C</code> so it can never wait for input.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Nothing was conflicted, or everything conflicted was mended. With <code>--check</code>: no markers found.</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>--check</code> found conflict markers.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>At least one conflicted file was left or refused. Mended files are still written and staged.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Not inside a Git work tree, or a Git call failed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>One line per file on standard output: <code>MENDED</code>, <code>REBUILT</code>, <code>LEFT</code>, <code>REFUSED</code> (or <code>WOULD MEND</code>, <code>WOULD REBUILD</code> with <code>--dry-run</code>), then a summary line. <code>--check</code> prints <code>CONFLICT MARKERS &lt;file&gt;</code> per file.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: a merge of main stopped with conflicts in the logs.</span>
+git merge origin/main
+python3 scripts/mend_conflicts.py
+git commit --no-edit
+
+<span class="hljs-comment"># Look first, change nothing.</span>
+python3 scripts/mend_conflicts.py --dry-run
+
+<span class="hljs-comment"># Mend, read the result yourself, then stage it.</span>
+python3 scripts/mend_conflicts.py --no-add
+git diff docs/CHANGELOG.md
+git add docs/CHANGELOG.md docs/SECURITY-LOG.md
+
+<span class="hljs-comment"># After `git stash pop` or a rebase step stopped on the logs: the same command works.</span>
+git stash pop
+python3 scripts/mend_conflicts.py
+
+<span class="hljs-comment"># Before every commit that follows a merge: make sure no marker is left anywhere.</span>
+python3 scripts/mend_conflicts.py --check &amp;&amp; git commit
+
+<span class="hljs-comment"># Advanced: code conflicted too. The logs are mended, the code file is left for you (exit code 2).</span>
+python3 scripts/mend_conflicts.py
+<span class="hljs-comment">#   MENDED   docs/CHANGELOG.md: kept 1 new entries from ours and 2 from theirs (...)</span>
+<span class="hljs-comment">#   LEFT     crates/nexus-runtime/src/jobs.rs: not a file this tool mends</span></code></pre></div>
+<h2 id="security">Security</h2>
+<p>Threat model: the content of the conflicted files is untrusted. It can come from another branch, a contributor's pull request or an agent. The tool runs with the developer's rights inside the repository.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A crafted file name or content reaches a shell</td>
+<td>Every Git call is an argument list with <code>--</code> before paths; no shell is ever started.</td>
+<td>CWE-78, CWE-88</td>
+</tr>
+<tr>
+<td>A name from Git points outside the repository</td>
+<td>Fixed allow-list of repository-relative paths; absolute names, <code>..</code>, backslashes and drive letters are refused before the name is used.</td>
+<td>CWE-22</td>
+</tr>
+<tr>
+<td>A log replaced by a link makes the tool write somewhere else</td>
+<td>Links are refused, not followed; the write goes to a new temporary file in the same folder and is moved into place.</td>
+<td>CWE-59, CWE-367</td>
+</tr>
+<tr>
+<td>A huge or binary file exhausts memory or time</td>
+<td>Size caps (32 MiB per version, 8 MiB per file in <code>--check</code>, 200,000 files), a 120 s limit on every Git call, UTF-8 required.</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>A wrong merge silently drops or doubles an entry</td>
+<td>Fail closed: any doubt refuses the file and leaves it untouched; before writing, the result is checked to still hold every entry either side has.</td>
+<td>NIST SP 800-53 SI-10, CM-3</td>
+</tr>
+<tr>
+<td>Conflict markers reach <code>main</code></td>
+<td><code>--check</code> before commit; it exits 1 when a tracked text file holds a full block.</td>
+<td>NIST SP 800-53 CM-3</td>
+</tr>
+<tr>
+<td>A hostile file name rewrites the terminal line</td>
+<td>Control characters in printed names are replaced.</td>
+<td>CWE-150</td>
+</tr>
+<tr>
+<td>Content is treated as code</td>
+<td>Content is only split into lines, compared and written back; it is never executed or imported. The one program started besides <code>git</code> is this repository's own <code>scripts/history_test.py</code>, with Python's isolated mode (<code>-I</code>).</td>
+<td>CWE-94</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dependencies: Python 3.9 or newer (standard library only: <code>difflib</code>, <code>subprocess</code>, <code>tempfile</code>) and <code>git</code>. No third-party package, so there is nothing to check against the advisory databases.</p>
+<p>Limits and known risks:</p>
+<ul>
+<li>The order of new entries is &quot;ours, then theirs&quot;. Both logs are newest first by day, and entries of the same day have no fixed order, so this is right for them. A log that needs strict time order inside a day would need a sort key.</li>
+<li>It mends only the files in its allow-list. Adding a file means editing <code>LOG_FILES</code> in the script and this page.</li>
+<li>A merge of two branches that each recorded a test run leaves both runs linked to the same earlier run in the HistoryTest chain. That is how the archive works today and is not changed here; <code>history_test.py verify</code> accepts it.</li>
+<li>It does not make a merge driver or a Git hook. Running it is a deliberate step, so a refusal is always seen.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The report says <code>1 edited</code> for an entry nobody rewrote</td>
+<td>One side added or removed a blank line at the end of an old entry (often beside a new entry). The entry is kept with that side's spacing. Before the fix of 2026-12-22 the report called this &quot;1 removed&quot; although nothing was lost. Nothing to do.</td>
+</tr>
+<tr>
+<td><code>REFUSED ...: both sides changed the entry &quot;...&quot;</code></td>
+<td>Two threads edited the same old entry. Open the file, keep the right text between the markers, remove the markers, <code>git add</code> it.</td>
+</tr>
+<tr>
+<td><code>REFUSED ...: no stage 1 (base) version</code></td>
+<td>Both sides created the file. Merge it by hand once.</td>
+</tr>
+<tr>
+<td><code>REFUSED ...: already contains conflict markers</code></td>
+<td>An earlier merge was committed with markers. Fix that file on <code>main</code> first (<code>--check</code> shows where).</td>
+</tr>
+<tr>
+<td><code>LEFT ...: not a file this tool mends</code></td>
+<td>A real conflict in code or another document. Resolve it as usual.</td>
+</tr>
+<tr>
+<td><code>mend: not inside a Git work tree</code></td>
+<td>Run it inside the repository, or pass <code>--repo</code>.</td>
+</tr>
+<tr>
+<td><code>--check</code> reports a file that shows markers on purpose</td>
+<td>Build the marker text at run time in tests, or keep the example out of tracked text files. Archived runs are already skipped.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tests">Tests</h2>
+<p><code>tests/test_mend_conflicts.py</code> (28 tests, real Git merges in throw-away repositories): both sides add entries; entries that share lines are not woven together; an identical entry is kept once; edit on one side plus add on the other; both sides edit one entry (refused, file untouched); remove against edit (refused); other files left; file created by both sides (refused); <code>--dry-run</code>; <code>--no-add</code>; Windows line endings kept; no final newline; markers already inside a version (refused); unsafe names; link refusal; <code>--check</code>; the HistoryTest index rebuilt and its hand-written part merged. Since 2026-12-22 also: a blank line added to an old entry beside a new entry counts as an edit, not as a removal; a run of entries replaced by a different number is still counted as removed; a whitespace edit against a real edit of the same entry is refused as an edit.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m unittest discover -s tests -p <span class="hljs-string">&quot;test_mend_conflicts.py&quot;</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/mend-conflicts.md"><code>docs/commands/mend-conflicts.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-lcb.html"><span>Previous</span>scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main tes…</a><a class="pager-next" href="../../reference/commands/p2p-desktop-gateway-e2e.html"><span>Next</span>scripts/p2p-desktop-gateway-e2e.py</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-it-does">What it does</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#environment-exit-codes-output">Environment, exit codes, output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#tests">Tests</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

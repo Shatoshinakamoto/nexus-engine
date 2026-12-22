@@ -1,0 +1,11 @@
+id: 2026-12-22_125126Z_fast-card-nti147_abcb77f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 22
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 0.3
+commit: abcb77f92e86b1b03b8aad4e4a9151f9677316c3
+machine: cloud
