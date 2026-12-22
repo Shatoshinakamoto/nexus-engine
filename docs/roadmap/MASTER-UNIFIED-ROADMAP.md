@@ -259,6 +259,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [SQLite-NX fourth-mode embedded database engine (Domain VII)](../features/sqlite-nx.md)
 - [Compressed KV pages: FP16 and int8 with centered keys (opt-in, `RTM-8` / `AR-21`)](../features/kv-store.md)
 - [Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)](../features/local-diagnostics.md)
+- [Local-only HTTP: one shared client for servers on this computer, with no proxy and no redirect](../features/local-only-http.md); its check [`check_local_http.py`](../commands/check-local-http.md) and the [reviewed list](../files/local-http-reviewed.md)
 - [Model-load singleflight (`AR-01`)](../features/model-load-singleflight.md)
 - [Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)](../features/native-gemma4.md)
 - [Native LFM2: gated short convolutions (NRT-3)](../features/native-lfm2.md)

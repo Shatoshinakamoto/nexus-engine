@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (128)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (45)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (46)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -1076,7 +1076,7 @@
 </tr>
 <tr>
 <td><a href="../roadmap/ltx-concepts-plan.html"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a></td>
-<td>Plan (2026-12-22, LTX ids): concepts from LTX Desktop, the Lightricks repositories and ltx.io (ideas only; code Apache-2.0, LTX model weights under Lightricks' own licences and never bundled) for nexus-engine, NEXUS Desktop, P2P-AI-IDE, TandemForge and the network: 57 rows, licence table, gap analysis, decisions, build log and PC checks. Built the same day: the conflict mender (LTX-X1), the media job planner (LTX-E1..E5, opt-in) and the picture engine rows LTX-E28..E30 (smaller load, sliced attention, planner hook).</td>
+<td>Plan (2026-12-22, LTX ids): concepts from LTX Desktop, the Lightricks repositories and ltx.io (ideas only; code Apache-2.0, LTX model weights under Lightricks' own licences and never bundled) for nexus-engine, NEXUS Desktop, P2P-AI-IDE, TandemForge and the network: 58 rows, licence table, gap analysis, decisions, build log and PC checks. Built the same day: the conflict mender (LTX-X1), the media job planner (LTX-E1..E5, opt-in) and the picture engine rows LTX-E28..E30 (smaller load, sliced attention, planner hook). Measured the same day: Sana against SD-Turbo (LTX-E31 step 0).</td>
 </tr>
 <tr>
 <td><a href="../roadmap/focusqueue-kairos-concepts-plan.html"><code>docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code></a></td>
@@ -1284,6 +1284,10 @@
 <tr>
 <td><a href="../features/lmstudio-api.html"><code>docs/features/lmstudio-api.md</code></a></td>
 <td>LM Studio-compatible REST API (NTI-14, 2026-12-12): opt-in <code>NEXUS_LMSTUDIO_API=1</code> on <code>nexus-runtime serve</code>; <code>/api/v1/models</code> list/load/unload/download answers and stateful <code>/api/v1/chat</code> with LM Studio's streaming events; MCP integrations refused (CWE-918), management routes guarded.</td>
+</tr>
+<tr>
+<td><a href="../features/local-only-http.html"><code>docs/features/local-only-http.md</code></a></td>
+<td>Local-only HTTP (2026-12-22): the shared client for servers on this computer. No proxy, no redirect, names pinned to loopback; which client to use, limits and tests.</td>
 </tr>
 <tr>
 <td><a href="../features/lm-studio-model-management.html"><code>docs/features/lm-studio-model-management.md</code></a></td>
@@ -1821,6 +1825,10 @@
 <td><code>scripts/upstream/artex_upstream.py</code>: report ARTEX upstream commits since the pin, verify the AGPL-3.0 LICENSE hash, move the pin after review; never copies ARTEX code.</td>
 </tr>
 <tr>
+<td><a href="../commands/ltx-e31-sana-step0.html"><code>docs/commands/ltx-e31-sana-step0.md</code></a></td>
+<td><code>scripts/research/ltx_e31_sana_step0.py</code>: Sana and Sana-Sprint against SD-Turbo in the authors' reference code on a processor: time and memory per part, pictures, CLIP pairs (LTX-E31 step 0).</td>
+</tr>
+<tr>
 <td><a href="../commands/bsl19-serve-identity.html"><code>docs/commands/bsl19-serve-identity.md</code></a></td>
 <td><code>scripts/research/bsl19_serve_identity.py</code>: served answers one at a time vs many at once must be byte-identical (BSL-19).</td>
 </tr>
@@ -1835,6 +1843,10 @@
 <tr>
 <td><a href="../commands/mend-conflicts.html"><code>docs/commands/mend-conflicts.md</code></a></td>
 <td><code>scripts/mend_conflicts.py</code>: after a merge, keep both sides' entries of the append-only logs (<code>CHANGELOG</code>, <code>SECURITY-LOG</code>), rebuild the HistoryTest index, refuse everything it is not sure about; <code>--check</code> fails when a tracked file still holds conflict markers (run in CI).</td>
+</tr>
+<tr>
+<td><a href="../commands/check-local-http.html"><code>docs/commands/check-local-http.md</code></a></td>
+<td><code>scripts/check_local_http.py</code>: CI check that fails when shipped code uses a general HTTP client that nobody reviewed.</td>
 </tr>
 <tr>
 <td><a href="../commands/rust-toolchain.html"><code>docs/commands/rust-toolchain.md</code></a></td>
@@ -2095,6 +2107,10 @@
 <tr>
 <td><a href="../files/gitleaks-ignore.html"><code>docs/files/gitleaks-ignore.md</code></a></td>
 <td>The secret-scan ignore list (<code>.gitleaksignore</code>): format, every reviewed finding with its date and reason, and how to change it safely.</td>
+</tr>
+<tr>
+<td><a href="../files/local-http-reviewed.html"><code>docs/files/local-http-reviewed.md</code></a></td>
+<td><code>scripts/local_http_reviewed.txt</code>: where shipped code may use a general HTTP client, with the reason for each file.</td>
 </tr>
 <tr>
 <td><a href="../files/external-ide-contract.html"><code>docs/files/external-ide-contract.md</code></a></td>

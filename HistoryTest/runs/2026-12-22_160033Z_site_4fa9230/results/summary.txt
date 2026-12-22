@@ -1,0 +1,11 @@
+id: 2026-12-22_160033Z_site_4fa9230
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 22
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 27.2
+commit: 4fa92304067f020930d73c8e10c0742d82c7dfc2
+machine: cloud
