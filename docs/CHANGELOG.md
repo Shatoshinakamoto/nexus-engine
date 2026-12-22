@@ -8,6 +8,133 @@
   `Ledger::pages_in_generation(site, generation)`. Regression tests added: a ledger unit test
   (`pages_in_generation_is_per_generation_not_cumulative`) and an e2e test
   (`a_site_at_its_page_cap_still_refreshes`). Found on the 2026-12-21 PC pass (`pc-pass-runs-2026-12-21x.zip`).
+## 2026-12-22 - NBS-23 import review list reader
+
+### Added
+- `crates/nexus-bench/src/review.rs`: verifies the master's signed import review list (nexus-p2p-private
+  `bench_reviews.ts`, `GET /v1/bench/import-reviews`) against a pinned key. Every record-reading command takes
+  `--reviews FILE --reviews-key HEX [--reviewed-only]` (rejected imports refused; with the switch, unreviewed too);
+  `nexus-bench reviews FILE --reviews-key HEX` checks a list. Real gate `scripts/real/nbs_reviews_real.sh`.
+  Runs: [2026-12-22_062826Z_bench_98ddcc7](../HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md), [2026-12-22_062827Z_bench_98ddcc7](../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md)
+
+## 2026-12-22 - NBS-13 judge runner (rubrics, commit-reveal, calibration)
+
+### Added
+- `crates/nexus-bench/src/judge.rs` + `data/rubrics-v1.json`: rubric pack, blinded judge prompts with unforgeable
+  fences, strict `Score: N` parsing, signed `nexus-bench-judge-commit-v1` / `-reveal-v1` records, same-family refusal,
+  judge calibration and two-judge agreement.
+- `nexus-bench judge rubrics|prompt|commit|reveal|verify|calibrate`; driver `scripts/bench/nbs_judge_run.py`; real
+  gate `scripts/real/nbs_judge_real.sh` (Qwen2.5-0.5B judge fails calibration as expected: mean error 0.525).
+  Run: [2026-12-22_061523Z_bench_d0f4410](../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md)
+
+## 2026-12-22 - CSH-25 community votes and "works with" reports
+
+### Added
+- `crates/nexus-share/src/vote.rs`: signed `nexus-share-vote-v1` votes (works / broken, optional `with` target,
+  short note), `verify`, `tally` (one per key and target, newest wins, publisher excluded, Wilson lower bound).
+- `nexus-share vote` and `nexus-share votes`; `nexus share vote|votes` passes through.
+- Docs: share-package-format.md section 7a, nexus-share.md rows, community-sharing-hub.md.
+
+## 2026-12-22 - NBS-25 Hugging Face export, versus base, preview results
+
+### Added
+- `crates/nexus-bench/src/hfexport.rs` and `nexus-bench hf-eval-results`: Hugging Face `.eval_results` YAML of a
+  model's network results (opt-in).
+- `nexus-bench block --base KEY`: "Versus base model" table (`markdown::versus_base`).
+- `nexus-share preview --results BLOCK`; `preview::claim_results_section` / `with_results`.
+- claude-ui Community search results show benchmark score badges (`parseScores`, `scoreBadges`).
+- Gate `scripts/real/nbs_hf_eval_export_real.sh`.
+
+### Changed
+- README previews: the `nexus-bench` marker section is network-owned; publisher text there is replaced.
+
+## 2026-12-22 - NBS-26 benchmark scores in catalog search
+
+### Added
+- `nexus-share index-scores FILE`: loads a `nexus-bench-scores-v1` export into the listing index (new tables
+  `item_scores`, `item_type_scores`, `item_single_file`, `scores_meta`; old index files are upgraded once on open).
+- `nexus-share search` filters `--min-score`, `--type SIG [--min-type-score N]`, `--bench-verified` and
+  `--sort newest|score|type|value`; each listing carries a `scores` object when scored.
+- Gate `scripts/real/nbs_index_scores_real.sh` (real Qwen2.5-0.5B GGUF listing).
+
+### Changed
+- Plan row NBS-26 done; master row 14 / 4 / 14. Signed manifest format unchanged.
+
+## 2026-12-22 - NBS-26 scores export
+
+### Added
+- `crates/nexus-bench/src/export.rs` and `nexus-bench export`: per-model score summary `nexus-bench-scores-v1`
+  (both views, type scores, value figures) for catalog search; strict reader.
+- Gate `scripts/real/nbs_export_real.sh`.
+
+### Changed
+- Plan row NBS-26 partial (engine side); master row 13 / 5 / 14.
+
+## 2026-12-22 - NBS-12 value view
+
+### Added
+- `Report.value` (`score.rs` `ValueView`): score per GiB of measured peak memory, median tokens per second and
+  tokens per solved item, hardware classes; "Value:" line in the Markdown block. Never part of any score.
+- Gate `scripts/real/nbs_value_real.sh`.
+
+### Changed
+- Plan row NBS-12 done; master row 13 / 4 / 15.
+
+## 2026-12-22 - NBS-21 model card model-index import
+
+### Added
+- `nexus-bench import huggingface` also reads card `model-index` results (`mi:` source-map names; LibriSpeech clean
+  and other WER mapped); fetcher adds the model-index repo list and `expand[]=cardData`.
+- Gate `scripts/real/nbs_model_index_real.sh`.
+
+## 2026-12-22 - NBS-24 model alias table
+
+### Added
+- `crates/nexus-bench/src/aliases.rs` + `data/model-aliases-v1.json`: imported models of original publishers'
+  Hugging Face orgs and reviewed aliases join across sources (47 joins on real data).
+- Gate `scripts/real/nbs_alias_real.sh` (optional `NBS_SRC_DIR` to reuse an earlier real download).
+
+### Changed
+- Plan rows NBS-24 done and NBS-16 (hub now queues Quick jobs); master row 12 / 5 / 15.
+
+## 2026-12-22 - Hybrid provider leases accepted (nexus-share lease cap)
+
+### Fixed
+- `crates/nexus-share/src/lease.rs`: the lease size cap was 4 KiB, which refused every hybrid (Ed25519 + ML-DSA-65)
+  lease (about 11 KB). Cap is now 16 KiB; new test `hybrid_lease_verifies`. Found by the P2P-AI Go reader's
+  cross-language test (CSH-14).
+
+## 2026-12-22 - NBS-22 vendor-page importer
+
+### Added
+- `crates/nexus-bench/src/vendor.rs`, `nexus-bench import vendor` and `nexus-bench vendor tables`: reviewed table
+  mappings (`nexus-bench-vendor-map-v1`) turn a vendor page's score tables into signed, cited I2/I3 records with a
+  review queue; first mapping `crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json`.
+- `scripts/research/nbs_fetch_vendor.py` (+ tests) and gate `scripts/real/nbs_vendor_real.sh`.
+
+### Changed
+- Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-22 done, master row 11 / 6 / 15.
+- `Cargo.lock` regenerated for nexus-database main's new `zstd 0.14.5` / `zstd-safe 8.4.0` (OSV: no advisories,
+  2026-12-22); engine CI's lock check was failing without it.
+
+## 2026-12-22 - BML study: big-model lessons from the free-TPU video
+
+### Added
+- `docs/research/tpu-big-model-lessons.md`: analysis of the "321B on a free TPU" video and the kaggle-tpu-lab
+  GLM-5.3-Flash engine (3-bit experts kept packed with fused dequant, distinct-expert verify, DFlash speculation,
+  tensor parallel, int8 latent KV, session parking); gap table against main and ranked rows `BML-1..11`. Docs only.
+
+## 2026-12-22 - NBS-28 benchmark quality review
+
+### Added
+- `crates/nexus-bench/src/quality.rs` and `nexus-bench quality`: saturation, spread and IRT discrimination per
+  benchmark, sealed and dated contamination gaps per model, proposed `q_b` with reasons; format
+  `nexus-bench-model-dates-v1`; optional `date` on pack items.
+- Gate `scripts/real/nbs_quality_real.sh` (real Epoch AI data + CLI pack path).
+
+### Changed
+- Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-28 done, master row 10 / 6 / 16.
+
 ## 2026-12-22 - Desktop Community card and local community search (CSH-10)
 
 ### Added

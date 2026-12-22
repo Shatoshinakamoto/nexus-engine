@@ -100,7 +100,7 @@ pub struct Batch {
 }
 
 impl Batch {
-    fn skip(&mut self, why: &str) {
+    pub(crate) fn skip(&mut self, why: &str) {
         *self.skipped.entry(why.to_string()).or_insert(0) += 1;
     }
 }
@@ -545,6 +545,144 @@ struct HfModel {
     id: String,
     #[serde(default, rename = "evalResults")]
     eval_results: Vec<serde_json::Value>,
+    /// Parsed card metadata (`expand[]=cardData`); its `model-index` holds the card's own results (NBS-21).
+    #[serde(default, rename = "cardData")]
+    card_data: Option<serde_json::Value>,
+}
+
+/// Best record per (repo, benchmark): the most trusted tier, then the newest date.
+type Keep = BTreeMap<(String, String), ((ImportTier, std::cmp::Reverse<String>), ImportRecord)>;
+
+fn keep_best(
+    keep: &mut Keep,
+    batch: &mut Batch,
+    repo: &str,
+    r: ImportRecord,
+    date: String,
+) -> Result<(), String> {
+    let rank = (r.tier, std::cmp::Reverse(date));
+    let k = (repo.to_string(), r.benchmark.clone());
+    match keep.get(&k) {
+        None => {
+            keep.insert(k, (rank, r));
+        }
+        Some((old, _)) => {
+            if rank < *old {
+                keep.insert(k, (rank, r));
+            }
+            batch.skip("duplicate_row");
+        }
+    }
+    if keep.len() > MAX_BATCH {
+        return Err("batch_too_big".into());
+    }
+    Ok(())
+}
+
+/// Most `model-index` results read from one card (CWE-400).
+const MAX_CARD_RESULTS: usize = 5_000;
+
+/// Reads the card's `model-index` (NBS-21): each result's dataset `type|config|split|metric type` is looked up as
+/// `mi:<key>` in the source map. Tier I1 for metrics the Hub marks `verified`, else I2 (the repo owner's claim).
+/// Values of fraction units above 1 are percent; values at or below 1 are skipped as `ambiguous_scale`, because
+/// cards write both 3.4 (%) and 0.034 for the same WER and a wrong guess would be off by 100x.
+#[allow(clippy::too_many_arguments)]
+fn import_model_index(
+    src: &SourceEntry,
+    reg: &crate::registry::Registry,
+    model: &HfModel,
+    digest: &str,
+    retrieved_at: &str,
+    keep: &mut Keep,
+    batch: &mut Batch,
+) -> Result<(), String> {
+    let Some(mi) = model
+        .card_data
+        .as_ref()
+        .and_then(|c| c.get("model-index"))
+        .and_then(serde_json::Value::as_array)
+    else {
+        return Ok(());
+    };
+    let mut seen = 0usize;
+    let st = |v: Option<&serde_json::Value>| match v {
+        Some(serde_json::Value::String(s)) => s.clone(),
+        Some(serde_json::Value::Number(n)) => n.to_string(),
+        _ => String::new(),
+    };
+    for entry in mi.iter().take(64) {
+        let Some(results) = entry.get("results").and_then(serde_json::Value::as_array) else {
+            continue;
+        };
+        for res in results {
+            let ds = res.get("dataset");
+            let Some(metrics) = res.get("metrics").and_then(serde_json::Value::as_array) else {
+                continue;
+            };
+            for mt in metrics {
+                seen += 1;
+                if seen > MAX_CARD_RESULTS {
+                    batch.skip("card_results_capped");
+                    return Ok(());
+                }
+                let key = format!(
+                    "mi:{}|{}|{}|{}",
+                    st(ds.and_then(|d| d.get("type"))),
+                    st(ds.and_then(|d| d.get("config"))),
+                    st(ds.and_then(|d| d.get("split"))),
+                    st(mt.get("type"))
+                );
+                let Some(m) = src.benchmarks.iter().find(|b| b.name == key) else {
+                    batch.skip("benchmark_not_mapped");
+                    continue;
+                };
+                let Some(bench) = reg.get(&m.benchmark) else {
+                    batch.skip("benchmark_not_mapped");
+                    continue;
+                };
+                // Values are numbers or numeric strings; anything else is refused (CWE-20).
+                let v = match mt.get("value") {
+                    Some(serde_json::Value::Number(n)) => n.as_f64(),
+                    Some(serde_json::Value::String(t)) => parse_num(t),
+                    _ => None,
+                };
+                let Some(mut v) = v.filter(|v| v.is_finite()) else {
+                    batch.skip("no_score");
+                    continue;
+                };
+                if bench.unit.starts_with("fraction") {
+                    if v > 1.0 && v <= 100.0 {
+                        v /= 100.0;
+                    } else {
+                        // SECURITY: never guess between percent and fraction (CWE-20).
+                        batch.skip("ambiguous_scale");
+                        continue;
+                    }
+                }
+                let Ok(mut r) = base_record(src, model.id.clone(), &key, m, v, retrieved_at) else {
+                    batch.skip("bad_value");
+                    continue;
+                };
+                r.tier = if mt.get("verified").and_then(serde_json::Value::as_bool) == Some(true) {
+                    ImportTier::I1
+                } else {
+                    ImportTier::I2
+                };
+                r.source.url = format!("https://huggingface.co/{}", model.id);
+                r.source.publisher = clean(&format!("{} ({})", src.publisher, model.id), 120);
+                r.source.title = clean(&format!("{}: model card model-index", model.id), 300);
+                r.source.sha256 = digest.to_string();
+                let name = clean(&st(ds.and_then(|d| d.get("name"))), 80);
+                r.source.locator = clean(&format!("README.md model-index {key} ({name})"), 300);
+                if r.check().is_err() {
+                    batch.skip("record_check_failed");
+                    continue;
+                }
+                keep_best(keep, batch, &model.id, r, String::new())?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Imports Hugging Face model eval results saved from `api/models/<repo>?expand[]=evalResults`, one JSON file per
@@ -568,10 +706,7 @@ pub fn import_huggingface(
         .filter(|n| n.ends_with(".json"))
         .collect();
     names.sort();
-    let mut keep: BTreeMap<
-        (String, String),
-        ((ImportTier, std::cmp::Reverse<String>), ImportRecord),
-    > = BTreeMap::new();
+    let mut keep: Keep = BTreeMap::new();
     for name in names {
         let bytes = match read_in(dir, &name) {
             Ok(b) => b,
@@ -699,23 +834,17 @@ pub fn import_huggingface(
                 batch.skip("record_check_failed");
                 continue;
             }
-            let rank = (r.tier, std::cmp::Reverse(date));
-            let k = (model.id.clone(), m.benchmark.clone());
-            match keep.get(&k) {
-                None => {
-                    keep.insert(k, (rank, r));
-                }
-                Some((old, _)) => {
-                    if rank < *old {
-                        keep.insert(k, (rank, r));
-                    }
-                    batch.skip("duplicate_row");
-                }
-            }
-            if keep.len() > MAX_BATCH {
-                return Err("batch_too_big".into());
-            }
+            keep_best(&mut keep, &mut batch, &model.id, r, date)?;
         }
+        import_model_index(
+            src,
+            &reg,
+            &model,
+            &digest,
+            retrieved_at,
+            &mut keep,
+            &mut batch,
+        )?;
     }
     batch.records = keep.into_values().map(|(_, r)| r).collect();
     Ok(batch)
@@ -947,6 +1076,68 @@ mod tests {
             r.check().unwrap();
         }
         assert!(repo_ok("a/b") && !repo_ok("a/b/c") && !repo_ok("a/.git") && !repo_ok("a"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn huggingface_card_model_index() {
+        let d = tmp("hfmi");
+        let ls = |config: &str, metric: serde_json::Value| {
+            serde_json::json!({"task": {"type": "automatic-speech-recognition"},
+              "dataset": {"type": "librispeech_asr", "name": "LibriSpeech", "config": config, "split": "test"},
+              "metrics": [metric]})
+        };
+        let m = serde_json::json!({"id": "openai/asr-x", "evalResults": [], "cardData": {"model-index": [
+        {"name": "asr-x", "results": [
+            ls("clean", serde_json::json!({"type": "wer", "value": 3.43})),
+            ls("other", serde_json::json!({"type": "wer", "value": "7.6", "verified": true})),
+            ls("clean", serde_json::json!({"type": "wer", "value": 0.9})),
+            ls("clean", serde_json::json!({"type": "cer", "value": 1.2})),
+            ls("other", serde_json::json!({"type": "wer", "value": "bad"})),
+            {"dataset": {"type": "mteb/arguana"}, "metrics": [{"type": "ndcg_at_10", "value": 50}]},
+            {"metrics": "not a list"}
+        ]}]}});
+        std::fs::write(
+            d.join("openai__asr-x.json"),
+            serde_json::to_vec(&m).unwrap(),
+        )
+        .unwrap();
+        let b = import_huggingface(&SourceMap::builtin(), &d, T).unwrap();
+        let by: BTreeMap<&str, &ImportRecord> = b
+            .records
+            .iter()
+            .map(|r| (r.benchmark.as_str(), r))
+            .collect();
+        let c = by["librispeech-clean-wer"];
+        assert_eq!(
+            (c.value_micro, c.tier),
+            (34_300, ImportTier::I2),
+            "percent WER as a fraction"
+        );
+        assert!(c
+            .source
+            .locator
+            .contains("mi:librispeech_asr|clean|test|wer"));
+        assert_eq!(c.source.url, "https://huggingface.co/openai/asr-x");
+        let o = by["librispeech-other-wer"];
+        assert_eq!(
+            (o.value_micro, o.tier),
+            (76_000, ImportTier::I1),
+            "verified metric"
+        );
+        assert_eq!(
+            b.skipped["ambiguous_scale"], 1,
+            "0.9 could be 0.9 % or 90 %"
+        );
+        assert_eq!(
+            b.skipped["benchmark_not_mapped"], 2,
+            "cer and MTEB single task"
+        );
+        assert_eq!(b.skipped["no_score"], 1);
+        assert_eq!(b.records.len(), 2);
+        for r in &b.records {
+            r.check().unwrap();
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 

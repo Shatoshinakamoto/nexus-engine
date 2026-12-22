@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f1f0b7a16466ff64d8daba1cff1d76bc7f6c2cec03943c8e656c0b3462499c32",
+   "size": 1594
+  },
+  "command.txt": {
+   "sha256": "5c335332ecf84e21c7831624b422e850326654babe17fd63610bf6203f1ff369",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "2e53c3260df1739fafe8a60784201fe95449329c4c66b5abc0ff199b5ad42ea9",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "4957e6d911130625347a0e73b0b5e1169d520b8e3522fc19c2a3479fbed9802a",
+   "size": 1717
+  },
+  "results/summary.txt": {
+   "sha256": "f97768753c517d47c15dcd18e92edbebdcf8d85c7fc25b93b491d38f18b39aca",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad9ac4db27da88b55d1dd893d0ab5a7516941712721f1945589e9dc8b887080c",
+  "run_id": "2026-12-22_050007Z_bench_5b9de48"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "59968e0231282678fa8706ecad240eaab3a4ccd7",
+  "count_unit": "",
+  "date_utc": "2026-12-22T05:12:23Z",
+  "dirty": false,
+  "duration_s": 231.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_051223Z_bench_59968e0",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-21 model-card model-index import gate (live Hugging Face cards)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

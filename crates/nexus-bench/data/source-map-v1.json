@@ -162,6 +162,16 @@
      "name": "likaixin/ScreenSpot-Pro#overall",
      "benchmark": "screenspot-pro",
      "version": "1"
+    },
+    {
+     "name": "mi:librispeech_asr|clean|test|wer",
+     "benchmark": "librispeech-clean-wer",
+     "version": "1"
+    },
+    {
+     "name": "mi:librispeech_asr|other|test|wer",
+     "benchmark": "librispeech-other-wer",
+     "version": "1"
     }
    ]
   }

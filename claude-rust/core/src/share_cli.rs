@@ -43,7 +43,8 @@ pub fn usage() -> &'static str {
      \x20   environment: NEXUS_API_KEY   the runtime's management key (never stored or printed)\n\
      \n\
      Local (handed to the nexus-share tool): pack, verify, install, inspect-lora, profile, fit, cid, index-add,\n\
-     index-merge, search, show, snapshot, preview, lease, availability. `nexus share help-tool` shows its help.\n"
+     index-merge, search, show, snapshot, preview, lease, availability, vote, votes. `nexus share help-tool` shows\n\
+     its help.\n"
 }
 
 /// Runs `nexus share` with `args` (after `share`). Returns the exit code.
@@ -94,6 +95,8 @@ const TOOL_COMMANDS: &[&str] = &[
     "preview",
     "lease",
     "availability",
+    "vote",
+    "votes",
 ];
 
 /// The nexus-share tool: beside this program first, else on PATH.

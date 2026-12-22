@@ -84,11 +84,89 @@ Artificial Analysis entry exists.
 | `epoch` (CC BY 4.0) | GPQA diamond, FrontierMath-Tiers-1-3-v2-Private, Aider polyglot, ARC-AGI-2, BBH, GSM8K, HellaSwag, MMLU, Winogrande, TriviaQA, Terminal Bench | Same benchmark as the registry entry; "MATH level 5", "SimpleQA Verified" and others are different sets and stay unmapped |
 | `epoch` independent list | Stanford HELM, Stanford CRFM Leaderboard, Aider LLM Leaderboards (+ link), Terminal-Bench v2 Leaderboard (+ link) | Leaderboards that run the models themselves |
 | `huggingface` (quote with citation) | `dataset id#task id`: Idavidrein/gpqa#diamond, TIGER-Lab/MMLU-Pro#mmlu_pro, cais/hle#hle, SWE-bench/SWE-bench_Verified#swe_bench_%_resolved, MathArena/aime_2026, MathArena/hmmt_feb_2026, MMMU/MMMU_Pro#mmmu_pro_vision, harborframework/terminal-bench-2.0#terminalbench_2, allenai/IFBench_test#prompt_level_loose, likaixin/ScreenSpot-Pro#overall | The most common entries in a 127-repo sample that match a registry benchmark; MTEB single tasks (ArguAna, ...) are not the registry's averages and stay unmapped |
+| `huggingface` model-index (added 2026-12-22, NBS-21) | `mi:librispeech_asr\|clean\|test\|wer`, `mi:librispeech_asr\|other\|test\|wer` | The registry's LibriSpeech WER entries; the most common non-MTEB card results in a 100-repo sample of `model-index` cards (MTEB single tasks and Common Voice / FLEURS per-language results are not registry entries) |
 | `lmarena` (CC BY 4.0) | text, vision, text_to_image, image_edit, text_to_video | The five arena configs that match registry entries; `overall` category only |
 
 Changing it: a new mapping must be the same item set as the registry entry (check the source's description); a
 wrong mapping puts another benchmark's numbers under our id. Adding a name to `independent` raises trust from 0.6 to
 0.85 for those rows, so it needs evidence that the leaderboard runs the evaluations itself.
+
+## `nexus-bench-scores-v1` (scores export for catalog search; NBS-26)
+
+Written by `nexus-bench export`, read by the community hub index. Unsigned, derived data: accept it only from a
+local producer you trust (or re-run export from signed records). Strict reader `export::ScoresFile::parse`.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `format` | `"nexus-bench-scores-v1"` | |
+| `scoring_version` | text | Registry scoring version used |
+| `created_at` | `YYYY-MM-DDTHH:MM:SSZ` | |
+| `models[].model` | text ≤ 200 | Artefact CID (matches the hub manifest CID) or `name:<key>` / `id:<id>` |
+| `models[].names` | ≤ 16 texts | Names the records use |
+| `universal`, `universal_network`, `peak` | 0..1000, optional | All-evidence U, network-verified-only U, peak view |
+| `quality_milli`, `breadth_milli`, `imported_milli` | 0..1000 | Q, B, imported share |
+| `benchmarks` | int | Benchmarks counted |
+| `types[]` | ≤ 32 of `{signature, score, coverage_milli, provisional}` | Type scores |
+| `score_per_gib`, `tokens_per_second` | number ≥ 0, optional | Value view figures (NBS-12) |
+
+## Hugging Face `.eval_results/*.yaml` export (`nexus-bench hf-eval-results`; NBS-25)
+
+Written for a publisher's own Hugging Face pull request (format: https://huggingface.co/docs/hub/eval-results).
+A YAML list; every string is a JSON-quoted scalar (no anchors, tags or extra keys can be injected).
+
+| Key | Value |
+|---|---|
+| `dataset.id`, `dataset.task_id` | From the reviewed `huggingface` entries of `source-map-v1.json` (`dataset#task_id`); never from a record |
+| `value` | The run's value as a fraction (registry unit `fraction` only), up to six decimals |
+| `date` | Run date `YYYY-MM-DD` |
+| `source.url`, `source.name` | The person's `--source-url`; `"NEXUS network signed run"` |
+| `notes` | Model CID, items scored, shots, chain of thought, tools, thinking, temperature, harness, hardware, item-data SHA-256, provider key |
+
+Not written: `verifyToken`, `dataset.revision`. Our own Hugging Face importer reads the file back as tier I2 (a repo
+owner's claim), which is how Hugging Face shows it too.
+
+## `crates/nexus-bench/data/model-aliases-v1.json` (`nexus-bench-model-aliases-v1`, compiled in; NBS-24)
+
+Read by `score::model_key_import` (via `aliases.rs`) to join imported models that have no CID.
+`{"format":..., "publisher_orgs":[{"org","why"}], "aliases":[{"name","same_as","why"}]}`. An `org` is a plain
+Hugging Face owner name (letters, digits, `-_.`); a repo id `org/name` of a listed org is keyed by `name` alone.
+Aliases map one name key to another, one level only (a target may not itself be an alias), no duplicates.
+
+| Entry | Why | Added |
+|---|---|---|
+| orgs `deepseek-ai`, `google`, `meta-llama`, `microsoft`, `mistralai`, `MiniMaxAI`, `moonshotai`, `nvidia`, `openai`, `Qwen`, `thinkingmachines`, `zai-org` | The original publishers' own Hugging Face orgs; 39 of 80 sampled eval-result repos only joined Epoch AI / LMArena names after dropping these owners | 2026-12-22, NBS-24, network benchmark scoring thread |
+| `Llama 3 8B Instruct` → `Meta-Llama-3-8B-Instruct`, `Llama 3 70B Instruct` → `Meta-Llama-3-70B-Instruct` | LMArena drops the "Meta-" of Meta's release name | same |
+| `Llama 3.1 405B Instruct (BF16)` → `Llama-3.1-405B-Instruct` | Meta's official weights are BF16; the FP8 variant stays separate | same |
+
+Changing it: add an org only when it is the model's original publisher (a fine-tuner's or re-uploader's org would
+merge different artefacts); add an alias only with evidence that both names are the same weights, date and setting.
+Risk: a wrong entry mixes two models' scores in one report.
+
+## `crates/nexus-bench/data/vendor-maps/*.json` (`nexus-bench-vendor-map-v1`, reviewed vendor-page mappings; NBS-22)
+
+One file per vendor page. Read by `nexus-bench import vendor --map` and `scripts/research/nbs_fetch_vendor.py`.
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `format` | `"nexus-bench-vendor-map-v1"` | yes | |
+| `id` | slug `[a-z0-9-]{1,64}` | yes | File name of the download and prefix of record names |
+| `url` | https URL | yes | The page (pin a commit or dated version where the site allows it); the only URL the fetcher opens |
+| `publisher`, `title` | text ≤ 120 / ≤ 300 | yes | Citation |
+| `published` | `YYYY-MM-DD` | no | Citation |
+| `licence` | text ≤ 64 | yes | `quote-with-citation` for vendor pages (plan 7.3: store the number, link and hash, never a page copy) |
+| `page_sha256` | 64 lower-case hex | yes | Digest of the page the mapping was reviewed against; any other page is refused |
+| `tables[]` | 1..32 | yes | `label_header` (header of the column with row labels), `layout` (`benchmarks_in_rows` or `models_in_rows`), `models[]` (`name` as on the page, `model_id`, `tier` `I2` or `I3` — `I1` refused, optional `thinking`), `benchmarks[]` (`name` as on the page, registry `benchmark` and `version`, `scale` `percent` / `fraction` for fraction and win-rate units, `raw` for all others, optional `shots`, `pass_k`, `notes`), `ignore[]` (row labels and headers that are not scores) |
+
+Names are compared on letters and digits only, case-folded (`**DeepSeek R1**` = `DeepSeek-R1`).
+
+| File | Entries | Why | Added |
+|---|---|---|---|
+| `deepseek-r1-readme.json` | DeepSeek-R1 card at Hugging Face commit `56d4cbbb`: R1 and V3 columns of the main table (11 benchmarks, I2), the six R1-Distill rows of the distilled-model table (4 benchmarks, I2); competitor columns and rows ignored; DROP, FRAMES, AlpacaEval 2.0, ArenaHard (its GPT-4-1106 baseline differs from the registry's), Codeforces, CNMO, CLUEWSC, C-Eval and C-SimpleQA are not registry benchmarks and stay in the review queue; AIME cons@64 ignored (a different config from pass@1) | First real vendor page; open model with both table layouts | 2026-12-22, NBS-22, network benchmark scoring thread |
+
+Changing a mapping: run `nexus-bench vendor tables` on the new page, check every mapped name is the same item set
+and config as the registry entry, update `page_sha256`, and have the change reviewed like code. Risks: a wrong
+column or row mapping attaches a vendor's number to the wrong model or benchmark; marking another vendor's model I2
+would count a third party's claim as self-reported (use I3 or ignore it).
 
 ## `nexus-bench-pack-v1` (benchmark pack manifest, `pack.json`; NBS-2)
 
@@ -131,6 +209,48 @@ theta in -8..8, anchored in 0..1, lists as long as `n_items`, at most 500 item s
 `{"format","base":{"benchmark","data_sha256","n_items","seed"},"indices":[ascending positions],"seed","irt_sha256"}`.
 `seed` = the first 6 bytes (big-endian, at least 1) of SHA-256 over the canonical JSON of `format`, `base`,
 `indices` and `irt_sha256`; a Quick run's record carries it in `config.seed`, which binds the record to these items.
+
+## `nexus-bench-model-dates-v1` (model dates for the quality review; NBS-28)
+
+`{"format":"nexus-bench-model-dates-v1","models":{"<model key>":"YYYY-MM-DD"}}`: the release date or stated
+training cut-off of each model (from the catalog or the model card). At most 100,000 models; keys 1..512 characters;
+dates checked (years 1990..2999). Pack items may carry an optional `date` (`YYYY-MM-DD`, e.g. a contest date);
+other values are ignored.
+
+## `nexus-bench-quality-v1` (quality review output; NBS-28)
+
+Printed by `nexus-bench quality`; not signed and not a scoring input. See [nexus-bench](../commands/nexus-bench.md)
+for the fields.
+
+## `crates/nexus-bench/data/rubrics-v1.json` (`nexus-bench-rubrics-v1`, judge rubrics, compiled in; NBS-13)
+
+`rubrics[]`: `id`, `title`, `scale_lo`, `scale_hi` (whole numbers, span at most 100), `needs_reference`,
+`instruction`. Records bind the SHA-256 of a rubric's canonical JSON, so any wording change is a new rubric hash and
+old records stop verifying against it: change a rubric only by adding a new id (`-v2`). Entries (added 2026-12-22 for
+NBS-13, by the benchmark-scoring thread): `answer-correctness-v1` (final answer against a reference; GSM8K-style
+calibration), `helpfulness-v1` (single-answer 1-10), `creative-writing-v1` (creative writing benchmarks, NBS-5).
+
+## `nexus-bench-judge-commit-v1` and `nexus-bench-judge-reveal-v1` (judge records; NBS-13)
+
+Commit (signed before the judge learns whose output it graded): `format`, `rubric`, `rubric_sha256`,
+`judge_model_cid`, `judge_family` (id, e.g. `qwen2`), `item` (id, 1-96), `output_sha256` (the graded text),
+`commitment` = SHA-256(`NEXUS-BENCH-JUDGE-COMMIT-V1\0` salt `\0` grade `\0` output_sha256 `\0` rubric_sha256 `\0`
+item `\0`), `created_at`, `sig`. Reveal: `format`, `commit_sha256` (SHA-256 of the commit's exact bytes), `score`,
+`salt` (64 hex, 32 CSPRNG bytes), `candidate_model_cid` (absent for calibration items), `candidate_family`
+(`calibration` exactly when the CID is absent), `created_at` (not before the commit's), `sig`. Both are canonical
+JSON signed like result records (v1 Ed25519 or v2 hybrid with the format as domain). A pair verifies only if one key
+signed both, the reveal names the commit's bytes and opens its commitment, the grade is on the rubric's scale and the
+judge's family differs from a named candidate's (NBS-D6). The judge's secret file (`commit_sha256`, `score`, `salt`)
+stays on the judge's machine, owner-only.
+
+## Import review list (NBS-23; written by the nexus-p2p-private master, read by `--reviews`)
+
+`{"list": "<canonical JSON>", "sig": "<128 hex>"}`. `list` = `{"approved": [digest, ...], "issued_at": <Unix ms>,
+"rejected": [{"digest", "reason"}, ...], "v": 1}`, sorted, canonical; `sig` = Ed25519 over
+`"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list` with the master's hub authority key. `digest` = SHA-256 (hex) of an import
+record's canonical bytes. Reasons: `wrong_model`, `wrong_version`, `wrong_benchmark`, `wrong_config`, `wrong_value`,
+`bad_source`, `duplicate`, `other`. A digest in both lists, an unknown reason or field, or a non-canonical list is
+refused. At most 4 MiB.
 
 ## `crates/nexus-bench/data/pack-licences-v1.json` (licence gate, compiled in)
 

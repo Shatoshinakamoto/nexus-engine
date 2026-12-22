@@ -27,3 +27,4 @@ pub mod publish;
 pub mod snapshot;
 pub mod tensors;
 pub mod unixfs;
+pub mod vote;

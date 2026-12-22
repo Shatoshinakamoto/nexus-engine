@@ -59,6 +59,56 @@ export interface Listing {
   createdAt: string;
   categories: string[];
   tags: string[];
+  /** Benchmark scores from the node's last loaded `nexus-bench export` (plan row NBS-26), or null. */
+  scores: ListingScores | null;
+}
+
+/** Benchmark scores of one listing (all 0..1000 except imported share in thousandths). */
+export interface ListingScores {
+  universal: number | null;
+  /** Universal Score from network-verified results only. */
+  universalNetwork: number | null;
+  bestType: string | null;
+  bestTypeScore: number | null;
+  importedMilli: number;
+  scorePerGib: number | null;
+}
+
+/** Reads the optional `scores` object; any malformed field drops the whole object (shown as unscored). */
+export function parseScores(v: unknown): ListingScores | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  // SECURITY: range-checked numbers and an allow-listed type signature only (CWE-20); nothing is rendered as HTML.
+  const score = (x: unknown): number | null | undefined =>
+    x === undefined || x === null ? null : typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 1000 ? x : undefined;
+  const universal = score(o.universal);
+  const universalNetwork = score(o.universal_network);
+  const bestTypeScore = score(o.best_type_score);
+  const importedMilli = score(o.imported_milli);
+  const bestType = o.best_type === undefined || o.best_type === null ? null : typeof o.best_type === "string" && /^[a-z0-9-]{1,16}$/.test(o.best_type) ? o.best_type : undefined;
+  const g = o.score_per_gib;
+  const scorePerGib = g === undefined || g === null ? null : typeof g === "number" && Number.isFinite(g) && g >= 0 ? g : undefined;
+  if ([universal, universalNetwork, bestTypeScore, importedMilli, bestType, scorePerGib].includes(undefined) || importedMilli === null) return null;
+  return {
+    universal: universal as number | null,
+    universalNetwork: universalNetwork as number | null,
+    bestType: bestType as string | null,
+    bestTypeScore: bestTypeScore as number | null,
+    importedMilli: importedMilli as number,
+    scorePerGib: scorePerGib as number | null,
+  };
+}
+
+/** The badges a scored listing shows, in plain words. */
+export function scoreBadges(s: ListingScores | null): { text: string; tone: "ok" | "info" | "neutral" }[] {
+  if (!s) return [];
+  const out: { text: string; tone: "ok" | "info" | "neutral" }[] = [];
+  if (s.universal !== null) out.push({ text: `NEXUS score ${s.universal}`, tone: "info" });
+  else out.push({ text: "NEXUS score: not enough evidence yet", tone: "neutral" });
+  if (s.bestType && s.bestTypeScore !== null) out.push({ text: `Best type ${s.bestType.toUpperCase()} ${s.bestTypeScore}`, tone: "neutral" });
+  if (s.universalNetwork !== null) out.push({ text: "Benchmarked by the network", tone: "ok" });
+  if (s.importedMilli > 0) out.push({ text: `${Math.round(s.importedMilli / 10)} % imported from cited sources`, tone: "neutral" });
+  return out;
 }
 
 /** Removes control and direction-override characters and bounds the length. */
@@ -118,6 +168,7 @@ export function parseListing(v: unknown): Listing | null {
     createdAt: o.created_at,
     categories,
     tags,
+    scores: parseScores(o.scores),
   };
 }
 

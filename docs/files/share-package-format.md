@@ -106,9 +106,18 @@ authenticated sessions and are answered only with `share.community` on.
 
 ## 7. Provider leases (`nexus-share-lease-v1`)
 
-Canonical JSON, at most 4 KiB, signed with domain `nexus-share-lease-v1`: `format`, `manifest_cid`, `root_cid`,
+Canonical JSON, at most 16 KiB (a hybrid lease is about 11 KB), signed with domain `nexus-share-lease-v1`: `format`, `manifest_cid`, `root_cid`,
 optional `node` (64-hex swarm key), `from` and `until` (unix seconds; `until - from` <= 30 days; `from` at most 10
 minutes in the future), `sig`.
+
+## 7a. Votes and "works with" reports (`nexus-share-vote-v1`, CSH-25)
+
+Canonical JSON, at most 16 KiB, signed with domain `nexus-share-vote-v1`: `format`, `manifest_cid` (one item
+version), `verdict` (`works` or `broken`), optional `with` (1..160 bytes of `A-Z a-z 0-9 . _ - : / @ +`, for
+example `Qwen/Qwen2.5-0.5B-Instruct` or `gguf:sha256:<hex>`; absent = the item itself), optional `note` (at most 280
+characters, no control characters), `at` (unix seconds, at most 10 minutes in the future), `sig`. Readers count one
+vote per voter key and `with` (newest `at` wins; a tie counts as `broken`), leave out the publisher's own key, and
+rank by the Wilson lower bound (95 %, z = 1.96), rounded to 3 decimals.
 
 ## 8. Safe changes
 

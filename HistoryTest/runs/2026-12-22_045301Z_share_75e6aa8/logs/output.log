@@ -1,0 +1,63 @@
+    Finished `test` profile [unoptimized] target(s) in 0.29s
+     Running unittests src/lib.rs (target/debug/deps/nexus_share-98d865be160c6851)
+
+running 56 tests
+test canonical::tests::sorts_and_escapes ... ok
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test blocks::tests::disk_store_verifies_caps_and_drops_tampered ... ok
+test cid::tests::refuses_other_forms ... ok
+test cid::tests::hello_matches_kubo ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::verify_block_detects_change ... ok
+test exchange::tests::a_wrong_block_bans_the_peer_and_requeues ... ok
+test exchange::tests::limits_and_no_peers ... ok
+test exchange::tests::fetch_from_two_peers_bans_the_liar_and_matches ... ok
+test fit::tests::a_single_file_is_gguf_by_its_magic ... ok
+test fit::tests::grade_table ... ok
+test fit::tests::missing_layer_reasons_name_the_case ... ok
+test fit::tests::wilson_needs_volume ... ok
+test exchange::tests::wire_round_trip_and_bounds ... ok
+test index::tests::add_search_filters ... ok
+test car::tests::round_trip_and_tamper ... ok
+test exchange::tests::resume_only_fetches_what_is_missing ... ok
+test index::tests::equivocation_and_bad_manifests ... ok
+test index::tests::hostile_search_text_is_inert ... ok
+test kinds::tests::quorum_package ... ok
+test index::tests::remove_and_block_publisher ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test index::tests::file_index_is_owner_only ... ok
+test lease::tests::sign_verify_and_refusals ... ok
+test lease::tests::availability_counts_distinct_keys ... ok
+test lineage::tests::cycles_terminate ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test manifest::tests::field_checks ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test preview::tests::generated_when_missing_and_escaped ... ok
+test preview::tests::readme_is_read_cleaned_and_capped ... ok
+test preview::tests::symlinked_readme_refused ... ok
+test publish::tests::now_utc_shape ... ok
+test index::tests::snapshot_merge_reverifies_entries ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test snapshot::tests::export_verify_round_trip_and_tamper ... ok
+test snapshot::tests::shape_refusals ... ok
+test lease::tests::hybrid_lease_verifies ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test unixfs::tests::names ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test unixfs::tests::files_match_kubo ... ok
+test snapshot::tests::pages_split_by_budget ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.56s
+

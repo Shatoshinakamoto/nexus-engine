@@ -61,7 +61,10 @@ family, untested**; else **Unknown**. Only the first three allow one-click apply
 `item_tags`, FTS5 table `items_fts`). Filters: kind, category (a top category also matches its sub-categories),
 tag, licence, "fits my models" (base family or exact base digest of the person's models), size, publisher keys,
 post-quantum only, mature switch (off by default), newest version only. Results are ranked by BM25 when there is
-search text, else newest first. One publisher signing two different manifests for the same name and version is a
+search text, else newest first. Benchmark scores (NBS-26, 2026-12-22): `nexus-share index-scores` loads a
+`nexus-bench export` file and search gains `--min-score`, `--type`/`--min-type-score`, `--bench-verified` and
+`--sort score|type|value` (see [network benchmark scoring](network-benchmark-scoring.md)); manifests are unchanged.
+One publisher signing two different manifests for the same name and version is a
 **conflict**: the first stays and the second is reported. **Index snapshots** (`snapshot.rs`, format
 `nexus-share-index-v1`) are signed pages of up to 1,000 manifests (900 KiB budget, 1 MiB cap) that nodes hand each
 other; the page signature only says who curated it, and each entry is verified again on its own before it is
@@ -102,6 +105,11 @@ are fixed at start.
 in force (one per key), marks the state healthy (3+), fragile or unavailable, and sets `recruit` when fewer than 3
 providers remain or all leases end within 2 days (publisher-away mode).
 
+**Votes and "works with" reports (CSH-25).** `vote.rs`: anyone signs `nexus-share-vote-v1` "item version M works /
+is broken", optionally "... with T" (a model, quant or runtime). `tally` keeps one vote per key and target (newest
+wins), drops the publisher's own key, and ranks targets by the Wilson lower bound, so 2 of 2 ranks below 90 of 100.
+Format: [share-package-format.md section 7a](../files/share-package-format.md).
+
 ## 3. How it is secure
 
 | Threat (STRIDE) | Control | Standard |
@@ -125,6 +133,8 @@ providers remain or all leases end within 2 days (publisher-away mode).
 | Block request abuse (D, I) | `share.community` off by default, checked per request with consent and kill switch; denied peers learn nothing; 256 CIDs per HAVE, 1 MiB blocks, 16 KiB requests, shared upload cap | CWE-400, CWE-770, CWE-200, NIST AC-3 |
 | Planted links in the block folder (T) | store folder must not be a link; names are the CID text only; temp + rename | CWE-59, CWE-22, CWE-367 |
 | Fake availability (S) | leases signed (domain `nexus-share-lease-v1`), bounded lifetime, one per key; availability only steers seeding, content is still checked by CID | CWE-347, CWE-613 |
+| Vote stuffing, fake "works with" (S, T) | votes signed (domain `nexus-share-vote-v1`), one per key per item version and target, publisher's own key ignored, Wilson lower bound; votes are a hint, content is checked by CID and the runtime's load check is the final word | CWE-347, OWASP API6, NIST SI-7 |
+| Hostile vote text (T) | `with` allow-listed, `note` 280 characters without control characters, 16 KiB cap, canonical bytes only | CWE-20, CWE-117, CWE-400 |
 | Hostile search text or listing id from the app (T, I) | search words and filters length-capped and allow-listed before the index binds them; the listing CID parsed by its own parser and the install folder named by its canonical text; route errors are fixed codes | CWE-20, CWE-22, CWE-89, CWE-209 |
 | Fetching something unexpected from the desktop (E) | the card shows the signed manifest's kind, licence, size, signature and the scripts/mature labels before the button; seed, fetch and list need the shell's native confirmation; the runtime verifies again | CWE-345, NIST AC-3, AU-2 |
 | Publisher key theft (I) | PKCS#8 key file owner-only (0600 / owner-only DACL), checked private on load | CWE-732, NIST SC-12 |
@@ -166,6 +176,9 @@ nexus-share fetch --manifest ./pkg/manifest.json --store ./my-blocks \
   --peer-store /mnt/peer-a/blocks --peer-store /mnt/peer-b/blocks --to ./installed
 nexus-share lease --manifest ./pkg/manifest.json --key-dir ~/.nexus/share-keys --out lease.json --days 14
 nexus-share availability --manifest ./pkg/manifest.json lease.json other-lease.json
+nexus-share vote --manifest ./pkg/manifest.json --key-dir ~/.nexus/share-keys --out vote.json \
+  --works --with Qwen/Qwen2.5-0.5B-Instruct --note "loads and answers"
+nexus-share votes --manifest ./pkg/manifest.json vote.json other-vote.json
 ```
 
 Over the swarm through the runtime (CSH-11; `share_community` on in `swarm.json`, management token in

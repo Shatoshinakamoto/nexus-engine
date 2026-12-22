@@ -178,6 +178,21 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
             ));
         }
         s.push('\n');
+        if let Some(v) = &r.value {
+            // Value view (NBS-12): score against memory and speed, never part of the score.
+            s.push_str(&format!(
+                "Value: type score {} ({}){}, median {:.1} tokens per second on {}.\n\n",
+                v.score,
+                esc(&v.signature, 16),
+                match (v.score_per_gib, v.peak_memory_mib) {
+                    (Some(g), Some(m)) =>
+                        format!(" = {g:.1} points per GiB of peak memory ({m} MiB)"),
+                    _ => String::new(),
+                },
+                v.tokens_per_second,
+                esc(&v.hardware.join(", "), 96)
+            ));
+        }
     }
     if !nearest.is_empty() {
         s.push_str("### Compared with the nearest models\n\n| Model | Universal | Peak | Best type score |\n|---|---|---|---|\n");
@@ -218,6 +233,99 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
         }
         s.push('\n');
     }
+    s
+}
+
+/// "Versus base" table for a fine-tune, LoRA adapter or quantisation (plan section 9): each type score and each
+/// benchmark both reports share, this model against its base, with the difference. Only benchmarks present in
+/// both are compared (no estimate fills a gap). The caller decides which report is the base (from the catalog's
+/// lineage, CSH-6); nothing here trusts a publisher's claim of lineage.
+///
+/// # Security
+/// Names and benchmark titles are escaped like the rest of the block (CWE-79); row count capped (CWE-400).
+pub fn versus_base(reg: &Registry, r: &Report, base: &Report) -> String {
+    let mut s = format!(
+        "### Versus base model ({})
+
+",
+        esc(
+            base.names
+                .first()
+                .map_or(base.model.as_str(), String::as_str),
+            80
+        )
+    );
+    let delta = |a: f64, b: f64, unit: &str| {
+        let d = a - b;
+        format!("{}{d:.1}{unit}", if d > 0.0 { "+" } else { "" })
+    };
+    let types: Vec<_> = r
+        .types
+        .iter()
+        .filter_map(|t| {
+            base.types
+                .iter()
+                .find(|b| b.signature == t.signature)
+                .map(|b| (t, b))
+        })
+        .collect();
+    if !types.is_empty() {
+        s.push_str(
+            "| Type | This model | Base | Difference |
+|---|---|---|---|
+",
+        );
+        for (t, b) in types.iter().take(MAX_ROWS) {
+            s.push_str(&format!(
+                "| {} | {}{} | {}{} | {} |
+",
+                esc(&t.signature, 16),
+                t.score,
+                if t.provisional { " (provisional)" } else { "" },
+                b.score,
+                if b.provisional { " (provisional)" } else { "" },
+                delta(f64::from(t.score), f64::from(b.score), "")
+            ));
+        }
+        s.push('\n');
+    }
+    let rows: Vec<_> = r
+        .benchmarks
+        .iter()
+        .filter_map(|x| {
+            base.benchmarks
+                .iter()
+                .find(|b| b.benchmark == x.benchmark)
+                .map(|b| (x, b))
+        })
+        .collect();
+    if rows.is_empty() {
+        s.push_str(
+            "_No benchmark was measured for both models yet._
+
+",
+        );
+        return s;
+    }
+    s.push_str(
+        "| Benchmark | This model | Base | Difference (points of gap closed) |
+|---|---|---|---|
+",
+    );
+    for (x, b) in rows.into_iter().take(MAX_ROWS) {
+        let title = reg
+            .get(&x.benchmark)
+            .map_or(x.benchmark.as_str(), |t| t.title.as_str());
+        s.push_str(&format!(
+            "| {} | {:.0} % | {:.0} % | {} |
+",
+            esc(title, 80),
+            x.g * 100.0,
+            b.g * 100.0,
+            delta(x.g * 100.0, b.g * 100.0, "")
+        ));
+    }
+    s.push('\n');
     s
 }
 
@@ -357,6 +465,21 @@ mod tests {
         let md = block(&reg, &with, &[]);
         assert!(md.contains("Speed and usage"), "{md}");
         assert!(md.contains("| 200.0 | 240 | 480 | 120 s |"), "{md}");
+        let v = with.value.as_ref().unwrap();
+        assert_eq!(v.peak_memory_mib, Some(900));
+        let want = (f64::from(v.score) / (900.0 / 1024.0) * 10.0).round() / 10.0;
+        assert_eq!(v.score_per_gib, Some(want));
+        assert!((v.tokens_per_second - 200.0).abs() < 1e-9);
+        assert_eq!(v.tokens_per_solved, Some(480.0));
+        assert!(
+            md.contains("points per GiB of peak memory (900 MiB)"),
+            "{md}"
+        );
+        assert!(
+            md.contains("cpu|&lt;b&gt;x&lt;/b&gt;") || !md.contains("<b>"),
+            "{md}"
+        );
+        assert!(without.value.is_none());
         assert!(!md.contains("<b>"), "{md}");
         assert!(!block(&reg, &without, &[]).contains("Speed and usage"));
         // Nothing solved: no tokens-per-solved figure.
@@ -364,6 +487,29 @@ mod tests {
             .unwrap()
             .tokens_per_solved
             .is_none());
+    }
+
+    #[test]
+    fn versus_base_compares_only_shared_benchmarks() {
+        let reg = Registry::builtin();
+        let me = report("tuned [x](https://evil.example)", "s", Provenance::N1);
+        let mut base = report("base-model", "s", Provenance::N1);
+        base.benchmarks.retain(|b| b.benchmark != "aime");
+        for b in &mut base.benchmarks {
+            b.g = (b.g - 0.1).max(0.0);
+        }
+        let t = versus_base(&reg, &me, &base);
+        assert!(t.starts_with("### Versus base model (base\\-model)"), "{t}");
+        assert!(t.contains("| Type | This model | Base | Difference |"));
+        assert_eq!(t.matches("+10.0 |").count(), base.benchmarks.len(), "{t}");
+        assert!(
+            !t.contains("AIME"),
+            "a benchmark the base lacks is not compared"
+        );
+        let mut none = base.clone();
+        none.benchmarks.clear();
+        none.types.clear();
+        assert!(versus_base(&reg, &me, &none).contains("No benchmark was measured for both"));
     }
 
     #[test]

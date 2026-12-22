@@ -20,16 +20,20 @@ nexus-share fit (--adapter PATH | --manifest FILE) --model PATH [--hash] [--line
 nexus-share index-add MANIFEST... --index FILE [--require-pq]
 nexus-share index-merge PAGE... --index FILE [--issuer KEY]... [--require-pq]
 nexus-share search [TEXT] --index FILE [FILTERS]
+nexus-share index-scores SCORES_JSON --index FILE
 nexus-share show CID --index FILE
 nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
-nexus-share preview --manifest FILE --content DIR
+nexus-share preview --manifest FILE --content DIR [--results BLOCK_MD]
 nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
 nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
 nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
 nexus-share availability --manifest FILE LEASE_FILE...
+nexus-share vote --manifest FILE --key-dir DIR --out FILE (--works | --broken) [--with LABEL] [--note TEXT] [--pq]
+nexus-share votes --manifest FILE VOTE_FILE...
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
-         [--limit N] [--offset N]
+         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
+         [--sort newest|score|type|value] [--limit N] [--offset N]
 ```
 
 ## Commands and flags
@@ -71,10 +75,16 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--pq-only` | - | off | Only hybrid (post-quantum) signed listings | |
 | `--mature` | - | off | Include mature listings (also a `pack` flag that labels a package) | follows the person's switch |
 | `--latest` | - | off | Only the newest version per publisher and name | |
+| `index-scores` | scores file | - | Loads a `nexus-bench-scores-v1` file (from `nexus-bench export`, NBS-26) as the index's benchmark scores; a full snapshot that replaces earlier scores; prints `models`, `listed`, `scoring_version`. A listing matches by its listing CID, else (one-file listings) its file CID, else its content root CID | unsigned derived data: load only your own export; strict reader, 256 MiB cap |
+| `--min-score` | integer 0..1000 | none | Only listings whose Universal Score is at least N | range-checked, bound |
+| `--type` / `--min-type-score` | signature (`t2t`, `t2i`, ...) / integer 0..1000 | none / 0 | Only listings with a score for this model type, at least N; `--min-type-score` needs `--type` | slug allow-list, bound |
+| `--bench-verified` | - | off | Only listings with a Universal Score from network-verified results alone (not the publisher MFA badge) | |
+| `--sort` | `newest`, `score`, `type`, `value` | `newest` (best text match first with search text) | Order by Universal Score, by the `--type` score, or by score per GiB of peak memory; unscored listings last | `type` needs `--type` |
 | `--limit` / `--offset` | integers | 50 / 0 | Paging; limit capped at 200 | |
 | `show` | manifest CID | - | Prints the stored manifest | |
 | `snapshot` | - | - | Writes signed pages `page-0001.json`... of the matching listings to a new folder | signs with your key |
-| `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package | 256 KiB cap, symlinks refused |
+| `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package. Whatever the publisher put between `<!-- nexus-bench:start -->` and `<!-- nexus-bench:end -->` is replaced by a "pending" note, and a publisher line imitating the network heading is labelled as publisher text (NBS-25) | 256 KiB cap, symlinks refused; publisher cannot fake network results |
+| `--results` | Markdown file ≤ 64 KiB | none | The network's block from this node's `nexus-bench block`; fills the section (or is appended) | must start with the network heading |
 | `seed` | package folder | - | Reads `content.car`, checks every block, stores the blocks in `--store` | blocks re-hashed |
 | `--store` | folder | required | Block store (created 0700; must not be a link) | holds what you seed or fetched |
 | `--store-max-bytes` | integer | 20000000000 | Store cap (plan decision CSH-D3) | disk exhaustion guard |
@@ -82,6 +92,11 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--peer-store` | folder, repeatable | required | A block store acting as a peer | read only |
 | `lease` | - | - | Signs a provider lease for the manifest (`--days` default 14, 1..30; `--node` your swarm key hex) and writes it to the new file `--out` | signs with your key |
 | `availability` | lease files | - | Verifies leases for this exact listing and prints providers, state (`healthy`/`fragile`/`unavailable`) and `recruit` | wrong-package leases are counted as rejected |
+| `vote` | - | - | Signs a vote on the verified manifest's item version and writes it to the new file `--out` (CSH-25) | signs with your key; refuses an existing `--out` |
+| `--works` / `--broken` | switch | one required | The verdict | - |
+| `--with` | label, 1..160 of `A-Za-z0-9._-:/@+` | none (the item itself) | What it was tried with (model, quant, runtime) | allow-listed (`bad_with`) |
+| `--note` | text, at most 280 characters | none | Short plain-text note | control characters refused (`bad_note`) |
+| `votes` | vote files | - | Verifies votes for this exact item version and prints `tally` (per `with`: works, broken, Wilson `score`) and `rejected` | publisher's own votes and wrong-item votes never count |
 
 Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). Output: pretty JSON on
 stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),
@@ -94,6 +109,10 @@ stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error
 nexus-share cid adapter.safetensors
 # Common: does this shared adapter fit my model?
 nexus-share fit --manifest pkg/manifest.json --model ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+# Common: load benchmark scores, then list text models scoring at least 600 on T->T, best first.
+nexus-bench export ./records --out scores.json
+nexus-share index-scores scores.json --index ~/.nexus/share/index.sqlite
+nexus-share search --index ~/.nexus/share/index.sqlite --kind model --type t2t --min-type-score 600 --sort type
 # Advanced: publish a quorum with a hybrid signature, then install it on another machine.
 nexus-share pack ./council --out ./council-pkg --kind quorum --name review-council --version 1.0.0 \
   --title "Review council" --summary "Four seats that review code changes." --licence MIT \

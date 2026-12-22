@@ -1,0 +1,2 @@
+export: 835 models; DeepSeek-R1 types [('it2t', 13), ('t2t', 453)], imported 1000/1000; Qwen run 92 at 30.0 tok/s
+NBS-26 scores export gate: PASS
