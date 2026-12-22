@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-22). CSH-0..9, CSH-11, CSH-12 and CSH-15..17 built; CSH-10, CSH-13 and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-22). CSH-0..9, CSH-11, CSH-12 and CSH-15..19 built; CSH-10, CSH-13, CSH-14 and CSH-23 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -284,12 +284,12 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-15 | P2P-AI | **Done 2026-12-22** (`hub_federation.go`): listings and leases between trusted members, verified twice, never re-shared. Federation exchange of index snapshots + leases (hello feature `hub_v1`) | 14 |
 | CSH-16 | P2P-AI | **Done 2026-12-22** (`sharestore`, `cmd/p2pshare`): same store layout and key file as `nexus-share`, cross-checked. Go node seeding/lease client | 12, 14 |
 | CSH-17 | P2P-AI | **Done 2026-12-22** (`hub_publishers.go`, `p2pshare publisher-proof`, `?verified=true`). Verified publisher badge from MFA contributor accounts | 14 |
-| CSH-18 | Private | Master index, revocation authority, receipt-log witness for publish/revoke | 14 |
-| CSH-19 | Private | Moderation queue + mirror policy on the master | 18 |
+| CSH-18 | Private | **Done 2026-12-22** (Private `hub_authority.ts`: signed revocation list, federation index, receipt-log witness; P2P-AI gateway reader `hub_revocations.go` polls and enforces it). Master index, revocation authority, receipt-log witness for publish/revoke | 14 |
+| CSH-19 | Private | **Done 2026-12-22** (Private `hub_moderation.ts`: public reports, admin decide with TOTP step-up, revoke rewrites the list; `npm run hub-mirror` mirror plan). Moderation queue + mirror policy on the master | 18 |
 | CSH-20 | engine | Optional IPFS: delegated routing client, trustless gateway CAR fetch with local verification | 2, 12 |
 | CSH-21 | engine | Optional IPFS: Pinning Service API client (user's own service + token), local Kubo RPC provide/pin | 20 |
 | CSH-22 | engine | Model kind: format allow-list, licence redistribution check, pointer-only listings, large-file fetch | 12, 20 |
-| CSH-23 | IDE | Community panel (skills, MCP, prompts, workflows, quorums) + publish from workspace | 10 |
+| CSH-23 | IDE | **Partial 2026-12-22** (IDE `core/src/community.rs`, `CommunityPanel.tsx`): search, signed item view, hash-checked text installs into the workspace; LoRA/model/pack kinds open in NEXUS. Open: publish from the workspace. Community panel (skills, MCP, prompts, workflows, quorums) + publish from workspace | 10 |
 | CSH-24 | engine | Embodied-pack and NXDB-pack kinds wired to existing verifiers | 3 |
 | CSH-25 | engine | Votes and "works with" reports (signed, one per key/item/version, Wilson score) | 8, 14 |
 | CSH-26 | engine | Dataset kind (PII scan + licence), off by default | 4 |
