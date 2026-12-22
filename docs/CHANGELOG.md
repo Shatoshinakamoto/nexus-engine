@@ -38,6 +38,51 @@
 - Roadmap index and inventory: the six new pages are linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`;
   `MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated.
 
+## 2026-12-22 - Front matter: the model names each person's role, author gate met on set 5 (NTI-149)
+
+### Changed
+- `nexus-docconv --front-matter` (prompt v4, `crates/nexus-runtime/src/front_matter.rs`): the model lists every
+  person in the text with a role, and NEXUS keeps writers, signers and contacts. The hand-written signer rules
+  (`front_matter_signers.rs`) are now only the fallback when the model names no usable author.
+- New tidy-up and checks, all on document text: the organisation glued to a signer is cut, an initial becomes the
+  full name the document writes, "i. A." style prefixes are cut, a result that is not a personal name is dropped,
+  people named only after "To:" or "Cc:" are dropped, a contact is dropped when the document has a writer or
+  signer, and the last "Label: Personal Name" line is a last resort.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 5` (now the default).
+
+### Measured
+- Unseen set 4: more phrases (old approach) 77.1% authors, model roles 85.4%, model roles with rules as fallback 89.6%.
+- Gate on new set 5 (48 documents, run once): overall 93.1%, authors 85.4% (41 of 48, target 85%), nothing
+  ungrounded: **met**, by one document. 50.6 s per document on 4 CPU cores (about 6 s more than before), 13.1 GiB
+  peak. Runs: [gate](../HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770/RUN.md), [unit tests](../HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770/RUN.md).
+- Follow-up `NTI-151`: titles before a name that the tidy-up does not know.
+
+## 2026-12-22 - Verdicts and standing from public benchmark records (NBS-33)
+
+### Added
+- `crates/nexus-bench/src/tally.rs` and `nexus-bench queue tally FILE|DIR... [--admitted KEYS] [--tolerance PERMILLE]
+  [--require-pq]`: every peer works out its own verdict for each benchmark result (`unchecked`, `confirmed`,
+  `rejected`, `disputed`) and a standing for each key (`checks`, `strikes`) from signed jobs, claims and results. No
+  gateway decides. The rule is the gateway's NBS-18 rule for any number of re-runs: a rejection needs two re-runs
+  that agree with each other, a strike needs two matching runs against a run, and a producer key the peer does not
+  admit is no voice for its own result. A rejected result names the re-run that stands instead (`replaced_by`).
+- `scripts/real/nbs_tally_check.sh`: gate with the real binary, real keys and real verification draws
+  ([page](commands/nbs-tally-check.md)).
+- Docs: [nexus-bench](commands/nexus-bench.md) (`queue tally`), [feature page](features/network-benchmark-scoring.md)
+  (rule, threats, limits, troubleshooting), plan row NBS-33 done; plan row NBS-29 is built by the community hub
+  thread as CSH-33.
+- Runs: [crate tests](../HistoryTest/runs/2026-12-22_121218Z_bench_a5d0512/RUN.md) (107 passed),
+  [gate](../HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512/RUN.md) (pass),
+  [queue gate](../HistoryTest/runs/2026-12-22_121224Z_bench_a5d0512/RUN.md) (pass). Two runs of a first draft of the
+  rule (`2026-12-22_115234Z_bench_a5d0512`, `2026-12-22_115238Z_bench_a5d0512`) are kept and marked invalid; two
+  runs made just before the key-list fix (`2026-12-22_120756Z_bench_a5d0512`, `2026-12-22_120830Z_bench_a5d0512`)
+  are valid for the same `tally.rs`.
+
+### Fixed
+- `nexus-bench` key lists (`queue winner --exclude` / `--admitted`, `queue tally --admitted`, `host check
+  --admitted`): a key typed in upper case matched no record, so an excluded key could still win a claim and an
+  admitted key counted for nothing. Keys are now lowered before use. New command page
+  [nbs-queue-decentral-check](commands/nbs-queue-decentral-check.md) for the gate that checks it.
 ## 2026-12-22 - Desktop: "I'm here" switch for remote hands (ENW-33)
 
 ### Added
@@ -46,6 +91,11 @@
   (`crates/nexus-runtime/src/hands_presence_routes.rs`); a `p2phands serve --presence-file` provider refuses and
   stops remote tasks while it exists. Off until used. "I'm here" is instant; "I'm away" asks for confirmation.
   Page: `docs/features/remote-hands-presence.md`.
+
+### Fixed
+- `crates/nexus-runtime/src/lib.rs`: the `hands_presence_routes` module line stood before `fourth_mode_xiv_api`, which
+  failed the blocking `cargo fmt -- --check` step on main. The two lines are in the formatter's order again; no code
+  changed. Run: [fmt check](../HistoryTest/runs/2026-12-22_121615Z_runtime-fmt_c457acb/RUN.md), pass.
 
 ## 2026-12-22 - Plan: concepts from FocusQueue and Kairos-IDE, and a two-IDE choice (FQK)
 

@@ -11,7 +11,7 @@ Benchmark jobs, order witnesses, claims, results and score cards are small signe
 through a gateway. With this feature NEXUS computers pass them on to each other, so benchmarking keeps working when no
 gateway is up (owner rule 2026-12-22: no part may depend on one server). Every computer that collects records also
 serves them, and every computer applies the same public rules
-([queue order, claim winner](network-benchmark-scoring.md#decentralized-queue-records-and-rules-nbs-32-nbs-33-part),
+([queue order, claim winner](network-benchmark-scoring.md#decentralized-queue-records-and-rules-nbs-32-nbs-33),
 [minimum score](network-benchmark-scoring.md#scores-per-hardware-and-the-peer-filter-nbs-4344)) to what it holds.
 
 ## 2. How it works

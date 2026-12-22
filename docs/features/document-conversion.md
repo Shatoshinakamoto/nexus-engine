@@ -414,9 +414,12 @@ on unseen layouts.
 ### 11.2 How it works
 
 1. The document is converted as usual (sections 2, 9 and 10).
-2. The first 3,000 characters go to `POST {fm-endpoint}/v1/chat/completions` (temperature 0, 256 tokens) with the
-   field instructions (`front_matter::prompt`, v3: hints for title, authors, organisation and language; names
-   without honorifics or job titles, signer words in any language).
+2. The first 3,000 characters go to `POST {fm-endpoint}/v1/chat/completions` (temperature 0, 384 tokens) with the
+   field instructions (`front_matter::prompt`, v4 since `NTI-149`). The model no longer picks the authors: it lists
+   every person the text names as `people`, each with a role (writer, signer, contact, recipient, attendee, quoted,
+   mentioned). NEXUS keeps the people whose role is not on the fixed list `NON_AUTHOR_ROLES`; at most 40 entries
+   are read. A person listed twice, or with a role of the model's own ("note-taker"), counts as an author when any
+   of their roles is an author role.
 3. The answer is parsed with serde_json and shape-checked: strings up to 300 characters, ISO `YYYY-MM-DD` date, the
    type from a fixed list (`DOC_TYPES`), an ISO 639-1 language code.
 4. Grounding (`front_matter::ground`): the title, each author and the organisation must appear in the document after
@@ -425,11 +428,16 @@ on unseen layouts.
    grounded. Values that fail are removed and named under `dropped:`.
 5. Document rules then tidy and fill gaps (`front_matter_signers.rs`, `NTI-145`). Every value they add is a span of
    the document, and they read only its first 3,000 and last 1,500 characters:
-   - **Authors, tidied:** honorifics (Dr., Frau, Mme, Sir ...), text after a comma and a job title glued to a name are
-     cut; a person who is only quoted ("said chief executive ...") is dropped when a real author remains.
-   - **Authors, filled:** when the model gives no author, or only authors the document does not contain, names come
-     from contact and signer lines ("Contact presse :", "Opgesteld door", "Approved by") in seven languages and from
-     the line after a closing formula. Mailboxes, departments and company names never count.
+   - **Authors, tidied:** honorifics (Dr., Frau, Mme, Sir, "i. A." ...), text after a comma, a job title glued to a
+     name and the organisation glued to a signer by a joined line are cut; an initial ("K. Alderton") becomes the
+     full name when the document writes it; a result that is not a personal name (a mailbox, "box office") is
+     dropped. A person who is only quoted ("said chief executive ...") or only addressed ("To:", "Cc:") is dropped
+     when another author remains, and a person who is only a contact is dropped when the document has a writer or
+     signer (`NTI-149`).
+   - **Authors, filled:** only when the model names no usable author, names come from contact and signer lines
+     ("Contact presse :", "Opgesteld door", "Approved by") in seven languages and from the line after a closing
+     formula, then from the last line of the form "Label: Personal Name". Mailboxes, departments and company names
+     never count. Since `NTI-149` these rules are the fallback, not the main path (11.8 has the comparison).
    - **Title:** when it is missing, dropped, or only says "Press release", the document's own headline or subject
      line is used.
 6. The block ends with `generated: "local-model <id>"`.
@@ -453,6 +461,7 @@ dropped: [authors]
 |---|---|---|
 | Document text sent off the machine | `--fm-endpoint` must be `http(s)` to a loopback host without user info; anything else exits 64; the client is `nexus_tls::http_client` with a 300 s timeout | NIST SC-7, CWE-918 |
 | The model invents a value | every kept name, title, organisation and date must be found in the document; others are dropped and named | OWASP LLM09 |
+| A hostile or wrong role makes someone an author | roles only choose CANDIDATES; each must still be a personal name found in the document, and at most 40 people and 10 authors are read | CWE-20, CWE-400, OWASP LLM09 |
 | Hostile model output | serde_json only, allow-listed shapes and lengths, control characters removed; answer body capped (1 MiB) | CWE-20, CWE-400, OWASP LLM05 |
 | A title adds YAML keys or ends the block | every value is a double-quoted, escaped scalar; newlines and tabs become spaces | CWE-116 |
 | A failed model call silently drops the block | the conversion is refused (exit 2) instead of writing a document without the block the person asked for | CWE-754 |
@@ -473,15 +482,17 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 
 ### 11.6 Limitations and known risks
 
-- **Gate not met** (2026-12-22, set 4): 92.0% field accuracy (target 90%, met) but authors 77.1% (target 85%); see
-  11.8. Signers are still missed behind phrases the rules do not know ("please call ...", "Gabinete de prensa"),
-  and an organisation or an attendee is sometimes returned with the author.
+- **Gate met, narrowly** (2026-12-22, set 5, `NTI-149`): 93.1% field accuracy (target 90%) and authors 85.4%
+  (41 of 48; target 85%, so the margin is one document); see 11.8. Six of the seven author misses are the right
+  person with a title the tidy-up does not know ("Dña.", "Captain", "Geom.", "Maître", "Lady", "The Reverend"); one
+  is a company returned as the author of an invoice. Follow-up: plan row `NTI-151`.
 - Only the first 3,000 characters are read: a date or author on the last page of a long document is missed.
 - Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
   but wrong); type and language are not grounded.
-- About 45 s per document on 4 CPU cores with a 7B model (p95 52 s; 172 CPU-seconds per document; the runtime
-  holds about 8 GiB, 13 GiB at its peak while loading); the 1.5B model is faster but scored 80% on set 1. The
-  document rules add no measurable time.
+- About 50 s per document on 4 CPU cores with a 7B model (p50 48 s, p95 66 s; 194 CPU-seconds per document; the
+  runtime holds about 8 GiB, 13 GiB at its peak while loading). Listing the people costs about 6 s per document
+  more than prompt v3 (45 s); the 1.5B model is faster but scored 80% on set 1. The document rules add no
+  measurable time.
 - `catdb teach` does not call it yet (off by default anyway).
 
 ### 11.7 Troubleshooting
@@ -517,3 +528,16 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 - Unit tests in `crates/nexus-runtime/src/front_matter_signers.rs` (signers in several languages, mailboxes and
   prose refused, bounded window, roles and quoted people, headline);
   `HistoryTest/runs/2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9` (14 passed).
+- **`NTI-149` comparison, more phrases against model roles.** On set 4 while approach B had not seen it:
+  approach A (prompt v3, rules and phrases; tuned to 95.5% authors on set 3) scored authors **77.1%**; approach B
+  (prompt v4, the model gives each person a role) scored **85.4%** with no rules and **89.6%** with the rules as
+  fallback. General fixes from set 4 as development data (a person listed twice, "To:"/"Cc:" people, contact beside
+  a writer, glued organisation, label fallback) then gave 97.9% on set 4 and 100% on set 3 (replays of stored model
+  answers). B costs about 6 s more per document and no extra memory.
+- **Gate** `HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770` (7B, prompt v4, set 5, `NTI-149`): overall **93.1%**, authors
+  **85.4%** (41 of 48), **PASS**; title 97.9, date 100, type 89.6, organisation 85.4, language 100; 0 ungrounded
+  values; 4/4 non-loopback endpoints refused; mean 50.6 s per document (p50 47.9, p95 66.2), 193.8 CPU-seconds per
+  document, runtime peak 13,119 MiB. Run once. Set 5 (`tests/fixtures/nti105/heldout5.py`, 48 documents, committed
+  in 8ddb5edf before any `NTI-149` code or run) is now spent. No word known only from set 5 was added to the rules.
+- `HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770` (16 unit tests passed: roles, people listed twice,
+  addressed people, label fallback, tidy-up).
