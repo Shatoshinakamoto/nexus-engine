@@ -490,17 +490,19 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 
 ### 11.6 Limitations and known risks
 
-- **Gate met, narrowly** (2026-12-22, set 5, `NTI-149`): 93.1% field accuracy (target 90%) and authors 85.4%
-  (41 of 48; target 85%, so the margin is one document); see 11.8. Six of the seven author misses are the right
-  person with a title the tidy-up does not know ("Dña.", "Captain", "Geom.", "Maître", "Lady", "The Reverend"); one
-  is a company returned as the author of an invoice. Follow-up: plan row `NTI-151`.
+- **Latest gate not met, by one document** (2026-12-22, set 6, `NTI-151`): authors 89.6% (43 of 48; target 90%),
+  overall 92.0%; see 11.8. The earlier gate (set 5, `NTI-149`, target 85% authors) was met with 85.4%.
+- Wrong authors that remain: a company on an invoice, a chair or a quoted president added beside the right person,
+  a second signer missed, and the French title "Me". Follow-up: plan row `NTI-152`.
+- The issuing organisation was wrong or missing in 12 of 48 documents of set 6 (75.0%).
+- A title that is also a usual given name ("Bishop Carter Lane", "Earl Thomas Reed") stays in front of the name.
 - Only the first 3,000 characters are read: a date or author on the last page of a long document is missed.
 - Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
   but wrong); type and language are not grounded.
-- About 50 s per document on 4 CPU cores with a 7B model (p50 48 s, p95 66 s; 194 CPU-seconds per document; the
-  runtime holds about 8 GiB, 13 GiB at its peak while loading). Listing the people costs about 6 s per document
-  more than prompt v3 (45 s); the 1.5B model is faster but scored 80% on set 1. The document rules add no
-  measurable time.
+- About 59 s per document on 4 CPU cores with a 7B model (set 6: p50 60 s, p95 79 s; 225 CPU-seconds per document;
+  the runtime holds about 8 GiB, 13 GiB at its peak while loading). Set 5 took 51 s before the title question was
+  added; the documents differ, so the difference is only a rough cost of that question. The 1.5B model is faster
+  but scored 80% on set 1. The document rules add no measurable time.
 - `catdb teach` does not call it yet (off by default anyway).
 
 ### 11.7 Troubleshooting
@@ -549,3 +551,15 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
   in 8ddb5edf before any `NTI-149` code or run) is now spent. No word known only from set 5 was added to the rules.
 - `HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770` (16 unit tests passed: roles, people listed twice,
   addressed people, label fallback, tidy-up).
+- **Gate** `HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a` (7B, prompt v4 and the title question, set 6, `NTI-151`):
+  overall **92.0%**, authors **89.6%** (43 of 48, target 90%), **FAIL**; title 97.9, date 100, type 89.6,
+  organisation 75.0, language 100; 0 ungrounded values; 4/4 non-loopback endpoints refused. Run once. One title was
+  left on a name; no given name was cut. Set 6 (`tests/fixtures/nti105/heldout6.py`, 48 documents, committed in
+  60e4f1a8 before any `NTI-151` code or run) is now spent.
+- Set 6 was **not fully blind**: the shape rule accepts "º", "ª" and the article "Le", which its author knew from
+  writing set 6. Checked after the run: the title question alone cuts the title in those three documents (f08, f13,
+  f17), so the score does not depend on it. A future set should be written by someone who does not write the rules.
+- On spent sets the title step fixed all 6 title misses of set 5 and changed no author on sets 3 and 4. On 26
+  made-up names it kept 13 of 13 ordinary double given names and cut 8 of 8 titles; it cut 5 of 5 given names that
+  are also titles until the guard list was added.
+- `HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a` (18 unit tests passed).

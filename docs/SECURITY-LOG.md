@@ -1,3 +1,13 @@
+## 2026-12-22 — Front matter: the model's answer about a title can only shorten a name (NTI-151)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-400, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`
+- **What changed:** up to three extra requests per document ask the loopback model which words of an author's name are a title.
+- **Why it is secure now:** the answer is accepted only when it is a run of whole words of the already grounded name, at least two words long, so the model cannot add or change a word (OWASP LLM09, CWE-20). The name enters the question as a JSON string (CWE-116). Requests, answer tokens and body size are capped (CWE-400), and a failed request leaves the name unchanged. The endpoint check is unchanged (loopback only, NIST SC-7). No dependency was added.
+- **Accepted risk:** a wrong answer can drop a real given name; a guard list covers given names that are also titles, and none was cut in 48 held-out documents.
+- **Verification:** gate run on set 6: 0 ungrounded values, 4 of 4 non-loopback endpoints refused; the accuracy target itself was missed (`HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a`); 18 unit tests (`HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a`); clippy with `-D warnings -A unknown_lints` exit 0.
+
 ## 2026-12-22 — Speed up card sets `RUSTUP_TOOLCHAIN` from a checked folder name (NTI-147)
 - **Type:** hardening (new input that reaches a child process environment)
 - **CVE / CWE / advisory:** none. CWE-20 (toolchain name allow-list), CWE-59 and CWE-400 (settings file read as a regular file with a size cap; bounded folder listing), CWE-526 (still only the allow-listed environment reaches the child).
