@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licences and routing with the 9router tab · NEXUS Engine</title>
+<meta name="description" content="How NEXUS reads the licence of a model, how you tick the licences you accept, what happens to merged models, and how the 9router tab sends each request to a group of models with fallback.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Licences and routing with the 9router tab">
+<meta property="og:description" content="How NEXUS reads the licence of a model, how you tick the licences you accept, what happens to merged models, and how the 9router tab sends each request to a group of models with fallback.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group" open><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html" aria-current="page">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Scores, sharing and licences</span><span class="sep">/</span><span>Licences and routing with the 9router tab</span></p>
+<article class="content prose">
+<h1 id="licences-and-routing-with-the-9router-tab">Licences and routing with the 9router tab</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Licence reading, the loading check and most routing strategies were tested on real files and models in cloud containers. On Windows only the router and its warm pool were run, on one PC. The router has not been tried with real paid cloud providers.</span></p><p class="meta-links"><a class="pill" href="../reference/features/licence-detection-and-pools.html">Full reference: Licence detection across formats, licence inheritance and runti…</a><a class="pill" href="../reference/features/router9.html">Full reference: 9router routing in NEXUS</a><a class="pill" href="../reference/configuration/router9-json.html">Full reference: router9.json — 9router routing configuration</a><a class="pill" href="../reference/commands/licence-detect.html">Full reference: nexus-runtime licence-detect</a><a class="pill" href="../reference/commands/licence-pool.html">Full reference: nexus-runtime licence-pool</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Every AI model comes with a licence: rules on who may use it and for what. NEXUS looks for that licence in the model
+file and the files next to it, and says &quot;unknown&quot; when it can't be sure. You can tick the licences you accept.
+Routing is another question: which model should answer a request? The 9router tab lets you put several models in
+a group, called a combo. If the first one fails, the next one takes over. NEXUS is not a lawyer, so treat a licence
+result as a hint and read the licence itself.</p>
+</div></aside>
+<h2 id="what-you-can-do">What you can do</h2>
+<ul>
+<li>Ask NEXUS which licence a model file, model folder or software project has.</li>
+<li>Show only models with licences you ticked when you search for new models.</li>
+<li>Refuse to <strong>load</strong> models with any other licence in the NEXUS runtime.</li>
+<li>See which parts of a merged model your accepted licences allow.</li>
+<li>Give several models one name and choose how they share the work.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading a licence</td>
+<td>On when you ask</td>
+<td><code>nexus-runtime licence-detect PATH</code></td>
+</tr>
+<tr>
+<td>Licence filter in model search</td>
+<td>Off, &quot;Any licence&quot; is the default</td>
+<td>Models, Discover: choose &quot;My accepted licences&quot; and tick the boxes</td>
+</tr>
+<tr>
+<td>Refusing to load other licences</td>
+<td>Off</td>
+<td>Start the runtime with <code>NEXUS_LICENCE_ACCEPTED=mit,apache-2.0</code></td>
+</tr>
+<tr>
+<td>Loading models with an unknown licence while that check is on</td>
+<td>Refused</td>
+<td><code>NEXUS_LICENCE_ALLOW_UNKNOWN=1</code></td>
+</tr>
+<tr>
+<td>9router endpoint</td>
+<td>Off, Experimental</td>
+<td>Start <code>nexus-proxy</code> with <code>NEXUS_ROUTER9=1</code> (the tab uses this one), or start <code>nexus-router9</code> by itself</td>
+</tr>
+<tr>
+<td>Warm pool (keeps chosen models loaded)</td>
+<td>Off</td>
+<td>9router tab, &quot;Warm pool &amp; benchmark&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>The tick boxes are a <strong>search filter</strong>. They don't stop a model that is already on your disk. Only the setting
+<code>NEXUS_LICENCE_ACCEPTED</code> does that, and only for models that <code>nexus-runtime</code> loads itself. A model that the separate Ollama
+program or a cloud provider runs is not checked. The 9router starts with Ollama as its only provider.</p>
+<h2 id="how-a-licence-is-read">How a licence is read</h2>
+<p>NEXUS checks these places, strongest first:</p>
+<ol>
+<li>the licence record inside a merged <code>.nxm</code> file,</li>
+<li>the header of the weight file (GGUF, safetensors, ONNX),</li>
+<li>the model card, a <code>README.md</code> with a <code>license:</code> line,</li>
+<li>the licence layer of an Ollama model,</li>
+<li>a licence text such as <code>LICENSE</code>, compared with known phrases.</li>
+</ol>
+<p>The answer is one entry from <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/unx-license-flags.json" rel="noopener noreferrer" class="src-link">a fixed list</a> of 25 licences, or <code>unknown</code>. When
+two places disagree, the answer is also <code>unknown</code>, with a note that there is a conflict. One exception: the record inside an
+<code>.nxm</code> file always decides. Pickle files, an old format that can hide programs, are never opened.</p>
+<h2 id="merged-models-and-licence-pools">Merged models and licence pools</h2>
+<p>A merged model can hold parts from different makers. Each part keeps its own licence record. A <strong>licence pool</strong> is the
+set of parts that your accepted licences allow:</p>
+<ul>
+<li>every part fits: the model is allowed;</li>
+<li>only optional parts don't fit: they are left out, and the answer says which ones;</li>
+<li>a required part doesn't fit: the whole model is refused.</li>
+</ul>
+<p>The command <code>nexus-runtime grow</code> builds a bigger model from several sources. It reports <strong>all</strong> their licences together and
+writes them into the <code>.nxm</code> file you add the result to. One source with an unknown licence makes the whole result unknown.</p>
+<h2 id="routing-combos-and-fallback">Routing: combos and fallback</h2>
+<p>This part is a port of <a href="https://github.com/decolua/9router" rel="noopener noreferrer" class="ext">9router</a> by decolua and contributors, rewritten in Rust. The
+original is under the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/9router-MIT.txt" rel="noopener noreferrer" class="src-link">MIT licence</a>.</p>
+<p>A combo has a name, up to 32 models and one strategy. A program such as Claude Code uses the combo name as if it were a model.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fallback</td>
+<td>Tries the models in your order; those that can't do what the request needs go last</td>
+</tr>
+<tr>
+<td>Round robin</td>
+<td>Takes turns, by default only among local models that are already loaded</td>
+</tr>
+<tr>
+<td>Smart switch</td>
+<td>Picks by what the request needs: tools, pictures, code, length. You mark models with tags such as <code>code</code>. A conversation mostly stays with one model</td>
+</tr>
+<tr>
+<td>Fusion</td>
+<td>Several models answer, a judge model combines the answers</td>
+</tr>
+<tr>
+<td>Warm first</td>
+<td>Prefers models that are already in memory</td>
+</tr>
+<tr>
+<td>Swarm</td>
+<td>A lead model hands parts of the work to helpers</td>
+</tr>
+</tbody>
+</table></div>
+<p>The router moves on to the next model when one can't be reached, times out, gives an empty answer or has too little room for
+the prompt. It never cuts a prompt to make it fit. After the first words have been sent to you, it no longer switches. A
+model that says &quot;too many requests&quot; or &quot;not available&quot; goes to the end of the list for a while (30
+seconds if it names no time, 300 at most). The &quot;Live&quot; section shows each step and the reason for every fallback.</p>
+<p><strong>A combo has no field for a minimum score.</strong> The card &quot;Score on
+this computer&quot; on the Swarm &amp; Graph page names the smallest installed model that reaches a score you choose, and
+<code>GET /v1/nexus/bench/pick</code> tells programs the same. Both are off until you set <code>NEXUS_BENCH_PICK_KEY</code> and
+<code>NEXUS_BENCH_PICK_RESULTS</code> for the runtime.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Once you switch the licence check on, it refuses when in doubt: an unknown or conflicting licence does not load, and a
+typing mistake in the list stops every load instead of allowing more (CWE-863, CWE-20).</li>
+<li>The <code>nexus-router9</code> program listens on 127.0.0.1. Any other address needs <code>NEXUS_ROUTER9_KEY</code> with at least 16 characters.</li>
+<li>API keys are never stored in the router's settings, only the name of the environment variable that holds one (CWE-798).</li>
+<li>Saving in the tab opens a confirmation that lists the servers that can receive your prompts, up to 40 of them (CWE-359).</li>
+<li>Web pages from other sites can't change the router's settings (CWE-352).</li>
+</ul>
+</div></aside>
+<h2 id="what-was-measured">What was measured</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_143251Z_licence_2d2aace/RUN.md" rel="noopener noreferrer" class="src-link">Licences of 8 public model repositories</a></td>
+<td>Cloud</td>
+<td>6 recognised, 2 &quot;unknown&quot;: one licence was not in the list at that time, one repository needs a login</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201648Z_licence_a6f8a7c/RUN.md" rel="noopener noreferrer" class="src-link">Loading check with a real model</a></td>
+<td>Cloud</td>
+<td>7 cases: 4 loaded and 3 were refused, as intended</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md" rel="noopener noreferrer" class="src-link">Round robin over two local models</a>, room for one</td>
+<td>Cloud</td>
+<td>1 model load for 6 requests, all to the loaded model; the original 9router needed 6</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1/RUN.md" rel="noopener noreferrer" class="src-link">A member that always says &quot;too many requests&quot;</a></td>
+<td>Cloud</td>
+<td>Asked 1 time instead of 20; all 20 requests were answered. Test servers, not real models</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_034406Z_router9-bench_2c7dc1b/RUN.md" rel="noopener noreferrer" class="src-link">Warm pool on a 20 GB graphics card</a></td>
+<td>Windows PC</td>
+<td>Two models stayed loaded, no reloads. In the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md" rel="noopener noreferrer" class="src-link">first try</a> three models did not stay together</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md" rel="noopener noreferrer" class="src-link">Hermes Agent with small local models</a></td>
+<td>Cloud</td>
+<td>Worked with a 3B model, but took 351 seconds without a graphics card. Failed with a 1B model</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md" rel="noopener noreferrer" class="src-link">Claude Code, Codex, Qwen Code and Aider</a> with a 1.5B model</td>
+<td>Cloud</td>
+<td>All four could chat. Only Aider managed to write a small file with this weak model</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md" rel="noopener noreferrer" class="src-link">Gemini CLI</a> with a 1.5B model</td>
+<td>Cloud</td>
+<td>First try: the runtime's content check wrongly refused the program's own instructions. Second: the 480 second limit. It <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md" rel="noopener noreferrer" class="src-link">answered in a later try</a> after 266 seconds</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>A model without a card or licence text is <code>unknown</code>. Native <code>.nexus</code> files have no licence field of their own yet.</li>
+<li>A choice such as &quot;MIT or Apache&quot; is read as <code>unknown</code>, because NEXUS doesn't choose for you.</li>
+<li>Chat uses only the main text weights of a merged model. Leaving out an optional part changes nothing in chat today.</li>
+<li>The router was tried with local models only, not with paid cloud providers.</li>
+<li>Without <code>NEXUS_ROUTER9_KEY</code>, every program on your computer can use the router. Without <code>NEXUS_MANAGEMENT_TOKEN</code>, it can
+also change the router's settings without the confirmation.</li>
+<li>Reading licences and the loading check have no archived test on Windows.</li>
+<li>9router providers that need a browser login or a subscription were left out on purpose.</li>
+<li>Prompt lengths are estimates; one near the limit can still be refused.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime licence-detect ./models/my-model.gguf
+nexus-runtime licence-pool ./models/my-merge.nxm --accept apache-2.0,mit
+nexus-router9 --print-default-config</code></pre></div>
+<p>A small combo file, saved as <code>~/.nexus/router9.json</code>:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;providers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ollama-local&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ollama&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;base_url&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;http://127.0.0.1:11434&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;combos&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;strategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fallback&quot;</span><span class="hljs-punctuation">,</span>
+              <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;ollama-local/qwen3:8b&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;ollama-local/qwen3:1.7b&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>Start <code>nexus-router9</code> and point your program at <code>http://127.0.0.1:20129/v1</code> with the model name <code>local</code>. If you use the tab with
+<code>nexus-proxy</code> instead, the address is <code>http://127.0.0.1:11435/r9/v1</code>. Both read the same file when they start.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-detect/src/licence_detect.rs" rel="noopener noreferrer" class="src-link">licence_detect.rs</a>: reading licences.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/licence_gate.rs" rel="noopener noreferrer" class="src-link">licence_gate.rs</a>: the check before loading.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/licence_pool.rs" rel="noopener noreferrer" class="src-link">licence_pool.rs</a>: pools for merged models.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-router9/src/strategy.rs" rel="noopener noreferrer" class="src-link">strategy.rs</a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-router9/src/server.rs" rel="noopener noreferrer" class="src-link">server.rs</a>: the
+order of models and the fallback.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/views/Router9.tsx" rel="noopener noreferrer" class="src-link">Router9.tsx</a>: the tab. Every setting: <a href="../reference/configuration/router9-json.html">router9.json</a>.</li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/community-hub.html"><span>Previous</span>The community sharing hub</a><a class="pager-next" href="../learn/settings-share-codes.html"><span>Next</span>Export, import and share your settings</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do">What you can do</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-a-licence-is-read">How a licence is read</a></li><li class="toc-l2"><a href="#merged-models-and-licence-pools">Merged models and licence pools</a></li><li class="toc-l2"><a href="#routing-combos-and-fallback">Routing: combos and fallback</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

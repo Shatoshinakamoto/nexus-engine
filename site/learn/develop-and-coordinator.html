@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Develop tab and coordinator workflows · NEXUS Engine</title>
+<meta name="description" content="Plan a project with your own models, let one coordinator chat steer several workers, share one computer without collisions, hand work to coding tools you have installed, and talk to outside agents.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="The Develop tab and coordinator workflows">
+<meta property="og:description" content="Plan a project with your own models, let one coordinator chat steer several workers, share one computer without collisions, hand work to coding tools you have installed, and talk to outside agents.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html" aria-current="page">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>The Develop tab and coordinator workflows</span></p>
+<article class="content prose">
+<h1 id="the-develop-tab-and-coordinator-workflows">The Develop tab and coordinator workflows</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The board, the coordinator store and the safety rules pass their tests and were clicked through in a real Windows window, but the small local models tried so far seldom finish real work, and the coding-tool workers and outside agents have only run on Linux.</span></p><p class="meta-links"><a class="pill" href="../reference/features/develop-tab.html">Full reference: Develop tab</a><a class="pill" href="../reference/features/coordinator-workflows.html">Full reference: Coordinator workflows (Experimental)</a><a class="pill" href="../reference/features/agent-coordination.html">Full reference: Multi-agent coordination on the task graph (fourth mode CAP-418…</a><a class="pill" href="../reference/features/cli-workers.html">Full reference: CLI workers: hand a board item to a coding CLI</a><a class="pill" href="../reference/features/develop-converge.html">Full reference: Develop board "Converge"</a><a class="pill" href="../reference/features/a2a-client.html">Full reference: A2A client (nexus a2a, plan A2A-2, opt-in)</a><a class="pill" href="../reference/features/a2a-protocol-support.html">Full reference: A2A protocol support</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p><strong>Develop</strong> is the part of NEXUS Desktop where you plan a project and let models work on it. You talk in ordinary
+chats, called threads, and the plan, the to-do list and the goals fill in beside them. For bigger jobs, one thread can
+act as the coordinator: it hands out work, and the others report back. A goal can be tied to a check, a command that
+proves it is done.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li><strong>Keep a project in one place:</strong> chats, notes, a board of plans, to-dos and goals, the checks, and standing
+instructions that only you can change.</li>
+<li><strong>Change the board by talking.</strong> Write &quot;add a goal to ship the search page&quot; and the reply updates the board.</li>
+<li><strong>Compare the plan with the code.</strong> Items can carry lines such as <code>file: src/search.rs</code> or <code>test: finds_a_page</code>.
+<strong>Converge with the code</strong> reads the project folder and adds a &quot;Left:&quot; item where such a line does not hold. It runs
+nothing, never edits existing items, and skips items without these lines.</li>
+<li><strong>Let threads work together.</strong> They send messages, queue for a shared computer, and bring you decisions.</li>
+<li><strong>Hand an item to a coding tool</strong> you have: Qwen Code, Codex CLI or Claude Code.</li>
+<li><strong>Send a task to an outside agent</strong> over A2A (Agent2Agent), an open protocol for agents from different makers.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Develop tab, board and checks</td>
+<td>On, marked Experimental. Clicked through on Windows</td>
+<td>Open <strong>Develop</strong> in the sidebar</td>
+</tr>
+<tr>
+<td>Permission mode of a chat</td>
+<td>New chats start in Auto, where a reply may change the board</td>
+<td>Pick Ask, Plan or Auto under the message box</td>
+</tr>
+<tr>
+<td>Bypass permissions</td>
+<td>Off. For 15, 30 or 60 minutes, models may approve and run the project's checks themselves</td>
+<td>Pick <strong>Bypass</strong> in the chat and allow the system dialog</td>
+</tr>
+<tr>
+<td>Coordinator</td>
+<td>On, but empty until threads join. The tab was checked on Windows</td>
+<td>Name the coordinator with <code>nexus-develop coord act roleSet</code> (example below)</td>
+</tr>
+<tr>
+<td>Auto-decide</td>
+<td>Off</td>
+<td><strong>Auto-decide</strong> in the Coordinator tab</td>
+</tr>
+<tr>
+<td>Waking an idle thread when a message arrives</td>
+<td>Off</td>
+<td><strong>Wake on messages</strong> in the chat</td>
+</tr>
+<tr>
+<td>Background runner and work loop</td>
+<td>Off, experimental, not tested on Windows</td>
+<td><code>nexus-develop runner</code>, <code>nexus-develop work</code></td>
+</tr>
+<tr>
+<td>Coding tools as workers</td>
+<td>You start each run. Not tested on Windows</td>
+<td><strong>Hand to a CLI worker</strong>, then <strong>Run worker</strong></td>
+</tr>
+<tr>
+<td>Outside agents (A2A)</td>
+<td>Off. Not tested on Windows</td>
+<td><code>NEXUS_A2A_CLIENT=1</code>, the runtime running, and Offline Mode off (it is on by default)</td>
+</tr>
+<tr>
+<td>File locks between agents</td>
+<td>A library for programmers. Nothing in the app uses it yet</td>
+<td>Call it from Rust</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-a-coordinated-project-runs">How a coordinated project runs</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/90d2befc1a05774d-dark.svg" title="Open the diagram at full size"><img src="../diagrams/90d2befc1a05774d-dark.svg" alt="The person sets rules and answers decisions, the coordinator thread sends work to two workers, and both workers wait in line for one shared computer" loading="lazy"></a><a class="only-light" href="../diagrams/90d2befc1a05774d-light.svg" title="Open the diagram at full size"><img src="../diagrams/90d2befc1a05774d-light.svg" alt="The person sets rules and answers decisions, the coordinator thread sends work to two workers, and both workers wait in line for one shared computer" loading="lazy"></a></figure>
+<ol>
+<li><strong>Roles.</strong> You name the coordinator. Workers register themselves.</li>
+<li><strong>Messages.</strong> A model connects through a small tool server tied to one thread. New messages arrive with the answer
+to its next tool call.</li>
+<li><strong>Shared resources.</strong> You add something only one heavy job can use, such as a graphics card. Threads join a queue
+and are told when it is their turn. A turn ends after one hour (<code>DEFAULT_LEASE_SECS</code>) unless renewed, so a crashed
+thread cannot block the rest.</li>
+<li><strong>Decisions.</strong> A thread asks a question with two to four options. You answer with a click. With <strong>Auto-decide</strong> on,
+the recommended option is taken, but only for steps the thread marked as reversible.</li>
+<li><strong>Rules and directives.</strong> Standing rules reach every thread that asks for its place in the project. Models can only
+suggest them. A directive is a message from you to all open threads.</li>
+<li><strong>Memory.</strong> Threads keep short notes, up to 4,096 bytes each, which you can export into the project folder.</li>
+</ol>
+<p>The board and the coordination data are two files in the NEXUS Desktop data folder, <code>develop/board.json</code> and
+<code>develop/coord.json</code>. Chats are in the app's encrypted store.</p>
+<h2 id="checks-and-what-done-means">Checks, and what &quot;done&quot; means</h2>
+<p>A check is a command such as <code>cargo test</code>. It does not run until you approve the exact command in a system dialog, and
+any later change cancels the approval. Only in a Bypass window may a model approve checks, and never shells, inline
+code, <code>sudo</code> or commands that delete or publish. When a model says an item is done but a linked check
+has not passed, or no check is linked, the item moves to Review instead.</p>
+<h2 id="coding-tools-as-workers">Coding tools as workers</h2>
+<p>NEXUS copies the project into a scratch folder and starts the tool there. Its model address is a small relay on
+127.0.0.1 that leads to your local model, counts tokens and refuses further calls at the budget (200,000 tokens and 20
+minutes by default). Afterwards the approved checks run on the copy. Your own files change only when you
+press <strong>Apply to project</strong> and allow the dialog that lists them.</p>
+<p>Codex CLI and Claude Code speak formats that the runtime refuses at first. Switch on <code>responses</code> or
+<code>anthropic-messages</code> with <code>POST /v1/nexus/dialects</code>, again after each restart of the runtime.</p>
+<h2 id="how-it-is-kept-safe">How it is kept safe</h2>
+<aside class="callout secure"><p class="callout-title">The checks behind this</p><div class="callout-body">
+<ul>
+<li><strong>A model acts only as its own thread.</strong> It cannot speak for another thread, add rules, answer decisions or change
+settings (CWE-639, CWE-285).</li>
+<li><strong>Trust labels.</strong> The store, never the sender, marks every message as person, model or system.</li>
+<li><strong>Approved checks only</strong>, each tied to a SHA-256 of the command and its folder (CWE-78, CWE-367).</li>
+<li><strong>Limits.</strong> 30 messages a minute per thread, caps on every list (CWE-770, CWE-799), one writer at a time (CWE-362).</li>
+<li><strong>Workers.</strong> Files whose names look like secrets are not copied. On Linux with bubblewrap installed, the worker can
+write only to the copy and does not see your home folder (CWE-200, CWE-22), but it keeps network access. The macOS
+sandbox is written but was never run.</li>
+<li><strong>Outside agents.</strong> Only agents on your list are contacted, and only when their description card is signed with the
+key you saved (CWE-345, CWE-347). Their answers are shown as untrusted text. A write they ask for waits for your
+<strong>Approve this write</strong>.</li>
+</ul>
+</div></aside>
+<h2 id="what-was-measured">What was measured</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Result</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Develop on a Windows 11 PC, real window, Qwen2.5 0.5B</td>
+<td>8 of 10 steps passed, Coordinator tab included. Two failed: a local connector did not start (changed in the code afterwards), and no speech model was installed</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md" rel="noopener noreferrer" class="src-link">Windows run</a></td>
+</tr>
+<tr>
+<td>Work loop, a two-file task, 4-core cloud machine</td>
+<td>Qwen2.5-Coder 1.5B passed in the first round. Qwen2.5 0.5B failed all three rounds</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md" rel="noopener noreferrer" class="src-link">work loop</a></td>
+</tr>
+<tr>
+<td>Work loop, a 40-module project</td>
+<td>0 of 4 attempts passed. A project map cut the mean time from 761 s to 197 s</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md" rel="noopener noreferrer" class="src-link">project map</a></td>
+</tr>
+<tr>
+<td>Background runner on small models</td>
+<td>The 1.5B model set its status but answered the wrong person. The 0.5B model repeated its instructions</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md" rel="noopener noreferrer" class="src-link">runner</a></td>
+</tr>
+<tr>
+<td>Codex CLI and Qwen Code as workers</td>
+<td>Three of four runs ended normally with tokens recorded. No model fixed the one-line bug</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_053620Z_cli-worker-nti112_add432e/RUN.md" rel="noopener noreferrer" class="src-link">workers</a></td>
+</tr>
+<tr>
+<td>Converge on a test project</td>
+<td>10 of 10 tests passed. All 3 planted gaps were added, and no finished item</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_005140Z_develop-converge_d2d4538/RUN.md" rel="noopener noreferrer" class="src-link">converge</a></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>The small models tried here seldom finish a real coding task.</li>
+<li>On Windows, and on Linux without bubblewrap, coding-tool workers and the checks on their copy run <strong>without a
+sandbox</strong>. The dialog warns you that the tool can read your files.</li>
+<li>Claude Code as a worker has no archived run. Aider is refused because of unfixed security holes.</li>
+<li>Converge looks for names: a function with the right name counts as built.</li>
+<li>Only a terminal command can pick the coordinator. Queues live on one computer.</li>
+<li>An approved check runs with your own rights, so read it first.</li>
+<li>A2A was tested against a local test agent and a card signed by the NEXUS gateway, not against other makers' agents.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>In the app, open <strong>Develop</strong>, create a project and type a request. From a terminal:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> claude-rust &amp;&amp; cargo build -p claude-rust-core --bin nexus-develop --bin nexus
+<span class="hljs-comment"># the programs are now in claude-rust/target/debug</span>
+nexus-develop show                       <span class="hljs-comment"># projects and board items with their ids (--json adds the threads)</span>
+nexus-develop coord act roleSet <span class="hljs-string">&#x27;{&quot;projectId&quot;:&quot;pj_...&quot;,&quot;threadId&quot;:&quot;th_...&quot;,&quot;role&quot;:&quot;coordinator&quot;}&#x27;</span>
+nexus-develop --thread=th_... mcp        <span class="hljs-comment"># tool server for one worker, started by its MCP client</span>
+nexus-develop converge --project pj_... --folder ~/code/shop --dry-run</code></pre></div>
+<p>An outside agent, once its makers gave you its key (macOS or Linux shell):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_A2A_CLIENT=1
+nexus a2a add helper --card https://agent.example.org/.well-known/agent-card.json --key &lt;64 hex digits&gt;
+nexus a2a send helper <span class="hljs-string">&quot;Summarise the README&quot;</span></code></pre></div>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Board and rules: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/develop.rs" rel="noopener noreferrer" class="src-link">develop.rs</a>, comparison with the code: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/develop_converge.rs" rel="noopener noreferrer" class="src-link">develop_converge.rs</a></li>
+<li>Messages, queues, decisions: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/coord.rs" rel="noopener noreferrer" class="src-link">coord.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/coord_runner.rs" rel="noopener noreferrer" class="src-link">coord_runner.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/work_loop.rs" rel="noopener noreferrer" class="src-link">work_loop.rs</a></li>
+<li>Coding tools: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/cli_worker.rs" rel="noopener noreferrer" class="src-link">cli_worker.rs</a>, outside agents: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/a2a_client.rs" rel="noopener noreferrer" class="src-link">a2a_client.rs</a></li>
+<li>File locks: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-store/src/coordination.rs" rel="noopener noreferrer" class="src-link">coordination.rs</a></li>
+<li>Commands: <a href="../reference/commands/nexus-develop.html">nexus-develop</a>, <a href="../reference/commands/nexus-a2a.html">nexus a2a</a></li>
+</ul>
+</div></aside>
+<p>Related: <a href="quality-and-docs-hub.html">quality hub and documenter</a>, <a href="terminal-agent.html">the terminal agent</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/terminal-agent.html"><span>Previous</span>The nexus terminal agent</a><a class="pager-next" href="../learn/browser-agent.html"><span>Next</span>The browser agent and remote hands</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-a-coordinated-project-runs">How a coordinated project runs</a></li><li class="toc-l2"><a href="#checks-and-what-done-means">Checks, and what "done" means</a></li><li class="toc-l2"><a href="#coding-tools-as-workers">Coding tools as workers</a></li><li class="toc-l2"><a href="#how-it-is-kept-safe">How it is kept safe</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

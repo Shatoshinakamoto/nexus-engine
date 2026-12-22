@@ -1,0 +1,157 @@
+---
+title: Licences and routing with the 9router tab
+description: How NEXUS reads the licence of a model, how you tick the licences you accept, what happens to merged models, and how the 9router tab sends each request to a group of models with fallback.
+group: Scores, sharing and licences
+order: 30
+status: partial
+status_note: Licence reading, the loading check and most routing strategies were tested on real files and models in cloud containers. On Windows only the router and its warm pool were run, on one PC. The router has not been tried with real paid cloud providers.
+ref: docs/features/licence-detection-and-pools.md, docs/features/router9.md, docs/configuration/router9-json.md, docs/commands/licence-detect.md, docs/commands/licence-pool.md
+---
+# Licences and routing with the 9router tab
+
+:::plain In plain English
+Every AI model comes with a licence: rules on who may use it and for what. NEXUS looks for that licence in the model
+file and the files next to it, and says "unknown" when it can't be sure. You can tick the licences you accept.
+Routing is another question: which model should answer a request? The 9router tab lets you put several models in
+a group, called a combo. If the first one fails, the next one takes over. NEXUS is not a lawyer, so treat a licence
+result as a hint and read the licence itself.
+:::
+
+## What you can do
+
+- Ask NEXUS which licence a model file, model folder or software project has.
+- Show only models with licences you ticked when you search for new models.
+- Refuse to **load** models with any other licence in the NEXUS runtime.
+- See which parts of a merged model your accepted licences allow.
+- Give several models one name and choose how they share the work.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Reading a licence | On when you ask | `nexus-runtime licence-detect PATH` |
+| Licence filter in model search | Off, "Any licence" is the default | Models, Discover: choose "My accepted licences" and tick the boxes |
+| Refusing to load other licences | Off | Start the runtime with `NEXUS_LICENCE_ACCEPTED=mit,apache-2.0` |
+| Loading models with an unknown licence while that check is on | Refused | `NEXUS_LICENCE_ALLOW_UNKNOWN=1` |
+| 9router endpoint | Off, Experimental | Start `nexus-proxy` with `NEXUS_ROUTER9=1` (the tab uses this one), or start `nexus-router9` by itself |
+| Warm pool (keeps chosen models loaded) | Off | 9router tab, "Warm pool & benchmark" |
+
+The tick boxes are a **search filter**. They don't stop a model that is already on your disk. Only the setting
+`NEXUS_LICENCE_ACCEPTED` does that, and only for models that `nexus-runtime` loads itself. A model that the separate Ollama
+program or a cloud provider runs is not checked. The 9router starts with Ollama as its only provider.
+
+## How a licence is read
+
+NEXUS checks these places, strongest first:
+
+1. the licence record inside a merged `.nxm` file,
+2. the header of the weight file (GGUF, safetensors, ONNX),
+3. the model card, a `README.md` with a `license:` line,
+4. the licence layer of an Ollama model,
+5. a licence text such as `LICENSE`, compared with known phrases.
+
+The answer is one entry from [a fixed list](repo:registry/unx-license-flags.json) of 25 licences, or `unknown`. When
+two places disagree, the answer is also `unknown`, with a note that there is a conflict. One exception: the record inside an
+`.nxm` file always decides. Pickle files, an old format that can hide programs, are never opened.
+
+## Merged models and licence pools
+
+A merged model can hold parts from different makers. Each part keeps its own licence record. A **licence pool** is the
+set of parts that your accepted licences allow:
+
+- every part fits: the model is allowed;
+- only optional parts don't fit: they are left out, and the answer says which ones;
+- a required part doesn't fit: the whole model is refused.
+
+The command `nexus-runtime grow` builds a bigger model from several sources. It reports **all** their licences together and
+writes them into the `.nxm` file you add the result to. One source with an unknown licence makes the whole result unknown.
+
+## Routing: combos and fallback
+
+This part is a port of [9router](https://github.com/decolua/9router) by decolua and contributors, rewritten in Rust. The
+original is under the [MIT licence](repo:third_party/licenses/9router-MIT.txt).
+
+A combo has a name, up to 32 models and one strategy. A program such as Claude Code uses the combo name as if it were a model.
+
+| Strategy | What it does |
+|---|---|
+| Fallback | Tries the models in your order; those that can't do what the request needs go last |
+| Round robin | Takes turns, by default only among local models that are already loaded |
+| Smart switch | Picks by what the request needs: tools, pictures, code, length. You mark models with tags such as `code`. A conversation mostly stays with one model |
+| Fusion | Several models answer, a judge model combines the answers |
+| Warm first | Prefers models that are already in memory |
+| Swarm | A lead model hands parts of the work to helpers |
+
+The router moves on to the next model when one can't be reached, times out, gives an empty answer or has too little room for
+the prompt. It never cuts a prompt to make it fit. After the first words have been sent to you, it no longer switches. A
+model that says "too many requests" or "not available" goes to the end of the list for a while (30
+seconds if it names no time, 300 at most). The "Live" section shows each step and the reason for every fallback.
+
+**A combo has no field for a minimum score.** The card "Score on
+this computer" on the Swarm & Graph page names the smallest installed model that reaches a score you choose, and
+`GET /v1/nexus/bench/pick` tells programs the same. Both are off until you set `NEXUS_BENCH_PICK_KEY` and
+`NEXUS_BENCH_PICK_RESULTS` for the runtime.
+
+:::secure How it is kept safe
+- Once you switch the licence check on, it refuses when in doubt: an unknown or conflicting licence does not load, and a
+  typing mistake in the list stops every load instead of allowing more (CWE-863, CWE-20).
+- The `nexus-router9` program listens on 127.0.0.1. Any other address needs `NEXUS_ROUTER9_KEY` with at least 16 characters.
+- API keys are never stored in the router's settings, only the name of the environment variable that holds one (CWE-798).
+- Saving in the tab opens a confirmation that lists the servers that can receive your prompts, up to 40 of them (CWE-359).
+- Web pages from other sites can't change the router's settings (CWE-352).
+:::
+
+## What was measured
+
+| What | Where | Result |
+|---|---|---|
+| [Licences of 8 public model repositories](repo:HistoryTest/runs/2026-12-05_143251Z_licence_2d2aace/RUN.md) | Cloud | 6 recognised, 2 "unknown": one licence was not in the list at that time, one repository needs a login |
+| [Loading check with a real model](repo:HistoryTest/runs/2026-12-05_201648Z_licence_a6f8a7c/RUN.md) | Cloud | 7 cases: 4 loaded and 3 were refused, as intended |
+| [Round robin over two local models](repo:HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md), room for one | Cloud | 1 model load for 6 requests, all to the loaded model; the original 9router needed 6 |
+| [A member that always says "too many requests"](repo:HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1/RUN.md) | Cloud | Asked 1 time instead of 20; all 20 requests were answered. Test servers, not real models |
+| [Warm pool on a 20 GB graphics card](repo:HistoryTest/runs/2026-12-07_034406Z_router9-bench_2c7dc1b/RUN.md) | Windows PC | Two models stayed loaded, no reloads. In the [first try](repo:HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md) three models did not stay together |
+| [Hermes Agent with small local models](repo:HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) | Cloud | Worked with a 3B model, but took 351 seconds without a graphics card. Failed with a 1B model |
+| [Claude Code, Codex, Qwen Code and Aider](repo:HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) with a 1.5B model | Cloud | All four could chat. Only Aider managed to write a small file with this weak model |
+| [Gemini CLI](repo:HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) with a 1.5B model | Cloud | First try: the runtime's content check wrongly refused the program's own instructions. Second: the 480 second limit. It [answered in a later try](repo:HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) after 266 seconds |
+
+:::honest What does not work yet
+- A model without a card or licence text is `unknown`. Native `.nexus` files have no licence field of their own yet.
+- A choice such as "MIT or Apache" is read as `unknown`, because NEXUS doesn't choose for you.
+- Chat uses only the main text weights of a merged model. Leaving out an optional part changes nothing in chat today.
+- The router was tried with local models only, not with paid cloud providers.
+- Without `NEXUS_ROUTER9_KEY`, every program on your computer can use the router. Without `NEXUS_MANAGEMENT_TOKEN`, it can
+  also change the router's settings without the confirmation.
+- Reading licences and the loading check have no archived test on Windows.
+- 9router providers that need a browser login or a subscription were left out on purpose.
+- Prompt lengths are estimates; one near the limit can still be refused.
+:::
+
+## Try it
+
+```bash
+nexus-runtime licence-detect ./models/my-model.gguf
+nexus-runtime licence-pool ./models/my-merge.nxm --accept apache-2.0,mit
+nexus-router9 --print-default-config
+```
+
+A small combo file, saved as `~/.nexus/router9.json`:
+
+```json
+{
+  "providers": [{"id": "ollama-local", "format": "ollama", "base_url": "http://127.0.0.1:11434"}],
+  "combos": [{"name": "local", "strategy": "fallback",
+              "models": ["ollama-local/qwen3:8b", "ollama-local/qwen3:1.7b"]}]
+}
+```
+
+Start `nexus-router9` and point your program at `http://127.0.0.1:20129/v1` with the model name `local`. If you use the tab with
+`nexus-proxy` instead, the address is `http://127.0.0.1:11435/r9/v1`. Both read the same file when they start.
+
+:::code Where it lives in the code
+- [licence_detect.rs](repo:crates/nexus-detect/src/licence_detect.rs): reading licences.
+- [licence_gate.rs](repo:crates/nexus-runtime/src/licence_gate.rs): the check before loading.
+- [licence_pool.rs](repo:crates/nexus-ollama/src/licence_pool.rs): pools for merged models.
+- [strategy.rs](repo:crates/nexus-router9/src/strategy.rs) and [server.rs](repo:crates/nexus-router9/src/server.rs): the
+  order of models and the fallback.
+- [Router9.tsx](repo:claude-ui/src/views/Router9.tsx): the tab. Every setting: [router9.json](doc:docs/configuration/router9-json.md).
+:::
