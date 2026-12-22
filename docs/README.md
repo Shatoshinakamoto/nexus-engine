@@ -167,6 +167,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-share.md`](./commands/nexus-share.md) | `nexus-share` CLI: cid, pack, verify, install, inspect-lora, profile, fit. |
 | [`docs/features/network-benchmark-scoring.md`](./features/network-benchmark-scoring.md) | Network benchmark scoring core (`crates/nexus-bench`, NBS-1/3/20): benchmark registry, signed result and import records with citations, gap-closed / axis / type scores and the NEXUS Universal Score. |
 | [`docs/commands/nbs-bench-swarm-routes.md`](./commands/nbs-bench-swarm-routes.md) | `scripts/real/nbs_bench_swarm_routes.sh`: real check of the benchmark record routes in the built runtime (NBS-34). |
+| [`docs/commands/nbs-local-pick-check.md`](./commands/nbs-local-pick-check.md) | `scripts/real/nbs_local_pick_check.sh`: real check of `nexus-bench host pick`, the smallest installed model that meets a minimum score on this computer (NBS-47) |
 | [`docs/features/benchmark-record-swarm.md`](./features/benchmark-record-swarm.md) | Benchmark records between peers without a gateway (NBS-34): `share_bench`, request types 50/51, local routes, limits. |
 | [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1` and `nexus-bench-import-v1` record fields, the benchmark registry and weight profile files. |
 | [`docs/commands/nexus-bench.md`](./commands/nexus-bench.md) | `nexus-bench` CLI: registry, profiles, sign-result, sign-import, verify, score, cite. |

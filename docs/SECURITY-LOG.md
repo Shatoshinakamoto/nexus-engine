@@ -1,3 +1,13 @@
+## 2026-12-22 — Local model pick believes only this computer's own results (NBS-47)
+- **Type:** hardening (new feature, fail-closed rules)
+- **CVE / CWE / advisory:** none. CWE-345 (results of other keys, names without content), CWE-636 (no pick when nothing passes), CWE-59 and CWE-400 (models folder), CWE-20 (candidates file, numbers).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-bench/src/host.rs`, `crates/nexus-bench/src/bin/nexus-bench.rs`. No new dependencies.
+- **What changed:** `nexus-bench host pick` chooses the smallest installed model that meets a minimum score. Only results signed by the key given with `--key` count; the newest run of a model decides; candidates from `--models-dir` are hashed to their content ids, links and other file types are skipped and at most 1,000 files are read; a candidates file is size-capped, refuses unknown fields, bad ids, control characters in names and more than 10,000 entries.
+- **Why it is secure now:** a better result copied from another computer, a lucky older run or a file renamed to a better model's name cannot make a weak model win; with nothing proven the command names no model and exits 1 (NIST SI-7, SI-10).
+- **Accepted risk:** with `--candidates` the caller vouches for the content ids. The command has no confirmation by other peers: it states what this computer measured itself.
+- **Verification:** `cargo test --locked -p nexus-bench` (100 passed), `scripts/real/nbs_local_pick_check.sh` (pass, including the real Qwen2.5-0.5B file); runs `HistoryTest/runs/2026-12-22_103057Z_bench_c570d5e`, `HistoryTest/runs/2026-12-22_103103Z_bench_c570d5e`. `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean.
+
 ## 2026-12-22 — Desktop: signed profile loading, fail-closed profile gate, folder sizes without links (PRC-27, NXDB-51)
 - **Type:** hardening (one missing input check; one new fixed setting for the runtime the app starts)
 - **CVE / CWE / advisory:** none. CWE-20 and CWE-754 (gate request with no profile), CWE-345 and CWE-347 (profile origin), CWE-59 and CWE-400 (folder sizing), CWE-22 (scan folder).

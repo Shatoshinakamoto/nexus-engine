@@ -1,3 +1,16 @@
+## 2026-12-22 - Smallest installed model that meets a minimum score (NBS-47, first part)
+
+### Added
+- `nexus-bench host pick`: names the smallest installed model whose own newest result on this computer meets a
+  minimum score on a named benchmark. Candidates come from `--models-dir` (weight files are hashed to their content
+  ids) or `--candidates` (a JSON list). (`crates/nexus-bench/src/host.rs` `local_score`, `pick_smallest`, `Candidate`,
+  `Pick`; `src/bin/nexus-bench.rs`)
+- Gate `scripts/real/nbs_local_pick_check.sh` and its page [nbs-local-pick-check](commands/nbs-local-pick-check.md).
+
+### Changed
+- `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
+  same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
+
 ## 2026-12-22 - NEXUS Desktop fixes from the PC click-throughs (PRC-27, NXDB-51, PRC-62)
 
 ### Fixed
