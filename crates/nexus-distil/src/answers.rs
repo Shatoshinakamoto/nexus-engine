@@ -195,7 +195,14 @@ mod tests {
 
     /// Share of `runs` simulated lessons for which `hit(wins, losses)` holds, when each of `rows` answers is won
     /// with probability `win` and lost with probability `loss`.
-    fn share(rng: &mut Rng, runs: u32, rows: u32, win: f64, loss: f64, hit: impl Fn(u32, u32) -> bool) -> f64 {
+    fn share(
+        rng: &mut Rng,
+        runs: u32,
+        rows: u32,
+        win: f64,
+        loss: f64,
+        hit: impl Fn(u32, u32) -> bool,
+    ) -> f64 {
         let mut hits = 0u32;
         for _ in 0..runs {
             let (mut w, mut l) = (0u32, 0u32);
@@ -217,15 +224,21 @@ mod tests {
         let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
         // A true gain of 5 points with 25 % changed answers (15 % won, 10 % lost) on the 783 rows `rows_needed` names:
         // about four lessons of five are called better.
-        let proven = share(&mut rng, 2000, 783, 0.15, 0.10, |w, l| verdict(w, l, 783) == "better");
+        let proven = share(&mut rng, 2000, 783, 0.15, 0.10, |w, l| {
+            verdict(w, l, 783) == "better"
+        });
         assert!((0.76..=0.84).contains(&proven), "{proven}");
         // The same lesson on 100 rows is proven in fewer than two runs of five.
-        let few = share(&mut rng, 2000, 100, 0.15, 0.10, |w, l| verdict(w, l, 100) == "better");
+        let few = share(&mut rng, 2000, 100, 0.15, 0.10, |w, l| {
+            verdict(w, l, 100) == "better"
+        });
         assert!(few < 0.35, "{few}");
         // A lesson that changes answers without helping (10 % won, 10 % lost), 20 rows checked. Row by row it is
         // dropped in fewer than 5 lessons of 100. Comparing the two totals, the rule before DST-14, dropped it
         // whenever one more answer was lost than won: more than 30 of 100.
-        let dropped = share(&mut rng, 4000, 20, 0.10, 0.10, |w, l| verdict(w, l, 20) == "worse");
+        let dropped = share(&mut rng, 4000, 20, 0.10, 0.10, |w, l| {
+            verdict(w, l, 20) == "worse"
+        });
         assert!(dropped < 0.05, "{dropped}");
         let by_totals = share(&mut rng, 4000, 20, 0.10, 0.10, |w, l| l > w);
         assert!(by_totals > 0.30, "{by_totals}");
