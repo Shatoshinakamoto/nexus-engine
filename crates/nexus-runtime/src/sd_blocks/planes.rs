@@ -225,7 +225,7 @@ wide! {
 }
 
 wide! {
-    /// `o = o / (by + tiny)`, with the reciprocal taken once per pixel by the caller.
+    /// `o *= by`: the caller takes a reciprocal once per pixel instead of dividing in every channel.
     fn times<'a>(o: &'a mut [f32], by: &'a [f32]) {
         for (o, &by) in o.iter_mut().zip(by) {
             *o *= by;
@@ -616,5 +616,207 @@ wide! {
         for (p, &r) in p.iter_mut().zip(r) {
             *p = *p * g + r;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use candle_core::{DType, Device, D};
+
+    /// A repeatable spread of numbers in -1..1 (no secret use: test data only).
+    fn numbers(shape: &[usize], seed: u32) -> Tensor {
+        let mut s = seed.wrapping_mul(0x9E37_79B9) | 1;
+        let n = shape.iter().product();
+        let v: Vec<f32> = (0..n)
+            .map(|_| {
+                s ^= s << 13;
+                s ^= s >> 17;
+                s ^= s << 5;
+                s as f32 / u32::MAX as f32 * 2.0 - 1.0
+            })
+            .collect();
+        Tensor::from_vec(v, shape, &Device::Cpu).unwrap()
+    }
+
+    /// The largest difference between two tensors of one shape.
+    fn apart(a: &Tensor, b: &Tensor) -> f32 {
+        assert_eq!(a.dims(), b.dims());
+        let d = (a - b).unwrap().abs().unwrap().flatten_all().unwrap();
+        d.max(0).unwrap().to_scalar().unwrap()
+    }
+
+    fn silu(x: &Tensor) -> Tensor {
+        let one = x.ones_like().unwrap();
+        (x / (one + x.neg().unwrap().exp().unwrap()).unwrap()).unwrap()
+    }
+
+    /// `x` as `[heads, dim, pixels]`.
+    fn heads(x: &Tensor, dim: usize) -> Tensor {
+        let (_, c, h, w) = x.dims4().unwrap();
+        x.reshape((c / dim, dim, h * w)).unwrap()
+    }
+
+    #[test]
+    fn rms_norm_divides_by_the_root_mean_square_of_the_channels() {
+        // More pixels than one block, so the block edge is crossed.
+        let (c, h, w) = (7, 41, 67);
+        let (x, add) = (numbers(&[1, c, h, w], 1), numbers(&[1, c, h, w], 2));
+        let (weight, bias) = (numbers(&[c], 3), numbers(&[c], 4));
+        let norm = RmsNorm::new(&weight, Some(&bias), c, 1e-5).unwrap();
+        let shape = (1, c, 1, 1);
+        let root = (x.sqr().unwrap().mean_keepdim(1).unwrap() + 1e-5)
+            .unwrap()
+            .sqrt()
+            .unwrap();
+        let want = x
+            .broadcast_div(&root)
+            .and_then(|v| v.broadcast_mul(&weight.reshape(shape)?))
+            .and_then(|v| v.broadcast_add(&bias.reshape(shape)?))
+            .and_then(|v| v + &add)
+            .unwrap();
+        let mut v = x.flatten_all().unwrap().to_vec1::<f32>().unwrap();
+        let add = add.flatten_all().unwrap().to_vec1::<f32>().unwrap();
+        // Two bands, as the convolution before it hands them over.
+        let band = 20 * w;
+        for (i, mut planes) in split_rows(&mut v, h * w, band).into_iter().enumerate() {
+            norm.finish(&mut planes, i * band, h * w, Some(&add));
+        }
+        let got = Tensor::from_vec(v, (1, c, h, w), &Device::Cpu).unwrap();
+        assert!(apart(&got, &want) < 1e-5);
+    }
+
+    /// The trap behind [`FLAT`]: a SiLU far below zero must not hand subnormal numbers to the next layer.
+    #[test]
+    fn silu_far_below_zero_gives_no_subnormal_number() {
+        let mut v = [-3400.0f32, -100.0, -30.0, -1.0, 0.0, 2.0, 500.0];
+        silu_finish(&mut [&mut v], 0);
+        let want = [0.0f32, 0.0, 0.0, -0.268_941_43, 0.0, 1.761_594_2, 500.0];
+        for (got, want) in v.iter().zip(want) {
+            assert!((got - want).abs() < 1e-5, "{got} {want}");
+            // The product with another small number is still a normal one.
+            assert!(*got == 0.0 || got.abs() > 1e-16, "{got}");
+        }
+    }
+
+    #[test]
+    fn depthwise_layers_equal_the_library_convolutions() {
+        let x = numbers(&[1, 12, 9, 17], 5);
+        let (weight, bias) = (numbers(&[12, 1, 3, 3], 6), numbers(&[12], 7));
+        let both = x
+            .conv2d(&weight, 1, 1, 1, 12)
+            .and_then(|y| y.broadcast_add(&bias.reshape((1, 12, 1, 1))?))
+            .unwrap();
+        let (h, g) = (both.narrow(1, 0, 6).unwrap(), both.narrow(1, 6, 6).unwrap());
+        let want = (h * silu(&g)).unwrap();
+        let layer = GatedDepthwise::new(&weight, &bias).unwrap();
+        assert!(apart(&layer.forward(&x).unwrap(), &want) < 1e-5);
+
+        let (depth, point) = (numbers(&[12, 1, 5, 5], 8), numbers(&[12, 4, 1, 1], 9));
+        let want = x
+            .conv2d(&depth, 2, 1, 1, 12)
+            .and_then(|y| y.conv2d(&point, 0, 1, 1, 3))
+            .unwrap();
+        let layer = Separable::new(&depth, &point).unwrap();
+        assert!(apart(&layer.forward(&x).unwrap(), &want) < 2e-5);
+    }
+
+    #[test]
+    fn linear_attention_equals_its_formula_in_both_channel_orders() {
+        // 2 heads of 4 channels over more pixels than one block.
+        let (dim, h, w) = (4, 47, 59);
+        let parts: Vec<Tensor> = (0..6).map(|i| numbers(&[1, dim, h, w], 10 + i)).collect();
+        let cat = |order: &[usize]| {
+            let p: Vec<&Tensor> = order.iter().map(|&i| &parts[i]).collect();
+            Tensor::cat(&p, 1).unwrap()
+        };
+        let one = |i: usize| {
+            let part = |j: usize| heads(&parts[3 * i + j], dim).to_dtype(DType::F64).unwrap();
+            let (q, k, v) = (part(0).relu().unwrap(), part(1).relu().unwrap(), part(2));
+            let scores = v.matmul(&k.transpose(1, 2).unwrap()).unwrap();
+            let sums = k.sum_keepdim(2).unwrap().transpose(1, 2).unwrap();
+            let norm = (sums.matmul(&q).unwrap() + 1e-15).unwrap();
+            let out = scores.matmul(&q).unwrap().broadcast_div(&norm).unwrap();
+            out.to_dtype(DType::F32)
+                .unwrap()
+                .reshape((1, dim, h, w))
+                .unwrap()
+        };
+        let want = Tensor::cat(&[one(0), one(1)], 1).unwrap();
+        let by_head = cat(&[0, 1, 2, 3, 4, 5]);
+        assert!(apart(&linear_attention(&[&by_head], dim).unwrap(), &want) < 1e-5);
+        let (a, b) = (cat(&[0, 1, 2]), cat(&[3, 4, 5]));
+        assert!(apart(&linear_attention(&[&a, &b], dim).unwrap(), &want) < 1e-5);
+        let grouped = cat(&[0, 3, 1, 4, 2, 5]);
+        assert!(apart(&linear_attention_grouped(&grouped, dim).unwrap(), &want) < 1e-5);
+    }
+
+    #[test]
+    fn text_attention_equals_softmax_attention() {
+        let (c, dim, tokens, h, w) = (12, 4, 23, 19, 31);
+        // Scores far apart, so the softmax has a clear winner in places.
+        let q = (numbers(&[1, c, h, w], 20) * 6.0).unwrap();
+        let k = (numbers(&[1, c, 1, tokens], 21) * 6.0).unwrap();
+        let v = numbers(&[1, c, 1, tokens], 22);
+        let scores = heads(&q, dim)
+            .transpose(1, 2)
+            .and_then(|q| q.contiguous())
+            .and_then(|q| q.matmul(&heads(&k, dim)))
+            .and_then(|s| s / (dim as f64).sqrt())
+            .unwrap();
+        let top = scores.max_keepdim(D::Minus1).unwrap();
+        let e = scores.broadcast_sub(&top).unwrap().exp().unwrap();
+        let p = e.broadcast_div(&e.sum_keepdim(D::Minus1).unwrap()).unwrap();
+        let want = p
+            .matmul(&heads(&v, dim).transpose(1, 2).unwrap())
+            .and_then(|o| o.transpose(1, 2)?.reshape((1, c, h, w)))
+            .unwrap();
+        let got = Context::new(&k, &v).unwrap().attend(&q, c / dim).unwrap();
+        assert!(apart(&got, &want) < 1e-5);
+    }
+
+    #[test]
+    fn modulated_norm_equals_layer_norm_with_scale_and_shift() {
+        let (c, h, w) = (10, 45, 53);
+        let x = (numbers(&[1, c, h, w], 30) * 3.0).unwrap();
+        let (scale, shift) = (numbers(&[c], 31), numbers(&[c], 32));
+        let mean = x.mean_keepdim(1).unwrap();
+        let d = x.broadcast_sub(&mean).unwrap();
+        let root = (d.sqr().unwrap().mean_keepdim(1).unwrap() + 1e-6)
+            .unwrap()
+            .sqrt()
+            .unwrap();
+        let shape = (1, c, 1, 1);
+        let want = d
+            .broadcast_div(&root)
+            .and_then(|v| v.broadcast_mul(&(scale.reshape(shape)? + 1.0)?))
+            .and_then(|v| v.broadcast_add(&shift.reshape(shape)?))
+            .unwrap();
+        let list = |t: &Tensor| t.to_vec1::<f32>().unwrap();
+        let got = modulated_norm(&x, &list(&scale), &list(&shift), 1e-6).unwrap();
+        assert!(apart(&got, &want) < 1e-5);
+    }
+
+    /// SECURITY: CWE-20 / CWE-119 - tensors that do not fit are refused before a buffer is touched.
+    #[test]
+    fn misfitting_shapes_are_refused() {
+        let t = |shape: &[usize]| numbers(shape, 40);
+        assert!(RmsNorm::new(&t(&[3]), None, 4, 1e-5).is_err());
+        assert!(GatedDepthwise::new(&t(&[3, 1, 3, 3]), &t(&[3])).is_err());
+        assert!(GatedDepthwise::new(&t(&[4, 1, 5, 5]), &t(&[4])).is_err());
+        let gated = GatedDepthwise::new(&t(&[4, 1, 3, 3]), &t(&[4])).unwrap();
+        assert!(gated.forward(&t(&[1, 6, 4, 4])).is_err());
+        assert!(gated.forward(&t(&[2, 4, 4, 4])).is_err());
+        assert!(Separable::new(&t(&[6, 1, 5, 5]), &t(&[6, 4, 1, 1])).is_err());
+        assert!(linear_attention(&[], 4).is_err());
+        assert!(linear_attention(&[&t(&[1, 13, 2, 2])], 4).is_err());
+        assert!(linear_attention(&[&t(&[1, 12, 2, 2])], 0).is_err());
+        assert!(linear_attention(&[&t(&[1, 12, 2, 2]), &t(&[1, 12, 2, 3])], 4).is_err());
+        assert!(linear_attention_grouped(&t(&[1, 14, 2, 2]), 4).is_err());
+        assert!(Context::new(&t(&[1, 4, 1, 3]), &t(&[1, 4, 1, 2])).is_err());
+        let text = Context::new(&t(&[1, 4, 1, 3]), &t(&[1, 4, 1, 3])).unwrap();
+        assert!(text.attend(&t(&[1, 4, 2, 2]), 3).is_err());
+        assert!(text.attend(&t(&[1, 8, 2, 2]), 2).is_err());
+        assert!(modulated_norm(&t(&[1, 4, 2, 2]), &[0.0; 3], &[0.0; 4], 1e-6).is_err());
     }
 }

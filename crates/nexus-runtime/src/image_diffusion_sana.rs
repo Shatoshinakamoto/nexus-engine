@@ -19,8 +19,8 @@
 //   - CWE-502 / CWE-119: weights go through the bounds-checked safetensors readers (no pickle, no `unsafe` here).
 //   - NIST SI-7: SHA-256 of the transformer file is computed while it streams (provenance of generated media).
 //   - CWE-532: the prompt is never logged. Offline; no network.
-// Licences: code of the models Apache-2.0; the published Sana-Sprint weights carry NVIDIA's terms and the text
-//   encoder the Gemma Terms of Use. The person fetches them; NEXUS never ships them.
+// Licences: the transformer and the autoencoder are Apache-2.0 by their model card, the text encoder is under the
+//   Gemma Terms of Use. The person fetches the weights and accepts the terms; NEXUS never ships them.
 // Dependencies: candle-core, tokenizers, serde_json (already in the workspace; no new crate).
 // =============================================================================
 
