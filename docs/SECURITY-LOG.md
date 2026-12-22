@@ -1,3 +1,11 @@
+## 2026-12-22 — Compressed latent KV cache for MLA models (BML-6)
+- **Type:** hardening (extends an opt-in feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-125 / CWE-787 (row length checked before a page is written; page, group, centre, head and output sizes checked before the kernel reads), CWE-754 (a NaN or infinite latent is refused instead of becoming int8 zeros; non-finite scores still fail closed), CWE-20 (`NEXUS_KV_DTYPE` keeps its exact allow-list), NIST SI-7 (a disk prefix whose two copies of a latent row differ is refused).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/{engine,kv_store}.rs`.
+- **What changed:** MLA models honour `NEXUS_KV_DTYPE=f16|int8c`; the latent row is stored once per token in every format. No `unsafe` and no new dependency.
+- **Why it is secure now:** the default stays exact `f32`, so stored values change only by explicit opt-in (NIST CM-6); mismatched shapes return an error instead of reading; pages stay copy-on-write between sessions (CWE-200).
+- **Verification:** `HistoryTest/runs/2026-12-22_103701Z_runtime-bml_afa8463` (hostile-shape, exactness, prefix-disk and suite tests pass; real DeepSeek-Coder-V2-Lite compared with `f32`).
 ## 2026-12-22 — In-place low-bit GGUF kernels and batched short verify windows (BML-1, BML-3)
 - **Type:** hardening (new opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 (switches accept exactly `1`), CWE-125 / CWE-787 (every tensor's rows, columns, 256-alignment and exact byte length are checked with overflow-checked arithmetic before any read; `unsafe` only in the AVX2 module behind a runtime feature check, reading only validated slices or fixed 32-group arrays), CWE-129 (IQ grid indexes masked into their tables), CWE-190, CWE-704 (the `.nexus` compiler refuses the new dtype as an encode target), NIST SI-7 (outputs checked against an F16 transcode and LiveCodeBench; BML-3 bit-identical).

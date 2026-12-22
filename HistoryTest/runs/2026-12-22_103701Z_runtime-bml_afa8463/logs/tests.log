@@ -1,0 +1,141 @@
+== lib kv
+
+running 21 tests
+test engine::latent_kv_tests::latent_rows_round_trip_through_the_disk_layout ... ok
+test kv_attention::tests::k8v5_bit_identical_to_rebuilt_pages ... ok
+test kv_attention::tests::k8v5_centred_with_f32_first_page_matches_rebuilt_pages ... ok
+test kv_attention::tests::refuses_bad_shapes ... ok
+test kv_store::tests::f16_page_roundtrip_and_overflow_widening ... ok
+test kv_store::tests::hadamard_is_its_own_inverse ... ok
+test kv_store::tests::fast_hadamard_matches_reference_bits ... ok
+test kv_store::tests::half_decode_matches_reference_for_every_bit_pattern ... ok
+test kv_store::tests::int8_centered_page_roundtrip_error_bound ... ok
+test kv_store::tests::k8v5_layout_sizes_and_error_bound ... ok
+test kv_store::tests::k8v5_unsupported_heads_fall_back_and_bad_rows_widen ... ok
+test kv_store::tests::parse_names ... ok
+test paged_kv::tests::capacity_is_enforced_fail_closed_with_a_fixed_message ... ok
+test kv_attention::tests::bit_identical_to_rebuilt_pages ... ok
+test paged_kv::tests::config_fails_closed_on_bad_bounds ... ok
+test paged_kv::tests::append_grows_the_block_table_and_maps_positions_exactly ... ok
+test paged_kv::tests::sequence_caps_and_duplicate_ids_fail_closed ... ok
+test paged_kv::tests::fork_shares_pages_and_cow_splits_on_the_next_append ... ok
+test paged_kv::tests::stats_utilization_math_is_exact ... ok
+test kv_attention::tests::head_shards_join_to_the_same_bits ... ok
+test paged_kv::tests::truncate_rolls_back_rejected_drafts_and_returns_pages ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 1515 filtered out; finished in 0.00s
+
+== lib prefix
+
+running 22 tests
+test api_surface::tests::limits_match_by_longest_prefix_and_method ... ok
+test direct_load::tests::extra_folder_models_carry_a_prefix ... ok
+test paged_attention::tests::forked_table_scores_match_the_parent_prefix ... ok
+test media_stream_gate::tests::rewind_keeps_released_prefix_and_rechecks ... ok
+test prefix_disk::tests::folder_is_owner_only_and_symlinks_refused ... ok
+test prefix_disk::tests::free_space_floor_skips_writes ... ok
+test prefix_disk::tests::chain_with_a_tampered_parent_or_a_foreign_child_is_refused ... ok
+test prefix_disk::tests::write_index_load_round_trip_and_checks ... ok
+test prefix_media::tests::bad_spans_are_not_keyed ... ok
+test prefix_media::tests::keys_bind_content_and_position_and_keep_text ... ok
+test prefix_media::tests::snap_never_ends_inside_a_picture ... ok
+test reuse_cache::tests::keys_are_length_prefixed_and_domain_separated ... ok
+test speculative_branch::tests::ueg5_branch_fork_preserves_prefix_and_distinct_lineage ... ok
+test stream::tests::incomplete_prefix_and_utf8_flush_at_end ... ok
+test prefix_disk::tests::eviction_takes_leaves_so_no_kept_file_loses_its_parent ... ok
+test prefix_disk::tests::growing_prefix_is_chained_loads_whole_and_cascades ... ok
+test prefix_disk::tests::byte_cap_evicts_and_budget_skips ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 1514 filtered out; finished in 0.02s
+
+== batched_mla_moe-63cf9706d9017759
+
+running 6 tests
+skipped: NEXUS_REAL_DEEPSEEK_MODEL not set
+test real_deepseek_batched_prefill_is_bit_identical ... ok
+skipped: NEXUS_REAL_DEEPSEEK_FULL not set
+test real_deepseek_prefill_speed ... ok
+test expert_mass_trim_still_matches_token_by_token ... ok
+test several_sequences_in_one_deepseek_batch ... ok
+test packed_moe_loaded_directly_batches_bit_identically ... ok
+test deepseek_batched_prefill_is_bit_identical ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+== bml3_short_chain_verify-6891fb5b1a1a5708
+
+running 3 tests
+test lab_expert_passes_for_one_verify_window ... ignored
+test rule_batches_short_chains_only_when_asked ... ok
+test short_verify_window_batched_is_bit_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+== lc40_prefix_cache_default-2b8ba3db4fb0d989
+
+running 1 test
+test server_turns_prefix_cache_on_locally_off_when_shared_and_it_is_byte_capped ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+== mla_kv_compressed-2fbd64255416a27a
+
+running 4 tests
+test latent_cache_refuses_bad_rows_and_formats ... ok
+test compressed_kernel_equals_plain_kernel_on_decoded_pages ... ok
+synthetic v3=false F16: 6400 of 12800 bytes, worst |diff|/range 0.000363, argmax 70/70
+synthetic v3=false Int8Centered: 5632 of 12800 bytes, worst |diff|/range 0.004502, argmax 70/70
+synthetic v3=true F16: 6400 of 12800 bytes, worst |diff|/range 0.000216, argmax 70/70
+synthetic v3=true Int8Centered: 5632 of 12800 bytes, worst |diff|/range 0.005131, argmax 70/70
+test compressed_latents_stay_close_and_shrink_memory ... ok
+test batched_serial_and_rollback_agree_under_every_format ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+== mla_native-6b6ab600d92a9e8d
+
+running 4 tests
+NEXUS_REAL_DEEPSEEK_MODEL not set; real-model check skipped
+NEXUS_REAL_DEEPSEEK_MODEL not set; tokenizer check skipped
+test real_deepseek_engine_matches_reference_model ... ok
+test real_deepseek_tokenizer_matches_hugging_face ... ok
+test absorbed_mla_equals_expanded_attention ... ok
+test deepseek_routing_rules ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== mpx_linger-df09f5142356658c
+
+running 4 tests
+kept 39, reused 28, second prompt 66
+test ids_are_capabilities_and_weight_changes_drop_them ... ok
+test serial_chat_follow_up_resumes_the_finished_answer ... ok
+stats {"admitted":5,"finished":4,"injected":0,"injections_replayed":0,"kv_fragmentation_avg_permille":183,"kv_fragmentation_permille":0,"kv_pages_peak":11,"kv_pages_total":12,"kv_pages_used":0,"kv_tokens_held":0,"max_running":4,"peak_running":4,"preempted":1,"refused":0,"running":0,"withdrawn":0}
+test batched_resumes_equal_fresh_requests ... ok
+test resumed_session_skips_the_conversation_and_equals_a_fresh_one ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+== nxdb32_prefix_disk-e4bd77b1871ed1e9
+
+running 3 tests
+test weight_changes_move_the_key_and_cache_off_ignores_disk ... ok
+test prefix_survives_a_restart_and_equals_a_cold_run ... ok
+test another_model_or_a_damaged_file_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+== swa_reclaim-9a899b6ed663bae5
+
+running 2 tests
+test deep_rewind_fails_closed ... ok
+[nexus-runtime] loaded 'gemma2.gguf' directly (gguf-direct): 25 of 25 tensors used in place, 0 MiB transcoded into RAM
+test reclaim_keeps_every_bit_and_frees_pages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

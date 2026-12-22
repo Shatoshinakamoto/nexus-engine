@@ -158,7 +158,8 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
   when there is one, else the embedded `.nexus` manifest (2026-12-13); only `.nxm` files without a `.nexus` payload
   (metadata-only Micro-Cell containers) fall back to file size. The function stays in `nexus-runtime`, not `nexus-detect`: it needs the `nexus-ollama` readers, and
   `nexus-ollama` already depends on `nexus-detect`, so moving it would create a crate cycle.
-* MLA (DeepSeek) KV is not modelled; KV for those models is overstated or missed.
+* MLA (DeepSeek) KV is not modelled; KV for those models is overstated or missed (measured sizes:
+  [kv-store.md](kv-store.md), BML-6).
 * Prefill speed is not predicted (compute-bound; needs a FLOP probe).
 * The bandwidth probe measures read bandwidth with summing threads; other loads on the machine lower it.
 * The lab uses synthetic weights; its speedups are kernel-level, not end-to-end.

@@ -1,3 +1,17 @@
+## 2026-12-22 - Compressed latent KV cache for DeepSeek-style models (BML-6)
+
+### Added
+- `NEXUS_KV_DTYPE=f16|int8c` now also covers multi-head latent attention (MLA: DeepSeek-V2/V3, GLM). `int8c` keeps one
+  byte per latent value plus one scale per token and 64 values: 612 bytes per token and layer instead of 2,304 for
+  `f32`. On DeepSeek-Coder-V2-Lite `int8c`
+  held 27% of the `f32` bytes, kept the same top token on 97.7-99.2% of steps (mean KL 0.002-0.004) and ran at the
+  same speed within noise. Opt-in; `k8v5` uses `f16` on these models. See [kv-store.md](features/kv-store.md).
+- `examples/bsl16_kv_fidelity.rs` also prints the largest relative logit difference, prefill time and time per step.
+
+### Changed
+- MLA caches store each latent row once instead of as a key copy and a value copy. The default `f32` cache of these
+  models halves; results are unchanged.
+
 ## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
 
 ### Changed

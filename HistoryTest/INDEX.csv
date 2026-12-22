@@ -2613,3 +2613,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_070047Z_runtime-bml_ac93958,2026-12-22T07:00:47Z,runtime-bml,ac93958,,cloud container,pass,,,,"BML-1 in place vs Q8_0 copy: LiveCodeBench smoke, speed, RAM (Qwen2.5-Coder-1.5B IQ3_XS, Q2_K)"
 2026-12-22_071139Z_share_e393c4f,2026-12-22T07:11:39Z,share,e393c4f,,cloud container,pass,78,0,0,CSH-20/21 optional public IPFS
 2026-12-22_071703Z_share_6e5a198,2026-12-22T07:17:03Z,share,6e5a198,,cloud container,pass,78,0,0,CSH-13 recruit action and publisher-away mode
+2026-12-22_103701Z_runtime-bml_afa8463,2026-12-22T10:37:01Z,runtime-bml,afa8463,,cloud container,partial,69,0,,Compressed latent KV cache for MLA models (BML-6)

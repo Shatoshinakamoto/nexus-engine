@@ -125,4 +125,10 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
   measures memory-bound decode. Not bit-identical to the transcoded path, by design: the transcode is the lossy one.
 - `BML-3` **built, opt-in** (`NEXUS_BATCHED_VERIFY=1`): short verify windows of models larger than RAM/2 take the
   batched pass; bit-identical, 16 -> 5 expert passes for a 4-token window on the synthetic MoE. Wall time needs the PC.
+- `BML-6` **built, opt-in** (`NEXUS_KV_DTYPE=int8c` or `f16`, now also for MLA models): int8 latents with one scale per
+  token and 64 values, centred on the first page. The latent row was being stored twice, so the default `f32` cache also
+  halves, with the same results. Per token and layer (512 + 64): 4,608 -> 2,304 bytes (`f32`) -> 612 (`int8c`).
+  On DeepSeek-Coder-V2-Lite `int8c`
+  held 27% of the `f32` bytes, kept the same top token on 97.7-99.2% of steps (mean KL 0.002-0.004) and ran at the
+  same speed within noise. See [the feature page](../features/kv-store.md). Needle test and LiveCodeBench on this model wait on the PC.
 - `BML-2` (planar repack) and fused Q2_K/Q3_K/IQ4_XS kernels wait on the PC result.
