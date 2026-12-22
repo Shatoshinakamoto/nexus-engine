@@ -1032,16 +1032,29 @@ mod tests {
     #[test]
     fn nti148_hyphen_and_underscore_words_match_their_parts() {
         let cands = vec![
-            (1, "docs".into(), "a.md".into(), "General notes about parsing and caches and widgets.".into()),
+            (
+                1,
+                "docs".into(),
+                "a.md".into(),
+                "General notes about parsing and caches and widgets.".into(),
+            ),
             (
                 2,
                 "docs".into(),
                 "b.md".into(),
-                "Bounded: per-section record counts (`MAX_RECORDS = 256`) before any allocation.".into(),
+                "Bounded: per-section record counts (`MAX_RECORDS = 256`) before any allocation."
+                    .into(),
             ),
         ];
-        let top = bm25_top(&cands, "How many records per section does the parser allow?", 2);
+        let top = bm25_top(
+            &cands,
+            "How many records per section does the parser allow?",
+            2,
+        );
         assert_eq!(top[0], 1); // index 1 = the passage holding per-section / MAX_RECORDS
-        assert_eq!(rank_words("per-section MAX_RECORDS"), ["section", "per-section", "max", "records", "max_records"]);
+        assert_eq!(
+            rank_words("per-section MAX_RECORDS"),
+            ["section", "per-section", "max", "records", "max_records"]
+        );
     }
 }
