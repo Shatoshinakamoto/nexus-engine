@@ -102,3 +102,12 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | `own_chain_forked` | The key was used on two machines. Start a new key and ledger; the old records stay as evidence |
 | `dropped`, `norm_too_large` | The adapter would change a weight by more than 5 %. Lower `lr`, `steps` or `alpha` |
 | `dropped`, `loss_gain_too_small` | More steps or rows, or another teacher |
+
+## Test evidence
+
+| Run | What |
+|---|---|
+| [2026-12-22_091428Z_distil_3229993](../../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md) | 52 tests: choice, licence rule, overlap, hostile records, chains, LoRA job data rule |
+| [2026-12-22_091430Z_distil_3229993](../../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md) | 5 tests with small synthetic models: training, gate, and the whole autonomous step |
+| [2026-12-22_091436Z_distil_3229993](../../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md) | 9 unit tests in the runtime |
+| [2026-12-22_091444Z_distil_3229993](../../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md) | Format and lint |

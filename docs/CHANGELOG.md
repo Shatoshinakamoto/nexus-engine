@@ -11,7 +11,11 @@
   [distil-auto](commands/distil-auto.md), [feature page](features/autonomous-distillation.md).
 - Plan [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) with the rows
   for nexus-p2p-network, and gate `scripts/real/dst_distil_real.sh`.
-  Runs: RUN_LINKS
+  Runs:
+  [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md),
+  [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md),
+  [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md),
+  [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md).
 
 ## 2026-12-22 - Shared test cases for the minimum-score rule (NBS-45)
 

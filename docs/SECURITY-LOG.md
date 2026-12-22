@@ -6,7 +6,7 @@
 - **What changed:** models can train each other without a person choosing the pair. Unknown licences, provisional scores, unknown power state and too little free space all mean no training.
 - **Why it is secure now:** every choice can be checked by any peer; adapters are signed, stored switched off, and dropped when the held-out loss does not improve; training rows that repeat a benchmark question are removed first.
 - **Not covered:** a provider that trains on data can read it; a small hidden trigger in a stranger's adapter can pass the checks; paraphrased benchmark questions are not detected. Formal compliance needs an assessment.
-- **Verification:** RUN_LINKS
+- **Verification:** 52 crate tests, 5 training tests and 9 runtime unit tests passed: [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md), [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md), [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md), [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md). The gate with two real models follows in the same pull request.
 
 ## 2026-12-22 — Peers chosen by benchmark score must prove it (NBS-43/44)
 - **Type:** hardening (new feature)
