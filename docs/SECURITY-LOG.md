@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-share/src/licence.rs` (new), `publish.rs`, `bin/nexus-share.rs`, `lib.rs`; `crates/nexus-runtime/src/share_node.rs`, `share_routes.rs`. No new dependencies.
 - **What changed:** model packs check the licence registry (pointer-only for unknown/no-host, notice file for attribution licences); CLI and runtime seeding verify the manifest and refuse pointer-only items; fixed 1 GiB install cap replaced by a cap derived from the verified manifest.
 - **Why it is secure now:** a node no longer redistributes weights whose licence it cannot confirm, and the size cap still bounds decompression to the signed content. The registry is a best-effort licence reading, not legal advice. Formal compliance needs an assessment.
-- **Verification:** nexus-share lib tests (67, incl. `model_licence_gate_csh22`, `registry_rules`, `full_copy_checks`), runtime `share_community_lab` (3), CLI check script; HistoryTest run for this change (area `share`).
+- **Verification:** nexus-share lib tests (67, incl. `model_licence_gate_csh22`, `registry_rules`, `full_copy_checks`), runtime `share_community_lab` (3), CLI check script; [2026-12-22_064448Z_share_8a5871e](../HistoryTest/runs/2026-12-22_064448Z_share_8a5871e/RUN.md).
 
 ## 2026-12-22 — Embodied and NXDB packs in share packages use the existing verifiers (CSH-24)
 - **Type:** hardening (kinds that were refused are now accepted only after full verification)
@@ -14,7 +14,7 @@
 - **Affected:** `crates/nexus-share/src/packs.rs` (new), `kinds.rs`, `lib.rs`, `Cargo.toml`, `Cargo.lock` (first-party path dependencies only; no new third-party crates, so no new CVE exposure).
 - **What changed:** `embodied-pack` and `nxdb-pack` no longer fail with `kind_not_enabled`; they pack and install only when the pack verifies, and install compares the re-derived compat block with the signed one.
 - **Why it is secure now:** a tampered segment or a re-signed head is refused by both verifiers (unit tests with the real cross-language vectors); trust in the pack publisher stays with the importer. Formal compliance needs an assessment.
-- **Verification:** HistoryTest run for this change (area `share`).
+- **Verification:** [2026-12-22_063423Z_share_2dfc0ee](../HistoryTest/runs/2026-12-22_063423Z_share_2dfc0ee/RUN.md).
 ## 2026-12-22 — Imported scores can be held back by a signed human review (NBS-23)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-345 (a mis-mapped import no longer counts once rejected), CWE-347 / NIST SC-13 (Ed25519 over a domain-separated canonical list, key pinned by the operator), CWE-636 (a list that fails to verify stops the run), CWE-20 / CWE-400 (strict fields, allow-listed reasons, 4 MiB cap, links refused).
@@ -40,7 +40,7 @@
 - **Affected:** `crates/nexus-share/src/vote.rs`, `crates/nexus-share/src/bin/nexus-share.rs`, `claude-rust/core/src/share_cli.rs`.
 - **What changed:** new signed vote record, verifier, tally and CLI.
 - **Why it is secure now:** a vote cannot be replayed as a manifest or lease signature (and back), a voter counts once per target, and a publisher cannot vote for their own item (unit tests + CLI run). Votes stay a hint: content is always checked by CID. Formal compliance needs an assessment.
-- **Verification:** HistoryTest run for this change (area `share`).
+- **Verification:** [2026-12-22_060520Z_share_6f7245e](../HistoryTest/runs/2026-12-22_060520Z_share_6f7245e/RUN.md).
 
 ## 2026-12-22 — Publishers cannot fake network benchmark results; safe Hugging Face export (NBS-25)
 - **Type:** hardening (new feature; no vulnerability remediated)
