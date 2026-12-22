@@ -2799,3 +2799,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_180141Z_browser-agent_32df4c1,2026-12-22T18:01:41Z,browser-agent,32df4c1,,cloud container,pass,653,0,25,"Browser agent: repeats reach the person, and the write gate holds in more places"
 2026-12-22_180221Z_runtime_45dc2be,2026-12-22T18:02:21Z,runtime,45dc2be,main,cloud container,fail,16,4,0,"Real public adapters equal their merged models: 12 for Qwen2.5 0.5B, 3 for SmolLM2 135M (CSH-60)"
 2026-12-22_180608Z_runtime_45dc2be,2026-12-22T18:06:08Z,runtime,45dc2be,main,cloud container,pass,4,0,0,"The real GGUF adapter equals its merged model: SmolLM2 135M, 32 and 16 bit file, on both forms of the base (CSH-60)"
+2026-12-22_180917Z_share_de5ce38,2026-12-22T18:09:17Z,share,de5ce38,main,cloud container,pass,105,0,0,"Share and redaction crates, format check and documentation checks after joining main again (CSH-46, CSH-48, CSH-60)"
+2026-12-22_181029Z_desktop_de5ce38,2026-12-22T18:10:29Z,desktop,de5ce38,main,cloud container,pass,723,0,19,"Desktop core after joining main again: community items beside the new settings import (CSH-46, CSH-48)"
+2026-12-22_181029Z_runtime_de5ce38,2026-12-22T18:10:29Z,runtime,de5ce38,main,cloud container,pass,1788,0,14,"Runtime after joining main again: library, community items, adapters, desktop routes, streamed tool calls (CSH-46, CSH-4"
