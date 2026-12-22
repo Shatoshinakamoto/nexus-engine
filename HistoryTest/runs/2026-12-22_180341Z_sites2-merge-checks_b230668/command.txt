@@ -1,0 +1,22 @@
+# Four groups, started at the same time from the repository root (artifacts/checks.sh <group>):
+# group site
+python3 -I sites2/tools/media.py --check
+node sites2/tools/build.mjs --check
+node sites2/tools/check.mjs
+node sites2/tools/test-check.mjs
+served   (function of checks.sh: the preview server answers 404 for sources, tools and build records)
+# group docs
+python3 scripts/docs-tests.py
+python3 tests/e2e/run_e2e.py --validate-suite
+python3 -I scripts/master-roadmap-inventory.py --check
+python3 scripts/coverage-audit.py --check
+python3 scripts/verify-fourth-mode-checklist.py
+python3 -I scripts/mend_conflicts.py --check
+python3 -I scripts/check_local_http.py
+python3 -m unittest tests.test_check_local_http
+python3 -m compileall -q tests/e2e research/weight-compiler scripts
+# group unit
+python3 -m unittest discover -s tests -p "test_*.py"
+# group venv (Python 3.13 virtual environment with numpy, outside the repository)
+python research/converter/test_gguf_reader.py
+python research/weight-compiler/test_compile_weights.py

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3b1ac3bacde59e695618051216bfc876255d68396dbcf089d879f425f7318aa3",
+   "size": 2714
+  },
+  "command.txt": {
+   "sha256": "24573a38f8fdb482fe58cc74dfad29b30d836feecbb2a85c98b535a5521c5c75",
+   "size": 1033
+  },
+  "environment.md": {
+   "sha256": "9f7a95e7c8e01099f12a7d47290c07fb9028efcc467b7377ca0f254cadb3c542",
+   "size": 142
+  },
+  "logs/rec2/docs.log": {
+   "sha256": "91421a79cf0d3fe89b1528cdf5dcd38b41d66bbb0b40520da7e48db2eee3e3c0",
+   "size": 3483
+  },
+  "logs/rec2/site.log": {
+   "sha256": "255d4b851c29b63a8821c3c6b7a6eb28794d88eaaf1048872be3119d270f67dd",
+   "size": 3975
+  },
+  "logs/rec2/unit.log": {
+   "sha256": "284045ec6a80907e90d57c9e60653405152bd6f376db956b99ba2f01d98a1f46",
+   "size": 1157
+  },
+  "logs/rec2/venv.log": {
+   "sha256": "96386c9c7747d045c6fc73cc6a2273ea62a7c9a808d8d46e8d0c65e7f47a9877",
+   "size": 2309
+  },
+  "results/summary.txt": {
+   "sha256": "496d94e7edb9ea9006841370ce6c8f988ae2529ea73c46b3a2c873a384218892",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4979a34d66c43efbbaa2845b515fadd315645311a06841f7282e4c4dc5ca2a4c",
+  "run_id": "2026-12-22_180042Z_sites2-browser_5abb68b"
+ },
+ "run": {
+  "area": "sites2-merge-checks",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-22T18:04:21Z",
+  "commit": "b230668c4007e0bdc51826846cf45054f39f25ff",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:03:41Z",
+  "dirty": false,
+  "duration_s": 24.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_180341Z_sites2-merge-checks_b230668",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: the quick checks again after the merge of main at 3b12ce30",
+  "verdict": "pass",
+  "verdict_reason": "All seventeen commands exited 0."
+ },
+ "schema": 1
+}
