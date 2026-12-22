@@ -1,3 +1,14 @@
+## 2026-12-22 - NBS-19 done (roadmap)
+
+### Changed
+- Plan row NBS-19 done: sealed item vault in nexus-p2p-private (0bf30b4) with `p2pbench vault-open` in
+  nexus-p2p-network (83670985), on top of the queue-log replica and snapshot witness. Docs only here.
+
+## 2026-12-22 - NBS-19 partial (roadmap)
+
+### Changed
+- Plan row NBS-19 partial: master queue-log replica and score snapshot witness built in nexus-p2p-private (fcb3c30)
+  with the gateway route `GET /v1/bench/log` in nexus-p2p-network (8aa0c37f); sealed item vault open. Docs only here.
 ## 2026-12-22 - CSH-20/21 optional public IPFS (off by default)
 
 ### Added
