@@ -6,6 +6,7 @@
 //          record reaches everyone and no server is needed.
 //          The module does no networking: the swarm session layer (nexus-swarm request types 50 and 51) or a test
 //          moves the bytes.
+// Security (summary; details below): CWE-347, CWE-345, CWE-400, CWE-770; NIST SI-7, SC-5.
 // Inputs / trust boundaries: requests, answers and records from peers are UNTRUSTED; the store folder is local.
 // Outputs: answers to peers; verified records in the local store.
 // Wire format (integers big-endian):

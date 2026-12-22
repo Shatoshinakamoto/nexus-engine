@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "052681e4e2226c06deb2ff350a4346865bbbfe01f8ccef952a0cd708b4810a84",
+   "size": 1642
+  },
+  "command.txt": {
+   "sha256": "cc56ded8920d011b070438d40f880a9a12cf4adbd0de3e5610537ef149499408",
+   "size": 267
+  },
+  "environment.md": {
+   "sha256": "7dd8bd7e71b8975103ea921e6abaff78780eb875c663727c7364819e3fccd60d",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "a1f705b4a81d9a4851e2489772d4fc2cfa599533fc8ef445cc6d5fc53a13bd55",
+   "size": 448
+  },
+  "results/summary.txt": {
+   "sha256": "754717110c1b5f5b25b8aa9851bc559875b8c971f68b4ecd273d602e4ac845f0",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d35d702714ea76f5e6678ad4ffc36887f11c99d310b693676eba4c9b1fb4cbc",
+  "run_id": "2026-12-22_090906Z_share_feb0ec3"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "290f34ba423f70d6314894effc80752c9c3ea2cf",
+  "count_unit": "",
+  "date_utc": "2026-12-22T09:38:26Z",
+  "dirty": true,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_093826Z_bench_290f34b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Benchmark record routes in the real runtime (NBS-34)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

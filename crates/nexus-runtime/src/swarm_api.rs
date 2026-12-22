@@ -89,6 +89,7 @@ pub fn settings_view(s: &SwarmSettings) -> Value {
         "share_diag": s.share_diag,
         "share_community": s.share_community,
         "share_ipfs": s.share_ipfs,
+        "share_bench": s.share_bench,
         "inference": {"enabled": s.inference.enabled, "peers": s.inference.peers},
         "training": {"enabled": s.training.enabled, "peers": s.training.peers},
         "stun_servers": s.stun_servers,
@@ -172,6 +173,8 @@ pub struct SettingsChange {
     pub share_community: Option<bool>,
     /// CSH-20: allow public IPFS for community packages.
     pub share_ipfs: Option<bool>,
+    /// NBS-34: pass benchmark records on to peers and collect theirs (needs `share_community`).
+    pub share_bench: Option<bool>,
     pub inference_enabled: Option<bool>,
     pub inference_peers: Option<Scope>,
     pub training_enabled: Option<bool>,
@@ -255,6 +258,12 @@ pub fn apply_change(
         c.share_ipfs,
         "share-ipfs-on",
         "share-ipfs-off",
+    );
+    set(
+        &mut s.share_bench,
+        c.share_bench,
+        "share-bench-on",
+        "share-bench-off",
     );
     set(
         &mut s.inference.enabled,

@@ -1,3 +1,20 @@
+## 2026-12-22 - Benchmark records from peers are verified, bounded and opt-in (NBS-34)
+- **Type:** hardening (new opt-in feature, off by default)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-770, CWE-613, CWE-22, CWE-59, CWE-367, CWE-306, CWE-200
+- **Severity:** not scored. No new third-party dependencies, so no CVE lookup was needed.
+- **Affected:** `crates/nexus-bench/src/swarm.rs` (new), `crates/nexus-runtime/src/bench_swarm.rs` (new),
+  `share_node.rs`, `swarm_node.rs`, `swarm_api.rs`, `server.rs`, `main.rs`; `crates/nexus-swarm/src/community.rs`,
+  `discovery.rs`, `settings.rs`; desktop switch list.
+- **What changed:** peers can list and fetch signed benchmark records over community sessions. A record is stored only
+  after its bytes match the asked id and its signature verifies; a peer that sends a wrong one gets a strike. Caps for
+  the store, per signer and for unknown signers; every record has an end of life. The local routes need the management
+  token.
+- **Why it is secure now:** integrity before storage (NIST SI-7), deny by default with three switches plus consent and
+  kill switch on every request (NIST AC-3), bounded resources (NIST SC-5).
+- **Accepted risk:** valid records of unknown signers can fill half of the store until they expire; `bench_known_keys`
+  protects the other half. Records are readable by every peer that shares them.
+- **Verification:** [2026-12-22_093827Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093827Z_bench_290f34b/RUN.md), [2026-12-22_093826Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093826Z_bench_290f34b/RUN.md)
+
 ## 2026-12-22 — Secrets could stay in published community packages (CSH-4)
 - **Type:** patch and hardening
 - **CVE / CWE / advisory:** none (found in our own review). CWE-200 / CWE-532 (secrets in published data), CWE-377 (predictable temporary folder), CWE-862 (management key and native confirmation on the pack route), CWE-88 (file names starting with `-` refused).

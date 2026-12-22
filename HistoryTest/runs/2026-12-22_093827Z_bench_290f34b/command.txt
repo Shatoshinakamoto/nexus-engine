@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --locked -p nexus-runtime --test bench_swarm_lab --test share_community_lab && cargo test --locked -p nexus-bench -p nexus-swarm

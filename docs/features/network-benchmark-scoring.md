@@ -272,6 +272,11 @@ Rules:
   claim, so anyone can check it. The provider cannot work out an honest verifier's draw in advance.
 - **Agreement:** two runs agree when enough item outcomes match (permille tolerance).
 
+### Records between peers (NBS-34)
+
+With `share_bench` on, NEXUS computers pass these records on to each other without a gateway. Page:
+[benchmark-record-swarm](benchmark-record-swarm.md).
+
 ### Scores per hardware and the peer filter (NBS-43/44)
 
 A provider can sign a host card that ties its node key, a model and its hardware class to its own results.

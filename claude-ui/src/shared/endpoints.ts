@@ -496,6 +496,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
       "share_diag",
       "share_community",
       "share_ipfs",
+      "share_bench",
       "inference_enabled",
       "inference_peers",
       "training_enabled",

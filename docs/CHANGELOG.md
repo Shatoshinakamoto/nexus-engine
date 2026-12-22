@@ -1,3 +1,18 @@
+## 2026-12-22 - Benchmark records travel between computers without a gateway (NBS-34)
+
+### Added
+- Switch `share_bench` (off by default, needs `share_community`) and list `bench_known_keys` in `swarm.json`;
+  `nexus-runtime swarm set share_bench on`; desktop switch "Share benchmark results".
+- `crates/nexus-bench/src/swarm.rs`: record store, request protocol (types 50 and 51) and sync step.
+  `crates/nexus-runtime/src/bench_swarm.rs`: a round every minute over community sessions, and routes
+  `/v1/nexus/swarm/bench/status`, `/records` (GET, POST) and `/record`.
+- Docs: [benchmark-record-swarm](features/benchmark-record-swarm.md),
+  [nbs-bench-swarm-routes](commands/nbs-bench-swarm-routes.md). Runs: [2026-12-22_093827Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093827Z_bench_290f34b/RUN.md), [2026-12-22_093826Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093826Z_bench_290f34b/RUN.md).
+
+### Changed
+- `crates/nexus-swarm`: community sessions also carry request types 50 and 51; a record answer costs 512 KiB of the
+  shared upload cap. Types 48 and 49 are unchanged.
+
 ## 2026-12-22 - Community publish wizard and stronger secret cleaning (CSH-4, CSH-10)
 
 ### Added
