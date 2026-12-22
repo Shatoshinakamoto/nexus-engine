@@ -1,3 +1,11 @@
+## 2026-12-22 - Packs show the hub commons' replay votes (ENW-21, CSH-10)
+
+### Added
+- Embodied and NXDB pack listings on the desktop Community card show the replay votes of the hub's embodied commons
+  ("Hub commons: 9 of 10 replays worked", and its warning). The runtime reads the gateway's `GET /v1/embodied/hub`
+  at each hub sync (`nexus_share::hub::parse_commons`, `share/hub-commons.json`) and adds `commons` to search rows of
+  those two kinds. No second vote is collected for them. Run: RUNLINK.
+
 ## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
 
 ### Added

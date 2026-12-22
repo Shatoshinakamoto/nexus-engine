@@ -1,3 +1,12 @@
+## 2026-12-22 — Hub commons score is display only and bound to signed pack kinds (ENW-21)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. CWE-345 (unsigned hub statement), CWE-20 / CWE-400 (answer checked and capped).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/hub.rs`, `crates/nexus-runtime/src/{share_hub,share_routes}.rs`, `claude-ui/src/lib/sharePreview.ts`. No new dependencies.
+- **What changed:** the runtime reads a hub's embodied commons scores and shows them on pack listings.
+- **Why it is secure now:** every field is type and range checked, at most 200 entries and 2 MiB are read, a score is attached only to a listing whose signed kind is `embodied-pack` or `nxdb-pack` and whose CID the hub named, scores of one hub are dropped when another hub is set, and the number never decides a fetch or install (NIST SI-10). Accepted risk: the score is the hub's statement, not a signed record, and is labelled as such.
+- **Verification:** RUNLINK.
+
 ## 2026-12-22 — Community hub client and revocation list (CSH-10, CSH-18)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. CWE-918 (hub address), CWE-522 / CWE-532 / CWE-732 (access key), CWE-345 / CWE-347 / CWE-294 (listings and revocation list), CWE-636 (fail closed), CWE-400 (caps), CWE-862 (management key and native confirmation).

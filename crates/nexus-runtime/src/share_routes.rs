@@ -420,15 +420,42 @@ pub async fn handle_search(
     let r = tokio::task::spawn_blocking(move || {
         let path = index_path(&swarm_dir);
         if !path.exists() {
-            return Ok(Vec::new());
+            return Ok(json!([]));
         }
-        nexus_share::index::Index::open(&path)?.search(&q)
+        let rows = nexus_share::index::Index::open(&path)?.search(&q)?;
+        let mut rows = serde_json::to_value(rows).map_err(|_| "index_unavailable")?;
+        // ENW-21: embodied and NXDB packs show the replay score of the hub's commons instead of a second vote.
+        // SECURITY: the score is the hub's own statement, so it is only attached to a listing whose SIGNED kind is
+        // a pack kind and whose CID the hub named (CWE-345); it is display only.
+        attach_commons(&mut rows, &crate::share_hub::commons_scores(&swarm_dir));
+        Ok::<Value, String>(rows)
     })
     .await
     .unwrap_or_else(|_| Err("join_failed".into()));
     match r {
         Ok(l) => Json(json!({"ok": true, "running": running, "listings": l})).into_response(),
         Err(_) => err(StatusCode::INTERNAL_SERVER_ERROR, "index_unavailable"),
+    }
+}
+
+/// Adds `commons` (the hub's embodied commons replay score) to search rows of the two pack kinds.
+///
+/// Security: a row gets a score only when its own signed kind is `embodied-pack` or `nxdb-pack` and the hub named
+/// its exact CID, so a hub cannot put a replay score on, say, a LoRA (CWE-345). Display only.
+pub fn attach_commons(
+    rows: &mut Value,
+    commons: &std::collections::HashMap<String, nexus_share::hub::CommonsScore>,
+) {
+    if commons.is_empty() {
+        return;
+    }
+    for row in rows.as_array_mut().into_iter().flatten() {
+        let pack = matches!(row["kind"].as_str(), Some("embodied-pack" | "nxdb-pack"));
+        let score = row["cid"].as_str().and_then(|c| commons.get(c));
+        if let (true, Some(s)) = (pack, score) {
+            row["commons"] = json!({"score": s.score, "ok_votes": s.ok_votes,
+                "fail_votes": s.fail_votes, "warning": s.warning});
+        }
     }
 }
 

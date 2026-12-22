@@ -108,6 +108,8 @@ struct Hub {
     listings: Vec<(i64, String)>,
     cars: std::collections::HashMap<String, Vec<u8>>,
     revocations: Option<String>,
+    /// The answer of `GET /v1/embodied/hub`; `None` = this hub has no commons (404).
+    commons: Option<Value>,
     /// Authorization headers the master saw (must stay empty).
     master_auth: usize,
     posted: Vec<String>,
@@ -154,6 +156,18 @@ async fn manifests(
 async fn mock(s: Shared) -> String {
     let app = Router::new()
         .route("/v1/hub/manifests", get(manifests))
+        .route(
+            "/v1/embodied/hub",
+            get(|State(s): State<Shared>, h: HeaderMap| async move {
+                if !authed(&h) {
+                    return denied();
+                }
+                match s.lock().unwrap().commons.clone() {
+                    Some(v) => Json(v).into_response(),
+                    None => StatusCode::NOT_FOUND.into_response(),
+                }
+            }),
+        )
         .route(
             "/v1/hub/listings",
             post(
@@ -284,6 +298,36 @@ async fn sync_pages_verifies_and_obeys_revocations() {
     let r = share_hub::sync(&sd, &h, Some(KEY)).await.unwrap();
     assert_eq!(r["added"], 0);
     assert_eq!(s.lock().unwrap().pages, before + 1);
+
+    // ENW-21: the hub's embodied commons scores are kept per hub and shown only on pack listings.
+    assert_eq!(
+        r["commons"], 0,
+        "a hub without a commons is not an error: {r}"
+    );
+    s.lock().unwrap().commons = Some(json!({"object": "list", "data": [
+        {"cid": p2.cid, "kind": "embodied-pack",
+         "pack": {"score": 0.75, "ok_votes": 9, "fail_votes": 1, "warning": false}},
+        {"cid": "junk", "kind": "embodied-pack", "pack": {"score": 1.0, "ok_votes": 1, "fail_votes": 0}},
+    ]}));
+    let r = share_hub::sync(&sd, &h, Some(KEY)).await.unwrap();
+    assert_eq!(r["commons"], 1, "{r}");
+    let scores = share_hub::commons_scores(&sd);
+    assert_eq!(scores[&p2.cid].score, 750);
+    let mut rows = json!([
+        {"cid": p2.cid, "kind": "embodied-pack"},
+        {"cid": p2.cid, "kind": "prompt"},
+        {"cid": p1.cid, "kind": "nxdb-pack"},
+    ]);
+    nexus_runtime::share_routes::attach_commons(&mut rows, &scores);
+    assert_eq!(rows[0]["commons"]["ok_votes"], 9);
+    // SECURITY: a hub cannot put a replay score on a listing whose signed kind is not a pack (CWE-345).
+    assert!(rows[1].get("commons").is_none() && rows[2].get("commons").is_none());
+    // Scores of one hub are not shown once another hub is set.
+    let mut other = h.clone();
+    other.url = "https://other-hub.example.org".into();
+    share_hub::save(&sd, Some(&other)).unwrap();
+    assert!(share_hub::commons_scores(&sd).is_empty());
+    share_hub::save(&sd, Some(&h)).unwrap();
 
     // The master revokes one item and one publisher: both listings go, and neither can come back.
     std::fs::create_dir_all(share_root(&sd).join("installed").join(&p1.cid)).unwrap();

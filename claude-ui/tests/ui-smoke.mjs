@@ -281,12 +281,13 @@ async function run(theme) {
 
   // Swarm: every Community button can be seen (CSH-PC-3 found an invisible "Show README" on the PC).
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  const showReadme = page.getByRole("button", { name: "Show README" });
+  check(`[${theme}] community: a pack shows the hub commons' replay votes`, await shows(page.getByText("Hub commons: 9 of 10 replays worked")));
+  const showReadme = page.getByRole("button", { name: "Show README" }).first();
   const box = (await shows(showReadme)) ? await showReadme.boundingBox() : null;
   check(`[${theme}] community: "Show README" has visible text`, !!box && box.width > 60 && (await showReadme.innerText()).trim() === "Show README");
   await showReadme.click();
   check(`[${theme}] community: the README opens and the button turns to Hide`, (await shows(page.getByText("Ask for a query in plain words."))) && (await shows(page.getByRole("button", { name: "Hide README" }))));
-  await page.getByRole("button", { name: "Get this" }).click();
+  await page.getByRole("button", { name: "Get this" }).first().click();
   await shows(page.getByLabel("Signed manifest"));
   // No button on the page is an empty box, and each one's text stands out from its background (WCAG 1.4.3, 4.5:1).
   const dull = await page.evaluate(() => {

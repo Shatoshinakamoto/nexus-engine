@@ -152,3 +152,24 @@ describe("listing text built by the runtime", () => {
     assert.equal(parseDetail({ manifest: "{}", preview: { markdown: "# T", generated: true } })?.readme?.pending, false);
   });
 });
+
+// ENW-21: embodied and NXDB packs show the hub commons' replay votes.
+describe("hub commons score on pack listings", () => {
+  const row = (kind: string, commons: unknown) => ({
+    cid: "bafkreifcf7j3ayrohui6g62ge63t2yoj4jvjoiofsjeqr7f5c27pmauxmq", publisher: "ab".repeat(32), name: "p", version: "1.0.0", kind,
+    title: "P", summary: "S", licence: "MIT", bytes: 1, created_at: "2026-12-20T10:00:00Z", categories: [], tags: [], commons,
+  });
+  it("is read for the two pack kinds only and range-checked", async () => {
+    const { commonsBadges, parseListing } = await import("../src/lib/sharePreview");
+    const good = { score: 750, ok_votes: 9, fail_votes: 1, warning: false };
+    assert.deepEqual(parseListing(row("embodied-pack", good))?.commons, { score: 750, okVotes: 9, failVotes: 1, warning: false });
+    assert.equal(parseListing(row("lora", good))?.commons, null);
+    assert.equal(parseListing(row("nxdb-pack", { ...good, score: 1001 }))?.commons, null);
+    assert.equal(parseListing(row("nxdb-pack", { ...good, ok_votes: -1 }))?.commons, null);
+    assert.equal(parseListing(row("nxdb-pack", undefined))?.commons, null);
+    assert.deepEqual(commonsBadges({ score: 750, okVotes: 9, failVotes: 1, warning: false }), [{ text: "Hub commons: 9 of 10 replays worked", tone: "ok" }]);
+    assert.deepEqual(commonsBadges({ score: 0, okVotes: 0, failVotes: 0, warning: false }), [{ text: "Hub commons: no replays reported yet", tone: "neutral" }]);
+    assert.equal(commonsBadges({ score: 0, okVotes: 1, failVotes: 6, warning: true })[1].tone, "warn");
+    assert.deepEqual(commonsBadges(null), []);
+  });
+});
