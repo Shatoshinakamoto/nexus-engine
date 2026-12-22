@@ -166,6 +166,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 12:50:48 | sites2-merge-checks | `28ca26e` | pass | [sites2 prototype: every check after the live-count fix and the merge of main at a4f105ab](runs/2026-12-22_125048Z_sites2-merge-checks_28ca26e/RUN.md) |
+| 2026-12-22 12:45:25 | bench | `d1ccc43` | pass | [Hardware export from real result records of Qwen2.5-0.5B (NBS-55)](runs/2026-12-22_124525Z_bench_d1ccc43/RUN.md) |
+| 2026-12-22 12:45:03 | bench | `d1ccc43` | pass | [Real-binary gate for the hardware export: scripts/real/nbs_hardware_export_check.sh (NBS-55)](runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md) |
+| 2026-12-22 12:44:33 | bench | `d1ccc43` | pass | [nexus-bench crate tests with the hardware export (NBS-55)](runs/2026-12-22_124433Z_bench_d1ccc43/RUN.md) |
 | 2026-12-22 12:41:02 | distil | `2753f1d` | pass | [DST-14 after the fifth merge of main (sites change only), short list, stop on first error](runs/2026-12-22_124102Z_distil_2753f1d/RUN.md) |
 | 2026-12-22 12:36:08 | distil | `a1eccd0` | pass | [DST-14 after the fourth merge of main, short list, stop on first error: lock, format, crate tests, runtime distil tests,](runs/2026-12-22_123608Z_distil_a1eccd0/RUN.md) |
 | 2026-12-22 12:32:32 | sites2-merge-checks | `4983143` | fail | [sites2 prototype: site, checker, docs and suite checks after merging main at d3b16b64](runs/2026-12-22_123232Z_sites2-merge-checks_4983143/RUN.md) |
