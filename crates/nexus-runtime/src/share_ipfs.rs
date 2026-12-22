@@ -91,19 +91,21 @@ pub(crate) fn swarm_dir() -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-/// An HTTP client with no redirects and bounded connects (rustls through nexus-tls).
+/// The HTTP client for sharing: no redirects and bounded connects (rustls through nexus-tls).
+///
+/// Security: a Kubo server or hub on this computer gets the protected local client, so the hub's access key and the
+/// package never meet a proxy (CWE-200, NIST SC-7); internet gateways and hubs keep the person's proxy.
 ///
 /// # Errors
 /// `client_failed`.
-pub fn client() -> Result<reqwest::Client, String> {
-    nexus_tls::install_default_provider();
-    reqwest::Client::builder()
+pub fn client() -> Result<nexus_tls::RoutedClient, String> {
+    nexus_tls::RoutedClient::new(|b| {
         // SECURITY: never follow redirects; a gateway cannot bounce the node to another host (CWE-918, CWE-601).
-        .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(10))
-        .user_agent("nexus-share")
-        .build()
-        .map_err(|_| "client_failed".to_string())
+        b.redirect(reqwest::redirect::Policy::none())
+            .connect_timeout(Duration::from_secs(10))
+            .user_agent("nexus-share")
+    })
+    .map_err(|_| "client_failed".to_string())
 }
 
 /// True when this process sends its HTTPS through a proxy (then the proxy, not this computer, connects out).
@@ -143,7 +145,7 @@ pub fn public_addrs_only(addrs: &[std::net::SocketAddr]) -> Result<(), String> {
 ///
 /// # Errors
 /// `gateway_unresolved`, `gateway_private_address`, `client_failed`.
-async fn learned_gateway_client(gateway: &str) -> Result<reqwest::Client, String> {
+async fn learned_gateway_client(gateway: &str) -> Result<nexus_tls::RoutedClient, String> {
     if through_proxy() {
         return client();
     }
@@ -162,15 +164,14 @@ async fn learned_gateway_client(gateway: &str) -> Result<reqwest::Client, String
     .map_err(|_| "gateway_unresolved")?
     .collect();
     public_addrs_only(&addrs)?;
-    nexus_tls::install_default_provider();
-    reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(10))
-        .user_agent("nexus-share")
-        // SECURITY: pinned to the addresses that were just checked.
-        .resolve_to_addrs(&host, &addrs)
-        .build()
-        .map_err(|_| "client_failed".to_string())
+    nexus_tls::RoutedClient::new(|b| {
+        b.redirect(reqwest::redirect::Policy::none())
+            .connect_timeout(Duration::from_secs(10))
+            .user_agent("nexus-share")
+            // SECURITY: pinned to the addresses that were just checked.
+            .resolve_to_addrs(&host, &addrs)
+    })
+    .map_err(|_| "client_failed".to_string())
 }
 
 /// GETs `url` and returns at most `cap` bytes of a 200 answer.
@@ -178,7 +179,7 @@ async fn learned_gateway_client(gateway: &str) -> Result<reqwest::Client, String
 /// # Errors
 /// `http_failed`, `http_status:<n>`, `answer_too_large`, `timeout`.
 pub async fn get_bounded(
-    c: &reqwest::Client,
+    c: &nexus_tls::RoutedClient,
     url: &str,
     accept: &str,
     cap: usize,
@@ -212,7 +213,7 @@ pub async fn get_bounded(
 /// # Errors
 /// As [`get_bounded`], plus `not_a_car` (wrong content type) and `write_failed`.
 pub async fn download_car(
-    c: &reqwest::Client,
+    c: &nexus_tls::RoutedClient,
     url: &str,
     cap: u64,
     dst: &Path,
@@ -278,7 +279,7 @@ pub(crate) async fn download_car_request(
 }
 
 /// Gateways that routing says hold `root` (errors from single routers are ignored; IPFS is best effort).
-async fn routed_gateways(c: &reqwest::Client, cfg: &IpfsConfig, root: &str) -> Vec<String> {
+async fn routed_gateways(c: &nexus_tls::RoutedClient, cfg: &IpfsConfig, root: &str) -> Vec<String> {
     let mut found = Vec::new();
     for r in &cfg.routers {
         let Ok(url) = ipfs::providers_url(r, root) else {

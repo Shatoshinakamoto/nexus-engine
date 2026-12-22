@@ -1,3 +1,33 @@
+## 2026-12-22 — Chats for a local model could go to a proxy or a redirect target; the published v0.1.0-alpha.4 is affected
+- **Type:** patch and hardening (one shared client, a check in CI)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-441, CWE-601, CWE-918, CWE-350; NIST SC-7, AC-4, SSDF PW.7
+- **Severity:** no CVSS score assigned. Confidentiality only. It needs a proxy variable (`HTTP_PROXY` or `ALL_PROXY`) without an exemption for this computer, or a local server that answers with a redirect. Then the proxy or the redirect target gets the whole chat.
+- **Affected release:** **v0.1.0-alpha.4** (17 December 2026, commit `4976515f5`), the only release with files. Shown on its Linux `nexus-proxy`. The macOS and Windows programs come from the same commit and were not run. By reading that commit, 9Router's local providers and `nexus-runtime`'s telemetry tail have the same fault. alpha.1 to alpha.3 have no files and alpha.5 is a tag only. No release contains the front-matter code of the entry below. No release was changed.
+- **Affected code until this fix:** `nexus-proxy` (chat, embeddings, model list, MCP gateway calls, ARTEX and Decepticon clients), 9Router providers on this computer, the telemetry tail (its management token), webhooks to this computer, community sharing with a local Kubo server or hub (the hub's key), the Node MCP gateway (redirects; proxies only with `NODE_USE_ENV_PROXY=1`), and the terminal agent, `nexus pack` and media commands (redirects only; they already used no proxy).
+- **Already safe:** the notebook, lesson summaries, the browser agent, the A2A client over http, the desktop bridge (fixed loopback connection) and the P2P-AI account and admin clients. The first three now also pin `localhost`.
+- **What changed:** one shared local-only client for each HTTP library (`docs/features/local-only-http.md`): the address is checked for every request, no proxy, no redirect, and names are pinned to loopback. These protections are applied after the caller's settings. Clients for the internet keep the person's proxy. `scripts/check_local_http.py` fails in CI when shipped code uses a general client that nobody reviewed. The older network-I/O audit now also sees the workspace's own helpers; that showed two files it had missed, both reviewed.
+- **Why it is secure now:** local text can only be sent to a loopback address (NIST SC-7), and a client that cannot be protected is an error, not a fallback (CWE-636).
+- **Residual risk:** servers on the home or office network still use the proxy setting. A program that already listens on the local port gets the text. Python developer and test scripts, which send test data, and the deprecated apps were not changed. The check is a text search and does not know every library. Users of alpha.4 can set `NO_PROXY=localhost,127.0.0.1,::1`; that does not stop redirects.
+- **Verification:** the published program sent the chat out in both cases and the fixed build in neither (`HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515`). The new tests, the engine and desktop suites and the gateway's 114 tests pass (`HistoryTest/runs/2026-12-22_155101Z_local-only-http_4405d09`); both `chat_stays_local` tests fail on the old client. Clippy with warnings as errors passes on the changed engine crates. No new dependency.
+## 2026-12-22 — Model downloads: the stricter licence of a part decides (LTX-E31 step 0)
+- **Type:** hardening (test tooling)
+- **CVE / CWE / advisory:** none for the change. CWE-494 / CWE-502 (model files from outside), NIST SP 800-53 SI-7, SR-3. Looked up for the measuring environment: GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) in Pillow 13.0.0.
+- **Severity:** not scored for the change. The Pillow advisory is a crash in `ImageMath` with a crafted TIFF; no fixed release existed on 2026-12-22 (looked up at PyPI and OSV; EPSS and KEV not looked up).
+- **Affected:** `scripts/real/fetch_models.py`, `scripts/real/models.lock.json`, `scripts/real/clip_score.py`, new `scripts/research/ltx_e31_sana_step0.py`. No product code.
+- **What changed:** a lock entry can record that one part of a repository is under stricter terms than its model card says. Sana's card says Apache-2.0, but its Gemma-2 text encoder is under the Gemma Terms of Use, so the entry is fetched only with `--accept-licence`. Both Sana entries are pinned to one commit with a digest for every file.
+- **Why it is secure now:** a permissive card no longer opens the licence gate for a stricter part. The measuring script is offline, reads safetensors and JSON only, never runs code from a model folder and starts its children without a shell (CWE-78).
+- **Accepted risk:** Pillow 13.0.0 in a throw-away environment. The script reads and writes only its own PNG and JPEG files and uses neither `ImageMath` nor TIFF.
+- **Verification:** `python3 -I tests/real/runtime/test_fetch_models.py`: 12 passed. Run folder: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f`.
+
+## 2026-12-22 — The owner's approval can be asked for on Read only tools
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-636 (not failing securely), CWE-755 (improper handling of exceptional conditions)
+- **Severity:** no CVSS score assigned. The gateway failed closed: it did not start. The harm was that a person who wanted to be asked before a tool reads private data could not have that, and had to switch the hold off to get the gateway back.
+- **Affected:** `packages/mcp-gateway/src/host/gateway-http.ts` (`parseGatewayConfig`), `scripts/generate-registry.mjs`, `packages/nexus-cli/src/commands/toolkits.ts` (`tools add`, which left a readonly tool out of the approval list without a word).
+- **What changed:** the three places accept a tool of any risk level. The hold, the approver token, the one-time approval id and the proxy were already independent of the level and did not change.
+- **Why it is secure now:** a hold only ever takes away; it grants nothing (NIST AC-3, AC-6). A name that is not allowed or is listed twice still stops the gateway, so a typing mistake cannot leave a tool without its hold (CWE-20, NIST CM-6). A held 202 answer is not cached by the proxy and a call with an approval id skips the cache, so one yes allows one read.
+- **Verification:** unit and HTTP tests of the gateway (a declined read never reaches the tool, an approved one runs once), the live proxy and gateway check: `HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae`.
+
 ## 2026-12-22 — Questions claimed a sandbox that was not there; `nexus --sandbox on` ran commands on Windows without one
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-693 (protection mechanism failure), CWE-451 (misrepresentation of critical information), CWE-636 (not failing securely)
@@ -35,7 +65,7 @@
 - **What happened:** the endpoint had to be a loopback address, but the request was sent with the default HTTP client, which obeys `HTTP_PROXY` and follows redirects. Found by reading the code, then confirmed on the built converter with listeners on this machine: with a proxy set, the proxy received the text and the model received nothing; a 307 answer sent the text on to its target. The documentation said that the text stays on the machine, which was not true in these two cases.
 - **What changed:** a dedicated client for document text: no proxy, no redirects, the loopback check repeated where the request is made, and `localhost` pinned to 127.0.0.1 and ::1 so a changed resolver cannot move it.
 - **Why it is secure now:** the only address the client can connect to is a loopback one (NIST SC-7), and a redirect is a failed request that refuses the conversion (fail closed, CWE-754).
-- **Not covered:** a program that already listens on the chosen loopback port receives the text, as before. Other clients in the repository were not audited for the same pattern.
+- **Not covered:** a program that already listens on the chosen loopback port receives the text, as before. Other clients were checked later the same day: see the entry above.
 - **Verification:** `cargo test -p nexus-runtime --features docconv --test front_matter_stays_local`: two of the three tests fail on the old code and all three pass now (`HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb`); 18 front-matter unit tests pass; clippy exit 0.
 
 ## 2026-12-22 — A copy of the desktop with its own data folder is its own peer; confirmations show what happens; hub key and model parts are never guessed (SWM-20, CSH-59, CSH-PC-3b)

@@ -1,0 +1,146 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "89425b21f6ebba197c856bda421c448994e86228ba35709ef6436a2971a7c04c",
+   "size": 3092
+  },
+  "command.txt": {
+   "sha256": "a84fcce9050d73395088bed52a6c4498253ec5581e1d68be136b7b7ce16fc28b",
+   "size": 292
+  },
+  "environment.md": {
+   "sha256": "9d06141e788e83f34bb22e70c173560e1a04576fe3348460809721dab220925a",
+   "size": 130
+  },
+  "logs/logs/bridge.log": {
+   "sha256": "763b6af78b57d1af2d260321bc5ed0ce3ef51da8b08cd5797a62233c6d0e8549",
+   "size": 1869
+  },
+  "logs/logs/coverage.log": {
+   "sha256": "95f688922b091741bb35089dc060f071b994a118e38dabd714dcb60097b7a1ab",
+   "size": 80
+  },
+  "logs/logs/fmt.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/fourth.log": {
+   "sha256": "6ff19272c7486c84d001c2bd9916dca39f3e968055adbca39e9453fa0fa35c5d",
+   "size": 107
+  },
+  "logs/logs/integration/gateway-held-stderr.log": {
+   "sha256": "ecc0321fe6ff1627b5555265a568e589c2b87573e87cbf18d744ab092d7e1410",
+   "size": 169
+  },
+  "logs/logs/integration/gateway-held-stdout.log": {
+   "sha256": "c34c7f6af5fb698b4eb8b70a3b1a679346964828ad034e9bb41ed4d9d38de9c0",
+   "size": 71
+  },
+  "logs/logs/integration/gateway-proxy-integration.json": {
+   "sha256": "870bd4a9280e023a590f23f8855ac00214c7d99a652d361e403e7dfc28e5598f",
+   "size": 1700
+  },
+  "logs/logs/integration/gateway-stderr.log": {
+   "sha256": "199a854cc9d3046faba58c3229d4a64bc06912e642f0074fb335673fe1a3c13b",
+   "size": 169
+  },
+  "logs/logs/integration/gateway-stdout.log": {
+   "sha256": "c34c7f6af5fb698b4eb8b70a3b1a679346964828ad034e9bb41ed4d9d38de9c0",
+   "size": 71
+  },
+  "logs/logs/integration/proxy-held-stderr.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/integration/proxy-held-stdout.log": {
+   "sha256": "a96ecb2c7dad71323f0707ccbcf10bb9449232ab277b21630d485d4cbd692d7f",
+   "size": 95
+  },
+  "logs/logs/integration/proxy-stderr.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/integration/proxy-stdout.log": {
+   "sha256": "a96ecb2c7dad71323f0707ccbcf10bb9449232ab277b21630d485d4cbd692d7f",
+   "size": 95
+  },
+  "logs/logs/js-baseline-runner.log": {
+   "sha256": "c3da933493753f99dee58e74dd24616d4b6ae490ec790e14b41a2008362a5709",
+   "size": 2031
+  },
+  "logs/logs/js-mcp-gateway.log": {
+   "sha256": "a6a682b46d33b1f27970557fc7e6e3b97a71669d19180ce283eb5db44294685c",
+   "size": 28587
+  },
+  "logs/logs/js-nexus-cli.log": {
+   "sha256": "f95395311b6a025ee8f7a285576324bd80b74cb4346138943ba00c09c589bc15",
+   "size": 7301
+  },
+  "logs/logs/js-nexus-desktop.log": {
+   "sha256": "239f5fcbf230b3f9acbe1f167342e3f10363d405ec5a5375b08c15c36c678724",
+   "size": 10629
+  },
+  "logs/logs/markers.log": {
+   "sha256": "1dd5b2c4b554e6f25d488397e8af6fbe4f9727a8a6c085ee5cbf41d34d831fd8",
+   "size": 46
+  },
+  "logs/logs/py-unit.log": {
+   "sha256": "fb3c76d4f1e441c59f70614e10050e4211a63360bdb43e5a0b6b1647e3857a9b",
+   "size": 886
+  },
+  "logs/logs/tier1.log": {
+   "sha256": "ed66713269c243730a589c29cafa8a82a9b519ae0627ef25b6fbb2bc0e6881ea",
+   "size": 11783
+  },
+  "logs/logs/tier2.log": {
+   "sha256": "35ec9f4ccfd2e55e54d2ca556e214c27c3381a3f077021b40cd01d2ed015c42c",
+   "size": 11915
+  },
+  "logs/logs/validate.log": {
+   "sha256": "afe9432cebdcca486fc3e021b8cdadfa5c34f75c695ca25a4cad2c2ca0b938e6",
+   "size": 1989
+  },
+  "results/gateway-proxy-integration.json": {
+   "sha256": "870bd4a9280e023a590f23f8855ac00214c7d99a652d361e403e7dfc28e5598f",
+   "size": 1700
+  },
+  "results/summary.txt": {
+   "sha256": "f4409608eaa7a6b10b69fedba116fb3f8196a873d0ad10f53d282d94e0a4cd9c",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2b9bb67e497b6d5d0381f132db9be9cb083590f2d41a7f14ed1535ec7273ed4",
+  "run_id": "2026-12-22_153209Z_claude-rust_b2740c8"
+ },
+ "run": {
+  "area": "mcp-gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T15:40:31Z",
+  "commit": "75575ae5118210b7865cc3309d723a8e53561b2f",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:40:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_154031Z_mcp-gateway_75575ae",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 668,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Ask me first on read-only tools: gateway, CLI and live proxy check",
+  "verdict": "pass",
+  "verdict_reason": "every command exited 0"
+ },
+ "schema": 1
+}

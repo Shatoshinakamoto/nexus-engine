@@ -1,0 +1,1 @@
+npm run build; npm test (per workspace); node tests/security/run_gateway_proxy_integration.mjs DIR; node scripts/generate-registry.mjs --check; cargo fmt -- --check; coverage-audit, fourth-mode, markers, validate-suite; python3 -m unittest discover -s tests; run_e2e.py --tier 1 and --tier 2

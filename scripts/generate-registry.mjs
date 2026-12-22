@@ -65,8 +65,8 @@ export function assertSafeToolkit(entry) {
   if (!Array.isArray(entry.args) || entry.args.some((a) => typeof a !== 'string' || SHELL_META_RE.test(a))) {
     throw new Error(`Toolkit '${entry.id}' args must be safe strings without shell operators`);
   }
-  // NTI-42: per-tool levels and the optional owner-approval flag. The gateway refuses NEXUS_MCP_APPROVAL_TOOLS that
-  // name a readonly tool, so the registry refuses that combination too (fail early, CWE-20, NIST AC-5).
+  // NTI-42: per-tool levels and the optional owner-approval flag. The flag is allowed at every level: since 2026-12-22
+  // the gateway holds readonly tools too when their owner asks for it (NIST AC-3).
   if (entry.sample_tools !== undefined) {
     if (!Array.isArray(entry.sample_tools) || entry.sample_tools.length > 64) {
       throw new Error(`Toolkit '${entry.id}' sample_tools must be an array of at most 64 tools`);
@@ -81,14 +81,8 @@ export function assertSafeToolkit(entry) {
       if (!VALID_EFFECTS.has(level)) {
         throw new Error(`Toolkit '${entry.id}' tool '${tool.name}' has invalid side_effect_level`);
       }
-      if (tool.requires_approval !== undefined) {
-        if (typeof tool.requires_approval !== 'boolean') {
-          throw new Error(`Toolkit '${entry.id}' tool '${tool.name}' requires_approval must be true or false`);
-        }
-        // SECURITY: an approval hold on a readonly tool would be refused by the gateway at start (AC-5 config rule).
-        if (tool.requires_approval && level === 'readonly') {
-          throw new Error(`Toolkit '${entry.id}' tool '${tool.name}' cannot require approval while readonly`);
-        }
+      if (tool.requires_approval !== undefined && typeof tool.requires_approval !== 'boolean') {
+        throw new Error(`Toolkit '${entry.id}' tool '${tool.name}' requires_approval must be true or false`);
       }
     }
   }

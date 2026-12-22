@@ -105,7 +105,8 @@ async fn main() -> std::process::ExitCode {
 }
 
 async fn run(cli: Cli) -> Result<(), String> {
-    let http = nexus_tls::http_client();
+    // The ARTEX server is on this computer or the person's own network; the pinned download is on the internet.
+    let http = nexus_tls::RoutedClient::new(|b| b).map_err(|e| e.to_string())?;
     match cli.cmd {
         Cmd::Status => {
             let cfg = ArtexConfig::from_env();

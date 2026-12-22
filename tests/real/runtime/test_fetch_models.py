@@ -4,6 +4,7 @@ Purpose: keep the shared model downloader honest: the lock file is well formed, 
 in the allowed list, and the safety refusals work. Security: CWE-22 path escape, CWE-494 unverified bytes, repo hygiene.
 Run: python3 -I tests/real/runtime/test_fetch_models.py
 """
+import argparse
 import importlib.util
 import json
 import tempfile
@@ -62,6 +63,41 @@ class LockTests(unittest.TestCase):
         for ids in fm.SETS.values():
             for i in ids:
                 self.assertIn(i, self.lock["models"])
+
+
+class PinLicenceTests(unittest.TestCase):
+    """The licence that `pin` writes into the lock, with the Hub's answer and the lock file replaced by stand-ins."""
+
+    def pin_one(self, entry, card):
+        """Pins one made-up SPEC `entry` against a made-up Hub `card`; returns its lock entry."""
+        old = fm.LOCK_PATH, fm.SPEC, fm.http_json
+        with tempfile.TemporaryDirectory() as d:
+            fm.LOCK_PATH = Path(d) / "l.json"
+            fm.SPEC = {"m": {"repo": "o/r", "files": ["a.json"], "role": "test", **entry}}
+            fm.http_json = lambda _url: {"sha": "0" * 40, "cardData": card, "siblings": [{"rfilename": "a.json", "size": 1, "blobId": "0" * 40}]}
+            try:
+                fm.cmd_pin(argparse.Namespace(ids=[]))
+                return json.loads(fm.LOCK_PATH.read_text())["models"]["m"]
+            finally:
+                fm.LOCK_PATH, fm.SPEC, fm.http_json = old
+
+    def test_the_stricter_licence_of_a_part_wins_over_the_card(self):
+        # SECURITY: a permissive card must not open the gate for a part under stricter terms (LTX-E31, Sana).
+        m = self.pin_one({"licence_stricter": ("gemma", "terms of the text encoder")}, {"license": "apache-2.0"})
+        self.assertEqual((m["licence"], m["licence_note"]), ("gemma", "terms of the text encoder"))
+        self.assertIn(m["licence"], fm.OPT_IN_LICENCES)
+
+    def test_without_the_rule_the_card_decides(self):
+        self.assertEqual(self.pin_one({}, {"license": "apache-2.0"})["licence"], "apache-2.0")
+
+    def test_the_sana_entry_with_the_gemma_encoder_is_behind_the_gate(self):
+        m = fm.load_lock()["models"]["sana-sprint-0.6b"]
+        self.assertTrue(any(f["path"].startswith("text_encoder/") for f in m["files"]))
+        r = fm.fetch_one("sana-sprint-0.6b", m, Path("/nonexistent-root"), [0], frozenset(), allow_large=True)
+        self.assertEqual(r["status"], "skipped-licence")
+        # The second entry leaves the text encoder out, so its card licence is the whole truth.
+        other = fm.load_lock()["models"]["sana-600m-512"]
+        self.assertFalse(any(f["path"].startswith(("text_encoder/", "tokenizer/")) for f in other["files"]))
 
 
 class SafetyTests(unittest.TestCase):

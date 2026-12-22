@@ -1537,11 +1537,10 @@ impl HttpModel {
             .enable_all()
             .build()
             .map_err(|e| e.to_string())?;
-        let mut b = reqwest::Client::builder().timeout(Duration::from_secs(900));
-        if loopback {
-            b = b.no_proxy(); // a local server is reached directly, never through a proxy
-        }
-        let client = b.build().map_err(|e| e.to_string())?;
+        // SECURITY: a server on this computer is reached directly: no proxy and no redirects (CWE-200, CWE-601).
+        let client =
+            crate::local_http::client_for(&url, |b| b.timeout(Duration::from_secs(900)))
+                .map_err(|e| e.to_string())?;
         Ok(Self {
             base: base.trim_end_matches('/').to_string(),
             model: model.to_string(),

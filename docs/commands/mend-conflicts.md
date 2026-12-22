@@ -133,6 +133,8 @@ Limits and known risks:
 
 `tests/test_mend_conflicts.py` (28 tests, real Git merges in throw-away repositories): both sides add entries; entries that share lines are not woven together; an identical entry is kept once; edit on one side plus add on the other; both sides edit one entry (refused, file untouched); remove against edit (refused); other files left; file created by both sides (refused); `--dry-run`; `--no-add`; Windows line endings kept; no final newline; markers already inside a version (refused); unsafe names; link refusal; `--check`; the HistoryTest index rebuilt and its hand-written part merged. Since 2026-12-22 also: a blank line added to an old entry beside a new entry counts as an edit, not as a removal; a run of entries replaced by a different number is still counted as removed; a whitespace edit against a real edit of the same entry is refused as an edit.
 
+On Windows (`core.autocrlf=true`, 2026-12-22) all 28 tests pass, and the replay of a real merge of `main` leaves the same four blob ids as on Linux: `HistoryTest/runs/2026-12-22_153041Z_tools-mender_e31bc61`.
+
 ```bash
 python3 -m unittest discover -s tests -p "test_mend_conflicts.py"
 ```

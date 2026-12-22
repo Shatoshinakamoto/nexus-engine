@@ -284,7 +284,7 @@ pub fn commons_scores(sd: &Path) -> std::collections::HashMap<String, hub::Commo
 /// Asks the hub for its embodied commons scores and stores them; returns how many were kept. A hub without a
 /// commons (404) or one closed to this key (401, 403) clears the stored scores and gives 0.
 async fn refresh_commons(
-    c: &reqwest::Client,
+    c: &nexus_tls::RoutedClient,
     sd: &Path,
     s: &HubSettings,
     key: Option<&str>,
@@ -676,7 +676,7 @@ pub async fn publish(
 
 /// Streams a package's CAR to the hub's mirror.
 async fn upload(
-    c: &reqwest::Client,
+    c: &nexus_tls::RoutedClient,
     s: &HubSettings,
     key: Option<&str>,
     v: &nexus_share::manifest::Verified,

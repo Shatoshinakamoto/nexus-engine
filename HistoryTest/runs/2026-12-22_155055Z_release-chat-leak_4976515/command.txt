@@ -1,0 +1,1 @@
+python3 -I leak_proxy.py <nexus-proxy from nexus-engine-linux-x86_64.tar.gz> proxy; the same with redirect; then both with the fixed build
