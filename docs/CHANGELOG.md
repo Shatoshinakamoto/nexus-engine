@@ -18,7 +18,7 @@
 
 ### Added
 - `"nexus_auto_context": false` on `/api/chat` and `/v1/chat/completions` turns automatic databases off for one request.
-- Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md).
+- Run: [`2026-12-22_184833Z_runtime_9126202`](../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md).
 
 ## 2026-12-22 - SD-Turbo makes a 512-pixel picture in about 10 seconds instead of 40 (LTX-E32, opt-in), and the planner checked on the owner's PC
 

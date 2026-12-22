@@ -122,7 +122,7 @@ No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum`
 
 ## 8. Test evidence
 
-- 2026-12-22 reply limit in the runtime and the owner's databases, on real binaries: [`@RUN@`](../../HistoryTest/runs/@RUN@/RUN.md)
+- 2026-12-22 reply limit in the runtime and the owner's databases, on real binaries: [`2026-12-22_184833Z_runtime_9126202`](../../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md)
 - 2026-12-01 advert fields `offers` / `tls_pin_sha256`: [`2026-12-01_053313Z_p2p-profile_e697b99`](../../HistoryTest/runs/2026-12-01_053313Z_p2p-profile_e697b99/RUN.md)
 
 | Check | Runs |

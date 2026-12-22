@@ -1,0 +1,10 @@
+runtime, no database:        "prompt_eval_count":46
+runtime, owner's own chat:   "prompt_eval_count":285
+proxy without the profile:   "prompt_eval_count":1475
+proxy /api/chat []:  "prompt_eval_count":1244
+proxy /v1/chat []:   "prompt_tokens":1244
+proxy /api/chat ["nexus_auto_context":true,]:  "prompt_eval_count":1244
+proxy /v1/chat ["nexus_auto_context":true,]:   "prompt_tokens":1244
+proxy, named database:       {"error":"databases of this computer are not available in the p2p-ai profile"} HTTP 400
+proxy, 65 tokens:            {"error":"max_tokens is above this node's limit"} HTTP 400
+proxy, -1 tokens:            {"error":"max_tokens is above this node's limit"} HTTP 400
