@@ -1,3 +1,16 @@
+## 2026-12-22 - Fix: `cargo clippy` failed on main under Rust 1.100 (IQ1 block writer)
+
+### Fixed
+- `crates/nexus-ollama/src/iq_dequant.rs` `write_iq1`: `out.chunks_exact_mut(8)` is now `out.as_chunks_mut::<8>().0`.
+  The CI runner follows the newest stable Rust (rustc 1.100.1), whose clippy has the lint
+  `chunks_exact_to_as_chunks`: it rejects a constant chunk size, so the "cargo clippy" step failed on main and on every
+  open pull request. The line came in with the BML-1b kernels on a cloud box whose Rust (1.97) does not know the lint.
+  The split is the same (the caller checks that the output holds exactly 256 values, so there are 32 groups of 8 and
+  nothing left over), and decoded IQ1_S / IQ1_M weights still match the ggml oracle. `as_chunks_mut` is stable since
+  Rust 1.88; the workspace minimum is 1.95.
+- Checked with the runner's toolchain over the whole workspace (33 crates, no other new lint) and on Rust 1.95.0. Run
+  [`2026-12-22_122735Z_ci-clippy_bbbf458`](../HistoryTest/runs/2026-12-22_122735Z_ci-clippy_bbbf458/RUN.md).
+
 ## 2026-12-22 - Front matter: the model names each person's role, author gate met on set 5 (NTI-149)
 
 ### Changed

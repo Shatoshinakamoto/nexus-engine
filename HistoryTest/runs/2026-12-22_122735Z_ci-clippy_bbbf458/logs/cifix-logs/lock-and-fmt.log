@@ -1,0 +1,6 @@
+# tree: bbbf458e (main with the fix, merged with origin/main); sibling nexus-database at bcb5fd4
+# toolchain: rustc 1.100.1 (20ddd0171 2026-11-25); cargo 1.100.1 (3acc79c0c 2026-11-05); clippy 0.1.100 (20ddd01716 2026-11-25); rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+$ cargo metadata --format-version 1 --locked > /dev/null
+exit=0
+$ cargo fmt -- --check
+exit=0

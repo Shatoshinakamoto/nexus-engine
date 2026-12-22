@@ -2684,3 +2684,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_121224Z_bench_a5d0512,2026-12-22T12:12:24Z,bench,a5d0512,,cloud container,pass,,,,Gate nbs_queue_decentral_check.sh after the key-list change: an upper-case key is still excluded (NBS-32/33)
 2026-12-22_121524Z_front-matter-nti149-unit_da57770,2026-12-22T12:15:24Z,front-matter-nti149-unit,da57770,,cloud container,pass,16,0,0,"NTI-149 front-matter unit tests (roles, addressed people, labelled line, tidy-up)"
 2026-12-22_121615Z_runtime-fmt_c457acb,2026-12-22T12:16:15Z,runtime-fmt,c457acb,,cloud container,pass,1,0,,cargo fmt check after fixing the module order in nexus-runtime lib.rs
+2026-12-22_122735Z_ci-clippy_bbbf458,2026-12-22T12:27:35Z,ci-clippy,bbbf458,main,cloud container,pass,286,0,3,"Clippy fix on main for Rust 1.100: constant-size chunks in the IQ1 block writer, checked with the CI runner's toolchain"
