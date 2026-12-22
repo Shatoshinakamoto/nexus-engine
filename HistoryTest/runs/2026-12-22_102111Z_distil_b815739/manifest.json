@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6019d3340c3659d0757bb6110f9f855271261eaac0c27ad38e393026973daa17",
+   "size": 1426
+  },
+  "command.txt": {
+   "sha256": "191392e03ac04949f02942047aa8e904733321108527e76d671e6b7ce785ad30",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "ceb952457ee7dbfa650b65810b4a184f0a4500db263f693f0e3d9237961a44c8",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e25ba1cb9dcbcdaf9bf8463a7d4080f3485fe8205319502e55442d28b6e0925e",
+   "size": 1387
+  },
+  "results/summary.txt": {
+   "sha256": "3bfb8b4e984ea9408befe5ec424ae4000c8d38dc2fc8e6a213e3155c9ba998fa",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4f8f8011d9635ffc9fe4cc14d790636a099dc5e3a39f0054fe7999ac95b2b298",
+  "run_id": "2026-12-22_101918Z_distil_b815739"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "PR-526",
+  "collected_utc": "",
+  "commit": "b81573974a08fcdfbc8064099236e78399d92b33",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T10:21:11Z",
+  "dirty": false,
+  "duration_s": 348.8,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_102111Z_distil_b815739",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "distillation training job and autonomous step on small models, release build, after merging main (b8157397)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

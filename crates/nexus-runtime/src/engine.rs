@@ -643,7 +643,7 @@ impl PrefixCache {
             .kv_caches
             .iter()
             .flatten()
-            .map(|c| c.kv_stride.saturating_mul(8))
+            .map(KvLayerCache::max_token_bytes)
             .sum();
         let bytes = per_token.saturating_mul(n);
         if self.max_bytes > 0 && bytes > self.max_bytes {
@@ -702,11 +702,7 @@ impl PrefixCache {
         if self.max_entries == 0 || tokens.len() > self.max_tokens {
             return;
         }
-        let per_token: usize = kv
-            .iter()
-            .flatten()
-            .map(|c| c.kv_stride.saturating_mul(8))
-            .sum();
+        let per_token: usize = kv.iter().flatten().map(KvLayerCache::max_token_bytes).sum();
         let bytes = per_token.saturating_mul(tokens.len());
         if self.max_bytes > 0 && bytes > self.max_bytes {
             return;
@@ -912,6 +908,9 @@ pub struct KvLayerCache {
     base: usize,
     /// AR-07: the layer's attention window when reclaiming is on for it, else `None` (never reclaims).
     reclaim_window: Option<usize>,
+    /// BML-6: a multi-head latent attention (MLA) cache. One row per token (`[latent ; shared rotary key]`) serves as
+    /// both key and value, so it is stored once, in `k_pages`; `v_pages` stays empty.
+    latent: bool,
 }
 
 /// AR-07: tokens kept beyond the attention window, so a speculative rollback or a short rewind still finds the
@@ -954,7 +953,32 @@ impl KvLayerCache {
             centre: None,
             base: 0,
             reclaim_window: None,
+            latent: false,
         }
+    }
+
+    /// BML-6: creates an empty MLA cache: one row of `rank` latent values plus `rope_dim` shared rotary key values per
+    /// token, stored once, in page format `store`.
+    ///
+    /// int8 scales are per token and [`crate::kv_store::mla_group`] values, so the latent and the rotary key never
+    /// share a scale on the published geometries (512 + 64). `k8v5` has separate key and value layouts, which one
+    /// shared row cannot use, so it becomes `f16` here (the same fallback as for unsupported head sizes).
+    pub fn new_latent(rank: usize, rope_dim: usize, store: crate::kv_store::KvStore) -> Self {
+        use crate::kv_store::{mla_group, KvStore};
+        let store = match store {
+            KvStore::K8V5 => KvStore::F16,
+            s => s,
+        };
+        let group = mla_group(rank, rope_dim);
+        let mut c = Self::with_store(rank.saturating_add(rope_dim), group, store);
+        c.latent = true;
+        c
+    }
+
+    /// Upper bound of the bytes one token takes in this cache (its `f32` size; compressed pages are smaller).
+    fn max_token_bytes(&self) -> usize {
+        self.kv_stride
+            .saturating_mul(if self.latent { 4 } else { 8 })
     }
 
     /// AR-07: lets this cache drop pages older than `window + SWA_RECLAIM_MARGIN` tokens (sliding-window layers
@@ -986,7 +1010,8 @@ impl KvLayerCache {
         // SECURITY: never drains past the pages held (CWE-125); `target` is below `seq_len / KV_PAGE_TOKENS`.
         let n = (target - self.base).min(self.k_pages.len());
         self.k_pages.drain(..n);
-        self.v_pages.drain(..n);
+        // BML-6: a latent cache holds no value pages.
+        self.v_pages.drain(..n.min(self.v_pages.len()));
         self.base += n;
         n
     }
@@ -1017,12 +1042,45 @@ impl KvLayerCache {
 
     /// Appends one token's `(k_vec, v_vec)` slices, claiming a new page when the last one is full.
     pub fn append(&mut self, k_vec: &[f32], v_vec: &[f32]) -> Result<()> {
-        if k_vec.len() != self.kv_stride || v_vec.len() != self.kv_stride {
+        // SECURITY: separate keys and values have no place in a latent cache; refuse instead of dropping one.
+        if self.latent {
+            return Err(RuntimeError::Format(
+                "a latent (MLA) KV cache takes one row per token".into(),
+            ));
+        }
+        self.append_rows(k_vec, Some(v_vec))
+    }
+
+    /// BML-6: appends one token's MLA row (`[latent ; rotated shared key]`) to a cache made by [`Self::new_latent`].
+    ///
+    /// # Errors
+    /// Not a latent cache, a wrong row length, or (compressed formats) a non-finite value.
+    ///
+    /// # Security
+    /// int8 codes cannot hold NaN or infinity and would turn them into zeros, hiding an overflow that the `f32` path
+    /// reports as a non-finite score. Refusing the row here keeps that fail-closed behaviour (CWE-754).
+    pub fn append_latent(&mut self, row: &[f32]) -> Result<()> {
+        if !self.latent {
+            return Err(RuntimeError::Format(
+                "this KV cache needs separate keys and values".into(),
+            ));
+        }
+        if self.store != crate::kv_store::KvStore::F32 && row.iter().any(|x| !x.is_finite()) {
+            return Err(RuntimeError::Format("non-finite MLA latent".into()));
+        }
+        self.append_rows(row, None)
+    }
+
+    /// Shared body of [`Self::append`] and [`Self::append_latent`] (`v_vec` is `None` exactly for latent caches).
+    fn append_rows(&mut self, k_vec: &[f32], v_vec: Option<&[f32]>) -> Result<()> {
+        // SECURITY: both rows must be exactly one stride before any page is written (CWE-787).
+        let v_len = v_vec.map_or(self.kv_stride, <[f32]>::len);
+        if k_vec.len() != self.kv_stride || v_len != self.kv_stride {
             return Err(RuntimeError::Format(format!(
                 "KV cache append stride mismatch: expected {}, got k={} v={}",
                 self.kv_stride,
                 k_vec.len(),
-                v_vec.len()
+                v_len
             )));
         }
         use crate::kv_store::{KvPageBuf, KvStore};
@@ -1046,9 +1104,11 @@ impl KvLayerCache {
             self.k_pages
                 .push(std::sync::Arc::new(KvPageBuf::new(fmt, stride, group)));
             // BSL-16: K8V5 stores values in their own (Q5_1) layout; every other format uses one layout for both.
-            self.v_pages.push(std::sync::Arc::new(KvPageBuf::new_value(
-                fmt, stride, group,
-            )));
+            if v_vec.is_some() {
+                self.v_pages.push(std::sync::Arc::new(KvPageBuf::new_value(
+                    fmt, stride, group,
+                )));
+            }
         }
         let page = self.seq_len / KV_PAGE_TOKENS - self.base;
         let (stride, group) = (self.kv_stride, self.group);
@@ -1062,8 +1122,10 @@ impl KvLayerCache {
             k_vec,
             centre.as_deref().map(|c| c.as_slice()),
         );
-        std::sync::Arc::make_mut(&mut self.v_pages[page])
-            .write_row(slot, stride, group, v_vec, None);
+        if let Some(v) = v_vec {
+            std::sync::Arc::make_mut(&mut self.v_pages[page])
+                .write_row(slot, stride, group, v, None);
+        }
         self.seq_len += 1;
         if matches!(self.store, KvStore::Int8Centered | KvStore::K8V5)
             && self.seq_len == KV_PAGE_TOKENS
@@ -1172,14 +1234,11 @@ impl KvLayerCache {
         self.k_pages.len()
     }
 
-    /// Bytes of K and V actually holding tokens (`seq_len`-based, matches the pre-paging figure).
+    /// Bytes of K and V (or of the one latent row, MLA) actually holding tokens (`seq_len`-based, matches the pre-paging figure).
     pub fn memory_bytes(&self) -> usize {
         if self.store == crate::kv_store::KvStore::F32 {
             // AR-07: dropped front pages hold nothing.
-            self.seq_len.saturating_sub(self.reclaimed_tokens())
-                * self.kv_stride
-                * 2
-                * std::mem::size_of::<f32>()
+            self.seq_len.saturating_sub(self.reclaimed_tokens()) * self.max_token_bytes()
         } else {
             // Compressed formats: the stored page bytes (includes tail-page slack).
             self.stored_bytes()
@@ -1238,7 +1297,10 @@ impl KvLayerCache {
             }
             (out.len() == n * self.kv_stride).then_some(out)
         };
-        Some((take(&kp)?, take(&vp)?))
+        let k = take(&kp)?;
+        // BML-6: the disk format has a key and a value block; a latent cache writes its one row to both.
+        let v = if self.latent { k.clone() } else { take(&vp)? };
+        Some((k, v))
     }
 
     /// NXDB-32: a cache with this cache's settings (stride, format, head group, sliding-window reclaim) holding `n`
@@ -1258,6 +1320,20 @@ impl KvLayerCache {
         }
         let mut c = Self::with_store(self.kv_stride, self.group, self.store);
         c.reclaim_window = self.reclaim_window;
+        c.latent = self.latent;
+        if self.latent {
+            // SECURITY: the two blocks of a stored latent prefix are copies; a file where they differ is refused
+            // instead of silently ignoring one of them (NIST SI-7).
+            if k.iter().zip(v).any(|(a, b)| a.to_bits() != b.to_bits()) {
+                return Err(RuntimeError::InvalidInput(
+                    "latent prefix rows disagree".into(),
+                ));
+            }
+            for row in k.chunks_exact(self.kv_stride) {
+                c.append_latent(row)?;
+            }
+            return Ok(c);
+        }
         for (kr, vr) in k
             .chunks_exact(self.kv_stride)
             .zip(v.chunks_exact(self.kv_stride))
@@ -3548,13 +3624,15 @@ impl NexusEngine {
                             "attention layer present but num_kv_heads * head_dim == 0".into(),
                         ));
                     }
-                    // Opt-in compressed KV pages (NEXUS_KV_DTYPE / set_kv_store); MLA latents stay f32.
-                    let store = if arch.variant.mla.is_some() {
-                        crate::kv_store::KvStore::F32
-                    } else {
-                        self.kv_store()
+                    // Opt-in compressed KV pages (NEXUS_KV_DTYPE / set_kv_store), MLA latents included (BML-6).
+                    let mut cache = match &arch.variant.mla {
+                        Some(mla) => KvLayerCache::new_latent(
+                            mla.kv_lora_rank,
+                            mla.qk_rope_dim,
+                            self.kv_store(),
+                        ),
+                        None => KvLayerCache::with_store(kv_stride, layer_hd, self.kv_store()),
                     };
-                    let mut cache = KvLayerCache::with_store(kv_stride, layer_hd, store);
                     // AR-07 (opt-in): sliding-window layers may free pages that fall out of the window.
                     if self.swa_reclaim()
                         && arch.variant.mla.is_none()
@@ -7843,7 +7921,7 @@ impl NexusEngine {
                 layer.index
             ))
         })?;
-        kv_cache.append(&entry, &entry)?;
+        kv_cache.append_latent(&entry)?;
 
         let w = self.mla_kv_b(require_role(layer, "kv_b_proj")?, state.adapter.as_ref())?;
         // SECURITY: the matrix must be exactly [heads * (nope + v), rank] before any row is sliced (CWE-125).
@@ -7860,9 +7938,10 @@ impl NexusEngine {
                 layer.index
             ))
         })?;
-        // MLA caches are always created as f32 (`new_state`), so these views borrow without copying.
-        let (page_cows, _) = kv_cache.page_views();
-        let pages: Vec<&[f32]> = page_cows.iter().map(|c| c.as_ref()).collect();
+        // f32 pages (the default) are borrowed without copying; `None` means compressed pages, which are decoded one
+        // page at a time instead (BML-6).
+        let pages: Option<Vec<&[f32]>> = kv_cache.k_pages.iter().map(|p| p.as_f32()).collect();
+        let centre = kv_cache.centre.as_deref().map(|c| c.as_slice());
         let seq = kv_cache.seq_len;
         let geo = MlaHeadGeometry { dn, dr, dv, r };
         let mut attn_out = vec![0.0f32; n_h * dv];
@@ -7873,18 +7952,36 @@ impl NexusEngine {
             1
         };
         let per = n_h.div_ceil(threads);
-        let one_head = |h: usize, out_h: &mut [f32]| -> Result<()> {
-            let wh = &w[h * (dn + dv) * r..(h + 1) * (dn + dv) * r];
-            mla_attend_head(
-                &q[h * hd..h * hd + dn],
-                &q_pe[h * dr..(h + 1) * dr],
-                wh,
-                &pages,
-                seq,
-                &geo,
-                scale,
-                out_h,
-            )
+        // The heads `chunk_idx * per ..` whose outputs `out_chunk` holds.
+        let head_range = |chunk_idx: usize, out_chunk: &mut [f32]| -> Result<()> {
+            let first = chunk_idx * per;
+            let heads: Vec<MlaHead<'_>> = (first..first + out_chunk.len() / dv)
+                .map(|h| MlaHead {
+                    q_nope: &q[h * hd..h * hd + dn],
+                    q_pe: &q_pe[h * dr..(h + 1) * dr],
+                    w_h: &w[h * (dn + dv) * r..(h + 1) * (dn + dv) * r],
+                })
+                .collect();
+            match &pages {
+                Some(pages) => {
+                    for (hq, out_h) in heads.iter().zip(out_chunk.chunks_mut(dv)) {
+                        mla_attend_head(
+                            hq.q_nope, hq.q_pe, hq.w_h, pages, seq, &geo, scale, out_h,
+                        )?;
+                    }
+                    Ok(())
+                }
+                None => mla_attend_heads_compressed(
+                    &heads,
+                    &kv_cache.k_pages,
+                    kv_cache.group,
+                    centre,
+                    seq,
+                    &geo,
+                    scale,
+                    out_chunk,
+                ),
+            }
         };
         if threads > 1 && mla_pool_enabled() {
             // LAT-9: head ranges on the persistent matvec pool instead of new OS threads for every layer of every
@@ -7894,23 +7991,15 @@ impl NexusEngine {
             let items: Vec<(usize, &mut [f32])> =
                 attn_out.chunks_mut(per * dv).enumerate().collect();
             crate::matvec_pool::run_shards(items, |(chunk_idx, out_chunk)| {
-                for (i, out_h) in out_chunk.chunks_mut(dv).enumerate() {
-                    one_head(chunk_idx * per + i, out_h)?;
-                }
-                Ok(())
+                head_range(chunk_idx, out_chunk)
             })?;
             return Ok(attn_out);
         }
         std::thread::scope(|sc| -> Result<()> {
             let mut handles = Vec::new();
             for (chunk_idx, out_chunk) in attn_out.chunks_mut(per * dv).enumerate() {
-                let one_head = &one_head;
-                let mut run = move || -> Result<()> {
-                    for (i, out_h) in out_chunk.chunks_mut(dv).enumerate() {
-                        one_head(chunk_idx * per + i, out_h)?;
-                    }
-                    Ok(())
-                };
+                let head_range = &head_range;
+                let mut run = move || head_range(chunk_idx, out_chunk);
                 if threads == 1 {
                     run()?;
                 } else {
@@ -13874,14 +13963,7 @@ pub fn mla_attend_head(
             "MLA head inputs do not match the geometry".into(),
         ));
     }
-    // Query mapped into latent space: q_abs = W_UK^T q_nope.
-    let mut q_abs = vec![0.0f32; g.r];
-    for (i, &qi) in q_nope.iter().enumerate() {
-        let row = &w_h[i * g.r..(i + 1) * g.r];
-        for (a, &wv) in q_abs.iter_mut().zip(row) {
-            *a += qi * wv;
-        }
-    }
+    let q_abs = mla_latent_query(q_nope, w_h, g);
     let entry = |t: usize| {
         let off = (t % KV_PAGE_TOKENS) * stride;
         &pages[t / KV_PAGE_TOKENS][off..off + stride]
@@ -13915,6 +13997,134 @@ pub fn mla_attend_head(
     for (j, o) in out.iter_mut().enumerate() {
         let row = &w_h[(g.dn + j) * g.r..(g.dn + j + 1) * g.r];
         *o = dot(row, &o_c);
+    }
+    Ok(())
+}
+
+/// One head's query mapped into latent space: `q_abs = W_UK^T q_nope` (lengths checked by the callers).
+fn mla_latent_query(q_nope: &[f32], w_h: &[f32], g: &MlaHeadGeometry) -> Vec<f32> {
+    let mut q_abs = vec![0.0f32; g.r];
+    for (i, &qi) in q_nope.iter().enumerate() {
+        let row = &w_h[i * g.r..(i + 1) * g.r];
+        for (a, &wv) in q_abs.iter_mut().zip(row) {
+            *a += qi * wv;
+        }
+    }
+    q_abs
+}
+
+/// One head's inputs to [`mla_attend_heads_compressed`]: the two query parts and the head's `kv_b_proj` rows, laid
+/// out as for [`mla_attend_head`].
+#[derive(Debug, Clone, Copy)]
+pub struct MlaHead<'a> {
+    pub q_nope: &'a [f32],
+    pub q_pe: &'a [f32],
+    pub w_h: &'a [f32],
+}
+
+/// BML-6: absorbed MLA attention for several heads over **compressed** latent pages (`f16`, `int8c`).
+///
+/// Decodes one page (16 rows, about 36 KiB for DeepSeek, so it stays in the L2 cache) into a scratch buffer, uses it
+/// for every head, then moves on: once for the scores and once for the weighted latents. The history is therefore
+/// never rebuilt as `f32` as a whole, and memory traffic from the cache itself shrinks with the page format. The
+/// arithmetic and its order are those of [`mla_attend_head`], so the result is bit-identical to running that kernel on
+/// decoded pages (tested). `group` and `centre` are the cache's int8 scale group and centre row; `out` receives
+/// `heads.len() * dv` values.
+///
+/// # Security
+/// Head, centre and output lengths and the page count are checked against the geometry before any read (CWE-125);
+/// page reads themselves are bounds-checked slices; a non-finite score fails closed (CWE-754). No `unsafe`.
+#[allow(clippy::too_many_arguments)]
+pub fn mla_attend_heads_compressed(
+    heads: &[MlaHead<'_>],
+    pages: &[std::sync::Arc<crate::kv_store::KvPageBuf>],
+    group: usize,
+    centre: Option<&[f32]>,
+    seq: usize,
+    g: &MlaHeadGeometry,
+    scale: f32,
+    out: &mut [f32],
+) -> Result<()> {
+    let stride = g.r + g.dr;
+    let heads_ok = heads.iter().all(|h| {
+        h.q_nope.len() == g.dn && h.q_pe.len() == g.dr && h.w_h.len() == (g.dn + g.dv) * g.r
+    });
+    if !heads_ok
+        || out.len() != heads.len() * g.dv
+        || g.dv == 0
+        || group == 0
+        || !stride.is_multiple_of(group)
+        || centre.is_some_and(|c| c.len() != stride)
+        || pages.len() * KV_PAGE_TOKENS < seq
+        || pages.iter().any(|p| !p.fits(stride, group))
+    {
+        return Err(RuntimeError::Format(
+            "MLA head inputs do not match the geometry".into(),
+        ));
+    }
+    let q_abs: Vec<Vec<f32>> = heads
+        .iter()
+        .map(|h| mla_latent_query(h.q_nope, h.w_h, g))
+        .collect();
+    let mut rows = vec![0.0f32; KV_PAGE_TOKENS * stride];
+    // `scores[h * seq + t]`: head h's score of token t.
+    let mut scores = vec![0.0f32; heads.len() * seq];
+    let mut max = vec![f32::NEG_INFINITY; heads.len()];
+    for t0 in (0..seq).step_by(KV_PAGE_TOKENS) {
+        let n = (seq - t0).min(KV_PAGE_TOKENS);
+        let page = &pages[t0 / KV_PAGE_TOKENS];
+        for (slot, row) in rows.chunks_exact_mut(stride).take(n).enumerate() {
+            page.decode_head_into(slot, stride, group, 0, centre, row);
+        }
+        for (h, hq) in heads.iter().enumerate() {
+            for (slot, e) in rows.chunks_exact(stride).take(n).enumerate() {
+                let s = (dot(&q_abs[h], &e[..g.r]) + dot(hq.q_pe, &e[g.r..])) * scale;
+                if !s.is_finite() {
+                    return Err(RuntimeError::Format(
+                        "non-finite MLA attention score".into(),
+                    ));
+                }
+                max[h] = max[h].max(s);
+                scores[h * seq + t0 + slot] = s;
+            }
+        }
+    }
+    // Softmax weights in place, normalised as in `mla_attend_head`.
+    for (hs, &m) in scores.chunks_exact_mut(seq.max(1)).zip(&max) {
+        let mut sum = 0.0f32;
+        for s in hs.iter_mut() {
+            *s = (*s - m).exp();
+            sum += *s;
+        }
+        for s in hs.iter_mut() {
+            *s /= sum;
+        }
+    }
+    // Second pass: only the latent part of each row is needed.
+    let mut o_c = vec![0.0f32; heads.len() * g.r];
+    for t0 in (0..seq).step_by(KV_PAGE_TOKENS) {
+        let n = (seq - t0).min(KV_PAGE_TOKENS);
+        let page = &pages[t0 / KV_PAGE_TOKENS];
+        for (slot, row) in rows.chunks_exact_mut(stride).take(n).enumerate() {
+            page.decode_head_into(slot, stride, group, 0, centre, &mut row[..g.r]);
+        }
+        for (h, o) in o_c.chunks_exact_mut(g.r).enumerate() {
+            for (slot, e) in rows.chunks_exact(stride).take(n).enumerate() {
+                let p = scores[h * seq + t0 + slot];
+                for (o, &cv) in o.iter_mut().zip(&e[..g.r]) {
+                    *o += p * cv;
+                }
+            }
+        }
+    }
+    for ((h, o), out_h) in heads
+        .iter()
+        .zip(o_c.chunks_exact(g.r))
+        .zip(out.chunks_exact_mut(g.dv))
+    {
+        for (j, v) in out_h.iter_mut().enumerate() {
+            *v = dot(&h.w_h[(g.dn + j) * g.r..(g.dn + j + 1) * g.r], o);
+        }
     }
     Ok(())
 }
@@ -14500,5 +14710,36 @@ mod mrope_tests {
         let tap = st.hidden_tap.as_ref().unwrap();
         assert_eq!(tap.len(), MTP_TAP_MAX);
         assert_eq!(tap.front().unwrap().0, 5);
+    }
+}
+
+#[cfg(test)]
+mod latent_kv_tests {
+    use super::{KvLayerCache, KV_PAGE_TOKENS};
+    use crate::kv_store::KvStore;
+
+    /// BML-6: rows written for the prefix disk store rebuild the same latent cache (f32 and f16), int8c is refused as
+    /// for ordinary caches, and a stored prefix whose key and value blocks differ is refused (NIST SI-7).
+    #[test]
+    fn latent_rows_round_trip_through_the_disk_layout() {
+        let n = KV_PAGE_TOKENS + 3;
+        for store in [KvStore::F32, KvStore::F16, KvStore::Int8Centered] {
+            let mut c = KvLayerCache::new_latent(32, 16, store);
+            for t in 0..n {
+                let row: Vec<f32> = (0..48).map(|i| ((t * 48 + i) as f32).sin()).collect();
+                c.append_latent(&row).unwrap();
+            }
+            let Some((k, v)) = c.export_rows(n) else {
+                assert_eq!(store, KvStore::Int8Centered);
+                continue;
+            };
+            assert_ne!(store, KvStore::Int8Centered);
+            let back = c.from_rows(&k, &v, n).unwrap();
+            assert_eq!(back.export_rows(n).unwrap(), (k.clone(), v.clone()));
+            assert_eq!(back.stored_bytes(), c.stored_bytes());
+            let mut bad = v;
+            bad[5] += 1.0;
+            assert!(c.from_rows(&k, &bad, n).is_err());
+        }
     }
 }

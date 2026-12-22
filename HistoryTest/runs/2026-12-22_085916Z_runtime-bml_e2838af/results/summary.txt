@@ -1,0 +1,11 @@
+id: 2026-12-22_085916Z_runtime-bml_e2838af
+verdict: pass
+verdict_reason: Bit-identical results; targeted kernels 5-8x faster with the same memory. Quiet-box Q2_K decode is still a little slower than Q8_0, so the switch stays opt-in.
+passed: 235
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e2838af1e0f5e2fc9d942e4f4c5239ae1ade9139
+machine: cloud

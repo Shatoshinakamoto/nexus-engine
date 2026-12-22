@@ -1,0 +1,926 @@
+//! File: crates/nexus-runtime/src/distil_job.rs
+//!
+//! Purpose: real distillation of one language model into another (plan row DST-5, docs/roadmap/
+//! AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md): a teacher prepares lessons, the student trains a LoRA adapter on
+//! them, and the adapter is signed and written only when the student got measurably better on held-out rows. Used by
+//! `nexus-runtime distil`; the run report goes into the ledger of `nexus-distil`.
+//!
+//! Inputs: two model files and up to three JSONL files chosen by the local person (row text is UNTRUSTED).
+//! Outputs: a [`Run`] with measured numbers and, for a kept adapter, a signed `.nxu` file.
+//!
+//! Security (CWE and NIST references):
+//!  - CWE-20 / CWE-400: settings, file sizes, row counts and the teacher cache are bounded before any weight is read.
+//!  - CWE-345: rows that repeat benchmark items or held-out prompts are removed, so a better score means learning and
+//!    not memory; a failed gate writes no adapter.
+//!  - CWE-59: input links refused, the output is never overwritten. NIST SI-7: signed and self-verified update.
+//!  - CWE-209 / CWE-532: errors name line numbers and fixed texts, never row content.
+//!  - NIST SC-5: the stop hook is polled between lessons and steps. CPU only; no GPU device is created.
+//!
+//! Dependencies: `lora_train` (trainer), `lora_overlay`, `nxu` (sign, verify, write), `nexus-distil` (gate, overlap).
+
+use std::path::Path;
+use std::time::Instant;
+
+use serde::{Deserialize, Serialize};
+
+use nexus_distil::overlap::{read_questions, Items};
+use nexus_distil::record::{gate, Answers, Mode, Run, Settings, Text};
+use nexus_share::cid::{Cid, CODEC_RAW};
+
+use crate::engine::BatchToken;
+use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+use crate::lora_train::{
+    auto_resident_budget_bytes, chat_example, resident_bytes_estimate, LoraConfig, LoraTrainer,
+    TrainExample, TrainMode, MAX_DATA_BYTES, MAX_DATA_ROWS, MAX_FIELD_BYTES, MAX_TRAIN_SEQ,
+    MAX_TRAIN_STEPS,
+};
+use crate::nxu;
+use crate::sampler::GenParams;
+use crate::tokenizer::ChatMessageInput;
+use crate::NexusEngine;
+
+/// Largest memory the teacher's stored probabilities may take: 2 GiB.
+const MAX_TEACHER_CACHE: usize = 2 << 30;
+/// Most held-out rows (each is read twice and may be answered twice).
+pub const MAX_HELDOUT: usize = 2_000;
+/// Largest benchmark item file for the overlap check.
+const MAX_BENCHMARK_BYTES: u64 = 256 << 20;
+
+/// Settings of one distillation run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct DistilSettings {
+    /// `None` picks `logits` when both models have the same vocabulary, else `answers`.
+    pub mode: Option<Mode>,
+    pub text: Text,
+    pub steps: usize,
+    /// Rows per step in `answers` mode (`logits` always takes one).
+    pub batch: usize,
+    pub rank: usize,
+    pub alpha: f32,
+    pub lr: f64,
+    pub seed: u64,
+    /// Teacher probabilities kept per position in `logits` mode.
+    pub top_k: usize,
+    /// Longest lesson in tokens, prompt included; longer rows are skipped.
+    pub max_seq: usize,
+    /// Longest answer of teacher and student in tokens.
+    pub max_new: usize,
+    /// Held-out rows the student answers before and after training; 0 checks the loss only.
+    pub check_answers: usize,
+    pub lifetime_hours: i64,
+}
+
+impl Default for DistilSettings {
+    fn default() -> Self {
+        Self {
+            mode: None,
+            text: Text::Teacher,
+            steps: 100,
+            batch: 1,
+            rank: 8,
+            alpha: 16.0,
+            lr: 2e-4,
+            seed: 1,
+            top_k: 64,
+            max_seq: 512,
+            max_new: 384,
+            check_answers: 0,
+            lifetime_hours: 168,
+        }
+    }
+}
+
+impl DistilSettings {
+    /// Range checks, no file access (CWE-20, CWE-400).
+    ///
+    /// # Errors
+    /// A fixed code naming the setting.
+    pub fn validate(&self) -> Result<(), &'static str> {
+        let checks = [
+            (
+                (1..=MAX_TRAIN_STEPS).contains(&self.steps),
+                "steps out of range",
+            ),
+            ((1..=64).contains(&self.batch), "batch must be 1..=64"),
+            ((1..=64).contains(&self.rank), "rank must be 1..=64"),
+            (
+                self.alpha > 0.0 && self.alpha <= 1024.0,
+                "alpha must be above 0 and at most 1024",
+            ),
+            (
+                // Below 1e-9 the rate would be recorded as zero.
+                self.lr >= 1e-9 && self.lr <= 1.0,
+                "learning rate must be 1e-9..=1",
+            ),
+            ((1..=1024).contains(&self.top_k), "top-k must be 1..=1024"),
+            (
+                (2..=MAX_TRAIN_SEQ).contains(&self.max_seq),
+                "longest lesson out of range",
+            ),
+            (
+                (1..=MAX_TRAIN_SEQ).contains(&self.max_new),
+                "longest answer out of range",
+            ),
+            (
+                self.check_answers <= MAX_HELDOUT,
+                "too many answers to check",
+            ),
+            (
+                (1..=720).contains(&self.lifetime_hours),
+                "lifetime must be 1..=720 hours",
+            ),
+            (
+                !(self.mode == Some(Mode::Answers) && self.text == Text::Reference),
+                "answers mode learns from the teacher's text only",
+            ),
+        ];
+        // NaN fails every range test above.
+        checks
+            .iter()
+            .find(|(ok, _)| !ok)
+            .map_or(Ok(()), |(_, code)| Err(code))
+    }
+}
+
+/// Files of one distillation run.
+#[derive(Debug, Clone, Copy)]
+pub struct DistilJob<'a> {
+    pub student: &'a Path,
+    pub teacher: &'a Path,
+    /// JSONL rows `{"prompt", "answer"?}`; an answer lets the teacher's text be checked.
+    pub train: &'a Path,
+    /// JSONL rows `{"prompt", "answer"}` the student never trains on.
+    pub heldout: &'a Path,
+    /// JSONL benchmark items the training rows must not repeat.
+    pub benchmark: Option<&'a Path>,
+    /// The `.nxu` file (must not exist).
+    pub out: &'a Path,
+    pub key: &'a Path,
+}
+
+/// What a run measured, plus facts that are useful here but not part of the signed record.
+#[derive(Debug, Clone, Serialize)]
+pub struct DistilReport {
+    pub run: Run,
+    pub update_id: Option<String>,
+    /// Teacher answers left out because they failed the row's check or did not finish.
+    pub answers_dropped: u64,
+    /// Rows left out because they were longer than `max_seq`.
+    pub too_long: u64,
+    pub first_loss: f64,
+    pub last_loss: f64,
+    pub teacher_seconds: f64,
+    pub train_seconds: f64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Row {
+    prompt: String,
+    #[serde(default)]
+    answer: Option<String>,
+}
+
+/// Reads JSONL rows.
+///
+/// # Security
+/// Links refused, size and row caps, exact fields; an error names the line, never its text (CWE-59, CWE-400, CWE-209).
+fn read_rows(path: &Path, max: usize, need_answer: bool) -> Result<Vec<Row>, String> {
+    let text = read_text(path, MAX_DATA_BYTES)?;
+    let mut out = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let bad = || format!("line {} is not a usable prompt/answer row", i + 1);
+        let r: Row = serde_json::from_str(line).map_err(|_| bad())?;
+        let long = |s: &str| s.trim().is_empty() || s.len() > MAX_FIELD_BYTES;
+        if long(&r.prompt)
+            || r.answer.as_deref().is_some_and(long)
+            || (need_answer && r.answer.is_none())
+        {
+            return Err(bad());
+        }
+        out.push(r);
+        if out.len() > max {
+            return Err(format!("the file holds more than {max} rows"));
+        }
+    }
+    if out.is_empty() {
+        return Err("a data file has no rows".into());
+    }
+    Ok(out)
+}
+
+fn read_text(path: &Path, max: u64) -> Result<String, String> {
+    let m = std::fs::symlink_metadata(path).map_err(|_| "a data file cannot be read")?;
+    if !m.is_file() || m.len() > max {
+        return Err("a data file is a link, not a file, or too large".into());
+    }
+    std::fs::read_to_string(path).map_err(|_| "a data file cannot be read as text".into())
+}
+
+/// The last number of a text: thousands separators are read over, a minus counts only directly before the digits and
+/// not between two values ("5-3" ends in 3).
+fn last_number(s: &str) -> Option<f64> {
+    let c: Vec<char> = s.chars().collect();
+    let digit = |i: usize| c.get(i).is_some_and(char::is_ascii_digit);
+    let (mut i, mut found) = (0, None);
+    while i < c.len() {
+        if !digit(i) {
+            i += 1;
+            continue;
+        }
+        let neg =
+            i > 0 && matches!(c[i - 1], '-' | '\u{2212}') && !(i > 1 && c[i - 2].is_alphanumeric());
+        let mut n = String::from(if neg { "-" } else { "" });
+        while digit(i) || (matches!(c.get(i), Some(',' | '.')) && digit(i + 1)) {
+            // A second dot ends the number ("1.2.3" is not one value).
+            if c[i] == '.' && n.contains('.') {
+                break;
+            }
+            if c[i] != ',' {
+                n.push(c[i]);
+            }
+            i += 1;
+        }
+        found = n.parse().ok().or(found);
+        // Step over a dot that ended the loop above.
+        i += 1;
+    }
+    found
+}
+
+/// Whether `text` gives the reference answer: the last numbers agree when the reference's last line holds one, else the
+/// reference's last line appears in the text (case, punctuation and spacing ignored).
+fn right(reference: &str, text: &str) -> bool {
+    let last = reference
+        .lines()
+        .rev()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("");
+    if let Some(want) = last_number(last) {
+        return last_number(text).is_some_and(|got| (got - want).abs() < 1e-6);
+    }
+    let plain = |s: &str| {
+        let s: String = s
+            .to_lowercase()
+            .chars()
+            .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+            .collect();
+        format!(" {} ", s.split_whitespace().collect::<Vec<_>>().join(" "))
+    };
+    let want = plain(last);
+    !want.trim().is_empty() && plain(text).contains(&want)
+}
+
+/// The `k` most likely next tokens and their probabilities, summing to 1.
+fn top_k_probs(logits: &[f32], k: usize) -> (Vec<u32>, Vec<f32>) {
+    let mut order: Vec<usize> = (0..logits.len()).collect();
+    order.select_nth_unstable_by(k - 1, |a, b| logits[*b].total_cmp(&logits[*a]));
+    order.truncate(k);
+    let max = order
+        .iter()
+        .map(|&i| logits[i])
+        .fold(f32::NEG_INFINITY, f32::max);
+    let w: Vec<f64> = order
+        .iter()
+        .map(|&i| f64::from(logits[i] - max).exp())
+        .collect();
+    let total: f64 = w.iter().sum();
+    (
+        order.iter().map(|&i| i as u32).collect(),
+        w.iter().map(|v| (v / total) as f32).collect(),
+    )
+}
+
+/// One prepared training row.
+struct Lesson {
+    ex: TrainExample,
+    /// Teacher probabilities for the positions that predict an answer token; empty in `answers` mode.
+    rows: Vec<(Vec<u32>, Vec<f32>)>,
+}
+
+impl Lesson {
+    /// First position whose next token belongs to the answer.
+    fn first(&self) -> usize {
+        self.ex.target.iter().take_while(|t| !**t).count() - 1
+    }
+
+    /// One teacher row per position. Positions inside the prompt get weight zero: the student should learn to answer,
+    /// not to write the question.
+    fn teacher(&self, k: usize) -> Vec<(Vec<u32>, Vec<f32>)> {
+        let mut out = vec![(vec![0; k], vec![0.0; k]); self.first()];
+        out.extend(self.rows.iter().cloned());
+        out.resize(self.ex.ids.len(), (vec![0; k], vec![0.0; k]));
+        out
+    }
+}
+
+/// The teacher's probabilities for every answer token of `ex`.
+fn teacher_rows(
+    teacher: &NexusEngine,
+    ex: &TrainExample,
+    vocab: usize,
+    k: usize,
+) -> Result<Vec<(Vec<u32>, Vec<f32>)>, String> {
+    let first = ex.target.iter().take_while(|t| !**t).count() - 1;
+    let mut state = teacher.new_state().map_err(|e| e.to_string())?;
+    let mut out = Vec::with_capacity(ex.ids.len() - first);
+    // The last token (end of answer) predicts nothing that is trained.
+    let items: Vec<BatchToken> = ex.ids[..ex.ids.len() - 1]
+        .iter()
+        .enumerate()
+        .map(|(pos, &token)| BatchToken {
+            state: 0,
+            token,
+            pos,
+            want_logits: pos >= first,
+        })
+        .collect();
+    for chunk in items.chunks(crate::MAX_BATCH_ITEMS) {
+        let got = teacher
+            .forward_batch(&mut [&mut state], chunk)
+            .map_err(|e| e.to_string())?;
+        // SECURITY: ids the student does not have are cut off before the choice, never clamped (CWE-125).
+        out.extend(
+            got.into_iter()
+                .flatten()
+                .map(|l| top_k_probs(&l[..vocab.min(l.len())], k)),
+        );
+    }
+    Ok(out)
+}
+
+/// Greedy answer of `engine`; `None` when it did not finish within `max_new` tokens.
+fn answer(engine: &NexusEngine, prompt: &str, max_new: usize) -> Result<Option<String>, String> {
+    let msgs = [ChatMessageInput {
+        role: "user".into(),
+        content: prompt.into(),
+    }];
+    let params = GenParams {
+        max_tokens: max_new,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
+    let r = engine
+        .generate_chat(&msgs, &params, |_, _| true)
+        .map_err(|e| e.to_string())?;
+    Ok((r.finish_reason != "length" && !r.text.trim().is_empty()).then_some(r.text))
+}
+
+/// Right answers of `engine` on `rows`.
+fn count_right(
+    engine: &NexusEngine,
+    rows: &[Row],
+    max_new: usize,
+    stop: &dyn Fn() -> Option<&'static str>,
+) -> Result<u32, String> {
+    let mut n = 0;
+    for r in rows {
+        if let Some(why) = stop() {
+            return Err(why.into());
+        }
+        let want = r.answer.as_deref().unwrap_or_default();
+        n += u32::from(answer(engine, &r.prompt, max_new)?.is_some_and(|t| right(want, &t)));
+    }
+    Ok(n)
+}
+
+/// Whether token id `n` means the same text in both models: one list of tokens starts with the other.
+fn same_vocabulary(a: &NexusEngine, b: &NexusEngine) -> bool {
+    let (a, b) = (&a.manifest().tokenizer.vocab, &b.manifest().tokenizer.vocab);
+    let n = a.len().min(b.len());
+    n > 0 && a[..n] == b[..n]
+}
+
+fn micro(v: f64) -> i64 {
+    // Float to integer casts saturate; the caller has checked that the loss is finite.
+    (v * 1e6).round() as i64
+}
+
+/// Leaves out rows that repeat a benchmark item or a held-out prompt.
+///
+/// # Errors
+/// `text_too_large`, `too_many_items`, or held-out rows that repeat the benchmark.
+fn clean(
+    train: &mut Vec<Row>,
+    held: &[Row],
+    benchmark: Option<&[(usize, String)]>,
+) -> Result<u64, String> {
+    let mut items = Items::default();
+    for (_, q) in benchmark.unwrap_or_default() {
+        items.add(q)?;
+    }
+    let mut prompts = Items::default();
+    for r in held {
+        // SECURITY: an adapter chosen by its result on benchmark items would score too high on them (CWE-345).
+        if items.hit(&r.prompt)? {
+            return Err(
+                "the held-out rows repeat benchmark items; choose other held-out rows".into(),
+            );
+        }
+        prompts.add(&r.prompt)?;
+    }
+    let before = train.len();
+    let mut failed = None;
+    train.retain(|r| {
+        let hit = items
+            .hit(&r.prompt)
+            // Whole prompts only: rows of one task share their instruction text.
+            .and_then(|h| Ok(h || prompts.same(&r.prompt)?))
+            .and_then(|h| Ok(h || items.hit(r.answer.as_deref().unwrap_or_default())?));
+        match hit {
+            Ok(h) => !h,
+            Err(e) => {
+                failed = Some(e);
+                false
+            }
+        }
+    });
+    failed.map_or(Ok((before - train.len()) as u64), Err)
+}
+
+/// What the teacher phase produced.
+struct Lessons {
+    list: Vec<Lesson>,
+    answers_dropped: u64,
+    too_long: u64,
+}
+
+/// Lets the teacher prepare up to `want` lessons in file order.
+fn prepare(
+    teacher: &NexusEngine,
+    student: &NexusEngine,
+    rows: &[Row],
+    want: usize,
+    mode: Mode,
+    s: &DistilSettings,
+    stop: &dyn Fn() -> Option<&'static str>,
+    progress: &dyn Fn(&str, usize, usize),
+) -> Result<Lessons, String> {
+    let vocab = student.manifest().architecture.vocab_size;
+    if mode == Mode::Logits && vocab.min(teacher.manifest().architecture.vocab_size) < s.top_k {
+        return Err("top-k is larger than the vocabulary".into());
+    }
+    let mut out = Lessons {
+        list: Vec::new(),
+        answers_dropped: 0,
+        too_long: 0,
+    };
+    let mut cache = 0;
+    for r in rows {
+        if out.list.len() == want {
+            break;
+        }
+        if let Some(why) = stop() {
+            return Err(why.into());
+        }
+        let own;
+        let text = match (s.text, &r.answer) {
+            (Text::Reference, Some(a)) => a.as_str(),
+            (Text::Reference, None) => {
+                return Err("reference text needs an answer in every training row".into())
+            }
+            (Text::Teacher, reference) => match answer(teacher, &r.prompt, s.max_new)? {
+                // A row without an answer cannot be checked; the teacher's text is taken as it is.
+                Some(t) if reference.as_deref().is_none_or(|a| right(a, &t)) => {
+                    own = t;
+                    own.as_str()
+                }
+                _ => {
+                    out.answers_dropped += 1;
+                    continue;
+                }
+            },
+        };
+        let ex = match chat_example(student, &r.prompt, text) {
+            Ok(ex) if ex.ids.len() <= s.max_seq => ex,
+            _ => {
+                out.too_long += 1;
+                continue;
+            }
+        };
+        let rows = if mode == Mode::Logits {
+            teacher_rows(teacher, &ex, vocab, s.top_k)?
+        } else {
+            Vec::new()
+        };
+        // SECURITY: the stored probabilities are capped, so many long rows cannot exhaust memory (CWE-770).
+        cache += rows.len() * s.top_k * 8;
+        if cache > MAX_TEACHER_CACHE {
+            return Err("the teacher's probabilities need more than 2 GiB; use fewer steps or a smaller top-k".into());
+        }
+        out.list.push(Lesson { ex, rows });
+        progress("teacher", out.list.len(), want);
+    }
+    if out.list.is_empty() {
+        return Err("the teacher prepared no usable row".into());
+    }
+    Ok(out)
+}
+
+/// Runs one distillation job: clean the rows, let the teacher prepare lessons, train the student's adapter, measure on
+/// held-out rows, and sign and write the adapter only when the gate passes.
+///
+/// * `max_resident_mb` - memory the student's weights may take; refused before they are loaded when larger.
+/// * `stop` - polled between lessons, steps and answers; `Some(code)` ends the job with that code.
+/// * `progress` - called with the phase (`teacher`, `train`), the position and the total.
+///
+/// A run whose adapter is dropped is a normal result (`kept: false` with the reason), not an error.
+///
+/// # Errors
+/// Short texts without row content.
+///
+/// # Security
+/// See the module header. Preconditions: the caller chose the paths; the row text is untrusted.
+pub fn distil_job(
+    job: &DistilJob<'_>,
+    s: &DistilSettings,
+    max_resident_mb: Option<u64>,
+    stop: &dyn Fn() -> Option<&'static str>,
+    progress: &dyn Fn(&str, usize, usize),
+) -> Result<DistilReport, String> {
+    let t0 = Instant::now();
+    s.validate()?;
+    // SECURITY: never overwrite; checked before hours of work, and the writer refuses too (CWE-59).
+    if std::fs::symlink_metadata(job.out).is_ok() {
+        return Err("the output file already exists".into());
+    }
+    let mut train = read_rows(job.train, MAX_DATA_ROWS, s.text == Text::Reference)?;
+    let mut held = read_rows(job.heldout, MAX_HELDOUT, true)?;
+    let sha = |p: &Path| file_sha256(p).map_err(|e| e.to_string());
+    let (train_sha256, heldout_sha256) = (sha(job.train)?, sha(job.heldout)?);
+    if train_sha256 == heldout_sha256 {
+        return Err("training and held-out rows are the same file".into());
+    }
+    let benchmark = match job.benchmark {
+        Some(p) => Some(read_questions(&read_text(p, MAX_BENCHMARK_BYTES)?)?),
+        None => None,
+    };
+    let rows_removed = clean(&mut train, &held, benchmark.as_deref())?;
+    if train.is_empty() {
+        return Err("no training row is left after removing repeated ones".into());
+    }
+    let signing = nxu::load_update_key(job.key)
+        .map_err(|_| "the signing key could not be loaded or created")?;
+    let load = |p: &Path| NexusEngine::load(p, None).map_err(|e| e.to_string());
+    let student = load(job.student)?;
+    let (teacher_base, student_base) = (sha(job.teacher)?, sha(job.student)?);
+    if teacher_base == student_base {
+        return Err("teacher and student are the same model".into());
+    }
+
+    let teacher = load(job.teacher)?;
+    let same = same_vocabulary(&teacher, &student);
+    let mode = match s.mode {
+        // Probabilities are per token id; with other ids they would teach nonsense.
+        Some(Mode::Logits) if !same => {
+            return Err("logits mode needs two models with the same vocabulary; use answers mode".into())
+        }
+        Some(m) => m,
+        None if same => Mode::Logits,
+        None if s.text == Text::Reference => {
+            return Err("these models have different vocabularies, so only answers mode with the teacher's text works".into())
+        }
+        None => Mode::Answers,
+    };
+    // `step_distill` takes one sequence per step.
+    let batch = if mode == Mode::Logits { 1 } else { s.batch };
+    // SECURITY: the memory check comes before the hours the teacher takes (CWE-400, CWE-770).
+    let budget = max_resident_mb
+        .map(|mb| mb.saturating_mul(1 << 20))
+        .or_else(auto_resident_budget_bytes);
+    let need = resident_bytes_estimate(&student);
+    if budget.is_some_and(|b| need > b) {
+        return Err(format!(
+            "training this student needs about {} MiB for its weights, above the memory budget",
+            need >> 20
+        ));
+    }
+    let lessons = prepare(
+        &teacher,
+        &student,
+        &train,
+        s.steps.saturating_mul(batch),
+        mode,
+        s,
+        stop,
+        progress,
+    )?;
+    // The teacher's memory is needed for training.
+    drop(teacher);
+    let teacher_seconds = t0.elapsed().as_secs_f64();
+
+    let checked = s.check_answers.min(held.len());
+    let answers_before = count_right(&student, &held[..checked], s.max_new, stop)?;
+    let cfg = LoraConfig {
+        rank: s.rank,
+        alpha: s.alpha,
+        lr: s.lr,
+        seed: s.seed,
+        ..LoraConfig::default()
+    };
+    let mut tr =
+        LoraTrainer::with_mode(&student, cfg, TrainMode::Resident).map_err(|e| e.to_string())?;
+    // Held-out rows too long for the trainer are left out of the loss, before and after alike.
+    let mut held_ex = Vec::with_capacity(held.len());
+    held.retain(|r| {
+        match chat_example(&student, &r.prompt, r.answer.as_deref().unwrap_or_default()) {
+            Ok(ex) => {
+                held_ex.push(ex);
+                true
+            }
+            Err(_) => false,
+        }
+    });
+    if held.len() < checked.max(1) {
+        return Err("too many held-out rows are longer than the trainer allows".into());
+    }
+    let loss = |tr: &LoraTrainer<'_>| -> Result<i64, String> {
+        let mut sum = 0.0;
+        for ex in &held_ex {
+            if let Some(why) = stop() {
+                return Err(why.into());
+            }
+            sum += tr.eval_loss(ex).map_err(|e| e.to_string())?;
+        }
+        let mean = sum / held_ex.len() as f64;
+        mean.is_finite()
+            .then(|| micro(mean))
+            .ok_or_else(|| "the held-out loss is not a finite number".into())
+    };
+    let loss_before_micro = loss(&tr)?;
+
+    let t1 = Instant::now();
+    let (mut first_loss, mut last_loss) = (0.0, 0.0);
+    for step in 0..s.steps {
+        if let Some(why) = stop() {
+            return Err(why.into());
+        }
+        let at = |i: usize| &lessons.list[(step * batch + i) % lessons.list.len()];
+        let l = if mode == Mode::Logits {
+            let lesson = at(0);
+            let len = lesson.ex.ids.len() as f64;
+            // The trainer averages over all positions; report the mean over the taught ones.
+            tr.step_distill(&lesson.ex.ids, &lesson.teacher(s.top_k))
+                .map(|l| l * len / lesson.rows.len() as f64)
+        } else {
+            tr.step(&(0..batch).map(|i| at(i).ex.clone()).collect::<Vec<_>>())
+        }
+        .map_err(|e| e.to_string())?;
+        if step == 0 {
+            first_loss = l;
+        }
+        last_loss = l;
+        progress("train", step + 1, s.steps);
+    }
+    let train_seconds = t1.elapsed().as_secs_f64();
+
+    let loss_after_micro = loss(&tr)?;
+    let tensors = tr
+        .adapter_tensors_as(crate::native_io::Dt::Bf16)
+        .map_err(|e| e.to_string())?;
+    let (steps, rows) = (tr.steps(), tr.rows());
+    drop(tr);
+    let answers = if checked > 0 {
+        let overlay = LoraOverlay::from_tensors(student.file(), &tensors, s.alpha)
+            .map_err(|e| e.to_string())?;
+        student.set_adapter(Some(overlay));
+        let after = count_right(&student, &held[..checked], s.max_new, stop)?;
+        student.set_adapter(None);
+        Some(Answers {
+            n: checked as u32,
+            before: answers_before,
+            after,
+        })
+    } else {
+        None
+    };
+
+    // SECURITY: the gate decides alone; a dropped adapter is never signed or written (fail closed).
+    let mut reason = "kept".to_string();
+    let mut signed = None;
+    if !gate(loss_before_micro, loss_after_micro, None) {
+        reason = "loss_gain_too_small".into();
+    } else if !gate(loss_before_micro, loss_after_micro, answers.as_ref()) {
+        reason = "answers_got_worse".into();
+    } else {
+        let base = NexusBase::new(student.file(), student_base.clone());
+        let req = nxu::SignRequest {
+            base: nxu::BaseRef {
+                sha256: student_base.clone(),
+                arch: base.arch_id().to_string(),
+                params: base.param_count(),
+            },
+            alpha_milli: (f64::from(s.alpha) * 1000.0).round() as u64,
+            parent: None,
+            stats: nxu::Stats {
+                rows,
+                steps,
+                dp_epsilon_milli: None,
+                clip_norm_milli: 0,
+            },
+            issued_at: nxu::unix_now(),
+            lifetime_s: s.lifetime_hours * 3600,
+        };
+        let bytes = nxu::build_update(&signing, &tensors, &req)?;
+        // SECURITY: the adapter must pass this node's own verifier before it is written (CWE-345).
+        match nxu::verify(&bytes, &base, &nxu::VerifyPolicy::at(nxu::unix_now())) {
+            Ok(v) => {
+                nxu::write_update_file(job.out, &bytes)?;
+                signed = Some((v.update_id, Cid::of(CODEC_RAW, &bytes).to_string()));
+            }
+            Err(r) => reason = r.code().to_string(),
+        }
+    }
+    let (update_id, adapter_cid) = signed.unzip();
+    let run = Run {
+        mode,
+        teacher_base,
+        student_base,
+        train_sha256,
+        heldout_sha256,
+        train_rows: lessons.list.len() as u64,
+        heldout_rows: held.len() as u64,
+        settings: Settings {
+            steps: s.steps as u32,
+            batch: batch as u32,
+            rank: s.rank as u32,
+            alpha_milli: (f64::from(s.alpha) * 1000.0).round() as u64,
+            lr_nano: (s.lr * 1e9).round() as u64,
+            max_seq: s.max_seq as u32,
+            seed: s.seed,
+            top_k: if mode == Mode::Logits {
+                s.top_k as u32
+            } else {
+                0
+            },
+            text: Some(s.text),
+        },
+        loss_before_micro,
+        loss_after_micro,
+        answers,
+        kept: adapter_cid.is_some(),
+        reason,
+        adapter_cid,
+        overlap_checked: benchmark.is_some(),
+        rows_removed,
+        hardware: format!(
+            "{} cpu, {} threads",
+            std::env::consts::ARCH,
+            std::thread::available_parallelism().map_or(1, usize::from)
+        ),
+        wall_ms: t0.elapsed().as_millis() as u64,
+    };
+    // A report the ledger would refuse is a bug here, not something to hand on.
+    run.check()?;
+    Ok(DistilReport {
+        run,
+        update_id,
+        answers_dropped: lessons.answers_dropped,
+        too_long: lessons.too_long,
+        first_loss,
+        last_loss,
+        teacher_seconds,
+        train_seconds,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn last_numbers_are_read_like_a_person_would() {
+        for (t, want) in [
+            ("48/2 = 24 clips.\n#### 72", Some(72.0)),
+            ("It costs $1,234.50.", Some(1234.5)),
+            ("5-3", Some(3.0)),
+            ("x = -3", Some(-3.0)),
+            ("version 1.2.3", Some(3.0)),
+            ("none", None),
+            ("", None),
+        ] {
+            assert_eq!(last_number(t), want, "{t}");
+        }
+    }
+
+    #[test]
+    fn answers_are_checked_against_the_last_line() {
+        assert!(right("half is 24\n#### 72\n", "so she sold **72**"));
+        assert!(!right("#### 72", "72 at first, then 73"));
+        assert!(right("The capital.\nParis", "It is paris, of course."));
+        assert!(!right("Paris", "Parish"));
+        // A reference without any letter or digit matches nothing.
+        assert!(!right("...", "anything"));
+    }
+
+    #[test]
+    fn top_k_keeps_the_likeliest_and_sums_to_one() {
+        let (ids, p) = top_k_probs(&[0.0, 3.0, 1.0, 2.0], 2);
+        let mut ids2 = ids.clone();
+        ids2.sort_unstable();
+        assert_eq!(ids2, [1, 3]);
+        assert!((p.iter().sum::<f32>() - 1.0).abs() < 1e-6);
+        assert!(p[ids.iter().position(|i| *i == 1).unwrap()] > 0.7);
+    }
+
+    #[test]
+    fn prompt_positions_carry_no_weight() {
+        let l = Lesson {
+            ex: TrainExample::prompt_answer(&[1, 2, 3], &[4, 5]),
+            rows: vec![(vec![4], vec![1.0]), (vec![5], vec![1.0])],
+        };
+        let t = l.teacher(1);
+        let w: Vec<f32> = t.iter().map(|r| r.1[0]).collect();
+        // Token 3 predicts 4 and token 4 predicts 5.
+        assert_eq!(w, [0.0, 0.0, 1.0, 1.0, 0.0]);
+    }
+
+    #[test]
+    fn settings_out_of_range_are_refused() {
+        DistilSettings::default().validate().unwrap();
+        let bad: [fn(&mut DistilSettings); 12] = [
+            |s| s.steps = 0,
+            |s| s.steps = MAX_TRAIN_STEPS + 1,
+            |s| s.batch = 0,
+            |s| s.rank = 65,
+            |s| s.alpha = f32::NAN,
+            |s| s.lr = 0.0,
+            |s| s.lr = f64::NAN,
+            |s| s.top_k = 0,
+            |s| s.max_seq = MAX_TRAIN_SEQ + 1,
+            |s| s.check_answers = MAX_HELDOUT + 1,
+            |s| s.lifetime_hours = 721,
+            |s| (s.mode, s.text) = (Some(Mode::Answers), Text::Reference),
+        ];
+        for (i, f) in bad.iter().enumerate() {
+            let mut s = DistilSettings::default();
+            f(&mut s);
+            assert!(s.validate().is_err(), "case {i}");
+        }
+    }
+
+    fn row(p: &str, a: &str) -> Row {
+        Row {
+            prompt: p.into(),
+            answer: Some(a.into()),
+        }
+    }
+
+    #[test]
+    fn rows_that_repeat_the_test_are_left_out() {
+        const Q: &str = "A baker sells forty loaves on Monday and half as many again on Tuesday, how many in all?";
+        let held = [row("Solve this. What is two plus two?", "4")];
+        let mut train = vec![
+            row(&format!("Solve this. {Q}"), "100"),
+            row("Solve this. What is TWO plus two", "4"),
+            row("Solve this. What is two plus three?", "5"),
+            row("Solve this. Copy the text.", Q),
+        ];
+        let bench = [(1, Q.to_string())];
+        assert_eq!(clean(&mut train, &held, Some(&bench)).unwrap(), 3);
+        assert_eq!(train[0].answer.as_deref(), Some("5"));
+        // Without a benchmark only the held-out prompt is compared.
+        let mut train = vec![row(Q, "100"), row("solve this what is two plus two", "4")];
+        assert_eq!(clean(&mut train, &held, None).unwrap(), 1);
+        let held = [row(Q, "100")];
+        assert!(clean(&mut train, &held, Some(&bench)).is_err());
+    }
+
+    #[test]
+    fn hostile_row_files_are_refused_without_quoting_them() {
+        let dir = std::env::temp_dir().join(format!("distil-rows-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("rows.jsonl");
+        let long = format!(
+            r#"{{"prompt":"{}","answer":"a"}}"#,
+            "x".repeat(MAX_FIELD_BYTES + 1)
+        );
+        for text in [
+            "",
+            "secret",
+            r#"{"prompt":"secret"}"#,
+            r#"{"prompt":" ","answer":"secret"}"#,
+            r#"{"prompt":"p","answer":"secret","system":"x"}"#,
+            long.as_str(),
+        ] {
+            std::fs::write(&f, text).unwrap();
+            let e = read_rows(&f, 10, true).err().expect("refused");
+            assert!(!e.contains("secret"), "{e}");
+        }
+        std::fs::write(&f, r#"{"prompt":"p"}"#).unwrap();
+        assert_eq!(read_rows(&f, 10, false).unwrap().len(), 1);
+        std::fs::write(&f, "{\"prompt\":\"p\"}\n".repeat(11)).unwrap();
+        assert!(read_rows(&f, 10, false).is_err());
+        #[cfg(unix)]
+        {
+            let l = dir.join("link.jsonl");
+            std::os::unix::fs::symlink(&f, &l).unwrap();
+            assert!(read_rows(&l, 100, false).is_err());
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

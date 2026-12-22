@@ -91,6 +91,8 @@ const USAGE: &str = "usage:
   nexus-bench host verify FILE... [--require-pq]
   nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N]
                     [--confident] [--confirmed N --admitted HEX[,HEX] [--tolerance PERMILLE]] [--now TIME] [--require-pq]
+  nexus-bench host pick RESULT... (--candidates FILE | --models-dir DIR) --key HEX --benchmark ID --min VALUE [--hardware TEXT]
+                    [--min-items N] [--max-age-days N] [--confident] [--now TIME] [--require-pq]
 every command that reads records also takes [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23):
   imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports.
 or [--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
@@ -1413,6 +1415,46 @@ fn int_flag(a: &Args, flag: &str, def: i64, lo: i64, hi: i64) -> i64 {
     v
 }
 
+/// The weight files directly in `dir` as pick candidates: name = file name, CID = the file's content id (the same
+/// value `ipfs add --cid-version=1` and `p2pbench own` give), bytes = file size.
+///
+/// Only plain `.gguf` and `.safetensors` files count; sub-folders are not entered.
+///
+/// Security: links and special files are skipped (lstat, CWE-59); at most 1,000 files are read (CWE-400); every
+/// file is hashed here, so a name alone never stands for a model (CWE-345). Reading is streamed: a large model
+/// costs time, not memory.
+fn installed_models(dir: &Path) -> Vec<nexus_bench::host::Candidate> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap_or_else(|_| fail("unreadable"))
+        .filter_map(|e| Some(e.ok()?.path()))
+        .filter(|p| {
+            let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
+            matches!(ext, "gguf" | "safetensors")
+                && std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
+        })
+        .collect();
+    files.sort();
+    if files.len() > 1000 {
+        fail("too_many_candidates");
+    }
+    files
+        .iter()
+        .filter_map(|p| {
+            let name = p.file_name()?.to_str()?.to_string();
+            let built = nexus_share::unixfs::add_file(
+                std::io::BufReader::new(open_plain(p)),
+                &mut nexus_share::unixfs::NullSink,
+            )
+            .unwrap_or_else(|_| fail("unreadable"));
+            Some(nexus_bench::host::Candidate {
+                name,
+                model_cid: built.cid.to_string(),
+                bytes: built.filesize,
+            })
+        })
+        .collect()
+}
+
 /// `nexus-bench host ...` (plan section 8.9, rows NBS-43/44): sign a card from this node's own results, verify
 /// cards, and list which peers meet a minimum score. Every input file is untrusted and verified first (CWE-347).
 fn cmd_host(a: &Args) {
@@ -1562,6 +1604,71 @@ fn cmd_host(a: &Args) {
                 "refused": refused, "skipped_files": skipped}),
             );
             if ok.is_empty() {
+                std::process::exit(1);
+            }
+        }
+        "pick" => {
+            // NBS-47: the smallest installed model whose own score on this computer meets a floor.
+            let (mut results, mut skipped) = (vec![], 0usize);
+            for f in &files {
+                // SECURITY: a file that is not a valid result record is counted, never used (CWE-345).
+                match read_capped(f)
+                    .map_err(String::from)
+                    .and_then(|b| HostResult::verify(&b, p))
+                {
+                    Ok(r) => results.push(r),
+                    Err(_) => skipped += 1,
+                }
+            }
+            // SECURITY: only records signed by this key count as "measured here" (CWE-345).
+            let own = a.req("--key").to_ascii_lowercase();
+            if own.len() != 64 || !own.bytes().all(|b| b.is_ascii_hexdigit()) {
+                fail("bad_key");
+            }
+            let cands: Vec<host::Candidate> = match (a.one("--candidates"), a.one("--models-dir")) {
+                (Some(f), None) => read_capped(&PathBuf::from(f))
+                    .ok()
+                    .and_then(|b| serde_json::from_slice(&b).ok())
+                    .unwrap_or_else(|| fail("bad_candidates")),
+                (None, Some(d)) => installed_models(Path::new(&d)),
+                _ => usage(), // exactly one source of candidates
+            };
+            // SECURITY: names are printed back, so they are bounded and plain; CIDs must parse (CWE-20, CWE-117).
+            if cands.iter().any(|c| {
+                c.name.is_empty()
+                    || c.name.len() > 200
+                    || c.name.chars().any(char::is_control)
+                    || nexus_share::cid::Cid::parse(&c.model_cid).is_err()
+            }) {
+                fail("bad_candidates");
+            }
+            let benchmark = a.req("--benchmark");
+            let min: f64 = a.req("--min").parse().unwrap_or_else(|_| usage());
+            if !min.is_finite() || min.abs() > 1e9 {
+                fail("bad_args"); // SECURITY: NaN or a huge number must not become an open door (CWE-20)
+            }
+            let hardware = a.one("--hardware");
+            let req = MinScore {
+                benchmark: &benchmark,
+                limit_micro: (min * 1e6).round() as i64,
+                min_items: int_flag(a, "--min-items", 100, 1, 10_000_000) as u32,
+                max_age_secs: int_flag(a, "--max-age-days", 30, 1, 3650) * 86_400,
+                confident: a.has("--confident"),
+                confirm: None,
+            };
+            let reg = Registry::builtin();
+            let (pick, refused) =
+                host::pick_smallest(&reg, &cands, &results, &own, hardware.as_deref(), &req, now)
+                    .unwrap_or_else(|e| fail(e));
+            let refused: Vec<_> = refused
+                .iter()
+                .map(|(n, why)| serde_json::json!({"name": n, "reason": why}))
+                .collect();
+            print_json(
+                &serde_json::json!({"benchmark": benchmark, "pick": pick, "refused": refused,
+                "skipped_files": skipped}),
+            );
+            if pick.is_none() {
                 std::process::exit(1);
             }
         }

@@ -111,8 +111,9 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
   377.8 GB), loaded directly with every tensor used in place (no RAM transcoding, 2 GB private memory). It takes about
   11 s per prompt token of prefill and 9 to 12 s per generated token, reading the memory-mapped shards from disk. A
   Q4_K_M source would have to be transcoded into RAM (about 380 GB), which does not fit; use a Q4_0 or Q8_0 set.
-- **Cache size**: the latent entry is stored in both the K and V pages of the shared cache layout, so the cache uses
-  twice the 576 values per token it needs. Still 4.4x smaller than full keys and values for the Lite model.
+- **Cache size**: since BML-6 (2026-12-22) the 576 values per token and layer are stored once (they used to be kept
+  twice). `NEXUS_KV_DTYPE=f16` or `int8c` shrinks them further, with a small accuracy cost
+  ([compressed KV pages](kv-store.md#mla-measurements-bml-6-cloud-4-vcpu-2026-12-22)).
 - **Training**: `train-lora` trains DeepSeek models since `NRT-3b` ([native training](native-training.md#22-deepseek-multi-head-latent-attention-and-deepseek-moe-nrt-3b)); routed experts are not adapted.
 - **Converter layouts**: GGUFs from newer llama.cpp converters that split `attn_kv_b` into `attn_k_b` / `attn_v_b`
   are refused by name; files with `attn_kv_b` (Ollama's) convert.

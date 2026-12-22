@@ -285,6 +285,50 @@ counts, a card can't list another node's results, and a caller can ask for the l
 confirmation by admitted peers. Accuracy can be confirmed on any hardware; speed is never judged from a claim. Nothing
 publishes or reads cards on the network yet (NBS-45, NBS-46). Plan: section 8.9.
 
+### Smallest installed model that is good enough (NBS-47, first part)
+
+`host::local_score` gives a model's score on this computer: the newest result that this computer's own key signed for
+the model, judged by the same private rule that `check_host` uses (one function, so the two cannot drift apart).
+`host::pick_smallest` sorts the installed models by size and returns the first one that passes, with the reason for
+every one that did not. `nexus-bench host pick` is the command; with `--models-dir` it hashes the weight files itself.
+A model with no own result, an old one, too few items or a score under the floor is never picked, and when nothing
+passes the answer is "none" (CWE-636).
+
+The runtime answers the same question for its own models folder with `GET /v1/nexus/bench/pick` (management token;
+module `crates/nexus-runtime/src/bench_pick.rs`). A client asks once and then sends ordinary requests with the name
+it got, instead of a fixed model name.
+
+```mermaid
+flowchart LR
+  C[client: desktop, router, agent] -- "GET /v1/nexus/bench/pick?benchmark=gsm8k&min=0.5" --> R[nexus-runtime]
+  R -- "verify each file" --> D[(own signed results folder)]
+  R -- "smallest first: hash, then judge" --> M[(models folder)]
+  R -- "name, content id, size, proof" --> C
+  C -- "chat request with that name" --> R
+```
+
+| Query | Default | Meaning |
+|---|---|---|
+| `benchmark` | required | Registry id, 1..64 characters |
+| `min` | required | Worst accepted value, inclusive (`0.5` = 50 %); for error metrics the largest accepted value |
+| `min_items` | 100 | 1..10,000,000; smaller runs are refused |
+| `max_age_days` | 30 | 1..3650; older results are refused |
+| `confident` | false | The lower end of the 95 % interval must reach `min` |
+| `hardware` | any | 1..200 characters; count only results measured on this hardware text |
+
+Answer: `{"ok":true,"benchmark","pick":{"name","model_cid","bytes","met"}|null,"refused":[{"name","reason"}],
+"models":N,"hashed":N,"skipped_files":N}`. 409 `not_configured` / `half_configured` / `bad_key` / `bad_results_dir`
+until both settings are right ([environment variables](../configuration/environment-variables.md):
+`NEXUS_BENCH_PICK_KEY`, `NEXUS_BENCH_PICK_RESULTS`); 422 `bad_args` or `unknown_benchmark`. Unknown query fields are
+refused. How it stays cheap and safe: models are hashed smallest first and the search stops at the first that passes,
+so larger files are not read; an id is remembered while the file's size and change time stay the same; nothing is
+hashed when the key has no result for the benchmark; one pick runs at a time, off the request threads. Single weight
+files directly in the models folder count (`.gguf`, `.safetensors`, `.nexus`, `.nxm`, `.dbrt`); links and folders do
+not. The results folder is read again on every call, so a new run counts at once.
+
+Not built yet: the desktop's "your score on this computer" line, and a model name that makes the runtime pick inside
+a chat request by itself. Models stored as folders (multi-file safetensors, NXDB) are not candidates yet.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -420,6 +464,12 @@ the workspace applies.
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
+
+- Runtime pick route (NBS-47): module tests [`2026-12-22_104837Z_bench_13c75d5`](../../HistoryTest/runs/2026-12-22_104837Z_bench_13c75d5/RUN.md) (2 passed) and the built runtime with a real
+  model [`2026-12-22_105147Z_bench_13c75d5`](../../HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) (pass; the picked Qwen2.5-0.5B answered a chat request).
+
+- Local pick (NBS-47): crate tests [`2026-12-22_103057Z_bench_c570d5e`](../../HistoryTest/runs/2026-12-22_103057Z_bench_c570d5e/RUN.md) (100 passed, 2 of them new; the 28 shared host cases unchanged) and the
+  real-binary gate [`2026-12-22_103103Z_bench_c570d5e`](../../HistoryTest/runs/2026-12-22_103103Z_bench_c570d5e/RUN.md) (pass; real Qwen2.5-0.5B file picked at its real GSM8K 51 %, refused at 52 %).
 
 - Host cards and peer filter (NBS-43/44): `HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/` (88 crate tests passed) and `HistoryTest/runs/2026-12-22_080516Z_bench_ded80c0/` (real binary, four nodes: pass).
 - Reviewer trust lists (NBS-37): crate tests [`2026-12-22_075031Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md) (79 passed, 7 of them new),

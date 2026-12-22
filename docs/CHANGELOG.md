@@ -14,6 +14,87 @@
   ("Hub commons: 9 of 10 replays worked", and its warning). The runtime reads the gateway's `GET /v1/embodied/hub`
   at each hub sync (`nexus_share::hub::parse_commons`, `share/hub-commons.json`) and adds `commons` to search rows of
   those two kinds. No second vote is collected for them. Run: [2026-12-22_104902Z_share_218ef76](../HistoryTest/runs/2026-12-22_104902Z_share_218ef76/RUN.md).
+## 2026-12-22 - Autonomous distillation with a decentralized ledger, and LoRA job records (DST-1..7, LTS-1)
+
+### Added
+- `crates/nexus-distil` and the command `nexus-distil`: signed benchmark results decide which model teaches which, item by
+  item and per skill; a licence rule for the pair; signed plan, result, check and LoRA job records in one hash chain per
+  signer, merged between peers without a server. Docs: [nexus-distil](commands/nexus-distil.md),
+  [record formats](files/distil-record-formats.md).
+- `nexus-runtime distil`: trains a student language model from a teacher (word probabilities or written answers), keeps the
+  adapter only when the held-out loss falls by at least 1 %. Docs: [distil](commands/distil.md).
+- `nexus-runtime distil-auto`: the autonomous step, `off` by default, then `suggest` or `local`. Docs:
+  [distil-auto](commands/distil-auto.md), [feature page](features/autonomous-distillation.md).
+- Plan [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) with the rows
+  for nexus-p2p-network, and gate `scripts/real/dst_distil_real.sh`.
+  Runs:
+  [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md),
+  [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md),
+  [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md),
+  [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md).
+- First run with real models: from signed GSM8K scores (Qwen2.5-1.5B 72 of 100, Qwen2.5-0.5B 51) the step chose the 1.5B as
+  teacher, trained for 20 minutes and dropped the adapter itself, because the student's answers did not improve (11 of 20
+  right after, 12 before) although the held-out loss fell 15 %. Every check of the gate held:
+  [run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md),
+  [scores and records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md).
+
+### Fixed
+- Ledger: opening it failed now and then with `ledger_in_use` although no second program was writing. When another
+  thread of the same program started a helper program (the runtime asks `df` for free disk space), the new process held
+  a copy of the lock for an instant. `Store::open` now waits up to half a second for the lock and still refuses a second
+  writer after that. Found by the training tests after merging main: 9 failed runs of 150 before, 0 of 200 after
+  ([failed run with the cause](../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md),
+  [200 runs after the fix](../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md)).
+## 2026-12-22 - The runtime names the smallest installed model that meets a minimum score (NBS-47)
+
+### Added
+- `GET /v1/nexus/bench/pick` in `nexus-runtime serve` (management token): the smallest weight file in the models
+  folder whose own newest result on this computer meets a minimum score on a named benchmark. Off until
+  `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` are both set. (`crates/nexus-runtime/src/bench_pick.rs`)
+- Gate `scripts/real/nbs_runtime_pick_routes.sh` and its page
+  [nbs-runtime-pick-routes](commands/nbs-runtime-pick-routes.md); two rows in
+  [environment variables](configuration/environment-variables.md).
+
+## 2026-12-22 - Compressed latent KV cache for DeepSeek-style models (BML-6)
+
+### Added
+- `NEXUS_KV_DTYPE=f16|int8c` now also covers multi-head latent attention (MLA: DeepSeek-V2/V3, GLM). `int8c` keeps one
+  byte per latent value plus one scale per token and 64 values: 612 bytes per token and layer instead of 2,304 for
+  `f32`. On DeepSeek-Coder-V2-Lite `int8c`
+  held 27% of the `f32` bytes, kept the same top token on 97.7-99.2% of steps (mean KL 0.002-0.004) and ran at the
+  same speed within noise. Opt-in; `k8v5` uses `f16` on these models. See [kv-store.md](features/kv-store.md).
+- `examples/bsl16_kv_fidelity.rs` also prints the largest relative logit difference, prefill time and time per step.
+
+### Changed
+- MLA caches store each latent row once instead of as a key copy and a value copy. The default `f32` cache of these
+  models halves; results are unchanged.
+## 2026-12-22 - BML-1b fast in-place kernels for Q2_K, Q3_K, IQ4_XS and IQ1 (opt-in path)
+
+### Added
+- `crates/nexus-runtime/src/lowbit_avx2.rs`: AVX2 kernels for all ten in-place low-bit kinds, bit-identical to
+  decode-then-dot; two rows side by side for one input, weights rebuilt once for up to 8 inputs. One thread: Q2_K, Q3_K,
+  IQ4_XS and IQ1 are 5-8x faster; real Q2_K decode about 6x faster (0.78-0.91x of Q8_0 on a quiet cloud box, was
+  0.12-0.21x). Used only with `NEXUS_LOWBIT_NATIVE=1`.
+- `iq_dequant::iq1_groups`: IQ1 blocks as groups of 8; the IQ1 decoders are now built on it.
+- Test `raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs`: fully random block bytes, odd row counts, 1 to 8
+  inputs. The lab test also prints the 8-input speed.
+
+### Changed
+- `iq_dequant::decode_f16_bits` builds the bits directly instead of calling `powi` (same result for all 65,536 inputs,
+  tested). `quant::IQ4_NL_VALUES` is public.
+## 2026-12-22 - Smallest installed model that meets a minimum score (NBS-47, first part)
+
+### Added
+- `nexus-bench host pick`: names the smallest installed model whose own newest result on this computer meets a
+  minimum score on a named benchmark. Candidates come from `--models-dir` (weight files are hashed to their content
+  ids) or `--candidates` (a JSON list). (`crates/nexus-bench/src/host.rs` `local_score`, `pick_smallest`, `Candidate`,
+  `Pick`; `src/bin/nexus-bench.rs`)
+- Gate `scripts/real/nbs_local_pick_check.sh` and its page [nbs-local-pick-check](commands/nbs-local-pick-check.md).
+
+### Changed
+- `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
+  same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
+
 
 ## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
 
@@ -60,6 +141,15 @@
 - **Diagnostics (PRC-62):** the record table refreshes every 5 seconds, and the switch's confirmation describes a
   local log instead of an answer check. (`RuntimeDiagnostics.tsx`, `claude-rust/core/src/describe.rs`)
 - Lint only, from main: `ogec_video.rs`, `tests/nxdb49_distil_savings_real.rs`, `tests/nxdb49_heal_vs_scratch_real.rs`.
+
+## 2026-12-22 (NTI-148 notebook ranking)
+### Changed
+- `nexus-catdb` notebook ranking also matches the parts of hyphen and underscore words ("section" finds "per-section",
+  "records" finds `MAX_RECORDS`). New test `nti148_hyphen_and_underscore_words_match_their_parts`.
+- A notebook or summary call that the runtime's safety screen refuses now returns `safety_blocked`, not `model_error`.
+- 7B gate on new set 148: 23/24 (95.8%), citations 14/14, 4/4 refused; one question was refused by the switchable broad
+  child-safety screen (false flag on "explicitly" + "kind"), so the verdict is partial. Run
+  `HistoryTest/runs/2026-12-22_102440Z_notebook-nti148_aab54f9`. Follow-up row NTI-150.
 
 ## 2026-12-22 - Tool calls in the models' own format: gpt-oss, Mistral 7B v0.3 / Nemo, Llama 3.1+ (PRC-19)
 

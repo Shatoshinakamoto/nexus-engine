@@ -99,6 +99,8 @@ pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+pub mod distil_auto;
+pub mod distil_job;
 pub mod dp;
 pub mod dp_ledger;
 pub mod guard_model;
@@ -318,6 +320,9 @@ pub mod lora_train;
 pub mod lora_tune;
 /// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS), opt-in `NEXUS_LOWBIT_NATIVE=1`.
 pub mod lowbit;
+// BML-1b: AVX2 kernels behind `lowbit` (called only after a runtime CPU check).
+#[cfg(target_arch = "x86_64")]
+mod lowbit_avx2;
 pub mod media_content_gate;
 pub mod media_inject;
 pub mod media_minor_detector;
@@ -503,6 +508,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+/// NBS-47: the smallest installed model that meets a minimum benchmark score on this computer (opt-in route).
+pub mod bench_pick;
 /// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
 pub mod bench_swarm;
 /// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).

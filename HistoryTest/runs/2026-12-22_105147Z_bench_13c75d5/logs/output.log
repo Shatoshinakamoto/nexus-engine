@@ -1,0 +1,5 @@
+off without both settings (409)
+smallest passing model named; another key's 99 % ignored; interval and hardware respected; ids remembered
+bad queries refused; the newest run decides without a restart
+real model: qwen2.5-0.5b-instruct-q4_k_m picked at its real GSM8K score, refused one point above, and it answered a chat request
+PASS: nbs_runtime_pick_routes

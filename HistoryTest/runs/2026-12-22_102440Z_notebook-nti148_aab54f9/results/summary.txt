@@ -1,0 +1,11 @@
+id: 2026-12-22_102440Z_notebook-nti148_aab54f9
+verdict: partial
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: aab54f926f32fcd9dee3dec6ed138bc0ae82aedd
+machine: cloud

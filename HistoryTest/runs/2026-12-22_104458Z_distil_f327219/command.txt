@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -u; export CARGO_INCREMENTAL=0; cargo test --locked --release -p nexus-runtime --test distil || exit 1; f=0; for i in $(seq 1 199); do cargo test --locked --release -p nexus-runtime --test distil >/dev/null 2>&1 || f=$((f+1)); done; echo "failed repeat runs: $f of 199"; test "$f" -eq 0
