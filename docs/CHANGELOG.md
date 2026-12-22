@@ -1,3 +1,21 @@
+## 2026-12-22 - FocusQueue credit corrected: no licence published, ideas only (FQK-1)
+
+### Fixed
+- FocusQueue was credited as MIT, and as a port, in three places. Its repository publishes no licence and nothing
+  of it was copied; only the idea of an ordered focus queue was used. Corrected:
+  - `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs`: the registry entry is `spdx: "NONE"` with the new
+    mode `InteropMode::IdeasOnly` (was `MIT`, `NativePort`). A new test keeps "no licence" and "ideas only" together
+    for every entry.
+  - `site/content/learn/credits.page`: FocusQueue has its own row, "No licence published", ideas only. The row it
+    shared with models.dev, 9router and bubblewrap keeps "MIT / LGPL-2.0" for those three.
+  - `docs/roadmap/universal-500k-wave2/E01.tsv`: the 2,500 FocusQueue rows (`UEG2-500K-037501`..`UEG2-500K-040000`)
+    carry the status `ideas_only_no_licence` instead of `verified_contract`, with a note on the index page
+    [`roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md`](roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md).
+  - `CREDITS.md`: the "still to correct" sentence now says what was corrected.
+- `scripts/master-roadmap-check.py` failed on three docs pages added the same day
+  (`commands/site-check-ecosystem.md`, `configuration/site-vercel.md`, `files/site-ecosystem.md`). They are linked
+  from `roadmap/MASTER-UNIFIED-ROADMAP.md` and the roadmap checklist is regenerated.
+
 ## 2026-12-22 - Desktop: "I'm here" switch for remote hands (ENW-33)
 
 ### Added

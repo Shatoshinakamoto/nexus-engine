@@ -31,7 +31,8 @@ Unless a row explicitly says code or a dependency is bundled, **only ideas, spec
 | **BitNet b1.58 / Absmean Ternary** | Research | Ternary weight quantization (`-1, 0, +1`) and packed SIMD kernels (`crates/nexus-ternary-kernels`). | [arxiv.org/abs/2402.17764](https://arxiv.org/abs/2402.17764) |
 | **llama.cpp / GGUF & SafeTensors** | MIT / Apache-2.0 | Interoperable direct-loading readers and format inspection (`crates/nexus-detect`, `crates/nexus-ollama`). | [github.com/ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) |
 | **Hermes Agent Kanban** (Nous Research) | MIT | Model-driven board states and evidence-before-done workflow (`develop_read` / `develop_act`). | [hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban) |
-| **FocusQueue**, **models.dev**, **9router**, **bubblewrap** | MIT / LGPL-2.0 | Ordered focus queue, provider catalog metadata, multi-provider routing presets, and system Linux sandboxing. | [models.dev](https://models.dev/) |
+| **FocusQueue** (haelyra) | No licence published | Ideas only: the "Today's focus" list and one ordered queue in the Develop tab. No code was copied, linked or bundled. | [github.com/haelyra/FocusQueue](https://github.com/haelyra/FocusQueue) |
+| **models.dev**, **9router**, **bubblewrap** | MIT / LGPL-2.0 | Provider catalog metadata, multi-provider routing presets, and system Linux sandboxing. | [models.dev](https://models.dev/) |
 
 ## 3. Core Open-Source Rust & Web Stack
 
