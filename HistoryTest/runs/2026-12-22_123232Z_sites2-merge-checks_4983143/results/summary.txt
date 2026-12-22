@@ -1,0 +1,11 @@
+id: 2026-12-22_123232Z_sites2-merge-checks_4983143
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 11
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 1
+duration_s: 31.3
+commit: 498314360e0192053d24da137ded2edf5c64c415
+machine: cloud

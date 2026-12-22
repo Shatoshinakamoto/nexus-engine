@@ -2698,3 +2698,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_121635Z_sites2-merge-checks_9596849,2026-12-22T12:16:35Z,sites2-merge-checks,9596849,PR 529,cloud container,partial,10,1,0,"sites2 prototype: site, checker, docs and suite checks after merging main at fe9c163e"
 2026-12-22_121958Z_sites2-merge-checks_e0c67ad,2026-12-22T12:19:58Z,sites2-merge-checks,e0c67ad,PR 529,cloud container,partial,10,1,0,"sites2 prototype: site, checker, docs and suite checks after merging main at 2b776ccb"
 2026-12-22_122533Z_runtime_819f0d6,2026-12-22T12:25:33Z,runtime,819f0d6,claude/project-thread-y2fgpw,cloud container,pass,2,0,0,"FocusQueue licence correction: registry tests, lint, site and roadmap checks"
+2026-12-22_123232Z_sites2-merge-checks_4983143,2026-12-22T12:32:32Z,sites2-merge-checks,4983143,PR 529,cloud container,fail,11,0,0,"sites2 prototype: site, checker, docs and suite checks after merging main at d3b16b64"
