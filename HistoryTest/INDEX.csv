@@ -2677,3 +2677,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_120023Z_distil_990db3c,2026-12-22T12:00:23Z,distil,990db3c,,cloud container,pass,11,0,0,"DST-14 on merged main: lock, format, lint, crate tests with the simulation, training tests, runner tests, roadmap checks"
 2026-12-22_120409Z_docs_462680e,2026-12-22T12:04:09Z,docs,462680e,,cloud container,partial,5,1,0,Docs tests after merging main into the FocusQueue and Kairos-IDE plan branch (FQK)
 2026-12-22_121103Z_distil_ddfbf45,2026-12-22T12:11:03Z,distil,ddfbf45,,cloud container,pass,11,0,0,"DST-14 on merged main, stop on first error: lock, format, lint, crate tests, training tests, runner tests, roadmap check"
+2026-12-22_121326Z_distil_b4b6af2,2026-12-22T12:13:26Z,distil,b4b6af2,,cloud container,fail,,,,"DST-14 after the second merge of main, stop on first error: lock, format, lint, crate tests, training tests, runner test"
