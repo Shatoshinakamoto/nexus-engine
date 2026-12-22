@@ -8,7 +8,8 @@
  *          security policy would block), a picture without a text alternative, a colour
  *          pair that is too faint to read, a media file that does not match its
  *          provenance record, a count on the pages that the repository does not back,
- *          or a weakened security header.
+ *          words about a release other than the one the pages link to, or a weakened
+ *          security header.
  *
  * Usage:   node sites2/tools/check.mjs
  * Exit codes: 0 every check passed; 1 at least one check failed (each failure is printed);
@@ -43,6 +44,11 @@
  *     the real count fails, so the site can understate but never overstate. Every
  *     "<number>+" label in the text of a published page must be one of those two bounds,
  *     beside the thing it counts, so a page cannot quote a count that is not checked.
+ *   - CWE-345 (advice about the download): the pages warn about the alpha they link to (a
+ *     known privacy fault, the Linux it needs). All release links must name one release and
+ *     every "alpha <number>" in the text must be that release, so a new release cannot be
+ *     linked while the pages still describe the old one. A link to the release must be
+ *     described by the note that names those facts, so no download button skips them.
  *   - CWE-200 / CWE-532: no e-mail address, private network address or home-folder path in
  *     anything that is published.
  *   - CWE-693 / CWE-1021: the security headers in vercel.json are present and the policy has
@@ -78,6 +84,7 @@ if (process.argv.length > 2) { console.error('check.mjs: this tool takes no opti
 const ALLOWED_PREFIXES = [
   'https://nexus-engine-docs-sigma.vercel.app/',
   'https://github.com/Shatoshinakamoto/nexus-engine',
+  'https://nexus-database-docs.vercel.app/',
   'https://p2p-ai-docs.vercel.app/',
   'https://nexus-p2p-ide-docs.vercel.app/',
 ];
@@ -512,6 +519,36 @@ if (boundsOk) {
   }
 }
 
+// ---------------------------------------------------------------- the release the pages speak of (CWE-345)
+// SECURITY: what a page says about "alpha 4" (its known privacy fault, the Linux it needs) protects a visitor
+// only while it is about the download that the page links to. So every release link must name the same release,
+// and every "alpha <number>" in the text must be that one. Whoever links a new release has to go through the
+// words as well; docs/features/sites2-prototype.md lists the places.
+const releaseTags = new Set();
+for (const { html } of pages.values()) for (const m of html.matchAll(/\/releases\/tag\/([^"'#?\s]+)/g)) releaseTags.add(unescape(m[1]));
+expect(releaseTags.size === 1, 'release links', `the pages link to ${releaseTags.size} different releases (${[...releaseTags].join(', ')}); there must be exactly one`);
+const releaseTag = [...releaseTags][0] || 'missing';
+/** Number of the alpha the pages link to, or undefined when the release is not an alpha. */
+const linkedAlpha = (/-alpha\.(\d+)$/.exec(releaseTag) || [])[1];
+let alphaMentions = 0;
+for (const [file, { doc }] of pages) {
+  // Tags are already stripped, so "<span>Alpha 4</span><span>Two" reads "Alpha 4Two" here: take the digits only.
+  for (const m of doc.text.matchAll(/\balpha\s+(\d+)/gi)) {
+    alphaMentions += 1;
+    expect(m[1] === linkedAlpha, file, `speaks of alpha ${m[1]}, but the release it links to is ${releaseTag}`);
+  }
+}
+// The note has the id "alpha-<number>". A release link names it in aria-describedby, which also makes a screen
+// reader read the note with the button. The page checks above make sure that the id exists on the same page.
+let releaseLinks = 0;
+for (const [file, { doc }] of pages) {
+  for (const t of doc.tags) {
+    if (t.close || t.name !== 'a' || !unescape(t.attrs.get('href') || '').includes('/releases/tag/')) continue;
+    releaseLinks += 1;
+    expect((t.attrs.get('aria-describedby') || '').split(/\s+/).includes(`alpha-${linkedAlpha}`), file, 'links the release without the note that says what to know first (aria-describedby="alpha-<number>")');
+  }
+}
+
 // ---------------------------------------------------------------- host configuration (CWE-693, CWE-1021)
 const vercel = JSON.parse(readFileSync(join(SITE, 'vercel.json'), 'utf8'));
 const all = (vercel.headers || []).find((h) => h.source === '/(.*)');
@@ -547,6 +584,7 @@ const pageBytes = [...pages.values()].reduce((n, p) => n + Buffer.byteLength(p.h
 console.log(`check.mjs: ${pages.size} pages (${kib(pageBytes)}), media ${kib(mediaBytes)}, ${checks.toLocaleString('en-US')} checks`);
 console.log(`check.mjs: faintest text colour pair is ${worst.pair} at ${worst.ratio.toFixed(2)}:1 (4.5:1 needed)`);
 if (boundsOk) console.log(`check.mjs: the pages quote ${FLOORS.testRuns.toLocaleString('en-US')}+ test runs ${times(quoted.runs)} and ${FLOORS.featurePages.toLocaleString('en-US')}+ feature pages ${times(quoted.features)}; the repository has ${runFolders.toLocaleString('en-US')} and ${featurePages.toLocaleString('en-US')}`);
+console.log(`check.mjs: the pages link to release ${releaseTag} ${times(releaseLinks)}, beside the note on what to know first, and speak of it by number ${times(alphaMentions)}`);
 if (failures.length) {
   for (const line of failures) console.error(`FAIL ${line}`);
   console.error(`check.mjs: ${failures.length} problem(s) found in ${relative(REPO, SITE)}/`);

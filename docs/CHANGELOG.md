@@ -1046,7 +1046,7 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   (`sites2/src/media.json`, `sites2/tools/media.py`, `sites2/assets/media/manifest.json`)
 - **Tools:** `build.mjs` (templates to committed HTML, `--check`), `check.mjs` (static policy, link, provenance,
   contrast and header checks), `serve.mjs` (loopback preview with the host's headers), `vendor.mjs` (two pinned
-  fonts), `test-check.mjs` (50 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
+  fonts), `test-check.mjs` (55 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
   3440 px, keyboard, both themes, no script, reduced motion). (`sites2/tools/`)
 - **Line endings:** `.gitattributes` keeps the text files in `sites2/` at LF in every checkout, because the checks
   compare SHA-256 digests of the committed pages. ([`files/gitattributes.md`](files/gitattributes.md))
@@ -1067,6 +1067,33 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   `HistoryTest/runs/2026-12-22_123232Z_sites2-merge-checks_4983143` (fail); fixed tree checked in run
   `HistoryTest/runs/2026-12-22_125048Z_sites2-merge-checks_28ca26e` (pass).
   (`sites2/src/facts.mjs`, `sites2/tools/build.mjs`, `sites2/tools/check.mjs`, `sites2/tools/test-check.mjs`)
+- **Statements on the prototype's pages that were wrong or left something out.** Found by comparing the pages with
+  the source on `main` at `b0c9cb13` (`sites2/src/pages/home.mjs`, `models.mjs`, `desktop.mjs`):
+  - The desktop page's build steps did not work as written. They named an old Rust version, did not build the two
+    engine programs the app runs, and did not say that the engine is built with the NEXUS Database source beside it,
+    that Linux needs development packages, or that the app's setup must be told where the engine is. There are four
+    steps now, in commands that need no `make`. They were followed one by one in an empty folder until the app was
+    open with both programs running; the times and sizes on the page were measured there
+    (`HistoryTest/runs/2026-12-22_173818Z_sites2-build-steps_b0c9cb1`, pass).
+  - The pages offered the published alpha 4 without saying that it can send chats to a proxy server (fixed in the
+    source, see [`SECURITY-LOG.md`](SECURITY-LOG.md)) and that its Linux runtime needs glibc 2.43. Both facts now
+    stand beside the download and in the questions, with a link to the workaround. Every "Get the alpha" button
+    leads to that place first; before, most of them opened the release page directly.
+  - "Risky tool calls wait for your answer" promised too much. The page now says what the app does: the tools a
+    person marks "Ask me first" wait, and destructive tools are refused until they are on that list.
+  - "Seven views, nothing hidden" read as if the app had only seven views, and direct loading was described as
+    something to switch on although it is on by default.
+- **The words about the download can no longer drift from the link.** `check.mjs` fails when the pages link to more
+  than one release, link it without the note on what to know first, or speak of another alpha than the one they
+  link to (CWE-345). `test-check.mjs` has five new broken copies for it, and `test-browser.cjs` clicks every
+  download button on a laptop and a phone screen and fails unless the link and the whole note are visible together.
+  The places to change with a new release are listed in
+  [`features/sites2-prototype.md`](features/sites2-prototype.md).
+
+### Changed
+- `test-browser.cjs` looks at independent pages side by side (at most four), so it takes a minute and a half on four
+  cores instead of six and a half. The keyboard and animation checks still run alone.
+- The footer links NEXUS Database as well, like the live site; the address is on the link allow-list.
 
 ### Documentation
 - New pages: [`features/sites2-prototype.md`](features/sites2-prototype.md),

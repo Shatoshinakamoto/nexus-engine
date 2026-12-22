@@ -30,6 +30,7 @@ The server listens on this computer only and sends the same security headers the
 | Colours, type, spacing | `assets/site.css` | nothing (it is served as it is) |
 | A picture, screenshot or sound clip | `src/media.json` | `python3 -I sites2/tools/media.py`, then the build |
 | The two counts the pages quote (test runs, feature pages) | `src/facts.mjs` | `node sites2/tools/build.mjs` |
+| The release the pages link to | see "When a new release is published" in the feature page: the link and every sentence about the old release change together | the build, then the checks |
 | Fonts | `tools/package.json` | `cd sites2/tools && npm ci --ignore-scripts && node vendor.mjs` |
 
 The HTML files (`index.html`, `models/index.html`, `desktop/index.html`, `404.html`) are generated and committed. Do
@@ -41,7 +42,7 @@ not edit them by hand: the check below notices.
 python3 -I sites2/tools/media.py --check   # media files match their sources and the test-run manifests
 node sites2/tools/build.mjs --check        # the committed pages match the templates
 node sites2/tools/check.mjs                # links, link allow-list, policy, contrast, provenance, headers
-node sites2/tools/test-check.mjs           # the checker refuses 50 kinds of broken site
+node sites2/tools/test-check.mjs           # the checker refuses 55 kinds of broken site
 node sites2/tools/test-browser.cjs         # real browser: 320 to 3440 px, keyboard, no scripts, reduced motion
 ```
 

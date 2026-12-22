@@ -111,9 +111,10 @@ framing these pages, and a build tool fed a hostile path.
 |---|---|---|---|
 | Script or style injected into a page | The pages have no inline script, no `<style>`, no `style` attribute and no event-handler attribute, so the policy `script-src 'self'; style-src 'self'` needs no exception. Every value from a data file is escaped | `src/lib.mjs` `esc`, `vercel.json`, checked by `check.mjs` | CWE-79, OWASP ASVS V14.4, OWASP Top 10 A03, NIST SI-10 |
 | Third-party code or tracking | Fonts, pictures, sound, style and scripts are same-origin files. `connect-src 'none'`: a page cannot call any host. No analytics, no cookies | `vendor.mjs`, `vercel.json`, `test-browser.cjs` (fails on any request to another origin) | CWE-829, OWASP Top 10 A08, NIST SC-7, SA-9 |
-| A link that leaves for an unexpected place | Outbound links must start with one of four allow-listed prefixes, use https and carry `rel="noopener noreferrer"`. A look-alike host is refused | `src/layout.mjs` `LINKS`, `check.mjs` | CWE-601, CWE-1022 |
+| A link that leaves for an unexpected place | Outbound links must start with one of five allow-listed prefixes, use https and carry `rel="noopener noreferrer"`. A look-alike host is refused | `src/layout.mjs` `LINKS`, `check.mjs` | CWE-601, CWE-1022 |
 | A claim that does not match the evidence | A test-run chip can only name a run that exists; its verdict is read from the run. A media file must match its recorded SHA-256, and a run artifact must match the run's own manifest | `build.mjs`, `media.py`, `check.mjs` | CWE-345, NIST SI-7, AU-10 |
 | A number on a page that the repository does not back | The two quoted counts are fixed lower bounds; `check.mjs` counts the real run folders and feature pages and fails if a bound is above the count or is not a whole number above zero, so the site can understate but not overstate. It also reads the published pages: every `<number>+` label must be one of the two bounds, beside the thing it counts | `src/facts.mjs`, `build.mjs`, `check.mjs` | CWE-345 |
+| A visitor downloads a release with a known fault and is not told | Every "Get the alpha" button on every page leads to one section of the home page (`#get`). It names the known privacy fault of the published alpha 4 and the Linux version its runtime needs, with a link to the workaround, right beside the only link to the release. The questions on the desktop page say the same. `check.mjs` fails if a page links the release without that note, or names another release than the one it links to | `src/layout.mjs`, `src/pages/home.mjs`, `src/pages/desktop.mjs`, `check.mjs` | CWE-345, CWE-200, NIST SI-2, SI-5 |
 | Committed pages going out of date because of unrelated work | Nothing is counted at build time. `test-check.mjs` rebuilds in a copy of the repository that has 150 more test runs and 15 more feature pages and fails unless the pages are still up to date | `build.mjs`, `test-check.mjs` | NIST CM-3 |
 | A page or picture changed after review | `.generated.json` and `assets/media/manifest.json` hold SHA-256 digests; `check.mjs` recomputes them | `check.mjs` | CWE-494, NIST SI-7, CM-3 |
 | Clickjacking | `frame-ancestors 'none'` and `X-Frame-Options: DENY` | `vercel.json` | CWE-1021 |
@@ -125,7 +126,7 @@ framing these pages, and a build tool fed a hostile path.
 | Stored theme value tampered with | Only the two strings `light` and `dark` are ever read from or written to storage | `assets/theme.js` | CWE-20 |
 | Prototype mistaken for the public site | `noindex, nofollow` in the header and in each page; the footer says "Prototype" | `vercel.json`, `src/layout.mjs` | NIST CM-3 |
 | Prototype published by accident on a Git push | `git.deploymentEnabled` is `false` in the host settings, and `check.mjs` fails if it is changed or removed | `vercel.json`, `check.mjs` | NIST CM-3 |
-| The checker itself going soft | `test-check.mjs` breaks a copy of the site 50 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
+| The checker itself going soft | `test-check.mjs` breaks a copy of the site 55 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
 
 Accessibility is treated as part of correctness (WCAG 2.2 AA): a skip link, landmarks, one `h1` per page, headings
 in order, text alternatives for every picture and a visible transcript for every sound clip, real `input
@@ -160,6 +161,23 @@ To add a claim with evidence, cite the run id in the template with `evidence('<r
 fails if the run does not exist. To add a picture, add an item to `sites2/src/media.json` naming a file in this
 repository and, for a test artifact, its run; then add its row to
 [`files/sites2-media-provenance.md`](../files/sites2-media-provenance.md).
+
+### When a new release is published
+
+The pages link to one release and say what a visitor must know before using it, so the link and the words change
+together. `check.mjs` fails while they disagree. Go through these places:
+
+| Place | What it says about alpha 4 |
+|---|---|
+| `src/layout.mjs`, `LINKS.release` | The link behind "Download from GitHub". The "Get the alpha" buttons lead to the section that holds it, so they need no change |
+| `src/layout.mjs`, the announcement line | "Alpha 4", for which systems it is published, and that it is unsigned |
+| `src/pages/home.mjs`, "Local by default" | That the published alpha 4 has one known exception (a link to the next row) |
+| `src/pages/home.mjs`, the note under "Download from GitHub" (its id `alpha-4`, the links to that id and the button's `aria-describedby`) | Its privacy fault with a link to the workaround ([`local-only-http.md`](local-only-http.md)), and that its Linux runtime needs glibc 2.43 or newer |
+| `src/pages/desktop.mjs`, questions 1 and 3 | The same two facts, in more words |
+
+Before removing a warning, check the new files themselves: `readelf -V <program> | grep -o 'GLIBC_[0-9.]*' | sort -Vu
+| tail -1` prints the newest glibc version a Linux program asks for, and the security log says which release holds
+the fix.
 
 Publishing is manual and needs the owner's approval. There is no automatic deployment: no Vercel project has
 `sites2/` as its root, and `sites2/vercel.json` switches automatic Git deployments off for any project that is
@@ -215,10 +233,15 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
   runs or feature pages were ever removed below a bound, `check.mjs` would fail until the bound is lowered.
 - **The look-alike-host check is a prefix test.** It is safe because every allow-listed prefix ends in `/` or is
   a full repository path; keep new entries that way.
-- **The sister-site links are a hand-kept list of three** (docs, P2P network, IDE). The live site now writes
-  its links from one shared list, `site/tools/ecosystem.json` (added to `main` on 2026-12-22), which has four
-  sites: NEXUS Database is not linked from the prototype. If the prototype is taken further it should read that
-  list instead of keeping its own ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
+- **The sister-site links are a hand-kept list.** The footer links the same three sister projects as the live site
+  (Database, P2P Network, IDE), but the live site writes its links from one shared list,
+  `site/tools/ecosystem.json`. If the prototype is taken further it should read that list instead of keeping its
+  own ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
+- **The build steps were tried on Linux only** (Ubuntu 24.04, section 8). The commands need no `make`, so they can be
+  typed on Windows and macOS too, but nobody has followed the page there yet. The chip beside the steps names the
+  system they were tried on.
+- **The warnings about alpha 4 are kept by hand.** `check.mjs` makes sure they are about the release the pages link
+  to. It cannot know whether that release has a fault nobody has written down yet.
 
 ## 7. Troubleshooting
 
@@ -244,9 +267,10 @@ All runs were made on 2026-12-22 in the cloud container, on the files added with
 are the runs made when the site was built; the rows marked "Follow-up" were made after `vercel.json` gained
 `git.deploymentEnabled: false`; the rows marked "After a merge" were made when `main` was merged into the
 branch, up to the merge of `main` at `a4f105ab`. One of those failed and found a fault in the prototype, which
-the last row shows fixed. Later merges are checked with the same commands and archived under the area
+the row after it shows fixed. Later merges are checked with the same commands and archived under the area
 `sites2-merge-checks` (listed in the generated index in [`HistoryTest/README.md`](../../HistoryTest/README.md));
-they get a row here only when they find something. Past runs are never rewritten, so all of them are kept.
+they get a row here only when they find something. The rows marked "Corrected statements" belong to the comparison
+of the pages with the source later that day. Past runs are never rewritten, so all of them are kept.
 
 | What | Result | Run |
 |---|---|---|
@@ -264,6 +288,7 @@ they get a row here only when they find something. Past runs are never rewritten
 | After a merge of `main` (at `fe9c163e`, then at `2b776ccb`): site, checker, docs and suite checks | partial, both runs: 10 of 11 commands; the roadmap index check failed for three pages that `main` had brought in (linked on `main` since) | [`2026-12-22_121635Z_sites2-merge-checks_9596849`](../../HistoryTest/runs/2026-12-22_121635Z_sites2-merge-checks_9596849/RUN.md), [`2026-12-22_121958Z_sites2-merge-checks_e0c67ad`](../../HistoryTest/runs/2026-12-22_121958Z_sites2-merge-checks_e0c67ad/RUN.md) |
 | After a merge of `main` (at `d3b16b64`): the same checks. **This run found a fault:** `build.mjs --check` reported every page as out of date, because the builder counted the folders in `HistoryTest/runs/` and the count had reached 2,700 | fail: 10 of 11 commands. The record's own result text and counts are wrong (they were written before the commands ran); its dated note gives what the log shows | [`2026-12-22_123232Z_sites2-merge-checks_4983143`](../../HistoryTest/runs/2026-12-22_123232Z_sites2-merge-checks_4983143/RUN.md) |
 | After the fix (fixed lower bounds in `src/facts.mjs`, the count check, seven new checker tests) and a merge of `main` (at `a4f105ab`): every check, the full unit test discovery and the conflict-marker check | pass: 13 of 13 commands; 12,778 single checks in `check.mjs`; `test-check.mjs` 52 of 52; 220 unit tests (6 skipped); the browser suite was not run again because no served file changed | [`2026-12-22_125048Z_sites2-merge-checks_28ca26e`](../../HistoryTest/runs/2026-12-22_125048Z_sites2-merge-checks_28ca26e/RUN.md) |
+| Corrected statements: the four build steps of the desktop page, typed into an empty folder until the app was open with both engine programs running. **It found one missing instruction** (the setup must be told which folder the engine is in), which the page has now | pass: 7 of 7 checks; the times, the disk space and the memory on the page are from this run | [`2026-12-22_173818Z_sites2-build-steps_b0c9cb1`](../../HistoryTest/runs/2026-12-22_173818Z_sites2-build-steps_b0c9cb1/RUN.md) |
 
 Not tested: a deployment on the host (none was made), real phones and tablets (sizes were emulated in Chromium
 only), Firefox and Safari, and a screen reader session with a person. These are listed in section 6.

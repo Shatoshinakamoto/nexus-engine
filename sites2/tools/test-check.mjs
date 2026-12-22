@@ -103,6 +103,9 @@ function swap(text, from, to) {
   return out;
 }
 
+/** Address of the release the copy links to, read from the copy so the cases survive a new release. */
+const releaseUrl = () => /href="(https:[^"]*\/releases\/tag\/[^"]+)"/.exec(read('index.html'))[1];
+
 /**
  * The broken copies. `expect` is text the checker must print when it refuses the copy.
  * @type {{name: string, expect: string, apply: () => void}[]}
@@ -204,6 +207,16 @@ const CASES = [
     apply: () => editPage('index.html', (h) => swap(h, /<dt>[\d,]+\+<\/dt><dd>feature pages/, '<dt>99,999+</dt><dd>feature pages')) },
   { name: 'a page quoting a count that nothing checks', expect: 'for something that has no lower bound in src/facts.mjs',
     apply: () => editPage('index.html', (h) => swap(h, '<dd>test runs archived', '<dd>test runs and 40+ providers archived')) },
+  { name: 'a new release linked while the words still describe the old one', expect: 'but the release it links to is',
+    apply: () => editPage('index.html', (h) => swap(h, '/releases/tag/v0.1.0-alpha.', '/releases/tag/v0.1.0-alpha.9')) },
+  { name: 'two pages that link different releases', expect: 'different releases',
+    apply: () => editPage('models/index.html', (h) => swap(h, 'href="../index.html#get"', `href="${releaseUrl()}9" rel="noopener noreferrer"`)) },
+  { name: 'a warning that is about another release than the one linked', expect: 'but the release it links to is',
+    apply: () => editPage('index.html', (h) => swap(h, /<span class="announce-tag">Alpha \d+<\/span><span>Two/, '<span class="announce-tag">Alpha 99</span><span>Two')) },
+  { name: 'a download button that skips what to know first', expect: 'links the release without the note',
+    apply: () => editPage('models/index.html', (h) => swap(h, 'href="../index.html#get">Get the alpha', `href="${releaseUrl()}" rel="noopener noreferrer">Get the alpha`)) },
+  { name: 'the note about the release taken away', expect: '" points at an id that does not exist',
+    apply: () => editPage('index.html', (h) => swap(h, /<p class="notice" id="alpha-\d+"[\s\S]*?<\/p>/, '')) },
   { name: 'build tools no longer kept off the host', expect: '.vercelignore: must list tools',
     apply: () => write('.vercelignore', read('.vercelignore').split('\n').filter((l) => l.trim() !== 'tools').join('\n')) },
   { name: 'unexpected file in the site folder', expect: 'is not an expected file or folder',

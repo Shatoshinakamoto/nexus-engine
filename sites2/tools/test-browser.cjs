@@ -6,8 +6,13 @@
  *          3440 px ultrawide screen, that every picture and sound clip loads, that rendered
  *          text is readable in both themes, that everything works from the keyboard, that
  *          the pages still work with scripts switched off and with reduced motion, and that
- *          the browser reports no error and no content-security-policy violation.
+ *          the browser reports no error and no content-security-policy violation. It also
+ *          clicks every download button and checks that the visitor sees the note on what to
+ *          know first together with the link to the release.
  *          With --shots it also saves screenshots at several screen sizes.
+ *          Checks that only look at one freshly opened page run side by side (up to four at
+ *          a time, never more than the computer has cores); the checks that press keys and
+ *          wait for animations run alone, so a busy computer does not disturb them.
  *
  * Usage:   node sites2/tools/test-browser.cjs [--json FILE] [--shots DIR]
  *            --json FILE   also write the results as JSON to FILE
@@ -31,6 +36,7 @@
  *   - It asserts the site's own controls in a live browser: no console error (a
  *     content-security-policy violation is one), the policy header as configured, and that
  *     build files next to the site are not served (CWE-538).
+ *   - CWE-345 / NIST SI-5: no download button skips the advice about the release.
  *   - WCAG 2.2 AA checks: 1.4.3 contrast, 1.4.10 reflow at 320 px, 2.1.1 keyboard,
  *     2.4.1 skip link, 2.4.7 focus visible, 2.3.3 / 2.2.2 reduced motion, 4.1.2 name and state.
  *
@@ -42,6 +48,7 @@
 const { spawn } = require('node:child_process');
 const { existsSync, statSync, writeFileSync } = require('node:fs');
 const net = require('node:net');
+const { availableParallelism } = require('node:os');
 const { join, resolve } = require('node:path');
 
 const TOOLS = __dirname;
@@ -101,6 +108,29 @@ function record(name, ok, detail) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : `\n      ${String(detail).slice(0, 600)}`}`);
 }
 
+/** How many pages are looked at side by side: enough to be quick, few enough not to overload the computer (CWE-400). */
+const SIDE_BY_SIDE = Math.max(1, Math.min(4, availableParallelism()));
+
+/**
+ * Run checks that do not depend on each other side by side, and report them in the order they are listed, so two
+ * reports can be compared line by line.
+ * @param {((report: typeof record) => Promise<void>)[]} tasks each opens its own page and reports through its argument
+ * @returns {Promise<void>} rejects when a task throws; the caller records that as a failed run
+ */
+async function sideBySide(tasks) {
+  const reports = tasks.map(() => []);
+  let next = 0;
+  const worker = async () => {
+    while (next < tasks.length) { const i = next; next += 1; await tasks[i]((...line) => reports[i].push(line)); }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(SIDE_BY_SIDE, tasks.length) }, worker));
+  } finally {
+    // Also after an error, so the report shows what had been checked before it.
+    for (const lines of reports) for (const line of lines) record(...line);
+  }
+}
+
 /** Ask the system for a free loopback port. */
 function freePort() {
   return new Promise((done, fail) => {
@@ -154,11 +184,15 @@ async function open(browser, url, contextOptions) {
   return { context, page, problems };
 }
 
-/** Scroll through the whole page so lazy pictures load and sections reveal, then return to the top. */
+/**
+ * Scroll through the whole page so lazy pictures load and sections reveal, then return to the top. It waits up to ten
+ * seconds for pictures that are still loading; findBrokenImages then reports any that never arrived.
+ */
 async function walk(page, viewportHeight) {
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += Math.floor(viewportHeight * 0.7)) { await page.evaluate((yy) => window.scrollTo(0, yy), y); await page.waitForTimeout(70); }
   await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => [...document.images].every((i) => i.getClientRects().length === 0 || i.complete), null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(350);
 }
 
@@ -270,32 +304,26 @@ function findFaintText() {
     }
 
     // ---- 2. Every page at every width: no sideways scroll, no browser complaint, pictures load
-    for (const p of PAGES) {
-      for (const size of SIZES) {
-        const { context, page, problems } = await open(browser, base + p.path, { viewport: { width: size.w, height: size.h }, colorScheme: 'dark', hasTouch: size.w < 800, isMobile: size.w < 800 });
-        await walk(page, size.h);
-        const overflow = await page.evaluate(findOverflow);
-        record(`${p.key} at ${size.w} px: no sideways scrolling`, overflow.scrollWidth <= overflow.width && overflow.out.length === 0, JSON.stringify(overflow));
-        const broken = await page.evaluate(findBrokenImages);
-        record(`${p.key} at ${size.w} px: every picture loads`, broken.length === 0, broken.join(', '));
-        record(`${p.key} at ${size.w} px: no browser error, policy violation or outside request`, problems.length === 0, problems.join(' | '));
-        await context.close();
-      }
-    }
+    await sideBySide(PAGES.flatMap((p) => SIZES.map((size) => async (report) => {
+      const { context, page, problems } = await open(browser, base + p.path, { viewport: { width: size.w, height: size.h }, colorScheme: 'dark', hasTouch: size.w < 800, isMobile: size.w < 800 });
+      await walk(page, size.h);
+      const overflow = await page.evaluate(findOverflow);
+      report(`${p.key} at ${size.w} px: no sideways scrolling`, overflow.scrollWidth <= overflow.width && overflow.out.length === 0, JSON.stringify(overflow));
+      const broken = await page.evaluate(findBrokenImages);
+      report(`${p.key} at ${size.w} px: every picture loads`, broken.length === 0, broken.join(', '));
+      report(`${p.key} at ${size.w} px: no browser error, policy violation or outside request`, problems.length === 0, problems.join(' | '));
+      await context.close();
+    })));
 
     // ---- 3. Readable text in both themes, on a laptop and on a phone (WCAG 1.4.3)
-    for (const p of PAGES) {
-      for (const scheme of ['dark', 'light']) {
-        for (const size of [{ w: 1440, h: 900 }, { w: 390, h: 844 }]) {
-          // Reduced motion shows every section at once, so nothing is judged while it is still fading in.
-          const { context, page } = await open(browser, base + p.path, { viewport: { width: size.w, height: size.h }, colorScheme: scheme, reducedMotion: 'reduce' });
-          await walk(page, size.h);
-          const c = await page.evaluate(findFaintText);
-          record(`${p.key}, ${scheme} theme, ${size.w} px: text contrast (${c.judged} pieces of text judged, ${c.skipped} on gradients or pictures skipped)`, c.count === 0 && c.judged > 50, `${c.count} too faint: ${c.faint.join(' | ')}`);
-          await context.close();
-        }
-      }
-    }
+    await sideBySide(PAGES.flatMap((p) => ['dark', 'light'].flatMap((scheme) => [{ w: 1440, h: 900 }, { w: 390, h: 844 }].map((size) => async (report) => {
+      // Reduced motion shows every section at once, so nothing is judged while it is still fading in.
+      const { context, page } = await open(browser, base + p.path, { viewport: { width: size.w, height: size.h }, colorScheme: scheme, reducedMotion: 'reduce' });
+      await walk(page, size.h);
+      const c = await page.evaluate(findFaintText);
+      report(`${p.key}, ${scheme} theme, ${size.w} px: text contrast (${c.judged} pieces of text judged, ${c.skipped} on gradients or pictures skipped)`, c.count === 0 && c.judged > 50, `${c.count} too faint: ${c.faint.join(' | ')}`);
+      await context.close();
+    }))));
 
     // ---- 4. Keyboard and controls, with scripts on
     {
@@ -450,33 +478,60 @@ function findFaintText() {
       await context.close();
     }
 
-    // ---- 6. Scripts switched off: everything is still there
-    for (const p of PAGES) {
-      for (const size of [{ w: 1440, h: 900 }, { w: 390, h: 844 }]) {
-        const { context, page, problems } = await open(browser, base + p.path, { viewport: { width: size.w, height: size.h }, colorScheme: 'dark', javaScriptEnabled: false });
-        const info = await page.evaluate(() => {
-          const visible = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.99; };
-          const cw = document.documentElement.clientWidth;
-          return {
-            noJs: document.documentElement.classList.contains('no-js'),
-            hiddenPanels: [...document.querySelectorAll('[role="tabpanel"]')].filter((e) => !visible(e)).length,
-            hiddenSections: [...document.querySelectorAll('.reveal')].filter((e) => !visible(e)).length,
-            navLinks: [...document.querySelectorAll('[data-nav] ul a')].filter(visible).length,
-            deadButtons: [...document.querySelectorAll('button')].filter(visible).map((b) => b.textContent.trim().slice(0, 20)),
-            transcript: [...document.querySelectorAll('[data-replay] [data-step]')].filter((e) => !visible(e)).length,
-            overflow: document.documentElement.scrollWidth - cw,
-          };
-        });
-        // The only button left without scripts is the phone menu button, which the style sheet replaces with an always-open menu.
-        const dead = info.deadButtons.filter((b) => b !== 'Menu');
-        record(`${p.key} without scripts at ${size.w} px: every tab panel and section is shown, the menu links are reachable, no dead buttons`, info.noJs && info.hiddenPanels === 0 && info.hiddenSections === 0 && info.navLinks >= 5 && dead.length === 0 && info.transcript === 0 && info.overflow <= 0, JSON.stringify(info));
-        record(`${p.key} without scripts at ${size.w} px: no browser error`, problems.length === 0, problems.join(' | '));
+    // ---- 5b. Every download button leads to what to know first (CWE-345)
+    // The release has a known privacy fault, so its link and the whole note about it must be on the screen together,
+    // on a laptop and on a phone, whichever button was used.
+    await sideBySide(PAGES.flatMap((p) => [{ w: 1440, h: 900 }, { w: 390, h: 844 }].map((size) => async (report) => {
+      const wrong = [];
+      let count = 1;
+      for (let i = 0; i < count; i += 1) {
+        const { context, page, problems } = await open(browser, base + p.path, { viewport: { width: size.w, height: size.h }, colorScheme: 'dark', reducedMotion: 'reduce' });
+        const buttons = page.locator('a[href$="#get"]');
+        count = await buttons.count();
+        if (count > 0) {
+          if (!(await buttons.nth(i).isVisible())) await page.locator('[data-nav-toggle]').click(); // On a phone one of them is in the menu.
+          await buttons.nth(i).click();
+          await page.waitForLoadState('networkidle');
+          await page.waitForTimeout(150);
+          const seen = await page.evaluate(() => {
+            const bar = document.querySelector('[data-top]').getBoundingClientRect().bottom;
+            const whole = (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= bar && r.bottom <= window.innerHeight; };
+            const link = document.querySelector('a[href*="/releases/tag/"]');
+            const note = link && document.getElementById(link.getAttribute('aria-describedby'));
+            return { at: window.location.hash, link: Boolean(link) && whole(link), note: Boolean(note) && whole(note) };
+          });
+          if (seen.at !== '#get' || !seen.link || !seen.note || problems.length > 0) wrong.push(`button ${i + 1}: ${JSON.stringify({ ...seen, problems })}`);
+        }
         await context.close();
       }
-    }
+      report(`${p.key} at ${size.w} px: every download button shows the release link together with the whole note on what to know first`, count >= 3 && wrong.length === 0, wrong.join(' | ') || `only ${count} buttons found`);
+    })));
+
+    // ---- 6. Scripts switched off: everything is still there
+    await sideBySide(PAGES.flatMap((p) => [{ w: 1440, h: 900 }, { w: 390, h: 844 }].map((size) => async (report) => {
+      const { context, page, problems } = await open(browser, base + p.path, { viewport: { width: size.w, height: size.h }, colorScheme: 'dark', javaScriptEnabled: false });
+      const info = await page.evaluate(() => {
+        const visible = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0.99; };
+        const cw = document.documentElement.clientWidth;
+        return {
+          noJs: document.documentElement.classList.contains('no-js'),
+          hiddenPanels: [...document.querySelectorAll('[role="tabpanel"]')].filter((e) => !visible(e)).length,
+          hiddenSections: [...document.querySelectorAll('.reveal')].filter((e) => !visible(e)).length,
+          navLinks: [...document.querySelectorAll('[data-nav] ul a')].filter(visible).length,
+          deadButtons: [...document.querySelectorAll('button')].filter(visible).map((b) => b.textContent.trim().slice(0, 20)),
+          transcript: [...document.querySelectorAll('[data-replay] [data-step]')].filter((e) => !visible(e)).length,
+          overflow: document.documentElement.scrollWidth - cw,
+        };
+      });
+      // The only button left without scripts is the phone menu button, which the style sheet replaces with an always-open menu.
+      const dead = info.deadButtons.filter((b) => b !== 'Menu');
+      report(`${p.key} without scripts at ${size.w} px: every tab panel and section is shown, the menu links are reachable, no dead buttons`, info.noJs && info.hiddenPanels === 0 && info.hiddenSections === 0 && info.navLinks >= 5 && dead.length === 0 && info.transcript === 0 && info.overflow <= 0, JSON.stringify(info));
+      report(`${p.key} without scripts at ${size.w} px: no browser error`, problems.length === 0, problems.join(' | '));
+      await context.close();
+    })));
 
     // ---- 7. Reduced motion: nothing fades, slides or types
-    for (const p of PAGES) {
+    await sideBySide(PAGES.map((p) => async (report) => {
       const { context, page } = await open(browser, base + p.path, { viewport: { width: 1440, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' });
       const info = await page.evaluate(() => ({
         revealClass: document.documentElement.classList.contains('js-reveal'),
@@ -485,9 +540,9 @@ function findFaintText() {
         moving: [...document.querySelectorAll('body *')].filter((e) => { const s = getComputedStyle(e); return s.animationName !== 'none' && parseFloat(s.animationDuration) > 0.01 && s.animationIterationCount === 'infinite'; }).length,
         transcriptHidden: [...document.querySelectorAll('[data-replay] [data-step]')].filter((e) => Number(getComputedStyle(e).opacity) < 0.99).length,
       }));
-      record(`${p.key} with reduced motion: sections are shown at once and nothing loops`, !info.revealClass && info.faded === 0 && info.smooth === 'auto' && info.moving === 0 && info.transcriptHidden === 0, JSON.stringify(info));
+      report(`${p.key} with reduced motion: sections are shown at once and nothing loops`, !info.revealClass && info.faded === 0 && info.smooth === 'auto' && info.moving === 0 && info.transcriptHidden === 0, JSON.stringify(info));
       await context.close();
-    }
+    }));
 
     // ---- 8. The not-found page works at any depth
     {

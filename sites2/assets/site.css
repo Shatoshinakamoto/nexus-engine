@@ -133,7 +133,7 @@ svg.arrow { width: 1.1em; height: 1.1em; flex: none; transition: translate .25s 
 .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: 1.25rem 0; }
 .src { font-size: .72rem; color: var(--muted); }
 .fine { color: var(--muted); font-size: .88rem; }
-.fine .link, .faq .link { display: inline; }
+.fine .link, .faq .link, .notice .link, .principle .link { display: inline; }
 
 /* ---------- Kicker: a node on a pin ---------- */
 .kicker { display: inline-flex; align-items: center; gap: .9rem; margin: 0 0 1.25rem; color: var(--text-2); font: 500 .76rem/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
@@ -359,6 +359,8 @@ html.js .term.is-armed [data-step].is-on { opacity: 1; translate: 0; transition:
 .closing-in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
 .closing h2 { font-size: clamp(2.4rem, 5.4vw + .6rem, 5.5rem); line-height: .98; letter-spacing: -.04em; }
 .closing-synapse { position: absolute; left: 50%; top: 50%; width: max(70rem, 100%); translate: -50% -50%; opacity: .6; -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, transparent 45%, #000 85%); mask-image: radial-gradient(ellipse 50% 50% at center, transparent 45%, #000 85%); }
+/* Opaque, so the drawing behind it does not run through the text. */
+.closing .notice { background: var(--surface); }
 .closing-slim { padding-block: clamp(4rem, 8vw, 7rem); }
 .closing-slim h2 { font-size: clamp(2rem, 3.6vw + .6rem, 3.8rem); }
 
@@ -546,6 +548,9 @@ html.no-js .num-panel-title { display: flex; }
 .step { min-width: 0; padding: clamp(1.1rem, 2vw, 1.5rem); border: 1px solid var(--line); border-radius: 1.25rem; background: var(--surface); }
 .step h3 { display: flex; align-items: baseline; gap: .9rem; margin-bottom: .75rem; font-size: 1.3rem; }
 .step p { margin: 0 0 1rem; color: var(--text-2); }
+/* The requirements card has a list and a closing link instead of a command box. */
+.step .ticks { margin: 0 0 1rem; }
+.step .step-foot { margin-bottom: 0; }
 @media (max-width: 61.99rem) { .start-grid { grid-template-columns: minmax(0, 1fr); } .start-grid .section-head { position: static; } }
 /* Code blocks keep dark colours in both themes, like a terminal. */
 .code { overflow: hidden; border: 1px solid #1c2238; border-radius: .9rem; background: #05070e; color: #dfe5f7; }

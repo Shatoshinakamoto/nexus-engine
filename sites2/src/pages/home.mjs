@@ -29,6 +29,8 @@
 export function home(h, facts) {
   const { img, status, evidence, kicker, audio, doc, gh, EXT, root, links, esc, synapse, halo } = h;
   const inj = facts.inject;
+  /** A feature page in the repository's docs (for what the published docs site does not carry yet). */
+  const feat = (name) => `${links.repo}/blob/main/docs/features/${name}.md`;
   const arrow = '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
   /** One row of the research list. */
@@ -90,7 +92,7 @@ export function home(h, facts) {
     <h1 id="hero-title">Every kind of model,<br><span class="grad">on your own computer.</span></h1>
     <p class="lead">NEXUS runs text, vision, speech and image models in its own native runtime. It speaks the OpenAI and Ollama APIs your tools already use, and it archives every test run so you can check each claim on this page.</p>
     <div class="actions">
-      <a class="btn btn-lg" href="${links.release}" ${EXT}>Get the alpha</a>
+      <a class="btn btn-lg" href="#get">Get the alpha</a>
       <a class="btn btn-ghost btn-lg" href="${root}models/">See what it runs ${arrow}</a>
     </div>
   </div>
@@ -198,8 +200,8 @@ export function home(h, facts) {
       <h2 id="principles-title">Built so you do not have to take our word for it</h2>
     </header>
     <dl class="principles">
-      <div class="principle reveal"><dt>Local by default</dt><dd>Every service listens on 127.0.0.1 only, and Offline Mode ships switched on. Nothing leaves the computer unless you turn a network feature on.</dd></div>
-      <div class="principle reveal"><dt>It asks before it acts</dt><dd>Risky tool calls and sensitive settings wait for your answer in a system dialog. Each decision is written to an activity log whose entries are chained by hash, so a missing one shows.</dd></div>
+      <div class="principle reveal"><dt>Local by default</dt><dd>Every service listens on 127.0.0.1 only, and Offline Mode ships switched on. Nothing leaves the computer unless you turn a network feature on. The published alpha 4 has <a class="link" href="#alpha-4">one known exception</a>.</dd></div>
+      <div class="principle reveal"><dt>It asks before it acts</dt><dd>Sensitive settings, and every tool you mark \u201cAsk me first\u201d, wait for your answer in a system dialog. Destructive tools are refused until you put them on that list. Each decision is written to an activity log whose entries are chained by hash, so a missing one shows.</dd></div>
       <div class="principle reveal"><dt>Open source</dt><dd>MIT or Apache-2.0, whichever suits you. Read the code, build it yourself and change it.</dd></div>
       <div class="principle reveal"><dt>The evidence is on file</dt><dd>Test runs are archived with what was run, on what, and how it ended: passes, failures, partial results and runs later marked invalid. They are never rewritten.</dd></div>
     </dl>
@@ -231,22 +233,23 @@ export function home(h, facts) {
         <svg class="glyph" viewBox="0 0 120 80" aria-hidden="true" focusable="false"><path class="g-l" d="M34 16v48M34 40c0-14 26-8 26-22M34 46c0 12 30 4 30 18"/><circle class="g-n t1" cx="34" cy="16" r="4"/><circle class="g-n t2" cx="34" cy="64" r="4"/><circle class="g-n t3" cx="60" cy="18" r="4"/><circle class="g-n t4" cx="64" cy="64" r="4"/><path class="g-l" d="M78 30h24M78 42h18M78 54h22"/></svg>
         <p class="path-tag mono">Own it</p>
         <h3>The source</h3>
-        <p>Clone the repository, build it with Cargo and run the same tests we do. The licence lets you keep what you change.</p>
+        <p>Clone the engine and NEXUS Database side by side, build with Cargo and run the same tests we do. The licence lets you keep what you change.</p>
         <a class="link" href="${links.repo}" ${EXT}>Go to GitHub ${arrow}</a>
       </li>
     </ul>
   </div>
 </section>
 
-<section class="closing" aria-labelledby="closing-title">
+<section class="closing" id="get" aria-labelledby="closing-title">
   ${synapse({ w: 1600, h: 520, count: 90, seed: 77, inner: 0.55, outer: 1.0, cls: 'closing-synapse' })}
   <div class="wrap closing-in">
     <h2 id="closing-title">Run it yourself.<br>Check it yourself.</h2>
     <p class="lead">The alpha is a pre-release: unsigned engine binaries for Windows, Linux and macOS, and the source to build everything else.</p>
     <div class="actions">
-      <a class="btn btn-lg" href="${links.release}" ${EXT}>Get the alpha</a>
+      <a class="btn btn-lg" href="${links.release}" aria-describedby="alpha-4" ${EXT}>Download from GitHub</a>
       <a class="btn btn-ghost btn-lg" href="${gh('HistoryTest')}" ${EXT}>Read the test history</a>
     </div>
+    <p class="notice" id="alpha-4" role="note"><span class="announce-tag">Alpha 4</span><span>Two things to know first. If a proxy server is set on your computer, this download can send your chats to it; the source is already fixed (<a class="link" href="${feat('local-only-http')}" ${EXT}>how to avoid it</a>). On Linux, its model runtime needs glibc 2.43 or newer, so it does not start on Ubuntu 24.04 (<a class="link" href="${root}desktop/#start">one you build yourself</a> does).</span></p>
   </div>
 </section>
 `;

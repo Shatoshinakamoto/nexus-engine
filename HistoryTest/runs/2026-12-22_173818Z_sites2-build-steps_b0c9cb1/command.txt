@@ -1,0 +1,12 @@
+# Step 1 (its own folder, no account)
+git clone https://github.com/Shatoshinakamoto/nexus-engine.git
+git clone https://github.com/Shatoshinakamoto/nexus-database.git
+cd nexus-engine
+# Step 2
+cargo build --release --locked -p nexus-proxy -p nexus-runtime
+# Step 3
+npm --prefix claude-ui ci --ignore-scripts
+# Step 4
+npm --prefix claude-ui run build
+cd claude-rust
+cargo run --locked -p claude-rust

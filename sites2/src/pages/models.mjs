@@ -334,7 +334,7 @@ export function models(h) {
     <div class="faq reveal">
       <details><summary>Is this a wrapper around llama.cpp or Ollama?</summary><p>No. The models run in NEXUS&rsquo;s own Rust runtime. llama.cpp and diffusers are used as references to check the results against, which is where numbers like &ldquo;the same token ids&rdquo; and &ldquo;1 step in 255&rdquo; come from.</p></details>
       <details><summary>Do I need a GPU?</summary><p>No, and for pictures, speech and vision a GPU would not be used today. That is why the timings on this page are long. GPU support for these models is planned, and any GPU work in NEXUS asks for your yes first, because the same GPU usually draws your screen.</p></details>
-      <details><summary>Do I have to convert my models?</summary><p>No. With direct loading switched on, NEXUS runs a GGUF file, a safetensors checkpoint or a model already installed for Ollama or LM Studio as it is, with no second copy. <a class="link" href="${doc('learn/direct-loading.html')}" ${EXT}>How direct loading works</a></p></details>
+      <details><summary>Do I have to convert my models?</summary><p>No. NEXUS runs a GGUF file, a safetensors checkpoint or a model already installed for Ollama or LM Studio as it is, with no second copy. This is called direct loading, and it is on unless you switch it off. <a class="link" href="${doc('learn/direct-loading.html')}" ${EXT}>How direct loading works</a></p></details>
       <details><summary>Where do the pictures and clips on this page come from?</summary><p>Each one is a file written by a test run and kept in the repository&rsquo;s test history. The site&rsquo;s build checks every file against the checksum recorded by that run, and each picture links to the run it came from. Pictures are re-encoded as WebP to keep the page light; the originals are in the run folders.</p></details>
       <details><summary>Does NEXUS come with the models?</summary><p>No. You bring the model files, and each model keeps its own licence. NEXUS records the licence it detects and will not fetch a model with special terms until you accept them.</p></details>
       <details><summary>Why show a result that failed?</summary><p>Because it is true, and because it saves the next person the same experiment. Runs are never deleted or rewritten: a result that did not hold is kept and labelled.</p></details>
@@ -346,7 +346,7 @@ export function models(h) {
   <div class="wrap closing-in">
     <h2 id="closing-title">Bring a model. See what it does.</h2>
     <div class="actions">
-      <a class="btn btn-lg" href="${links.release}" ${EXT}>Get the alpha</a>
+      <a class="btn btn-lg" href="${root}index.html#get">Get the alpha</a>
       <a class="btn btn-ghost btn-lg" href="${root}desktop/">See the desktop app ${arrow}</a>
     </div>
   </div>

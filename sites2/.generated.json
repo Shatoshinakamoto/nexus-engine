@@ -3,23 +3,23 @@
   "files": [
     {
       "file": "index.html",
-      "sha256": "58df02341a4ecbbe9e15ed52fa4d3d567450400c553f2b109e4a8e4637c1fa0a",
-      "bytes": 53438
+      "sha256": "aa7c382307ad315ae53e2760633ed7c1c9f1a9ede187bddef0d4289c4d18611f",
+      "bytes": 54069
     },
     {
       "file": "models/index.html",
-      "sha256": "dc3002e54fd3d15b4204a4f60caf87f5b1a071f9e260bcc0af79c19067062b78",
-      "bytes": 45013
+      "sha256": "f668fa73b1d028d78d0e722c3805003f29c1b9d883f7f4d80ded0644313893bf",
+      "bytes": 44910
     },
     {
       "file": "desktop/index.html",
-      "sha256": "85a4d82b1d360a64a2f6bf20d2dfaf0a1b22385f3f07972b1f80af351adb855d",
-      "bytes": 33777
+      "sha256": "ed58aa95c9274aa3912c043e6533cce27a7a060f611df7b523c04b3b193694bb",
+      "bytes": 36556
     },
     {
       "file": "404.html",
-      "sha256": "d33101a1e92079703046de37f28f255a427da34925adc70f2f5df962ab9f323b",
-      "bytes": 18384
+      "sha256": "abe2084d43a2eeb9a678fe49709949cad7ba9697139a9d1f31de45bc6d5d799e",
+      "bytes": 18325
     }
   ],
   "runs": [
@@ -77,6 +77,10 @@
     },
     {
       "run": "2026-12-12_211533Z_runtime-diffusion_d71c241",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-22_173818Z_sites2-build-steps_b0c9cb1",
       "verdict": "pass"
     }
   ]

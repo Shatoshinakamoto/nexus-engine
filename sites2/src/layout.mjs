@@ -29,6 +29,7 @@ export const LINKS = {
   repo: 'https://github.com/Shatoshinakamoto/nexus-engine',
   release: 'https://github.com/Shatoshinakamoto/nexus-engine/releases/tag/v0.1.0-alpha.4',
   releases: 'https://github.com/Shatoshinakamoto/nexus-engine/releases',
+  database: 'https://nexus-database-docs.vercel.app/',
   network: 'https://p2p-ai-docs.vercel.app/',
   ide: 'https://nexus-p2p-ide-docs.vercel.app/',
 };
@@ -44,6 +45,7 @@ const NAV = [
 
 const ICON_MENU = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const ICON_THEME = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const ICON_ON = '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const ICON_OUT = '<svg class="out" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 
 /**
@@ -65,6 +67,10 @@ export function page({ title, description, root, active, body, facts }) {
     return `<li><a href="${esc(href(item))}"${current}${ext}>${esc(item.label)}${item.ext ? ICON_OUT : ''}</a></li>`;
   }).join('');
   const home = active === 'home' ? '#top' : `${root}index.html`;
+  // SECURITY: every download button leads to the one section that names what to know before using the download
+  // (its privacy fault, the Linux it needs) and holds the only link to the release. check.mjs fails if a page
+  // links the release from anywhere else (CWE-345, NIST SI-5).
+  const download = active === 'home' ? '#get' : `${root}index.html#get`;
   return `<!doctype html>
 <html lang="en" class="no-js">
 <head>
@@ -86,7 +92,7 @@ export function page({ title, description, root, active, body, facts }) {
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to the content</a>
-<p class="announce"><a href="${LINKS.release}" rel="noopener noreferrer"><span class="announce-tag">Alpha 4</span><span>Pre-release engine builds for Windows, Linux and macOS are out. They are unsigned.&nbsp;${ICON_OUT}</span></a></p>
+<p class="announce"><a href="${download}"><span class="announce-tag">Alpha 4</span><span>Pre-release engine builds for Windows, Linux and macOS are out. They are unsigned.&nbsp;${ICON_ON}</span></a></p>
 <header class="top" data-top>
   <div class="top-in wrap">
     <a class="brand" href="${home}" aria-label="NEXUS Engine, home"><img src="${root}assets/media/logo-64.png" width="64" height="64" alt=""><span class="brand-name">NEXUS<span> Engine</span></span></a>
@@ -96,7 +102,7 @@ export function page({ title, description, root, active, body, facts }) {
       <div class="nav-cta">
         <button type="button" class="icon-btn" data-theme-toggle hidden><span class="sr" data-theme-label>Switch between dark and light</span>${ICON_THEME}</button>
         <a class="btn btn-ghost btn-sm" href="${LINKS.repo}" rel="noopener noreferrer">GitHub</a>
-        <a class="btn btn-sm" href="${LINKS.release}" rel="noopener noreferrer">Get the alpha</a>
+        <a class="btn btn-sm" href="${download}">Get the alpha</a>
       </div>
     </nav>
   </div>
@@ -133,6 +139,7 @@ ${body}
     </ul></nav>
     <nav aria-label="Ecosystem"><h2>Ecosystem</h2><ul>
       <li><a href="${LINKS.repo}" rel="noopener noreferrer">Source on GitHub</a></li>
+      <li><a href="${LINKS.database}" rel="noopener noreferrer">NEXUS Database</a></li>
       <li><a href="${LINKS.network}" rel="noopener noreferrer">NEXUS P2P Network</a></li>
       <li><a href="${LINKS.ide}" rel="noopener noreferrer">NEXUS P2P IDE</a></li>
       <li><a href="${LINKS.docs}learn/credits.html" rel="noopener noreferrer">Credits and licences</a></li>

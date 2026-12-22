@@ -1,0 +1,10 @@
+npm --prefix claude-ui ci --ignore-scripts --no-audit --no-fund
+
+added 31 packages in 2s
+npm --prefix claude-rust ci --ignore-scripts --no-audit --no-fund
+
+added 5 packages in 898ms
+
+real	0m4.008s
+user	0m2.243s
+sys	0m0.905s

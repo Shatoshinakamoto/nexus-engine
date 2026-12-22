@@ -1,0 +1,11 @@
+id: 2026-12-22_173818Z_sites2-build-steps_b0c9cb1
+verdict: pass
+verdict_reason: Every command of the page ended with exit code 0 and the app opened with both engine programs running.
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1086.0
+commit: b0c9cb1335db8ae7cfc25f9e8348b268a2e92e31
+machine: cloud

@@ -17,6 +17,7 @@ leaves the site and does not start with one of them. **Syntax:** a full `https:/
 const ALLOWED_PREFIXES = [
   'https://nexus-engine-docs-sigma.vercel.app/',
   'https://github.com/Shatoshinakamoto/nexus-engine',
+  'https://nexus-database-docs.vercel.app/',
   'https://p2p-ai-docs.vercel.app/',
   'https://nexus-p2p-ide-docs.vercel.app/',
 ];
@@ -26,6 +27,7 @@ const ALLOWED_PREFIXES = [
 |---|---|---|---|---|
 | `https://nexus-engine-docs-sigma.vercel.app/` | The current public NEXUS site. The prototype does not copy the documentation; "Docs" and "Read more" links go there | The path must be a page that exists in `site/` in this repository | the owner's sites2 prototype task | 2026-12-22 |
 | `https://github.com/Shatoshinakamoto/nexus-engine` | Source, releases, and the archived test run each evidence chip points at | A `blob/main/` or `tree/main/` path must exist in this repository (no `..`, no absolute path) | the owner's sites2 prototype task | 2026-12-22 |
+| `https://nexus-database-docs.vercel.app/` | The sister project's site (NEXUS Database), linked once in the footer. The engine is built with that project's source, and the live site links it too (`site/tools/ecosystem.json`) | none (outside this repository) | the owner's sites2 prototype task (found missing when the pages were compared with `main`) | 2026-12-22 |
 | `https://p2p-ai-docs.vercel.app/` | The sister project's site (peer network), linked once in the footer | none (outside this repository) | the owner's sites2 prototype task | 2026-12-22 |
 | `https://nexus-p2p-ide-docs.vercel.app/` | The sister project's site (IDE), linked once in the footer | none (outside this repository) | the owner's sites2 prototype task | 2026-12-22 |
 
@@ -43,9 +45,10 @@ link, a missing `rel` and a made-up repository path are each refused).
 **Risks:** a broad prefix (a whole host such as `https://github.com/`, or a prefix without the trailing slash such
 as `https://example.org` that also matches `https://example.org.attacker.test/`) lets a later edit send visitors
 anywhere under it (CWE-601). A link to a repository path that does not exist tells visitors there is evidence
-where there is none (CWE-345); the path check exists for that reason. Because the repository is private today,
-GitHub links show a not-found page to visitors who are not signed in with access: the pages say the repository is
-private where that matters, and the links start working if it is made public.
+where there is none (CWE-345); the path check exists for that reason. The repository is public, so these links open
+without signing in (checked on 2026-12-22: the repository, the release page and a page under `docs/` each answer 200
+to a request without an account). A run or page that exists only on this branch gives a not-found page until the
+branch is merged.
 
 ## 2. Upload exclusions (`sites2/.vercelignore`)
 

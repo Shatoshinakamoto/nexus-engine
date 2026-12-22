@@ -11,12 +11,18 @@
  * Content rule (owner): the screenshots are byte-identical copies of docs/screenshots
  *          (live captures of the Tauri app, not mock-ups). Views the app itself marks as
  *          experimental are marked the same way here, and the page says plainly that no
- *          installer is published yet.
+ *          installer is published yet. What a visitor must know about the published engine
+ *          download (the Linux version it needs, its known privacy fault) is in the
+ *          questions; docs/features/sites2-prototype.md lists every place to change when a
+ *          new release is published.
  *
  * Security controls: values from data files are escaped by the helpers (CWE-79); no inline
  *          script, style or event handler (CSP, OWASP ASVS V14.4); links use the allow-listed
- *          bases (CWE-601). The install commands shown run as the current user, never with
- *          sudo (CWE-250), and use `npm ci --ignore-scripts` through the Makefile (CWE-829).
+ *          bases (CWE-601). The commands shown run as the current user, never with sudo
+ *          (CWE-250): system packages are named and linked, not installed by a command here.
+ *          They build with `cargo --locked` and `npm ci --ignore-scripts`, so only what the
+ *          lock files pin is built (CWE-494, CWE-829). They are the commands behind the
+ *          Makefile's desktop targets, written out because Windows has no make.
  *
  * Dependencies: ../lib.mjs (through the helper set).
  */
@@ -27,7 +33,7 @@
  * @returns {string} HTML
  */
 export function desktop(h) {
-  const { img, status, kicker, code, doc, EXT, root, links, esc, halo } = h;
+  const { img, status, evidence, kicker, code, doc, EXT, root, links, esc, halo } = h;
   const arrow = '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   const feat = (name) => `${links.repo}/blob/main/docs/features/${name}.md`;
 
@@ -65,7 +71,7 @@ export function desktop(h) {
     <p class="lead">One window to chat, manage models, connect tools and see everything the engine did. It runs as you, stays on this computer and asks before it acts.</p>
     <div class="actions">
       <a class="btn btn-lg" href="#start">Build it from source</a>
-      <a class="btn btn-ghost btn-lg" href="${links.release}" ${EXT}>Get the engine alpha</a>
+      <a class="btn btn-ghost btn-lg" href="${root}index.html#get">Get the engine alpha</a>
     </div>
     <p class="notice" role="note">${status('planned')}<span>Installers for the desktop app are not published yet. Today you build it from source. The alpha download holds the engine binaries only.</span></p>
   </div>
@@ -81,8 +87,8 @@ export function desktop(h) {
   <div class="wrap">
     <header class="section-head reveal">
       ${kicker('A walk through the app')}
-      <h2 id="views-title">Seven views, nothing hidden</h2>
-      <p class="section-lead">Each screenshot is the real app with the real engine behind it. Views the app labels Experimental carry the same label here.</p>
+      <h2 id="views-title">Seven views, shown as they are</h2>
+      <p class="section-lead">Each screenshot is the real app with the real engine behind it. The app\u2019s sidebar has more views than these seven. The ones it labels Experimental carry the same label here.</p>
     </header>
     <div class="numbered numbered-wide" data-tabs>
       <ul class="num-tabs" role="tablist" aria-label="Views of NEXUS Desktop" aria-orientation="vertical">
@@ -117,26 +123,46 @@ export function desktop(h) {
   <div class="wrap start-grid">
     <header class="section-head reveal">
       ${kicker('Getting started')}
-      <h2 id="start-title">Build it in three steps</h2>
-      <p class="section-lead">You need Rust 1.89 or newer, Node.js 22.5 or newer and Python 3.10 or newer. Nothing here needs sudo.</p>
+      <h2 id="start-title">Build it in four steps</h2>
+      <p class="section-lead">The app runs two engine programs, the proxy and the runtime, so you build those first. Run every command as yourself: none of them needs administrator rights.</p>
+      <p class="meta-row">${evidence('2026-12-22_173818Z_sites2-build-steps_b0c9cb1', 'These steps on Ubuntu 24.04')}</p>
       <p class="meta-row">${status('planned')}<span class="src mono">Installers on the release page</span></p>
     </header>
-    <ol class="steps" role="list">
-      <li class="step reveal">
-        <h3><span class="num mono">01</span>Get the source</h3>
-        ${code('git clone https://github.com/Shatoshinakamoto/nexus-engine.git\ncd nexus-engine', 'Terminal')}
-      </li>
-      <li class="step reveal">
-        <h3><span class="num mono">02</span>Install what the app needs</h3>
-        <p>This installs exactly what the lock files list and runs no install scripts.</p>
-        ${code('make desktop-install', 'Terminal')}
-      </li>
-      <li class="step reveal">
-        <h3><span class="num mono">03</span>Build and open it</h3>
-        <p>The first build compiles the app, so it takes a while. After that it starts quickly.</p>
-        ${code('make desktop', 'Terminal')}
-      </li>
-    </ol>
+    <div class="steps">
+      <div class="step reveal">
+        <h3>Before you start</h3>
+        <ul class="ticks" role="list">
+          <li>About 10 GB of free disk space, and 16 GB of memory: one part of the build needs 7 GB by itself.</li>
+          <li>Rust, installed with rustup. The repository picks the exact release.</li>
+          <li>Node.js 22.5 or newer. The tool gateway needs 22.13 or newer.</li>
+          <li>On Linux: a C++ compiler, the development packages of WebKitGTK 4.1 and D-Bus, and a keyring such as GNOME Keyring or KWallet.</li>
+          <li>On Windows: the Visual Studio C++ build tools.</li>
+        </ul>
+        <p class="step-foot"><a class="link" href="${links.repo}/blob/main/docs/commands/claude-rust.md" ${EXT}>All requirements by system ${arrow}</a></p>
+      </div>
+      <ol class="steps" role="list">
+        <li class="step reveal">
+          <h3><span class="num mono">01</span>Get the source</h3>
+          <p>Two repositories, side by side: the engine is built with NEXUS Database from the folder next to it.</p>
+          ${code('git clone https://github.com/Shatoshinakamoto/nexus-engine.git\ngit clone https://github.com/Shatoshinakamoto/nexus-database.git\ncd nexus-engine', 'Terminal')}
+        </li>
+        <li class="step reveal">
+          <h3><span class="num mono">02</span>Build the engine</h3>
+          <p>On four processor cores our first build took 13 minutes, after the download of its libraries.</p>
+          ${code('cargo build --release --locked -p nexus-proxy -p nexus-runtime', 'Terminal')}
+        </li>
+        <li class="step reveal">
+          <h3><span class="num mono">03</span>Install what the app needs</h3>
+          <p>This installs exactly what the lock file lists and runs no install scripts.</p>
+          ${code('npm --prefix claude-ui ci --ignore-scripts', 'Terminal')}
+        </li>
+        <li class="step reveal">
+          <h3><span class="num mono">04</span>Build and open it</h3>
+          <p>Compiling the app took us 2 more minutes. A short setup opens first, and nothing runs until you finish or skip it. In its step “Find NEXUS”, name your nexus-engine folder and choose the two programs you built.</p>
+          ${code('npm --prefix claude-ui run build\ncd claude-rust\ncargo run --locked -p claude-rust', 'Terminal')}
+        </li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -147,9 +173,9 @@ export function desktop(h) {
       <h2 id="faq-title">Before you build</h2>
     </header>
     <div class="faq reveal">
-      <details><summary>Why is there no installer?</summary><p>The project is in alpha. Engine binaries are published for Windows, Linux and macOS, and they are unsigned. No installer for the desktop app has been published yet. The repository holds the script that builds them, and publishing them is planned.</p></details>
+      <details><summary>Why is there no installer?</summary><p>The project is in alpha. Engine binaries are published for Windows, Linux and macOS, and they are unsigned. The Linux runtime in that download needs glibc 2.43 or newer, so it does not start on Ubuntu 24.04. One you build yourself does. No installer for the desktop app has been published yet. The repository holds the script that builds them, and publishing them is planned.</p></details>
       <details><summary>Which systems does it run on?</summary><p>The app is built with Tauri. It is driven end to end in tests on Linux, and it is built and tested on Windows. It has not been tested on macOS yet, although engine binaries for macOS are published.</p></details>
-      <details><summary>Does it send my chats anywhere?</summary><p>No. Models run on your computer, services listen on 127.0.0.1 only and Offline Mode is on from the start. There is no telemetry and no account.</p></details>
+      <details><summary>Does it send my chats anywhere?</summary><p>No. Models run on your computer, services listen on 127.0.0.1 only and Offline Mode is on from the start. There is no telemetry and no account.</p><p>The published alpha 4 has one known fault here. If a proxy server is set on your computer, that download can send your chats to it. The source you build from is fixed, but a new download is not out yet. <a class="link" href="${feat('local-only-http')}" ${EXT}>What happens and how to avoid it</a></p></details>
       <details><summary>Can I use the models I already have?</summary><p>Yes. The Models view lists what it finds from Ollama and LM Studio, and direct loading runs GGUF and safetensors files as they are. <a class="link" href="${doc('learn/direct-loading.html')}" ${EXT}>How direct loading works</a></p></details>
       <details><summary>What do the Experimental labels mean?</summary><p>The view works and you can use it, but it may change and it has had less testing. The app marks these views itself, in its sidebar, and marks views that are not built yet as Soon.</p></details>
     </div>
