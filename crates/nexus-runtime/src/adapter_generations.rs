@@ -6,6 +6,9 @@
 //          provenance chain. One generation can be enabled; `serve` applies it
 //          automatically whenever the model loads. Generations are added,
 //          enabled, disabled and deleted without ever touching the base file.
+//          A shared LoRA adapter the person chose to use on a model (community
+//          hub plan row CSH-48) is a generation as well, marked with the
+//          community item it came from.
 // Inputs:  `.nxu` bytes (untrusted until verified), a model name, the base
 //          the update must match, the growth limits. On load: the store's own
 //          `index.json` and update files (local state, re-checked anyway).
@@ -32,6 +35,9 @@
 //     (CWE-400); the free-space floor is checked before a copy is written.
 //   - The index has no free-text fields and refuses unknown keys
 //     (CWE-20, CWE-117 for anything shown in logs or the desktop).
+//   - A generation from a community item is marked for good, so it is never
+//     sent out as this installation's own training (CWE-345), and its larger
+//     strength limit applies to it alone and is itself bounded.
 // Dependencies: crate modules only (`nxu`, `growth_limits`); serde.
 // =============================================================================
 
@@ -50,6 +56,21 @@ pub const MAX_GENERATIONS: usize = 64;
 const MAX_INDEX_BYTES: u64 = 1024 * 1024;
 /// Index format version.
 const INDEX_V: u32 = 1;
+/// Most a community adapter that the person chose may change one layer, in thousandths of the layer's own size (its
+/// Frobenius norm): 500 means half.
+///
+/// Updates that arrive without a person choosing them keep [`nxu::DEFAULT_MAX_REL_NORM`] (5 percent). A shared
+/// adapter is different: people train them to change a model visibly. Of 12 public LoRA adapters for one 0.5B model
+/// measured on 2026-12-22, 4 changed some layer by more than 5 percent, the strongest by 11.3 percent.
+///
+/// This limit catches adapters that would drown the model (a wrong scale, a damaged file). It does not judge what an
+/// adapter teaches: a harmful one can be weak. That is why the publisher and the warnings are shown first.
+pub const MAX_HUB_REL_NORM_MILLI: u32 = 500;
+/// Largest file made from a community adapter: 512 MiB, twice the limit of other updates. A rank 64 adapter for every
+/// projection of an 8B model is about 340 MiB in half precision.
+pub const MAX_HUB_UPDATE_BYTES: u64 = 512 * 1024 * 1024;
+/// Largest rank of a community adapter; other updates keep [`nxu::MAX_RANK`] (64).
+pub const MAX_HUB_RANK: u64 = 128;
 
 /// Where a generation came from. Shown to the user; never used for trust.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +84,60 @@ pub enum Source {
     Passive,
     /// A merged network round (NT-08).
     Network,
+}
+
+/// Which community item a generation was made from (hub plan row CSH-48).
+///
+/// The generation is signed by this installation, because a shared adapter has to be written again for the exact
+/// model file it is used on. This mark keeps its true origin with it.
+///
+/// Older builds do not know this field and refuse the whole index of a model that has such a generation. They then
+/// serve the plain model, which is the safe side.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HubOrigin {
+    /// Manifest CID of the installed item (`bafkrei...`, 59 characters).
+    pub manifest: String,
+    /// The strength limit this generation was checked with, in thousandths (1 to [`MAX_HUB_REL_NORM_MILLI`]).
+    pub max_rel_norm_milli: u32,
+}
+
+impl HubOrigin {
+    /// A mark for the item `manifest`, with the current limit [`MAX_HUB_REL_NORM_MILLI`].
+    ///
+    /// # Errors
+    /// `bad_cid` when `manifest` is not the CID of a manifest.
+    pub fn new(manifest: &str) -> Result<Self, String> {
+        let h = Self {
+            manifest: manifest.to_string(),
+            max_rel_norm_milli: MAX_HUB_REL_NORM_MILLI,
+        };
+        if h.is_valid() {
+            Ok(h)
+        } else {
+            Err("bad_cid".into())
+        }
+    }
+
+    /// Fixed format and range.
+    ///
+    /// # Security
+    /// The CID is shown and compared, never used as a path; a fixed alphabet and length keep it plain (CWE-20,
+    /// CWE-117). The limit cannot be raised by editing the index (CWE-15).
+    fn is_valid(&self) -> bool {
+        self.manifest.len() == 59
+            && self.manifest.starts_with("bafkrei")
+            && self
+                .manifest
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || (b'2'..=b'7').contains(&b))
+            && (1..=MAX_HUB_REL_NORM_MILLI).contains(&self.max_rel_norm_milli)
+    }
+
+    /// The limit as the verifier wants it (a share of the layer's own size).
+    fn max_rel_norm(&self) -> f64 {
+        f64::from(self.max_rel_norm_milli) / 1000.0
+    }
 }
 
 /// One stored generation. Every field is fixed-format (no free text).
@@ -87,6 +162,9 @@ pub struct Generation {
     pub added_at: i64,
     pub bytes: u64,
     pub source: Source,
+    /// Set when the generation was made from a community item; absent for every other one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hub: Option<HubOrigin>,
 }
 
 /// A model's `index.json`.
@@ -141,6 +219,9 @@ impl Index {
             if !is_hex(&g.signer, 16) && !is_hex(&g.signer, 64) {
                 return bad("signer");
             }
+            if g.hub.as_ref().is_some_and(|h| !h.is_valid()) {
+                return bad("community item");
+            }
         }
         if let Some(a) = &self.active {
             if self.get(a).is_none() {
@@ -167,6 +248,21 @@ fn is_hex(s: &str, len: usize) -> bool {
 
 fn file_name(update_id: &str) -> String {
     format!("gen-{}.nxu", &update_id[..16])
+}
+
+/// The verify policy at `now`: the usual one, with the item's own strength limit and the wider size and rank limits
+/// for a community item.
+///
+/// SECURITY: every limit stays bounded (CWE-400), and the wider ones never apply to an update that arrived without a
+/// person choosing it.
+fn policy_for(hub: Option<&HubOrigin>, now: i64) -> VerifyPolicy {
+    let mut p = VerifyPolicy::at(now);
+    if let Some(h) = hub {
+        p.max_rel_norm = h.max_rel_norm();
+        p.max_update_bytes = MAX_HUB_UPDATE_BYTES;
+        p.max_rank = MAX_HUB_RANK;
+    }
+    p
 }
 
 /// Normalises a full or short (at least 8 hex) update id against the index.
@@ -304,8 +400,63 @@ impl Store {
         limits: &GrowthLimits,
         now: i64,
     ) -> Result<Generation, String> {
-        let v = nxu::verify(bytes, base, &VerifyPolicy::at(now))
+        self.add_checked(model, base, bytes, source, None, enable, limits, now)
+            .map(|r| r.0)
+    }
+
+    /// Like [`Self::add`], for an update this installation made from the community item `hub` (CSH-48).
+    ///
+    /// Returns the generation and its strongest change to one layer, as a share of that layer's own size (0.05 is 5
+    /// percent), so the person can be told how strongly the adapter changes the model.
+    ///
+    /// Security: the same checks as [`Self::add`], except that one layer may change by up to the item's own limit
+    /// instead of 5 percent; the limit is stored with the generation and is used again at every load. The caller
+    /// must have the person's own choice of this item for this model.
+    ///
+    /// # Errors
+    /// As [`Self::add`], and `bad_cid` for a mark that is not valid.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_hub<B: BaseView>(
+        &self,
+        model: &str,
+        base: &B,
+        bytes: &[u8],
+        hub: HubOrigin,
+        enable: bool,
+        limits: &GrowthLimits,
+        now: i64,
+    ) -> Result<(Generation, f64), String> {
+        if !hub.is_valid() {
+            return Err("bad_cid".into());
+        }
+        self.add_checked(
+            model,
+            base,
+            bytes,
+            Source::File,
+            Some(hub),
+            enable,
+            limits,
+            now,
+        )
+    }
+
+    /// The shared part of [`Self::add`] and [`Self::add_hub`]; also returns the strongest relative change.
+    #[allow(clippy::too_many_arguments)]
+    fn add_checked<B: BaseView>(
+        &self,
+        model: &str,
+        base: &B,
+        bytes: &[u8],
+        source: Source,
+        hub: Option<HubOrigin>,
+        enable: bool,
+        limits: &GrowthLimits,
+        now: i64,
+    ) -> Result<(Generation, f64), String> {
+        let v = nxu::verify(bytes, base, &policy_for(hub.as_ref(), now))
             .map_err(|r| format!("the update was refused: {}", r.code()))?;
+        let strongest = v.rel_norms.values().copied().fold(0.0, f64::max);
         let mut idx = match self.load(model)? {
             Some(i) => i,
             None => Index {
@@ -362,6 +513,7 @@ impl Store {
             added_at: now,
             bytes: need,
             source,
+            hub,
         };
         idx.generations.push(g.clone());
         if enable {
@@ -371,7 +523,7 @@ impl Store {
             let _ = fs::remove_file(&path);
             return Err(e);
         }
-        Ok(g)
+        Ok((g, strongest))
     }
 
     /// Enables one generation (`Some(id)`, full id or a unique prefix of at
@@ -476,7 +628,7 @@ impl Store {
             .ok_or("the generations index is invalid")?;
         let p = self.model_dir(model)?.join(&g.file);
         Self::no_link(&p)?;
-        let bytes = nxu::read_update_file(&p, nxu::DEFAULT_MAX_UPDATE_BYTES)
+        let bytes = nxu::read_update_file(&p, Self::load_policy(&g).max_update_bytes)
             .map_err(|r| format!("generation_unreadable: {}", r.code()))?;
         // SECURITY: the stored copy must be byte-for-byte the update that was verified (CWE-353, CWE-494).
         if nxu::sha256_hex(&bytes) != g.update_id {
@@ -495,7 +647,7 @@ impl Store {
         let g = idx.get(update_id).ok_or("unknown generation")?;
         let p = self.model_dir(model)?.join(&g.file);
         Self::no_link(&p)?;
-        let bytes = nxu::read_update_file(&p, nxu::DEFAULT_MAX_UPDATE_BYTES)
+        let bytes = nxu::read_update_file(&p, Self::load_policy(g).max_update_bytes)
             .map_err(|r| r.code().to_string())?;
         // SECURITY: same hash pin as on load (CWE-353).
         if nxu::sha256_hex(&bytes) != g.update_id {
@@ -507,9 +659,11 @@ impl Store {
     /// The verify policy for re-checking a stored generation: the time is the
     /// moment it was added, so a generation keeps loading after its network
     /// validity window ends (its bytes are pinned by hash), while the
-    /// signature, base binding and value checks all run again.
+    /// signature, base binding and value checks all run again. A generation
+    /// from a community item keeps the strength limit it was added with, and
+    /// the wider size and rank limits of such items.
     pub fn load_policy(g: &Generation) -> VerifyPolicy {
-        VerifyPolicy::at(g.added_at)
+        policy_for(g.hub.as_ref(), g.added_at)
     }
 
     /// Model names that have a store folder with a readable index (at most 256).
@@ -791,6 +945,213 @@ mod tests {
         assert!(s.set_active("tiny", Some("../../")).is_err());
         assert!(s.set_active("tiny", Some("abc")).is_err(), "too short");
         let _ = fs::remove_dir_all(&d);
+    }
+
+    /// An update whose strongest layer change is far above the usual 5 percent but below half.
+    fn strong_update(k: &SigningKey, b: &SafetensorsBase, value: f32) -> Vec<u8> {
+        let mut t = Vec::new();
+        for name in T {
+            let stem = name.strip_suffix(".weight").unwrap();
+            t.push(AdapterTensor {
+                name: format!("{stem}.lora_A.weight"),
+                dtype: Dt::F32,
+                shape: vec![1, INP],
+                data: encode(Dt::F32, &[1.0; INP]),
+            });
+            t.push(AdapterTensor {
+                name: format!("{stem}.lora_B.weight"),
+                dtype: Dt::F32,
+                shape: vec![OUT, 1],
+                data: encode(Dt::F32, &[value; OUT]),
+            });
+        }
+        let req = SignRequest {
+            base: BaseRef {
+                sha256: b.sha256().to_string(),
+                arch: "llama".into(),
+                params: (2 * OUT * INP) as u64,
+            },
+            alpha_milli: 1000,
+            parent: None,
+            stats: Stats {
+                rows: 0,
+                steps: 0,
+                dp_epsilon_milli: None,
+                clip_norm_milli: 0,
+            },
+            issued_at: NOW,
+            lifetime_s: 86_400,
+        };
+        nxu::build_update(k, &t, &req).unwrap()
+    }
+
+    const CID: &str = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+
+    #[test]
+    fn a_community_adapter_may_change_more_but_is_bounded_and_stays_marked() {
+        let d = tmp("hub");
+        // Every weight of the base is 1, so a change of `value` in every weight is `value` of the layer's size.
+        let (_, b) = base(&d, 1.0);
+        let k = SigningKey::load_or_create_at(&d.join("k.pk8")).unwrap();
+        let s = Store::at(d.join("store"));
+        let strong = strong_update(&k, &b, 0.3);
+        // As an ordinary update it is refused; as an item the person chose it is stored, with its strength told.
+        assert!(s
+            .add("tiny", &b, &strong, Source::File, true, &no_caps(), NOW)
+            .unwrap_err()
+            .contains("norm_too_large"));
+        let (g, strongest) = s
+            .add_hub(
+                "tiny",
+                &b,
+                &strong,
+                HubOrigin::new(CID).unwrap(),
+                true,
+                &no_caps(),
+                NOW,
+            )
+            .unwrap();
+        assert!((strongest - 0.3).abs() < 1e-5, "{strongest}");
+        assert_eq!(g.hub.as_ref().unwrap().manifest, CID);
+        assert_eq!(g.source, Source::File);
+
+        // It is checked with its own limit again at every load, and only that one is wider.
+        let (back, bytes) = s.active_bytes("tiny", b.sha256()).unwrap().unwrap();
+        assert_eq!(back, g);
+        assert_eq!(Store::load_policy(&back).max_rel_norm, 0.5);
+        nxu::verify(&bytes, &b, &Store::load_policy(&back)).unwrap();
+        let plain = s
+            .add(
+                "tiny",
+                &b,
+                &update(&k, &b, 1, None),
+                Source::Job,
+                false,
+                &no_caps(),
+                NOW,
+            )
+            .unwrap();
+        assert_eq!(plain.hub, None);
+        assert_eq!(
+            Store::load_policy(&plain).max_rel_norm,
+            nxu::DEFAULT_MAX_REL_NORM
+        );
+
+        // More than half of a layer is refused for an item as well.
+        let e = s
+            .add_hub(
+                "tiny",
+                &b,
+                &strong_update(&k, &b, 0.6),
+                HubOrigin::new(CID).unwrap(),
+                false,
+                &no_caps(),
+                NOW,
+            )
+            .unwrap_err();
+        assert!(e.contains("norm_too_large"), "{e}");
+
+        // The index of a model without community items looks as it always did (older builds keep reading it).
+        s.set_active("tiny", None).unwrap();
+        let ip = s.model_dir("tiny").unwrap().join("index.json");
+        let with = fs::read_to_string(&ip).unwrap();
+        assert!(with.contains("\"hub\""));
+        // SECURITY: an edited index cannot raise the limit or carry another text as the item.
+        for (from, to) in [
+            ("\"max_rel_norm_milli\": 500", "\"max_rel_norm_milli\": 501"),
+            ("\"max_rel_norm_milli\": 500", "\"max_rel_norm_milli\": 0"),
+            (CID, "bafkrei"),
+            (
+                CID,
+                "../kreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy",
+            ),
+        ] {
+            assert!(with.contains(from));
+            fs::write(&ip, with.replace(from, to)).unwrap();
+            assert!(
+                s.load("tiny").unwrap_err().contains("community item"),
+                "{to}"
+            );
+        }
+        fs::write(&ip, &with).unwrap();
+        s.delete("tiny", &g.update_id).unwrap();
+        assert!(!fs::read_to_string(&ip).unwrap().contains("hub"));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn only_a_community_adapter_may_have_a_rank_above_64() {
+        let d = tmp("hubrank");
+        let (_, b) = base(&d, 1.0);
+        let k = SigningKey::load_or_create_at(&d.join("k.pk8")).unwrap();
+        let s = Store::at(d.join("store"));
+        let stem = T[0].strip_suffix(".weight").unwrap();
+        let (r, small) = (65usize, 1.0e-3f32);
+        let t = [
+            AdapterTensor {
+                name: format!("{stem}.lora_A.weight"),
+                dtype: Dt::F32,
+                shape: vec![r, INP],
+                data: encode(Dt::F32, &vec![small; r * INP]),
+            },
+            AdapterTensor {
+                name: format!("{stem}.lora_B.weight"),
+                dtype: Dt::F32,
+                shape: vec![OUT, r],
+                data: encode(Dt::F32, &vec![small; OUT * r]),
+            },
+        ];
+        let req = SignRequest {
+            base: BaseRef {
+                sha256: b.sha256().to_string(),
+                arch: "llama".into(),
+                params: (2 * OUT * INP) as u64,
+            },
+            alpha_milli: 1000,
+            parent: None,
+            stats: Stats {
+                rows: 0,
+                steps: 0,
+                dp_epsilon_milli: None,
+                clip_norm_milli: 0,
+            },
+            issued_at: NOW,
+            lifetime_s: 86_400,
+        };
+        let f = nxu::build_update_ranked(&k, &t, &req, MAX_HUB_RANK).unwrap();
+        assert!(s
+            .add("tiny", &b, &f, Source::File, true, &no_caps(), NOW)
+            .unwrap_err()
+            .contains("manifest_invalid"));
+        let hub = HubOrigin::new(CID).unwrap();
+        let (g, _) = s
+            .add_hub("tiny", &b, &f, hub, true, &no_caps(), NOW)
+            .unwrap();
+        assert_eq!(g.rank, 65);
+        let (g, bytes) = s.active_bytes("tiny", b.sha256()).unwrap().unwrap();
+        nxu::verify(&bytes, &b, &Store::load_policy(&g)).unwrap();
+        assert_eq!(s.generation_bytes("tiny", &g.update_id).unwrap(), f);
+        assert_eq!(
+            Store::load_policy(&g).max_update_bytes,
+            MAX_HUB_UPDATE_BYTES
+        );
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_community_mark_needs_a_real_manifest_address() {
+        assert!(HubOrigin::new(CID).is_ok());
+        for bad in [
+            "",
+            "bafkrei",
+            // Another CID form (dag-pb), upper case, a character outside base32, one character too many.
+            "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi",
+            "BAFKREIGH2AKISCAILDCQABSYG3DFR6CHU3FGPREGIYMSCK7E7AQA4S52ZY",
+            "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s5201",
+            "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zya",
+        ] {
+            assert_eq!(HubOrigin::new(bad).unwrap_err(), "bad_cid", "{bad}");
+        }
     }
 
     #[test]

@@ -82,6 +82,8 @@ pub mod video_zero;
 pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
 pub mod adapter_generations;
+/// Fits a shared LoRA adapter (three formats) to one model file (CSH-48).
+pub mod adapter_bind;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
 pub mod aggregate_job;
