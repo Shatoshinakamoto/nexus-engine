@@ -1,3 +1,21 @@
+## 2026-12-22 - Requests to servers on this computer ignore proxies and redirects
+
+### Security
+- Chats, embeddings, tool calls and tokens for a local model, runtime, gateway or hub no longer go to a proxy, and a
+  redirect from a local server is not followed. **The published v0.1.0-alpha.4 has this fault**: details and a
+  workaround are in [SECURITY-LOG](SECURITY-LOG.md).
+
+### Added
+- [Local-only HTTP](features/local-only-http.md): one shared client for each HTTP library (`nexus_tls::LocalClient`,
+  `RoutedClient`, `nexus_catdb::local_http`, `claude_rust_core::local_http`, Node `localFetch`).
+- [`scripts/check_local_http.py`](commands/check-local-http.md) with a [reviewed list](files/local-http-reviewed.md):
+  CI fails when shipped code uses a general HTTP client that nobody reviewed.
+
+### Changed
+- A local server that is only reachable through a proxy, or that answers with a redirect, no longer works; give NEXUS its
+  final address. Requests to the internet are unchanged.
+- The network-I/O audit also matches the `nexus_tls` helpers.
+
 ## 2026-12-22 - Front matter: document text no longer goes to a proxy or a redirect target
 
 ### Security
