@@ -1,3 +1,23 @@
+## 2026-12-22 - Ordinary words such as "Sexta", "nuevo" and "Nudeln" no longer trip the broad child-safety screen (NTI-154)
+
+### Fixed
+- The switchable broad screen refused harmless texts that name children and have a word that only begins like a sexual
+  word. Whole ordinary words in English, Spanish, French, German, Italian, Portuguese and Dutch are now left out. Real
+  forms, unlisted compounds and disguised spellings are still caught. The always-on core matches whole words and is
+  unchanged. [How it works and what is still flagged](features/child-safety-broad-screen.md#6-limitations-and-known-risks).
+## 2026-12-22 - Agent steps work on a P2P-AI node with a NEXUS runtime (NBS-57)
+
+### Fixed
+- `POST /api/chat` with tools and `"stream": true` is answered: one line with the complete message, then the last line
+  with the counts. It was refused before, and P2P-AI nodes always stream, so every agent step on a node with
+  `nexus-runtime` ended as an error ([how it works](features/native-tool-calls.md)). Requests without tools and
+  requests that are not streamed answer as before.
+
+### Tests
+- `crates/nexus-runtime/tests/ollama_tools_stream_http.rs` and one unit test; the real check is
+  `scripts/min_score_e2e.sh` in nexus-p2p-ide.
+  Run: `HistoryTest/runs/2026-12-22_175010Z_runtime_7aae4f0`.
+
 ## 2026-12-22 - Front matter finds the issuing organisation; the authors gate on set 7 is missed by one document (NTI-152)
 
 ### Changed
@@ -15,6 +35,7 @@
 ### Known problems
 - The broad child-safety word screen refused a harmless Spanish notice, because "Sexta" (sixth) begins with "sex".
 - Follow-ups `NTI-153` and `NTI-154`.
+
 ## 2026-12-22 - Settings import: what you allow is what is saved
 
 ### Fixed

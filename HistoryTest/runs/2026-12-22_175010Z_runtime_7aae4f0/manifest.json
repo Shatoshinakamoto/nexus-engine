@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d589f3ed27673566b65bc6d49a0e7f6187fb90d07d3228c0590dd0b17cd24e5",
+   "size": 1957
+  },
+  "command.txt": {
+   "sha256": "acf3843000bffe3be9727822b302420361efd6564dbd59655ed565a33c82581c",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "dfe75e96ac78609f1d5139969fbc1e75327da0b45701bd2b6f6dc4d0ba66a9a9",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e7b3f0fafd1c53b3b46d3fe3bd2c53505c8258b9bcfec854171939c27118c22c",
+   "size": 5935
+  },
+  "results/summary.txt": {
+   "sha256": "f110ffaaaad215e4a2bacf4b9b9bc5ac31285636f132d1ba9c28dd7f250758ab",
+   "size": 218
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd36597655efd863a91f436acd959e6cd7f00a06262732ed73ecb789da714b11",
+  "run_id": "2026-12-22_171218Z_browser-agent_2e6e6a9"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7aae4f0d3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T17:50:10Z",
+  "dirty": false,
+  "duration_s": 29.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_175010Z_runtime_7aae4f0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: network benchmark scoring",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Streamed /api/chat with tools answers with tool calls (NBS-57)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
