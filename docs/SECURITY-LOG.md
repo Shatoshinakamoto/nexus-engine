@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-share/src/recruit.rs` (new), `lib.rs`, `bin/nexus-share.rs`; `claude-rust/core/src/share_cli.rs` (pass-through list). No new dependencies.
 - **What changed:** the recruit flag became an action (which items to seed) and publishers can sign away requests.
 - **Why it is secure now:** recruiting is a hosting hint only; content is still verified on fetch, and a stranger's request has no effect. Formal compliance needs an assessment.
-- **Verification:** HistoryTest run for this change (area `share`).
+- **Verification:** nexus-share recruit tests, claude-rust share_cli tests, CLI check; [2026-12-22_071703Z_share_6e5a198](../HistoryTest/runs/2026-12-22_071703Z_share_6e5a198/RUN.md).
 
 ## 2026-12-22 — Optional public IPFS client is off by default, SSRF-limited and trustless (CSH-20/21)
 - **Type:** hardening (new outbound feature, default off)
