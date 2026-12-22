@@ -1,3 +1,14 @@
+## 2026-12-21 - Residency estimate adds a per-model private working-set allowance (PRC-46d)
+
+### Fixed
+- `TierPlanner::plan` now adds `max(160 MiB, disk/5)` per model on top of the weight set + streamed scratch,
+  covering the private (anonymous) working set — KV baseline, activation/compute scratch, quantiser buffers,
+  allocator + process share — that the weights-only estimate omitted. The PC pass (PRC-46c) measured it at
+  ~95–147 MiB and found that at a 1500 MB budget two models that each individually fit both stayed admitted
+  while the combined RSS ran ~105 MiB over. With the allowance the 1500 MB case correctly refuses the second
+  model. New test `test_footprint_includes_private_working_set_allowance`; residency_budget tests still 3/3.
+  (`crates/nexus-runtime/src/hardware.rs`.) Re-verify on the PC at 1500 MB = PRC-46e.
+
 ## 2026-12-21 - Ollama-parity decode/prefill durations; nexus-fit probe help; PC topology & fit-pick checks
 
 ### Fixed
