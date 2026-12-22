@@ -21,6 +21,9 @@ nexus-bench block FILE|DIR... --model KEY [--compare N] [--view all|network] [--
 nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
 nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
 nexus-bench pack verify DIR [--require-pq]
+nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
+nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
+nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
 ```
 
 ## Options
@@ -42,6 +45,15 @@ nexus-bench pack verify DIR [--require-pq]
 | `--items` | file | required | `pack build` | Items JSONL (one object per line with a unique string `id`); a plain file, links refused |
 | `--sealed-permille` | 0..500 | 0 | `pack build` | Hold out about N/1000 of the items as the sealed share (`sealed.jsonl`, owner-only); refused for pointer-only licences |
 | `--rounds` | 0..2000 | 200 | `score`, `block` | Bootstrap rounds for the 95 % interval; 0 = no interval |
+| `--out` | file | required | `irt fit`, `irt select` | The new IRT or selection file (never overwrites) |
+| `--min-models` | 1..10000 | 3 | `irt fit` | An item set is fitted only when at least this many models ran it |
+| `--iterations` | 1..10000 | 300 | `irt fit` | Newton rounds (the fit stops earlier when every step is below 1e-6) |
+| `--anchor` | `AXIS=LOW,HIGH` (model keys) | none | `irt fit` | Anchor models of an axis: LOW maps to 0 and HIGH to 1 on the anchored scale; repeat per axis. Without anchors the anchored value is sigmoid(theta) |
+| `--irt` | file | required | `irt select`, `irt estimate` | An IRT file from `irt fit` (checked: strict fields, ranges, ≤ 64 MiB) |
+| `--benchmark` | registry id | required | `irt select` | Benchmark to choose Quick items for |
+| `--data`, `--n`, `--seed` | SHA-256, int, int | the benchmark's item set that most models ran | `irt select` | Name the fitted item set exactly (all three or none) |
+| `--k` | 1..items in the set | required | `irt select` | How many Quick items to choose (the plan's Quick tier: about 100) |
+| `--selection` | file | required | `irt estimate` | A selection from `irt select`; its seed must match the record's `config.seed` |
 
 `sign-*` reads an unsigned record (any JSON layout); an empty `created_at` is set to the current UTC time.
 `import` reads a folder made by `scripts/research/nbs_fetch_sources.py` (`epoch/` = unzipped Epoch AI data,
@@ -57,6 +69,16 @@ the new folder `--out-dir` (it must not exist; on any error everything written i
 `harness_licence_not_allowed`, `harness_mismatch`, `version_mismatch`, `import_only_benchmark`, `duplicate_item_id`,
 `bad_item_id`, `item_not_object`, `line_too_long`, `not_normalised`, `items_digest_mismatch`, `items_cid_mismatch`,
 `items_missing`, `items_not_allowed`, `sealed_digest_mismatch`.
+`irt fit` (NBS-14) reads verified result records with per-item scores; records of the same benchmark, pack digest,
+item count and seed form an item set whose items line up position by position. It fits a 2PL model per axis
+(deterministic: the same records give a byte-identical file) and prints the file's SHA-256, how many records it
+used and refused, and per axis the models, item sets and convergence. `irt select` picks the items that together
+carry the most information over the axis's range of abilities and writes a selection whose `seed` (derived from the
+selection and the IRT file's digest) a Quick run must carry (`scripts/bench/nbs_adapters.py run --selection`).
+`irt estimate` checks that the record is a run of exactly that selection and prints `theta`, its standard error,
+`full_score` (estimated mean item score over the whole set), `quick_mean` and the anchored value. IRT errors:
+`nothing_to_fit`, `too_many_sets`, `too_many_models`, `bad_anchors`, `bad_irt`, `unknown_item_set`, `bad_k`,
+`bad_selection`, `selection_from_another_fit`, `record_is_not_this_selection`, `not_a_result`.
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.
 
 ## Environment
@@ -98,5 +120,10 @@ nexus-bench block records/ --model name:claude35sonnet20241022 --compare 3
 nexus-bench block records/ --model name:claude35sonnet20241022 --readme README.md --out README.new.md
 # Benchmark pack with a 10 % sealed share, then verify it
 nexus-bench pack build ifeval-spec.json --items ifeval.jsonl --out-dir packs/ifeval --key-dir ~/.config/nexus/bench --sealed-permille 100 --pq
+# IRT (NBS-14): fit, choose 100 Quick GSM8K items, run them, estimate the full score
+nexus-bench irt fit records/ --out irt.json --anchor math=bafkrei...low,bafkrei...high
+nexus-bench irt select --irt irt.json --benchmark gsm8k --k 100 --out gsm8k-quick.json
+python3 -I scripts/bench/nbs_adapters.py run --adapter gsm8k --pack packs/gsm8k --selection gsm8k-quick.json ...
+nexus-bench irt estimate runs/gsm8k-quick/result.json --irt irt.json --selection gsm8k-quick.json
 nexus-bench pack verify packs/ifeval --require-pq
 ```

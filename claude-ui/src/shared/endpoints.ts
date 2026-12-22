@@ -511,6 +511,21 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/swarm/generate",
     body: pick(obj(b), ["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"]),
   }),
+  // CSH-10/11: community packages through the runtime (management token; share_community on). Only listed keys pass.
+  shareStatus: () => ({ method: "GET", path: "/v1/nexus/swarm/share/status" }),
+  shareSeed: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/seed", body: pick(obj(b), ["package"]) }),
+  shareFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/fetch", body: pick(obj(b), ["manifest"]) }),
+  // CSH-10: local listing index. SECURITY: only these query keys are built, each length-capped and encoded (CWE-74).
+  shareSearch: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    for (const k of ["q", "kind", "category", "tag"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
+    if (o.mature === true) q.set("mature", "true");
+    q.set("limit", String(intParam(o.limit, 50, 100)));
+    return { method: "GET", path: `/v1/nexus/swarm/share/search?${q.toString()}` };
+  },
+  shareManifest: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/manifest?cid=${enc(param(obj(b).cid, ""))}` }),
+  shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
   // P2P porting plan (Phase A step 3, Phase D): owner-local routes backed by P2P-AI's own desktop core
   // (nexus-p2p-core). Off unless the runtime runs with --enable-p2p-control; reads and checks only.
   p2pControlStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control" }),

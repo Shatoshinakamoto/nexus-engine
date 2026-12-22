@@ -28,6 +28,7 @@ use ring::rand::SystemRandom;
 use ring::signature::Ed25519KeyPair;
 
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
+use nexus_bench::irt::{self, Anchors, FitOptions, IrtFile, ItemSet, Selection};
 use nexus_bench::markdown;
 use nexus_bench::pack::{
     self, check_items, split_items, unixfs_cid, verify_manifest, DatasetUse, Items, ItemsMode,
@@ -56,7 +57,10 @@ const USAGE: &str = "usage:
                     [--readme FILE --out FILE] [--require-pq]
   nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
   nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
-  nexus-bench pack verify DIR [--require-pq]";
+  nexus-bench pack verify DIR [--require-pq]
+  nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
+  nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
+  nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -452,6 +456,12 @@ fn main() {
                 "source": which, "written": written, "already_present": existing, "skipped": batch.skipped,
             }));
         }
+        "irt" => match a.pos.first().map(String::as_str) {
+            Some("fit") => irt_fit(&a),
+            Some("select") => irt_select(&a),
+            Some("estimate") => irt_estimate(&a),
+            _ => usage(),
+        },
         "pack" => match a.pos.first().map(String::as_str) {
             Some("build") => pack_build(&a),
             Some("verify") => pack_verify(&a),
@@ -639,4 +649,155 @@ fn pack_verify(a: &Args) {
 fn hex_sha256(b: &[u8]) -> String {
     use sha2::Digest;
     hex::encode(sha2::Sha256::digest(b))
+}
+
+/// Reads and checks an IRT file (UNTRUSTED: size cap, strict fields, range checks). Returns it with the SHA-256 of
+/// its bytes, which a selection names.
+fn read_irt(path: &Path) -> (IrtFile, String) {
+    let bytes = read_capped_large(path);
+    let f: IrtFile = serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_irt"));
+    f.check().unwrap_or_else(|e| fail(&e));
+    (f, hex_sha256(&bytes))
+}
+
+/// IRT files hold every item parameter, so they may exceed the record cap; 64 MiB still bounds the read (CWE-400).
+fn read_capped_large(path: &Path) -> Vec<u8> {
+    use std::io::Read;
+    let mut buf = Vec::new();
+    open_plain(path)
+        .take(64 * 1024 * 1024 + 1)
+        .read_to_end(&mut buf)
+        .unwrap_or_else(|_| fail("unreadable"));
+    if buf.len() > 64 * 1024 * 1024 {
+        fail("too_large");
+    }
+    buf
+}
+
+/// `irt fit`: verified records with per-item scores -> a deterministic 2PL fit per axis (NBS-14).
+fn irt_fit(a: &Args) {
+    let p = policy(a);
+    let out = PathBuf::from(a.req("--out"));
+    let mut opt = FitOptions::default();
+    if let Some(v) = a.one("--min-models") {
+        opt.min_models = v
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=10_000).contains(n))
+            .unwrap_or_else(|| usage());
+    }
+    if let Some(v) = a.one("--iterations") {
+        opt.iterations = v
+            .parse::<u32>()
+            .ok()
+            .filter(|n| (1..=10_000).contains(n))
+            .unwrap_or_else(|| usage());
+    }
+    for (f, v) in &a.flags {
+        if f == "--anchor" {
+            // AXIS=LOW,HIGH; model keys are matched exactly against the fitted models (never used as paths).
+            let v = v.as_deref().unwrap_or_default();
+            let (axis, rest) = v.split_once('=').unwrap_or_else(|| usage());
+            let (lo, hi) = rest.split_once(',').unwrap_or_else(|| usage());
+            opt.anchors.insert(
+                axis.to_string(),
+                Anchors {
+                    low: lo.to_string(),
+                    high: hi.to_string(),
+                },
+            );
+        }
+    }
+    let mut results = Vec::new();
+    let mut refused = 0usize;
+    for f in expand(&a.pos[1..]) {
+        match load_record(&f, p) {
+            Ok(Loaded::Result(v)) => results.push(v),
+            Ok(Loaded::Import(_)) => {} // imports carry no items: they stay in the version-1 scorer
+            Err(_) => refused += 1,
+        }
+    }
+    let resp = irt::responses(&Registry::builtin(), &results);
+    let fit = irt::fit(&Registry::builtin(), &resp, &opt).unwrap_or_else(|e| fail(&e));
+    let bytes = serde_json::to_vec_pretty(&fit).unwrap_or_default();
+    write_new(&out, &bytes);
+    print_json(&serde_json::json!({
+        "irt_sha256": hex_sha256(&bytes), "records": results.len(), "refused": refused,
+        "axes": fit.axes.iter().map(|x| serde_json::json!({
+            "axis": x.axis, "models": x.models.len(), "item_sets": x.item_sets.len(),
+            "converged": x.converged, "iterations": x.iterations,
+        })).collect::<Vec<_>>(),
+    }));
+}
+
+/// `irt select`: choose the Quick-tier items of one fitted item set.
+fn irt_select(a: &Args) {
+    let (f, digest) = read_irt(Path::new(&a.req("--irt")));
+    let bench = a.req("--benchmark");
+    let k = a.req("--k").parse::<usize>().unwrap_or_else(|_| usage());
+    // The item set: named in full, or the one of this benchmark that most models ran.
+    let set: ItemSet = match (a.one("--data"), a.one("--n"), a.one("--seed")) {
+        (Some(d), Some(n), Some(s)) => ItemSet {
+            benchmark: bench.clone(),
+            data_sha256: d,
+            n_items: n.parse().unwrap_or_else(|_| usage()),
+            seed: s.parse().unwrap_or_else(|_| usage()),
+        },
+        (None, None, None) => f
+            .axes
+            .iter()
+            .flat_map(|x| &x.item_sets)
+            .filter(|s| s.set.benchmark == bench)
+            .max_by_key(|s| (s.models, std::cmp::Reverse(s.set.clone())))
+            .map(|s| s.set.clone())
+            .unwrap_or_else(|| fail("unknown_item_set")),
+        _ => usage(),
+    };
+    let sel = irt::select(&f, &digest, &set, k).unwrap_or_else(|e| fail(&e));
+    write_new(
+        Path::new(&a.req("--out")),
+        &serde_json::to_vec_pretty(&sel).unwrap_or_default(),
+    );
+    print_json(
+        &serde_json::json!({"benchmark": bench, "base": sel.base, "k": sel.indices.len(), "seed": sel.seed}),
+    );
+}
+
+/// `irt estimate`: full-set score from a Quick run's record (bound to the selection by its seed).
+fn irt_estimate(a: &Args) {
+    let p = policy(a);
+    let (f, digest) = read_irt(Path::new(&a.req("--irt")));
+    let raw = read_capped(Path::new(&a.req("--selection"))).unwrap_or_else(|e| fail(e));
+    let sel: Selection = serde_json::from_slice(&raw).unwrap_or_else(|_| fail("bad_selection"));
+    sel.check().unwrap_or_else(|e| fail(&e));
+    if sel.irt_sha256 != digest {
+        fail("selection_from_another_fit");
+    }
+    let file = a.pos.get(1).unwrap_or_else(|| usage());
+    let v = match load_record(Path::new(file), p) {
+        Ok(Loaded::Result(v)) => v,
+        Ok(Loaded::Import(_)) => fail("not_a_result"),
+        Err(e) => fail(&e),
+    };
+    let r = &v.record;
+    // SECURITY: the record must be a run of exactly this selection (CWE-345): same benchmark and data, as many
+    // items as chosen, and the selection's seed.
+    let q = sel.quick_set();
+    if r.benchmark != q.benchmark
+        || r.data_sha256 != q.data_sha256
+        || r.n_items != q.n_items
+        || r.config.seed != q.seed
+        || r.item_scores_micro.len() != sel.indices.len()
+    {
+        fail("record_is_not_this_selection");
+    }
+    let ys: Vec<f64> = r
+        .item_scores_micro
+        .iter()
+        .map(|x| *x as f64 / 1e6)
+        .collect();
+    let e = irt::estimate(&f, &sel, &ys).unwrap_or_else(|e| fail(&e));
+    print_json(&serde_json::json!({
+        "model": nexus_bench::score::model_key_result(&v), "estimate": e, "producer_key": v.producer_key,
+    }));
 }

@@ -99,6 +99,35 @@ class Bookkeeping(unittest.TestCase):
         bbh = {"navigate.json": json.dumps({"examples": [{"input": "x", "target": "No"}]}).encode()}
         self.assertEqual(A.build_items("bbh", bbh)[0]["id"], "navigate-000")
 
+    def test_quick_selection_picks_positions_of_the_base_set(self):
+        import tempfile
+        import types
+        items = [{"id": f"i{n:03d}"} for n in range(50)]
+        src, pack = {"benchmark": "gsm8k"}, {"items": {"sha256": "ab" * 32}}
+        with tempfile.TemporaryDirectory() as d:
+            def run(sel, **kw):
+                f = Path(d) / "sel.json"
+                f.write_text(json.dumps(sel))
+                a = types.SimpleNamespace(selection=str(f), limit=kw.get("limit", 0), seed=kw.get("seed", 0))
+                return A.quick_items(a, items, src, pack)
+            base = {"benchmark": "gsm8k", "data_sha256": "ab" * 32, "n_items": 20, "seed": 3}
+            sel = {"format": "nexus-bench-irt-selection-v1", "base": base, "indices": [0, 5, 19], "seed": 77,
+                   "irt_sha256": "cd" * 32}
+            chosen, seed = run(sel)
+            pool = A.select(items, 20, 3)
+            self.assertEqual(chosen, [pool[0], pool[5], pool[19]])
+            self.assertEqual(seed, 77)
+            # The whole pack as base keeps pack order (as a full run does).
+            whole = dict(sel, base=dict(base, n_items=50), indices=[1, 2])
+            self.assertEqual(run(whole)[0], items[1:3])
+            for bad in (dict(sel, indices=[5, 0]), dict(sel, indices=[20]), dict(sel, format="x"),
+                        dict(sel, base=dict(base, data_sha256="ef" * 32)), dict(sel, seed=True),
+                        dict(sel, indices=[1.5])):
+                with self.assertRaises(SystemExit):
+                    run(bad)
+            with self.assertRaises(SystemExit):
+                run(sel, limit=5)
+
     def test_fixed_child_refuses_traversal(self):
         with self.assertRaises(SystemExit):
             A.fixed_child(Path("/tmp"), "../etc/passwd")

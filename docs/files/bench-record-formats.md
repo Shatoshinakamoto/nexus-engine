@@ -117,6 +117,21 @@ harness and must reach `items.sha256`.
 Sealed share: with `--sealed-permille N` an item is held out when SHA-256(salt ‖ id) mod 1000 < N, with a fresh
 random 32-byte salt that is never stored, so the held-out set cannot be predicted or recomputed from the ids.
 
+## `nexus-bench-irt-v1` (IRT fit, `nexus-bench irt fit`; NBS-14)
+
+Unsigned and reproducible: anyone with the same records gets a byte-identical file. Integers only (millionths).
+`{"format","fitter","input_sha256","axes":[{"axis","anchors"?:{"low","high"},"iterations","converged",
+"models":[{"model","theta_micro","anchored_micro","n_items"}],"item_sets":[{"set":{"benchmark","data_sha256",
+"n_items","seed"},"models","alpha_micro":[..],"beta_micro":[..]}]}]}`. `input_sha256` is the SHA-256 of the
+canonical response matrix the fit used. Read back with checks: known axes, alpha in 0.05..8, beta in -12..12,
+theta in -8..8, anchored in 0..1, lists as long as `n_items`, at most 500 item sets and 20,000 items per set.
+
+## `nexus-bench-irt-selection-v1` (Quick items, `nexus-bench irt select`; NBS-14)
+
+`{"format","base":{"benchmark","data_sha256","n_items","seed"},"indices":[ascending positions],"seed","irt_sha256"}`.
+`seed` = the first 6 bytes (big-endian, at least 1) of SHA-256 over the canonical JSON of `format`, `base`,
+`indices` and `irt_sha256`; a Quick run's record carries it in `config.seed`, which binds the record to these items.
+
 ## `crates/nexus-bench/data/pack-licences-v1.json` (licence gate, compiled in)
 
 `{"format":"nexus-bench-pack-licences-v1","licences":[{"spdx","dataset","harness"}]}`. `dataset` is `redistribute`

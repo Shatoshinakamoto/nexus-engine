@@ -1,3 +1,48 @@
+## 2026-12-22 - Desktop Community card and local community search (CSH-10)
+
+### Added
+- Desktop Community card on the Swarm page (`claude-ui/src/components/CommunityShare.tsx`, helpers
+  `claude-ui/src/lib/communityShare.ts`): community sharing status, seeding store use, seed a packed package, search
+  the local listing index with a kind filter (results use the CSH-9 preview card with README on click), "Get this",
+  a summary of a pasted signed manifest (kind, version, licence, files, size, signature, scripts/mature labels), Fetch
+  and install, Add to my listings.
+- Runtime routes `GET /v1/nexus/swarm/share/search`, `GET /v1/nexus/swarm/share/manifest` (signed text + README
+  preview) and `POST /v1/nexus/swarm/share/list` over `swarm/share/index.sqlite` (`share_routes.rs`); seeded and
+  installed packages are listed automatically.
+- Bridge actions `shareStatus`, `shareSeed`, `shareFetch`, `shareSearch`, `shareManifest`, `shareList` in both
+  shells (TypeScript endpoints + Rust core, parity fixtures regenerated); seed, fetch and list are sensitive.
+
+## 2026-12-22 - NBS-14 IRT fitter and Quick tier
+
+### Added
+- `crates/nexus-bench/src/irt.rs`: 2PL item response theory per axis (deterministic joint MAP), Quick-tier item
+  selection bound to a selection seed, full-score estimates from Quick runs, anchor mapping; formats
+  `nexus-bench-irt-v1` and `nexus-bench-irt-selection-v1`.
+- `nexus-bench irt fit|select|estimate`; `scripts/bench/nbs_adapters.py run --selection`.
+- Real-data gate `scripts/real/nbs_irt_real.sh` + helper `scripts/research/nbs_irt_livebench.py` (LiveBench public
+  per-question judgments, pinned).
+
+### Changed
+- Docs: nexus-bench and nbs-adapters commands, bench-record-formats, network-benchmark-scoring feature, plan row
+  NBS-14 done, master roadmap row 9 done / 6 partial / 17 open.
+
+## 2026-12-22 - NBS-18 marked done
+
+### Changed
+- `docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md`: NBS-18 (verification) done in nexus-p2p-network
+  (`bench_verify.go`, real two-provider end to end); master roadmap row counts 8 done, 6 partial, 18 open.
+
+## 2026-12-22 - Sheprd concepts plan: statuses
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: SHP-6 and SHP-14 core built in nexus-p2p-ide, SHP-N5 built in
+  nexus-p2p-network (network half of SHP-17); MASTER-UNIFIED row now 40/1/5/34.
+## 2026-12-22 — A2A desktop entries (Develop › Agents & swarm › Outside agents)
+### Added
+- NEXUS Desktop: **Outside agents (A2A)** section in Develop › Agents & swarm (`OutsideAgents.tsx`) with bridge
+  methods `a2a.list`, `a2a.agent` (add/remove/adopt), `a2a.directory`, `a2a.task` (send/get/cancel/approve/reject)
+  in `claude-rust/core/src/a2a_bridge.rs`; same allow-list as `nexus a2a`. Opt-in (`NEXUS_A2A_CLIENT=1`, Offline
+  Mode off); optional `NEXUS_A2A_RUNTIME` (loopback only). See `docs/features/a2a-client.md`.
+
 ## 2026-12-21 - Auto-plan: cap speed-path thread recommendation at 8 (PRC-51); PC findings PRC-05/10
 
 ### Changed
@@ -298,6 +343,11 @@
 - `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
   key from `NEXUS_API_KEY`); every other share command is handed to the `nexus-share` tool without a shell.
   [Command page](commands/nexus-share-cli.md). Code `claude-rust/core/src/share_cli.rs`.
+
+## 2026-12-22 — NXDB-45 on real models: one bundle store, three families
+
+### Added
+- `crates/nexus-runtime/tests/nxdb45_bundle_real.rs` (skipped without `NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_GGUF`, `NEXUS_REAL_GRANITEH_GGUF`): Qwen2.5-0.5B (qwen2), SmolLM2-135M (llama) and Granite 4.0 H 350M (granitehybrid) imported into separate NXDB model folders and one bundle store; logits at all 144 positions of 15 real prompts are bit-identical, greedy next tokens 15/15 equal, executors right (MambaHybrid for the hybrid). Run `HistoryTest/runs/2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5` (the earlier run 040658Z failed on a test bug: missing parent folder).
 
 ## 2026-12-21 - Runtime routes for community seeding and fetching (CSH-11 part)
 ### Added

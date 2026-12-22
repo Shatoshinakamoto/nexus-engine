@@ -102,6 +102,25 @@ result record for `nexus-bench sign-result`. Built so far: GSM8K, MATH-500, BBH 
 `scripts/bench/ifeval_checks.py`, standard library only) run end to end. GPQA (gated on Hugging Face: needs a token and its terms, so a pointer pack), BLiMP (needs log-probabilities from the
 endpoint) and RULER (synthetic long-context generator) are the rest of the row.
 
+### Item response theory and the Quick tier (NBS-14)
+
+`nexus-bench irt` (module `irt.rs`) fits the plan's version-2 model per capability axis from the network's
+item-level results: P(model answers item) = sigmoid(alpha × (theta − beta)). Records that ran the same items (same
+benchmark, pack digest, item count and seed) are lined up position by position; the fit is joint MAP with priors
+(theta ~ N(0,1), beta ~ N(0,9), log alpha ~ N(0,0.25)) by diagonal Newton steps, deterministic, so a published fit
+can be recomputed byte for byte. `theta` is mapped to 0..1 by two anchor models per axis (or sigmoid(theta) without
+anchors). The **Quick tier** picks the k items that together carry the most information across the axis's range of
+abilities (greedy, D-optimal over an ability grid); a Quick run (`nbs_adapters.py run --selection`) carries the
+selection's seed, and `irt estimate` turns its item scores into an estimate of the full-set score (the chosen items
+are known, the rest are predicted from theta, as in tinyBenchmarks).
+
+Measured: synthetic 2PL data (60 models, 200 items) recovers abilities with r = 0.978 and difficulties with
+r = 0.953; with 30 of 300 items the full-score error on unseen models is 0.037 vs 0.052 for 30 random items. Real
+data (LiveBench public per-question judgments, coding, 128 questions, 100 models fitted, 54 held out): with 32 Quick
+items the full-score error is **0.031** (worst 0.092) vs **0.049** for 32 random items and 0.166 for the plain mean
+of the 32 chosen items. IRT axis scores are not yet used inside the Universal Score (that switch is a scoring-version
+change, NBS-28 / NBS-30).
+
 ### Speed and usage beside every score (NBS-12)
 
 A result record may carry a signed `usage` object: wall time, prompt and completion tokens, and when measured the
@@ -180,8 +199,13 @@ the workspace applies.
 
 - Scores use `f64` (`powf`, `ln`); different platforms' maths libraries can differ in the last bits, which could
   move a rounded score by 1 in rare cases. Published reports are integers in thousandths.
-- Family weights are equal; the demand-weighted switch, IRT (v2 axis scores), dated windows (6.7) and saturation
-  updates of `q_b` are later rows (NBS-14, NBS-28).
+- Family weights are equal; the demand-weighted switch, using IRT abilities as v2 axis scores, dated windows (6.7)
+  and saturation updates of `q_b` are later rows (NBS-28). The IRT fitter itself is built (NBS-14).
+- IRT needs records that ran the same items: runs with another `--limit`/`--seed` form another item set. Run full
+  sets with seed 0 so they line up. Imported numbers have no items and stay in the version-1 scorer. The fit holds
+  everything in memory (20,000 models × 500 sets × 20,000 items are the caps; real use is far smaller).
+- The real-data check uses LiveBench judgments labelled with a placeholder registry id inside a temp folder; those
+  TEST records are never published or scored.
 - Config matching for discrepancy flags compares benchmarks only, not shots/thinking settings; the flag text names
   the source so a reader can check.
 - Imports with another or unstated benchmark version are kept with a `version_differs` note.
@@ -229,6 +253,10 @@ the workspace applies.
 - Adapter unit tests: `python3 -I -m unittest discover -s scripts/bench` (extraction, normalisation, hostile output,
   pins, seeded selection). Gate `scripts/real/nbs_adapters_real.sh` (four adapters against a served model,
   tampered pack refused before any model call, results signed with `--pq` and scored).
+- NBS-14: 5 IRT unit tests (recovery, Quick estimate beats random items, degenerate data stays finite, anchors,
+  hostile files) and an adapter test for `--selection`: [`HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b/RUN.md). Real-data gate
+  `scripts/real/nbs_irt_real.sh` (LiveBench pinned commit + SHA-256; deterministic fit; selection binding; IRT
+  beats random items): [`HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b/RUN.md) (pass).
 - Gate `scripts/real/nbs_pack_real.sh` (real IFEval download pinned by revision + SHA-256, pack with sealed share, verify with `--require-pq`, tampering and licence-gate refusals).
 - Gate `scripts/real/nbs_import_real.sh` (live Epoch AI + LMArena download, import, verify with `--require-pq`, score).
 - Adapters real gate (with usage facts): `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8/` (pass, 3 items per

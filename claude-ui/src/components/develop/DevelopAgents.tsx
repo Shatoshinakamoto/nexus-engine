@@ -2,7 +2,8 @@
  * File: claude-ui/src/components/develop/DevelopAgents.tsx
  * Purpose: Develop › Agents & swarm (DEV-2b): an Antigravity-style overview of subagent and swarm threads: one card
  *          per orchestrating thread with its workers, their status and context use, plus the board's activity feed
- *          as a general overview of what the swarm did. Threads open in the Threads tab.
+ *          as a general overview of what the swarm did. Threads open in the Threads tab. Below: the Agents library,
+ *          Outside agents (A2A, opt-in) and token usage.
  * Inputs: board threads and activity. Outputs: navigation and thread status changes.
  * Security: plain text rendering (CWE-79).
  * Attribution: subagent/orchestration overview after Google Antigravity's agent manager (idea only).
@@ -18,6 +19,8 @@ import { Skeleton } from "../ui";
 const AgentLibrary = lazy(() => import("./AgentLibrary"));
 // NTI-88: token and cost usage of saved nexus runs.
 const UsagePanel = lazy(() => import("./UsagePanel"));
+// A2A desktop entries: allow-listed outside agents (opt-in; core/src/a2a_bridge.rs).
+const OutsideAgents = lazy(() => import("./OutsideAgents"));
 
 function Worker({ n, props, depth }: { n: ThreadNode; props: DevPanelProps; depth: number }) {
   const ctx = contextState(n.thread.contextTokens, n.thread.contextLimit);
@@ -87,6 +90,9 @@ export default function DevelopAgents(props: DevPanelProps) {
     </div>
     <Suspense fallback={<Skeleton lines={4} />}>
       <AgentLibrary {...props} />
+    </Suspense>
+    <Suspense fallback={<Skeleton lines={3} />}>
+      <OutsideAgents />
     </Suspense>
     <Suspense fallback={<Skeleton lines={3} />}>
       <UsagePanel />

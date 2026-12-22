@@ -1,3 +1,38 @@
+## 2026-12-22 - Community card and local search routes (CSH-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-74, CWE-79, CWE-89, CWE-150, CWE-209, CWE-345, CWE-400
+- **Severity:** n/a (new feature, controls applied at build time)
+- **Affected:** `crates/nexus-runtime/src/share_routes.rs`, `server.rs`; `claude-ui` Community card, bridge tables;
+  `claude-rust/core` methods and endpoints
+- **What changed:** new management-token routes for local community search, listing detail and adding a listing;
+  search text and filters length-capped and allow-listed, the listing CID parsed before use and the install folder
+  named by its canonical text; manifests re-verified before their fields are used; fixed error codes. In the desktop,
+  pasted manifests are size-capped and parsed with JSON.parse only, every shown string has control and bidi
+  characters removed, the summary is preview-only (the runtime verifies), and seed/fetch/list go through the shell's
+  native confirmation.
+- **Why it is secure now:** input validation (ASVS V5.1), parameter binding in the index (CWE-89), least privilege
+  (NIST AC-3), integrity re-checks (NIST SI-7), audit events for listing adds (NIST AU-2).
+- **Verification:** claude-ui `npm test` 622 pass / 0 fail; claude-rust-core lib 644 pass, parity 13 pass;
+  nexus-runtime `share_community_lab` 3 pass and `share_routes` unit tests pass; run `HistoryTest/runs/2026-12-22_042619Z_share_85d4397`.
+
+## 2026-12-22 — IRT fitter and Quick-tier selection read untrusted files safely (NBS-14)
+- **Type:** hardening (new feature designed fail-closed; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-20 / CWE-400 (IRT and selection files size-capped, strict fields, every value range-checked; caps on sets, items, models, iterations), CWE-369 / CWE-682 (guarded divisions, clamped exponent and Newton steps keep degenerate data finite), CWE-345 (a Quick estimate needs a verified record whose benchmark, data digest, item count and seed match the selection; the seed is derived from the selection and the IRT file's digest), CWE-502 (the real-data gate reads parquet with pyarrow only, never pickle; the tinyBenchmarks pickle data was not used for that reason), CWE-494 (the gate's download is checked against a pinned SHA-256 before use). NIST SI-10, AU-10 (`input_sha256` and byte-identical refits).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/irt.rs`, `src/bin/nexus-bench.rs`, `scripts/bench/nbs_adapters.py`, `scripts/real/nbs_irt_real.sh`, `scripts/research/nbs_irt_livebench.py`.
+- **What changed:** new `irt fit|select|estimate` commands and the adapters' `--selection` option.
+- **Why it is secure now:** only verified records feed the fit; every file read back is checked before use; a Quick record cannot be passed off as a full run or as a run of other items.
+- **Verification:** `HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b` (fmt, clippy -D warnings, 45 crate tests, adapter tests OK); `HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b` (real-data gate pass). pyarrow 27.0.0 is used only by the gate, in a temporary virtual environment (OSV check in the run notes).
+
+## 2026-12-22 — A2A desktop entries (opt-in)
+- **Type:** hardening (new opt-in feature with its own controls)
+- **CVE / CWE / advisory:** none (first-party). CWE-20 (names, ids, actions, digests allow-listed), CWE-345/CWE-347 (pinned card keys; adopt reads address and key from the hub's signed list in the core), CWE-79/OWASP LLM01 (remote text rendered as text, labelled untrusted), CWE-522 (token variable names only), NIST CM-7/SC-7 (off by default and in Offline Mode).
+- **Severity:** no CVSS (new feature, no known vulnerability).
+- **Affected:** `claude-rust/core/src/a2a_bridge.rs`, `a2a_client.rs` (task_view, key_hex), `bridge.rs`, `methods.rs`, `claude-ui/src/components/develop/OutsideAgents.tsx`, `claude-ui/src/bridge/*`.
+- **What changed:** see `docs/features/a2a-client.md` section 3.
+- **Why it is secure now:** the window can only act as the person through explicit clicks, with the same gates and signature checks as the terminal client. Formal compliance needs an assessment.
+- **Verification:** desktop job replay, all green (claude-ui 616 + 42, core lib 645 incl. the new bridge test). `HistoryTest/runs/2026-12-22_042001Z_desktop_dcab2d3/`.
+
 ## 2026-12-21 - Auto-plan speed-path thread cap (PRC-51)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400 considered)

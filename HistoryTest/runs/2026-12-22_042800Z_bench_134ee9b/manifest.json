@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5fe5ed0bd2f307692582bd911c52e8317ed4ef2dc4751c438f781254fc1ba6e4",
+   "size": 1471
+  },
+  "command.txt": {
+   "sha256": "7e55aa26ca667943fbcb860ccab183527924c0eb67e8ab58a934f4ddb9e6f81e",
+   "size": 326
+  },
+  "environment.md": {
+   "sha256": "2ac3cf3d4464925be96cb298ab47cd315267a44ffb81cadbf95f20a07593f188",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "a03b50f8df8697624205d9e0b6d6585fe15a876d9b84a509e7a7f969bff991e8",
+   "size": 287
+  },
+  "results/summary.txt": {
+   "sha256": "938d049a8f127e457d96032befa0803ea28b3c866bfb94e51611e07cd8595472",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7f25227b2778b2c23855329aa069fb3eaf3a35b2401a21d2773910385978785",
+  "run_id": "2026-12-22_042740Z_bench_134ee9b"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "134ee9b9a1b37643ed0bafdd3d7cac292a8ac77e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T04:28:00Z",
+  "dirty": false,
+  "duration_s": 9.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_042800Z_bench_134ee9b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 45,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-14 nexus-bench unit tests, fmt, clippy, adapter tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

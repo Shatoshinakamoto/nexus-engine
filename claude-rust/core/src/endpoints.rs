@@ -637,6 +637,30 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 &["model", "prompt", "messages", "temperature", "top_p", "top_k", "seed", "max_tokens", "stages", "local_layers"],
             )),
         ),
+        // CSH-10/11: community packages; only the listed keys pass (CWE-915); the runtime validates every value.
+        "shareStatus" => EndpointCall::get("/v1/nexus/swarm/share/status"),
+        "shareSeed" => EndpointCall::post("/v1/nexus/swarm/share/seed", Value::Object(pick_keys(&o, &["package"]))),
+        "shareFetch" => EndpointCall::post("/v1/nexus/swarm/share/fetch", Value::Object(pick_keys(&o, &["manifest"]))),
+        // CSH-10: local listing index; same keys, caps and encoding as the TypeScript table (CWE-74).
+        "shareSearch" => {
+            let mut pairs: Vec<(String, String)> = Vec::new();
+            for k in ["q", "kind", "category", "tag"] {
+                if o.contains_key(k) {
+                    pairs.push((k.into(), units_lossy(&param(o.get(k), ""))));
+                }
+            }
+            if o.get("mature") == Some(&Value::Bool(true)) {
+                pairs.push(("mature".into(), "true".into()));
+            }
+            pairs.push(("limit".into(), int_param(o.get("limit"), 50, 100).to_string()));
+            let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            EndpointCall::get(format!("/v1/nexus/swarm/share/search?{}", url_search_params(&refs)))
+        }
+        "shareManifest" => EndpointCall::get(format!(
+            "/v1/nexus/swarm/share/manifest?cid={}",
+            enc(&param(o.get("cid"), ""))?
+        )),
+        "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
         // P2P porting plan (Phase A step 3, Phase D): owner-local P2P-AI control, backed by nexus-p2p-core in the
         // runtime. Only the listed keys pass (CWE-915); the runtime checks every value against the options list.
         "p2pControlStatus" => EndpointCall::get("/v1/nexus/p2p/control"),

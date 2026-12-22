@@ -1,0 +1,11 @@
+id: 2026-12-22_042240Z_docs_dcab2d3
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 6.9
+commit: dcab2d3db3acb1786a014b8d1c635a284da6c84e
+machine: cloud
