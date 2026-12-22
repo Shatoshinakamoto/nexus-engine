@@ -2,9 +2,10 @@
 // File: crates/nexus-ollama/src/synth.rs
 // Purpose: Deterministic synthetic model fixture builders for CI, unit, and
 //          runtime verification without downloading multi-GB weights. Emits
-//          spec-compliant GGUF v3 (Q4_0/Q8_0/F16/F32), HuggingFace `.safetensors`
-//          + `config.json` + `tokenizer.json` (Sparse MoE, Mamba SSM, Hybrid
-//          Attention+SSM), and local Ollama OCI stores with valid SHA-256 blobs.
+//          spec-compliant GGUF v3 (Q4_0/Q8_0/F16/F32, and a Q2_K/Q3_K mix),
+//          HuggingFace `.safetensors` + `config.json` + `tokenizer.json` (Sparse
+//          MoE, Mamba SSM, Hybrid Attention+SSM), and local Ollama OCI stores
+//          with valid SHA-256 blobs.
 // Inputs/Outputs: Writes deterministic binary model fixtures to caller-chosen
 //                 filesystem paths using SplitMix64 PRNG weights.
 // Trust Boundaries: Output paths provided by CLI or test callers.
@@ -17,7 +18,7 @@
 // Dependencies: `serde_json`, `sha2`, `hex`, `crate::{ollama, quant}`.
 // =============================================================================
 
-use crate::error::Result;
+use crate::error::{fmt_err, Result};
 use crate::ollama::{
     parse_ollama_manifest, OllamaModelEntry, MEDIA_TYPE_MODEL, MEDIA_TYPE_PARAMS,
     MEDIA_TYPE_SYSTEM, MEDIA_TYPE_TEMPLATE,
@@ -1105,6 +1106,99 @@ fn write_gguf(
     }
     fs::write(out_path, buf)?;
     Ok(out_path.to_path_buf())
+}
+
+/// Pseudo-random blocks of `ty` that decode to `n` small weights around zero. Test data only: no quantizer is
+/// involved, every byte except the block's f16 scales is random.
+///
+/// # Errors
+/// A type other than Q2_K, Q3_K, Q4_K and Q6_K, or a weight count that does not fill whole blocks.
+fn random_kquant_blocks(rng: &mut DeterministicRng, ty: GgmlType, n: usize) -> Result<Vec<u8>> {
+    // (offset, value) of the f16 fields of one block; the values keep the decoded weights below about 0.5.
+    let scales: &[(usize, f32)] = match ty {
+        GgmlType::Q2_K => &[(80, 0.002), (82, 0.003)],
+        GgmlType::Q3_K => &[(108, 0.001)],
+        GgmlType::Q4_K => &[(0, 0.000_2), (2, 0.001_5)],
+        GgmlType::Q6_K => &[(208, 0.000_1)],
+        other => return fmt_err(format!("no synthetic blocks for {}", other.name())),
+    };
+    let mut out = vec![0u8; ty.byte_size(n)?];
+    for block in out.chunks_exact_mut(ty.byte_size(256)?) {
+        block.fill_with(|| (rng.next_u64() >> 56) as u8);
+        for &(at, v) in scales {
+            block[at..at + 2].copy_from_slice(&f32_to_f16(v).to_le_bytes());
+        }
+    }
+    Ok(out)
+}
+
+/// Builds a tiny dense `llama` GGUF that mixes its block types the way llama.cpp does for a low-bit file: about 60 % of
+/// the weights in `main`, `attn_output` and `ffn_down` in Q3_K, `attn_v` in Q4_K and the output head in Q6_K (BML-1
+/// tests of the in-place rule, `native_weights.rs`). The weights are random, so its answers mean nothing.
+///
+/// # Errors
+/// `main` other than Q2_K or Q3_K has no block generator here; otherwise only file errors.
+pub fn build_synthetic_lowbit_gguf(out_path: &Path, main: GgmlType) -> Result<PathBuf> {
+    let mut rng = DeterministicRng::new(0x5EED_B171);
+    let vocab = synthetic_vocab();
+    // 256 columns is the smallest width a K-quant row can have.
+    let (hidden, inter, kv_dim) = (256usize, 512usize, 128usize);
+    let mut tensors: Vec<(String, Vec<u64>, GgmlType, Vec<u8>)> = Vec::new();
+    let mut matrix = |name: String, cols: usize, rows: usize, ty: GgmlType| -> Result<()> {
+        let blocks = random_kquant_blocks(&mut rng, ty, cols * rows)?;
+        tensors.push((name, vec![cols as u64, rows as u64], ty, blocks));
+        Ok(())
+    };
+    matrix("token_embd.weight".into(), hidden, vocab.len(), main)?;
+    for l in 0..2 {
+        for (name, cols, rows, ty) in [
+            ("attn_q", hidden, hidden, main),
+            ("attn_k", hidden, kv_dim, main),
+            ("attn_v", hidden, kv_dim, GgmlType::Q4_K),
+            ("attn_output", hidden, hidden, GgmlType::Q3_K),
+            ("ffn_gate", hidden, inter, main),
+            ("ffn_up", hidden, inter, main),
+            ("ffn_down", inter, hidden, GgmlType::Q3_K),
+        ] {
+            matrix(format!("blk.{l}.{name}.weight"), cols, rows, ty)?;
+        }
+    }
+    matrix("output.weight".into(), hidden, vocab.len(), GgmlType::Q6_K)?;
+    let ones = f32_slice_to_le_bytes(&vec![1.0f32; hidden]);
+    for name in [
+        "blk.0.attn_norm",
+        "blk.0.ffn_norm",
+        "blk.1.attn_norm",
+        "blk.1.ffn_norm",
+        "output_norm",
+    ] {
+        let name = format!("{name}.weight");
+        tensors.push((name, vec![hidden as u64], GgmlType::F32, ones.clone()));
+    }
+
+    let scores: Vec<f32> = (0..vocab.len()).map(|i| -(i as f32) * 0.05).collect();
+    let mut kv = Vec::new();
+    gguf_push_kv_str(&mut kv, "general.architecture", "llama");
+    for (key, v) in [
+        ("general.alignment", 32),
+        ("llama.block_count", 2),
+        ("llama.embedding_length", hidden as u32),
+        ("llama.feed_forward_length", inter as u32),
+        ("llama.attention.head_count", 4),
+        ("llama.attention.head_count_kv", 2),
+        ("llama.context_length", 512),
+        ("tokenizer.ggml.bos_token_id", 1),
+        ("tokenizer.ggml.eos_token_id", 2),
+    ] {
+        gguf_push_kv_u32(&mut kv, key, v);
+    }
+    gguf_push_kv_f32(&mut kv, "llama.attention.layer_norm_rms_epsilon", 1e-5);
+    gguf_push_kv_f32(&mut kv, "llama.rope.freq_base", 10_000.0);
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.model", "llama");
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.pre", "default");
+    gguf_push_kv_str_array(&mut kv, "tokenizer.ggml.tokens", &vocab);
+    gguf_push_kv_f32_array(&mut kv, "tokenizer.ggml.scores", &scores);
+    write_gguf(out_path, 32, tensors, 16, &kv)
 }
 
 fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> {

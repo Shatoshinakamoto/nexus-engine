@@ -39,7 +39,8 @@ pub struct DirectLoadSettings {
     /// Load GGUF / safetensors / Ollama / LM Studio models directly (default on).
     #[serde(default = "default_true")]
     pub enabled: bool,
-    /// Policy for tensors the engine cannot run as stored: `q8_0` (default), `q4_0` or `f16`.
+    /// Policy for tensors that are not used as stored: `q8_0` (default), `q4_0` or `f16`. Which types stay as stored
+    /// is decided per file (`nexus_ollama::native_weights`).
     #[serde(default = "default_transcode")]
     pub transcode: String,
     /// RAM cap in MiB for transcoded tensors (`None` = no cap).
@@ -111,6 +112,8 @@ impl DirectLoadSettings {
                 .max_transcoded_mb
                 .map(|mb| mb.saturating_mul(1024 * 1024)),
             verify_digest: self.verify_ollama_digest,
+            // Every load through these settings runs the model, so the measured choice per file applies (BML-1).
+            measured_defaults: true,
         }
     }
 
@@ -1333,6 +1336,20 @@ fn report(file: &NexusFile, label: &str) {
         file.manifest().tensors.len(),
         file.owned_bytes() / (1024 * 1024)
     );
+    // Name the way back where the model runs on the low-bit kernels, whether by default or by the switch.
+    let lowbit = file
+        .manifest()
+        .tensors
+        .iter()
+        .filter(|t| matches!(t.dtype, nexus_ollama::NexusTensorDtype::LowBit(_)))
+        .count();
+    if lowbit > 0 {
+        eprintln!(
+            "[nexus-runtime] {lowbit} low-bit tensors run as stored; {}=0 copies them to {} at load instead",
+            nexus_ollama::native_weights::LOWBIT_SWITCH,
+            file.manifest().source.quant_policy
+        );
+    }
 }
 
 #[cfg(test)]
