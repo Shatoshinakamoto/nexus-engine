@@ -388,3 +388,45 @@ fn training_text_that_repeats_the_benchmark_is_found() {
         true
     );
 }
+
+#[test]
+fn the_rows_for_a_gain_are_named_before_the_lesson() {
+    // Without the share of changed answers the usual range is shown.
+    let v = ok(&["answer-rows", "--gain-percent", "5"]);
+    assert_eq!(
+        v["rows_by_differ_percent"],
+        json!({"15": 469, "25": 783, "35": 1097})
+    );
+    let v = ok(&[
+        "answer-rows",
+        "--gain-percent",
+        "5",
+        "--differ-percent",
+        "25",
+        "--power",
+        "90",
+    ]);
+    assert_eq!(
+        (&v["rows"], &v["power_percent"]),
+        (&json!(1047), &json!(90))
+    );
+    // A gain the rule never calls better, a share below the gain, an unknown power, and a number that would wrap.
+    refused(&["answer-rows", "--gain-percent", "1"], "bad_gain");
+    refused(
+        &[
+            "answer-rows",
+            "--gain-percent",
+            "5",
+            "--differ-percent",
+            "3",
+        ],
+        "bad_differ",
+    );
+    refused(
+        &["answer-rows", "--gain-percent", "5", "--power", "85"],
+        "bad_power",
+    );
+    refused(&["answer-rows", "--gain-percent", "4294967295"], "bad_gain");
+    assert_eq!(cli(&["answer-rows"]).0, 2);
+    assert_eq!(cli(&["answer-rows", "--gain-percent", "five"]).0, 2);
+}

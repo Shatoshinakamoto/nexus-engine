@@ -21,6 +21,7 @@ use serde_json::{json, Value};
 
 use nexus_bench::profile::AXES;
 use nexus_bench::registry::Registry;
+use nexus_distil::answers::rows_needed;
 use nexus_distil::auto::{candidates, pilot_group, Candidate, ModelInfo, Options};
 use nexus_distil::keys;
 use nexus_distil::ledger::{read_record, Store};
@@ -47,6 +48,7 @@ const USAGE: &str = "usage:
   nexus-distil import RECORD... --ledger DIR [--require-pq]
   nexus-distil export --ledger DIR --out-dir DIR [--require-pq]
   nexus-distil overlap --items FILE --prompts FILE
+  nexus-distil answer-rows --gain-percent N [--differ-percent N] [--power 80|90]
 RESULT is a signed nexus-bench result file or a folder of them; RUN is the --report of `nexus-runtime distil`.";
 
 const SWITCHES: &[&str] = &["--network", "--share-yes", "--pq", "--require-pq"];
@@ -69,6 +71,9 @@ const VALUES: &[&str] = &[
     "--out-dir",
     "--items",
     "--prompts",
+    "--gain-percent",
+    "--differ-percent",
+    "--power",
 ];
 /// Largest JSONL file `overlap` reads.
 const MAX_JSONL: u64 = 512 << 20;
@@ -481,6 +486,48 @@ fn overlap(a: &Args) -> Out {
     Ok(json!({"clean": true, "items": bench.len(), "prompts": rows.len()}))
 }
 
+/// `answer-rows`: held-out rows a lesson's answer check needs before a true gain of `--gain-percent` points shows as
+/// `better`. Decide the number before the lesson, then pass it as `--check-answers`.
+///
+/// Security: three small numbers from the command line, range-checked in `answers::rows_needed` (CWE-20). Reads and
+/// writes nothing.
+fn answer_rows(a: &Args) -> Out {
+    let percent = |k: &str| -> Result<Option<u32>, Failed> {
+        a.get(k)
+            .map(|v| v.parse::<u32>().map_err(|_| Failed::Usage))
+            .transpose()
+    };
+    let gain = percent("--gain-percent")?.ok_or(Failed::Usage)?;
+    let power = percent("--power")?.unwrap_or(80);
+    // Saturating: an absurd number is refused by the range check, not wrapped around.
+    let rows = |differ: u32| rows_needed(gain.saturating_mul(10), differ.saturating_mul(10), power);
+    let mut out = json!({
+        "gain_percent": gain,
+        "power_percent": power,
+        "rule": "better = Wilson 95 % bound above one half on the changed answers, at least 6 of them, at least 100 rows, gain of at least 2 %",
+    });
+    match percent("--differ-percent")? {
+        Some(differ) => {
+            out["differ_percent"] = json!(differ);
+            out["rows"] = json!(rows(differ)?);
+        }
+        // How many answers change is not known before the lesson: show the usual range and let the person choose.
+        None => {
+            let mut table = serde_json::Map::new();
+            for differ in [15, 25, 35] {
+                if differ >= gain {
+                    table.insert(differ.to_string(), json!(rows(differ)?));
+                }
+            }
+            if table.is_empty() {
+                table.insert(gain.to_string(), json!(rows(gain)?));
+            }
+            out["rows_by_differ_percent"] = Value::Object(table);
+        }
+    }
+    Ok(out)
+}
+
 fn main() {
     let mut raw = std::env::args().skip(1);
     let cmd = raw.next().unwrap_or_default();
@@ -497,6 +544,7 @@ fn main() {
         "import" => import(&a),
         "export" => export(&a),
         "overlap" => overlap(&a),
+        "answer-rows" => answer_rows(&a),
         _ => Err(Failed::Usage),
     });
     match done {
