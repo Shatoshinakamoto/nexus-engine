@@ -1,0 +1,11 @@
+id: 2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f
+verdict: pass
+verdict_reason: The PC check passes by its own rule (all three models generated 40 of 40 answers without errors; the score is the result). The result answers the question with no: the merged model (25 %) does not beat its best source (35 %); it lands between its sources.
+passed: 25
+failed: 95
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3a42f9f4ce9d8103ca5930cebbf1c2511622f930
+machine: pc
