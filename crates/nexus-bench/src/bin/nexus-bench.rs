@@ -57,6 +57,8 @@ const USAGE: &str = "usage:
   nexus-bench block PATH... --model KEY [--compare N] [--view all|network] [--rounds N]
                     [--readme FILE --out FILE] [--require-pq]
   nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
+  nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
+  nexus-bench vendor tables PAGE
   nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
   nexus-bench pack verify DIR [--require-pq]
   nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -429,10 +431,25 @@ fn main() {
                 fail("bad_retrieved_at");
             }
             let map = SourceMap::builtin();
+            // Vendor pages (NBS-22) bring their own reviewed mapping and a review queue.
+            let mut queue: Option<Vec<nexus_bench::vendor::ReviewItem>> = None;
+            let mut prefix = which.clone();
             let batch = match which.as_str() {
                 "epoch" => import_epoch(&map, Path::new(dir), &retrieved),
                 "lmarena" => import_lmarena(&map, Path::new(dir), &retrieved),
                 "huggingface" => import_huggingface(&map, Path::new(dir), &retrieved),
+                "vendor" => {
+                    let vmap = nexus_bench::vendor::VendorMap::parse(
+                        &read_capped(Path::new(&a.req("--map"))).unwrap_or_else(|e| fail(e)),
+                    )
+                    .unwrap_or_else(|e| fail(&e));
+                    let page = read_page(Path::new(dir));
+                    prefix = format!("vendor-{}", vmap.id);
+                    nexus_bench::vendor::import_vendor(&vmap, &page, &retrieved).map(|(b, q)| {
+                        queue = Some(q);
+                        b
+                    })
+                }
                 _ => usage(),
             }
             .unwrap_or_else(|e| fail(&e));
@@ -444,7 +461,7 @@ fn main() {
                 let mut unsigned = r.clone();
                 unsigned.sig = None;
                 let id = serde_json::to_vec(&unsigned).unwrap_or_default();
-                let name = format!("{which}--{}--{}.json", r.benchmark, &hex_sha256(&id)[..20]);
+                let name = format!("{prefix}--{}--{}.json", r.benchmark, &hex_sha256(&id)[..20]);
                 let path = out.join(name);
                 if path.exists() {
                     existing += 1;
@@ -454,11 +471,30 @@ fn main() {
                 write_new(&path, &bytes);
                 written += 1;
             }
-            print_json(&serde_json::json!({
+            let mut report = serde_json::json!({
                 "source": which, "written": written, "already_present": existing, "skipped": batch.skipped,
-            }));
+            });
+            if let Some(q) = queue {
+                if let Some(p) = a.one("--review") {
+                    write_new(
+                        Path::new(&p),
+                        &serde_json::to_vec_pretty(&q).unwrap_or_default(),
+                    );
+                }
+                report["review"] = serde_json::json!(q);
+            }
+            print_json(&report);
         }
         "quality" => quality_review(&a),
+        "vendor" => match a.pos.first().map(String::as_str) {
+            // Lists a downloaded page's tables (header + row labels) and its SHA-256, for writing a mapping.
+            Some("tables") => {
+                let f = a.pos.get(1).cloned().unwrap_or_else(|| usage());
+                let page = read_page(Path::new(&f));
+                print_json(&nexus_bench::vendor::describe(&page).unwrap_or_else(|e| fail(&e)));
+            }
+            _ => usage(),
+        },
         "irt" => match a.pos.first().map(String::as_str) {
             Some("fit") => irt_fit(&a),
             Some("select") => irt_select(&a),
@@ -664,6 +700,21 @@ fn read_irt(path: &Path) -> (IrtFile, String) {
 }
 
 /// IRT files hold every item parameter, so they may exceed the record cap; 64 MiB still bounds the read (CWE-400).
+/// Reads a downloaded vendor page: a plain file (no link), at most `vendor::MAX_PAGE` bytes (CWE-59, CWE-400).
+fn read_page(path: &Path) -> Vec<u8> {
+    use std::io::Read;
+    let cap = nexus_bench::vendor::MAX_PAGE as u64;
+    let mut buf = Vec::new();
+    open_plain(path)
+        .take(cap + 1)
+        .read_to_end(&mut buf)
+        .unwrap_or_else(|_| fail("unreadable"));
+    if buf.len() as u64 > cap {
+        fail("page_too_big");
+    }
+    buf
+}
+
 fn read_capped_large(path: &Path) -> Vec<u8> {
     use std::io::Read;
     let mut buf = Vec::new();

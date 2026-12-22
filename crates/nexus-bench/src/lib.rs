@@ -24,3 +24,4 @@ pub mod quality;
 pub mod record;
 pub mod registry;
 pub mod score;
+pub mod vendor;

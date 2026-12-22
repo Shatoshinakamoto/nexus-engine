@@ -100,7 +100,7 @@ pub struct Batch {
 }
 
 impl Batch {
-    fn skip(&mut self, why: &str) {
+    pub(crate) fn skip(&mut self, why: &str) {
         *self.skipped.entry(why.to_string()).or_insert(0) += 1;
     }
 }
