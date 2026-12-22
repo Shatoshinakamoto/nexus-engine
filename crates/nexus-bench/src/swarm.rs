@@ -455,8 +455,10 @@ impl RecordStore {
                     return vec![BAD_REQUEST];
                 }
                 let Ok(cids) = body[1..]
-                    .chunks_exact(CID_LEN)
-                    .map(Cid::from_bytes)
+                    .as_chunks::<CID_LEN>()
+                    .0
+                    .iter()
+                    .map(|c| Cid::from_bytes(c.as_slice()))
                     .collect::<Result<Vec<_>, _>>()
                 else {
                     return vec![BAD_REQUEST];
@@ -674,8 +676,10 @@ pub fn pull(
         return Err(bad());
     }
     let ids = a[20..]
-        .chunks_exact(CID_LEN)
-        .map(Cid::from_bytes)
+        .as_chunks::<CID_LEN>()
+        .0
+        .iter()
+        .map(|c| Cid::from_bytes(c.as_slice()))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|_| bad())?;
     let mut rep = PullReport {

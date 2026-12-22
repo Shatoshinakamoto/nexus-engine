@@ -11533,7 +11533,13 @@ impl<'e> GenSession<'e> {
     }
 
     fn emit<F: FnMut(u32, &str) -> bool>(&mut self, tok: u32, on_token: &mut F) -> bool {
-        if self.engine.tokenizer.is_stop_token(tok) {
+        // PRC-19: a gpt-oss reasoning message ends with `<|end|>` and the call or answer follows in the same turn.
+        if self.engine.tokenizer.is_stop_token(tok)
+            && !self
+                .engine
+                .tokenizer
+                .harmony_turn_continues(tok, &self.history)
+        {
             self.finish_reason = "stop".to_string();
             self.done = true;
             // MPX-1: the stop token is not written to the KV cache or the history, so this end can be continued.

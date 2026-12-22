@@ -59,6 +59,7 @@ const MODEL_NAME = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._-]{1,128}$/;
  * @param kind gate kind from GATE_KINDS.
  * @param value gate number as typed (ignored for `off` / `profile`).
  * @param mass expert mass as typed; empty string turns it off. Pass `undefined` to leave it unchanged.
+ * @param hasProfile false when the model has no signed profile installed; `profile` is then refused.
  * @returns the body, or an error the form shows.
  * Security: allow-listed kinds and ranges (CWE-20); the model name is checked so a path never reaches the runtime.
  */
@@ -67,9 +68,13 @@ export function neuroBody(
   kind: string,
   value: string,
   mass: string | undefined,
+  hasProfile = true,
 ): { body: { model: string; gate: string; expert_mass?: number | null } } | { error: string } {
   if (!MODEL_NAME.test(model)) return { error: "Choose a loaded model." };
   if (!GATE_KINDS.some((g) => g.value === kind)) return { error: "Choose a gate setting." };
+  // PRC-27 (PC 2026-12-22): `profile` was sent and shown as applied for a model with no profile. The runtime
+  // refuses it too; this only gives the reason before the confirmation question (CWE-20).
+  if (kind === "profile" && !hasProfile) return { error: "This model has no signed profile installed. Choose another gate setting." };
   let gate: string = kind;
   if (kind !== "off" && kind !== "profile") {
     const v = Number(value.trim());

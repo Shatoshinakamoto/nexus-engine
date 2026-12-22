@@ -143,7 +143,7 @@ function GgufField({ label, value, onChange, models, id }: { label: string; valu
 /** The Big models step. */
 export function BigModelTools({ models }: { models: PathModel[] }) {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const ggufs = useMemo(() => models.filter((m) => ggufPath(m.path)), [models]);
   const [model, setModel] = useState("");
   const [sliceMib, setSliceMib] = useState("2048");
