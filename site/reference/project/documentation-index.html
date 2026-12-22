@@ -34,7 +34,7 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (224)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (126)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (127)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (45)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -1076,7 +1076,7 @@
 </tr>
 <tr>
 <td><a href="../roadmap/ltx-concepts-plan.html"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a></td>
-<td>Plan (2026-12-22, LTX ids): concepts from LTX Desktop, the Lightricks repositories and ltx.io (ideas only; code Apache-2.0, LTX model weights under Lightricks' own licences and never bundled) for nexus-engine, NEXUS Desktop, P2P-AI-IDE, TandemForge and the network: 56 rows, licence table, gap analysis, decisions, build log and PC checks. Built the same day: the conflict mender (LTX-X1) and the media job planner (LTX-E1..E5, opt-in).</td>
+<td>Plan (2026-12-22, LTX ids): concepts from LTX Desktop, the Lightricks repositories and ltx.io (ideas only; code Apache-2.0, LTX model weights under Lightricks' own licences and never bundled) for nexus-engine, NEXUS Desktop, P2P-AI-IDE, TandemForge and the network: 57 rows, licence table, gap analysis, decisions, build log and PC checks. Built the same day: the conflict mender (LTX-X1), the media job planner (LTX-E1..E5, opt-in) and the picture engine rows LTX-E28..E30 (smaller load, sliced attention, planner hook).</td>
 </tr>
 <tr>
 <td><a href="../roadmap/focusqueue-kairos-concepts-plan.html"><code>docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code></a></td>
@@ -1406,6 +1406,10 @@
 <td>Opt-in &quot;learn this site&quot;: a user-requested site is crawled slowly in the background (robots.txt, per-host pace, hourly budget, SSRF guard) into a catdb database with provenance, a per-site refresh window (default 30 days, no re-learn inside it) and a background updater. Command <a href="../commands/nexus-sitelearn.html"><code>nexus-sitelearn</code></a>, config <a href="../configuration/sitelearn-json.html"><code>sitelearn.json</code></a>.</td>
 </tr>
 <tr>
+<td><a href="../commands/nexus-codeingest.html"><code>docs/commands/nexus-codeingest.md</code></a></td>
+<td><code>nexus-codeingest</code>: <code>learn</code> a folder or public repository into a code database, <code>search</code> it, optionally only code your licence may reuse.</td>
+</tr>
+<tr>
 <td><a href="../features/code-learning.html"><code>docs/features/code-learning.md</code></a></td>
 <td>Code intelligence (NTI-131): clone a repo into a private temp dir, classify languages with GitHub-style percentages, detect the license from allow-listed markers, index code into the <strong>nexus-database</strong> (NXDB code graph + optional corpus store) with an optional catdb mirror, and prune the temp dir on every exit path. Includes the &quot;really ran&quot; binary gate (warmup + observable output, not a fast start-and-stop error).</td>
 </tr>
@@ -1657,7 +1661,7 @@
 <li><a href="../features/robust-aggregation.html"><code>features/robust-aggregation.md</code></a> - robust local aggregation: combines verified <code>.nxu</code> updates with clipping, trimmed mean / median / Multi-Krum and trust weighting (roadmap NT-04). Command: <a href="../commands/update.html#update-aggregate"><code>commands/update.md</code></a>.</li>
 <li><a href="../features/auto-tuning.html"><code>features/auto-tuning.md</code></a> - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: <a href="../commands/passive.html#tune-id"><code>commands/passive.md</code></a>.</li>
 <li><a href="../features/fit-predictor.html"><code>features/fit-predictor.md</code></a> - experimental fit predictor (bandwidth probe + GGUF header facts predict memory fit and decode speed) and the Q8 kernel lab (roadmap RTM-1..3, RTM-5). Command: <a href="../commands/nexus-fit.html"><code>commands/nexus-fit.md</code></a>.</li>
-<li><a href="../features/media-job-planner.html"><code>features/media-job-planner.md</code></a> - experimental media job planner (LTX-E1..E4, opt-in <code>NEXUS_MEDIA_PLAN_ROUTE=1</code>): before a picture or video starts, says whether it fits in the memory that is free now (law fitted to 26 real SD-Turbo pictures, 0.4 % worst memory error on held-out sizes), what cheaper way would work, and how long it will take stage by stage; Cautious by default, Brave only with an explicit yes; keeps this machine's proofs and failures. Not yet wired into the image path.</li>
+<li><a href="../features/media-job-planner.html"><code>features/media-job-planner.md</code></a> - experimental media job planner (LTX-E1..E4, opt-in <code>NEXUS_MEDIA_PLAN_ROUTE=1</code>): before a picture or video starts, says whether it fits in the memory that is free now (law fitted to 25 real SD-Turbo pictures, 0.3 % worst memory error on held-out sizes), what cheaper way would work, and how long it will take stage by stage; Cautious by default, Brave only with an explicit yes; keeps this machine's proofs and failures. With <code>NEXUS_MEDIA_PLAN_HOOK=1</code> (LTX-E30) it runs around real SD-Turbo pictures: picks the decoder, refuses what cannot fit before loading. Also covers the streamed load (LTX-E28, on by default) and sliced attention (LTX-E29, <code>NEXUS_SD_ATTENTION=sliced</code>).</li>
 <li><a href="../features/native-tool-calls.html"><code>features/native-tool-calls.md</code></a> - OpenAI tool loops on the native runtime: per-family call parsing (Qwen, Mistral, Llama 3.x, Harmony), Hermes/Mistral tool rendering, task-set scores (plan NRT-6).</li>
 <li><a href="../features/ollama-think-control.html"><code>features/ollama-think-control.md</code></a> - honours Ollama's <code>think</code> field on <code>/api/chat</code>: <code>think:false</code> suppresses a reasoning model's <code>&lt;think&gt;</code> block server-side via the template's <code>enable_thinking=false</code> prompt form (NR-8b).</li>
 <li><a href="../features/ollama-generation-timings.html"><code>features/ollama-generation-timings.md</code></a> - reports <code>prompt_eval_duration</code> (prefill) and <code>eval_duration</code> (decode) on <code>/api/chat</code> and <code>/api/generate</code> so the P2P fit-router rates nodes by true decode speed, not whole-job time (NR).</li>

@@ -128,8 +128,9 @@ existing advisory scan ([`commands/advisory-scan.md`](../commands/advisory-scan.
 
 ## 6. Limitations and known risks
 
-- The Docs panel is checked in the browser preview only; the real desktop window check waits for a PC slot
-  (`DOC-10`, with DEV-11).
+- The Docs & summaries step passed in a real window on Windows on 2026-12-07
+  ([2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2](../../HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md), partial as a whole).
+  Later additions to the panel were checked in the browser preview only.
 - Summaries are extractive. The model-written overview (`DOC-12`) is opt-in: the Docs panel button "Ask a model for an overview" (or `docs summary --model-prompt`) starts a Develop chat titled "Docs · Project summary (model-written)". Its answer is model text, can be wrong, and is never written into the project; the extractive summary stays the checked one.
 - `changes` groups files by git status, not by meaning; the person still writes the final words.
 - `DK-C09` matches a script's file name anywhere in `docs/commands/`; a script documented elsewhere is reported.

@@ -78,7 +78,10 @@ benchmark shows helps).
 
 - **Allow-list, tool_choice and schema (OWASP LLM07, CWE-20):** every parsed call, in any family syntax, goes through
   `parse_tool_value`: the name must be a declared tool, a named `tool_choice` must match, and the arguments must
-  satisfy the declared JSON schema. Anything else stays plain text.
+  pass a check against the top level of the declared JSON schema: required names, no unknown names (unless
+  `additionalProperties` allows them), basic types and `enum`. Nested objects, ranges, lengths and patterns are not
+  checked, so the tool must still check its own input. A call that fails is not run: it stays plain text, or is left
+  out when another call in the same answer is valid.
 - **No regexes, bounded work (CWE-1333, CWE-400):** linear `str::find` scans; at most 16 calls per turn; history
   calls capped at 16 per message and 64 KiB of arguments each.
 - **No forged control tokens (CWE-74, OWASP LLM01):** user text and tool output are always encoded as ordinary text;

@@ -125,9 +125,14 @@ Formal compliance with any standard needs an assessment; these controls are desi
 
 ## 4. How to use it
 
-Desktop: **Settings › Backup**. *Export & share settings*: pick full or redacted, sections, then **Save file**,
-**Offline code** or **Share code** (with expiry, uses and optional passphrase). Keep the revoke token. *Import
-settings*: paste a file, an `NXS:` code or a share code, read the plan, then **Apply**.
+Desktop: **Settings › Backup**. *Export & share settings*: pick full or redacted and the sections, then **Make file and
+offline code** (and **Save plain file** to keep the file) or **Make share code** (with expiry, one use and an optional
+passphrase). Keep the revoke token. *Import settings*: use **Choose file**, or paste an `NXS:` code, a share code or the
+settings text; press **Preview**, read the plan, then press **Import…**.
+
+Two things the desktop card does not do yet: the plan shows all changes to the desktop settings as one line ("merged over
+yours"), not one line per setting; and the **Project memory** section carries no files, because the app does not read or
+write project memory. Use `nexus-settings export` and `nexus-settings import --memory-dir` in a terminal for that.
 
 Terminal:
 
