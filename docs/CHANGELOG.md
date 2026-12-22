@@ -1,3 +1,12 @@
+## 2026-12-22 - Desktop: "I'm here" switch for remote hands (ENW-33)
+
+### Added
+- Tools › Toolkits › **Remote hands** card (`claude-ui/src/components/RemoteHands.tsx`) with one switch, "I'm here".
+  The runtime keeps it as a marker file through `GET` / `POST /v1/nexus/hands/presence`
+  (`crates/nexus-runtime/src/hands_presence_routes.rs`); a `p2phands serve --presence-file` provider refuses and
+  stops remote tasks while it exists. Off until used. "I'm here" is instant; "I'm away" asks for confirmation.
+  Page: `docs/features/remote-hands-presence.md`.
+
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
 ### Changed
