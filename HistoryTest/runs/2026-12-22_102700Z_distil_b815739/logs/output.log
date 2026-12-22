@@ -1,0 +1,24 @@
+   Compiling nexus-redact v0.1.0 (/home/user/nexus-engine/crates/nexus-redact)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 09s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-0ebb5192afbe8963)
+
+running 9 tests
+test distil_job::tests::answers_are_checked_against_the_last_line ... ok
+test distil_job::tests::prompt_positions_carry_no_weight ... ok
+test distil_auto::tests::a_configuration_is_strict_and_off_by_default ... ok
+test distil_job::tests::rows_that_repeat_the_test_are_left_out ... ok
+test distil_job::tests::settings_out_of_range_are_refused ... ok
+test distil_job::tests::last_numbers_are_read_like_a_person_would ... ok
+test distil_job::tests::top_k_keeps_the_likeliest_and_sums_to_one ... ok
+test distil_job::tests::hostile_row_files_are_refused_without_quoting_them ... ok
+test heal_distil::tests::mbt8_distil_job_improves_heldout_score_with_distilled_lineage ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 1554 filtered out; finished in 0.01s
+

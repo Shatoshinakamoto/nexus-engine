@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bbf57e9a753edb1b73702fdd937311cc567443b62ded4a62ece397b2fc50881e",
+   "size": 1377
+  },
+  "command.txt": {
+   "sha256": "39b6cb9d63bc992f97d95f870579361f6fd1b1cf2c30b841fd1fbf5b5cdca746",
+   "size": 362
+  },
+  "environment.md": {
+   "sha256": "62c7bcbeb80afed11fe6751d1e9909f897f54fe4db72e96c0b8fceecce08beb9",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e86b75178bc333875c4d802f4f8a81b2904c49c912d126cd081d3875abdd0618",
+   "size": 606
+  },
+  "results/summary.txt": {
+   "sha256": "6c9f9e82c01e3e2d11c8dfa308fadbe074700fca3f3e6cb5f3f0234ce1d981c8",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "033c936b1a0130d1fe117ea1030a7774827446a5fff2f0e2621a0632e7133e01",
+  "run_id": "2026-12-22_104318Z_distil_f327219"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "PR-526",
+  "collected_utc": "",
+  "commit": "f327219de1961a83074e565a38d755ba9207a226",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T10:44:58Z",
+  "dirty": false,
+  "duration_s": 213.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_104458Z_distil_f327219",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "training tests 200 times side by side, release build, after the ledger lock fix (f327219d)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

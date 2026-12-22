@@ -1,0 +1,11 @@
+id: 2026-12-22_104837Z_bench_13c75d5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 187.7
+commit: 13c75d519708cf571d6b4fff020b203734b3cddc
+machine: cloud

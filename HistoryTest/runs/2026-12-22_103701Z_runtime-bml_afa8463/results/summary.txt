@@ -1,0 +1,11 @@
+id: 2026-12-22_103701Z_runtime-bml_afa8463
+verdict: partial
+verdict_reason: Memory, closeness and speed are measured and good enough for an opt-in, but the BML-6 row also asks for a long-context needle test and LiveCodeBench on an MLA model, which were not run.
+passed: 69
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: afa8463d0c0d2899a7b56e6e07a3f5cbcdf6bb50
+machine: cloud

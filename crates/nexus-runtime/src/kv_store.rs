@@ -25,6 +25,10 @@
 //!   Attribution: K8V5 layout and rotated channels from Basalt (Jesus Gulfo, MIT,
 //!   `include/basalt/kernels/kv_k8v5.cuh`, commit 2b9ba7f); NEXUS code written from the design, no code copied.
 //!
+//! Multi-head latent attention (MLA, BML-6): a DeepSeek-style cache holds one row per token (`[latent ; shared rotary
+//! key]`) that serves as key and value. It uses the same `f16` and `int8c` pages, stored once, with the int8 scale
+//! groups of [`mla_group`]; `k8v5` falls back to `f16` because it needs separate keys and values.
+//!
 //! Reads (`dequant_into`) rebuild an `f32` page for the unchanged attention kernel, so attention arithmetic and
 //! order are exactly the default path's; only the stored values differ.
 //!
@@ -57,6 +61,22 @@ pub const K8V5_BLOCK: usize = 32;
 /// of at least one block, and whole heads per row.
 pub fn k8v5_supported(stride: usize, group: usize) -> bool {
     group >= K8V5_BLOCK && group.is_power_of_two() && stride > 0 && stride.is_multiple_of(group)
+}
+
+/// BML-6: values per int8 scale for an MLA row of `rank` latent values followed by `rope_dim` shared rotary key
+/// values: the largest group that divides both parts, so no scale spans the latent and the rotary key (DeepSeek-V2/V3
+/// and GLM: 512 + 64, group 64, nine scales per token). Geometries whose common divisor is below 16 would spend more
+/// on scales than they save, so they use one scale for the whole row.
+pub fn mla_group(rank: usize, rope_dim: usize) -> usize {
+    let (mut a, mut b) = (rank, rope_dim);
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    if a >= 16 {
+        a
+    } else {
+        rank.saturating_add(rope_dim)
+    }
 }
 
 impl KvStore {
@@ -409,6 +429,24 @@ impl KvPageBuf {
             }
         }
         fwht_normalized(out);
+    }
+
+    /// True when the page holds [`KV_PAGE_TOKENS`] whole rows of `stride` values with one int8 scale per `group`
+    /// values. Kernels check this once, so a mismatched page is refused instead of panicking mid-read (CWE-125).
+    pub(crate) fn fits(&self, stride: usize, group: usize) -> bool {
+        let n = KV_PAGE_TOKENS * stride;
+        match self {
+            Self::F32(v) => v.len() == n,
+            Self::F16(v) => v.len() == n,
+            Self::I8 { q, scale } => {
+                q.len() == n
+                    && group > 0
+                    && stride.is_multiple_of(group)
+                    && scale.len() == n / group
+            }
+            // Rotated pages have separate key and value layouts; no latent cache uses them.
+            Self::Q8R { .. } | Self::Q5R { .. } => false,
+        }
     }
 
     /// Stored bytes of this page (for memory reports).

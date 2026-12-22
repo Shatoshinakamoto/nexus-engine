@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.53s
+     Running tests/distil.rs (target/release/deps/distil-3c1d7d7ec1f93734)
+
+running 5 tests
+test nothing_trains_when_a_limit_or_a_check_says_no ... ok
+test a_model_does_not_teach_itself_and_reference_text_needs_probabilities ... ok
+test a_run_without_a_gain_writes_no_adapter ... ok
+test one_step_goes_from_signed_scores_to_a_signed_result_alone ... ok
+test a_teacher_improves_a_student_and_the_adapter_verifies ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+

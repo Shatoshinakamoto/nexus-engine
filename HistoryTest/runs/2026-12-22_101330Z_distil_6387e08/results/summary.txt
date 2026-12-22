@@ -1,0 +1,11 @@
+id: 2026-12-22_101330Z_distil_6387e08
+verdict: pass
+verdict_reason: The files are the ones the gate run read and wrote; both score records and both ledger records verify.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6387e081398d680af7f312c4173401854e857686
+machine: cloud

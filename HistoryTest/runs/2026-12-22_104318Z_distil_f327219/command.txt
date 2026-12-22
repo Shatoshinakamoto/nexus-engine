@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0; cargo fmt -- --check; cargo clippy --locked -p nexus-distil --all-targets -- -D warnings -A unknown-lints; cargo clippy --locked -p nexus-runtime --lib --bins --test distil -- -D warnings -A unknown-lints

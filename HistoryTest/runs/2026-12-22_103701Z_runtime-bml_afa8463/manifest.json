@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2680ad37ceade3c52c51fc8f21ee270e14fd9159c5c51074d28a55b91fe8b800",
+   "size": 3554
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3a2f9dc8cb6cf299cf81ee1a9011bf7a4bbfa511e9a49c921f63237d98888060",
+   "size": 324
+  },
+  "logs/int8_layout_variants.log": {
+   "sha256": "de771b8db5904ecbba7a6211ac782e2440cdcffce0d974476dca0465a53e3849",
+   "size": 785
+  },
+  "logs/kernel_speed.log": {
+   "sha256": "95675d2ecebf46b5618f1816b6e7bc86915e8bdb303b8e7ac8c75c1df37204b7",
+   "size": 1184
+  },
+  "logs/real_deepseek_fidelity.log": {
+   "sha256": "00b810f83d2481fedb68cf103eba0a538697e66c522923ec4ddf7168a6ae4de7",
+   "size": 1350
+  },
+  "logs/tests.log": {
+   "sha256": "812d480b81cdaaf3f2a6ee1a06704827127fdcd67688cd4dcff69805428d8adc",
+   "size": 6983
+  },
+  "results/summary.txt": {
+   "sha256": "5bb2073e387061843dc48d9e1af4b29306d79daf3b5a35306b4e6e74d399abb4",
+   "size": 443
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d12c7fecd94351855b0b6c2e97231cd34ea5eb5d0d22d3ee093bd2ea38e5435c",
+  "run_id": "2026-12-22_071703Z_share_6e5a198"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T10:37:01Z",
+  "commit": "afa8463d0c0d2899a7b56e6e07a3f5cbcdf6bb50",
+  "count_unit": "",
+  "date_utc": "2026-12-22T10:37:01Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_103701Z_runtime-bml_afa8463",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 69,
+  "record": "imported",
+  "redactions": {
+   "logs/tests.log": {
+    "secret": 5
+   }
+  },
+  "requested_by": "BML-6 int8 latent KV",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compressed latent KV cache for MLA models (BML-6)",
+  "verdict": "partial",
+  "verdict_reason": "Memory, closeness and speed are measured and good enough for an opt-in, but the BML-6 row also asks for a long-context needle test and LiveCodeBench on an MLA model, which were not run."
+ },
+ "schema": 1
+}

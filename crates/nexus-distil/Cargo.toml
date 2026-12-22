@@ -1,0 +1,36 @@
+# =============================================================================
+# File: crates/nexus-distil/Cargo.toml
+# Purpose: autonomous distillation core (plan docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md, rows
+#          DST-1..4, DST-6, LTS-1): picks teacher and student from signed benchmark evidence, decides the licence
+#          question, and keeps signed records in one hash chain per peer.
+# Security: CWE-345/347 (signed canonical records, chain and fork checks), CWE-20/400 (strict size and shape limits
+#          before any work), CWE-636 (unknown licence = refused). NIST SI-7 / SI-10 / AU-10. No network code. No new
+#          third-party crate: every dependency is already pinned in the workspace lock.
+# =============================================================================
+[package]
+name = "nexus-distil"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Evidence-based teacher choice, licence gate and signed ledger for distillation and LoRA jobs"
+publish = false
+
+[dependencies]
+# Records and reports (strict structs, deny unknown fields).
+serde.workspace = true
+serde_json.workspace = true
+# SHA-256 (FIPS 180-4) for word-run fingerprints.
+sha2.workspace = true
+hex.workspace = true
+# Ed25519 key pairs (RFC 8032), the same pin every NEXUS signed format uses.
+ring.workspace = true
+# Hybrid Ed25519 + ML-DSA-65 envelope (FIPS 204) and owner-only key files.
+nexus-pq-sign.workspace = true
+# Canonical JSON, content ids, the licence table and the Wilson bound.
+nexus-share.workspace = true
+# Signed benchmark results, the registry and the item agreement rule.
+nexus-bench.workspace = true
+
+[[bin]]
+name = "nexus-distil"
+path = "src/bin/nexus-distil.rs"

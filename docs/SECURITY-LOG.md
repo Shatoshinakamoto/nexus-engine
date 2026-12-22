@@ -9,6 +9,58 @@
 - **Accepted risk:** German text that holds a bare "Kind", no neighbour word from the list, fewer than two German function words and no sexual word within two words is no longer caught by the broad screen. The core still catches clear pairs ("Kinder", "Mädchen" and the other clear words).
 - **Verification:** `cargo test -p nexus-runtime --lib media_` (75 passed, 1 ignored), run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`. The benign-text census was not re-run (corpora not in this container); the change can only remove broad hits.
 
+## 2026-12-22 — IPFS gateways learned from routing must be public addresses; egress review of the share clients
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (found in our own egress review). CWE-918 (SSRF), CWE-350 (DNS rebinding).
+- **Severity:** not scored; low. IPFS is off by default and nothing was exploited. A routing answer could name a DNS host that resolves to a private address, making the node open a TLS connection to it.
+- **Affected:** `crates/nexus-runtime/src/share_ipfs.rs`; review also covered `share_hub.rs`. `crates/nexus-runtime/tests/egress_surface_audit.rs` and `docs/files/egress-allowlist.md` now list both files (the audit test was red on main since they were added without entries).
+- **What changed:** a gateway that only a routing answer named is resolved once, refused unless every address is public, and the connection is pinned to those addresses. Owner-configured addresses are unchanged. Behind an HTTPS proxy the proxy connects, so the check is skipped there.
+- **Why it is secure now:** untrusted routing data can no longer steer a connection into the node's own network (NIST SC-7). Review result for both files: no telemetry, redirects never followed, off by default, refused in Offline Mode. Formal compliance needs an assessment.
+- **Verification:** [2026-12-22_110456Z_share-egress_0394d38](../HistoryTest/runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md).
+
+## 2026-12-22 — Hub commons score is display only and bound to signed pack kinds (ENW-21)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. CWE-345 (unsigned hub statement), CWE-20 / CWE-400 (answer checked and capped).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/hub.rs`, `crates/nexus-runtime/src/{share_hub,share_routes}.rs`, `claude-ui/src/lib/sharePreview.ts`. No new dependencies.
+- **What changed:** the runtime reads a hub's embodied commons scores and shows them on pack listings.
+- **Why it is secure now:** every field is type and range checked, at most 200 entries and 2 MiB are read, a score is attached only to a listing whose signed kind is `embodied-pack` or `nxdb-pack` and whose CID the hub named, scores of one hub are dropped when another hub is set, and the number never decides a fetch or install (NIST SI-10). Accepted risk: the score is the hub's statement, not a signed record, and is labelled as such.
+- **Verification:** [2026-12-22_104902Z_share_218ef76](../HistoryTest/runs/2026-12-22_104902Z_share_218ef76/RUN.md).
+## 2026-12-22 — Nobody becomes a teacher on their own word, and private training data cannot be offered to others (DST, LTS-1)
+- **Type:** hardening (new feature, `off` by default)
+- **CVE / CWE / advisory:** none. CWE-345 (a plan is recomputed from the signed benchmark records it cites; a network plan needs two agreeing producers), CWE-347 (Ed25519, optional ML-DSA-65; the record kind is the signature domain), CWE-200 / CWE-359 (a job with private data can only name the local machine), CWE-862 (only named or admitted machines may train a job), CWE-400 (record, ledger, daily time and growth caps), NIST AU-10 (hash chain per signer, fork proof), AC-3, AC-4.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-distil` (new), `crates/nexus-runtime/src/distil_job.rs`, `distil_auto.rs` (new), `main.rs`. No new third-party dependencies.
+- **What changed:** models can train each other without a person choosing the pair. Unknown licences, provisional scores, unknown power state and too little free space all mean no training.
+- **Why it is secure now:** every choice can be checked by any peer; adapters are signed, stored switched off, and dropped when the held-out loss does not improve; training rows that repeat a benchmark question are removed first.
+- **Not covered:** a provider that trains on data can read it; a small hidden trigger in a stranger's adapter can pass the checks; paraphrased benchmark questions are not detected. Formal compliance needs an assessment.
+- **Verification:** 52 crate tests, 5 training tests and 9 runtime unit tests passed: [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md), [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md), [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md), [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md). Gate with two real models: all checks held, including a changed record refused by a second ledger and a report without a gain refused as kept ([run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md), [records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md)). In GitHub Actions `cargo fmt`, `cargo clippy --workspace --all-targets -- -D warnings` and the release build passed for commit c49bbb4f. No dependency scanner was run: the lock file gains no third-party package. After merging main one training test failed once with `ledger_in_use` (the lock was still held by a helper program being started by another thread); the ledger now waits up to half a second for its lock and still refuses a second writer (CWE-362): [failed run](../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md), [53 tests](../HistoryTest/runs/2026-12-22_104314Z_distil_f327219/RUN.md), [200 repeats without a failure](../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md).
+## 2026-12-22 — Runtime model pick: opt-in, management only, own results only (NBS-47)
+- **Type:** hardening (new opt-in route)
+- **CVE / CWE / advisory:** none. CWE-345, CWE-636, CWE-59, CWE-73, CWE-367, CWE-400, CWE-770, CWE-20, CWE-200, CWE-209.
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/bench_pick.rs` (new), `src/server.rs` (route and management list), `src/lib.rs`. No new dependencies.
+- **What changed:** new route `GET /v1/nexus/bench/pick`. It is on the management list, answers 409 and reads nothing until `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` are both set, and refuses a relative results folder. Result files are verified before use; only those signed by the configured key count. A model is identified by the hash of its bytes; a file whose size changed while it was read is dropped.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7); a foreign record, a renamed file or a query with NaN, out-of-range limits or unknown fields cannot produce a pick (NIST SI-7, SI-10); work is bounded: at most 2,000 result files and 1,000 models, hashing stops at the first passing model, ids are remembered in a bounded map, one pick at a time on a blocking thread; only fixed error codes are returned.
+- **Accepted risk:** a file changed without a new size or change time keeps its remembered id until the runtime restarts; the pick is advice to the caller and the model loader still checks what it loads. Whoever can write to the results folder and holds the signing key decides the pick: keep both owner-only.
+- **Verification:** `cargo test --locked -p nexus-runtime --lib bench_` (2 passed, `HistoryTest/runs/2026-12-22_104837Z_bench_13c75d5`); `scripts/real/nbs_runtime_pick_routes.sh` with a real model (`HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5`, pass).
+
+## 2026-12-22 — Compressed latent KV cache for MLA models (BML-6)
+- **Type:** hardening (extends an opt-in feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-125 / CWE-787 (row length checked before a page is written; page, group, centre, head and output sizes checked before the kernel reads), CWE-754 (a NaN or infinite latent is refused instead of becoming int8 zeros; non-finite scores still fail closed), CWE-20 (`NEXUS_KV_DTYPE` keeps its exact allow-list), NIST SI-7 (a disk prefix whose two copies of a latent row differ is refused).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/{engine,kv_store}.rs`.
+- **What changed:** MLA models honour `NEXUS_KV_DTYPE=f16|int8c`; the latent row is stored once per token in every format. No `unsafe` and no new dependency.
+- **Why it is secure now:** the default stays exact `f32`, so stored values change only by explicit opt-in (NIST CM-6); mismatched shapes return an error instead of reading; pages stay copy-on-write between sessions (CWE-200).
+- **Verification:** `HistoryTest/runs/2026-12-22_103701Z_runtime-bml_afa8463` (hostile-shape, exactness, prefix-disk and suite tests pass; real DeepSeek-Coder-V2-Lite compared with `f32`).
+## 2026-12-22 — AVX2 kernels for all in-place low-bit GGUF kinds (BML-1b)
+- **Type:** hardening (faster kernels on an opt-in path; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-125 / CWE-787 (tensor sizes checked with overflow-checked arithmetic first; each block then becomes a fixed-size array, or an error, before any SIMD load; stores go to fixed-size arrays), CWE-129 (IQ grid indexes masked; permutes and shuffles only select inside a register), CWE-758 (`unsafe` AVX2 code called only after a runtime CPU check), CWE-400 (at most 8 inputs per call), NIST SI-7 (results bit-identical to the shared block decoder).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/{lowbit_avx2 (new),lowbit,lib}.rs`, `crates/nexus-ollama/src/{iq_dequant,quant}.rs`. No new dependencies.
+- **What changed:** Q2_K, Q3_K, IQ4_XS and IQ1 blocks are multiplied from registers instead of being decoded to a float buffer first; the IQ2/IQ3 kernels moved into the same module.
+- **Why it is secure now:** hostile block bytes cannot steer a memory access, and any size mismatch fails closed. The path stays off unless `NEXUS_LOWBIT_NATIVE=1`. Formal compliance needs an assessment.
+- **Verification:** `HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af` (random-byte exactness test, hostile shapes, ggml oracle test, real-model tests).
 ## 2026-12-22 — Local model pick believes only this computer's own results (NBS-47)
 - **Type:** hardening (new feature, fail-closed rules)
 - **CVE / CWE / advisory:** none. CWE-345 (results of other keys, names without content), CWE-636 (no pick when nothing passes), CWE-59 and CWE-400 (models folder), CWE-20 (candidates file, numbers).

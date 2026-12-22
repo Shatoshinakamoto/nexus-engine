@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d63352fb31a59bee402d12bd4e5c9b434459097515bf8302a66f13f1d780e984",
+   "size": 3441
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ea8d9a35391b4ec5a62404d682c34a2180e750f55ab505eb651824b38d6b6795",
+   "size": 130
+  },
+  "logs/clippy.log": {
+   "sha256": "07bc14ff1a2daef93df2f6c258641437a1f2e8acb29801182dd4ca34c7ff5221",
+   "size": 5184
+  },
+  "logs/iq3xs_ab.log": {
+   "sha256": "440b75208e604d91a12ba799f7622bdbafbe1b5ddc5731b95b599e9b06e1fca9",
+   "size": 1629
+  },
+  "logs/kernel_lab_ab.log": {
+   "sha256": "c7b059f55c126c4ab35073c347fff8fe8c1d78c3a789518a56948813ee53725e",
+   "size": 11653
+  },
+  "logs/nexus_ollama_tests.log": {
+   "sha256": "e3006a5e313a351d241ccd58070b8c3a8ff0dd2a5b8ca8057ef78ce8a0c60cba",
+   "size": 15576
+  },
+  "logs/q2k_ab_busy.log": {
+   "sha256": "475553fc5571e50597baedd8b2a582a3531065f39e7cd0e622cabd1ca8460475",
+   "size": 4779
+  },
+  "logs/q2k_ab_overlapping_builds.log": {
+   "sha256": "033d9c962e802d75e12b251133dc45dc98c929a3207c4b0cc37c7e6075f91d86",
+   "size": 4781
+  },
+  "logs/q2k_ab_quiet_interrupted.log": {
+   "sha256": "790609926e41e27a27a4fbdaa9bfbc00d563dc16629e3ba2376c1bf73aad097b",
+   "size": 3443
+  },
+  "logs/real_models_f16.log": {
+   "sha256": "3a63f7a4073eae06f2af77420d63cb204d914da9a3d76bad34e309f85eb5f2e2",
+   "size": 2552
+  },
+  "logs/tests.log": {
+   "sha256": "1e0c218f0a160932f3c50196e590a1fae81ef914f85117f14d3fbf5d0aa91f5c",
+   "size": 2776
+  },
+  "results/summary.txt": {
+   "sha256": "e6b7f7e7044c5a29eeac5a72ff0c07ff774862bda8ed5c4a3c60e7535c1093a1",
+   "size": 415
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d12c7fecd94351855b0b6c2e97231cd34ea5eb5d0d22d3ee093bd2ea38e5435c",
+  "run_id": "2026-12-22_071703Z_share_6e5a198"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T08:59:16Z",
+  "commit": "e2838af1e0f5e2fc9d942e4f4c5239ae1ade9139",
+  "count_unit": "",
+  "date_utc": "2026-12-22T08:59:16Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_085916Z_runtime-bml_e2838af",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 235,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "BML-1b fused low-bit kernels",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-1b exact-bits AVX2 kernels for Q2_K, Q3_K, IQ4_XS, IQ1: before/after speed and tests",
+  "verdict": "pass",
+  "verdict_reason": "Bit-identical results; targeted kernels 5-8x faster with the same memory. Quiet-box Q2_K decode is still a little slower than Q8_0, so the switch stays opt-in."
+ },
+ "schema": 1
+}

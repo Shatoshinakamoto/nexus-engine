@@ -1,3 +1,93 @@
+## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
+
+### Changed
+- Plan row NBS-49 marked partial: 9router-nexus now filters and orders a chat combo by a NEXUS type score read from
+  the `nexus-bench-scores-v1` export (its pull request 6). Docs only in this repository.
+
+## 2026-12-22 - Egress review of the share clients (CSH-20/21, CSH-10)
+
+### Fixed
+- The network audit test `network_io_surface_matches_reviewed_allowlist` was red on main: `share_ipfs.rs` and
+  `share_hub.rs` are now reviewed and listed in the test and in `docs/files/egress-allowlist.md`.
+
+### Security
+- IPFS gateways that only a routing answer named must resolve to public addresses and are pinned to them. Run: [2026-12-22_110456Z_share-egress_0394d38](../HistoryTest/runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md).
+
+## 2026-12-22 - Packs show the hub commons' replay votes (ENW-21, CSH-10)
+
+### Added
+- Embodied and NXDB pack listings on the desktop Community card show the replay votes of the hub's embodied commons
+  ("Hub commons: 9 of 10 replays worked", and its warning). The runtime reads the gateway's `GET /v1/embodied/hub`
+  at each hub sync (`nexus_share::hub::parse_commons`, `share/hub-commons.json`) and adds `commons` to search rows of
+  those two kinds. No second vote is collected for them. Run: [2026-12-22_104902Z_share_218ef76](../HistoryTest/runs/2026-12-22_104902Z_share_218ef76/RUN.md).
+## 2026-12-22 - Autonomous distillation with a decentralized ledger, and LoRA job records (DST-1..7, LTS-1)
+
+### Added
+- `crates/nexus-distil` and the command `nexus-distil`: signed benchmark results decide which model teaches which, item by
+  item and per skill; a licence rule for the pair; signed plan, result, check and LoRA job records in one hash chain per
+  signer, merged between peers without a server. Docs: [nexus-distil](commands/nexus-distil.md),
+  [record formats](files/distil-record-formats.md).
+- `nexus-runtime distil`: trains a student language model from a teacher (word probabilities or written answers), keeps the
+  adapter only when the held-out loss falls by at least 1 %. Docs: [distil](commands/distil.md).
+- `nexus-runtime distil-auto`: the autonomous step, `off` by default, then `suggest` or `local`. Docs:
+  [distil-auto](commands/distil-auto.md), [feature page](features/autonomous-distillation.md).
+- Plan [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) with the rows
+  for nexus-p2p-network, and gate `scripts/real/dst_distil_real.sh`.
+  Runs:
+  [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md),
+  [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md),
+  [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md),
+  [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md).
+- First run with real models: from signed GSM8K scores (Qwen2.5-1.5B 72 of 100, Qwen2.5-0.5B 51) the step chose the 1.5B as
+  teacher, trained for 20 minutes and dropped the adapter itself, because the student's answers did not improve (11 of 20
+  right after, 12 before) although the held-out loss fell 15 %. Every check of the gate held:
+  [run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md),
+  [scores and records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md).
+
+### Fixed
+- Ledger: opening it failed now and then with `ledger_in_use` although no second program was writing. When another
+  thread of the same program started a helper program (the runtime asks `df` for free disk space), the new process held
+  a copy of the lock for an instant. `Store::open` now waits up to half a second for the lock and still refuses a second
+  writer after that. Found by the training tests after merging main: 9 failed runs of 150 before, 0 of 200 after
+  ([failed run with the cause](../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md),
+  [200 runs after the fix](../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md)).
+## 2026-12-22 - The runtime names the smallest installed model that meets a minimum score (NBS-47)
+
+### Added
+- `GET /v1/nexus/bench/pick` in `nexus-runtime serve` (management token): the smallest weight file in the models
+  folder whose own newest result on this computer meets a minimum score on a named benchmark. Off until
+  `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` are both set. (`crates/nexus-runtime/src/bench_pick.rs`)
+- Gate `scripts/real/nbs_runtime_pick_routes.sh` and its page
+  [nbs-runtime-pick-routes](commands/nbs-runtime-pick-routes.md); two rows in
+  [environment variables](configuration/environment-variables.md).
+
+## 2026-12-22 - Compressed latent KV cache for DeepSeek-style models (BML-6)
+
+### Added
+- `NEXUS_KV_DTYPE=f16|int8c` now also covers multi-head latent attention (MLA: DeepSeek-V2/V3, GLM). `int8c` keeps one
+  byte per latent value plus one scale per token and 64 values: 612 bytes per token and layer instead of 2,304 for
+  `f32`. On DeepSeek-Coder-V2-Lite `int8c`
+  held 27% of the `f32` bytes, kept the same top token on 97.7-99.2% of steps (mean KL 0.002-0.004) and ran at the
+  same speed within noise. Opt-in; `k8v5` uses `f16` on these models. See [kv-store.md](features/kv-store.md).
+- `examples/bsl16_kv_fidelity.rs` also prints the largest relative logit difference, prefill time and time per step.
+
+### Changed
+- MLA caches store each latent row once instead of as a key copy and a value copy. The default `f32` cache of these
+  models halves; results are unchanged.
+## 2026-12-22 - BML-1b fast in-place kernels for Q2_K, Q3_K, IQ4_XS and IQ1 (opt-in path)
+
+### Added
+- `crates/nexus-runtime/src/lowbit_avx2.rs`: AVX2 kernels for all ten in-place low-bit kinds, bit-identical to
+  decode-then-dot; two rows side by side for one input, weights rebuilt once for up to 8 inputs. One thread: Q2_K, Q3_K,
+  IQ4_XS and IQ1 are 5-8x faster; real Q2_K decode about 6x faster (0.78-0.91x of Q8_0 on a quiet cloud box, was
+  0.12-0.21x). Used only with `NEXUS_LOWBIT_NATIVE=1`.
+- `iq_dequant::iq1_groups`: IQ1 blocks as groups of 8; the IQ1 decoders are now built on it.
+- Test `raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs`: fully random block bytes, odd row counts, 1 to 8
+  inputs. The lab test also prints the 8-input speed.
+
+### Changed
+- `iq_dequant::decode_f16_bits` builds the bits directly instead of calling `powi` (same result for all 65,536 inputs,
+  tested). `quant::IQ4_NL_VALUES` is public.
 ## 2026-12-22 - Smallest installed model that meets a minimum score (NBS-47, first part)
 
 ### Added
