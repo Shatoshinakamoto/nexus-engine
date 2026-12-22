@@ -15,6 +15,7 @@
 - A local server that is only reachable through a proxy, or that answers with a redirect, no longer works; give NEXUS its
   final address. Requests to the internet are unchanged.
 - The network-I/O audit also matches the `nexus_tls` helpers.
+
 ## 2026-12-22 - Sana measured against SD-Turbo, and what it says about our own speed (LTX-E31 step 0)
 
 ### Added
@@ -43,6 +44,27 @@ Runs: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f` (pictures, 
 - A long formula inside a sentence, a long address, or a long file name in a heading no longer makes a page wider than a phone.
 
 Run: [`2026-12-22_154009Z_site_6e6f1a6`](../HistoryTest/runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) (22 site tests passed, 0 failed)
+
+## 2026-12-22 - Browser agent: page scripts can no longer send around the write gate, and the report leaves out the task
+
+### Fixed
+- **Write gate.** `nexus-browse` holds back every request that changes something until you say yes, but it looked at
+  normal requests only. A page script could still send data over a WebSocket, from a service worker or a shared worker,
+  from a frame inside a cross-site frame, or from a pop-up (headless shell only). All of these are now stopped, or wait
+  for your yes like any other write. A WebSocket that you allowed is cut when that action ends.
+- **WebRTC** could send network packets straight to any address, past the list of allowed sites. It now has to use the
+  same proxy as everything else.
+- **Run report.** It repeated the task text, with a password if you had written one there. The field `task` is gone from
+  the report, and a password that the agent typed is `***` everywhere in it, also in the answer and in addresses.
+- `nexus-render` (site learning of JavaScript pages) uses the same browser broker and has the same fixes; it counts a
+  refused WebSocket in `writes_refused`.
+
+### Changed
+- Pages that need a live WebSocket or a shared worker show no live data in the browser agent.
+
+Pages: [browser agent](features/browser-agent.md), [nexus-browse](commands/nexus-browse.md),
+[nexus-render](commands/nexus-render.md). Security log: [2026-12-22](SECURITY-LOG.md). Run:
+`HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d`.
 
 ## 2026-12-22 - "Ask me first" works for Read only tools too
 

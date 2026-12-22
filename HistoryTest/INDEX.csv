@@ -2756,3 +2756,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_154031Z_mcp-gateway_75575ae,2026-12-22T15:40:31Z,mcp-gateway,75575ae,,cloud container,pass,668,0,6,"Ask me first on read-only tools: gateway, CLI and live proxy check"
 2026-12-22_155055Z_release-chat-leak_4976515,2026-12-22T15:50:55Z,release-chat-leak,4976515,,cloud container,fail,0,2,0,release-chat-leak
 2026-12-22_155101Z_local-only-http_4405d09,2026-12-22T15:51:01Z,local-only-http,4405d09,,cloud container,pass,1687,0,0,local-only-http
+2026-12-22_160350Z_browser-agent_e504d1d,2026-12-22T16:03:50Z,browser-agent,e504d1d,,cloud container,pass,220,0,10,"Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets"

@@ -9,6 +9,7 @@
 - **Why it is secure now:** local text can only be sent to a loopback address (NIST SC-7), and a client that cannot be protected is an error, not a fallback (CWE-636).
 - **Residual risk:** servers on the home or office network still use the proxy setting. A program that already listens on the local port gets the text. Python developer and test scripts, which send test data, and the deprecated apps were not changed. The check is a text search and does not know every library. Users of alpha.4 can set `NO_PROXY=localhost,127.0.0.1,::1`; that does not stop redirects.
 - **Verification:** the published program sent the chat out in both cases and the fixed build in neither (`HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515`). The new tests, the engine and desktop suites and the gateway's 114 tests pass (`HistoryTest/runs/2026-12-22_155101Z_local-only-http_4405d09`); both `chat_stays_local` tests fail on the old client. Clippy with warnings as errors passes on the changed engine crates. No new dependency.
+
 ## 2026-12-22 — Model downloads: the stricter licence of a part decides (LTX-E31 step 0)
 - **Type:** hardening (test tooling)
 - **CVE / CWE / advisory:** none for the change. CWE-494 / CWE-502 (model files from outside), NIST SP 800-53 SI-7, SR-3. Looked up for the measuring environment: GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) in Pillow 13.0.0.
@@ -18,6 +19,16 @@
 - **Why it is secure now:** a permissive card no longer opens the licence gate for a stricter part. The measuring script is offline, reads safetensors and JSON only, never runs code from a model folder and starts its children without a shell (CWE-78).
 - **Accepted risk:** Pillow 13.0.0 in a throw-away environment. The script reads and writes only its own PNG and JPEG files and uses neither `ImageMath` nor TIFF.
 - **Verification:** `python3 -I tests/real/runtime/test_fetch_models.py`: 12 passed. Run folder: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f`.
+
+## 2026-12-22 — Browser broker: every way out of a page is behind the write gate and the proxy; the report no longer holds the task
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-693 (protection mechanism failure), CWE-918 (requests to addresses outside the allow-list), CWE-532 (sensitive information in a log), CWE-1021
+- **Severity:** no CVSS score assigned. The browser has an empty profile and is opt-in; a hostile page could send what the agent had typed or read on it, and with WebRTC reach UDP services on the local network.
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/browser.rs` and `browser_agent.rs`, used by `nexus-browse`, NEXUS Desktop's Tools › Browser agent (since 2026-12-12) and `nexus-render`.
+- **What changed:** (1) The browser sends WebSocket connections to a second port of the egress proxy (Chromium's `socks=` proxy entry). That port applies the allow-list and then the write gate, and cuts living connections when an approved action ends. (2) Service workers get `Fetch.enable` while paused; cross-site frames also get auto-attach, so the frames inside them are gated. (3) Launch switches: no WebRTC UDP outside the proxy, no shared workers, no new windows. (4) `RunReport` has no `task` field, and a typed password of three or more characters is masked in the answer, actions, outcomes and addresses, also in its URL-encoded form.
+- **Why it is secure now:** the WebSocket gate sits in the network path below every page script, so it does not depend on which script opens the connection (NIST AC-3, AC-4, SC-7; OWASP LLM06). The check and the registration of a connection share one lock, so closing the gate leaves none alive (CWE-362). The report cannot hold a password from the task because it does not hold the task (CWE-532).
+- **Residual risk:** GET requests are not gated, so a page script can put data into an address on an allowed site; keep the list of sites short. The answer could repeat a password that the agent never typed. The command line of `nexus-browse` still holds the task while it runs.
+- **Verification:** one page that tries every way at once, with the gate off (the data arrives) and on (nothing arrives, each try is listed), in the headless shell and in full Chrome 159; the whole `nexus-proxy` suite: `HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d`.
 
 ## 2026-12-22 — The owner's approval can be asked for on Read only tools
 - **Type:** patch
