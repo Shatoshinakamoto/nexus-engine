@@ -1,0 +1,73 @@
+{
+ "judge": "Claude, by eye, from the pictures at 250 to 376 pixels",
+ "questions": [
+  "exactly three blue cups",
+  "the word HELLO spelled right",
+  "one black cat on an open book beside a lit candle",
+  "one small red boat",
+  "a yellow robot with a sunflower"
+ ],
+ "yes": {
+  "turbo-512-s1": [
+   0,
+   0,
+   1,
+   1,
+   0
+  ],
+  "turbo-512-s2": [
+   0,
+   0,
+   1,
+   1,
+   0
+  ],
+  "turbo-512-s4": [
+   0,
+   0,
+   1,
+   1,
+   0
+  ],
+  "sprint-512-s2": [
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "sana-512-s20": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "turbo-1024-s2": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "sprint-1024-s1": [
+   1,
+   0,
+   1,
+   1,
+   1
+  ],
+  "sprint-1024-s2": [
+   1,
+   0,
+   1,
+   1,
+   1
+  ]
+ },
+ "notes": {
+  "turbo-512-s1": "robot: only a robot head beside the flowers, counted as no; boat very dark red, counted as yes",
+  "turbo-1024-s2": "two cats, two boats, two robots",
+  "sprint-512-s2": "two cups; the candle stands in a mug"
+ }
+}

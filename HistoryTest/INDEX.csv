@@ -2725,6 +2725,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a,2026-12-22T13:48:10Z,front-matter-nti151-unit,aba3e5a,,cloud container,pass,18,0,0,"NTI-151 front-matter unit tests (title marks, title answer can only shorten a name)"
 2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f,2026-12-22T13:50:16Z,lcb-nxdb49-quick-model-pc,3a42f9f,,user PC (Windows),pass,25,95,0,"PC-NXDB-49-1: store merge of Qwen2.5-1.5B base + Instruct vs both sources, LCB v6 easy 40 (PC answers, cloud grading)"
 2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f,2026-12-22T13:50:16Z,runtime-nxdb49-distil-real-pc,3a42f9f,,user PC (Windows),pass,1,0,0,PC-NXDB-49-2: distil savings with a 7B teacher (Qwen2.5-Coder-7B-Instruct) on the PC
+2026-12-22_135100Z_runtime-media-plan_061f08b,2026-12-22T13:51:00Z,runtime-media-plan,061f08b,,cloud container,pass,39,0,0,"LTX-E28..E30: SD-Turbo loader, attention kernels, decoders and planner hook compared on real pictures; 25-picture grid a"
 2026-12-22_135825Z_ci_98a8f3e,2026-12-22T13:58:25Z,ci,98a8f3e,claude/ci-push-main-only-17979478457756,cloud container,pass,23,0,0,CI triggers and cancel rule: 12 checks and the roadmap census
 2026-12-22_140046Z_docs_d2d7b57,2026-12-22T14:00:46Z,docs,d2d7b57,,cloud container,pass,,,,Docs and site checks after the owner's licence decision (FQK) and the site rebuild
 2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c,2026-12-22T14:03:26Z,ci-rust-toolchain,c0a1c1c,claude/project-thread-37a4f5 / PR 533,cloud container,pass,942,0,25,"Rust pin 1.100.1: a GitHub runner installs it by itself, and the checks again after merging main 2c61ee32"
@@ -2739,4 +2740,29 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_143219Z_share_0ad5296,2026-12-22T14:32:19Z,share,0ad5296,main,cloud container,pass,4,0,0,"Hub PC fixes 3 to 5, CSH-59 and SWM-20: the Tauri app compiles, format check and clippy"
 2026-12-22_143439Z_share_0ad5296,2026-12-22T14:34:39Z,share,0ad5296,main,cloud container,pass,59,0,0,"Community hub and peer swarm on a real runtime: key folders, swarm folders and hub key status"
 2026-12-22_143447Z_share_0ad5296,2026-12-22T14:34:47Z,share,0ad5296,main,cloud container,pass,64,0,0,"Community hub fit check on a real runtime: split models, picture encoders, adapters (CSH-44, CSH-59)"
+2026-12-22_145222Z_front-matter-stays-local_2a98adb,2026-12-22T14:52:22Z,front-matter-stays-local,2a98adb,,cloud container,pass,3,0,0,Front matter: document text never reaches a proxy or a redirect target
+2026-12-22_145440Z_docs_c6c20ec,2026-12-22T14:54:40Z,docs,c6c20ec,,cloud container,pass,,,,Docs and site checks for the external IDE contract draft (FQK-43)
 2026-12-22_150141Z_runtime_eebb02d,2026-12-22T15:01:41Z,runtime,eebb02d,claude/engine-sandbox-refusals-179795117910327,cloud container,fail,2,6,0,Sandbox refusals before the fix: six of eight tests fail
+2026-12-22_150519Z_docs_32373e0,2026-12-22T15:05:19Z,docs,32373e0,,cloud container,pass,,,,Docs and site checks after two changes to the external IDE contract draft (FQK-43)
+2026-12-22_151053Z_runtime-media-plan_27b659c,2026-12-22T15:10:53Z,runtime-media-plan,27b659c,,cloud container,pass,3472,0,125,"SD-Turbo streamed load, sliced attention and planner hook: full crate suite, a real picture request, repository checks,"
+2026-12-22_151130Z_bench_125f885,2026-12-22T15:11:30Z,bench,125f885,,cloud container,pass,234,0,0,"nexus-bench refuses options it does not take; a model with its licence text shows its score (NBS-56, NBS-26)"
+2026-12-22_151158Z_bench_125f885,2026-12-22T15:11:58Z,bench,125f885,,cloud container,fail,8,0,0,"All 22 checks that call nexus-bench and need no model server, on the strict command line (NBS-56, NBS-26)"
+2026-12-22_151440Z_runtime-ltx-sana_488b82f,2026-12-22T15:14:40Z,runtime-ltx-sana,488b82f,,cloud container,pass,,,,"LTX-E31 step 0: Sana-Sprint 0.6B and Sana 0.6B against SD-Turbo in the reference code, on the CPU"
+2026-12-22_151529Z_bench_da3b86c,2026-12-22T15:15:29Z,bench,da3b86c,,cloud container,fail,21,0,0,"Checks with a real model and the five checks of nexus-p2p-network, on the strict nexus-bench command line (NBS-56)"
+2026-12-22_151821Z_site_d8f6790,2026-12-22T15:18:21Z,site,d8f6790,,cloud container,pass,,,,Site and documentation checks after the documentation corrections
+2026-12-22_152139Z_site_c3fc33f,2026-12-22T15:21:39Z,site,c3fc33f,,cloud container,pass,,,,Site and documentation checks after the documentation corrections
+2026-12-22_152326Z_runtime-bml_d2c5720,2026-12-22T15:23:26Z,runtime-bml,d2c5720,main,cloud container,fail,9,3,0,"BML-11: two earlier runs of the real-model tests, with the failures that led to fixes"
+2026-12-22_152326Z_runtime-bml_f511157,2026-12-22T15:23:26Z,runtime-bml,f511157,main,cloud container,pass,93,0,3,"BML-11: thinking cap on Anthropic requests, and keep-alives that reach dialect clients"
+2026-12-22_153000Z_bench_da3b86c,2026-12-22T15:30:00Z,bench,da3b86c,,cloud container,fail,0,1,0,"Own-model scoring, swarm-work and the Hugging Face job again, after the three failures of 2026-12-22_151529Z_bench_da3b8"
+2026-12-22_153041Z_tools-mender_e31bc61,2026-12-22T15:30:41Z,tools-mender,e31bc61,,user PC (Windows),pass,28,0,0,LTX-PC-1: the conflict mender on a Windows checkout with CRLF line ends
+2026-12-22_153209Z_claude-rust_b2740c8,2026-12-22T15:32:09Z,claude-rust,b2740c8,claude/project-thread-l0hj4z,cloud container,pass,1404,0,,Dialogs name the real protection; --sandbox on refuses without a sandbox
+2026-12-22_153554Z_bench_da3b86c,2026-12-22T15:35:54Z,bench,da3b86c,,cloud container,pass,,,,"Hugging Face job of nexus-p2p-network with the strict nexus-bench, provider waits when Hugging Face says too many reques"
+2026-12-22_153811Z_site_8f6de58,2026-12-22T15:38:11Z,site,8f6de58,,cloud container,pass,22,0,0,Site diagrams keep their < and > signs
+2026-12-22_154009Z_site_6e6f1a6,2026-12-22T15:40:09Z,site,6e6f1a6,,cloud container,pass,22,0,0,"Site diagrams keep their signs, long formulas fit a phone"
+2026-12-22_154031Z_mcp-gateway_75575ae,2026-12-22T15:40:31Z,mcp-gateway,75575ae,,cloud container,pass,668,0,6,"Ask me first on read-only tools: gateway, CLI and live proxy check"
+2026-12-22_155055Z_release-chat-leak_4976515,2026-12-22T15:50:55Z,release-chat-leak,4976515,,cloud container,fail,0,2,0,release-chat-leak
+2026-12-22_155101Z_local-only-http_4405d09,2026-12-22T15:51:01Z,local-only-http,4405d09,,cloud container,pass,1687,0,0,local-only-http
+2026-12-22_155527Z_runtime_012e10d,2026-12-22T15:55:27Z,runtime,012e10d,,cloud container,pass,38,0,1,"Runtime tests that use the catalog index, after the score fix, on the merged tree"
+2026-12-22_155948Z_bench_c8d56c6,2026-12-22T15:59:48Z,bench,c8d56c6,,cloud container,pass,234,0,0,"nexus-bench and nexus-share: tests, format, clippy and the F-20 static scans on the merged tree"
+2026-12-22_160033Z_site_4fa9230,2026-12-22T16:00:33Z,site,4fa9230,,cloud container,pass,22,0,0,Engine site: guides after the sandbox and Ask me first fixes
+2026-12-22_160350Z_browser-agent_e504d1d,2026-12-22T16:03:50Z,browser-agent,e504d1d,,cloud container,pass,220,0,10,"Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets"

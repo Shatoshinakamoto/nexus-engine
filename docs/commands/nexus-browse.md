@@ -74,10 +74,14 @@ The browser runs with a cleaned environment (no inherited secrets).
 
 ## Output and exit codes
 
-stdout: the run report as pretty JSON (`task`, `answer`, `stop`, `steps[]` with `action`, `outcome`, `approval`,
+stdout: the run report as pretty JSON (`answer`, `stop`, `steps[]` with `action`, `outcome`, `approval`,
 `url`, `blocked_writes`, then `approvals_asked`, `approvals_granted`, `writes_passed`, `popups_closed`,
 `downloads[]` as `[state, bytes, sha256]`, `model_calls`, and `replayed` = steps taken from `--memory` without a
-model call). Typed passwords appear as `***`.
+model call). An entry of `writes_passed` and `blocked_writes` is `METHOD url`, or `WebSocket host:port`.
+The report does not repeat the task (since 2026-12-22), because a task may hold a password. A text of three or more
+characters that was typed into a password field is `***` in every field of the report, the answer and the addresses
+included. Still, do not write a password into the task: other programs of your account can read this command line while
+it runs, the model reads the task, and the answer could repeat a password that was never typed.
 With `--approval-pipe` the report is one line instead, wrapped as `{"type":"report","report":{...}}`, after the
 question lines.
 

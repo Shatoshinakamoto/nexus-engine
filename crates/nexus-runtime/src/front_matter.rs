@@ -804,8 +804,8 @@ pub fn name_from_title_answer(answer: &str, original: &str) -> Option<String> {
 /// One chat request to the loopback model; returns the text of the answer.
 ///
 /// # Security
-/// The caller has checked `url` with [`check_loopback`]. Workspace TLS client; 300 s timeout; the body is read in
-/// chunks and capped at [`MAX_ANSWER`] x 16 (CWE-400); the answer is data.
+/// Checked with [`check_loopback`] whoever calls it, then sent with [`nexus_tls::LocalClient`]: this computer only, no
+/// proxy, no redirect (CWE-200, CWE-601, NIST SC-7). 300 s timeout; the body is read in chunks and capped at [`MAX_ANSWER`] x 16 (CWE-400); the answer is data.
 async fn chat(
     url: reqwest::Url,
     model: &str,
@@ -816,9 +816,10 @@ async fn chat(
         "model": model, "temperature": 0, "max_tokens": max_tokens,
         "messages": [{"role": "user", "content": content}],
     });
-    let mut resp = nexus_tls::http_client()
-        .post(url)
-        .timeout(std::time::Duration::from_secs(300))
+    check_loopback(url.as_str())?;
+    let mut resp = nexus_tls::LocalClient::new(|b| b.timeout(std::time::Duration::from_secs(300)))
+        .and_then(|c| c.post(&url))
+        .map_err(|_| "front-matter-client".to_string())?
         .json(&body)
         .send()
         .await

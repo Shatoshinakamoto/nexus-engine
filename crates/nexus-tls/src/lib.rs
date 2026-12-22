@@ -6,7 +6,8 @@
 //          hands out the same provider to code that builds its own rustls configs (p2pg stage TLS, swarm QUIC).
 // Inputs / trust boundaries: none of its own; it configures how TLS sessions with untrusted peers are made.
 // Outputs: `provider()`, `install_default_provider()`, and reqwest client helpers (`http_client`,
-//          `http_client_builder`, `http_get`) that make sure the provider is installed first.
+//          `http_client_builder`, `http_get`) that make sure the provider is installed first; `local` holds the
+//          clients for traffic that must stay on this computer (docs/features/local-only-http.md).
 // Security controls:
 //   - NIST SC-8 / SC-13, SP 800-52r2, FIPS 203: X25519MLKEM768 (hybrid ML-KEM-768 + X25519) is offered FIRST
 //     (rustls `prefer-post-quantum`); X25519, secp256r1 and secp384r1 remain for classical-only peers, so the
@@ -23,6 +24,10 @@
 //!
 //! Call [`install_default_provider`] at the top of every binary's `main`, and build reqwest clients with
 //! [`http_client`] / [`http_client_builder`] / [`http_get`] instead of `reqwest::Client::new()` and friends.
+
+pub mod local;
+
+pub use local::{LocalClient, LocalHttpError, RoutedClient};
 
 use std::sync::{Arc, OnceLock};
 
@@ -77,12 +82,18 @@ pub fn default_is_post_quantum() -> bool {
 }
 
 /// `reqwest::Client::builder()` with the workspace provider installed first.
+///
+/// For the internet only: it obeys the person's proxy and follows redirects. Use [`local`] for this computer;
+/// `scripts/check_local_http.py` fails on a use that has not been reviewed.
 pub fn http_client_builder() -> reqwest::ClientBuilder {
     install_default_provider();
     reqwest::Client::builder()
 }
 
 /// `reqwest::Client::new()` with the workspace provider installed first.
+///
+/// For the internet only: it obeys the person's proxy and follows redirects. Use [`local`] for this computer;
+/// `scripts/check_local_http.py` fails on a use that has not been reviewed.
 ///
 /// # Panics
 /// Only if reqwest cannot build its default client at all (same as `reqwest::Client::new()`).
@@ -92,6 +103,9 @@ pub fn http_client() -> reqwest::Client {
 }
 
 /// `reqwest::get(url)` with the workspace provider installed first.
+///
+/// For the internet only: it obeys the person's proxy and follows redirects. Use [`local`] for this computer;
+/// `scripts/check_local_http.py` fails on a use that has not been reviewed.
 ///
 /// # Errors
 /// Same as `reqwest::get`.

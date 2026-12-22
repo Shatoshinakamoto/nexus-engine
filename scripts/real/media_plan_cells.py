@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""scripts/real/media_plan_cells.py -- measures real picture jobs and fits the media job planner's law (LTX-E1..E5).
+"""scripts/real/media_plan_cells.py -- measures real picture jobs and fits the media job planner's law (LTX-E1..E5,
+LTX-E28..E30).
 
 Purpose: the media job planner (crates/nexus-runtime/src/media_plan.rs) predicts peak memory and time from a law
 that must come from measured runs, never from a guess. This developer tool has two commands:
 
   run   starts the probe (crates/nexus-runtime/examples/media_plan_probe.rs) once per cell of a grid (picture size,
-        steps, decoder), each in its own process so every peak is clean, and appends one JSON line per cell.
-  fit   reads those lines, fits the law (memory by latent cells and by pixels, seconds per stage), checks it on the
-        cells it was NOT fitted to, and prints the numbers as JSON and as the Rust constant for media_plan.rs.
+        steps, decoder, attention kernel), each in its own process so every peak is clean, and appends one JSON
+        line per cell.
+  fit   reads those lines, fits the law (memory by latent cells and by pixels, seconds per stage; for cells run
+        with sliced attention their own working-memory and step-time curves; what each decoder's weights hold
+        and how far memory rises while one loads), checks it on the cells it was NOT fitted to, and prints the
+        numbers as JSON and as the Rust constant for media_plan.rs.
 
 Where it fits: repository tooling for measurements, next to the other scripts in scripts/real/. Not shipped, not
 read by any crate. Manual: docs/commands/media-plan-cells.md. Plan: docs/roadmap/LTX-CONCEPTS-PLAN.md.
@@ -17,8 +21,9 @@ from our own binary, still parsed strictly); the cells file given to `fit` (trea
 parsed as JSON, every field type-checked). Outputs: a JSON-lines file of cells; a report on stdout.
 
 Security controls:
-- No shell: the probe is started with an argument list (CWE-78); the decoder is passed as a fixed allow-listed
-  environment value, sizes and steps are integers checked against the engine's limits (CWE-20, NIST SP 800-53 SI-10).
+- No shell: the probe is started with an argument list (CWE-78); the decoder and the attention kernel are passed
+  as fixed allow-listed environment values, sizes and steps are integers checked against the engine's limits
+  (CWE-20, NIST SP 800-53 SI-10).
 - Every probe run has a time limit and the grid is bounded (CWE-400). A killed or failed probe is recorded as a
   failed cell, not hidden: a job the machine could not run is a result.
 - The cells file is size-capped and each line is validated before use (CWE-20, CWE-502: JSON only).
@@ -45,12 +50,16 @@ from typing import Dict, List, Optional, Sequence, Tuple
 # The engine's own limits (image_diffusion_candle.rs): sides are multiples of 64 inside 64..=768, steps 1..=8.
 MIN_SIDE, MAX_SIDE, SIDE_STEP, MAX_STEPS = 64, 768, 64, 8
 DECODERS = ("banded", "full", "tiny")
+# LTX-E29: the attention kernel of a cell; "whole" is the engine default and what a cell without the field means.
+ATTENTIONS = ("whole", "sliced")
 # SECURITY: resource limits (CWE-400).
 MAX_CELLS_FILE_BYTES = 4 * 1024 * 1024
 MAX_GRID = 64
 DEFAULT_TIMEOUT_S = 1800
 
-# (width, height, steps, decoder, role). "fit" cells shape the law; "check" cells are held out to test it.
+# (width, height, steps, decoder, role) or, with the attention kernel named, (..., role, attention). "fit" cells
+# shape the law; "check" cells are held out to test it.
+Shape = Tuple  # 5 or 6 fields, see above
 GRID_DEFAULT: List[Tuple[int, int, int, str, str]] = (
     [(s, s, 2, "banded", "fit") for s in (128, 256, 384, 512, 640, 768)]
     + [(s, s, 1, "full", "fit") for s in (256, 384, 512, 640, 768)]
@@ -65,10 +74,25 @@ GRID_QUICK: List[Tuple[int, int, int, str, str]] = [
     (256, 256, 1, "full", "fit"), (384, 384, 1, "full", "fit"), (256, 256, 1, "tiny", "fit"),
     (384, 384, 1, "tiny", "fit"), (256, 384, 2, "banded", "check"),
 ]
-GRIDS = {"default": GRID_DEFAULT, "quick": GRID_QUICK}
+# LTX-E29: the sliced-attention cells (their own working-memory and step-time curves).
+GRID_SLICED: List[Shape] = (
+    [(s, s, 2, "banded", "fit", "sliced") for s in (128, 256, 384, 512, 640, 768)]
+    + [(512, 768, 2, "banded", "check", "sliced"), (768, 512, 2, "banded", "check", "sliced"),
+       (384, 384, 4, "banded", "check", "sliced"), (640, 384, 2, "banded", "check", "sliced"),
+       (768, 768, 1, "full", "check", "sliced")]
+)
+GRIDS = {"default": GRID_DEFAULT, "quick": GRID_QUICK, "sliced": GRID_SLICED}
 
 NUMBER_FIELDS = ("load_s", "first_s", "decode_s", "total_s", "avail_before")
-OPTIONAL_FIELDS = ("step_s", "resident", "peak_load", "peak_denoise", "peak_decode")
+OPTIONAL_FIELDS = ("step_s", "resident", "peak_load", "peak_denoise", "peak_decode", "decoder_bytes",
+                   "decoder_load_extra")
+
+
+def attention_of(shape_or_cell: object) -> str:
+    """The attention kernel of a grid shape (6th field) or of a cell record (`attention`); default "whole"."""
+    if isinstance(shape_or_cell, dict):
+        return shape_or_cell.get("attention") or "whole"
+    return shape_or_cell[5] if len(shape_or_cell) > 5 else "whole"
 
 
 def valid_shape(width: int, height: int, steps: int, decoder: str) -> bool:
@@ -89,6 +113,9 @@ def check_cell(cell: object) -> Optional[dict]:
         return None
     if cell.get("role") not in ("fit", "check"):
         return None
+    # SECURITY: allow-list; a cell from before LTX-E29 has no such field and means the whole kernel (CWE-20).
+    if cell.get("attention", "whole") not in ATTENTIONS:
+        return None
     if cell.get("failed") is True:
         return cell
     for key in NUMBER_FIELDS:
@@ -102,36 +129,45 @@ def check_cell(cell: object) -> Optional[dict]:
     return cell
 
 
-def parse_cell(text: str) -> Tuple[int, int, int, str, str]:
-    """Parse `W,H,STEPS,DECODER,ROLE` into a cell; raises ValueError when it is outside the engine's limits.
+def parse_cell(text: str) -> Shape:
+    """Parse `W,H,STEPS,DECODER,ROLE[,ATTENTION]` into a cell; raises ValueError outside the engine's limits.
 
-    Security: the text is split into exactly five parts, the numbers are parsed as integers and the two names
+    Security: the text is split into exactly five or six parts, the numbers are parsed as integers and the names
     must be on fixed allow-lists before anything is run (CWE-20).
     """
     parts = text.split(",")
-    if len(parts) != 5 or not all(p.isdigit() and len(p) <= 4 for p in parts[:3]):
-        raise ValueError("--cell is W,H,STEPS,DECODER,ROLE")
+    if len(parts) not in (5, 6) or not all(p.isdigit() and len(p) <= 4 for p in parts[:3]):
+        raise ValueError("--cell is W,H,STEPS,DECODER,ROLE[,ATTENTION]")
     width, height, steps = (int(p) for p in parts[:3])
     if not valid_shape(width, height, steps, parts[3]) or parts[4] not in ("fit", "check"):
         raise ValueError("--cell is outside the engine's limits")
-    return width, height, steps, parts[3], parts[4]
+    if len(parts) == 6 and parts[5] not in ATTENTIONS:
+        raise ValueError("--cell attention is whole or sliced")
+    return (width, height, steps, parts[3], parts[4]) + tuple(parts[5:])
 
 
-def run_probe(probe: str, sd_dir: str, shape: Tuple[int, int, int, str, str], timeout_s: int) -> dict:
+def run_probe(probe: str, sd_dir: str, shape: Shape, timeout_s: int) -> dict:
     """Run the probe for one cell in its own process and return the cell record.
 
     Parameters: probe (str) path of the built `media_plan_probe`; sd_dir (str) the SD-Turbo folder; shape
-    (width, height, steps, decoder, role); timeout_s (int) time limit. Returns the probe's JSON line plus `role`,
-    or a failed-cell record `{..., "failed": true, "exit": code}` when the process was killed, timed out or exited
-    non-zero after starting the job (for example the operating system's out-of-memory kill).
-    Security: argument list, no shell (CWE-78); the decoder reaches the probe only as one of three fixed strings.
+    (width, height, steps, decoder, role[, attention]); timeout_s (int) time limit. Returns the probe's JSON line
+    plus `role`, or a failed-cell record `{..., "failed": true, "exit": code}` when the process was killed, timed
+    out or exited non-zero after starting the job (for example the operating system's out-of-memory kill).
+    Security: argument list, no shell (CWE-78); the decoder and the attention kernel reach the probe only as fixed
+    allow-listed strings, and whatever the caller's environment says about them is removed first.
     """
-    width, height, steps, decoder, role = shape
+    width, height, steps, decoder, role = shape[:5]
+    attention = attention_of(shape)
     env = dict(os.environ)
     env.pop("NEXUS_SD_DECODE", None)
+    env.pop("NEXUS_SD_ATTENTION", None)
     if decoder != "banded":
         env["NEXUS_SD_DECODE"] = decoder
+    if attention != "whole":
+        env["NEXUS_SD_ATTENTION"] = attention
     base = {"engine": "sd-turbo", "width": width, "height": height, "steps": steps, "decode": decoder, "role": role}
+    if attention != "whole":
+        base["attention"] = attention
     try:
         done = subprocess.run([probe, sd_dir, str(width), str(height), str(steps)], env=env, capture_output=True,
                               timeout=timeout_s, check=False)
@@ -150,6 +186,9 @@ def run_probe(probe: str, sd_dir: str, shape: Tuple[int, int, int, str, str], ti
     if cell.get("decode") != decoder:
         # The engine fell back to another decoder (for example the tiny decoder is not installed): not this cell.
         return dict(base, failed=True, exit="decoder-mismatch")
+    if cell.get("attention", "whole") != attention:
+        # An older probe, or an engine that cannot slice: the picture was not made the way the cell says.
+        return dict(base, failed=True, exit="attention-mismatch")
     return cell if check_cell(cell) else dict(base, failed=True, exit="bad-output")
 
 
@@ -221,9 +260,16 @@ def at(c: Sequence[float], x: float) -> float:
 
 
 def fit_law(cells: Sequence[dict]) -> dict:
-    """Fit the law to the "fit" cells and test it on the "check" cells. Returns a report dictionary."""
+    """Fit the law to the "fit" cells and test it on the "check" cells. Returns a report dictionary.
+
+    Cells run with the whole attention kernel shape the main curves, exactly as before LTX-E29. Cells run with
+    sliced attention shape only the two curves that kernel changes (denoise working memory, seconds per step);
+    they are left out of `law["sliced"]` when fewer than two sizes were measured. The decoder numbers
+    (`decoder_bytes`, `decoder_load_bytes`) are medians over every cell that reports them.
+    """
     good = [c for c in cells if not c.get("failed")]
-    train = [c for c in good if c["role"] == "fit"]
+    cut = [c for c in good if attention_of(c) == "sliced"]
+    train = [c for c in good if c["role"] == "fit" and attention_of(c) == "whole"]
     if not train:
         raise ValueError("no finished fit cells")
     lat = lambda c: (c["width"] // 8) * (c["height"] // 8)  # noqa: E731  latent cells
@@ -231,7 +277,7 @@ def fit_law(cells: Sequence[dict]) -> dict:
     have_mem = [c for c in train if c.get("resident") and c.get("peak_denoise") and c.get("peak_decode")]
     if not have_mem:
         raise ValueError("the cells carry no memory readings (the probe reports them on Linux only)")
-    load_peak = max(c["peak_load"] for c in have_mem if c.get("peak_load"))
+    load_peak = max(c["peak_load"] for c in good if c.get("peak_load") and c.get("resident"))
     # Each decoder keeps different parts loaded, so the resident size is taken per decoder; the working memory of
     # the denoise stage (above that size) does not depend on the decoder and is fitted over all cells.
     law: Dict[str, object] = {
@@ -245,19 +291,44 @@ def fit_law(cells: Sequence[dict]) -> dict:
         raise ValueError("no fit cell with two or more steps")
     law["step_s"] = fit_curve([(lat(c), c["step_s"]) for c in multi])
     law["encode_s"] = statistics.median(max(0.0, c["first_s"] - c["step_s"]) for c in multi)
+    law["decoder_bytes"], law["decoder_load_bytes"] = {}, {}
     for d in DECODERS:
         of = [c for c in have_mem if c["decode"] == d]
         if of:
             law["resident_bytes"][d] = int(statistics.median(c["resident"] for c in of))
             law["decode_extra"][d] = fit_curve([(pix(c), max(0.0, c["peak_decode"] - c["resident"])) for c in of])
             law["decode_s"][d] = fit_curve([(pix(c), c["decode_s"]) for c in of])
+        # LTX-E30: what the decoder's weights hold, and the rise above the loaded engine while it loads. The
+        # rise is only exact where the probe could reset the peak before the decoder loaded (`peak_scope`
+        # "stage", Linux); elsewhere it would include the engine's own load peak and is left out.
+        held = [c["decoder_bytes"] for c in good if c["decode"] == d and c.get("decoder_bytes") is not None]
+        rise = [c["decoder_load_extra"] for c in good if c["decode"] == d
+                and c.get("decoder_load_extra") is not None and c.get("peak_scope", "stage") == "stage"]
+        if held:
+            law["decoder_bytes"][d] = int(statistics.median(held))
+        if rise:
+            law["decoder_load_bytes"][d] = int(statistics.median(rise))
+    # LTX-E29: the two curves sliced attention changes, from the sliced cells alone.
+    cut_fit = [c for c in cut if c["role"] == "fit" and c.get("resident") and c.get("peak_denoise")]
+    cut_steps = [c for c in cut_fit if c.get("step_s")]
+    if len({lat(c) for c in cut_fit}) >= 2 and len({lat(c) for c in cut_steps}) >= 2:
+        law["sliced"] = {
+            "denoise_extra": fit_curve([(lat(c), max(0.0, c["peak_denoise"] - c["resident"])) for c in cut_fit]),
+            "step_s": fit_curve([(lat(c), c["step_s"]) for c in cut_steps]),
+        }
+
+    def curves(c: dict) -> Tuple[Sequence[float], Sequence[float]]:
+        """(denoise working memory, seconds per step) for the cell's attention kernel."""
+        if attention_of(c) == "sliced" and "sliced" in law:
+            return law["sliced"]["denoise_extra"], law["sliced"]["step_s"]
+        return law["denoise_extra"], law["step_s"]
 
     def need(c: dict) -> float:
-        extra = max(at(law["denoise_extra"], lat(c)), at(law["decode_extra"][c["decode"]], pix(c)))
+        extra = max(at(curves(c)[0], lat(c)), at(law["decode_extra"][c["decode"]], pix(c)))
         return law["resident_bytes"][c["decode"]] + extra
 
     def seconds(c: dict) -> float:
-        return law["encode_s"] + c["steps"] * at(law["step_s"], lat(c)) + at(law["decode_s"][c["decode"]], pix(c))
+        return law["encode_s"] + c["steps"] * at(curves(c)[1], lat(c)) + at(law["decode_s"][c["decode"]], pix(c))
 
     rows, worst_under = [], 0.0
     for c in good:
@@ -267,7 +338,10 @@ def fit_law(cells: Sequence[dict]) -> dict:
         real_s = c["first_s"] + (c["steps"] - 1) * (c.get("step_s") or 0.0) + c["decode_s"]
         mem_err, time_err = need(c) / real_peak - 1.0, seconds(c) / real_s - 1.0
         worst_under = max(worst_under, -mem_err)
+        if attention_of(c) == "sliced" and "sliced" not in law:
+            continue
         rows.append({"width": c["width"], "height": c["height"], "steps": c["steps"], "decode": c["decode"],
+                     "attention": attention_of(c),
                      "role": c["role"], "peak_gib": round(real_peak / 2**30, 3), "law_gib": round(need(c) / 2**30, 3),
                      "mem_err_pct": round(100 * mem_err, 1), "seconds": round(real_s, 1),
                      "law_seconds": round(seconds(c), 1), "time_err_pct": round(100 * time_err, 1)})
@@ -297,10 +371,19 @@ def rust_constant(law: dict, source: str) -> str:
         inner = ",\n        ".join(poly(table.get(d, zero)).replace("\n    ", "\n        ") for d in ("full", "banded", "tiny"))
         return "[\n        %s,\n    ]" % inner
 
-    resident = ", ".join(str(law["resident_bytes"].get(d, 0)) for d in ("full", "banded", "tiny"))
+    def numbers(table: dict) -> str:
+        return ", ".join(str(table.get(d, 0)) for d in ("full", "banded", "tiny"))
+
+    resident = numbers(law["resident_bytes"])
+    cut = law.get("sliced")
+    sliced = "None" if not cut else (
+        "Some(SlicedLaw {\n        denoise_extra: %s,\n        step_s: %s,\n    })"
+        % (poly(cut["denoise_extra"]).replace("\n    ", "\n        "), poly(cut["step_s"]).replace("\n    ", "\n        ")))
     return ("pub const SD_TURBO_LAW: Law = Law {\n"
             f"    resident_bytes: [{resident}],\n    load_peak_bytes: {law['load_peak_bytes']},\n"
             f"    denoise_extra: {poly(law['denoise_extra'])},\n    decode_extra: {three(law['decode_extra'])},\n"
+            f"    decoder_bytes: [{numbers(law.get('decoder_bytes', {}))}],\n"
+            f"    decoder_load_bytes: [{numbers(law.get('decoder_load_bytes', {}))}],\n    sliced: {sliced},\n"
             f"    margin: {law['margin']!r},\n    load_s: {round(law['load_s'], 3)!r},\n"
             f"    encode_s: {round(law['encode_s'], 3)!r},\n    step_s: {poly(law['step_s'])},\n"
             f"    decode_s: {three(law['decode_s'])},\n    source: {json.dumps(source)},\n}};\n")
@@ -331,8 +414,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     run.add_argument("--sd-dir", required=True, help="the SD-Turbo folder (installed under its licence opt-in)")
     run.add_argument("--out", required=True, help="JSON-lines file to append the cells to")
     run.add_argument("--grid", choices=sorted(GRIDS), default="default", help="which grid to run (default: default)")
-    run.add_argument("--cell", action="append", default=[], metavar="W,H,STEPS,DECODER,ROLE",
-                     help="run this cell instead of a grid (repeatable), for example 512,512,2,banded,fit")
+    run.add_argument("--cell", action="append", default=[], metavar="W,H,STEPS,DECODER,ROLE[,ATTENTION]",
+                     help="run this cell instead of a grid (repeatable), for example 512,512,2,banded,fit or "
+                          "768,768,1,banded,check,sliced (attention is whole or sliced; default whole)")
     run.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_S, help="seconds allowed per cell (default 1800)")
     fit = sub.add_parser("fit", help="fit the law to a cells file and test it on the held-out cells")
     fit.add_argument("--cells", required=True, help="JSON-lines file written by `run`")
@@ -360,7 +444,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 out.write(json.dumps(cell, sort_keys=True) + "\n")
                 out.flush()
                 state = f"FAILED ({cell['exit']})" if cell.get("failed") else f"{cell['total_s']:.1f} s"
-                print(f"[{i}/{len(grid)}] {shape[0]}x{shape[1]} steps {shape[2]} {shape[3]}: {state}", flush=True)
+                kernel = "" if attention_of(shape) == "whole" else " sliced"
+                print(f"[{i}/{len(grid)}] {shape[0]}x{shape[1]} steps {shape[2]} {shape[3]}{kernel}: {state}",
+                      flush=True)
                 # Exit code 2 is the probe's own "bad arguments or bad model folder": not a measurement.
                 if cell.get("failed") and cell.get("exit") == 2:
                     hard_fail += 1

@@ -1,0 +1,85 @@
+tree: d2c57206c1566755636ce3143412bb2e0db3dfff
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo test --release -p nexus-runtime --test mpx_think -- --nocapture --test-threads 1
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 0.38s
+     Running tests/mpx_think.rs (target/release/build/nexus-runtime/c85097fce96d06b1/out/mpx_think-c85097fce96d06b1)
+
+running 6 tests
+test budget_is_refused_without_a_thinking_block_and_capped ... ok
+test think_longer_on_a_real_reasoning_model ... [nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+MPX-THINK q=0 budget=0 think_tokens~317 closed=true ok=true answer="3"
+MPX-THINK q=0 budget=256 think_tokens=315 cues=0 closed=true ok=true answer="3"
+MPX-THINK q=0 budget=512 think_tokens=532 cues=2 closed=true ok=true answer="3"
+MPX-THINK q=1 budget=0 think_tokens~219 closed=true ok=true answer="3"
+MPX-THINK q=1 budget=256 think_tokens=271 cues=1 closed=true ok=true answer="3"
+MPX-THINK q=1 budget=512 think_tokens=532 cues=6 closed=true ok=true answer="3"
+MPX-THINK q=2 budget=0 think_tokens~512 closed=true ok=false answer="6"
+MPX-THINK q=2 budget=256 think_tokens=510 cues=0 closed=true ok=false answer="6"
+MPX-THINK q=2 budget=512 think_tokens=786 cues=1 closed=true ok=false answer="6"
+MPX-THINK q=3 budget=0 think_tokens~415 closed=true ok=false answer="5"
+MPX-THINK q=3 budget=256 think_tokens=413 cues=0 closed=true ok=false answer="5"
+MPX-THINK q=3 budget=512 think_tokens=537 cues=1 closed=true ok=false answer="5"
+MPX-THINK q=4 budget=0 think_tokens~1537 closed=false ok=false answer=""
+MPX-THINK q=4 budget=256 think_tokens=1534 cues=0 closed=false ok=false answer=""
+MPX-THINK q=4 budget=512 think_tokens=1534 cues=0 closed=false ok=false answer=""
+MPX-THINK q=5 budget=0 think_tokens~385 closed=true ok=true answer="The number of days in February 2024 is 29, and the number of days in March 2024 "
+MPX-THINK q=5 budget=256 think_tokens=383 cues=0 closed=true ok=true answer="The number of days in February 2024 is 29, and the number of days in March 2024 "
+MPX-THINK q=5 budget=512 think_tokens=599 cues=2 closed=true ok=true answer="To determine the total number of days in February and March 2024 together, we ne"
+MPX-THINK summary model=Qwen3-0.6B-Q8_0.gguf questions=6 right_by_budget=[3, 3, 3] budgets=[0,256,512]
+ok
+test thinking_cap_is_validated_and_refused_without_a_thinking_block ... ok
+test thinking_cap_on_a_real_reasoning_model ... [nexus-runtime] loaded 'Qwen3-0.6B-Q8_0.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+BML11-CAP cap=0 think_tokens~767 closed=false
+BML11-CAP cap=16 think_tokens=16 caps=1 cues=0 answer_chars=1997 answer="Okay, let's figure out how many minutes the trip takes. The train leaves at 9:40"
+BML11-CAP cap=383 think_tokens=383 caps=1 cues=0 answer_chars=369 answer="To find the duration of the train trip, we subtract the start time from the end "
+BML11-CAP reference for the minimum: think_tokens~217 closed=true
+BML11-CAP min=233 cap=233 think_tokens=233 caps=1 cues=1 cue_len=3 answer_chars=240
+ok
+test thinking_cap_over_http_is_refused_cleanly ... ok
+test thinking_cap_over_http_on_a_real_reasoning_model ... [nexus-runtime] loaded 'think.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+BML11-HTTP route=/v1/chat/completions stream=false nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/v1/chat/completions stream=true nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/api/chat stream=false nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/api/chat stream=true nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/api/generate stream=false nexus_think={"capped":0,"cues":0,"tokens":0}
+
+thread 'thinking_cap_over_http_on_a_real_reasoning_model' (17427) panicked at crates/nexus-runtime/tests/mpx_think.rs:397:13:
+assertion `left == right` failed: /api/generate stream=false
+  left: Number(0)
+ right: Number(24)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    thinking_cap_over_http_on_a_real_reasoning_model
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 877.28s
+
+error: test failed, to rerun pass `-p nexus-runtime --test mpx_think`
+exit 101 after 878 s

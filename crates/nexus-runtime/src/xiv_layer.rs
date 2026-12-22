@@ -783,13 +783,15 @@ impl LayerState {
         };
         rt.spawn(async move {
             // SECURITY: no redirects (a sink cannot bounce the server to another host, CWE-918), bounded timeout (CWE-400).
-            let client = match nexus_tls::http_client_builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .timeout(Duration::from_secs(3))
-                .build()
-            {
-                Ok(c) => c,
-                Err(_) => return,
+            // A sink on this computer is reached directly, never through a proxy (CWE-200).
+            let Ok(sink) = reqwest::Url::parse(&url) else {
+                return;
+            };
+            let Ok(client) = nexus_tls::local::client_for(&sink, |b| {
+                b.redirect(reqwest::redirect::Policy::none())
+                    .timeout(Duration::from_secs(3))
+            }) else {
+                return;
             };
             let mut attempts = 0;
             let mut ok = false;

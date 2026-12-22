@@ -27,7 +27,7 @@
 //     operator's private exception is bound to one host name and one exact ip:port), for the page, its
 //     redirects, scripts, images and data requests alike; DNS is resolved by the proxy, once per connection.
 //   - NIST AC-6 / OWASP LLM06: the broker's write gate is on: only GET, HEAD and OPTIONS leave the browser; a
-//     page's POST/PUT/DELETE is refused and counted. Downloads are refused. Pop-ups are closed.
+//     page's POST/PUT/DELETE or WebSocket is refused and counted. Downloads are refused. Pop-ups are closed.
 //   - CWE-359 / CWE-200: fresh profile and browser context per run; no cookies, no person's profile.
 //   - CWE-94: the page is read by compile-time-constant functions in an isolated world (`wait_rendered`,
 //     `rendered`), never by text from the page or the request.
@@ -282,7 +282,12 @@ fn render(req: &RenderRequest, budget: Duration) -> Value {
         let _ = session.close_stray_tabs();
         let (final_url, html) = session.rendered(req.max_chars)?;
         let (refused_writes, _, _) = session.take_write_log();
-        let hosts_refused = session.decisions().iter().filter(|d| !d.allowed).count();
+        // A WebSocket stopped by the write gate is a refused write (counted above), not a refused host.
+        let hosts_refused = session
+            .decisions()
+            .iter()
+            .filter(|d| !d.allowed && d.reason != "websocket_gate")
+            .count();
         Ok(json!({
             "ok": true,
             "final_url": final_url.chars().take(MAX_URL_CHARS * 2).collect::<String>(),

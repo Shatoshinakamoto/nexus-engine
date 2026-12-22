@@ -84,9 +84,10 @@ fn usage() -> &'static str {
      \x20 --challenge FILE        a challenge (JSON: frozen files + independent checkers); on DONE the frozen files must\n\
      \x20                         be unchanged and EVERY checker must pass; each verdict is in the report\n\
      \x20 --challenge-sha256 HEX  refuse to start unless the challenge file hashes to HEX\n\
-     \x20 --sandbox auto|on|off   isolate commands and the check (default auto: Linux bubblewrap, macOS Seatbelt,\n\
-     \x20                         Windows job; on: refuse commands without a sandbox; off: no isolation)\n\
-     \x20 --allow-net             let sandboxed commands use the network (default: no network)\n\
+     \x20 --sandbox auto|on|off   isolate commands and the check (default auto: Linux bubblewrap, macOS Seatbelt;\n\
+     \x20                         without one, as on Windows, commands run with your rights and the question says so;\n\
+     \x20                         on: refuse commands without a sandbox, so all of them on Windows; off: no isolation)\n\
+     \x20 --allow-net             let sandboxed commands use the network (default: no network in the sandbox)\n\
      \x20 --show-answers          print each model answer (control characters removed)\n\
      \x20 --live                  stream answers and type into them: text = add context, !text = interrupt now,\n\
      \x20                         >text = after this answer (mid-prompt injection; nexus-runtime or the NEXUS proxy)\n\

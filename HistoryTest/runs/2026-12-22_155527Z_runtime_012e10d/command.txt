@@ -1,0 +1,9 @@
+cd /home/user/nbs56-engine
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0
+rustc --version
+echo "== fmt"; cargo fmt -p nexus-bench -p nexus-share -- --check && echo "fmt ok"
+echo "== clippy"; cargo clippy --locked -p nexus-bench -p nexus-share --all-targets -- -D warnings 2>&1 | tail -3
+echo "== runtime tests that use the catalog index"
+cargo test --locked -p nexus-runtime --lib -- share 2>&1 | grep -E "^test result|FAILED|panicked|error" 
+cargo test --locked -p nexus-runtime --test share_hub_lab --test share_community_lab 2>&1 | grep -E "^test result|FAILED|panicked|error|Running"
+echo "== end $(date -u +%T)"

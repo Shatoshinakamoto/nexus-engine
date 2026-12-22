@@ -1,0 +1,51 @@
+tree: 717839c0be8d81c235887009c04524134d7f4159 + a deliberate change
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo test -p nexus-runtime --lib -- bml11_dialect_keepalive
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   (28 lines of build progress left out)
+    Finished `test` profile [unoptimized] target(s) in 3m 03s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/2cfe89c8c4cb6346/out/nexus_runtime-2cfe89c8c4cb6346)
+
+running 2 tests
+test unx_routes::bml11_dialect_keepalive_tests::a_client_gets_keep_alives_while_the_model_is_busy ... FAILED
+test unx_routes::bml11_dialect_keepalive_tests::text_restarts_the_keep_alive_timer ... ok
+
+failures:
+
+---- unx_routes::bml11_dialect_keepalive_tests::a_client_gets_keep_alives_while_the_model_is_busy stdout ----
+
+thread 'unx_routes::bml11_dialect_keepalive_tests::a_client_gets_keep_alives_while_the_model_is_busy' (23897) panicked at crates/nexus-runtime/src/unx_routes.rs:2291:13:
+0 keep-alives in [(364.889µs, "event: message_start\ndata: {\"message\":{\"content\":[],\"id\":\"msg_2251efe0bb3011e834d69d6d\",\"model\":\"m\",\"role\":\"assistant\",\"stop_reason\":null,\"stop_sequence\":null,\"type\":\"message\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0}},\"type\":\"message_start\"}\n\n"), (452.874306ms, "event: content_block_start\ndata: {\"content_block\":{\"text\":\"\",\"type\":\"text\"},\"index\":0,\"type\":\"content_block_start\"}\n\nevent: content_block_delta\ndata: {\"delta\":{\"text\":\"answer\",\"type\":\"text_delta\"},\"index\":0,\"type\":\"content_block_delta\"}\n\n"), (39.581µs, "event: content_block_stop\ndata: {\"index\":0,\"type\":\"content_block_stop\"}\n\nevent: message_delta\ndata: {\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"type\":\"message_delta\",\"usage\":{\"input_tokens\":0,\"output_tokens\":0}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unx_routes::bml11_dialect_keepalive_tests::a_client_gets_keep_alives_while_the_model_is_busy
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1600 filtered out; finished in 0.83s
+
+error: test failed, to rerun pass `-p nexus-runtime --lib`
+exit 101 after 185 s

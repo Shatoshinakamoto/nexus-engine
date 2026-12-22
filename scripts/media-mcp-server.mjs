@@ -36,11 +36,12 @@
  *    (the named refusal, the UNX-D6 render note), never a fake success (CWE-703).
  *  - Lines longer than 1 MiB are dropped and malformed JSON is ignored, so a broken
  *    client cannot exhaust the memory (CWE-400).
- * Dependencies: node:readline only (Node.js 22 or newer); `fetch` is global.
+ * Dependencies: node:readline and the gateway's local-fetch.js, a file without dependencies (Node.js 22 or newer).
  */
 
 import { createInterface } from "node:readline";
 import { isIP } from "node:net";
+import { routedFetch } from "../packages/mcp-gateway/src/host/local-fetch.js";
 
 /** The runtime base URL and the loopback rule. */
 const RAW_RUNTIME_URL = process.env.NEXUS_RUNTIME_URL?.trim() || "http://127.0.0.1:11436";
@@ -142,7 +143,8 @@ async function runtimeFetch(path, method, body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const response = await fetch(new URL(path, RAW_RUNTIME_URL), {
+    // SECURITY: a runtime on this computer gets no proxy and no redirect (CWE-200, CWE-601).
+    const response = await routedFetch(new URL(path, RAW_RUNTIME_URL), {
       method,
       headers: body === undefined ? {} : { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),

@@ -91,7 +91,7 @@ pub struct OllamaOpts<'a> {
 
 /// Sends the request. Returns once response headers arrive (Ollama sends them after load + prefill).
 pub async fn open(
-    http: &reqwest::Client,
+    http: &nexus_tls::RoutedClient,
     p: &Provider,
     model: &str,
     body: &Value,

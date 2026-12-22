@@ -75,7 +75,7 @@ pub struct Sources {
 /// One passage shown to the model, with its database id so a citation can open it.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct ShownPassage {
-    /// `S1`..`S4`, the label used in the answer.
+    /// `S1`..`S6` (see [`SHOWN`]), the label used in the answer.
     pub label: String,
     /// Passage id in this catdb (`nexus-catdb notebook passage ID`).
     pub id: i64,
@@ -721,13 +721,7 @@ pub fn speak(chat: &LoopbackChat, voice: &str, text: &str) -> Result<Vec<u8>, Ca
         .filter(|c| c.is_ascii_alphanumeric() || "_.:-".contains(*c))
         .take(64)
         .collect();
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .proxy(None)
-        .max_redirects(0)
-        .http_status_as_error(false)
-        .timeout_global(Some(chat.timeout()))
-        .build()
-        .into();
+    let agent = crate::local_http::local_agent(chat.timeout());
     let body = serde_json::json!({
         "model": chat.model(), "input": text, "voice": if voice.is_empty() { "default".into() } else { voice },
         "response_format": "wav",

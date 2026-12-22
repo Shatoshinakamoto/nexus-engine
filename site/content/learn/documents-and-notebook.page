@@ -81,14 +81,13 @@ All of these ran in a Linux cloud container.
 - A helper that is not locked in is refused, never used anyway (CWE-636).
 - Input and output sizes are capped (CWE-400), and control characters are removed from the text (CWE-150, CWE-117).
 - The helper is never searched for on the program path (CWE-426).
-- The notebook and front matter accept only a model address on this computer.
+- The notebook and front matter accept only a model address on this computer. They use no web proxy and follow no redirect, so the text stays here (CWE-918, NIST SC-7).
 :::
 
 :::honest What does not work yet
 - No isolated conversion on Windows or macOS, and the helper is not part of the installers. You build it yourself.
 - A citation means the facts of the sentence stand in the passage. It does not prove the passage is right. Numbers are compared as text, so a `5` also counts as found inside `150`.
-- For front matter NEXUS checks only that a name, title, organisation or date stands in the text. The role can still be wrong, and type and language are not checked. The model sees only the first 3,000 characters.
-- The front matter step does not switch off a web proxy. If you set `HTTP_PROXY`, also set `NO_PROXY=127.0.0.1`, so that the text stays on your computer.
+- For front matter NEXUS checks only that a name, title, organisation or date stands in the text. The role can still be wrong, and type and language are not checked. The model sees only the first 3,000 characters; the document rules that fill gaps also read the last 1,500.
 - Native OCR reads one column of printed text, up to 64 lines per page, and writes capitals. It does not read handwriting.
 - The search index in the runtime lives in memory and is gone after a restart. The notebook database is a file and stays.
 - Tables in scanned PDFs come out as lines of words.

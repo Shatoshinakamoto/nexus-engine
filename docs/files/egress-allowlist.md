@@ -25,7 +25,8 @@ Security standards: NIST SP 800-53 **SC-7** (boundary protection), **CM-3** (cha
   `crates/nexus-proxy/src/upstream.rs`).
 - **Markers (substring, conservative):** `reqwest::`, `TcpStream::connect`, `TcpListener::bind`,
   `UdpSocket::`, `hyper::Client`, `hyper_util::`, `ureq::`, `tokio::net::Tcp`, `tokio::net::Udp`,
-  `quinn::`. A file that names any of these — even in a comment — is "on the surface". This can
+  `quinn::`, and since 2026-12-22 the workspace's own helpers `nexus_tls::http_`, `nexus_tls::local`,
+  `LocalClient`, `RoutedClient`, `local_agent(`. A file that names any of these — even in a comment — is "on the surface". This can
   only **over**-report (a mention in a comment forces a one-line review), never under-report.
 - **Scope:** `src/` only. `tests/`, `examples/` and `benches/` are development code that may open
   sockets freely; they are not in a shipping build.
@@ -59,6 +60,9 @@ configured upstreams (local or operator-chosen), not to any NEXUS-controlled end
   `routes/tools.rs`, `routes/inject.rs`, `routes/swarm.rs` — per-endpoint forwarding.
 - `crates/nexus-proxy/src/offline.rs` — offline-mode gating of the above.
 - `crates/nexus-proxy/src/artex.rs`, `routes/artex.rs` — the opt-in ARTEX console (AGPL, gated).
+- `crates/nexus-proxy/src/bin/nexus-artex.rs` — the command for the same opt-in ARTEX console: the person's own server
+  (this computer or a private address) and one pinned download. In use before; listed 2026-12-22, when the audit began
+  to see the `nexus_tls` helpers.
 - `crates/nexus-proxy/src/decepticon.rs` — opt-in Decepticon client; endpoint validated to
   loopback/private only (CWE-918, hardened in PR #503).
 - `crates/nexus-proxy/src/mcp_nx/browser.rs`, `mcp_nx/browser_agent.rs` — opt-in native browser
@@ -90,9 +94,14 @@ configured upstreams (local or operator-chosen), not to any NEXUS-controlled end
 - `crates/nexus-catdb/src/model_summary.rs`, `notebook.rs` — fetch model cards / notebooks on
   explicit request.
 
+- `crates/nexus-catdb/src/local_http.rs` — the shared blocking client for a model on this computer; it refuses every
+  other host. Added 2026-12-22 by the privacy check of the HTTP clients ([local-only HTTP](../features/local-only-http.md)).
+
 ### Runtime server & opt-in runtime features
 - `crates/nexus-runtime/src/server.rs` — the runtime's own HTTP listener (bind).
 - `crates/nexus-runtime/src/catdb_routes.rs`, `catdb_snapshot_routes.rs` — catdb HTTP routes.
+- `crates/nexus-runtime/src/p2p_node_setup.rs` — reads the running node's status from `127.0.0.1` (fixed path, 2 s,
+  sends nothing). In use before; listed 2026-12-22 for the same reason as `nexus-artex.rs`.
 - `crates/nexus-runtime/src/p2pg_stage.rs`, `p2pg_tls.rs` — P2P stage gateway + its TLS.
 - `crates/nexus-runtime/src/tool_share_connector.rs` — opt-in tool-share connector (gateway URLs
   validated to https-or-loopback).
@@ -121,6 +130,11 @@ configured upstreams (local or operator-chosen), not to any NEXUS-controlled end
 ### TLS provider
 - `crates/nexus-tls/src/lib.rs` — the one place the workspace selects its TLS crypto provider
   (rustls + aws-lc-rs, hybrid PQ); every HTTPS client takes the provider from here.
+- `crates/nexus-tls/src/local.rs` — the shared clients for servers on this computer (`LocalClient`, `RoutedClient`).
+  Added 2026-12-22 by the same privacy check. No proxy and no redirect for a local address.
+
+This page says *which files may use the network*. [local-http-reviewed.md](local-http-reviewed.md) says *which of them
+may use the general client*, the one that obeys proxy settings and follows redirects.
 
 ## Limitations & known risks
 

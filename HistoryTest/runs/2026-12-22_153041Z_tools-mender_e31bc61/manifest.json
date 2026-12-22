@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "68441a93f9fa3f38f26dd6c5985ad1402b24afd68794f36328d3c03e630c8149",
+   "size": 2308
+  },
+  "command.txt": {
+   "sha256": "d26e6b1342741a7e1afd2c18bb7569ea06f79e48798a500f18228fcace7883db",
+   "size": 422
+  },
+  "environment.md": {
+   "sha256": "206b35c184eff6d2054ccb083756c13ef00073ea1bec44f1fcf8fcef11ff0f1c",
+   "size": 164
+  },
+  "logs/pc1-replay.log": {
+   "sha256": "e2ee209bf5189ea977665aa9446ddabd169927c3e88f96bb2a57e5a5793de728",
+   "size": 1115
+  },
+  "logs/pc1-tests.log": {
+   "sha256": "4f798cc34a34502b8ee82e2067f2413fc1468458ee77d6d3410b7ec1322a764c",
+   "size": 133
+  },
+  "results/summary.txt": {
+   "sha256": "542d3058fb2f6e9dd56f36c216477e48577026e22f58dfbf88776dcdb42e371f",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd30674ae0d8b7bda4ffa2981910f98e47bf2f651f3e582e894eea5d9de80dbc",
+  "run_id": "2026-12-22_151053Z_runtime-media-plan_27b659c"
+ },
+ "run": {
+  "area": "tools-mender",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T15:36:04Z",
+  "commit": "e31bc6121841f663127a30fc51710c54163bc508",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:30:41Z",
+  "dirty": false,
+  "duration_s": 24.2,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_153041Z_tools-mender_e31bc61",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 28,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-PC-1, LTX-X1)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTX-PC-1: the conflict mender on a Windows checkout with CRLF line ends",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

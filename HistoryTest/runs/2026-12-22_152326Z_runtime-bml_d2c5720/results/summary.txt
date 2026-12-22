@@ -1,0 +1,11 @@
+id: 2026-12-22_152326Z_runtime-bml_d2c5720
+verdict: fail
+verdict_reason: Three checks failed. The final run is the record of the same day for commit f5111579c.
+passed: 9
+failed: 3
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1591.0
+commit: d2c57206c
+machine: cloud

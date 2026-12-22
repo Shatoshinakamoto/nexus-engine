@@ -5692,6 +5692,7 @@ dependencies = [
  "rcgen",
  "reqwest",
  "rustls",
+ "tokio",
 ]
 
 [[package]]

@@ -47,7 +47,7 @@ async fn mcp_tools_route_is_opt_in_gated_and_read_only() {
         cache: Arc::new(ToolCache::new()),
         failure_memory: Arc::new(FailureMemory::new()),
         verifier: Arc::new(Verifier::new()),
-        http_client: nexus_tls::http_client(),
+        http_client: nexus_tls::RoutedClient::new(|b| b).unwrap(),
         mcp_gateway: None,
         vision_cache: Default::default(),
         runtime_tuning: Default::default(),
