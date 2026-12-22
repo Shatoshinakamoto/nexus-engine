@@ -8,14 +8,16 @@ Purpose
       (b) zero ungrounded values in the output (every title / organization / author is in the converted text,
           every date is a date written in the text);
       (c) documents never leave the machine: the CLI refuses a non-loopback endpoint before it reads the document.
-    --set 3 = tests/fixtures/nti105/heldout3.py: the NTI-113 gate (44 docs; also needs authors >= 85%).
-    Documents: --set 2 (default, the final gate) = tests/fixtures/nti105/heldout2.py, 40 hand-written documents
+    --set 4 = tests/fixtures/nti105/heldout4.py: the NTI-145 gate (48 docs; also needs authors >= 85%).
+    --set 3 = tests/fixtures/nti105/heldout3.py: the NTI-113 gate (44 docs; spent 2026-12-20, development data now).
+    Documents: --set 2 (the first final gate) = tests/fixtures/nti105/heldout2.py, 40 hand-written documents
     committed before any prompt change and never used to choose wording. --set 1 = tests/fixtures/nti105/docs.py
     (30 docs) plus the 12 NTI-60 held-out docs: the first gate set, inspected after its runs, now development data.
 
 Inputs
     --docconv BIN   nexus-docconv built with --features docconv
     --model ID      model id served by the local runtime; --endpoint URL (loopback)
+    --runtime-pid N optional: the runtime's process id; its CPU time and peak memory go into the report (Linux /proc)
     --work DIR      new directory for rendered documents and raw outputs; --out FILE.json (mode "x")
 
 Security
@@ -32,6 +34,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -94,7 +97,7 @@ def fold(v):
 
 MONTHS = {  # month names / prefixes in the fixture languages (en, de, fr, es, it, nl)
     1: ["jan", "gen", "ene", "janv", "januar", "janvier"], 2: ["feb", "fév", "fev", "febr"],
-    3: ["mar", "mär", "mrt"], 4: ["apr", "avr", "abr"], 5: ["may", "mai", "mag", "mei"],
+    3: ["mar", "mär", "mrt", "maart"], 4: ["apr", "avr", "abr"], 5: ["may", "mai", "mag", "mei"],
     6: ["jun", "juin", "giu"], 7: ["jul", "juil", "lug"], 8: ["aug", "aoû", "aou", "ago"],
     9: ["sep", "set"], 10: ["oct", "okt", "ott"], 11: ["nov"], 12: ["dec", "dez", "déc", "dic"],
 }
@@ -146,6 +149,19 @@ def parse_header(text: str) -> tuple[dict, str]:
     return out, text[end + 5:]
 
 
+def proc_usage(pid: int | None) -> dict | None:
+    """CPU seconds, resident and peak resident memory (MiB) of the local runtime, from /proc; None when not asked.
+
+    `pid` is an int from argparse, so the path cannot be steered (CWE-22); only numbers are read."""
+    if pid is None:
+        return None
+    stat = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    status = dict(l.split(":", 1) for l in Path(f"/proc/{pid}/status").read_text().splitlines() if ":" in l)
+    mib = lambda k: round(int(status[k].split()[0]) / 1024)
+    return {"cpu_seconds": round((int(stat[11]) + int(stat[12])) / os.sysconf("SC_CLK_TCK"), 1),
+            "rss_mib": mib("VmRSS"), "peak_rss_mib": mib("VmHWM")}
+
+
 def cmd_all(a) -> int:
     split = urlsplit(a.endpoint)
     if split.hostname not in ("127.0.0.1", "localhost", "::1"):
@@ -153,7 +169,11 @@ def cmd_all(a) -> int:
     work = Path(a.work)
     work.mkdir()
     profile = Path(tempfile.mkdtemp(prefix="lo-profile-"))
-    if a.set == "3":
+    if a.set == "4":
+        # NTI-145 gate set: committed before any NTI-145 change, never used to choose wording or rules.
+        items = list(_load(ROOT / "tests/fixtures/nti105/heldout4.py", "nti105_set4").DOCS)
+        truth_files = []
+    elif a.set == "3":
         # NTI-113 gate set (authors follow-up): written before any NTI-113 change, never used to choose wording.
         items = list(_load(ROOT / "tests/fixtures/nti105/heldout3.py", "nti105_set3").DOCS)
         truth_files = []
@@ -170,6 +190,7 @@ def cmd_all(a) -> int:
         items.append((t["file"].removesuffix(".md"), "docx", (hd / t["file"]).read_text(encoding="utf-8"),
                       {f: t[f] for f in FIELDS}))
     rows = []
+    usage_before = proc_usage(a.runtime_pid)
     per = {f: 0 for f in FIELDS}
     ungrounded: list = []
     misses: list = []
@@ -201,6 +222,7 @@ def cmd_all(a) -> int:
             if f in ("title", "date", "organization", "authors") and v not in (None, [], ""):
                 if not is_grounded(f, v, body):
                     ungrounded.append([name, f, v])
+    usage_after = proc_usage(a.runtime_pid)
     n = len(items)
     acc = sum(per.values()) / (n * len(FIELDS))
     # (c) a non-loopback endpoint is refused before any document is read (file path does not even exist).
@@ -222,11 +244,18 @@ def cmd_all(a) -> int:
                  "c_loopback_only": refused_ok},
         "authors_accuracy": round(per["authors"] / n, 3), "misses": misses, "rows": rows,
     }
+    secs = sorted(r["seconds"] for r in rows)
+    report["seconds"] = {"p50": secs[n // 2], "p95": secs[min(n - 1, int(n * 0.95))], "max": secs[-1]}
+    if usage_before and usage_after:
+        report["runtime_usage"] = {
+            "cpu_seconds_per_doc": round((usage_after["cpu_seconds"] - usage_before["cpu_seconds"]) / n, 1),
+            "peak_rss_mib": usage_after["peak_rss_mib"], "rss_mib_after": usage_after["rss_mib"]}
     report["verdict"] = "pass" if all(report["gate"].values()) else "fail"
     with open(a.out, "x", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=1)
     print(json.dumps({k: report[k] for k in ("model", "docs", "field_accuracy", "overall", "ungrounded_values",
-                                               "authors_accuracy", "dropped_total", "mean_seconds", "gate", "verdict")}, indent=1))
+                                               "authors_accuracy", "dropped_total", "mean_seconds", "seconds", "runtime_usage", "gate", "verdict")
+                      if k in report}, indent=1))
     return 0 if report["verdict"] == "pass" else 1
 
 
@@ -235,8 +264,9 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
-    p.add_argument("--set", choices=["1", "2", "3"], default="2",
-                   help="3 = NTI-113 held-out set; 2 = NTI-105 held-out set (spent); 1 = development set")
+    p.add_argument("--set", choices=["1", "2", "3", "4"], default="4",
+                   help="4 = NTI-145 held-out set; 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
+    p.add_argument("--runtime-pid", type=int, help="record this runtime process's CPU time and peak memory")
     p.add_argument("--work", required=True)
     p.add_argument("--out", required=True)
     return cmd_all(p.parse_args())
