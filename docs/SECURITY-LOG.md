@@ -15,6 +15,19 @@
 - **What changed:** the native-family parser now also recognises `<tool_call name="fn" arguments={..}>` / `arguments="{..}"`; the arguments value is parsed via serde_json's streaming reader so nested braces/quotes are handled exactly and the closing `>` inside a JSON string cannot mis-terminate the tag.
 - **Why it is secure now:** the new path reuses the existing allow-list/schema validation; no call reaches a caller unless its name is declared and its arguments parse as a JSON object. A bare `<tool_call name="...">` for an undeclared tool is returned as assistant content, not executed.
 - **Verification:** `cargo test -p nexus-runtime --lib tool_calls::` 9/9 (incl. `extracts_attribute_form_tool_call_tag`, which asserts the rogue undeclared-tool case stays content); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt -- --check` before push.
+## 2026-12-22 — Front matter signer rules read a bounded part of the document (NTI-145)
+- **Type:** hardening (opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-1333, CWE-400, CWE-20, OWASP LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter_signers.rs` (new), `front_matter.rs`
+- **What changed:** new rules fill authors and titles from the document. They use a hand-written tokenizer (no
+  regular expressions), read only the first 3,000 and last 1,500 characters, return at most 10 names, accept only 2 to
+  4 capitalised words of letters, and never return a mailbox, department or company.
+- **Why it is secure now:** cost does not grow with a hostile long document (CWE-400, CWE-1333); every value is a span
+  of the document, so rules cannot add facts (OWASP LLM09). No new dependency.
+- **Verification:** unit tests in `front_matter_signers.rs` (400,000-character input, multi-byte text); gate run
+  `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15` (accuracy gate not met; one date flagged by a gate-script gap, value correct).
+
 ## 2026-12-22 — Video loop look-ahead plate keeps its work and reads bounded (OGEC-9c)
 - **Type:** hardening (quality fix in a development prototype; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-400 (bounded work), CWE-125 (no read outside a frame), CWE-20 (setting range).

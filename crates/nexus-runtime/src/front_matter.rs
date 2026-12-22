@@ -20,6 +20,7 @@
 // Dependencies: serde_json, reqwest via nexus-tls (both already runtime dependencies).
 // =============================================================================
 
+use crate::front_matter_signers as signers;
 use serde::Serialize;
 
 /// Document types the model may choose from.
@@ -62,6 +63,9 @@ pub struct FrontMatter {
 /// v2 (2026-12-13, after the first gate set): field hints for the misses seen there (title = heading or subject
 /// line, a specific headline under a generic one; authors from From/Prepared by/minutes-taker/contact/signature
 /// lines, never recipients or attendees; organisation name without department; language always given).
+///
+/// v3 (2026-12-22, NTI-145, from the spent sets only): names without honorific or job title, no quoted people,
+/// signer cues in any language, and the organisation also when it only stands next to a signer.
 pub fn prompt(markdown: &str) -> String {
     let head: String = markdown.chars().take(PROMPT_CHARS).collect();
     format!(
@@ -70,35 +74,18 @@ pub fn prompt(markdown: &str) -> String {
          \"Re:\"). If the first heading is only a generic word such as \"Press release\", \"Newsletter\" or \
          \"Memorandum\", use the more specific headline or subject below it. null only if there is none.\n\
          - authors: list of the people who wrote or signed it: names after From:, Author:, Prepared by, Minutes \
-         taken by, Recorded by, Contact, or in the signature at the end. Never recipients, attendees or people only \
-         mentioned. [] if none.\n\
+         taken by, Recorded by, Approved by, Contact or Enquiries (in any language), or in the signature at the end. \
+         Personal names only: no Dr./Mr./Frau/Mme, no job title. Never recipients, attendees, people who are only \
+         quoted or mentioned, or a department. [] if none.\n\
          - date: the document's own date as YYYY-MM-DD (not dates of events it mentions), or null.\n\
          - doc_type: one of: {}.\n\
          - organization: the organisation that issued it (letterhead, sender, publisher, company, school or \
-         university named in the header, affiliation or footer), its name only without department or address; \
-         null if none.\n\
+         university named in the header, affiliation or footer, or next to the signer's or contact's name), its name \
+         only without department or address; null only if no organisation is named.\n\
          - language: ISO 639-1 code of the language it is written in (always give one).\n\
          Copy names and titles exactly as written in the document.\n\nDOCUMENT:\n{head}",
         DOC_TYPES.join(", ")
     )
-}
-
-/// First Markdown heading line of the document (`#` .. `######`), trimmed, or None.
-///
-/// Used as the title when the model gives none (the NTI-60 hybrid: the model first, a document rule only for a
-/// gap). It is a line of the document, so it is grounded by construction.
-pub fn first_heading(markdown: &str) -> Option<String> {
-    markdown.lines().find_map(|l| {
-        let t = l.trim_start();
-        let rest = t.trim_start_matches('#');
-        let level = t.len() - rest.len();
-        if (1..=6).contains(&level) && rest.starts_with(' ') {
-            let h = rest.trim().trim_matches('*').trim();
-            (!h.is_empty()).then(|| h.chars().take(MAX_VALUE).collect())
-        } else {
-            None
-        }
-    })
 }
 
 fn clean_value(v: &serde_json::Value) -> Option<String> {
@@ -182,7 +169,7 @@ fn valid(y: i32, m: u32, d: u32) -> bool {
     (1000..=2999).contains(&y) && (1..=12).contains(&m) && d >= 1 && d <= days[(m - 1) as usize]
 }
 
-/// Month names (English, German, French, Spanish, Italian; lower case) to month numbers.
+/// Month names (English, German, French, Spanish, Italian, Portuguese, Dutch; lower case) to month numbers.
 fn month(word: &str) -> Option<u32> {
     const NAMES: &[(&str, u32)] = &[
         ("january", 1),
@@ -237,6 +224,22 @@ fn month(word: &str) -> Option<u32> {
         ("settembre", 9),
         ("ottobre", 10),
         ("dicembre", 12),
+        // NTI-145: Portuguese and Dutch names that differ from the ones above (set 3 had both).
+        ("janeiro", 1),
+        ("fevereiro", 2),
+        ("março", 3),
+        ("maio", 5),
+        ("junho", 6),
+        ("julho", 7),
+        ("setembro", 9),
+        ("outubro", 10),
+        ("novembro", 11),
+        ("dezembro", 12),
+        ("januari", 1),
+        ("februari", 2),
+        ("maart", 3),
+        ("mei", 5),
+        ("augustus", 8),
     ];
     let w = word.trim_end_matches(['.', ',']).to_lowercase();
     NAMES.iter().find(|(n, _)| *n == w).map(|(_, m)| *m)
@@ -377,6 +380,27 @@ pub fn strip_honorific(name: &str) -> String {
             "mme",
             "mlle",
             "m.",
+            // NTI-145: the same titles spelled out or in the other languages of the spent sets (set 3 had
+            // Councillor, Sister, Dame, Rev. and "de heer").
+            "de heer",
+            "heer",
+            "councillor",
+            "cllr",
+            "rev.",
+            "rev",
+            "sir",
+            "dame",
+            "sister",
+            "father",
+            "professor",
+            "doctor",
+            "dra.",
+            "monsieur",
+            "madame",
+            "signor",
+            "signora",
+            "senhor",
+            "senhora",
         ]
         .iter()
         .find(|p| {
@@ -438,57 +462,6 @@ pub fn looks_like_company(name: &str, org: Option<&str>) -> bool {
         .any(|w| company_tokens.contains(&w))
 }
 
-/// NTI-113: extracts signers from signature and contact lines when the model missed them.
-pub fn signature_and_contact_authors(markdown: &str, org: Option<&str>) -> Vec<String> {
-    let mut out = Vec::new();
-    let lines: Vec<&str> = markdown.lines().collect();
-    let mut push_candidate = |raw: &str| {
-        for part in raw.split([',', ';', '|']) {
-            let clean = strip_honorific(
-                part.trim()
-                    .trim_matches(|c: char| matches!(c, '*' | '_' | '"' | '\'')),
-            );
-            let wc = clean.split_whitespace().count();
-            if (2..=4).contains(&wc)
-                && clean
-                    .split_whitespace()
-                    .all(|w| w.chars().next().is_some_and(|c| c.is_uppercase()))
-                && !looks_like_company(&clean, org)
-                && !out.contains(&clean)
-            {
-                out.push(clean);
-            }
-        }
-    };
-    for (i, line) in lines.iter().enumerate() {
-        let t = line.trim();
-        let lower = t.to_ascii_lowercase();
-        for prefix in [
-            "media contact:",
-            "press contact:",
-            "contact:",
-            "signed:",
-            "prepared by:",
-            "author:",
-            "authors:",
-            "from:",
-        ] {
-            if lower.starts_with(prefix) {
-                push_candidate(&t[prefix.len()..]);
-            }
-        }
-        if matches!(
-            lower.trim_end_matches(','),
-            "sincerely" | "regards" | "best regards" | "yours sincerely" | "kind regards"
-        ) {
-            if let Some(next) = lines.get(i + 1) {
-                push_candidate(next);
-            }
-        }
-    }
-    out
-}
-
 /// Keeps only values the document supports; the others are moved to `dropped`.
 pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     let body = norm(markdown);
@@ -508,7 +481,8 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     let org_ref = fm.organization.clone();
     let mut kept = Vec::new();
     for raw in fm.authors.drain(..) {
-        let clean = strip_honorific(&raw);
+        // NTI-145: a job title glued to the name by the converter's joined lines is not part of the name.
+        let clean = signers::cut_role(&strip_honorific(&raw));
         if !looks_like_company(&clean, org_ref.as_deref())
             && (says(&clean) || says(&raw))
             && !kept.contains(&clean)
@@ -519,15 +493,28 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     if kept.len() < before {
         fm.dropped.push("authors".into());
     }
-    if kept.is_empty() {
-        kept = signature_and_contact_authors(markdown, org_ref.as_deref());
-    }
-    fm.authors = kept;
+    // NTI-145: signer lines are read when the model gave no author, or only authors the document does not contain.
+    fm.authors = if kept.is_empty() {
+        signers::signers(markdown, org_ref.as_deref())
+    } else {
+        signers::keep_signers(kept, markdown)
+    };
     if let Some(d) = &fm.date {
         if !dates_in(markdown).contains(d) {
             fm.date = None;
             fm.dropped.push("date".into());
         }
+    }
+    fm
+}
+
+/// Fills a missing title (or one that only says "Press release") from the document's own headline.
+///
+/// The value is a line of the document, so it stays grounded; a title the model invented is still listed in
+/// `dropped`. NTI-145: before, a dropped title was left empty.
+pub fn finish(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
+    if fm.title.as_deref().is_none_or(signers::is_generic_heading) {
+        fm.title = signers::headline(markdown).or(fm.title);
     }
     fm
 }
@@ -648,11 +635,7 @@ pub async fn ask_local_model(
     let text = v["choices"][0]["message"]["content"]
         .as_str()
         .ok_or("front-matter-bad-answer")?;
-    let mut fm = ground(parse_answer(text), markdown);
-    if fm.title.is_none() && !fm.dropped.iter().any(|d| d == "title") {
-        fm.title = first_heading(markdown);
-    }
-    Ok(fm)
+    Ok(finish(ground(parse_answer(text), markdown), markdown))
 }
 
 #[cfg(test)]
@@ -660,13 +643,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn first_heading_is_the_title_fallback() {
-        assert_eq!(
-            first_heading("intro\n\n## **Invoice 7781**\n# Later"),
-            Some("Invoice 7781".into())
-        );
-        assert_eq!(first_heading("#hashtag line\nplain"), None);
-        assert_eq!(first_heading("no headings"), None);
+    fn a_missing_or_generic_title_comes_from_the_headline() {
+        let md = "# Press release\n\n**Mill opens**\n\nText";
+        for title in [None, Some("Press release".to_string())] {
+            let fm = FrontMatter {
+                title,
+                ..Default::default()
+            };
+            assert_eq!(finish(fm, md).title.as_deref(), Some("Mill opens"));
+        }
+        let own = FrontMatter {
+            title: Some("Mill".into()),
+            ..Default::default()
+        };
+        assert_eq!(finish(own, md).title.as_deref(), Some("Mill"));
+        assert_eq!(finish(FrontMatter::default(), "no headings").title, None);
     }
 
     #[test]

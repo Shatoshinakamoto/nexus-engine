@@ -28,6 +28,25 @@
 - `nexus-runtime bench` now prints the `NEXUS_LAYER_PROFILE=1` NRT-4 per-part layer timings to stderr, as `run`
   already did; previously the profile was only emitted from `run`. Counters only (no weights or text), so it does
   not corrupt the JSON written to stdout. (`crates/nexus-runtime/src/main.rs`.)
+## 2026-12-22 - Front matter authors: signer rules, set 4 gate not met (NTI-145)
+
+### Added
+- `crates/nexus-runtime/src/front_matter_signers.rs`: document rules for `nexus-docconv --front-matter`. Authors come
+  from contact and signer lines in seven languages when the model gives none; a job title glued to a name is cut; a
+  person who is only quoted is dropped; a missing or generic title ("Press release") becomes the document's headline.
+- `tests/fixtures/nti105/heldout4.py`: held-out set 4 (48 documents), committed before any code change.
+- Gate script: `--set 4`, `--runtime-pid` (CPU time and peak memory of the runtime), p50/p95 seconds per document.
+
+### Changed
+- Front matter prompt v3; Portuguese and Dutch month names; more honorifics (Councillor, Sir, Dame, "de heer" ...).
+- Spent set 3 (development): 82.6 to 95.8% overall, authors 50 to 95.5%.
+
+### Fixed
+- Gate script month table: Dutch "maart" (it flagged a correct date as ungrounded in the set 4 run).
+
+### Result
+- Gate on set 4 NOT met: overall 92.0% (target 90), authors 77.1% (target 85). 44.8 s per document on 4 cores, runtime
+  peak memory 13.2 GiB. Run `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15`. Next gate = row NTI-149 (new set 5).
 ## 2026-12-22 - Sheprd concepts plan: worktrees, overlap, test rail, signed relay list
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
