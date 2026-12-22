@@ -1,3 +1,12 @@
+## 2026-12-22 — IRT fitter and Quick-tier selection read untrusted files safely (NBS-14)
+- **Type:** hardening (new feature designed fail-closed; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-20 / CWE-400 (IRT and selection files size-capped, strict fields, every value range-checked; caps on sets, items, models, iterations), CWE-369 / CWE-682 (guarded divisions, clamped exponent and Newton steps keep degenerate data finite), CWE-345 (a Quick estimate needs a verified record whose benchmark, data digest, item count and seed match the selection; the seed is derived from the selection and the IRT file's digest), CWE-502 (the real-data gate reads parquet with pyarrow only, never pickle; the tinyBenchmarks pickle data was not used for that reason), CWE-494 (the gate's download is checked against a pinned SHA-256 before use). NIST SI-10, AU-10 (`input_sha256` and byte-identical refits).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/irt.rs`, `src/bin/nexus-bench.rs`, `scripts/bench/nbs_adapters.py`, `scripts/real/nbs_irt_real.sh`, `scripts/research/nbs_irt_livebench.py`.
+- **What changed:** new `irt fit|select|estimate` commands and the adapters' `--selection` option.
+- **Why it is secure now:** only verified records feed the fit; every file read back is checked before use; a Quick record cannot be passed off as a full run or as a run of other items.
+- **Verification:** `HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b` (fmt, clippy -D warnings, 45 crate tests, adapter tests OK); `HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b` (real-data gate pass). pyarrow 27.0.0 is used only by the gate, in a temporary virtual environment (OSV check in the run notes).
+
 ## 2026-12-21 - Auto-plan speed-path thread cap (PRC-51)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400 considered)

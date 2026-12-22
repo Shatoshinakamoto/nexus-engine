@@ -1,3 +1,17 @@
+## 2026-12-22 - NBS-14 IRT fitter and Quick tier
+
+### Added
+- `crates/nexus-bench/src/irt.rs`: 2PL item response theory per axis (deterministic joint MAP), Quick-tier item
+  selection bound to a selection seed, full-score estimates from Quick runs, anchor mapping; formats
+  `nexus-bench-irt-v1` and `nexus-bench-irt-selection-v1`.
+- `nexus-bench irt fit|select|estimate`; `scripts/bench/nbs_adapters.py run --selection`.
+- Real-data gate `scripts/real/nbs_irt_real.sh` + helper `scripts/research/nbs_irt_livebench.py` (LiveBench public
+  per-question judgments, pinned).
+
+### Changed
+- Docs: nexus-bench and nbs-adapters commands, bench-record-formats, network-benchmark-scoring feature, plan row
+  NBS-14 done, master roadmap row 9 done / 6 partial / 17 open.
+
 ## 2026-12-22 - NBS-18 marked done
 
 ### Changed
