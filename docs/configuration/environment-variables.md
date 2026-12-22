@@ -239,6 +239,13 @@ variables in this version.
 |---|---|---|---|---|
 | `NEXUS_SWEEP_ROOTS` | nexus-runtime `POST /v1/nexus/sweep/run` and `/v1/nexus/sweep/stream` (`source.folder`), and CLI `sweep --folder` | unset (folder sweeps refused) | Path list in the OS separator (`:` on Linux, `;` on Windows) of absolute folders; a request names `<folder name>/<relative path>` | Only these folders can be read by a folder sweep (NIST AC-3/AC-6, CWE-22). Requests with `..`, absolute paths or symlinks are refused; files over 512 KiB, more than 2000 files, 50,000 entries or depth 24 stop the walk (CWE-400). Do not list home or system folders: everything under a root can be shown to the model. [feature page](../features/sweep-modes.md) |
 
+## Added 2026-12-22 (model pick by minimum benchmark score, `NBS-47`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_BENCH_PICK_KEY` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off: the route answers 409 `not_configured`) | 64 hex characters | NBS-47: this computer's result-signing **public** key (`nexus-bench sign-result` prints it as `public_key`). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs `NEXUS_BENCH_PICK_RESULTS` too, else 409 `half_configured` |
+| `NEXUS_BENCH_PICK_RESULTS` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off) | absolute folder path | NBS-47: folder of this computer's signed result records. Plain files directly in it, up to 2,000, each verified before use; links are not followed (CWE-59). A relative path is refused (`bad_results_dir`, CWE-73). Keep the folder writable by you only: whoever can write there AND holds your signing key decides the pick |
+
 ## Added 2026-12-12 (LM Studio-compatible API, `NTI-14`)
 
 | Variable | Read by | Default | Values | Security note |

@@ -1,0 +1,11 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3m 07s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-cabba449b507e783)
+
+running 3 tests
+test neuro_elastic::bench::bench_q2a_vs_q4_0 ... ignored
+test bench_pick::tests::settings_are_all_or_nothing ... ok
+test bench_pick::tests::smallest_passing_model_is_picked_and_larger_files_are_not_read ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 1554 filtered out; finished in 0.06s
+

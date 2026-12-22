@@ -173,6 +173,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/distil-auto.md`](./commands/distil-auto.md) | `nexus-runtime distil-auto`: one autonomous step or a timer, and its configuration file. |
 | [`docs/files/distil-record-formats.md`](./files/distil-record-formats.md) | `nexus-distil-plan-v1`, `-result-v1`, `-check-v1` and `nexus-lora-job-v1` record fields. |
 | [`docs/commands/nbs-bench-swarm-routes.md`](./commands/nbs-bench-swarm-routes.md) | `scripts/real/nbs_bench_swarm_routes.sh`: real check of the benchmark record routes in the built runtime (NBS-34). |
+| [`docs/commands/nbs-runtime-pick-routes.md`](./commands/nbs-runtime-pick-routes.md) | `scripts/real/nbs_runtime_pick_routes.sh`: real check of `GET /v1/nexus/bench/pick` in the built runtime, with a real model (NBS-47) |
 | [`docs/commands/nbs-local-pick-check.md`](./commands/nbs-local-pick-check.md) | `scripts/real/nbs_local_pick_check.sh`: real check of `nexus-bench host pick`, the smallest installed model that meets a minimum score on this computer (NBS-47) |
 | [`docs/features/benchmark-record-swarm.md`](./features/benchmark-record-swarm.md) | Benchmark records between peers without a gateway (NBS-34): `share_bench`, request types 50/51, local routes, limits. |
 | [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1` and `nexus-bench-import-v1` record fields, the benchmark registry and weight profile files. |
