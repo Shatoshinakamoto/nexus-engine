@@ -251,7 +251,7 @@ every program of this account.&quot;</li>
 <tr>
 <td><code>open --wait-ms &lt;n&gt;</code></td>
 <td>Starts the IDE if needed and shows its window. If the IDE already runs, it restores that window</td>
-<td>Open a second window, create a project, run an agent, or change a setting</td>
+<td>Open a second window, create a project, start new agent work, or change a setting</td>
 </tr>
 </tbody>
 </table></div>
@@ -264,6 +264,10 @@ start of an IDE can take longer and nobody has measured it yet.</li>
 <li>A missing option, an unknown command or option, an extra argument, or a number outside its range gives code 10 and
 changes nothing.</li>
 <li>With administrator rights, <code>open</code> starts nothing and ends with code 12.</li>
+<li><strong>Interrupted agents.</strong> After a crash or a restart of the PC, an IDE may continue agents that were interrupted, but
+only if the person has switched that on in the IDE itself. The setting MUST be off when the IDE is installed, and
+<code>open</code> never changes it. The warning box on the tile says: &quot;If you switched this on in the IDE, agents that were
+interrupted can go on working as soon as it opens.&quot;</li>
 </ul>
 <p><strong>Planned for version 2, do not build it yet:</strong> <code>open</code> with one project folder. The path tells the other program where
 the project is, so the owner decides first (plan 8.2, item 14). A version 1 program answers code 10 to it.</p>
@@ -575,8 +579,8 @@ that the window is in front. Neither side uses tricks to force it.</li>
 <td>The tile can be wrong. It says &quot;reported by the program&quot; next to the version</td>
 </tr>
 <tr>
-<td>The IDE starts agents with the person's full rights</td>
-<td>The warning box on the tile (plan 4.1, with its own text for a build of the fork, plan 4.6)</td>
+<td>The IDE starts agents with the person's full rights, and with its own setting it can continue interrupted agents after <code>open</code></td>
+<td>That setting is off at first (section 4). The warning box on the tile (plan 4.1, with its own text for a build of the fork, plan 4.6)</td>
 <td>This is how that IDE works. NEXUS does not contain it</td>
 </tr>
 <tr>
@@ -703,11 +707,13 @@ it against its own control program. It checks:</p>
 <code>SystemRoot</code>, <code>PATH</code>, <code>TEMP</code>, <code>LOCALAPPDATA</code> and <code>ProgramData</code> are compared by value.</li>
 <li>No handle is inherited, and a false <code>userenv.dll</code> next to the control program is not loaded.</li>
 <li>Two <code>open</code> calls give one window, and the IDE keeps running when the control program ends.</li>
-<li>Missing options and wrong arguments give code 10. The code is the same with a closed output channel.</li>
+<li>Missing options and wrong arguments give code 10. A version 1 program answers <code>version --contract 2</code> with code 11.
+The code is the same with a closed output channel.</li>
 <li>Inside a job that lets nothing leave, <code>open</code> gives code 41 and starts nothing. If the IDE already runs, it gives 0.</li>
 <li>The text line follows section 6.</li>
 </ul>
-<p>The team checks by hand that <code>version</code> uses no network and that <code>open</code> changes no setting.</p>
+<p>The team checks by hand that <code>version</code> uses no network, that <code>open</code> changes no setting, and that after a crash <code>open</code>
+continues no agent while the setting for interrupted agents is off.</p>
 <p><strong>On a real Windows PC</strong>, before version 1 stops being a draft: the small environment is enough for
 <code>CreateEnvironmentBlock</code> and for starting the IDE outside of a job (if not, the missing name is added to section 3), the
 comparison of the two environments above, and one full run with a real build (row FQK-43).</p>

@@ -11,8 +11,9 @@
 - [External IDE contract](files/external-ide-contract.md) (`nexus-external-ide`, version 1, draft): how NEXUS Desktop
   will find an IDE that is a separate program, ask for its version and state, and open it. The first use is a Windows
   build of the owner's unofficial Kairos-IDE fork. The IDE brings a small control program with three commands. Each
-  state has its own exit code. The option names, reason words and numbers from 10 upwards are our own. Nothing is
-  built.
+  state has its own exit code. The option names, reason words and numbers from 10 upwards are our own. Opening the
+  IDE starts no new agent work; interrupted agents may go on only if the person switched that on in the IDE. Nothing
+  is built.
 - [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): section 4.7, row FQK-43, two new owner decisions (8.2 items 13
   and 14) and PC check FQK-PC-9.
 

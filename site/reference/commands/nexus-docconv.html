@@ -154,7 +154,7 @@ nexus-docconv --docconv-helper-v1 LABEL          (helper mode, started by NEXUS)
 </tbody>
 </table></div>
 <p>Security notes on the options: none disables a control. <code>--front-matter</code> sends the converted text to a model on
-THIS machine only (<code>--fm-endpoint</code> must be loopback, NIST SC-7); the model's values are data, checked and grounded
+THIS machine only (<code>--fm-endpoint</code> must be loopback, proxy variables are ignored and redirects are not followed, NIST SC-7); the model's values are data, checked and grounded
 before they are written (OWASP LLM05/LLM09). <code>--format</code> only chooses among allow-listed parsers;
 <code>--timeout</code> cannot go past the sandbox's 600 s CPU limit; <code>-o</code> uses create-new semantics (CWE-59, CWE-73).</p>
 <h2 id="environment">Environment</h2>

@@ -734,8 +734,8 @@ name that is also a title word (Dean, Earl, Prince, Duke, King, Bishop ...) is n
 <tbody>
 <tr>
 <td>Document text sent off the machine</td>
-<td><code>--fm-endpoint</code> must be <code>http(s)</code> to a loopback host without user info; anything else exits 64; the client is <code>nexus_tls::http_client</code> with a 300 s timeout</td>
-<td>NIST SC-7, CWE-918</td>
+<td><code>--fm-endpoint</code> must be <code>http(s)</code> to a loopback host without user info; anything else exits 64. Since 2026-12-22 the client uses no proxy (whatever <code>HTTP_PROXY</code> or <code>ALL_PROXY</code> say), follows no redirect, checks the address again and pins <code>localhost</code> to 127.0.0.1 and ::1; 300 s timeout. Before that date a proxy setting or a redirect received the text (<code>docs/SECURITY-LOG.md</code>)</td>
+<td>NIST SC-7, CWE-918, CWE-200, CWE-441, CWE-601</td>
 </tr>
 <tr>
 <td>The model invents a value</td>
@@ -837,6 +837,8 @@ but scored 80% on set 1. The document rules add no measurable time.</li>
 </table></div>
 <h3 id="118-test-evidence">11.8 Test evidence</h3>
 <ul>
+<li>Privacy test <code>crates/nexus-runtime/tests/front_matter_stays_local.rs</code> (proxy variables set, redirects offered,
+addresses that are not local): <code>HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb</code> (3 passed).</li>
 <li>Unit tests in <code>crates/nexus-runtime/src/front_matter.rs</code> (parsing, shapes, grounding, YAML escaping, loopback check,
 headline fallback).</li>
 <li>Gate script <code>scripts/research/nti105_front_matter_gate.py</code> with two sets: set 1 (development: 30 self-made +

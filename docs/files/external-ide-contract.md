@@ -129,7 +129,7 @@ that is built in, and a call of `SetDefaultDllDirectories` at the start for ever
 |---|---|---|
 | `version --contract <c>` | Says whether the program speaks version `<c>` of this page, and what is installed. It reports values that are built into the control program, and it ends with 0 even when other parts of the IDE are missing or damaged | Start a program, use the network, or need a running IDE |
 | `health --wait-ms <n>` | Says how the IDE is doing, by exit code | Start, repair or stop anything |
-| `open --wait-ms <n>` | Starts the IDE if needed and shows its window. If the IDE already runs, it restores that window | Open a second window, create a project, run an agent, or change a setting |
+| `open --wait-ms <n>` | Starts the IDE if needed and shows its window. If the IDE already runs, it restores that window | Open a second window, create a project, start new agent work, or change a setting |
 
 - `<c>` is a whole number from 1 to 99. NEXUS sends 1. A program that does not speak that version ends with code 11.
 - `<n>` is a whole number, from 100 to 60000 for `health` and from 10000 to 60000 for `open`. NEXUS uses 3000 for
@@ -139,6 +139,10 @@ that is built in, and a call of `SetDefaultDllDirectories` at the start for ever
 - A missing option, an unknown command or option, an extra argument, or a number outside its range gives code 10 and
   changes nothing.
 - With administrator rights, `open` starts nothing and ends with code 12.
+- **Interrupted agents.** After a crash or a restart of the PC, an IDE may continue agents that were interrupted, but
+  only if the person has switched that on in the IDE itself. The setting MUST be off when the IDE is installed, and
+  `open` never changes it. The warning box on the tile says: "If you switched this on in the IDE, agents that were
+  interrupted can go on working as soon as it opens."
 
 **Planned for version 2, do not build it yet:** `open` with one project folder. The path tells the other program where
 the project is, so the owner decides first (plan 8.2, item 14). A version 1 program answers code 10 to it.
@@ -287,7 +291,7 @@ program can print the same words. The pop-up with the path and the checks of the
 | Another program of the person writes a false path in the registry | The checks in section 2, the pop-up with the path, the SHA-256 | A program that already runs as the person can also change files in the profile. Nothing on a desktop stops that |
 | The IDE program itself is replaced or changed | Nothing in NEXUS, because the control program starts it. The approval covers the control program only | The person must trust the installer of the IDE. Our own builds are not signed at the moment |
 | The control program lies about itself | Its answers choose fixed words on the tile and can switch Open on or off. They never choose what is started | The tile can be wrong. It says "reported by the program" next to the version |
-| The IDE starts agents with the person's full rights | The warning box on the tile (plan 4.1, with its own text for a build of the fork, plan 4.6) | This is how that IDE works. NEXUS does not contain it |
+| The IDE starts agents with the person's full rights, and with its own setting it can continue interrupted agents after `open` | That setting is off at first (section 4). The warning box on the tile (plan 4.1, with its own text for a build of the fork, plan 4.6) | This is how that IDE works. NEXUS does not contain it |
 | The control program hangs or floods the output | Time limits, the 4,096-byte limit, the job object | None known |
 | Secrets of NEXUS reach the other program | The almost empty environment, the list of three handles | None known through this path |
 | The interface grows until the two programs count as one | Section 1, flat text, no shared data | A lawyer has to confirm it (plan 9.4) |
@@ -336,11 +340,13 @@ it against its own control program. It checks:
   `SystemRoot`, `PATH`, `TEMP`, `LOCALAPPDATA` and `ProgramData` are compared by value.
 - No handle is inherited, and a false `userenv.dll` next to the control program is not loaded.
 - Two `open` calls give one window, and the IDE keeps running when the control program ends.
-- Missing options and wrong arguments give code 10. The code is the same with a closed output channel.
+- Missing options and wrong arguments give code 10. A version 1 program answers `version --contract 2` with code 11.
+  The code is the same with a closed output channel.
 - Inside a job that lets nothing leave, `open` gives code 41 and starts nothing. If the IDE already runs, it gives 0.
 - The text line follows section 6.
 
-The team checks by hand that `version` uses no network and that `open` changes no setting.
+The team checks by hand that `version` uses no network, that `open` changes no setting, and that after a crash `open`
+continues no agent while the setting for interrupted agents is off.
 
 **On a real Windows PC**, before version 1 stops being a draft: the small environment is enough for
 `CreateEnvironmentBlock` and for starting the IDE outside of a job (if not, the missing name is added to section 3), the
