@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c18ecb108e7dc387ec3aec68485c16d2ea19498b0ef7ca8d93660ec5f6242cf4",
+   "size": 3015
+  },
+  "command.txt": {
+   "sha256": "49dbd7c292f2deb36e92a18bb985fa672ae22f67e37876d7d0fb24cf5e97a247",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "dd4a7531b1534e9bf7d30206ecb579f883b50c5dd6b3ff4e031e0e1fd383489d",
+   "size": 165
+  },
+  "logs/logs/ball-perframe-and-rescore.log": {
+   "sha256": "4be7ad4b9967e21aa2c5d0d2f7a3fd8f6f64db6079a5b3c903e24c0bdbecf5db",
+   "size": 967
+  },
+  "logs/logs/rescore-both-clips.log": {
+   "sha256": "033efbcd75fa185b0f160fbe0340d77c5f762c827833151da59862b2e01ce33f",
+   "size": 979
+  },
+  "results/results/action_perframe.jsonl": {
+   "sha256": "3378b870ab467ebbc305c6988743db4b0a9f625fcefd23e8d117e82111f1e78f",
+   "size": 1544
+  },
+  "results/results/rescore_alpha.png": {
+   "sha256": "a1ae7e350e6455ea2b46456ebb8c811b16986efde110237e8b90034c097f0b7b",
+   "size": 1492375
+  },
+  "results/results/summary.json": {
+   "sha256": "b2e18e738df9a5c2ed4d2516d7642b8ae3598dc03557b958401535f62648c91b",
+   "size": 280
+  },
+  "results/summary.txt": {
+   "sha256": "46d5268cb0df9b4088cd8fe1eb99cb698ec643c876bb5d87debf8444244926cc",
+   "size": 358
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd59ebbe2501bc7840ca28713aaed0986642ca693dec31e59390fb59ac80b005",
+  "run_id": "2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T10:16:11Z",
+  "commit": "34d78189ad189695fc5c1a131886298339f05e3f",
+  "count_unit": "",
+  "date_utc": "2026-12-22T10:16:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_101611Z_runtime-ogec_34d7818",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "OGEC thread, PRC-29 recheck",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Trail score with the corrected object mask: old loop, plate and per-frame rescored",
+  "verdict": "pass",
+  "verdict_reason": "Mask fault confirmed and fixed; the three outputs rescored with one mask; the plate is within 0.6 dB of per-frame."
+ },
+ "schema": 1
+}

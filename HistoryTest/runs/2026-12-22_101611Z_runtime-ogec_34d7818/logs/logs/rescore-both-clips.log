@@ -1,0 +1,8 @@
+{"video": "off", "swept_psnr_vs_background_db": 15.25, "swept_far_share": 0.263, "swept_pixels": 14665, "mask": "diff"}
+{"video": "plate", "swept_psnr_vs_background_db": 25.14, "swept_far_share": 0.0238, "swept_pixels": 14665, "mask": "diff"}
+{"video": "off", "swept_psnr_vs_background_db": 17.31, "swept_far_share": 0.1378, "swept_pixels": 61611, "mask": "diff"}
+{"video": "plate", "swept_psnr_vs_background_db": 24.23, "swept_far_share": 0.0222, "swept_pixels": 61611, "mask": "diff"}
+{"video": "off", "swept_psnr_vs_background_db": 15.22, "swept_far_share": 0.2627, "swept_pixels": 14779, "mask": "alpha"}
+{"video": "plate", "swept_psnr_vs_background_db": 26.87, "swept_far_share": 0.0155, "swept_pixels": 14779, "mask": "alpha"}
+{"video": "off", "swept_psnr_vs_background_db": 17.31, "swept_far_share": 0.1377, "swept_pixels": 61040, "mask": "alpha"}
+{"video": "plate", "swept_psnr_vs_background_db": 24.84, "swept_far_share": 0.0171, "swept_pixels": 61040, "mask": "alpha"}
