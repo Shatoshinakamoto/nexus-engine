@@ -1,3 +1,12 @@
+## 2026-12-22 — In-place low-bit GGUF kernels and batched short verify windows (BML-1, BML-3)
+- **Type:** hardening (new opt-in feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-20 (switches accept exactly `1`), CWE-125 / CWE-787 (every tensor's rows, columns, 256-alignment and exact byte length are checked with overflow-checked arithmetic before any read; `unsafe` only in the AVX2 module behind a runtime feature check, reading only validated slices or fixed 32-group arrays), CWE-129 (IQ grid indexes masked into their tables), CWE-190, CWE-704 (the `.nexus` compiler refuses the new dtype as an encode target), NIST SI-7 (outputs checked against an F16 transcode and LiveCodeBench; BML-3 bit-identical).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-ollama/src/{quant,iq_dequant,nexus_format,compiler,compile_nxm_v2,lib}.rs`, `crates/nexus-runtime/src/{lowbit,engine,compute,tensor_shards,neuro_gate,lib}.rs`.
+- **What changed:** IQ1-IQ3 tensors, previously refused, now load through the oracle-checked decoders; with `NEXUS_LOWBIT_NATIVE=1` they and Q2_K/Q3_K/IQ4_XS stay memory-mapped and run on block kernels. `NEXUS_BATCHED_VERIFY=1` changes only the read order of short chains.
+- **Why it is secure now:** a hostile GGUF cannot make a kernel read outside its tensor (hostile-shape tests fail closed); both switches are off by default, so default behaviour is unchanged.
+- **Verification:** see the HistoryTest runs linked from `docs/features/native-lowbit-kernels.md` section 9.
+
 ## 2026-12-22 — Scores export is strict and derived only from verified records (NBS-26)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-345 (only verified records are scored; the export is marked unsigned, derived data to accept from a trusted local producer), CWE-20 / CWE-400 (strict reader: unknown fields refused, scores 0..1000, finite non-negative value figures, text without control characters, caps on models, names and types), CWE-73 (never overwrites an existing file).

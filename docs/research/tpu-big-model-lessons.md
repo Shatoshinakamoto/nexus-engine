@@ -116,3 +116,13 @@ tests already exist).
 Start with **BML-1 + BML-3**. They are pure CPU work (no GPU consent needed), use the oracle tests NEXUS already
 has, and attack the two reasons big MoE models are slow or impossible on the owner's PC today: 3-bit weights are
 inflated to 8.5 bits, and speculative verification of MoE models reads too many experts.
+
+## 7. Status (2026-12-22)
+
+- `BML-1` **built, opt-in** (`NEXUS_LOWBIT_NATIVE=1`): ten low-bit formats stay in place; IQ2/IQ3 have fused AVX2
+  kernels. Cloud results: 2.26x less weight RAM, 13x closer to the F16 weights, decode 0.45-0.48x for IQ3_XS and 0.15-0.21x for Q2_K (compute-bound box);
+  LiveCodeBench smoke unchanged (IQ3_XS 6/20 and Q2_K 8/20 both ways, same problems; peak RAM 2.4 -> 1.1 GiB), see [the feature page](../features/native-lowbit-kernels.md). Default stays off until the PC
+  measures memory-bound decode. Not bit-identical to the transcoded path, by design: the transcode is the lossy one.
+- `BML-3` **built, opt-in** (`NEXUS_BATCHED_VERIFY=1`): short verify windows of models larger than RAM/2 take the
+  batched pass; bit-identical, 16 -> 5 expert passes for a 4-token window on the synthetic MoE. Wall time needs the PC.
+- `BML-2` (planar repack) and fused Q2_K/Q3_K/IQ4_XS kernels wait on the PC result.

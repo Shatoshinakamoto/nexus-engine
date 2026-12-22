@@ -81,11 +81,13 @@ pub enum Dtype {
     Q5K,
     Q6K,
     Bf16,
+    /// BML-1: an in-place 1-3.5 bit GGML block type (Q2_K, Q3_K, IQ1..IQ4_XS).
+    LowBit(nexus_ollama::LowBitKind),
 }
 
 impl Dtype {
     fn all() -> BTreeSet<Dtype> {
-        BTreeSet::from([
+        let mut set = BTreeSet::from([
             Dtype::F32,
             Dtype::F16,
             Dtype::Q8_0,
@@ -95,7 +97,10 @@ impl Dtype {
             Dtype::Q5K,
             Dtype::Q6K,
             Dtype::Bf16,
-        ])
+        ]);
+        // BML-1: the CPU backend runs every in-place low-bit kind (`lowbit.rs`).
+        set.extend(nexus_ollama::LowBitKind::ALL.into_iter().map(Dtype::LowBit));
+        set
     }
 }
 
@@ -111,6 +116,7 @@ impl From<Dtype> for NexusTensorDtype {
             Dtype::Q5K => NexusTensorDtype::Q5_K,
             Dtype::Q6K => NexusTensorDtype::Q6_K,
             Dtype::Bf16 => NexusTensorDtype::BF16,
+            Dtype::LowBit(k) => NexusTensorDtype::LowBit(k),
         }
     }
 }
@@ -127,6 +133,7 @@ impl From<NexusTensorDtype> for Dtype {
             NexusTensorDtype::Q5_K => Dtype::Q5K,
             NexusTensorDtype::Q6_K => Dtype::Q6K,
             NexusTensorDtype::BF16 => Dtype::Bf16,
+            NexusTensorDtype::LowBit(k) => Dtype::LowBit(k),
         }
     }
 }
@@ -828,7 +835,12 @@ mod tests {
         assert!(!caps.is_gpu);
         assert!(!caps.uses_matrix_units);
         assert!(!caps.attention_single_head_only);
-        assert_eq!(caps.dtypes.len(), 9, "CPU supports every .nexus dtype");
+        // Nine .nexus dtypes plus the BML-1 in-place low-bit kinds.
+        assert_eq!(
+            caps.dtypes.len(),
+            9 + nexus_ollama::LowBitKind::ALL.len(),
+            "CPU supports every .nexus dtype"
+        );
         assert_eq!(caps.max_matvec_macs, CPU_MAX_MATVEC_MACS);
     }
 

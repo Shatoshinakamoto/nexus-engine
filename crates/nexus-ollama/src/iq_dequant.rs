@@ -584,6 +584,172 @@ pub fn dequantize_iq_block(kind: IqQuantKind, block: &[u8], out: &mut [f32]) -> 
     }
 }
 
+/// BML-1: one 8-weight group of an IQ2 / IQ3 block in a form a SIMD kernel can use directly: the 8 unsigned grid
+/// magnitudes (byte `j` of `grid` is weight `j`), the sign byte (bit `j` set = weight `j` is negative) and the
+/// group's scale. Weight `j` of the group is exactly `scale * byte_j as f32 * (bit_j ? -1 : 1)`, the value the
+/// `dequantize_*` functions above write (same operations, same order), so a kernel built on groups gives the same
+/// bits as "decode the block, then multiply".
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct IqGroup {
+    /// 8 grid magnitudes, little-endian (byte `j` = weight `j`).
+    pub grid: u64,
+    /// Sign bits: bit `j` set means weight `j` is negated.
+    pub signs: u8,
+    /// Scale multiplied into every magnitude.
+    pub scale: f32,
+}
+
+/// BML-1: splits one IQ2_XXS / IQ2_XS / IQ2_S / IQ3_XXS / IQ3_S block into its 32 groups of 8 weights.
+///
+/// Returns `Ok(false)` (and leaves `groups` untouched) for the formats that have no group form here (IQ1_S, IQ1_M,
+/// IQ4_NL, IQ4_XS): callers then use [`dequantize_iq_block`].
+///
+/// # Errors
+/// A block of the wrong size (CWE-125 fail-closed).
+///
+/// # Security
+/// Same index masking as the decoders above: every grid index is provably inside its table (CWE-125).
+pub fn iq_groups(
+    kind: IqQuantKind,
+    block: &[u8],
+    groups: &mut [IqGroup; 32],
+) -> Result<bool, String> {
+    let pair =
+        |table: &[u32], a: usize, b: usize| -> u64 { table[a] as u64 | ((table[b] as u64) << 32) };
+    match kind {
+        IqQuantKind::Iq2Xxs => {
+            check_sizes(kind, block.len(), 256)?;
+            let d = decode_f16_le(block[0], block[1]);
+            let qs = &block[2..66];
+            for ib32 in 0..8usize {
+                let o = ib32 * 8;
+                let aux32_1 = u32::from_le_bytes([qs[o + 4], qs[o + 5], qs[o + 6], qs[o + 7]]);
+                let db = d * (0.5 + (aux32_1 >> 28) as f32) * 0.25;
+                for l in 0..4usize {
+                    groups[ib32 * 4 + l] = IqGroup {
+                        // SECURITY: a byte index into the 256-entry grid (CWE-125).
+                        grid: IQ2XXS_GRID[qs[o + l] as usize],
+                        signs: KSIGNS_IQ2XS[((aux32_1 >> (7 * l)) & 127) as usize],
+                        scale: db,
+                    };
+                }
+            }
+        }
+        IqQuantKind::Iq2Xs => {
+            check_sizes(kind, block.len(), 256)?;
+            let d = decode_f16_le(block[0], block[1]);
+            let qs = &block[2..66];
+            let scales = &block[66..74];
+            for ib32 in 0..8usize {
+                let db = [
+                    d * (0.5 + (scales[ib32] & 0x0F) as f32) * 0.25,
+                    d * (0.5 + (scales[ib32] >> 4) as f32) * 0.25,
+                ];
+                for l in 0..4usize {
+                    let qidx = 4 * ib32 + l;
+                    let qv = u16::from_le_bytes([qs[2 * qidx], qs[2 * qidx + 1]]);
+                    groups[qidx] = IqGroup {
+                        // SECURITY: `& 511` / `>> 9` keep both indices inside their tables (CWE-125).
+                        grid: IQ2XS_GRID[(qv & 511) as usize],
+                        signs: KSIGNS_IQ2XS[(qv >> 9) as usize],
+                        scale: db[l / 2],
+                    };
+                }
+            }
+        }
+        IqQuantKind::Iq2S => {
+            check_sizes(kind, block.len(), 256)?;
+            let d = decode_f16_le(block[0], block[1]);
+            let qs = &block[2..66];
+            let qh = &block[66..74];
+            let scales = &block[74..82];
+            for ib32 in 0..8usize {
+                let db = [
+                    d * (0.5 + (scales[ib32] & 0x0F) as f32) * 0.25,
+                    d * (0.5 + (scales[ib32] >> 4) as f32) * 0.25,
+                ];
+                for l in 0..4usize {
+                    let hi = ((qh[ib32] as usize) << (8 - 2 * l)) & 0x300;
+                    groups[ib32 * 4 + l] = IqGroup {
+                        // SECURITY: byte | 0x300 is at most 1023, inside the 1024-entry grid (CWE-125).
+                        grid: IQ2S_GRID[qs[4 * ib32 + l] as usize | hi],
+                        signs: qs[32 + 4 * ib32 + l],
+                        scale: db[l / 2],
+                    };
+                }
+            }
+        }
+        IqQuantKind::Iq3Xxs => {
+            check_sizes(kind, block.len(), 256)?;
+            let d = decode_f16_le(block[0], block[1]);
+            let qs = &block[2..66];
+            let sas = &block[66..98];
+            for ib32 in 0..8usize {
+                let aux32 = u32::from_le_bytes([
+                    sas[4 * ib32],
+                    sas[4 * ib32 + 1],
+                    sas[4 * ib32 + 2],
+                    sas[4 * ib32 + 3],
+                ]);
+                let db = d * (0.5 + (aux32 >> 28) as f32) * 0.5;
+                let qbase = 8 * ib32;
+                for l in 0..4usize {
+                    groups[ib32 * 4 + l] = IqGroup {
+                        // SECURITY: byte indices into the 256-entry grid (CWE-125).
+                        grid: pair(
+                            &IQ3XXS_GRID,
+                            qs[qbase + 2 * l] as usize,
+                            qs[qbase + 2 * l + 1] as usize,
+                        ),
+                        signs: KSIGNS_IQ2XS[((aux32 >> (7 * l)) & 127) as usize],
+                        scale: db,
+                    };
+                }
+            }
+        }
+        IqQuantKind::Iq3S => {
+            check_sizes(kind, block.len(), 256)?;
+            let d = decode_f16_le(block[0], block[1]);
+            let qs = &block[2..66];
+            let qh = &block[66..74];
+            let signs = &block[74..106];
+            let scales = &block[106..110];
+            let mut gi = 0usize;
+            for o in 0..4usize {
+                let halves = [
+                    (
+                        d * (1.0 + 2.0 * (scales[o] & 0x0F) as f32),
+                        qh[2 * o] as usize,
+                        16 * o,
+                        8 * o,
+                    ),
+                    (
+                        d * (1.0 + 2.0 * (scales[o] >> 4) as f32),
+                        qh[2 * o + 1] as usize,
+                        16 * o + 8,
+                        8 * o + 4,
+                    ),
+                ];
+                for (db, qhv, qb, sb) in halves {
+                    for l in 0..4usize {
+                        // SECURITY: byte | 256 is at most 511, inside the 512-entry grid (CWE-125).
+                        let g1 = qs[qb + 2 * l] as usize | ((qhv << (8 - 2 * l)) & 256);
+                        let g2 = qs[qb + 2 * l + 1] as usize | ((qhv << (7 - 2 * l)) & 256);
+                        groups[gi] = IqGroup {
+                            grid: pair(&IQ3S_GRID, g1, g2),
+                            signs: signs[sb + l],
+                            scale: db,
+                        };
+                        gi += 1;
+                    }
+                }
+            }
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

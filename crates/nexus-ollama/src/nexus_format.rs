@@ -168,6 +168,87 @@ pub enum NexusTensorDtype {
     Q6_K,
     /// NFL-2 (opt-in): bfloat16 kept in place (2 bytes per weight).
     BF16,
+    /// BML-1 (opt-in, `NEXUS_LOWBIT_NATIVE=1`): a 1-3.5 bit GGML block type (Q2_K, Q3_K, IQ1..IQ4_XS) kept packed
+    /// in place and decoded inside the matvec, one 256-weight block at a time, instead of being transcoded to Q8_0
+    /// at load (which made a 3-bit model ~2.6x bigger in RAM and in bytes read per token).
+    LowBit(LowBitKind),
+}
+
+/// BML-1: the GGML block types [`NexusTensorDtype::LowBit`] keeps in place. All are 256-weight super-blocks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum LowBitKind {
+    /// GGML Q2_K (84 bytes per 256 weights, 2.625 bpw).
+    Q2K,
+    /// GGML Q3_K (110 bytes per 256 weights, 3.4375 bpw).
+    Q3K,
+    /// GGML IQ1_S (50 bytes per 256 weights).
+    Iq1S,
+    /// GGML IQ1_M (56 bytes per 256 weights).
+    Iq1M,
+    /// GGML IQ2_XXS (66 bytes per 256 weights).
+    Iq2Xxs,
+    /// GGML IQ2_XS (74 bytes per 256 weights).
+    Iq2Xs,
+    /// GGML IQ2_S (82 bytes per 256 weights).
+    Iq2S,
+    /// GGML IQ3_XXS (98 bytes per 256 weights).
+    Iq3Xxs,
+    /// GGML IQ3_S (110 bytes per 256 weights).
+    Iq3S,
+    /// GGML IQ4_XS (136 bytes per 256 weights).
+    Iq4Xs,
+}
+
+impl LowBitKind {
+    /// Every kind, in a fixed order (tests and listings).
+    pub const ALL: [LowBitKind; 10] = [
+        LowBitKind::Q2K,
+        LowBitKind::Q3K,
+        LowBitKind::Iq1S,
+        LowBitKind::Iq1M,
+        LowBitKind::Iq2Xxs,
+        LowBitKind::Iq2Xs,
+        LowBitKind::Iq2S,
+        LowBitKind::Iq3Xxs,
+        LowBitKind::Iq3S,
+        LowBitKind::Iq4Xs,
+    ];
+
+    /// The matching GGML type (its block geometry and decoder).
+    pub const fn ggml_type(self) -> GgmlType {
+        match self {
+            LowBitKind::Q2K => GgmlType::Q2_K,
+            LowBitKind::Q3K => GgmlType::Q3_K,
+            LowBitKind::Iq1S => GgmlType::IQ1_S,
+            LowBitKind::Iq1M => GgmlType::IQ1_M,
+            LowBitKind::Iq2Xxs => GgmlType::IQ2_XXS,
+            LowBitKind::Iq2Xs => GgmlType::IQ2_XS,
+            LowBitKind::Iq2S => GgmlType::IQ2_S,
+            LowBitKind::Iq3Xxs => GgmlType::IQ3_XXS,
+            LowBitKind::Iq3S => GgmlType::IQ3_S,
+            LowBitKind::Iq4Xs => GgmlType::IQ4_XS,
+        }
+    }
+
+    /// The kind for a GGML type, `None` for every type this path does not keep in place.
+    pub fn from_ggml(ty: GgmlType) -> Option<Self> {
+        Self::ALL.into_iter().find(|k| k.ggml_type() == ty)
+    }
+
+    /// GGML name (`"IQ3_S"`, ...).
+    pub fn as_str(self) -> &'static str {
+        self.ggml_type().name()
+    }
+
+    /// Weights per block (always 256).
+    pub fn block_elems(self) -> usize {
+        self.ggml_type().block().0
+    }
+
+    /// Bytes per block.
+    pub fn block_bytes(self) -> usize {
+        self.ggml_type().block().1
+    }
 }
 
 impl NexusTensorDtype {
@@ -183,6 +264,7 @@ impl NexusTensorDtype {
             Self::Q5_K => "Q5_K",
             Self::Q6_K => "Q6_K",
             Self::BF16 => "BF16",
+            Self::LowBit(k) => k.as_str(),
         }
     }
 }
@@ -1452,6 +1534,7 @@ impl NexusFile {
             NexusTensorDtype::Q5_K => dequantize(GgmlType::Q5_K, raw, num_elems),
             NexusTensorDtype::Q6_K => dequantize(GgmlType::Q6_K, raw, num_elems),
             NexusTensorDtype::BF16 => dequantize(GgmlType::BF16, raw, num_elems),
+            NexusTensorDtype::LowBit(k) => dequantize(k.ggml_type(), raw, num_elems),
             NexusTensorDtype::Ternary2BitGrouped => {
                 if entry.shape.len() != 2 {
                     return fmt_err(format!(

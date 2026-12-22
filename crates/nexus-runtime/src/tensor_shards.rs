@@ -83,6 +83,11 @@ pub fn plan_tensor_shards(
             block_elems: 8,
             block_bytes: 16,
         },
+        // BML-1 (opt-in) in-place low-bit blocks.
+        NexusTensorDtype::LowBit(k) => RowEncoding::Blocks {
+            block_elems: k.block_elems(),
+            block_bytes: k.block_bytes(),
+        },
         NexusTensorDtype::Ternary2BitGrouped => RowEncoding::Ternary {
             group_size: entry.group_size.unwrap_or(0),
             scales_bytes: usize::try_from(entry.scales_byte_len.unwrap_or(0)).map_err(|_| {
@@ -319,6 +324,9 @@ fn routed_impl(
             }
             NexusTensorDtype::BF16 => {
                 nexus_ternary_kernels::kquant::matvec_bf16(count, cols, data, x, output)?
+            }
+            NexusTensorDtype::LowBit(k) => {
+                crate::lowbit::matvec_lowbit(k, count, cols, data, x, output)?
             }
             NexusTensorDtype::Ternary2BitGrouped => {
                 if shard.scales.is_none() {
