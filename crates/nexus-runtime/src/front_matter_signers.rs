@@ -533,6 +533,67 @@ pub fn cut_role(name: &str) -> String {
     words[..at].join(" ")
 }
 
+/// `true` for 2 to 5 words that read as a personal name: capitalised words of letters, with lower-case particles
+/// ("van", "de") allowed between them. Mailboxes, numbers and lower-case phrases fail.
+pub fn is_personal_name(name: &str) -> bool {
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let capitals = words.iter().filter(|w| name_word(w)).count();
+    (2..=5).contains(&words.len())
+        && capitals >= 2
+        && words.first().is_some_and(|w| name_word(w))
+        && words
+            .iter()
+            .all(|w| name_word(w) || PARTICLES.contains(&lower(w).as_str()))
+}
+
+/// Cuts the organisation glued to a name ("Jana Kowalski Radwerk Isar" with organisation "Radwerk Isar AG").
+///
+/// The tail is cut only when it is the start of the organisation's name and at least two words stay.
+pub fn cut_org_tail(name: &str, org: Option<&str>) -> String {
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let org_words: Vec<String> = org.unwrap_or("").split_whitespace().map(lower).collect();
+    for keep in 2..words.len() {
+        let tail = &words[keep..];
+        if tail.len() <= org_words.len() && tail.iter().zip(&org_words).all(|(w, o)| lower(w) == *o)
+        {
+            return words[..keep].join(" ");
+        }
+    }
+    name.to_string()
+}
+
+/// Replaces a leading initial by the first name the document writes for the same surname
+/// ("K. Alderton" -> "Kenji Alderton"). Names without a leading initial, or without a full form in the document,
+/// are returned unchanged. The result is a span of the document.
+pub fn full_name(name: &str, markdown: &str) -> String {
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let Some(initial) = words.first().map(|w| w.trim_end_matches('.')) else {
+        return name.to_string();
+    };
+    if initial.chars().count() != 1 || words.len() < 2 {
+        return name.to_string();
+    }
+    let rest: Vec<String> = words[1..].iter().map(|w| lower(w)).collect();
+    for part in window(markdown) {
+        let t = tokens(part);
+        for i in 0..t.len().saturating_sub(rest.len()) {
+            let first = t[i].word;
+            if first.chars().count() > 1
+                && name_word(first)
+                && lower(first).starts_with(&lower(initial))
+                && !t[i].stop
+                && rest
+                    .iter()
+                    .zip(&t[i + 1..])
+                    .all(|(w, k)| lower(k.word) == *w)
+            {
+                return format!("{first} {}", words[1..].join(" "));
+            }
+        }
+    }
+    name.to_string()
+}
+
 /// Drops names that are only quoted and "names" that are another author's job title, when a real author remains.
 ///
 /// `names` are grounded and cleaned. The result is never empty when the input was not.
@@ -581,6 +642,89 @@ pub fn keep_signers(names: Vec<String>, markdown: &str) -> Vec<String> {
     } else {
         kept
     }
+}
+
+/// Header labels that introduce the people a document is addressed to.
+const ADDRESSED: &[&str] = &[
+    "to", "cc", "bcc", "an", "kopie", "à", "copie", "para", "a", "aan", "per",
+];
+
+/// Drops people who are named only after a "To:" or "Cc:" label, while another name remains.
+///
+/// Converters often join a memo's header into one line, so the test is per label, not per line: a name is
+/// addressed when the nearest label (a word with a colon) before it on its line is one of [`ADDRESSED`].
+pub fn drop_addressed(names: Vec<String>, markdown: &str) -> Vec<String> {
+    let t = tokens(window(markdown)[0]);
+    let only_addressed = |name: &str| {
+        let words: Vec<String> = name.split_whitespace().map(lower).collect();
+        let mut seen = false;
+        for i in 0..t.len().saturating_sub(words.len().saturating_sub(1)) {
+            if !words
+                .iter()
+                .zip(&t[i..])
+                .all(|(w, k)| lower(k.word) == w.trim_end_matches('.'))
+            {
+                continue;
+            }
+            seen = true;
+            // The nearest label before the name, on the same line.
+            let label = t[..i].iter().rev().take_while(|k| !k.eol).find(|k| k.colon);
+            if !label.is_some_and(|k| ADDRESSED.contains(&lower(k.word).as_str())) {
+                return false;
+            }
+        }
+        seen
+    };
+    let kept: Vec<String> = names
+        .iter()
+        .filter(|n| !only_addressed(n))
+        .cloned()
+        .collect();
+    if kept.is_empty() {
+        names
+    } else {
+        kept
+    }
+}
+
+/// The person on the last line of the form "Label: Personal Name" (a short label, a colon, then one name), or None.
+///
+/// A last resort for layouts whose label no list knows ("Gabinete de prensa: Sr. ..."). Lines that address someone
+/// (To:, Cc:) and lines that list three or more people (attendees) are skipped. Reads only [`window`].
+pub fn labelled_person(markdown: &str) -> Option<String> {
+    let mut found = None;
+    for part in window(markdown) {
+        for line in part.lines() {
+            let t = tokens(line);
+            // The label: one to four words, the last one followed by a colon (French spacing: a lone ":").
+            let Some(colon) = t.iter().take(5).position(|k| k.colon) else {
+                continue;
+            };
+            if t[..=colon].iter().any(|k| k.title) || ADDRESSED.contains(&lower(t[0].word).as_str())
+            {
+                continue;
+            }
+            let Some((name, next)) = read_name(&t, colon + 1) else {
+                continue;
+            };
+            // A list of people ("Present: A, B, C") is not a signer line.
+            let mut more = 0;
+            let mut i = next;
+            while i < t.len() {
+                match read_name(&t, i) {
+                    Some((_, n)) => {
+                        more += 1;
+                        i = n;
+                    }
+                    None => i += 1,
+                }
+            }
+            if more < 2 {
+                found = Some(name);
+            }
+        }
+    }
+    found
 }
 
 /// `true` when a title only names the kind of document ("Press release", "Pressemitteilung").
@@ -739,6 +883,83 @@ mod tests {
             keep_signers(names(&["Ingrid Solheim"]), md),
             names(&["Ingrid Solheim"])
         );
+    }
+
+    #[test]
+    fn organisation_tail_and_initials() {
+        assert_eq!(
+            cut_org_tail("Jana Kowalski Radwerk Isar", Some("Radwerk Isar AG")),
+            "Jana Kowalski"
+        );
+        assert_eq!(
+            cut_org_tail("Jana Kowalski", Some("Kowalski GmbH")),
+            "Jana Kowalski"
+        );
+        assert_eq!(cut_org_tail("Ana Maria Lopez", None), "Ana Maria Lopez");
+        for ok in [
+            "Anouk de Wit",
+            "Li Na Zhou",
+            "J. R. Hale",
+            "Claudia Roth-Meyer",
+        ] {
+            assert!(is_personal_name(ok), "{ok}");
+        }
+        for bad in [
+            "box office",
+            "press@bank.example",
+            "Reception",
+            "Team 4 Leeds",
+            "the Highways team",
+        ] {
+            assert!(!is_personal_name(bad), "{bad}");
+        }
+        let md = "Inspector: Kenji Alderton\nSigned: K. Alderton";
+        assert_eq!(full_name("K. Alderton", md), "Kenji Alderton");
+        assert_eq!(
+            full_name("K. Alderton", "Signed: K. Alderton"),
+            "K. Alderton"
+        );
+        assert_eq!(full_name("Kenji Alderton", md), "Kenji Alderton");
+    }
+
+    #[test]
+    fn addressed_people_and_the_labelled_line() {
+        let names = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let memo = "**From:** Sir Al Broome\n**Cc:** Jen Hale\n**To:** Branch managers";
+        assert_eq!(
+            drop_addressed(names(&["Al Broome", "Jen Hale"]), memo),
+            names(&["Al Broome"])
+        );
+        // The only name: kept. Named again in the signature: kept.
+        assert_eq!(
+            drop_addressed(names(&["Jen Hale"]), memo),
+            names(&["Jen Hale"])
+        );
+        let joined =
+            "**To:** Branch managers **From:** Sir Al Broome **Cc:** Jen Hale **Date:** 1 May 2025";
+        assert_eq!(
+            drop_addressed(names(&["Al Broome", "Jen Hale"]), joined),
+            names(&["Al Broome"])
+        );
+        let both = "To: Jen Hale\n\nRegards,\nJen Hale";
+        assert_eq!(
+            drop_addressed(names(&["Al Broome", "Jen Hale"]), both).len(),
+            2
+        );
+        assert_eq!(
+            labelled_person("Text.\n\nGabinete de prensa: Sr. Joaquín Belmonte, Teatro Lumbre")
+                .as_deref(),
+            Some("Joaquín Belmonte")
+        );
+        assert_eq!(
+            labelled_person("Present: Ann Lee (chair), Bo Li, Cy Day"),
+            None
+        );
+        assert_eq!(
+            labelled_person("To: Ann Lee\nClient: Overton 4 Council"),
+            None
+        );
+        assert_eq!(labelled_person("# Notes: Ann Lee"), None);
     }
 
     #[test]

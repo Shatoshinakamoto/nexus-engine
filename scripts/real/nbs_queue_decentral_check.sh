@@ -79,6 +79,8 @@ assert w["winner"] == best and w["rank"] == rank(best, "primary"), w
 assert win() == w, "same files, same winner"
 v = win("--role", "verify", "--exclude", best, "--result-cid", result, "--permille", "1000")
 assert v["winner"] != best and v["winner"] in keys, v
+# A key typed in upper case is still excluded (records carry lower-case hex; CWE-178).
+assert win("--role", "verify", "--exclude", best.upper(), "--result-cid", result, "--permille", "1000") == v
 assert win("--role", "verify", "--result-cid", result, "--permille", "0")["winner"] is None, "no winning draw"
 other = next(k for k in keys if k != best)
 assert win("--admitted", other)["winner"] == other, "only admitted keys compete"

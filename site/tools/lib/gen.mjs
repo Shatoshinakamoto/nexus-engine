@@ -211,6 +211,27 @@ export function makeGenerators(ctx) {
       return `<div class="table-wrap"><table class="fields routes-table"><thead><tr><th>Method</th><th>Path on the ${esc(svc.title.toLowerCase())} (port ${svc.port})</th><th>Access</th><th>What it does</th></tr></thead><tbody>${rows}</tbody></table></div>\n`;
     },
 
+    /**
+     * Every route of one service as a folded list, each linked to its entry in the API reference.
+     * The home page uses it for the proxy: `scripts/coverage-audit.py --check` (the CI job "Scope coverage
+     * audit") requires every proxy route to be named on site/index.html. The list comes from the same parse of
+     * the Rust source as the API pages, so it cannot fall behind the code, and it needs no hand edit of the
+     * generated page.
+     * SECURITY: paths and titles are escaped (CWE-79). No inline style: the site's CSP is `style-src 'self'`.
+     * @param {{service?: string}} info `service` is "proxy" (default) or "runtime".
+     */
+    'route-index'(info, _b, env) {
+      const svc = ctx.api.services.find((s) => s.id === (info.service || 'proxy'));
+      need(svc, `unknown service ${info.service}`);
+      need(svc.routes.length, `no routes found for ${svc.id}`);
+      const page = relUrl(env.pageUrl, `api/${svc.id}.html`);
+      const items = svc.routes.map((r) =>
+        `<li><span class="verb verb-${r.method.toLowerCase()}">${r.method}</span> ` +
+        `<a href="${escAttr(`${page}#${routeAnchor(r.method, r.path)}`)}"><code>${esc(r.path)}</code></a></li>`).join('');
+      return `<details class="route-index"><summary>All ${svc.routes.length} routes of the ${esc(svc.title.toLowerCase())} (port ${svc.port})</summary>` +
+        `<ul>${items}</ul></details>\n`;
+    },
+
     /** Environment variables whose names start with a prefix, read from the source scan. */
     env(info) {
       const prefixes = String(info.prefix || '').split(',').map((s) => s.trim()).filter(Boolean);

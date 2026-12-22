@@ -16,7 +16,7 @@ the math, and the security controls).
 | Learn | Full-stack guides (`full-stack-architecture`, `mathematical-foundations`, `native-backends-and-backports`, `sandbox-and-mcp-security`, `configuration-master-guide`, and feature deep-dives), each pairing plain-English explanations with full technical and mathematical rigor |
 | Tutorials | Interactive follow-along tutorials with persisted progress checkboxes, real code tabs, "Run against my engine" panels, and real recorded responses |
 | Examples | Working zero-build web pages (`site/examples/apps/*` including `fullstack-console` and `runtime-inspector`) and scripts (`site/examples/scripts/*`), shown with their full source |
-| Visual Lab | 18 interactive Three.js 3D scenes: all 12 original Claude visualizers preserved untouched plus 18 Gemini 3D mathematical/runtime simulations with a live `[Claude Visualizer | Gemini Visualizer]` switcher bar (including Rubik's flow topologies, cycle modes, backported runtimes, 2-bit ternary kernels, OS sandbox airlock, and OGEC + MPX) |
+| Visual Lab | 27 interactive Three.js scenes, each with a Claude view and a Gemini view chosen by a `[Claude Visualizer | Gemini Visualizer]` switcher (Rubik's Cube runtime and flow topologies, cycle modes, sweep modes, backported runtimes, ternary kernels, OS sandbox airlock, OGEC + MPX, peer swarm and others). The scenes are JavaScript models that follow the cited Rust code; they are not the engine running |
 | HTTP API | Every runtime and proxy route, generated from the Rust routers |
 | Benchmarks | Measured `RCR-14` Rubik's Cube concurrent/MoE serving charts, size-ladder dynamic slicing tables, W4 native/HTTP runs, harness inventory, and N9/N10 hardware roofline bounds |
 | TestHistory | Interactive searchable archive over all `HistoryTest/runs/` records (`assets/history-runs.json`, scrubbed via `scrub.mjs`) plus area, recent, and W1–W8 real-run wave views |
@@ -25,6 +25,20 @@ the math, and the security controls).
 
 "Real, not mock" is the rule for every example: the example apps and scripts call a running NEXUS runtime, and every
 response shown as "recorded from a real run" was written by `site/tools/capture.mjs` from a real runtime.
+
+### Links to the other NEXUS sites (2026-12-22)
+
+Four NEXUS projects publish a site (Engine, Database, P2P Network, P2P IDE). Every page carries a project bar under
+the header and a "NEXUS projects" row in the footer; the home page has a card and a table row per project; the
+credits page lists the repositories; the Visual Lab index links the labs of the other sites. All of it is written
+from one list, `site/tools/ecosystem.json`, that is identical in the four repositories
+([`files/site-ecosystem.md`](../files/site-ecosystem.md)). `check.mjs` fails when a link goes to a page a sister
+site does not promise ([`commands/site-check-ecosystem.md`](../commands/site-check-ecosystem.md)).
+
+### Deployment
+
+Vercel serves `site/` from `main`. Work branches are not deployed, and a push that changes nothing under `site/`
+makes no deployment ([`configuration/site-vercel.md`](../configuration/site-vercel.md)).
 
 ## 2. How it works
 
@@ -59,6 +73,7 @@ flowchart LR
 | Private material published | Allow-list publishing with a deny-list and redactions (`lib/docs.mjs`); `check.mjs` privacy scan of every output file | CWE-200, CWE-532 |
 | Secrets in recorded transcripts | The capture plan has no management route and sends no `Authorization` header; local paths are redacted | CWE-200, CWE-798 |
 | Third-party code at run time | No CDN; three.js is vendored at a pinned version with SHA-256 sums; no analytics | SLSA, NIST SP 800-161 |
+| A public page linking to a private or renamed repository, or to a stranger's host | Cross-site links come only from the validated list (`ecosystem.json`: https, host allow-list, public-repository allow-list); `check.mjs` refuses any other link into the project account | CWE-200, CWE-601, CWE-183 |
 | Clickjacking | `X-Frame-Options: DENY` (example apps: `SAMEORIGIN`), `frame-ancestors` | CWE-1021 |
 | Resource exhaustion in examples | Timeouts on every request, Stop buttons, length caps | CWE-400 |
 
@@ -96,6 +111,10 @@ The example apps and scripts have no dependencies (browser `fetch`, Python stand
 - Source line ranges in `gen source` blocks are fixed numbers; a change to a shown file can shift them (the build
   still succeeds). Review the tutorial pages after editing an example file.
 - Visual Lab scenes are JavaScript simulations that follow the cited Rust code; they are not the engine running.
+- Visual Lab labels are laid out each frame so they do not cover each other. On a small stage a label can lose its
+  second line or be hidden while another label needs its place; the side panel always shows the full text.
+- The list of sister sites is a copy in four repositories. A change must be copied to all four (the command page
+  shows the checksum comparison).
 
 ## 7. Troubleshooting
 

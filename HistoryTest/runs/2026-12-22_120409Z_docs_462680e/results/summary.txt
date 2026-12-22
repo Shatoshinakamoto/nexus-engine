@@ -1,0 +1,11 @@
+id: 2026-12-22_120409Z_docs_462680e
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 5
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: 1
+duration_s: 9.1
+commit: 462680e829da5b055905b4daf4b7468e52498021
+machine: cloud

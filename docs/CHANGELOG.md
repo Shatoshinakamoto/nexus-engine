@@ -1,3 +1,122 @@
+## 2026-12-22 - Front matter: the model names each person's role, author gate met on set 5 (NTI-149)
+
+### Changed
+- `nexus-docconv --front-matter` (prompt v4, `crates/nexus-runtime/src/front_matter.rs`): the model lists every
+  person in the text with a role, and NEXUS keeps writers, signers and contacts. The hand-written signer rules
+  (`front_matter_signers.rs`) are now only the fallback when the model names no usable author.
+- New tidy-up and checks, all on document text: the organisation glued to a signer is cut, an initial becomes the
+  full name the document writes, "i. A." style prefixes are cut, a result that is not a personal name is dropped,
+  people named only after "To:" or "Cc:" are dropped, a contact is dropped when the document has a writer or
+  signer, and the last "Label: Personal Name" line is a last resort.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 5` (now the default).
+
+### Measured
+- Unseen set 4: more phrases (old approach) 77.1% authors, model roles 85.4%, model roles with rules as fallback 89.6%.
+- Gate on new set 5 (48 documents, run once): overall 93.1%, authors 85.4% (41 of 48, target 85%), nothing
+  ungrounded: **met**, by one document. 50.6 s per document on 4 CPU cores (about 6 s more than before), 13.1 GiB
+  peak. Runs: [gate](../HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770/RUN.md), [unit tests](../HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770/RUN.md).
+- Follow-up `NTI-151`: titles before a name that the tidy-up does not know.
+
+## 2026-12-22 - Verdicts and standing from public benchmark records (NBS-33)
+
+### Added
+- `crates/nexus-bench/src/tally.rs` and `nexus-bench queue tally FILE|DIR... [--admitted KEYS] [--tolerance PERMILLE]
+  [--require-pq]`: every peer works out its own verdict for each benchmark result (`unchecked`, `confirmed`,
+  `rejected`, `disputed`) and a standing for each key (`checks`, `strikes`) from signed jobs, claims and results. No
+  gateway decides. The rule is the gateway's NBS-18 rule for any number of re-runs: a rejection needs two re-runs
+  that agree with each other, a strike needs two matching runs against a run, and a producer key the peer does not
+  admit is no voice for its own result. A rejected result names the re-run that stands instead (`replaced_by`).
+- `scripts/real/nbs_tally_check.sh`: gate with the real binary, real keys and real verification draws
+  ([page](commands/nbs-tally-check.md)).
+- Docs: [nexus-bench](commands/nexus-bench.md) (`queue tally`), [feature page](features/network-benchmark-scoring.md)
+  (rule, threats, limits, troubleshooting), plan row NBS-33 done; plan row NBS-29 is built by the community hub
+  thread as CSH-33.
+- Runs: [crate tests](../HistoryTest/runs/2026-12-22_121218Z_bench_a5d0512/RUN.md) (107 passed),
+  [gate](../HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512/RUN.md) (pass),
+  [queue gate](../HistoryTest/runs/2026-12-22_121224Z_bench_a5d0512/RUN.md) (pass). Two runs of a first draft of the
+  rule (`2026-12-22_115234Z_bench_a5d0512`, `2026-12-22_115238Z_bench_a5d0512`) are kept and marked invalid; two
+  runs made just before the key-list fix (`2026-12-22_120756Z_bench_a5d0512`, `2026-12-22_120830Z_bench_a5d0512`)
+  are valid for the same `tally.rs`.
+
+### Fixed
+- `nexus-bench` key lists (`queue winner --exclude` / `--admitted`, `queue tally --admitted`, `host check
+  --admitted`): a key typed in upper case matched no record, so an excluded key could still win a claim and an
+  admitted key counted for nothing. Keys are now lowered before use. New command page
+  [nbs-queue-decentral-check](commands/nbs-queue-decentral-check.md) for the gate that checks it.
+## 2026-12-22 - Desktop: "I'm here" switch for remote hands (ENW-33)
+
+### Added
+- Tools › Toolkits › **Remote hands** card (`claude-ui/src/components/RemoteHands.tsx`) with one switch, "I'm here".
+  The runtime keeps it as a marker file through `GET` / `POST /v1/nexus/hands/presence`
+  (`crates/nexus-runtime/src/hands_presence_routes.rs`); a `p2phands serve --presence-file` provider refuses and
+  stops remote tasks while it exists. Off until used. "I'm here" is instant; "I'm away" asks for confirmation.
+  Page: `docs/features/remote-hands-presence.md`.
+
+### Fixed
+- `crates/nexus-runtime/src/lib.rs`: the `hands_presence_routes` module line stood before `fourth_mode_xiv_api`, which
+  failed the blocking `cargo fmt -- --check` step on main. The two lines are in the formatter's order again; no code
+  changed. Run: [fmt check](../HistoryTest/runs/2026-12-22_121615Z_runtime-fmt_c457acb/RUN.md), pass.
+
+## 2026-12-22 - Plan: concepts from FocusQueue and Kairos-IDE, and a two-IDE choice (FQK)
+
+### Added
+- [`docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md`](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): 42 plan rows
+  (`FQK-1`..`FQK-42`) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge, the "Choose your IDE" design
+  (P2P-AI-IDE stays the default; Kairos is an optional separate program that the person installs), an open hand-off
+  folder, and a draft letter to the author. Docs only: no product code, `NOTICE` or `third_party/` change.
+- `CREDITS.md` and `docs/files/credits-and-citations.md`: a FocusQueue and Kairos-IDE entry. FocusQueue publishes no
+  licence and Kairos-IDE is AGPL-3.0-only, so both are credited for ideas only; no code was copied and nothing is
+  bundled.
+- Recorded, not yet corrected: an engine registry entry and the public site credits page list FocusQueue as MIT,
+  which is wrong (it has no licence). The correction is the first fix under plan row FQK-1.
+- Run: [docs tests](../HistoryTest/runs/2026-12-22_115610Z_docs_60ef7da/RUN.md), 5 of 6 pass. The one failure is
+  the roadmap index check on five distillation pages that are not linked from the roadmap yet; it fails the same way
+  without this change.
+- Run after merging main: [docs tests](../HistoryTest/runs/2026-12-22_120409Z_docs_462680e/RUN.md), 5 of 6 pass.
+  The roadmap index check now fails on three site pages that main added and has not linked from the roadmap yet
+  (the five distillation pages are fixed on main); it fails the same way on main without this change.
+
+## 2026-12-22 - Public site: the NEXUS sites reference each other from one checked list
+
+### Added
+- One list of the public NEXUS sites, `site/tools/ecosystem.json`, read by `site/tools/ecosystem.mjs`. The same
+  files are kept in the four repositories that publish a site. The builder writes from it: a project bar under the
+  page header, the "NEXUS projects" row of the footer, the project cards and table on the home page and the
+  repository table on the credits page. Docs: [files/site-ecosystem.md](files/site-ecosystem.md).
+- `site/tools/check-ecosystem.mjs` and the same rules inside `site/tools/check.mjs`: this site keeps the pages it
+  promises to the other sites, links only to pages they promise, and links to no repository outside a public
+  allow-list. `--live` asks the other sites over HTTPS. Docs:
+  [commands/site-check-ecosystem.md](commands/site-check-ecosystem.md).
+- [configuration/site-vercel.md](configuration/site-vercel.md): every key of `site/vercel.json`.
+- Visual Lab index: cards for the labs on the other NEXUS sites (`gen ecosystem-labs`).
+
+### Changed
+- `site/vercel.json`: Vercel deploys only `main` and branches named `site-preview/...`, and skips a deployment
+  when nothing under `site/` changed. On 2026-12-22 the four site projects had made 76 deployments in 24 hours,
+  against an account limit of 100 a day.
+- Visual Lab (`site/assets/lab/core.js`, `site/assets/site.css`): labels are placed each frame so they do not cover
+  each other or leave the stage (a label first drops its second line, then moves a little, and is hidden only when
+  no place is free); a narrow stage fits the scene by its shape instead of its width; smaller label type on phones.
+- Site rebuilt from the current documents.
+- `site/README.md` rewritten: it still described an earlier site and said automatic deployments were off.
+
+### Fixed
+- The site said this repository was private (reference page footer, reference index). It is public.
+- Six sections of the Visual Lab index had a heading and no lab. They are removed, and an empty lab group now
+  fails the build.
+- Ten lab pages showed an empty "related labs" list because the group name was written without quotes.
+- `CREDITS.md` linked to a private repository. The credit stays; the link is gone.
+- The home page's list of proxy routes was a block typed by hand into the built `site/index.html`, with an inline
+  style that the site's own Content-Security-Policy blocks. A rebuild removed it, and the CI step "Scope coverage
+  audit" (`scripts/coverage-audit.py --check`) then reported 66 gaps. The list is now written by the builder
+  (`gen route-index service=proxy` in `site/content/index.page`, code in `site/tools/lib/gen.mjs`) from the same
+  parse of the Rust source as the API pages, so it lists all 68 current routes and links each to the API reference.
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated: the three new pages
+  under `docs/` made them stale.
+- Phone layout: the buttons under the home page title overlapped; code blocks no longer widen the page.
+
+### Removed
+- The hand-written project lists on the home page, the credits page and in the footer.
 ## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
 
 ### Added

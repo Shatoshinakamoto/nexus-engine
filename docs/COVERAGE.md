@@ -420,6 +420,8 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/embodb/status` | yes |
 | `GET /v1/nexus/embodb/tools` | yes |
 | `POST /v1/nexus/embodb/tool` | yes |
+| `GET /v1/nexus/hands/presence` | yes |
+| `POST /v1/nexus/hands/presence` | yes |
 | `GET /v1/nexus/catdb/sites` | yes |
 | `POST /v1/nexus/catdb/sites/config` | yes |
 | `POST /v1/nexus/catdb/sites/settings` | yes |
