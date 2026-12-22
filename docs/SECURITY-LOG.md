@@ -1,3 +1,14 @@
+## 2026-12-22 — Training data leaves a machine only sealed, to a provider the signed job names (LTS-2)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-311 / CWE-319 (encryption at rest and on the way), CWE-862 / CWE-200 (who may have the data), CWE-345 / CWE-347 / CWE-353 (signed header, tags, final digest), CWE-323 (one key per package), CWE-400 / CWE-789 (sizes checked first), CWE-732 / CWE-59 (owner-only new files, no links), CWE-459 (nothing left after a refusal), CWE-316 (wiped buffers); NIST AC-3, AC-4, SC-8, SC-12, SC-13, SC-28, SI-7
+- **Severity:** not scored; no existing weakness is fixed. Before this there was no way to send training data for a LoRA job.
+- **Affected:** `crates/nexus-distil/src/handover.rs`, `crates/nexus-distil/src/bin/nexus-distil.rs`
+- **What changed:** a provider's data key (X25519 and ML-KEM-768, signed statement, at most 366 days) and packages sealed to it with AES-256-GCM. All primitives come from `aws-lc-rs` 1.20.0. `data-seal` needs the person's `--release-yes` for each package.
+- **Why it is secure now:** `private` data and local jobs never produce a package; requester and provider both run the signed job's rule; job, both parties, data key and size are bound into the key; the opened file gets its name only with the SHA-256 the job signed.
+- **Accepted risks:** the provider that trains can read the data; deletion there cannot be proven; the package format has had no outside review; X25519 and the library build used are not a FIPS 140-3 validated configuration; no forward secrecy beyond replacing the data key.
+- **Dependencies:** OSV.dev asked 2026-12-22 for `aws-lc-rs` 1.20.0, `aws-lc-sys` 0.48.0 and `zeroize` 1.9.2: no advisory.
+- **Verification:** `cargo test -p nexus-distil` 67 unit and 7 program tests passed, clippy without warnings: `HistoryTest/runs/2026-12-22_184809Z_distil_117a282`; gate with the GSM8K training rows and six attacks on the package: `HistoryTest/runs/2026-12-22_184755Z_distil_117a282`. Windows is not checked yet (LTS-PC-1).
+
 ## 2026-12-22 — P2P-AI profile: the owner's databases stay private and the reply limit holds in the runtime
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-200, CWE-770, CWE-862; NIST AC-3, SC-5

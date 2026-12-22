@@ -1,0 +1,14 @@
+provider data key made, private file mode 0o600, statement valid until 2027-01-21T18:47:55Z
+real: 1970841 bytes sealed in 0.07 s and opened in 0.07 s, package 3437 bytes larger, plain file owner-only, SHA-256 equal
+no plain row in the package (200 row starts searched)
+refused: one bit in the first chunk (bad_package)
+refused: one bit in the last tag (bad_package)
+refused: one bit in the signed header (bad_signature)
+refused: cut by one byte (bad_package)
+refused: one byte added (bad_package)
+refused: header length set to 4 GiB (bad_package)
+refused: another machine, a machine without a data key, no yes, a provider the job does not name, private data
+refused: the old package after the provider replaced its data key
+wiped: the provider's plain copy; another file was left alone; the requester's own file is untouched
+random 256 MiB: 268435456 bytes sealed in 0.55 s and opened in 0.69 s, package 68479 bytes larger, plain file owner-only, SHA-256 equal
+PASS

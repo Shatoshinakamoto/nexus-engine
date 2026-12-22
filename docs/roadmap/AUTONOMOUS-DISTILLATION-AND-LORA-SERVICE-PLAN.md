@@ -223,7 +223,7 @@ reported everything it did.
 | Placement | Who trains | State |
 |---|---|---|
 | `local` | your machine | Works today (`train-lora`, `jobs/lora-train`) |
-| `trusted` | machines whose keys you named | New: job record, encrypted data hand-over |
+| `trusted` | machines whose keys you named | Job record and [encrypted data hand-over](../features/lora-data-handover.md) built (LTS-1, LTS-2); training there is LTS-3 |
 | `open` | any admitted provider that opted in | New: same record, public data only |
 
 A provider opts in with its own switch, separate from inference and benchmarks, and sets caps on hours, memory, disk, bases
@@ -248,7 +248,7 @@ needs the plain text in memory.
 - For split training, [a 2026 study](https://arxiv.org/html/2605.23158) reports above 98 % precision and recall rebuilding
   text from the hidden states of split inference without a defence, and about 70 % with seven layers kept on the client. NEXUS
   must not advertise split mode as private.
-- Deletion on someone else's machine is a promise; it cannot be proven.
+- Deletion on someone else's machine is a promise; it cannot be proven. `nexus-distil data-wipe` makes keeping it one command.
 - The finished adapter can also leak what it learned. Differential privacy (already built, NT-06) limits that. It does not
   hide the data from the provider.
 
@@ -369,7 +369,7 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-14 | engine, P2P | Answer check that compares the same held-out answers row by row and drops only on a clear loss, as the choice of the teacher does (4.1) | 5 | done 2026-12-22: `answers.rs`, `wins` and `losses` in results and checks, verdict `better` / `worse` / `no_clear_difference`, `nexus-distil answer-rows`, the same whole-number rule in the Go reader. The long lesson that shows whether answers improve is a PC check (section 13) |
 | DST-15 | engine | Lessons that build on each other. Today every lesson starts from the plain student and a kept adapter stays switched off, so the 5 % size cap of one adapter is also the most a student can ever learn. A second lesson would start from the student with its kept adapters; the cap, the answer check and the lineage then have to count the whole chain, not the last step. Build only when a long lesson (DST-PC-1) shows a gain worth chaining | 5, 8, 14 | open |
 | LTS-1 | engine | `nexus-lora-job-v1` record with the data class and placement rule | 4 | done |
-| LTS-2 | engine | Encrypted data hand-over to one provider key, deletion after the job | 1 | open |
+| LTS-2 | engine | Encrypted data hand-over to one provider key, deletion after the job | 1 | done 2026-12-22: `nexus-distil data-key`, `data-seal`, `data-open`, `data-wipe` ([feature page](../features/lora-data-handover.md)). Follow-ups, not blocking LTS-3: an outside review of the package format before the open network carries data that matters; a P-256 suite with the FIPS build of the library; the file and permission rules checked once on Windows (LTS-PC-1) |
 | LTS-3 | engine | Provider mode: switch, caps, claim, train, return `.nxu` and receipt | 1, 2, SWM | open |
 | LTS-4 | engine | Requester side: verify, own held-out check, accept or reject | 3 | open |
 | LTS-5 | engine | Publish an accepted adapter to the community hub with fit grades and lineage. Before an adapter that was trained on `private` or `trusted` data is shared, say in plain words that training text can sometimes be read back out of an adapter and ask again (asked by the community hub thread, 2026-12-22) | 4, CSH | open |
@@ -413,6 +413,10 @@ weight matrix 1.3 %; 13 of 20 answers right after and 12 before (3 gained, 2 los
 4 CPU cores, memory peak 12.1 GiB. From its speeds the long lesson takes about 11 hours on that machine (teacher 1.9, training
 1.4, held-out loss 0.7, the two answer rounds about 6.8); the PC has three times the cores. The exact PC steps are in
 the project file `pc-pass/distillation-long-lesson-pc-steps.md`; the coordinator schedules the run.
+
+PC check LTS-PC-1 (minutes, CPU only): `cargo test --locked -p nexus-distil` on the owner's Windows PC. The cloud cannot show
+that the owner-only key and data files, the rename of the part file and the refused links of the data hand-over (LTS-2) work
+the same way on Windows.
 
 Other PC checks later: the benchmark before and after (DST-8); 1.5B to 7B teachers on the owner's Windows PC; a two-machine
 LoRA job; GPU runs under the display rule.

@@ -165,7 +165,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 
 ## Limitations
 
-- Runs on one machine. Exchanging records over the network (DST-9) and letting other machines train (LTS-2..6) are open.
+- Runs on one machine. Exchanging records over the network (DST-9) and letting other machines train (LTS-3..6) are open.
+  The training data of a job can already be handed to one provider in encrypted form
+  ([lora-data-handover](lora-data-handover.md), LTS-2).
 - **A machine that trains for you can read your training data.** The plan (section 6.2) says what each placement protects.
 - **Kept is not proven better.** The answer check drops a lesson only on a clear loss. With 20 checked answers no lesson
   can be proven better (the rule needs 100), and showing a gain of 5 points takes about 500 to 1,100 held-out questions

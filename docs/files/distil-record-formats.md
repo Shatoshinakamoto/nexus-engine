@@ -1,15 +1,16 @@
 # Distillation and LoRA job records
 
 > Written and read by [`nexus-distil`](../commands/nexus-distil.md). Feature:
-> [autonomous-distillation](../features/autonomous-distillation.md). Security: CWE-347 (signatures), CWE-345 (chains, fork
-> proof), CWE-20 / CWE-400 (exact fields, 64 KiB cap before parsing), NIST AU-10.
+> [autonomous-distillation](../features/autonomous-distillation.md); data hand-over:
+> [lora-data-handover](../features/lora-data-handover.md). Security: CWE-347 (signatures), CWE-345 (chains, fork
+> proof), CWE-20 / CWE-400 (exact fields, 64 KiB cap before parsing), CWE-311 (sealed data), NIST AU-10, SC-8, SC-13.
 
 A record is canonical JSON (sorted keys, no spaces, whole numbers only) with four fields. A file whose bytes are not exactly
 canonical is refused, so one record has one content id.
 
 | Field | Content |
 |---|---|
-| `format` | One of the four names below; also the signature's domain, so a signature never fits another kind |
+| `format` | One of the four record names below; also the signature's domain, so a signature never fits another kind |
 | `chain` | `seq` (0, 1, 2, ...), `prev` (content id of the signer's record before it, absent at 0), `created_at` (UTC) |
 | `body` | See below |
 | `sig` | Ed25519, optionally with ML-DSA-65 (FIPS 204) |
@@ -92,7 +93,61 @@ confirmed when another admitted key signed an agreeing check.
 **The provider can read the training data.** The record therefore refuses `private` data anywhere but `local`, and anything but
 `public` data for `open`. An `open` job's minimum score must be confirmed by an admitted peer.
 
+## `nexus-lora-datakey-v1`: a provider's data key
+
+The file `distil-data-key.json` that a provider gives to requesters (plan row LTS-2). Canonical JSON with `format`, `body`
+and `sig`. It is **not** a ledger record: it has no `chain`, and a newer one simply replaces it. At most 32 KiB.
+
+| Field of `body` | Meaning |
+|---|---|
+| `suite` | `mlkem768-x25519-hkdfsha256-aes256gcm-64k-v1`. Any other value is refused |
+| `x25519` | X25519 public key, 64 lowercase hex characters |
+| `mlkem768` | ML-KEM-768 encapsulation key (FIPS 203), 2,368 lowercase hex characters |
+| `created_at`, `expires_at` | Validity, UTC; at most 366 days apart. A requester seals only inside it (5 minutes of clock difference allowed) |
+
+The signer is the provider's signing key, the one a job names in `providers`. The statement's content id (`data_key`) names
+this key in a package. Example with shortened values:
+
+```json
+{"body":{"created_at":"2026-12-22T14:39:05Z","expires_at":"2027-01-21T14:39:05Z","mlkem768":"5a1c...","suite":"mlkem768-x25519-hkdfsha256-aes256gcm-64k-v1","x25519":"9f3e..."},"format":"nexus-lora-datakey-v1","sig":{"public_key":"...","signature":"..."}}
+```
+
+The private half is `distil-data-key.bin` in the same folder: 7 bytes `NXLDK1\n`, the X25519 private key (32 bytes), the
+ML-KEM-768 decapsulation key (2,400 bytes) and its encapsulation key (1,184 bytes); 3,623 bytes, owner-only, refused when
+other accounts can read it or when its two halves do not belong together. Never copy it to another machine and never put it
+in a repository or a backup that others can read.
+
+## `nexus-lora-data-v1`: a sealed data package
+
+One binary file, written by `data-seal` and read by `data-open`:
+
+| Bytes | Content |
+|---|---|
+| 12 | `NXLORADATA1\n` |
+| 4 | Length of the header, big-endian; 2..=32,768 |
+| header | Canonical JSON with `format`, `body`, `sig`, signed by the requester |
+| rest | The data in chunks of 65,536 plain bytes (the last one shorter), each followed by its 16-byte AES-GCM tag |
+
+| Field of `body` | Meaning |
+|---|---|
+| `suite` | As above |
+| `job_cid` | Content id of the signed `nexus-lora-job-v1` record |
+| `from`, `to` | Signing keys of the requester (must be the header's and the job's signer) and of the provider |
+| `data_key` | Content id of the provider's data key statement |
+| `epk` | The requester's one-time X25519 public key, hex |
+| `ct` | The ML-KEM-768 ciphertext, 2,176 hex characters |
+| `bytes` | Plain size; must equal the job's `data.bytes`. The package is exactly `16 + header + bytes + 16 × chunks` bytes long |
+| `created_at` | UTC |
+
+Key: `HKDF-SHA256(salt = "NEXUS-LORA-DATA-V1 salt", secret = ML-KEM secret || X25519 secret)`, expanded with
+`"NEXUS-LORA-DATA-V1 aes-256-gcm key\n" || SHA-256(header without sig)` to 32 bytes. Chunk `i` (from 0) uses AES-256-GCM with
+the nonce `00 00 00 || i as 8 bytes big-endian || 01 for the last chunk, else 00` and `SHA-256(header without sig)` as
+additional authenticated data. The plain content must have the SHA-256 of the job's `data.sha256`.
+
+The header is readable by anyone who holds the package: it shows the job and both signing keys, never the data.
+
 ## Changing a format
 
 A new field needs a new format name, because old readers refuse unknown fields. Keep the shared test vectors of the Go
-reader (plan row DST-10) in step.
+reader (plan row DST-10) in step. A new set of algorithms for the hand-over gets a new `suite` name next to the old one;
+readers refuse a suite they do not know and never fall back to a weaker one (CWE-757).
