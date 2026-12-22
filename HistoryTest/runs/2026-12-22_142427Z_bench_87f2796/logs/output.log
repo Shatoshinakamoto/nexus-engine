@@ -1,0 +1,54 @@
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.171s
+
+OK
+.......error: bad_name
+error: bad_name
+..error: bad_selection
+error: bad_selection
+error: bad_selection
+error: selection_is_for_another_pack
+error: bad_selection
+error: bad_selection
+error: selection_excludes_limit_and_seed
+..error: shard_has_no_items
+error: bad_shard
+error: bad_shard
+error: bad_shard
+error: bad_shard
+..........
+----------------------------------------------------------------------
+Ran 21 tests in 0.179s
+
+OK
+/home/user/nbs56-engine/scripts/lcb/accuracy_modes.py:67: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpnqhbkzr2.jsonl' mode='r' encoding='utf-8'>
+  raise SystemExit(f"{path}: problem {p.get('question_id')} has no n_public; re-run nexus_lcb.py select")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...../home/user/nbs56-engine/scripts/lcb/accuracy_modes.py:63: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgx7r8dga/p.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/nbs56-engine/scripts/lcb/accuracy_modes.py:75: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgx7r8dga/s.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+t1 picked s1
+./home/user/nbs56-engine/scripts/lcb/accuracy_modes.py:63: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpa66ivyq7/p.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/nbs56-engine/scripts/lcb/accuracy_modes.py:75: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpa66ivyq7/s.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/nbs56-engine/scripts/lcb/accuracy_modes.py:75: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpa66ivyq7/b.jsonl' mode='r' encoding='utf-8'>
+  for line in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.................../home/user/nbs56-engine/scripts/lcb/nexus_lcb.py:410: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpk2nvmgfa/a.jsonl' mode='r' encoding='utf-8'>
+  for l in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/user/nbs56-engine/scripts/lcb/nexus_lcb.py:410: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpk2nvmgfa/b.jsonl' mode='r' encoding='utf-8'>
+  for l in open(path, encoding="utf-8"):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 26 tests in 2.850s
+
+OK

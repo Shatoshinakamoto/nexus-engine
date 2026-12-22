@@ -2728,3 +2728,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_140046Z_docs_d2d7b57,2026-12-22T14:00:46Z,docs,d2d7b57,,cloud container,pass,,,,Docs and site checks after the owner's licence decision (FQK) and the site rebuild
 2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c,2026-12-22T14:03:26Z,ci-rust-toolchain,c0a1c1c,claude/project-thread-37a4f5 / PR 533,cloud container,pass,942,0,25,"Rust pin 1.100.1: a GitHub runner installs it by itself, and the checks again after merging main 2c61ee32"
 2026-12-22_140601Z_site_fdb81da,2026-12-22T14:06:01Z,site,fdb81da,claude/project-thread-y2fgpw,cloud container,pass,19,0,0,"Site: goal totals removed, private repository name kept off every page (19 tests) plus site checks"
+2026-12-22_142427Z_bench_87f2796,2026-12-22T14:24:27Z,bench,87f2796,,cloud container,pass,55,0,0,Benchmark scripts write the same bytes on Windows and Linux: unit tests
+2026-12-22_142431Z_bench_87f2796,2026-12-22T14:24:31Z,bench,87f2796,,cloud container,pass,6,0,0,"Line-end fault: the new tests find it in the old scripts, and the real GSM8K set gets one digest"
+2026-12-22_142433Z_bench_87f2796,2026-12-22T14:24:33Z,bench,87f2796,,cloud container,pass,,,,"All Python tests as the CI job 'E2E suite validation' runs them, with the line-end tests"

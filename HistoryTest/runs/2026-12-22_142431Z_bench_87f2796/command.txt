@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/crlf/proof.sh /home/user/nbs56-engine 16f2ba660 /tmp/crlf/gsm/src /home/user/nexus-engine/target/debug/nexus-bench
