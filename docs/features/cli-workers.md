@@ -23,15 +23,15 @@ It is the "external CLI" worker kind next to the local-model work loop (`nexus-d
 
 ```mermaid
 flowchart LR
-  Card["Develop card: Hand to a CLI worker"] -->|develop.act cliWorkerRun| Bridge
-  Bridge -->|native dialog| Person
-  Bridge -->|copy (no secrets, caches)| Copy[".nexus/cli-workers/<run>/task"]
-  Bridge -->|sandbox: bubblewrap / Seatbelt| CLI["qwen / codex / claude"]
-  CLI -->|loopback HTTP| Relay["Counting relay (127.0.0.1, budget)"]
-  Relay -->|chat routes only| Runtime["nexus-runtime"]
-  Bridge -->|approved checks, no network| Copy
-  Bridge -->|thread + note| Board
-  Card -->|cliWorkerApply (dialog, SHA-256 list)| Project
+  Card["Develop card: Hand to a CLI worker"] -->|"develop.act cliWorkerRun"| Bridge
+  Bridge -->|"native dialog"| Person
+  Bridge -->|"copy (no secrets, caches)"| Copy[".nexus/cli-workers/<run>/task"]
+  Bridge -->|"sandbox: bubblewrap / Seatbelt"| CLI["qwen / codex / claude"]
+  CLI -->|"loopback HTTP"| Relay["Counting relay (127.0.0.1, budget)"]
+  Relay -->|"chat routes only"| Runtime["nexus-runtime"]
+  Bridge -->|"approved checks, no network"| Copy
+  Bridge -->|"thread + note"| Board
+  Card -->|"cliWorkerApply (dialog, SHA-256 list)"| Project
 ```
 
 1. **Run** (`cliWorkerRun {workspaceId, itemId, preset, model, budget?, minutes?, lean?}`, person only). After a native

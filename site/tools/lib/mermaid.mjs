@@ -200,7 +200,13 @@ export async function renderDiagrams(diagrams, outDir) {
     }
     writeFileSync(stamp, `${STYLE_VERSION}\n`);
   }
-  for (const f of failed) writeFileSync(failedMark(f.hash), `${f.error}\n`);
+  // The mark keeps the error and the first lines of the diagram, so the author can find the block with a text
+  // search. SECURITY: the excerpt is cut to 200 characters and control characters become spaces (CWE-117); the
+  // mark is not uploaded to the public site (site/.vercelignore).
+  for (const f of failed) {
+    const src = String(diagrams.get(f.hash) || '').split('\n').slice(0, 3).join(' / ').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 200);
+    writeFileSync(failedMark(f.hash), `${f.error}\nsource starts: ${src}\n`);
+  }
   // Remove files of diagrams that no longer exist in any document.
   for (const name of readdirSync(outDir)) {
     const m = /^([0-9a-f]{16})(?:-(?:dark|light)\.svg|\.failed)$/.exec(name);

@@ -14,11 +14,11 @@ Capture is **off by default**. When off, the engine pays one atomic load per FFN
 
 ```mermaid
 flowchart LR
-  E[engine.rs run_dense_mlp_block<br/>after the gate/up activation] -->|observe(layer, acts)| R[firing_capture ring<br/>65,536 events, ids]
-  R -->|GET /v1/nexus/telemetry/firing?after=N| P[page: NXFT frame, base64]
-  R -->|GET /v1/nexus/telemetry/firing/stream| S[SSE: one firing frame per 60 Hz tick]
-  P --> D[Desktop Runtime > Neural firing<br/>lib/firing.ts decode + check, canvas 3D]
-  C[POST /v1/nexus/telemetry/firing/capture] -->|enabled| R
+  E["engine.rs run_dense_mlp_block<br/>after the gate/up activation"] -->|"observe(layer, acts)"| R["firing_capture ring<br/>65,536 events, ids"]
+  R -->|"GET /v1/nexus/telemetry/firing?after=N"| P["page: NXFT frame, base64"]
+  R -->|"GET /v1/nexus/telemetry/firing/stream"| S["SSE: one firing frame per 60 Hz tick"]
+  P --> D["Desktop Runtime > Neural firing<br/>lib/firing.ts decode + check, canvas 3D"]
+  C["POST /v1/nexus/telemetry/firing/capture"] -->|"enabled"| R
 ```
 
 - **Cells.** The FFN intermediate vector (after SwiGLU / GeGLU, before the down projection) is cut into cells of

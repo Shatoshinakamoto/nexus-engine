@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6edb982908dee92af1768acf770f0c6ff8a1485fb6878ff66cc872c0b5346cab",
+   "size": 2485
+  },
+  "command.txt": {
+   "sha256": "5549b19ae3d8057bc1d98e769e4cb76a2bcc112f5249f8138e0dccaa07628795",
+   "size": 388
+  },
+  "environment.md": {
+   "sha256": "f095e75f5b3ddd513044cdae92471a02b003ba986443b2ed629824da6f4c1a27",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "062cca361e21101f2f6d8633e54c7ac0655015efa2ffffa2ccd804179f73e50a",
+   "size": 2746
+  },
+  "results/summary.txt": {
+   "sha256": "006872f00a65223809f482334265ed18948c590a678136e942f625e9969309b9",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e109267f706a004b66f0f93bf48fe525df114f9beea72b23d2d360b0cca8199",
+  "run_id": "2026-12-22_132009Z_bench_9a88a96"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "claude/project-thread-y2fgpw",
+  "collected_utc": "",
+  "commit": "ee55099d61fdae9a108c17eeca4be7669b006b0f",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:41:37Z",
+  "dirty": false,
+  "duration_s": 40.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_134137Z_site_ee55099",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site: all diagrams drawn, reference pages rebuilt, undrawn-diagram gate (11 tests) plus site checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

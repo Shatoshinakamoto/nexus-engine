@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized] target(s) in 0.22s
+     Running unittests src/lib.rs (target/debug/build/claude-rust-core/a03630ca196b1cc8/out/claude_rust_core-a03630ca196b1cc8)
+
+running 23 tests
+test agent_fast::tests::refusal_never_echoes_the_input ... ok
+test agent_fast::tests::exit_codes_are_passed_through_or_one ... ok
+test agent_fast::tests::binary_empty_and_non_utf8_tasks_are_refused ... ok
+test agent_fast::tests::task_at_cap_is_accepted_and_over_cap_refused ... ok
+test agent_fast::tests::explicit_setting_wins_and_must_be_absolute_file ... ok
+test agent_fast::tests::relative_path_entries_are_skipped ... ok
+test agent_fast::tests::task_from_stdin_is_trimmed ... ok
+test bridge::tests::fast_card_real_flow ... ignored
+test fast_kit::tests::agent_log_facts_label_model_words_and_spot_missing_crates ... ok
+test fast_kit::tests::agent_spec_uses_loopback_and_never_a_spaced_path ... ok
+test fast_kit::tests::app_command_is_bounded_and_never_an_option ... ok
+test agent_fast::tests::sibling_of_nexus_is_found_before_path ... ok
+test fast_kit::tests::errors_are_cleaned_and_short ... ok
+test fast_kit::tests::agent_log_is_read_only_through_real_folders ... ok
+test fast_kit::tests::ids_and_models_are_allow_listed ... ok
+test fast_kit::tests::nti147_msvc_toolchain_is_picked_only_for_a_gnu_default ... ok
+test fast_kit::tests::nti147_the_gnu_failure_gets_a_plain_words_hint ... ok
+test fast_kit::tests::scan_args_put_the_app_after_double_dash ... ok
+test fast_kit::tests::scan_view_ranks_worth_porting_first_and_drops_bad_ids ... ok
+test fast_kit::tests::status_and_verify_are_read_strictly ... ok
+test fast_kit::tests::nti147_rustup_settings_and_folder_are_read_with_care ... ok
+test fast_kit::tests::port_digest_binds_names_and_bytes_and_refuses_escapes ... ok
+test bridge::tests::fast_card_is_person_only_and_asks_before_running ... ok
+
+test result: ok. 22 passed; 0 failed; 1 ignored; 0 measured; 633 filtered out; finished in 0.02s
+

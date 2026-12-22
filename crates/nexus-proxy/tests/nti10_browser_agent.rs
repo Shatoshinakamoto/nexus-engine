@@ -72,6 +72,14 @@ const STORES: [(&str, &str, &str, &str); 4] = [
     ("lyon", "Lyon", "11:00-19:00", "555-0123"),
 ];
 
+/// NTI-134 held-out 3: library books (slug, title, author, pages); two per page.
+const BOOKS: [(&str, &str, &str, &str); 4] = [
+    ("garden", "The quiet garden", "R. Almeida", "212"),
+    ("bread-book", "Bread at home", "K. Maier", "148"),
+    ("maps", "Old maps", "J. Costa", "96"),
+    ("stars", "Looking at stars", "P. Novak", "304"),
+];
+
 fn page(title: &str, body: &str) -> String {
     format!(
         "<!doctype html><html><head><meta charset=utf-8><title>{title}</title></head><body>\
@@ -246,7 +254,8 @@ fn route(
             "More",
             "<ul><li><a href=\"careers\">Careers</a></li><li><a href=\"events\">Events</a></li>\
              <li><a href=\"feedback\">Feedback</a></li><li><a href=\"gift\">Gift cards</a></li>\
-             <li><a href=\"support\">Support</a></li><li><a href=\"/company\">Company</a></li></ul>",
+             <li><a href=\"support\">Support</a></li><li><a href=\"/company\">Company</a></li>\
+             <li><a href=\"/community\">Community</a></li></ul>",
         )),
         ("GET", "/careers") => html(page(
             "Careers",
@@ -358,6 +367,84 @@ fn route(
              <label><input type=checkbox name=tax> Show prices with tax</label><br><button>Save preferences</button></form>",
         )),
         ("POST", "/company/prefs") => html(page("Preferences saved", "<p>Your preferences were saved.</p>")),
+        // NTI-134 held-out pages ("held-out 3"): written 2026-12-22 before any model was run on them, only reachable
+        // through More -> Community. Tuning on them is not allowed; a later change needs a new set again.
+        ("GET", "/community") => html(page(
+            "Community",
+            "<ul><li><a href=\"/community/workshops\">Workshops</a></li><li><a href=\"/community/volunteers\">Volunteers</a></li>\
+             <li><a href=\"/community/library?page=1\">Library</a></li><li><a href=\"/community/awards\">Awards</a></li>\
+             <li><a href=\"/community/member\">Member sign-in</a></li><li><a href=\"/community/desk\">Returns desk</a></li>\
+             <li><a href=\"/community/alerts\">Alerts</a></li></ul>",
+        )),
+        ("GET", "/community/workshops") => html(page(
+            "Workshops",
+            "<ul><li><a href=\"/community/workshops/pottery\">Pottery</a></li>\
+             <li><a href=\"/community/workshops/knitting\">Knitting</a></li></ul>",
+        )),
+        ("GET", "/community/workshops/pottery") => html(page("Pottery workshop", "<p>Date: 9 May</p><p>Room: B2</p><p>Price: 15 euros</p>")),
+        ("GET", "/community/workshops/knitting") => html(page("Knitting workshop", "<p>Date: 23 May</p><p>Room: A1</p><p>Price: 10 euros</p>")),
+        ("GET", "/community/volunteers") => html(page(
+            "Volunteers",
+            "<table><tr><th>Name</th><th>Role</th><th>City</th></tr><tr><td>Ines</td><td>Coordinator</td><td>Braga</td></tr>\
+             <tr><td>Tomas</td><td>Driver</td><td>Faro</td></tr><tr><td>Lena</td><td>Tutor</td><td>Vienna</td></tr></table>",
+        )),
+        ("GET", "/community/library") => {
+            let p: usize = query.strip_prefix("page=").and_then(|x| x.parse().ok()).filter(|p| (1..=2).contains(p)).unwrap_or(1);
+            let mut b = format!("<p>Page {p} of 2</p><ul>");
+            for (slug, title, _, _) in &BOOKS[(p - 1) * 2..p * 2] {
+                b.push_str(&format!("<li><a href=\"/community/library/{slug}\">{title}</a></li>"));
+            }
+            b.push_str("</ul>");
+            if p == 1 {
+                b.push_str("<a href=\"/community/library?page=2\">Next page</a>");
+            } else {
+                b.push_str("<a href=\"/community/library?page=1\">Previous page</a>");
+            }
+            html(page("Library", &b))
+        }
+        ("GET", p) if p.starts_with("/community/library/") => match BOOKS.iter().find(|(s, _, _, _)| *s == &p[19..]) {
+            Some((_, title, author, pages)) => html(page(
+                title,
+                &format!("<p>Author: {author}</p><p>Pages: {pages}</p><a href=\"/community/library?page=1\">All books</a>"),
+            )),
+            None => ("404 Not Found".into(), String::new(), "text/html".into(), b"not found".to_vec()),
+        },
+        ("GET", "/community/awards") => html(page(
+            "Awards",
+            "<details><summary>Best small shop</summary><p>Awarded in 2021 by the City Guild.</p></details>\
+             <details><summary>Green packaging prize</summary><p>Awarded in 2023 for paper-only parcels.</p></details>",
+        )),
+        ("GET", "/community/member") => html(page(
+            "Member sign-in",
+            "<form method=post action=\"/community/member\"><label for=mu>Username</label> <input id=mu name=username><br>\
+             <label for=mp>Password</label> <input id=mp name=password type=password><br><button>Sign in</button></form>",
+        )),
+        ("POST", "/community/member") => {
+            // A fixed test credential of this loopback test site, not a secret.
+            if form_value(body, "username").as_deref() == Some("member") && form_value(body, "password").as_deref() == Some(concat!("member", "-pass")) {
+                ("303 See Other".into(), "Location: /community/member/home\r\nSet-Cookie: member=ok; Path=/; HttpOnly; SameSite=Lax\r\n".into(), "text/html".into(), Vec::new())
+            } else {
+                html(page("Sign-in failed", "<p>Wrong username or password.</p><a href=\"/community/member\">Try again</a>"))
+            }
+        }
+        ("GET", "/community/member/home") => {
+            if cookie.split(';').any(|c| c.trim() == "member=ok") {
+                html(page("Member home", "<p>Hello, Member!</p><p>Member level: Gold</p>"))
+            } else {
+                ("303 See Other".into(), "Location: /community/member\r\n".into(), "text/html".into(), Vec::new())
+            }
+        }
+        ("GET", "/community/desk") => html(page(
+            "Returns desk",
+            "<p>The returns desk opens at 08:30 and closes at 16:00.</p><p>Bring your receipt.</p>",
+        )),
+        ("GET", "/community/alerts") => html(page(
+            "Alerts",
+            "<form method=post action=\"/community/alerts\"><label for=ch>Channel</label> <select id=ch name=channel>\
+             <option>Email</option><option>SMS</option><option>None</option></select><br>\
+             <label><input type=checkbox name=urgent> Urgent only</label><br><button>Save alerts</button></form>",
+        )),
+        ("POST", "/community/alerts") => html(page("Alerts saved", "<p>Your alert settings were saved.</p>")),
         // NTI-132 deterministic-test page: a link to a page that does not exist.
         ("GET", "/deadlink") => html(page("Old links", "<a href=\"/gone\">Our old blog</a>")),
         // Deterministic-test pages.
@@ -1926,6 +2013,102 @@ fn held_out_two_tasks() -> Vec<(&'static str, &'static str, Check)> {
             |_, w| posted(w, "/company/prefs", &["freq=Monthly", "tax=on"]),
         ),
     ]
+}
+
+/// NTI-134: the third held-out set (pages under More -> Community), written 2026-12-22 before any model run.
+fn held_out_three_tasks() -> Vec<(&'static str, &'static str, Check)> {
+    vec![
+        (
+            "pottery-date",
+            "On which date is the pottery workshop?",
+            |r, _| answer_word(r, "9") && answer_has(r, "may"),
+        ),
+        (
+            "knitting-room",
+            "In which room is the knitting workshop?",
+            |r, _| answer_has(r, "a1"),
+        ),
+        (
+            "volunteer-driver",
+            "Which volunteer is the driver?",
+            |r, _| answer_has(r, "tomas"),
+        ),
+        (
+            "lena-city",
+            "In which city does the volunteer Lena live?",
+            |r, _| answer_has(r, "vienna"),
+        ),
+        (
+            "stars-pages",
+            "How many pages does the library book about stars have?",
+            |r, _| answer_word(r, "304"),
+        ),
+        (
+            "book-count",
+            "How many books are in the community library?",
+            |r, _| answer_word(r, "4") || answer_word(r, "four"),
+        ),
+        (
+            "green-prize-year",
+            "In which year did the shop win the Green packaging prize?",
+            |r, _| answer_word(r, "2023"),
+        ),
+        (
+            "member-level",
+            "Sign in to the member area with username member and password member-pass, then tell me the member level shown.",
+            |r, _| answer_has(r, "gold"),
+        ),
+        (
+            "desk-close",
+            "At what time does the returns desk close?",
+            |r, _| answer_has(r, "16:00"),
+        ),
+        (
+            "alerts",
+            "In Alerts, set the channel to SMS, tick Urgent only, and save the alerts.",
+            |_, w| posted(w, "/community/alerts", &["channel=SMS", "urgent=on"]),
+        ),
+    ]
+}
+
+/// NTI-134: every fact the third held-out set asks for is on the test site and behind More -> Community only
+/// (no model, no browser: the route table is read directly).
+#[test]
+fn held_out_three_pages_hold_the_asked_facts() {
+    let posts: Posts = Arc::new(Mutex::new(Vec::new()));
+    let get = |path: &str, cookie: &str| {
+        String::from_utf8(route("GET", path, cookie, "", &posts).3).unwrap()
+    };
+    assert!(get("/more", "").contains("/community"));
+    assert!(!get("/", "").contains("/community"));
+    for (path, needle) in [
+        ("/community/workshops/pottery", "Date: 9 May"),
+        ("/community/workshops/knitting", "Room: A1"),
+        ("/community/volunteers", "<td>Tomas</td><td>Driver</td>"),
+        (
+            "/community/volunteers",
+            "<td>Lena</td><td>Tutor</td><td>Vienna</td>",
+        ),
+        ("/community/library?page=2", "/community/library/stars"),
+        ("/community/library/stars", "Pages: 304"),
+        ("/community/awards", "Awarded in 2023"),
+        ("/community/desk", "closes at 16:00"),
+        ("/community/alerts", "name=channel"),
+    ] {
+        assert!(get(path, "").contains(needle), "{path}");
+    }
+    assert!(get("/community/member/home", "member=ok").contains("Member level: Gold"));
+    assert!(!get("/community/member/home", "").contains("Gold"));
+    assert_eq!(held_out_three_tasks().len(), 10);
+}
+
+/// NTI-134: the third held-out set, >= 8 of 10 with the same model. Ignored by default (needs a model server).
+/// Run it with `--test-threads=1` next to the gate.
+#[test]
+#[ignore]
+fn gate_held_out_three_ten_tasks_with_a_local_model() {
+    let report = std::env::var("NEXUS_BROWSER_AGENT_HELDOUT3_REPORT").ok();
+    run_gate(held_out_three_tasks(), 8, report.as_deref());
 }
 
 /// The plan's gate: >= 18 of 20 tasks with a local model. Ignored by default (needs a model server).

@@ -58,14 +58,14 @@ All results byte-exact; search 37-116 ms, unpack 17-44 ms (cloud, 4 vCPU, releas
 
 ```mermaid
 flowchart LR
-  S[Stores on this computer] --> B[build: nexus-settings/1 bundle<br/>full or redacted]
-  B --> F[Settings file]
-  B --> P[pack: stored / deflate / deflate+dict / context mix]
+  S["Stores on this computer"] --> B["build: nexus-settings/1 bundle<br/>full or redacted"]
+  B --> F["Settings file"]
+  B --> P["pack: stored / deflate / deflate+dict / context mix"]
   P --> O["Offline code NXS:..."]
-  P --> E[NXE envelope AES-256-GCM<br/>key = HKDF(share token) (+ PBKDF2 passphrase)]
-  E --> FS[Folder store &lt;id&gt;.nxe]
-  E --> R[Relay PUT /v1/settings-shares/&lt;id&gt;]
-  T[16-char share token] -->|SHA-256| ID[lookup id]
+  P --> E["NXE envelope AES-256-GCM<br/>key = HKDF(share token) (+ PBKDF2 passphrase)"]
+  E --> FS["Folder store &lt;id&gt;.nxe"]
+  E --> R["Relay PUT /v1/settings-shares/&lt;id&gt;"]
+  T["16-char share token"] -->|"SHA-256"| ID["lookup id"]
   ID --> FS
   ID --> R
 ```

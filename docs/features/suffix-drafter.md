@@ -25,19 +25,19 @@ token for token. They change speed only.
 
 ```mermaid
 flowchart LR
-  H[token history] -->|append, amortised O(1)| T3[trigram table: 8 latest ends per key]
-  H --> T8[8-gram table: 8 latest ends per key]
-  T3 --> C[candidates]
+  H["token history"] -->|"append, amortised O(1)"| T3["trigram table: 8 latest ends per key"]
+  H --> T8["8-gram table: 8 latest ends per key"]
+  T3 --> C["candidates"]
   T8 --> C
-  C -->|extend backwards, up to 32| M[longest match, most recent on ties]
-  M -->|match >= 3| P{policy on?}
-  P -- no --> D[draft up to NEXUS_SPEC_DRAFT tokens]
-  P -- yes --> B[bucket by match length: <6, <12, <24, longer]
-  B --> E[expected tokens per ms for each width vs plain decode]
-  E -->|beats plain by 5 %| D
-  E -->|otherwise| N[plain one-token step]
-  D --> V[engine verifies greedily; keeps agreeing prefix]
-  V -->|accepted count| B
+  C -->|"extend backwards, up to 32"| M["longest match, most recent on ties"]
+  M -->|"match >= 3"| P{"policy on?"}
+  P -- no --> D["draft up to NEXUS_SPEC_DRAFT tokens"]
+  P -- yes --> B["bucket by match length: under 6, under 12, under 24, longer"]
+  B --> E["expected tokens per ms for each width vs plain decode"]
+  E -->|"beats plain by 5 %"| D
+  E -->|"otherwise"| N["plain one-token step"]
+  D --> V["engine verifies greedily; keeps agreeing prefix"]
+  V -->|"accepted count"| B
 ```
 
 - **Index.** Two hash tables map each trigram and each 8-gram of the history to its 8 most recent end positions. A
