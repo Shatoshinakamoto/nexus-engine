@@ -121,6 +121,32 @@ SPEC = {
     "qwen2.5-0.5b-instruct-gguf": dict(repo="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
                                        files=["qwen2.5-0.5b-instruct-q8_0.gguf", "qwen2.5-0.5b-instruct-q4_k_m.gguf"],
                                        role="official GGUF of the model above (Q8_0, Q4_K_M)"),
+    # NXDB-49 (2026-12-22): F16 GGUFs of two models with the same parent (Qwen2.5 0.5B), Apache-2.0, for the store's
+    # linear merge (it blends only F32/F16/BF16) and the quick-model score (PC-NXDB-49-1).
+    "qwen2.5-0.5b-instruct-f16-gguf": dict(repo="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+                                           files=["qwen2.5-0.5b-instruct-fp16.gguf"],
+                                           role="official F16 GGUF, merge source A (NXDB-49)"),
+    # NXDB-49: the base model of the instruct model above (BF16 safetensors), converted to an F16 GGUF with the
+    # instruct GGUF as template (scripts/research/nxdb49_st_to_gguf_f16.py) so the store can merge base + instruct.
+    "qwen2.5-0.5b": dict(repo="Qwen/Qwen2.5-0.5B",
+                         files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json",
+                                "tokenizer_config.json", "merges.txt", "vocab.json"],
+                         role="Qwen2.5 0.5B base, safetensors (NXDB-49 merge source)"),
+    # NXDB-49 PC run (PC-NXDB-49-1..3): the same pair at 1.5B (the 0.5B Instruct scores 1/40 on LCB easy, the floor).
+    "qwen2.5-1.5b-instruct-f16-gguf": dict(repo="Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+                                           files=["qwen2.5-1.5b-instruct-fp16.gguf"],
+                                           role="official F16 GGUF, the template for the 1.5B pair (NXDB-49)"),
+    "qwen2.5-1.5b": dict(repo="Qwen/Qwen2.5-1.5B",
+                         files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json",
+                                "tokenizer_config.json", "merges.txt", "vocab.json"],
+                         role="Qwen2.5 1.5B base, safetensors (NXDB-49 merge source)"),
+    "qwen2.5-1.5b-instruct": dict(repo="Qwen/Qwen2.5-1.5B-Instruct",
+                                  files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json",
+                                         "tokenizer_config.json", "merges.txt", "vocab.json"],
+                                  role="Qwen2.5 1.5B Instruct, safetensors (NXDB-49 merge source)"),
+    "qwen2.5-coder-0.5b-instruct-f16-gguf": dict(repo="Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF",
+                                                 files=["qwen2.5-coder-0.5b-instruct-fp16.gguf"],
+                                                 role="official F16 GGUF, merge source B, same parent (NXDB-49)"),
     # NFL-2 follow-up (2026-12-08): a Q5_K_M file (Q5_K + Q6_K tensors) for the native Q5_K kernel, Apache-2.0.
     "qwen2.5-0.5b-instruct-q5km-gguf": dict(repo="Qwen/Qwen2.5-0.5B-Instruct-GGUF",
                                             files=["qwen2.5-0.5b-instruct-q5_k_m.gguf"],
