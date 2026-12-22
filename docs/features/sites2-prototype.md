@@ -242,9 +242,11 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
 
 All runs were made on 2026-12-22 in the cloud container, on the files added with this page. The first six rows
 are the runs made when the site was built; the rows marked "Follow-up" were made after `vercel.json` gained
-`git.deploymentEnabled: false`; the rows marked "After a merge" were made each time `main` was merged into the
-branch. One of those failed and found a fault in the prototype, which the last row shows fixed. Past runs are
-never rewritten, so all of them are kept.
+`git.deploymentEnabled: false`; the rows marked "After a merge" were made when `main` was merged into the
+branch, up to the merge of `main` at `a4f105ab`. One of those failed and found a fault in the prototype, which
+the last row shows fixed. Later merges are checked with the same commands and archived under the area
+`sites2-merge-checks` (listed in the generated index in [`HistoryTest/README.md`](../../HistoryTest/README.md));
+they get a row here only when they find something. Past runs are never rewritten, so all of them are kept.
 
 | What | Result | Run |
 |---|---|---|
