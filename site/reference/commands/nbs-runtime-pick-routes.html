@@ -64,7 +64,10 @@ remembered between calls (<code>&quot;hashed&quot;:0</code>);</li>
 <li>a newer, worse result written while the runtime runs decides the next call, without a restart.</li>
 </ol>
 <p>With <code>NBS_REAL_DIR</code> it also starts the runtime on a real models folder: the real model must be picked at its real
-signed GSM8K score, refused one point above, and then answer a chat request under the picked name.</p>
+signed GSM8K score, refused one point above, and then answer a chat request under the picked name. When
+<code>claude-ui/node_modules</code> is installed, the desktop card's own code is used too: its form check and path table build
+the request and its answer check reads the reply; the script prints the line the card would show. Without the
+packages that step is skipped and the script says so.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -92,7 +95,7 @@ signed GSM8K score, refused one point above, and then answer a chat request unde
 <tr>
 <td><code>NBS_REAL_DIR</code></td>
 <td>no</td>
-<td>folder with <code>rec/gsm8k.json</code> (a real signed result) and <code>models/</code> (the real weight file)</td>
+<td>folder with <code>rec/gsm8k.json</code> (a real signed result) and <code>models/</code> (the real weight file); also turns on the desktop card step</td>
 </tr>
 </tbody>
 </table></div>
