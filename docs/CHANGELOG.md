@@ -47,6 +47,41 @@
 Feature page: [community sharing hub, section 4g](features/community-sharing-hub.md). Security log:
 [2026-12-22](SECURITY-LOG.md).
 
+## 2026-12-22 - Build instructions that can be followed, and a clearer credits page
+
+### Fixed
+- [Getting started](user-guide/getting-started.md), the site tutorial "Start the NEXUS runtime",
+  [RELEASE-VALIDATION.md](RELEASE-VALIDATION.md), [CONTRIBUTING.md](../CONTRIBUTING.md) and the site guide about the
+  architecture named Rust 1.75 or 1.89 and cloned only this repository. They now say that the workspace needs Rust 1.95 or
+  newer (`rust-version` in `Cargo.toml`), that rustup installs the pinned release, and that `nexus-database` must lie beside
+  `nexus-engine`. Two lines for the usual errors are new: a missing `nxdb` and a build that runs out of memory.
+- `docker-compose.yml` hands the `nexus-database` folder to the build. The Dockerfile copies the crate `nxdb` from it, so
+  `docker compose up --build` had nothing to copy it from. `docker compose config` shows the folder now; the image was not
+  built for this change. The [deployment guide](user-guide/deployment-and-security.md) names the folder and sends the
+  token with the request that lists the models.
+- Run: [`2026-12-22_181206Z_site_69c13e9`](../HistoryTest/runs/2026-12-22_181206Z_site_69c13e9/RUN.md).
+
+### Changed
+- The credits page of the site says in plain words which projects gave ideas, which were written again in our own code and
+  whose code is inside, and leads to [CREDITS.md](../CREDITS.md) for the details.
+
+## 2026-12-22 - Public site: a page may only name commands, options, routes and settings that exist
+
+### Added
+- `site/tools/check-pages.mjs` ([page](commands/site-check-pages.md)): compares the guides, tutorials and examples of the
+  site with the source and refuses a program, option, route, script, crate or `NEXUS_...` variable that does not exist, a
+  broken generator block, a guide without its boxes for plain words and for limits, and wording that promises too much.
+  `check.mjs` runs the same rules. In the old pages it found 214 problems, among them `GET /ready`, five options of
+  `nexus-embodb` and the variable `NEXUS_MGMT_TOKEN`, none of which exist. 52 old pages are on a list until they are
+  rewritten; a new page can't be.
+
+### Changed
+- [features/public-website.md](features/public-website.md) says that the site is deployed from the branch `site-live`.
+
+### Fixed
+- The formula of a lab breaks into lines on a narrow screen.
+- Run: [`2026-12-22_175701Z_site_ff01dab`](../HistoryTest/runs/2026-12-22_175701Z_site_ff01dab/RUN.md).
+
 ## 2026-12-22 - Browser agent: repeated clicks reach you, and the gate holds in more places
 
 ### Fixed
