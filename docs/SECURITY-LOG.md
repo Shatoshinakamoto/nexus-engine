@@ -12,6 +12,17 @@
   resource-exhaustion surface).
 - **Verification:** `cargo test -p nexus-sitelearn` — lib 2/2 (incl. `pages_in_generation_is_per_generation_not_cumulative`)
   and e2e 7/7 (incl. `a_site_at_its_page_cap_still_refreshes`). PC finding record `pc-pass-runs-2026-12-21x.zip`.
+## 2026-12-22 - Store-built models load only when every source and partition is the recorded one (NXDB-47)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-22, CWE-377, CWE-459 considered)
+- **Severity:** none known; a new load path, closed by default
+- **Affected:** crates/nexus-runtime/src/direct_load.rs (`open_nxdb_composed`)
+- **What changed:** a grown or merged NXDB model is opened only through `lineage::open_composed`, which refuses a
+  source folder or shared partition whose root differs from the lineage record; the rebuilt GGUF must equal the
+  recorded SHA-256 and size before it is loaded; the temp file is process-private and removed after loading.
+- **Why it is secure now:** a swapped source model or partition cannot be loaded under a composed model's name
+  (NIST SI-7); the caller names the folders, the record holds no paths (CWE-22).
+- **Verification:** `tests/nxdb47_lineage_real.rs` 2/2 pass with real models (HistoryTest run linked in the changelog).
 ## 2026-12-22 — In-place low-bit GGUF kernels and batched short verify windows (BML-1, BML-3)
 - **Type:** hardening (new opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 (switches accept exactly `1`), CWE-125 / CWE-787 (every tensor's rows, columns, 256-alignment and exact byte length are checked with overflow-checked arithmetic before any read; `unsafe` only in the AVX2 module behind a runtime feature check, reading only validated slices or fixed 32-group arrays), CWE-129 (IQ grid indexes masked into their tables), CWE-190, CWE-704 (the `.nexus` compiler refuses the new dtype as an encode target), NIST SI-7 (outputs checked against an F16 transcode and LiveCodeBench; BML-3 bit-identical).

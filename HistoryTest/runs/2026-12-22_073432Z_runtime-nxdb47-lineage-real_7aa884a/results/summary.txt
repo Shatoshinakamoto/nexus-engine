@@ -1,0 +1,11 @@
+id: 2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 26.8
+commit: 7aa884add0dabec063f2ed764d66b73698eb4927
+machine: cloud

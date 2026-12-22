@@ -8,6 +8,16 @@
   `Ledger::pages_in_generation(site, generation)`. Regression tests added: a ledger unit test
   (`pages_in_generation_is_per_generation_not_cumulative`) and an e2e test
   (`a_site_at_its_page_cap_still_refreshes`). Found on the 2026-12-21 PC pass (`pc-pass-runs-2026-12-21x.zip`).
+## 2026-12-22 - NXDB-47: load store-built (grown / merged) models
+
+### Added
+- `direct_load::open_nxdb_composed(dest, sources, opts)` (`crates/nexus-runtime/src/direct_load.rs`): opens a model
+  that nexus-database built from other models by reference (depth grow, linear merge), root-checked against its
+  lineage record and rebuilt to a SHA-256-verified temp GGUF.
+- `crates/nexus-runtime/tests/nxdb47_lineage_real.rs` (PC-NXDB-47-1 / 47-2): store depth grow vs the engine's own
+  `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
+  (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d. Run:
+  [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) (2/2 pass).
 ## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
 
 ### Changed
