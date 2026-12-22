@@ -32,6 +32,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use nexus_bench::swarm::{self as bench, RecordStore};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_share::blocks::{Blocks, DiskBlocks};
 use nexus_share::exchange::{self, Access, BlockPeer, FetchLimits, FetchReport};
@@ -51,12 +52,23 @@ pub fn store_dir(swarm_dir: &Path) -> PathBuf {
 /// Serves block requests from a [`DiskBlocks`] store (the swarm community hook).
 pub struct DiskAnswer {
     store: Arc<DiskBlocks>,
+    /// Benchmark records, only while the person shares them (NBS-34).
+    records: Option<Arc<RecordStore>>,
 }
 
 impl DiskAnswer {
     /// Wraps `store`.
     pub fn new(store: Arc<DiskBlocks>) -> Self {
-        Self { store }
+        Self {
+            store,
+            records: None,
+        }
+    }
+
+    /// Also answers benchmark record requests from `records` (NBS-34).
+    pub fn with_records(mut self, records: Option<Arc<RecordStore>>) -> Self {
+        self.records = records;
+        self
     }
 }
 
@@ -66,6 +78,17 @@ impl BlockAnswer for DiskAnswer {
     /// # Security
     /// A denied request is answered `denied` without touching the store (CWE-200); a busy one `busy`.
     fn answer(&self, req: &[u8], access: BlockAccess) -> Vec<u8> {
+        // NBS-34: without a record store (switch off) these types get the answer an older node gives.
+        if matches!(req.get(1), Some(&bench::TYPE_LIST | &bench::TYPE_GET)) {
+            return match &self.records {
+                Some(r) => r.serve(
+                    req,
+                    access != BlockAccess::Deny,
+                    access == BlockAccess::Busy,
+                ),
+                None => vec![exchange::Status::BadRequest as u8],
+            };
+        }
         let a = match access {
             BlockAccess::Allow => Access::Allow,
             BlockAccess::Deny => Access::Deny,
@@ -85,7 +108,12 @@ pub fn open_store(swarm_dir: &Path, max_bytes: u64) -> Result<Arc<DiskBlocks>, S
 
 /// The community hook for the swarm manager, serving `store`.
 pub fn hook(store: Arc<DiskBlocks>) -> CommunityHook {
-    CommunityHook(Arc::new(DiskAnswer::new(store)))
+    hook_with(store, None)
+}
+
+/// As [`hook`], also serving benchmark records when `records` is given (NBS-34).
+pub fn hook_with(store: Arc<DiskBlocks>, records: Option<Arc<RecordStore>>) -> CommunityHook {
+    CommunityHook(Arc::new(DiskAnswer::new(store).with_records(records)))
 }
 
 /// Adds every block of a package's `content.car` to the store so peers can fetch it (seeding).

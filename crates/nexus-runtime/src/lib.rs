@@ -526,6 +526,8 @@ pub mod mesh_routes;
 pub mod nxdb_routes;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_ipfs;
+/// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
+pub mod bench_swarm;
 pub mod share_node;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;

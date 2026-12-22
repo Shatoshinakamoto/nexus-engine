@@ -81,6 +81,11 @@ const SWITCHES: { key: SwarmSwitch; label: string; hint: string }[] = [
     label: "Also use public IPFS",
     hint: "Optional: get community packages from public IPFS gateways, or pin yours there. The gateways see which package you ask for.",
   },
+  {
+    key: "share_bench",
+    label: "Share benchmark results",
+    hint: "Pass signed benchmark jobs, results and scores on to other computers and collect theirs. Needs \"Share community packages\".",
+  },
   { key: "inference_enabled", label: "Help peers answer prompts", hint: "Peers may run parts of a model on this computer." },
   { key: "training_enabled", label: "Help peers train", hint: "Peers may send training work to this computer." },
 ];

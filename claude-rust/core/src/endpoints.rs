@@ -620,6 +620,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     "share_diag",
                     "share_community",
                     "share_ipfs",
+                    "share_bench",
                     "inference_enabled",
                     "inference_peers",
                     "training_enabled",

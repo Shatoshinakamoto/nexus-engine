@@ -32,4 +32,5 @@ pub mod registry;
 pub mod review;
 pub mod review_trust;
 pub mod score;
+pub mod swarm;
 pub mod vendor;

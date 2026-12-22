@@ -2632,5 +2632,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_090906Z_share_feb0ec3,2026-12-22T09:09:06Z,share,feb0ec3,,cloud container,pass,632,0,2,"Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)"
 2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa,2026-12-22T09:13:57Z,runtime-nxdb49-distil-real,186a3aa,,cloud container,pass,1,0,0,NXDB-49-2 distil savings: teacher tokens saved by distilled store pages
 2026-12-22_092752Z_runtime-ogec_3fd0f0e,2026-12-22T09:27:52Z,runtime-ogec,3fd0f0e,,cloud container,pass,9,0,0,"OGEC-9c look-ahead plate: trail, pan, still and proxy checks at 512 px"
+2026-12-22_093826Z_bench_290f34b,2026-12-22T09:38:26Z,bench,290f34b,,cloud container,pass,,,,Benchmark record routes in the real runtime (NBS-34)
+2026-12-22_093827Z_bench_290f34b,2026-12-22T09:38:27Z,bench,290f34b,,cloud container,pass,265,0,0,Benchmark records between real swarm managers (NBS-34)
 2026-12-22_093844Z_docs_63fde0a,2026-12-22T09:38:44Z,docs,63fde0a,,cloud container,pass,,,,Docs tests and roadmap census check after the Sheprd plan sync (wave 3)
 2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9,2026-12-22T09:40:48Z,front-matter-nti145-unit,e88f5e9,,cloud container,pass,14,0,0,NTI-145 front matter unit tests and lint (nexus-runtime lib)
