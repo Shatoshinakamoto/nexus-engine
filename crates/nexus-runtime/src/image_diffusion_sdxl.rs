@@ -137,6 +137,18 @@ pub fn read_safetensors_f32(
     cap: u64,
     device: &Device,
 ) -> Result<(HashMap<String, Tensor>, String), String> {
+    read_safetensors_f32_where(path, cap, device, |_| true)
+}
+
+/// [`read_safetensors_f32`] that keeps only the tensors whose name `keep` accepts (LTX-E31: an engine that paints
+/// needs the decoder half of an autoencoder file). Every tensor is still read, checked and hashed, so the checks
+/// and the SHA-256 are the same; only the conversion and the memory are saved.
+pub fn read_safetensors_f32_where(
+    path: &Path,
+    cap: u64,
+    device: &Device,
+    keep: impl Fn(&str) -> bool,
+) -> Result<(HashMap<String, Tensor>, String), String> {
     let meta = std::fs::symlink_metadata(path).map_err(|_| "weights-missing".to_string())?;
     if !meta.file_type().is_file() || meta.len() > cap {
         return Err("weights-too-large-or-not-a-file".into());
@@ -235,6 +247,10 @@ pub fn read_safetensors_f32(
         f.read_exact(&mut buf)
             .map_err(|_| "weights-invalid".to_string())?;
         hasher.update(&buf);
+        if !keep(&name) {
+            pos = e;
+            continue;
+        }
         let vals: Vec<f32> = match dtype {
             "F32" => buf
                 .as_chunks::<4>()

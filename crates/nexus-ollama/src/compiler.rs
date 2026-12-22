@@ -873,15 +873,28 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
         ..Default::default()
     };
 
-    crate::arch::check_unmapped_layer_tensors(st.tensors.iter().map(|t| t.name.as_str()))?;
+    // LTX-E31: Gemma 2 names its norms differently and stores them as `w` where the graph multiplies by `1 + w`.
+    let gemma2 = crate::arch::safetensors_family(st).as_deref() == Some("gemma2");
+    let source_name = |raw: &str| {
+        if gemma2 {
+            crate::arch::gemma2_safetensors_name(raw)
+        } else {
+            raw.to_owned()
+        }
+    };
+    let names: Vec<String> = st.tensors.iter().map(|t| source_name(&t.name)).collect();
+    crate::arch::check_unmapped_layer_tensors(names.iter().map(String::as_str))?;
     note_skipped_towers(st.tensors.iter().map(|t| t.name.as_str()));
-    for info in &st.tensors {
+    for (info, name) in st.tensors.iter().zip(&names) {
         // The native graph is text-only: vision/audio tower tensors are left out (see `is_multimodal_tower_tensor`).
         if crate::arch::is_multimodal_tower_tensor(&info.name) {
             continue;
         }
-        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        let (canon_name, layer_role) = canonicalize_tensor_name(name);
+        let add_one = gemma2 && info.shape.len() == 1 && canon_name.ends_with("norm.weight");
         let in_place = match info.dtype.as_str() {
+            // A norm that changes on the way can't be read from the source file.
+            _ if add_one => None,
             "F32" => Some(NexusTensorDtype::F32),
             "F16" => Some(NexusTensorDtype::F16),
             _ => None,
@@ -900,7 +913,10 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
             }
         }
         let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
-        let weights_f32 = st.read_tensor_f32_by_info(info)?;
+        let mut weights_f32 = st.read_tensor_f32_by_info(info)?;
+        if add_one {
+            weights_f32.iter_mut().for_each(|w| *w += 1.0);
+        }
         let encoded = encode_tensor(&canon_name, role_str, &info.shape, &weights_f32, opts)?;
         tally.encoded(
             canon_name.clone(),
