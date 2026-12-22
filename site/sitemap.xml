@@ -368,6 +368,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/conformance-suite</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-fit-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-hub-check</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-keys-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/cube-bench-report</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/dbrt-store-bench</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/decide</loc></url>

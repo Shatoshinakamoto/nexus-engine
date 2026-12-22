@@ -34,7 +34,7 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (224)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (124)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (125)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (44)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -1160,6 +1160,59 @@ README&quot; was invisible (a button with a label but no text). Fixed the same d
 wizard: check a folder with a planted fake token, the review names file, line and kind, sign after accepting;
 (3) hub card: save a hub address, the key field is a password field and comes back empty, &quot;Get new listings&quot; shows
 a count, &quot;Get from the hub&quot; installs, &quot;List on the hub&quot; publishes; (4) the IDE Publish tab.</p>
+<p><strong>CSH-PC-3b result (2026-12-22, engine 5e7e037e5, IDE 8e9cdf3): partial.</strong> Passed in light and dark: &quot;Show README&quot;,
+the publish wizard, &quot;Get from the hub&quot;, &quot;List on the hub&quot;, new listings and changing the hub, the replay badge, and
+the IDE Publish tab. The Kubo cross-check (Kubo 0.43.2) passed 9 of 9 and the LM Studio library fit passed (26 GGUF
+files answered with a reason, none <code>no_weights</code>). Not run: listing from the IDE (needs a key typed into a password
+field) and fetch on a second node. Five findings:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Finding</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A <code>SKILL.md</code> with Windows line endings (every skill checked out by git on Windows) is refused as <code>bad_skill</code>, in the IDE and in <code>nexus-share pack</code></td>
+<td><strong>Fixed 2026-12-22</strong>: the header is read with LF or CRLF and with a byte order mark; no file is rewritten (feature page 4d)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Signing in the desktop test copy (<code>--nexus-data-dir</code>) put its key into the person's real <code>~/.nexus/share-keys</code></td>
+<td><strong>Fixed 2026-12-22</strong>: such a copy keeps its keys in <code>&lt;data folder&gt;/share-keys</code>; the usual folder is unchanged for everyone else (feature page 4e)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The desktop drops <code>NEXUS_SHARE_HUB_KEY</code> from the runtime it starts</td>
+<td>Open: to be documented (the drop is a deliberate control; the key goes into the hub form)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The hub download, folder check and signing confirmations show raw request text</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Five vision projectors and the second part of a split model are described as &quot;it has fewer layers&quot;</td>
+<td>Open</td>
+</tr>
+</tbody>
+</table></div>
+<p>Found while fixing 2 and not fixed: a <code>--nexus-data-dir</code> copy still uses the per-user swarm settings folder
+(<code>swarm/share/</code> with the packages, the index and the hub settings, and the peer identity). Giving such a copy its own
+swarm folder also gives it another peer identity, so it is an open decision for the peer swarm, not a hub change.</p>
+<p><strong>CSH-PC-3c (to run, after the fixes above):</strong> on Windows, with the desktop test copy started with
+<code>--nexus-data-dir=A:\nexus-tests\...</code>: (1) note the files and their change times in
+<code>%USERPROFILE%\.nexus\share-keys</code>; (2) in the copy, check and sign a skill folder that git checked out (CRLF): the
+review opens and signing works; (3) <code>&lt;data folder&gt;\share-keys\share-ed25519.pk8</code> now exists and only your account
+may read it (<code>icacls</code>); (4) <code>%USERPROFILE%\.nexus\share-keys</code> has the same files and change times as in step 1;
+(5) the publisher key shown for the new package differs from the one a package signed in the normal desktop
+shows; (6) <code>nexus-share pack</code> on the same CRLF skill works, and <code>nexus-share install</code> of that package gives files
+equal to the source (<code>fc /b</code>); (7) on an adapter listing, &quot;Check against my models&quot; lists the installed models with
+a grade and a reason (the PC step of CSH-44).</p>
 <ul>
 <li>Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
 hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.</li>

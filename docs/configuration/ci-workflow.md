@@ -5,7 +5,7 @@ GitHub reads the file from the commit that triggered the run, so a change takes 
 request that contains it. There is nothing to reload. The installers of NEXUS Desktop are built by a separate
 workflow, [`claude-desktop.yml`](claude-desktop-workflow.md); this page covers only `ci.yml`.
 
-**What it does.** On every push and pull request, it builds and tests the Rust workspace, the TypeScript workspaces,
+**What it does.** On every push to `main` and every pull request into `main`, it builds and tests the Rust workspace, the TypeScript workspaces,
 the Python suites and the container image, runs the four end-to-end tiers, and tests NEXUS Desktop and the
 deprecated desktop apps. A last job, `release-gate`, sums up the required jobs in one check for branch protection.
 
@@ -20,15 +20,24 @@ cancelled the run before it. Pushes arrived about every 6 minutes and a full run
 the 99 newest runs on `main` were cancelled and no run finished between 00:49 UTC and the change. Other branches
 and pull requests still cancel the older run. `tests/test_ci_concurrency.py` fails if the setting is changed back.
 
+**Change of 2026-12-22, second part.** Pushes to branches other than `main` no longer start a run. Before, a commit on
+a branch with a pull request was tested twice, once for the push and once for the pull request (16 of 16 pull request
+commits that day), while 92 jobs were waiting for a runner. **A branch without a pull request into `main` therefore
+gets no automatic CI.** Open a pull request (a draft is enough), or start a run by hand:
+
+```bash
+gh workflow run ci.yml --ref my-branch   # needs write access; or Actions > CI > Run workflow > choose the branch
+```
+
 ## Workflow settings
 
 | Setting | Value | Security effect |
 |---|---|---|
 | `name` | `CI` | The name shown in GitHub and used in the `concurrency` group. |
 | `permissions` | `contents: read` for the whole workflow | Least privilege for `GITHUB_TOKEN` (NIST SP 800-53 AC-6): no job can push, write releases, change issues or pull requests, or read packages. No job asks for more. Keep it this way; a job that needs more must ask for it in that job only. |
-| `on.push.branches` | `["**"]` (every branch) | Every pushed commit is tested. Runs from branches of this repository get the read-only token above. |
-| `on.pull_request.branches` | `[main]` | Pull requests into `main` are tested. For a pull request from a fork, GitHub gives a read-only token and no secrets, so forked code cannot reach either. The workflow uses `pull_request`, never `pull_request_target`, which would run forked code with this repository's rights. |
-| `on.workflow_dispatch` | on, no inputs | A maintainer can start a run by hand from the Actions tab. No inputs means nothing typed there reaches a shell. |
+| `on.push.branches` | `[main]` | Pushes to `main` are tested. Other branches are tested through their pull request, or by hand; a branch without a pull request gets no automatic run (NIST SP 800-53 SA-11: a change is still tested before it is merged through a pull request, and again on `main`). Runs from branches of this repository get the read-only token above. |
+| `on.pull_request.branches` | `[main]` | Pull requests into `main` are tested when they are opened, reopened or get a new commit. GitHub tests the merge of the branch with `main`, and starts no run while the pull request has a merge conflict. For a pull request from a fork, GitHub gives a read-only token and no secrets, so forked code cannot reach either. The workflow uses `pull_request`, never `pull_request_target`, which would run forked code with this repository's rights. |
+| `on.workflow_dispatch` | on, no inputs | A maintainer can start a run by hand from the Actions tab, for any branch. This is how a branch without a pull request is tested. No inputs means nothing typed there reaches a shell. |
 | `concurrency.group` | `ci-${{ github.workflow }}-${{ github.ref }}` | One run per branch or pull request at a time. |
 | `concurrency.cancel-in-progress` | `${{ github.ref != 'refs/heads/main' }}` | `false` on `main`, `true` on every other branch and on pull requests (their ref is `refs/pull/<n>/merge`). On `main` a run that has started always finishes, so `main` keeps getting results (NIST SP 800-218 PW.8, NIST SP 800-53 SA-11); the next push waits, and a newer push takes the waiting run's place, so only the newest commit is tested next. Elsewhere a newer push cancels the older run, so runners are not held by stale runs. A cancelled run counts as not succeeded. `github.ref` is set by GitHub and only compared with a fixed text, never passed to a shell. |
 | `env.CARGO_TERM_COLOR` | `always` | Coloured Cargo output in the logs. No security effect. |
@@ -70,7 +79,7 @@ So a new clippy lint reaches CI only in the commit that raises the pin. How and 
 
 ## The `desktop` job, step by step
 
-The job was added on 2026-11-24. It runs the fast checks of NEXUS Desktop on every push and pull request. The Tauri
+The job was added on 2026-11-24. It runs the fast checks of NEXUS Desktop on every push to `main` and every pull request. The Tauri
 app crate itself, which needs the WebKitGTK packages, is built and tested in `claude-desktop.yml`.
 
 | Step | Setting or command | Security effect |
@@ -155,6 +164,13 @@ desktop:
 
 ## Known risks and limitations
 
+- **A branch without a pull request gets no automatic CI** (since 2026-12-22). A commit that goes from a branch straight
+  to `main` without a pull request is tested on `main` only, after it is merged. Open a draft pull request, or start a
+  run by hand, before merging a change that matters.
+- **No run while a pull request has a merge conflict.** GitHub cannot build the merge commit that it tests, so nothing
+  starts and the pull request shows no checks for the new commit
+  ([GitHub: events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
+  An absent result is not a pass: merge `main` into the branch, solve the conflict and push.
 - **Tag-pinned actions in the other jobs.** Only the `desktop` job pins its actions to full commit SHAs. The `rust`,
   `js`, `windows-build`, `bridge-integration`, `e2e-validate`, `e2e` and `container-smoke` jobs use tags:
   `actions/checkout@v4`, `actions/setup-node@v4`, `actions/setup-python@v5`, `actions/cache@v4`,
@@ -203,7 +219,7 @@ desktop:
 - **`fuzz` is not part of `release-gate`.** Like `windows-build`, a red `fuzz` job shows as a red check but does
   not fail the gate.
 - **No Tauri app build here.** The `desktop` job tests the core crate only. The Tauri app crate and its end-to-end
-  test run only in `claude-desktop.yml`, which runs on a manual start or a `desktop-v*` tag, not on every push.
+  test run only in `claude-desktop.yml`, which runs on a manual start or a `desktop-v*` tag, not on every push to `main`.
 
 ## Changing it safely
 
@@ -232,6 +248,7 @@ desktop:
 | `js` or `windows-build`: `Could not find ... desktop/electron/test` | A branch from before 2026-11-24 still uses the old path. Merge `main`; the tests are now under `deprecated/desktop-electron/test/`. |
 | `rust` job: `failed to read ... deprecated/desktop-rust/Cargo.toml` | The folder was removed or renamed without removing this step. Remove the step with the folder, or fix the path. |
 | `js` job: `coverage-audit.py --check` fails after moving files | `scripts/coverage-audit.py` or `docs/COVERAGE.md` still uses an old path. Fix the path in the script and run `python3 scripts/coverage-audit.py` again to regenerate the page; never edit `docs/COVERAGE.md` by hand. |
+| A pushed branch shows no CI run | It has no pull request into `main` (pushes to other branches start nothing since 2026-12-22), or its pull request has a merge conflict. Open a pull request, solve the conflict, or start a run by hand with `gh workflow run ci.yml --ref <branch>`. |
 | A run on a branch or pull request shows as cancelled | A newer push to the same ref started a new run and cancelled this one (`cancel-in-progress` is true there). Look at the newer run. |
 | A run on `main` shows as cancelled and none of its jobs ran | It was waiting behind a run that was still going, and a newer push took its place in line. Its commit is covered by the next run that starts. Look at the newest run on `main`. |
 | A run on `main` waits a long time before its first job starts | Another run on `main` is still going (a full run takes 75 to 105 minutes) and is no longer cancelled. The waiting run starts when that one ends. Do not cancel the running one to speed this up: that is how `main` lost its results before 2026-12-22. |
