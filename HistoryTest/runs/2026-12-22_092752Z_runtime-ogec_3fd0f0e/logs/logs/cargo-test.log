@@ -1,0 +1,14 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 7m 33s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-29b08a28cc4ffeaf)
+
+running 5 tests
+test ogec_video::tests::refine_box_is_aligned_and_inside ... ok
+test ogec_video::tests::a_pan_is_found_and_warped_exactly_inside_the_frame ... ok
+test ogec_video::tests::the_loop_refines_only_changed_parts_and_refuses_bad_shapes ... ok
+test ogec_video::tests::a_moving_object_leaves_no_trail ... ok
+test ogec_video::tests::uncovered_background_takes_the_plate_not_a_box ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1531 filtered out; finished in 0.59s
+
+TEST exit 0

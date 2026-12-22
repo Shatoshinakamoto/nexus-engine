@@ -1,0 +1,30 @@
+{
+ "static_proxy": {
+  "summary": "proxy",
+  "frames": 8,
+  "total_s": 0.55,
+  "mean_refined_share": 0.125,
+  "keyframes": 1,
+  "mean_psnr_vs_target_db": 35.45,
+  "worst_psnr_vs_target_db": 26.34
+ },
+ "pan_proxy": {
+  "summary": "proxy",
+  "frames": 8,
+  "total_s": 0.62,
+  "mean_refined_share": 0.25,
+  "keyframes": 1,
+  "mean_psnr_vs_target_db": 49.5,
+  "worst_psnr_vs_target_db": 42.08
+ },
+ "action_proxy": {
+  "summary": "proxy",
+  "frames": 8,
+  "total_s": 0.76,
+  "mean_refined_share": 0.4375,
+  "keyframes": 1,
+  "mean_psnr_vs_target_db": 60.97,
+  "worst_psnr_vs_target_db": 39.73
+ },
+ "clip_backend": "numpy"
+}

@@ -115,6 +115,11 @@ flowchart LR
   painting). `ogec_video_loop proxy` checks the loop without a model. The harness refines boxes smaller than the
   frame at strength 0.2 (`OGEC_VIDEO_BOX_STRENGTH`; keyframes keep the requested strength), which keeps neighbouring
   boxes consistent.
+  `OGEC-9c` adds the look-ahead plate (`plate_window`, default 8 frames, 0 = off, at most 64; `OGEC_VIDEO_PLATE` and
+  `--plate` in the harness): when an object uncovers background, or a pan brings new content in, the last source
+  frame of the current window is painted whole, once, and every uncovered pixel that is visible there takes that
+  painting. Pixels are matched on the source (within 20 levels, after the camera motion), so the object itself never
+  does; only the object still gets a box. A live stream would be delayed by the window.
 - `OGEC-13` efferent profile: `ogec_profile::EfferentProfile` (steps, freeze threshold, decode mode and tiles,
   video threshold and box, audio chunk) is encoded as a 32-byte record and stored in a signed `.nxn` file as section
   kind 7 (`nxn::build_efferent` / `parse_efferent`), bound to the component's SHA-256. CLI: `nxn efferent`,
@@ -204,6 +209,9 @@ python3 -I tests/real/runtime/ogec_video_measure.py --backend numpy --bench targ
   --sd ~/models/sd-turbo --bg still.png --pan wide.png --obj object.png --out /tmp/ogec9np --frames 16 --side 512 --clips action --modes loop --min-box 256
 python3 -I tests/real/runtime/_ogec_clips.py bg still.png 512 /tmp/bg.rgb   # then paint it with `ogec_video_loop perframe` for --ref
 
+# OGEC-9c: compare with the look-ahead plate off (0) and on (8, the default): add `--plate 0` or `--plate 8`
+# to ogec_video_measure.py, then score both outputs with ogec_video_trail.py
+
 # OGEC-9b: loop faults without a model, then the trail score of SD-Turbo outputs
 target/release/examples/ogec_video_loop proxy - clip.rgb 512 512 16 1 0.5 /tmp/out.rgb -- x
 python3 -I tests/real/runtime/ogec_video_trail.py --bg still.jpg --obj object.png --ref bg_paint.rgb --frames 8 \
@@ -245,8 +253,12 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 - The video loop (`OGEC-9`) is a measured prototype, not a server route, and SD-Turbo image-to-image takes about
   66 s per 512 px frame on 4 vCPU. `OGEC-9b` fixed the loop's own trail (dragged strips at object edges), but with
   SD-Turbo each refine box is painted on its own. Refining boxes at strength 0.2 cut that trail (swept area 14.8 ->
-  17.6 dB) and steadied pans; faint traces remain, and refined parts are a little less painterly (plan 9.15).
-  Per-frame refinement has no trail but flickers and costs 2.5-3x more.
+  17.6 dB) and steadied pans, but on the owner's PC a large object still left a blurred box and a smear (13.1 dB).
+  `OGEC-9c` removes that by painting uncovered background from one whole frame per 8 (24-25 dB in the cloud, about
+  the per-frame level; plan 9.23, PC recheck open). It needs up to 8 frames of look-ahead and one whole-frame paint per
+  window (moving objects 27-30% slower than without it, pans a third faster). The object itself is still painted
+  lightly, and background uncovered only on a clip's very last frame still comes from a box.
+  Per-frame refinement has no trail but flickers and costs about 2x more.
 - `NEXUS_SD_DECODE=tiny` (TAESD) is lower quality than the full decoder (about 27 dB vs banded); use it for previews
   and the video loop, not for final pictures. It is chosen when the engine loads, not per request (plan 9.16).
 - Tiled decoding is slower than a full decode because overlaps are decoded twice.
@@ -308,6 +320,7 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 
 - `OGEC-9` video loop: [`143229Z`](../../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md) (per-frame baseline and first loop), [`151035Z`](../../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), [`152645Z`](../../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md) (shipped loop: still 7.7x,
   pan 2.3x and steadier, moving object 2.6x with a trail). Plan 9.12.
+- `OGEC-9c` look-ahead plate: [`092752Z`](../../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md) (swept area 15.3 -> 25.1 dB and 17.3 -> 24.2 dB, pan 1.5x faster). Plan 9.23.
 - `OGEC-9b` trail: proxy matrix [`225241Z`](../../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md) (moving object 37.6 -> 52.6 dB, still and pan
   unchanged), trail scores [`225301Z`](../../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md) (SD-Turbo 13.8 -> 14.8 dB; per-frame 24.2 dB) and the SD-Turbo runs
   listed in plan 9.15.

@@ -17,6 +17,23 @@
 ### Result
 - Gate on set 4 NOT met: overall 92.0% (target 90), authors 77.1% (target 85). 44.8 s per document on 4 cores, runtime
   peak memory 13.2 GiB. Run `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15`. Next gate = row NTI-149 (new set 5).
+## 2026-12-22 - Sheprd concepts plan: worktrees, overlap, test rail, signed relay list
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
+  SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
+
+### Fixed
+- `ogec_video::run_loop`: background that a moving object uncovers was painted in small, light boxes and stayed behind
+  as a blurred box and a smear (13.1 dB on the owner's PC). It now comes from one whole painting of a frame up to
+  `plate_window` (8) frames ahead. Swept area at 512 px in the cloud: 15.3 -> 25.1 dB (large object) and 17.3 -> 24.2 dB
+  (earlier reference clip). Pans are 1.5x faster and steadier (33.4 -> 37.5 dB); moving objects cost 27-30% more time.
+  Plan 9.23, run [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). PC recheck open.
+
+### Added
+- `VideoSpec::plate_window`, `FrameReport::plate_share`, `OGEC_VIDEO_PLATE`, `ogec_video_measure.py --plate`
+  (0 turns the plate off).
 ## 2026-12-22 - NXDB-49: is building from existing models worth it (tests and helpers)
 
 ### Added

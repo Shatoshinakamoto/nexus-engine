@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 09:40:48 | front-matter-nti145-unit | `e88f5e9` | pass | [NTI-145 front matter unit tests and lint (nexus-runtime lib)](runs/2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9/RUN.md) |
+| 2026-12-22 09:38:44 | docs | `63fde0a` | pass | [Docs tests and roadmap census check after the Sheprd plan sync (wave 3)](runs/2026-12-22_093844Z_docs_63fde0a/RUN.md) |
+| 2026-12-22 09:27:52 | runtime-ogec | `3fd0f0e` | pass | [OGEC-9c look-ahead plate: trail, pan, still and proxy checks at 512 px](runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md) |
 | 2026-12-22 09:13:57 | runtime-nxdb49-distil-real | `186a3aa` | pass | [NXDB-49-2 distil savings: teacher tokens saved by distilled store pages](runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) |
 | 2026-12-22 09:09:06 | share | `feb0ec3` | pass | [Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)](runs/2026-12-22_090906Z_share_feb0ec3/RUN.md) |
 | 2026-12-22 09:06:39 | bench | `50ddcab` | pass | [Minimum-score rule: shared test cases](runs/2026-12-22_090639Z_bench_50ddcab/RUN.md) |
