@@ -1,3 +1,54 @@
+## 2026-12-22 - SD-Turbo loads in less memory, sliced attention, and the planner around real pictures (LTX-E28..E30)
+
+### Added
+- Sliced attention for SD-Turbo (LTX-E29), opt-in with `NEXUS_SD_ATTENTION=sliced`: a second kernel over the same
+  weights that never builds the full score matrix. Working memory at 768 pixels falls from 3.50 to 0.50 GiB and a
+  step gets about 10 to 25 % faster. In 7 real pictures no colour value is more than 1 of 255 away from the default picture.
+- `crates/nexus-runtime/src/media_plan_hook.rs` (LTX-E30), opt-in with `NEXUS_MEDIA_PLAN_HOOK=1`: the media job
+  planner now runs around real SD-Turbo text-to-image jobs. It uses the full decoder when it fits and the banded one
+  when not (same pixels), refuses a job that cannot fit with a 503 before anything is loaded, and learns proofs and
+  stage times from finished jobs. `NEXUS_MEDIA_PLAN_ALLOW_SLICED=1` lets it use sliced attention. Off by default; the
+  default path runs no planner code, and pictures through the hook are bit-identical to it.
+- `POST /v1/nexus/media/plan`: new optional fields `job.attention`, `allow_sliced` and `decoders_loaded`; the answer has
+  `closeness` (`identical`, `rounding`, `preview`).
+- `crates/nexus-runtime/examples/sd_turbo_paths.rs`: makes the same picture two ways (attention kernels, decoders,
+  loaders, hook) and counts the differing colour values.
+
+### Changed
+- SD-Turbo reads its U-Net one tensor at a time (LTX-E28). Peak memory while loading falls from 7.74 to 5.01 GiB and
+  loading from 7.5 to 6.4 s; weights, model hash and pixels are the same. `NEXUS_SD_LOAD=buffered` selects the old
+  loader.
+- The planner's SD-Turbo law is fitted again to 25 pictures of the changed engine (held-out pictures: peak memory
+  0.1 % off on average, total time 7.9 %). A decoder that still has to be loaded is now part of the need.
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md`: LTX-E28, E29 and E30 done, build log in section 6.3.
+
+Runs: `HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b` (memory, times, pictures) and `HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c` (tests).
+
+## 2026-12-22 - Front matter: document text no longer goes to a proxy or a redirect target
+
+### Security
+- `nexus-docconv --front-matter` ignores proxy settings and follows no redirect. Before this fix a set `HTTP_PROXY` or
+  a redirect from the model's address received the text. An endpoint that answers with a redirect now makes
+  the conversion fail (exit 2). Test: `crates/nexus-runtime/tests/front_matter_stays_local.rs`, run
+  [here](../HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb/RUN.md). Details: `docs/SECURITY-LOG.md`.
+
+## 2026-12-22 - Draft contract for opening a separate IDE on Windows, and an updated letter (FQK-43)
+
+### Added
+- [External IDE contract](files/external-ide-contract.md) (`nexus-external-ide`, version 1, draft): how NEXUS Desktop
+  will find an IDE that is a separate program, ask for its version and state, and open it. The first use is a Windows
+  build of the owner's unofficial Kairos-IDE fork. The IDE brings a small control program with three commands. Each
+  state has its own exit code. The option names, reason words and numbers from 10 upwards are our own. Opening the
+  IDE starts no new agent work; interrupted agents may go on only if the person switched that on in the IDE. Nothing
+  is built.
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): section 4.7, row FQK-43, two new owner decisions (8.2 items 13
+  and 14) and PC check FQK-PC-9.
+
+### Changed
+- The letter to the author (plan 9.3, ready and not sent; only the owner sends it) now says that the fork's Windows
+  plan is public as a draft, where the contract page came from, which rule the agents follow, and what happens without
+  an answer.
+
 ## 2026-12-22 - Community hub: a separate data folder is its own peer, confirmations in plain words, split models and picture encoders named right (SWM-20, CSH-59, CSH-PC-3b)
 
 The rest of what the PC check of the hub on Windows 11 found (engine `5e7e037e5`), and one wider fault that turned up
