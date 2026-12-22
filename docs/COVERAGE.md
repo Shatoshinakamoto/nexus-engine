@@ -28,7 +28,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/coordinator-workflows.md` | `tests/e2e/harness.py` | 23 |
 | F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 18 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
-| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/features/a2a-client.md` | `tests/e2e/run_e2e.py` | 27 |
+| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/features/a2a-client.md` | `tests/e2e/run_e2e.py` | 28 |
 | F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 16 |
 | F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 14 |
 | F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | M6 | `docs/features/nexus-runtime.md` | `crates/nexus-runtime/tests/runtime_integration.rs` | 17 |

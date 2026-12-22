@@ -153,6 +153,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`nbs_tally_check.sh`: verdicts and standing from public benchmark records](../commands/nbs-tally-check.md)
 - [`nbs_hardware_export_check.sh`: scores per model and hardware class from signed records](../commands/nbs-hardware-export-check.md)
 - [`nbs_evidence_check.sh`: evidence lines from signed benchmark results](../commands/nbs-evidence-check.md)
+- [`nbs_decide_escalate_check.sh`: a second model for the unsure answers of `decide`](../commands/nbs-decide-escalate-check.md)
+- [`compare_escalation.py`: is a second model worth asking on your questions?](../commands/compare-escalation.md)
 - [`nbs_queue_decentral_check.sh`: queue order, claim winner and draws from signed records](../commands/nbs-queue-decentral-check.md)
 - [`nbs_runtime_pick_routes.sh`: the runtime's model pick by minimum score](../commands/nbs-runtime-pick-routes.md)
 - [Benchmark archive (`HistoryTest/benchmarks/`): full reports, metrics and zipped raw data per benchmark](../features/benchmark-archive.md)

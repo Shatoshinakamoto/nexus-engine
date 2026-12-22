@@ -1,3 +1,17 @@
+## 2026-12-22 — Escalation in `decide`: an unconfirmed answer never reads as confirmed, and only a signed local score chooses the second model (NBS-48, NXDB-74)
+- **Type:** hardening (new opt-in options of a local command; one shared input check)
+- **CVE / CWE / advisory:** none; CWE-636, CWE-345, CWE-367, CWE-835, CWE-400, CWE-20, CWE-863, CWE-117, CWE-73; NIST SI-7, SI-10, SI-17, AC-3
+- **Severity:** not scored. No new packages (`Cargo.toml` and `Cargo.lock` unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `crates/nexus-runtime/src/decide_escalate.rs` (new), `crates/nexus-runtime/src/bench_pick.rs` (`PickParams::to_min`, `Installed::unchanged`, `Outcome::path`), `crates/nexus-runtime/src/main.rs` (`decide` options), `scripts/real/nbs_decide_escalate_check.sh` (new), `scripts/decision/compare_escalation.py` (new)
+- **What changed:** `nexus-runtime decide` can ask a second model once about the items the first one is unsure of. The person names the second model, or the smallest larger model with a good enough result signed on this computer is taken. Without `--escalate-below` the command works as before.
+- **Why it is secure now:** only the `accept` step of the nexus-database rule counts as sure; every other outcome is `uncertain` with a fixed reason, a confidence that is not a number counts as 0, a model without a stored temperature is refused unless raw confidence was asked for, and a failed second model ends with exit code 1 after every line is printed (CWE-636, NIST SI-17). A model chosen by score is known by the hash of its bytes and by a verified result of the configured key; a better result signed by another key does not count, and each line names both hashes (CWE-345, NIST SI-7). The file is compared again after loading (CWE-367). The two passes are fixed in the code, so no item is asked a third time (CWE-835). Items, names, temperatures, folders and limits are checked before a model is loaded, the first model is released before the second is opened, and nothing is hashed when no item needs it (CWE-400, CWE-20, NIST SI-10). The operator's opt-in licence rule applies to a model that nobody named (CWE-863, NIST AC-3). Names are allow-listed before they are printed, question text is never printed, and a relative results folder is refused (CWE-117, CWE-73). The pick route and the command share one range check, so the two can't drift apart.
+- **Residual risk:** `accept` says that a model was sure, not that it is right; a second model can also replace a right answer by a wrong one (the first answer stays in the line). A benchmark score is a hint about other questions. The output is not signed. The size and change-time check notices ordinary changes, not someone who can write to the models folder and set file times. The licence rule does not stop a model that the person names on the command line, as before.
+- **Verification:** gate `scripts/real/nbs_decide_escalate_check.sh` with the real binaries, tiny models and two real ones
+  (hostile names, damaged files, a result of another key, a refused licence, wrong temperatures): pass,
+  [`2026-12-22_162340Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md); unit tests:
+  [`2026-12-22_164103Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_164103Z_bench_1a699c7/RUN.md); 300 real questions:
+  [`2026-12-22_163135Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md). Formal compliance needs an assessment.
+
 ## 2026-12-22 — Approval questions name every change, provider and argument
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-862, CWE-636, CWE-20
@@ -7,6 +21,16 @@
 - **Why it is secure now:** the list comes from the change itself, so it cannot say less than what happens (NIST AC-3, CM-5). Nothing is cut without saying so; what does not fit fails closed (CWE-636). Text from the file is cleaned of control and bidirectional characters (CWE-150), and steering text is quoted (OWASP LLM01).
 - **Residual risk:** the confirmation shows the first 200 characters of a long text and its length; the whole text is in the preview. `nexus-settings import --apply` asks no question.
 - **Verification:** `HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d`.
+
+## 2026-12-22 — Desktop installers: the browser agent's program, the app's own copy first, every service program signed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-427 (uncontrolled search path element), CWE-347 (signature check), CWE-209
+- **Severity:** no CVSS score assigned. No attack is known. The signed Windows release (SignPath) already signed and checked `nexus-s2-converter`; only a build signed with `package.mjs --sign` left it out.
+- **Affected:** `claude-rust/core/src/fast_bridge.rs` and `browse_bridge.rs` (which program is started), `claude-rust/scripts/package.mjs`, `signing.mjs`, `service-programs.mjs` (what an installer carries), `crates/nexus-proxy/src/bin/nexus-browse.rs`, `mcp_nx/browser.rs`.
+- **What changed:** the desktop takes `nexus-browse`, `fast-anything` and the other shipped programs from the installed app's `bin/` folder before any `PATH` folder. The bundled programs are one fixed list per system, and the signing step uses the same list. `nexus-browse` is new in the Linux and macOS installers; it is not in the Windows one, where it cannot run.
+- **Why it is secure now:** a program of the same name in a `PATH` folder no longer comes before the shipped one (NIST CM-7, SI-7), and only absolute folders are searched. A service program cannot be in a signed installer without a signature. The new messages are fixed texts without the browser's output.
+- **What to know:** the installers carry one more program that opens web pages. It starts only after **Start** in the native dialog, with a cleared environment, and it needs a Chromium that the person installed.
+- **Verification:** `HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9`.
 
 ## 2026-12-22 — Autonomous distillation: the daily time limit holds for lessons that never finish
 - **Type:** patch

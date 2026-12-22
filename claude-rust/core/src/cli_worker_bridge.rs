@@ -251,7 +251,7 @@ impl Bridge {
         if let Some(list) = v.get_mut("presets").and_then(Value::as_array_mut) {
             for p in list.iter_mut() {
                 let prog = p.get("program").and_then(Value::as_str).unwrap_or("");
-                p["installed"] = json!(super::fast_bridge::find_program(prog).is_some());
+                p["installed"] = json!(super::fast_bridge::find_program(prog, None).is_some());
             }
         }
         // SECURITY: the label of what limits a worker, not of what limits a local connector: on Windows a connector
@@ -327,7 +327,7 @@ impl Bridge {
             return Ok(json!({ "ok": false, "code": "E_UNAVAILABLE",
                 "error": "The NEXUS runtime is not running. Start it on Home so the worker has a model." }));
         }
-        let Some(program) = super::fast_bridge::find_program(preset.program) else {
+        let Some(program) = super::fast_bridge::find_program(preset.program, None) else {
             return Ok(json!({ "ok": false, "code": "E_UNAVAILABLE",
                 "error": format!("{} is not installed (no `{}` program in an absolute PATH folder).", preset.name, preset.program) }));
         };

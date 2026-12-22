@@ -1,0 +1,13 @@
+
+running 8 tests
+test telemetry_vii_artifact_exists ... ok
+test telemetry_vii_hybrid ... ok
+test telemetry_vii_latent_cursor ... ok
+test telemetry_vii_ledger ... ok
+test telemetry_vii_sandbox ... ok
+test telemetry_vii_subgoal ... ok
+test telemetry_vii_twin ... ok
+test telemetry_vii_twin_sync ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
