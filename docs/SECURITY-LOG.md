@@ -6,7 +6,7 @@
 - **What changed:** a lock entry can record that one part of a repository is under stricter terms than its model card says. Sana's card says Apache-2.0, but its Gemma-2 text encoder is under the Gemma Terms of Use, so the entry is fetched only with `--accept-licence`. Both Sana entries are pinned to one commit with a digest for every file.
 - **Why it is secure now:** a permissive card no longer opens the licence gate for a stricter part. The measuring script is offline, reads safetensors and JSON only, never runs code from a model folder and starts its children without a shell (CWE-78).
 - **Accepted risk:** Pillow 13.0.0 in a throw-away environment. The script reads and writes only its own PNG and JPEG files and uses neither `ImageMath` nor TIFF.
-- **Verification:** `python3 -I tests/real/runtime/test_fetch_models.py`: 12 passed. Run folder: `HistoryTest/runs/@RUN@`.
+- **Verification:** `python3 -I tests/real/runtime/test_fetch_models.py`: 12 passed. Run folder: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f`.
 
 ## 2026-12-22 — Picture jobs that cannot fit are refused before loading (opt-in); SD-Turbo's load peak removed (LTX-E28..E30)
 - **Type:** hardening

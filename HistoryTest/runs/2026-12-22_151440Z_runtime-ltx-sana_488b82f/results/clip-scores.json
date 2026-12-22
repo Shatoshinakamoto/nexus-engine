@@ -1,0 +1,546 @@
+{
+ "turbo-512-s1": {
+  "pictures": [
+   {
+    "png": "fox.png",
+    "prompt": "a photo of a red fox sitting in fresh snow, sharp focus",
+    "clip_score": 0.3574,
+    "best_decoy": 0.1654,
+    "own_is_best": true
+   },
+   {
+    "png": "fruit.png",
+    "prompt": "an oil painting of a bowl of fruit on a wooden table",
+    "clip_score": 0.3532,
+    "best_decoy": 0.1762,
+    "own_is_best": true
+   },
+   {
+    "png": "neon.png",
+    "prompt": "a neon-lit city street at night in the rain",
+    "clip_score": 0.3503,
+    "best_decoy": 0.1738,
+    "own_is_best": true
+   },
+   {
+    "png": "three-cups.png",
+    "prompt": "three blue coffee cups in a row on a white shelf",
+    "clip_score": 0.3423,
+    "best_decoy": 0.1321,
+    "own_is_best": true
+   },
+   {
+    "png": "sign.png",
+    "prompt": "a wooden sign in a forest with the word HELLO painted on it",
+    "clip_score": 0.2943,
+    "best_decoy": 0.178,
+    "own_is_best": true
+   },
+   {
+    "png": "cat-book.png",
+    "prompt": "a black cat lying on top of an open book next to a lit candle",
+    "clip_score": 0.3663,
+    "best_decoy": 0.1621,
+    "own_is_best": true
+   },
+   {
+    "png": "lake.png",
+    "prompt": "a mountain lake at sunrise with a small red boat",
+    "clip_score": 0.3176,
+    "best_decoy": 0.1546,
+    "own_is_best": true
+   },
+   {
+    "png": "robot.png",
+    "prompt": "a small yellow robot watering a potted sunflower on a balcony",
+    "clip_score": 0.3935,
+    "best_decoy": 0.1649,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.3469,
+  "mean_margin": 0.1835,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.16.0+cpu",
+   "transformers": "5.27.1",
+   "clip": "clip"
+  }
+ },
+ "turbo-512-s2": {
+  "pictures": [
+   {
+    "png": "fox.png",
+    "prompt": "a photo of a red fox sitting in fresh snow, sharp focus",
+    "clip_score": 0.3489,
+    "best_decoy": 0.1785,
+    "own_is_best": true
+   },
+   {
+    "png": "fruit.png",
+    "prompt": "an oil painting of a bowl of fruit on a wooden table",
+    "clip_score": 0.3798,
+    "best_decoy": 0.1869,
+    "own_is_best": true
+   },
+   {
+    "png": "neon.png",
+    "prompt": "a neon-lit city street at night in the rain",
+    "clip_score": 0.3424,
+    "best_decoy": 0.1708,
+    "own_is_best": true
+   },
+   {
+    "png": "three-cups.png",
+    "prompt": "three blue coffee cups in a row on a white shelf",
+    "clip_score": 0.3459,
+    "best_decoy": 0.148,
+    "own_is_best": true
+   },
+   {
+    "png": "sign.png",
+    "prompt": "a wooden sign in a forest with the word HELLO painted on it",
+    "clip_score": 0.3092,
+    "best_decoy": 0.1749,
+    "own_is_best": true
+   },
+   {
+    "png": "cat-book.png",
+    "prompt": "a black cat lying on top of an open book next to a lit candle",
+    "clip_score": 0.3703,
+    "best_decoy": 0.1625,
+    "own_is_best": true
+   },
+   {
+    "png": "lake.png",
+    "prompt": "a mountain lake at sunrise with a small red boat",
+    "clip_score": 0.3018,
+    "best_decoy": 0.1644,
+    "own_is_best": true
+   },
+   {
+    "png": "robot.png",
+    "prompt": "a small yellow robot watering a potted sunflower on a balcony",
+    "clip_score": 0.335,
+    "best_decoy": 0.1861,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.3417,
+  "mean_margin": 0.1701,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.16.0+cpu",
+   "transformers": "5.27.1",
+   "clip": "clip"
+  }
+ },
+ "turbo-512-s4": {
+  "pictures": [
+   {
+    "png": "fox.png",
+    "prompt": "a photo of a red fox sitting in fresh snow, sharp focus",
+    "clip_score": 0.3411,
+    "best_decoy": 0.1823,
+    "own_is_best": true
+   },
+   {
+    "png": "fruit.png",
+    "prompt": "an oil painting of a bowl of fruit on a wooden table",
+    "clip_score": 0.3773,
+    "best_decoy": 0.1845,
+    "own_is_best": true
+   },
+   {
+    "png": "neon.png",
+    "prompt": "a neon-lit city street at night in the rain",
+    "clip_score": 0.3526,
+    "best_decoy": 0.1714,
+    "own_is_best": true
+   },
+   {
+    "png": "three-cups.png",
+    "prompt": "three blue coffee cups in a row on a white shelf",
+    "clip_score": 0.3501,
+    "best_decoy": 0.1435,
+    "own_is_best": true
+   },
+   {
+    "png": "sign.png",
+    "prompt": "a wooden sign in a forest with the word HELLO painted on it",
+    "clip_score": 0.2883,
+    "best_decoy": 0.1688,
+    "own_is_best": true
+   },
+   {
+    "png": "cat-book.png",
+    "prompt": "a black cat lying on top of an open book next to a lit candle",
+    "clip_score": 0.3648,
+    "best_decoy": 0.1561,
+    "own_is_best": true
+   },
+   {
+    "png": "lake.png",
+    "prompt": "a mountain lake at sunrise with a small red boat",
+    "clip_score": 0.2957,
+    "best_decoy": 0.1646,
+    "own_is_best": true
+   },
+   {
+    "png": "robot.png",
+    "prompt": "a small yellow robot watering a potted sunflower on a balcony",
+    "clip_score": 0.3495,
+    "best_decoy": 0.2072,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.3399,
+  "mean_margin": 0.1676,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.16.0+cpu",
+   "transformers": "5.27.1",
+   "clip": "clip"
+  }
+ },
+ "sprint-512-s2": {
+  "pictures": [
+   {
+    "png": "fox.png",
+    "prompt": "a photo of a red fox sitting in fresh snow, sharp focus",
+    "clip_score": 0.3413,
+    "best_decoy": 0.1662,
+    "own_is_best": true
+   },
+   {
+    "png": "fruit.png",
+    "prompt": "an oil painting of a bowl of fruit on a wooden table",
+    "clip_score": 0.3387,
+    "best_decoy": 0.1895,
+    "own_is_best": true
+   },
+   {
+    "png": "neon.png",
+    "prompt": "a neon-lit city street at night in the rain",
+    "clip_score": 0.3088,
+    "best_decoy": 0.1873,
+    "own_is_best": true
+   },
+   {
+    "png": "three-cups.png",
+    "prompt": "three blue coffee cups in a row on a white shelf",
+    "clip_score": 0.3382,
+    "best_decoy": 0.1947,
+    "own_is_best": true
+   },
+   {
+    "png": "sign.png",
+    "prompt": "a wooden sign in a forest with the word HELLO painted on it",
+    "clip_score": 0.3517,
+    "best_decoy": 0.2245,
+    "own_is_best": true
+   },
+   {
+    "png": "cat-book.png",
+    "prompt": "a black cat lying on top of an open book next to a lit candle",
+    "clip_score": 0.3481,
+    "best_decoy": 0.1771,
+    "own_is_best": true
+   },
+   {
+    "png": "lake.png",
+    "prompt": "a mountain lake at sunrise with a small red boat",
+    "clip_score": 0.335,
+    "best_decoy": 0.1779,
+    "own_is_best": true
+   },
+   {
+    "png": "robot.png",
+    "prompt": "a small yellow robot watering a potted sunflower on a balcony",
+    "clip_score": 0.4075,
+    "best_decoy": 0.1917,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.3462,
+  "mean_margin": 0.1575,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.16.0+cpu",
+   "transformers": "5.27.1",
+   "clip": "clip"
+  }
+ },
+ "sana-512-s20": {
+  "pictures": [
+   {
+    "png": "fox.png",
+    "prompt": "a photo of a red fox sitting in fresh snow, sharp focus",
+    "clip_score": 0.3429,
+    "best_decoy": 0.1736,
+    "own_is_best": true
+   },
+   {
+    "png": "fruit.png",
+    "prompt": "an oil painting of a bowl of fruit on a wooden table",
+    "clip_score": 0.3355,
+    "best_decoy": 0.1594,
+    "own_is_best": true
+   },
+   {
+    "png": "neon.png",
+    "prompt": "a neon-lit city street at night in the rain",
+    "clip_score": 0.3594,
+    "best_decoy": 0.1732,
+    "own_is_best": true
+   },
+   {
+    "png": "three-cups.png",
+    "prompt": "three blue coffee cups in a row on a white shelf",
+    "clip_score": 0.3568,
+    "best_decoy": 0.1537,
+    "own_is_best": true
+   },
+   {
+    "png": "sign.png",
+    "prompt": "a wooden sign in a forest with the word HELLO painted on it",
+    "clip_score": 0.314,
+    "best_decoy": 0.1626,
+    "own_is_best": true
+   },
+   {
+    "png": "cat-book.png",
+    "prompt": "a black cat lying on top of an open book next to a lit candle",
+    "clip_score": 0.3865,
+    "best_decoy": 0.1739,
+    "own_is_best": true
+   },
+   {
+    "png": "lake.png",
+    "prompt": "a mountain lake at sunrise with a small red boat",
+    "clip_score": 0.3428,
+    "best_decoy": 0.1718,
+    "own_is_best": true
+   },
+   {
+    "png": "robot.png",
+    "prompt": "a small yellow robot watering a potted sunflower on a balcony",
+    "clip_score": 0.3542,
+    "best_decoy": 0.1481,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.349,
+  "mean_margin": 0.1845,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.16.0+cpu",
+   "transformers": "5.27.1",
+   "clip": "clip"
+  }
+ },
+ "turbo-1024-s2": {
+  "pictures": [
+   {
+    "png": "fox.png",
+    "prompt": "a photo of a red fox sitting in fresh snow, sharp focus",
+    "clip_score": 0.2954,
+    "best_decoy": 0.1719,
+    "own_is_best": true
+   },
+   {
+    "png": "fruit.png",
+    "prompt": "an oil painting of a bowl of fruit on a wooden table",
+    "clip_score": 0.3373,
+    "best_decoy": 0.2168,
+    "own_is_best": true
+   },
+   {
+    "png": "neon.png",
+    "prompt": "a neon-lit city street at night in the rain",
+    "clip_score": 0.3424,
+    "best_decoy": 0.1726,
+    "own_is_best": true
+   },
+   {
+    "png": "three-cups.png",
+    "prompt": "three blue coffee cups in a row on a white shelf",
+    "clip_score": 0.3461,
+    "best_decoy": 0.1734,
+    "own_is_best": true
+   },
+   {
+    "png": "sign.png",
+    "prompt": "a wooden sign in a forest with the word HELLO painted on it",
+    "clip_score": 0.3698,
+    "best_decoy": 0.1503,
+    "own_is_best": true
+   },
+   {
+    "png": "cat-book.png",
+    "prompt": "a black cat lying on top of an open book next to a lit candle",
+    "clip_score": 0.3658,
+    "best_decoy": 0.1664,
+    "own_is_best": true
+   },
+   {
+    "png": "lake.png",
+    "prompt": "a mountain lake at sunrise with a small red boat",
+    "clip_score": 0.3311,
+    "best_decoy": 0.1541,
+    "own_is_best": true
+   },
+   {
+    "png": "robot.png",
+    "prompt": "a small yellow robot watering a potted sunflower on a balcony",
+    "clip_score": 0.3374,
+    "best_decoy": 0.1654,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.3407,
+  "mean_margin": 0.1693,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.16.0+cpu",
+   "transformers": "5.27.1",
+   "clip": "clip"
+  }
+ },
+ "sprint-1024-s1": {
+  "pictures": [
+   {
+    "png": "fox.png",
+    "prompt": "a photo of a red fox sitting in fresh snow, sharp focus",
+    "clip_score": 0.3505,
+    "best_decoy": 0.1652,
+    "own_is_best": true
+   },
+   {
+    "png": "fruit.png",
+    "prompt": "an oil painting of a bowl of fruit on a wooden table",
+    "clip_score": 0.3296,
+    "best_decoy": 0.1445,
+    "own_is_best": true
+   },
+   {
+    "png": "neon.png",
+    "prompt": "a neon-lit city street at night in the rain",
+    "clip_score": 0.3449,
+    "best_decoy": 0.1807,
+    "own_is_best": true
+   },
+   {
+    "png": "three-cups.png",
+    "prompt": "three blue coffee cups in a row on a white shelf",
+    "clip_score": 0.3647,
+    "best_decoy": 0.1865,
+    "own_is_best": true
+   },
+   {
+    "png": "sign.png",
+    "prompt": "a wooden sign in a forest with the word HELLO painted on it",
+    "clip_score": 0.3905,
+    "best_decoy": 0.1743,
+    "own_is_best": true
+   },
+   {
+    "png": "cat-book.png",
+    "prompt": "a black cat lying on top of an open book next to a lit candle",
+    "clip_score": 0.3688,
+    "best_decoy": 0.1742,
+    "own_is_best": true
+   },
+   {
+    "png": "lake.png",
+    "prompt": "a mountain lake at sunrise with a small red boat",
+    "clip_score": 0.3378,
+    "best_decoy": 0.188,
+    "own_is_best": true
+   },
+   {
+    "png": "robot.png",
+    "prompt": "a small yellow robot watering a potted sunflower on a balcony",
+    "clip_score": 0.3724,
+    "best_decoy": 0.1847,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.3574,
+  "mean_margin": 0.1826,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.16.0+cpu",
+   "transformers": "5.27.1",
+   "clip": "clip"
+  }
+ },
+ "sprint-1024-s2": {
+  "pictures": [
+   {
+    "png": "fox.png",
+    "prompt": "a photo of a red fox sitting in fresh snow, sharp focus",
+    "clip_score": 0.3526,
+    "best_decoy": 0.169,
+    "own_is_best": true
+   },
+   {
+    "png": "fruit.png",
+    "prompt": "an oil painting of a bowl of fruit on a wooden table",
+    "clip_score": 0.3377,
+    "best_decoy": 0.1633,
+    "own_is_best": true
+   },
+   {
+    "png": "neon.png",
+    "prompt": "a neon-lit city street at night in the rain",
+    "clip_score": 0.3499,
+    "best_decoy": 0.1707,
+    "own_is_best": true
+   },
+   {
+    "png": "three-cups.png",
+    "prompt": "three blue coffee cups in a row on a white shelf",
+    "clip_score": 0.3618,
+    "best_decoy": 0.1742,
+    "own_is_best": true
+   },
+   {
+    "png": "sign.png",
+    "prompt": "a wooden sign in a forest with the word HELLO painted on it",
+    "clip_score": 0.3429,
+    "best_decoy": 0.1508,
+    "own_is_best": true
+   },
+   {
+    "png": "cat-book.png",
+    "prompt": "a black cat lying on top of an open book next to a lit candle",
+    "clip_score": 0.3794,
+    "best_decoy": 0.1734,
+    "own_is_best": true
+   },
+   {
+    "png": "lake.png",
+    "prompt": "a mountain lake at sunrise with a small red boat",
+    "clip_score": 0.325,
+    "best_decoy": 0.1755,
+    "own_is_best": true
+   },
+   {
+    "png": "robot.png",
+    "prompt": "a small yellow robot watering a potted sunflower on a balcony",
+    "clip_score": 0.3495,
+    "best_decoy": 0.1706,
+    "own_is_best": true
+   }
+  ],
+  "mean_clip_score": 0.3498,
+  "mean_margin": 0.1814,
+  "retrieval": 1.0,
+  "engine": {
+   "torch": "2.16.0+cpu",
+   "transformers": "5.27.1",
+   "clip": "clip"
+  }
+ }
+}

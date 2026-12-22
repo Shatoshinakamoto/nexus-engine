@@ -14,7 +14,7 @@
 - `scripts/real/clip_score.py` also works with transformers 5.x.
 - `docs/commands/mend-conflicts.md` and the plan: the conflict mender passed on Windows (LTX-PC-1).
 
-Runs: `HistoryTest/runs/@RUN@` (pictures, times, scores) and
+Runs: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f` (pictures, times, scores) and
 `HistoryTest/runs/2026-12-22_153041Z_tools-mender_e31bc61` (mender on Windows).
 
 ## 2026-12-22 - SD-Turbo loads in less memory, sliced attention, and the planner around real pictures (LTX-E28..E30)

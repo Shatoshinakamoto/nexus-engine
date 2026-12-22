@@ -263,7 +263,7 @@ Apache-2.0. The plain 20-step Sana model does not beat SD-Turbo on speed.
 The owner agreed to fetch and measure the Sana models. Method: the authors' reference code (diffusers 0.43.0, torch
 2.16.0) for all three models on the 4-core cloud machine, numbers in f32 (Sana's text encoder in bf16, as stored),
 eight prompts, seed 7, every part in its own process. Script and manual:
-[`ltx-e31-sana-step0`](../commands/ltx-e31-sana-step0.md). Pictures and raw numbers: `HistoryTest/runs/@RUN@`.
+[`ltx-e31-sana-step0`](../commands/ltx-e31-sana-step0.md). Pictures and raw numbers: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f`.
 
 Seconds are medians of eight pictures with the model already loaded:
 
