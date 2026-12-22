@@ -440,7 +440,14 @@ on unseen layouts.
      never count. Since `NTI-149` these rules are the fallback, not the main path (11.8 has the comparison).
    - **Title:** when it is missing, dropped, or only says "Press release", the document's own headline or subject
      line is used.
-6. The block ends with `generated: "local-model <id>"`.
+6. Titles no list knows (`NTI-151`). An abbreviation with a dot or an ordinal sign ("Geom.", "Dña.", "Eng.º") and
+   an article ("The Reverend ...") in front of a name are cut by their shape. For every remaining author of three
+   or more words (at most three per document) the model gets one more short question
+   (`front_matter::title_prompt`): which words are a title, rank, office or degree, and which are the name. The
+   answer is accepted only when it is the same name with whole words removed and at least two words left
+   (`front_matter_signers::trimmed_to`); otherwise, or when the request fails, the name stays as it was. A given
+   name that is also a title word (Dean, Earl, Prince, Duke, King, Bishop ...) is never cut.
+7. The block ends with `generated: "local-model <id>"`.
 
 ```yaml
 ---
@@ -462,6 +469,7 @@ dropped: [authors]
 | Document text sent off the machine | `--fm-endpoint` must be `http(s)` to a loopback host without user info; anything else exits 64; the client is `nexus_tls::http_client` with a 300 s timeout | NIST SC-7, CWE-918 |
 | The model invents a value | every kept name, title, organisation and date must be found in the document; others are dropped and named | OWASP LLM09 |
 | A hostile or wrong role makes someone an author | roles only choose CANDIDATES; each must still be a personal name found in the document, and at most 40 people and 10 authors are read | CWE-20, CWE-400, OWASP LLM09 |
+| The title question lets the model rewrite a name | its answer may only remove whole words from a name that is already grounded; two words must remain; at most 3 questions per document, 64 tokens each; the name enters the question as a JSON string | OWASP LLM09, CWE-20, CWE-400, CWE-116 |
 | Hostile model output | serde_json only, allow-listed shapes and lengths, control characters removed; answer body capped (1 MiB) | CWE-20, CWE-400, OWASP LLM05 |
 | A title adds YAML keys or ends the block | every value is a double-quoted, escaped scalar; newlines and tabs become spaces | CWE-116 |
 | A failed model call silently drops the block | the conversion is refused (exit 2) instead of writing a document without the block the person asked for | CWE-754 |
