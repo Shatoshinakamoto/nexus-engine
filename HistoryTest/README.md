@@ -170,6 +170,7 @@ runs.
 | 2026-12-22 13:48:10 | front-matter-nti151-unit | `aba3e5a` | pass | [NTI-151 front-matter unit tests (title marks, title answer can only shorten a name)](runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a/RUN.md) |
 | 2026-12-22 13:45:58 | desktop | `8b4645a` | pass | [Hub PC fix 2 in the desktop window code: launch plan, parity fixtures, build and unit tests (CSH-PC-3b)](runs/2026-12-22_134558Z_desktop_8b4645a/RUN.md) |
 | 2026-12-22 13:45:40 | share | `8b4645a` | pass | [Hub PC fixes 1 and 2 on a real runtime: key folder and Windows line endings (CSH-PC-3b)](runs/2026-12-22_134540Z_share_8b4645a/RUN.md) |
+| 2026-12-22 13:44:15 | ci | `8b86dd3` | pass | [CI cancel rule for main: 9 checks and the roadmap census](runs/2026-12-22_134415Z_ci_8b86dd3/RUN.md) |
 | 2026-12-22 13:41:37 | site | `ee55099` | pass | [Site: all diagrams drawn, reference pages rebuilt, undrawn-diagram gate (11 tests) plus site checks](runs/2026-12-22_134137Z_site_ee55099/RUN.md) |
 | 2026-12-22 13:37:12 | share | `8b4645a` | pass | [Hub PC fixes 1 and 2: Rust unit tests, Tauri compile check, fmt and clippy (CSH-PC-3b)](runs/2026-12-22_133712Z_share_8b4645a/RUN.md) |
 | 2026-12-22 13:36:02 | docs | `851cf8d` | pass | [Docs checks after the Sheprd plan sync (third PC pass results)](runs/2026-12-22_133602Z_docs_851cf8d/RUN.md) |

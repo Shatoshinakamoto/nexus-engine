@@ -2716,6 +2716,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_133602Z_docs_851cf8d,2026-12-22T13:36:02Z,docs,851cf8d,,cloud container,pass,,,,Docs checks after the Sheprd plan sync (third PC pass results)
 2026-12-22_133712Z_share_8b4645a,2026-12-22T13:37:12Z,share,8b4645a,main,cloud container,pass,795,0,19,"Hub PC fixes 1 and 2: Rust unit tests, Tauri compile check, fmt and clippy (CSH-PC-3b)"
 2026-12-22_134137Z_site_ee55099,2026-12-22T13:41:37Z,site,ee55099,claude/project-thread-y2fgpw,cloud container,pass,11,0,0,"Site: all diagrams drawn, reference pages rebuilt, undrawn-diagram gate (11 tests) plus site checks"
+2026-12-22_134415Z_ci_8b86dd3,2026-12-22T13:44:15Z,ci,8b86dd3,claude/ci-main-no-cancel-179794657827720,cloud container,pass,20,0,0,CI cancel rule for main: 9 checks and the roadmap census
 2026-12-22_134540Z_share_8b4645a,2026-12-22T13:45:40Z,share,8b4645a,main,cloud container,pass,34,0,0,Hub PC fixes 1 and 2 on a real runtime: key folder and Windows line endings (CSH-PC-3b)
 2026-12-22_134558Z_desktop_8b4645a,2026-12-22T13:45:58Z,desktop,8b4645a,main,cloud container,pass,663,0,2,"Hub PC fix 2 in the desktop window code: launch plan, parity fixtures, build and unit tests (CSH-PC-3b)"
 2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a,2026-12-22T13:48:10Z,front-matter-nti151-unit,aba3e5a,,cloud container,pass,18,0,0,"NTI-151 front-matter unit tests (title marks, title answer can only shorten a name)"

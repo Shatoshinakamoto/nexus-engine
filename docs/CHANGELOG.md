@@ -1,3 +1,20 @@
+## 2026-12-22 - CI runs on `main` finish again instead of being cancelled by the next push
+
+### Fixed
+- `.github/workflows/ci.yml`: `concurrency.cancel-in-progress` was `true` for every ref, so each push to `main`
+  cancelled the CI run before it. Pushes arrived about every 6 minutes and a full run takes 75 to 105 minutes: 95 of
+  the 99 newest runs on `main` were cancelled (half of them within 6 minutes) and none finished after 00:49 UTC, so
+  nobody could see whether `main` still built and passed its tests. The value is now
+  `${{ github.ref != 'refs/heads/main' }}`: a run on `main` that has started always finishes, the newest push waits
+  behind it, and older waiting pushes are dropped. Branches and pull requests still cancel their older run.
+- `docs/configuration/ci-workflow.md`: three statements were out of date. `cargo fmt` and `cargo clippy` do fail the
+  `rust` job (since 2026-12-19), that job's time limit is 120 minutes, and the `fuzz` job was missing from the table.
+
+### Added
+- `tests/test_ci_concurrency.py` (9 tests, standard library only): fails if a newer push would cancel a run on
+  `main` again, if a job sets its own cancel rule, or if a job has no time limit (a stuck run on `main` is no longer
+  ended by the next push). Runs in the existing `e2e-validate` job.
+
 ## 2026-12-22 - Front matter: titles in front of an author's name are cut; gate on set 6 missed by one document (NTI-151)
 
 ### Changed
@@ -13,6 +30,7 @@
   other causes. About 59 s per document. Runs: [gate](../HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a/RUN.md) (its note says
   how set 6 was not fully blind), [unit tests](../HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a/RUN.md).
 - Follow-up `NTI-152`.
+
 ## 2026-12-22 - NXDB-49 on the PC: the quick merged model scores between its sources (49-1), distil savings hold with a 7B teacher (49-2)
 
 ### Added

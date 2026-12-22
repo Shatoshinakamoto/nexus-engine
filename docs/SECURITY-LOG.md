@@ -1,3 +1,13 @@
+## 2026-12-22 — CI results for `main` were lost to cancelled runs; runs on `main` now finish
+- **Type:** patch (one CI setting) and hardening (a test that keeps it)
+- **CVE / CWE / advisory:** none; NIST SP 800-218 PW.8, NIST SP 800-53 SA-11, SI-2, CM-3
+- **Severity:** not scored. No product code changed. The effect was a missing test signal: from 2026-12-21 19:45 UTC to 2026-12-22 13:23 UTC, 95 of 99 CI runs on `main` were cancelled by the next push, 2 passed, 1 failed (55c951531) and 1 was waiting. Tests, the fuzz job and the container smoke test did not report on most commits.
+- **Affected:** `.github/workflows/ci.yml` (`concurrency.cancel-in-progress`), `docs/configuration/ci-workflow.md`
+- **What changed:** `cancel-in-progress` is `${{ github.ref != 'refs/heads/main' }}` instead of `true`. A run on `main` that has started is left to finish; one newer push waits behind it. Other branches and pull requests keep the old behaviour. `tests/test_ci_concurrency.py` fails if the setting is changed back or a job has no time limit.
+- **Why it is secure now:** a fault that reaches `main` is reported by a finished run instead of being hidden by the next push (NIST SA-11, SSDF PW.8). The expression only compares `github.ref`, which GitHub sets, with a fixed text; it never reaches a shell (CWE-78). No permission, secret, trigger, action or job changed (checked by loading both versions: everything except `concurrency` is equal).
+- **Residual risk:** while a run on `main` is going, only the newest push waits, so one finished run covers several commits and does not say which of them broke something. A run on `main` holds its runners to the end, up to each job's `timeout-minutes`.
+- **Verification:** `python3 -m unittest tests.test_ci_concurrency`: 9 passed; against the old workflow file the rule test fails, as it should. Run folder: `HistoryTest/runs/2026-12-22_134415Z_ci_8b86dd3`.
+
 ## 2026-12-22 — Front matter: the model's answer about a title can only shorten a name (NTI-151)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-400, OWASP LLM09
@@ -7,6 +17,7 @@
 - **Why it is secure now:** the answer is accepted only when it is a run of whole words of the already grounded name, at least two words long, so the model cannot add or change a word (OWASP LLM09, CWE-20). The name enters the question as a JSON string (CWE-116). Requests, answer tokens and body size are capped (CWE-400), and a failed request leaves the name unchanged. The endpoint check is unchanged (loopback only, NIST SC-7). No dependency was added.
 - **Accepted risk:** a wrong answer can drop a real given name; a guard list covers given names that are also titles, and none was cut in 48 held-out documents.
 - **Verification:** gate run on set 6: 0 ungrounded values, 4 of 4 non-loopback endpoints refused; the accuracy target itself was missed (`HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a`); 18 unit tests (`HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a`); clippy with `-D warnings -A unknown_lints` exit 0.
+
 ## 2026-12-22 — A test or portable desktop copy no longer signs with the person's key; skills with Windows line endings are signed byte for byte (CSH-PC-3b)
 - **Type:** patch (two faults found by the PC check of the hub on Windows 11) and hardening (the pack lock)
 - **CVE / CWE / advisory:** none; CWE-668 (a resource exposed to the wrong sphere: the person's signing key used by a test copy), CWE-345 and CWE-353 (what is signed must be what was reviewed), CWE-732, CWE-667, CWE-400, CWE-15 and CWE-454 (why the desktop passes no environment on); NIST SC-12, SI-7, SP 800-57 (one key, one purpose)
