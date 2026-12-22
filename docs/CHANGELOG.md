@@ -1,3 +1,18 @@
+## 2026-12-22 - Autonomous distillation with a decentralized ledger, and LoRA job records (DST-1..7, LTS-1)
+
+### Added
+- `crates/nexus-distil` and the command `nexus-distil`: signed benchmark results decide which model teaches which, item by
+  item and per skill; a licence rule for the pair; signed plan, result, check and LoRA job records in one hash chain per
+  signer, merged between peers without a server. Docs: [nexus-distil](commands/nexus-distil.md),
+  [record formats](files/distil-record-formats.md).
+- `nexus-runtime distil`: trains a student language model from a teacher (word probabilities or written answers), keeps the
+  adapter only when the held-out loss falls by at least 1 %. Docs: [distil](commands/distil.md).
+- `nexus-runtime distil-auto`: the autonomous step, `off` by default, then `suggest` or `local`. Docs:
+  [distil-auto](commands/distil-auto.md), [feature page](features/autonomous-distillation.md).
+- Plan [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) with the rows
+  for nexus-p2p-network, and gate `scripts/real/dst_distil_real.sh`.
+  Runs: RUN_LINKS
+
 ## 2026-12-22 - Shared test cases for the minimum-score rule (NBS-45)
 
 ### Added

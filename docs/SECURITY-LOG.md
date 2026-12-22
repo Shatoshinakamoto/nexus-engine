@@ -1,3 +1,13 @@
+## 2026-12-22 — Nobody becomes a teacher on their own word, and private training data cannot be offered to others (DST, LTS-1)
+- **Type:** hardening (new feature, `off` by default)
+- **CVE / CWE / advisory:** none. CWE-345 (a plan is recomputed from the signed benchmark records it cites; a network plan needs two agreeing producers), CWE-347 (Ed25519, optional ML-DSA-65; the record kind is the signature domain), CWE-200 / CWE-359 (a job with private data can only name the local machine), CWE-862 (only named or admitted machines may train a job), CWE-400 (record, ledger, daily time and growth caps), NIST AU-10 (hash chain per signer, fork proof), AC-3, AC-4.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-distil` (new), `crates/nexus-runtime/src/distil_job.rs`, `distil_auto.rs` (new), `main.rs`. No new third-party dependencies.
+- **What changed:** models can train each other without a person choosing the pair. Unknown licences, provisional scores, unknown power state and too little free space all mean no training.
+- **Why it is secure now:** every choice can be checked by any peer; adapters are signed, stored switched off, and dropped when the held-out loss does not improve; training rows that repeat a benchmark question are removed first.
+- **Not covered:** a provider that trains on data can read it; a small hidden trigger in a stranger's adapter can pass the checks; paraphrased benchmark questions are not detected. Formal compliance needs an assessment.
+- **Verification:** RUN_LINKS
+
 ## 2026-12-22 — Peers chosen by benchmark score must prove it (NBS-43/44)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none. CWE-347 (card signed by the node key it names), CWE-345 (newest known result counts, foreign results refused, confirmation only from admitted keys), CWE-613 (cards at most 30 days), CWE-20 / CWE-400 (shape checks and caps), CWE-636 (every doubt refuses the peer).

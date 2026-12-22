@@ -223,6 +223,93 @@ enum Commands {
         receipt: Option<PathBuf>,
     },
 
+    /// Distil a stronger model into a smaller one: the teacher prepares lessons, the student trains a LoRA adapter, and
+    /// a signed `.nxu` is written only when the student got better on held-out rows (DST-5). CPU only.
+    Distil {
+        /// The model that learns (`.nexus` or GGUF).
+        #[arg(long)]
+        student: PathBuf,
+        /// The model that teaches. Check its licence with `nexus-distil pairs` first.
+        #[arg(long)]
+        teacher: PathBuf,
+        /// JSONL training rows `{"prompt", "answer"?}`; a teacher answer that disagrees with `answer` is left out.
+        #[arg(long)]
+        train: PathBuf,
+        /// JSONL rows `{"prompt", "answer"}` the student never trains on (at most 2,000).
+        #[arg(long)]
+        heldout: PathBuf,
+        /// JSONL benchmark items; training rows that repeat one are removed. Needed for a network plan.
+        #[arg(long)]
+        benchmark: Option<PathBuf>,
+        /// Signed adapter to write (must not exist).
+        #[arg(long)]
+        out: PathBuf,
+        /// Run report to write (JSON, must not exist), the input of `nexus-distil result`.
+        #[arg(long)]
+        report: PathBuf,
+        /// `auto` uses the teacher's word probabilities (`logits`) when both models share a vocabulary, else its
+        /// written `answers`.
+        #[arg(long, default_value = "auto", value_parser = ["auto", "logits", "answers"])]
+        mode: String,
+        /// Whose text the student learns from: the `teacher`'s own answers, or the rows' `reference` answers weighted
+        /// by the teacher's word probabilities (logits mode only, much faster).
+        #[arg(long, default_value = "teacher", value_parser = ["teacher", "reference"])]
+        text: String,
+        /// Optimiser steps.
+        #[arg(long, default_value_t = 100)]
+        steps: usize,
+        /// Rows per step in answers mode (logits mode takes one).
+        #[arg(long, default_value_t = 1)]
+        batch: usize,
+        /// Adapter rank (1..=64).
+        #[arg(long, default_value_t = 8)]
+        rank: usize,
+        /// LoRA alpha.
+        #[arg(long, default_value_t = 16.0)]
+        alpha: f32,
+        /// AdamW learning rate.
+        #[arg(long, default_value_t = 2e-4)]
+        lr: f64,
+        /// Seed of the adapter initialisation.
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        /// Teacher probabilities kept per position in logits mode (1..=1024).
+        #[arg(long, default_value_t = 64)]
+        top_k: usize,
+        /// Longest lesson in tokens, prompt included (at most 1024); longer rows are skipped.
+        #[arg(long, default_value_t = 512)]
+        max_seq: usize,
+        /// Longest answer in tokens.
+        #[arg(long, default_value_t = 384)]
+        max_new: usize,
+        /// Held-out rows the student answers before and after training; 0 checks the loss only.
+        #[arg(long, default_value_t = 0)]
+        check_answers: usize,
+        /// Signing key file; same default as `train-lora`.
+        #[arg(long)]
+        key: Option<PathBuf>,
+        /// Validity of the signed adapter in hours (1..=720).
+        #[arg(long, default_value_t = 168)]
+        lifetime_hours: i64,
+        /// Memory budget for the student's weights in MiB. Default: three quarters of the free memory.
+        #[arg(long)]
+        max_resident_mb: Option<u64>,
+    },
+
+    /// One autonomous distillation step: read signed scores, pick the lesson worth most, train, keep or drop, sign the
+    /// result (DST-7). Off unless the configuration says `suggest` or `local`; see docs/commands/distil-auto.md.
+    DistilAuto {
+        /// Configuration file (JSON).
+        #[arg(long)]
+        config: PathBuf,
+        /// Repeat the step with this pause (5..=1440). Without it one step runs.
+        #[arg(long, value_parser = clap::value_parser!(u64).range(5..=1440))]
+        every_minutes: Option<u64>,
+        /// Growth limits policy file (default: NEXUS_GROWTH_LIMITS or the per-user growth-limits.json).
+        #[arg(long)]
+        growth_limits: Option<PathBuf>,
+    },
+
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
     Serve {
         /// Directory containing `.nexus` model files.
@@ -3380,6 +3467,156 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 }
             }
             Ok(())
+        }
+
+        Commands::Distil {
+            student,
+            teacher,
+            train,
+            heldout,
+            benchmark,
+            out,
+            report,
+            mode,
+            text,
+            steps,
+            batch,
+            rank,
+            alpha,
+            lr,
+            seed,
+            top_k,
+            max_seq,
+            max_new,
+            check_answers,
+            key,
+            lifetime_hours,
+            max_resident_mb,
+        } => {
+            use nexus_distil::record::{Mode, Text};
+            use nexus_runtime::distil_job::{DistilJob, DistilSettings};
+            use nexus_runtime::RuntimeError;
+            let bad = |e: String| RuntimeError::InvalidInput(e);
+            // SECURITY: refused before the work, and the writer below refuses again (CWE-59).
+            if report == out || std::fs::symlink_metadata(&report).is_ok() {
+                return Err(bad("the report file already exists".into()));
+            }
+            let key = key
+                .or_else(nexus_runtime::nxu::default_key_path)
+                .ok_or_else(|| bad("no signing key path: pass --key".into()))?;
+            // DRV-15: adapter and report are written under the drive write safeguards' defaults, like `train-lora`.
+            let guard = nexus_ollama::write_guard::WriteGuard::new(
+                nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new()
+                    .drive_write_config(),
+            )
+            .map_err(|_| bad("drive safeguard settings refused".into()))?;
+            let _scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(guard));
+            let done = nexus_runtime::distil_job::distil_job(
+                &DistilJob {
+                    student: &student,
+                    teacher: &teacher,
+                    train: &train,
+                    heldout: &heldout,
+                    benchmark: benchmark.as_deref(),
+                    out: &out,
+                    key: &key,
+                },
+                &DistilSettings {
+                    mode: match mode.as_str() {
+                        "logits" => Some(Mode::Logits),
+                        "answers" => Some(Mode::Answers),
+                        _ => None,
+                    },
+                    text: if text == "reference" {
+                        Text::Reference
+                    } else {
+                        Text::Teacher
+                    },
+                    steps,
+                    batch,
+                    rank,
+                    alpha,
+                    lr,
+                    seed,
+                    top_k,
+                    max_seq,
+                    max_new,
+                    check_answers,
+                    lifetime_hours,
+                },
+                max_resident_mb,
+                &|| None,
+                &|phase, n, of| {
+                    if n % 10 == 0 || n == of {
+                        eprintln!("[nexus-runtime] distil: {phase} {n}/{of}");
+                    }
+                },
+            )
+            .map_err(bad)?;
+            let io = |_| bad("the report could not be written".into());
+            let body = serde_json::to_vec_pretty(&done.run)
+                .map_err(|_| RuntimeError::Format("the report could not be encoded".into()))?;
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&report)
+                .map_err(io)?;
+            std::io::Write::write_all(&mut f, &body).map_err(io)?;
+            println!(
+                "{}",
+                serde_json::to_string(&done)
+                    .map_err(|_| RuntimeError::Format("the result could not be encoded".into()))?
+            );
+            Ok(())
+        }
+
+        Commands::DistilAuto {
+            config,
+            every_minutes,
+            growth_limits,
+        } => {
+            let bad = nexus_runtime::RuntimeError::InvalidInput;
+            loop {
+                // Read again on every step, so the person can turn it off or change a limit while it waits.
+                let c = nexus_runtime::distil_auto::load_config(&config).map_err(bad)?;
+                let (limits, _) = nexus_runtime::growth_limits::resolve(
+                    growth_limits.as_deref(),
+                    &Default::default(),
+                )
+                .map_err(bad)?;
+                // DRV-15: adapters and records are written under the drive write safeguards' defaults.
+                let guard = nexus_ollama::write_guard::WriteGuard::new(
+                    nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new()
+                        .drive_write_config(),
+                )
+                .map_err(|_| bad("drive safeguard settings refused".into()))?;
+                let _scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(guard));
+                let done = nexus_runtime::distil_auto::tick(
+                    &c,
+                    &limits,
+                    nexus_runtime::passive_train::on_ac_power(),
+                    &nexus_share::publish::now_utc,
+                    &|phase, n, of| {
+                        if n % 10 == 0 || n == of {
+                            eprintln!("[nexus-runtime] distil-auto: {phase} {n}/{of}");
+                        }
+                    },
+                )
+                // SECURITY: an error ends the loop, so a broken setup cannot retrain or sign forever (CWE-400).
+                .map_err(bad)?;
+                println!(
+                    "{}",
+                    serde_json::to_string(&done).map_err(|_| {
+                        nexus_runtime::RuntimeError::Format(
+                            "the result could not be encoded".into(),
+                        )
+                    })?
+                );
+                match every_minutes {
+                    Some(m) => std::thread::sleep(std::time::Duration::from_secs(m * 60)),
+                    None => return Ok(()),
+                }
+            }
         }
 
         Commands::TrainLora {

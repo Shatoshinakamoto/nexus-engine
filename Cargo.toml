@@ -72,6 +72,9 @@ members = [
     # Network benchmark scoring core: benchmark registry, signed result/import records, NEXUS Universal Score
     # (plan docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md, NBS-1/3/20): docs/features/network-benchmark-scoring.md
     "crates/nexus-bench",
+    # Autonomous distillation: evidence-based teacher choice, licence gate, signed records and per-peer ledger, LoRA
+    # job record (plan docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md): docs/features/autonomous-distillation.md
+    "crates/nexus-distil",
     # Plain-text .nxs sheets: units, exact arithmetic, uncertainty (OMS-E1, docs/roadmap/OMASHEET-CONCEPTS-PLAN.md).
     "crates/nexus-sheet",
 ]
@@ -104,6 +107,7 @@ nexus-redact = { path = "crates/nexus-redact" }
 nexus-pq-sign = { path = "crates/nexus-pq-sign" }
 nexus-share = { path = "crates/nexus-share" }
 nexus-bench = { path = "crates/nexus-bench" }
+nexus-distil = { path = "crates/nexus-distil" }
 nexus-sitelearn = { path = "crates/nexus-sitelearn" }
 nexus-fm-sys = { path = "crates/nexus-fm-sys" }
 nexus-router9 = { path = "crates/nexus-router9" }
