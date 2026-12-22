@@ -42,7 +42,8 @@ fi
 test ! -e "$W/run/bad/samples.jsonl"
 $B verify "$W/rec" --require-pq >/dev/null
 $B score "$W/rec" --rounds 200 > "$W/score.json"
-$B block "$W/rec" --model "$CID" | grep -q "Speed and usage" || { echo "block lacks usage table"; exit 1; }
+$B block "$W/rec" --model "$CID" > "$W/block.md"  # a file: `grep -q` would close a pipe while the tool still writes
+grep -q "Speed and usage" "$W/block.md" || { echo "block lacks usage table"; exit 1; }
 python3 -I - "$W/score.json" "$CID" "$LIMIT" "$ADAPTERS" <<'PY'
 import json, sys
 s = json.load(open(sys.argv[1])); cid = sys.argv[2]; n = int(sys.argv[3])
