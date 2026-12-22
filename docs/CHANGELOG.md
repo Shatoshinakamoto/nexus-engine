@@ -268,6 +268,18 @@
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
 
+## 2026-12-22 - OGEC-8a: many-step patch profile and few-step vs many-step check
+
+### Added
+- `crates/nexus-runtime/examples/ogec_sd21_profile.rs`: the OGEC-2 patch profile on the native SD 2.1-base many-step
+  sampler (development harness, CPU only).
+
+### Changed
+- Plan row `OGEC-8` now names what it waits on (a diffusion-transformer flow-matching engine, which `NRT-7` does not
+  include). Plan 9.24: SD-Turbo at 1-4 steps matches SD 2.1 at 20 steps on CLIP score (0.32-0.33 vs 0.335) at 4-7x
+  less time; freezing patches for good in a 20-step run breaks pictures (17-21 dB), so it is not built. Run
+  [114936Z](../HistoryTest/runs/2026-12-22_114936Z_runtime-ogec_377cf20/RUN.md).
+
 ## 2026-12-22 - PRC-28 and PRC-29 passed on the PC
 
 ### Changed
