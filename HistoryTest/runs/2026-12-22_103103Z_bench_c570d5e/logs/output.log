@@ -1,0 +1,6 @@
+smallest model that meets the floor is picked; the other computer's 99 % does not lift the small one
+--confident, age, hardware and key are respected
+the newest run of a model decides
+renamed file, bad candidates, bad key, NaN and unknown benchmark refused
+real model: qwen2.5-0.5b-instruct-q4_k_m.gguf (491400032 bytes) picked at its real GSM8K score 51 %, refused one point above
+PASS: nbs_local_pick_check

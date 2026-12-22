@@ -150,7 +150,24 @@ pub async fn download_car(
     cap: u64,
     dst: &Path,
 ) -> Result<u64, String> {
-    let resp = tokio::time::timeout(IDLE, c.get(url).header("Accept", ipfs::CAR_ACCEPT).send())
+    download_car_request(c.get(url), cap, dst).await
+}
+
+/// Most bytes a CAR of a package with these limits may have: block bytes plus a varint and CID per block and the
+/// header.
+pub(crate) fn car_cap(lim: &nexus_share::publish::InstallLimits) -> u64 {
+    lim.max_total_bytes
+        .saturating_add((lim.max_blocks as u64).saturating_mul(128))
+        .saturating_add(1 << 20)
+}
+
+/// [`download_car`] for a prepared request (the community hub adds its access key, share_hub.rs).
+pub(crate) async fn download_car_request(
+    req: reqwest::RequestBuilder,
+    cap: u64,
+    dst: &Path,
+) -> Result<u64, String> {
+    let resp = tokio::time::timeout(IDLE, req.header("Accept", ipfs::CAR_ACCEPT).send())
         .await
         .map_err(|_| "timeout")?
         .map_err(|_| "http_failed")?;
@@ -232,11 +249,7 @@ pub async fn fetch_package(
     }
     let root = ipfs::cid_text(&v.manifest.root_cid)?;
     let lim = nexus_share::licence::limits_for(&v.manifest);
-    // CAR framing: a varint + CID per block and the header, on top of the block bytes.
-    let cap = lim
-        .max_total_bytes
-        .saturating_add((lim.max_blocks as u64).saturating_mul(128))
-        .saturating_add(1 << 20);
+    let cap = car_cap(&lim);
     let c = client()?;
     let found = routed_gateways(&c, cfg, &root).await;
     let gateways = ipfs::gateways_to_try(cfg, &found);
@@ -440,6 +453,17 @@ pub async fn handle_fetch(
     let Some(sd) = swarm_dir() else {
         return err(StatusCode::CONFLICT, "no settings folder");
     };
+    // SECURITY: items the hub authority revoked are refused on every path (CSH-18).
+    if let Err(e) = crate::share_hub::check_revoked_fresh(
+        &sd,
+        &v.manifest_cid.to_string(),
+        &v.publisher_key,
+        false,
+    )
+    .await
+    {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, &e);
+    }
     // SECURITY: one IPFS fetch at a time (CWE-770).
     if BUSY.swap(true, Ordering::SeqCst) {
         return err(

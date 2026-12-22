@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dbddbb0f9bc6f779a517f1eeea6d80f49efb1b52ab1d0be6437e1ea43ddb42df",
+   "size": 1690
+  },
+  "command.txt": {
+   "sha256": "b871615823b95ada85e77f9e33cb8bea5bc3d1e3332d88e627a80fa204bd95a1",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "5615152bbc8253c193e8dcc87772fd4ba6dcd3e1097511f6b936aa62e6c73baf",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "ba8db5efd445acdde2fcbcb956d624e7cd525e5b7765a49dda82a30d9f10c674",
+   "size": 7153
+  },
+  "results/summary.txt": {
+   "sha256": "47f60ac0fbbb76e27eab59a4bd370bded80d0b08ab4482797b70c93ecd6afa49",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3826bc36bc0c33bb7535b130c984683042b1cd8b8ad7a9f3ba0b7a9369bacfd8",
+  "run_id": "2026-12-22_101837Z_runtime-ogec-pc_8a2dac6"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c570d5ee4f0c71e42b6472fbd0e3e7bb569b5262",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T10:30:57Z",
+  "dirty": true,
+  "duration_s": 3.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_103057Z_bench_c570d5e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 100,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-47 local model pick: nexus-bench crate tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -7,7 +7,8 @@
  * Inputs: `shareStatus`, `shareSearch` and `shareManifest` (local listing index and README preview) through the bridge; the person's chosen folder name and pasted manifest text (UNTRUSTED).
  * Outputs: `shareSeed`, `shareFetch` and `shareList` runtime calls (both SENSITIVE_RUNTIME_ACTIONS: the shell asks with a native
  *          confirmation first, NIST AC-3 / AU-2); `shareIpfsFetch` and `shareIpfsPin` when public IPFS is on. The publish
- *          wizard is CommunityPublish.tsx.
+ *          wizard is CommunityPublish.tsx, the hub settings are CommunityHub.tsx; `shareHubFetch` and `shareHubPublish`
+ *          (also confirmed by the shell) when a hub is set.
  * Security:
  *  - Seeding offers a package to the network and a fetch downloads one, so both are confirmed by the shell.
  *  - The summary is a preview only; the runtime verifies the signature and every block (CWE-345) and installs into
@@ -20,12 +21,14 @@
 import { useMemo, useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { manifestSummary, parseDetail, parseSearch, parseShareStatus, seedProblem, MAX_MANIFEST_CHARS } from "../lib/communityShare";
+import { hubReady, hubRefusal, parseHubStatus } from "../lib/communityHub";
 import { parseIpfs, publishRefusal } from "../lib/communityPublish";
 import { formatBytes, SHARE_KINDS, type Listing } from "../lib/sharePreview";
+import { CommunityHub } from "./CommunityHub";
 import { CommunityPublish } from "./CommunityPublish";
 import { SharePreview } from "./SharePreview";
 import { toast, useAsync } from "../lib/store";
-import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TextArea } from "./ui";
+import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
 
 export function CommunityShare() {
   const bridge = useBridge();
@@ -35,6 +38,10 @@ export function CommunityShare() {
   const ipfsLoad = useAsync(() => asLoad(bridge.runtime.call<unknown>("shareIpfsStatus")), [], 15000);
   const ipfs = useMemo(() => parseIpfs(ipfsLoad.data), [ipfsLoad.data]);
   const ipfsReady = ipfs !== null && ipfs.on && !ipfs.offline;
+  // CSH-10 / CSH-18: the hub this computer reads, if any; polled faster while a hub request runs.
+  const hubLoad = useAsync(() => asLoad(bridge.runtime.call<unknown>("shareHubStatus")), [], 5000);
+  const hub = useMemo(() => parseHubStatus(hubLoad.data), [hubLoad.data]);
+  const [hubFiles, setHubFiles] = useState(false);
   const [pkg, setPkg] = useState("");
   const [manifest, setManifest] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,6 +117,28 @@ export function CommunityShare() {
     ipfsLoad.refresh();
   };
 
+  /** Downloads the hub's own copy; the runtime verifies the same signature and blocks. */
+  const fetchHub = async () => {
+    if (!summary || !summary.ok) return toast("info", "Paste a signed nexus-share manifest first.");
+    setBusy(true);
+    const r = await bridge.runtime.call("shareHubFetch", { manifest });
+    setBusy(false);
+    if (r.ok) toast("ok", "Downloading from the hub", "The result shows under Community hub when it is done.");
+    else if (!r.declined) toast("danger", "Download not started", hubRefusal(r.error));
+    hubLoad.refresh();
+  };
+
+  const listOnHub = async () => {
+    const p = seedProblem(pkg);
+    if (p) return toast("info", p);
+    setBusy(true);
+    const r = await bridge.runtime.call("shareHubPublish", { package: pkg, files: hubFiles });
+    setBusy(false);
+    if (r.ok) toast("ok", `Sending ${pkg} to the hub`, "The result shows under Community hub when it is done.");
+    else if (!r.declined) toast("danger", "Not sent", hubRefusal(r.error));
+    hubLoad.refresh();
+  };
+
   const pin = async () => {
     const p = seedProblem(pkg);
     if (p) return toast("info", p);
@@ -125,16 +154,16 @@ export function CommunityShare() {
     <Card title="Community" subtitle="Share LoRA adapters, quorums, skills and other packages with other NEXUS computers">
       {status.loading && !s ? <p>Loading…</p> : null}
       {s && !s.running ? (
-        <Callout tone="info" title="Community sharing is off">
-          Turn on the peer swarm and "Share community packages" above to seed and fetch community packages. It stays off
-          until you choose it.
+        <Callout tone="info" title="Sharing between computers is off">
+          Turn on the peer swarm and "Share community packages" above to seed packages and fetch them from other NEXUS
+          computers. It stays off until you choose it. Search, a hub and public IPFS work without it.
         </Callout>
       ) : null}
-      {s?.running ? (
+      {s ? (
         <>
           <KeyValues
             items={[
-              ["Seeding store", `${formatBytes(s.storeBytes)} of ${formatBytes(s.storeCap)}`],
+              ["Seeding store", s.running ? `${formatBytes(s.storeBytes)} of ${formatBytes(s.storeCap)}` : "off"],
               ["Ready to seed", s.packages.length ? s.packages.join(", ") : "none (use Publish below)"],
               ["Installed", s.installed.length ? `${s.installed.length} package(s)` : "none"],
               [
@@ -154,7 +183,7 @@ export function CommunityShare() {
               ],
             ]}
           />
-          <Field label="Search" hint="Packages this computer seeds, installed or was given.">
+          <Field label="Search" hint="Packages this computer seeds, installed, was given or got from a hub.">
             <Input aria-label="Search words" value={words} maxLength={200} onChange={(e) => setWords(e.target.value)} />
           </Field>
           <Select
@@ -187,9 +216,20 @@ export function CommunityShare() {
               options={[{ value: "", label: "Choose…" }, ...s.packages.map((p) => ({ value: p, label: p }))]}
             />
           </Field>
-          <Button onClick={seed} busy={busy} disabled={!pkg}>
+          <Button onClick={seed} busy={busy} disabled={!pkg || !s.running}>
             Seed
           </Button>{" "}
+          {hubReady(hub) ? (
+            <>
+              <Button variant="ghost" onClick={listOnHub} busy={busy} disabled={!pkg}>
+                List on the hub
+              </Button>{" "}
+              <span className="row" style={{ gap: 8, display: "inline-flex" }}>
+                <Switch label="Also upload the files to the hub" checked={hubFiles} onChange={setHubFiles} />
+                <span className="small">Also upload the files (the hub must allow your key)</span>
+              </span>{" "}
+            </>
+          ) : null}
           {ipfsReady && ipfs.canPin ? (
             <Button variant="ghost" onClick={pin} busy={busy} disabled={!pkg}>
               Publish on IPFS
@@ -226,9 +266,14 @@ export function CommunityShare() {
                 {summary.summary.mature ? <Badge tone="warn">Mature (18+)</Badge> : null}{" "}
                 {summary.summary.pointerOnly ? <Badge tone="neutral">Pointer only</Badge> : null}
               </div>
-              <Button onClick={fetchIt} busy={busy}>
+              <Button onClick={fetchIt} busy={busy} disabled={!s.running}>
                 Fetch and install
               </Button>{" "}
+              {hubReady(hub) ? (
+                <Button variant="ghost" onClick={fetchHub} busy={busy}>
+                  Get from the hub
+                </Button>
+              ) : null}{" "}
               {ipfsReady ? (
                 <Button variant="ghost" onClick={fetchIpfs} busy={busy}>
                   Fetch from IPFS
@@ -243,6 +288,7 @@ export function CommunityShare() {
       ) : null}
       {status.error && !s ? <Callout tone="danger">{status.error}</Callout> : null}
     </Card>
+    <CommunityHub status={hub} refresh={hubLoad.refresh} />
     <CommunityPublish seedReady={s?.running === true} onDone={status.refresh} />
     </>
   );

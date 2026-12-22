@@ -216,10 +216,11 @@ export function prepareReadme(md: unknown): { text: string; truncated: boolean }
 }
 
 /** Checks a `nexus-share preview` answer. */
-export function parsePreview(v: unknown): { text: string; generated: boolean; truncated: boolean } | null {
+export function parsePreview(v: unknown): { text: string; generated: boolean; truncated: boolean; pending?: boolean } | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   const r = prepareReadme(o.markdown);
   if (!r) return null;
-  return { text: r.text, generated: o.generated === true, truncated: r.truncated || o.truncated === true };
+  // `pending`: the package has a README, but its files are not on this computer yet.
+  return { text: r.text, generated: o.generated === true, truncated: r.truncated || o.truncated === true, pending: o.pending === true };
 }

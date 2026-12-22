@@ -241,6 +241,16 @@ async fn packages_travel_over_swarm_sessions_and_stay_available() {
         .unwrap();
     assert_eq!(text.as_bytes(), &manifest[..]);
     assert!(preview.generated && preview.markdown.starts_with("# "));
+    // CSH-PC-3: before the blocks are here the page says the README comes with the package, and once this
+    // computer seeds the package the real README shows without an install.
+    assert!(preview.pending && !preview.markdown.contains("did not include"));
+    let own = share_node::open_store(&sw, share_node::DEFAULT_STORE_BYTES).unwrap();
+    share_node::seed_package(own.as_ref(), &w.join("pkg")).unwrap();
+    let (_, preview) = nexus_runtime::share_routes::listing_detail(&sw, &cid)
+        .unwrap()
+        .unwrap();
+    assert!(!preview.generated && !preview.pending);
+    assert_eq!(preview.markdown, "# Lab prompt\n");
     assert!(nexus_runtime::share_routes::listing_detail(&sw, "not-a-cid").is_err());
     // A: the publisher, seeding with the switch on.
     let a_store = seeded(&w.join("pkg"), "a_store");

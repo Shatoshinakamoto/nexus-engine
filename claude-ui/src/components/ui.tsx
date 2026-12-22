@@ -29,13 +29,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "default" | "primary" | "ghost" | "danger";
   size?: "md" | "sm";
   icon?: IconName;
-  /** Icon-only button: `children` is omitted and `label` becomes the accessible name and tooltip. */
+  /**
+   * With an `icon` and no `children`: an icon-only button, and `label` is its accessible name and tooltip.
+   * With neither `icon` nor `children`: `label` is the visible text. (It used to draw an empty, invisible button:
+   * PC check CSH-PC-3, 2026-12-22.)
+   */
   label?: string;
   busy?: boolean;
 }
 
 export function Button({ variant = "default", size = "md", icon, label, busy, className, children, ...rest }: ButtonProps) {
-  const iconOnly = children === undefined && label !== undefined;
+  const iconOnly = children === undefined && label !== undefined && icon !== undefined;
+  // A button must always show something: without an icon the label is the text.
+  const text = children ?? (icon === undefined ? label : undefined);
   return (
     <button
       type="button"
@@ -47,7 +53,7 @@ export function Button({ variant = "default", size = "md", icon, label, busy, cl
       className={cx("btn", variant !== "default" && variant, size === "sm" && "sm", iconOnly && "icon", className)}
     >
       {busy ? <Spinner /> : icon ? <Icon name={icon} size={size === "sm" ? 14 : 16} /> : null}
-      {children}
+      {text}
     </button>
   );
 }

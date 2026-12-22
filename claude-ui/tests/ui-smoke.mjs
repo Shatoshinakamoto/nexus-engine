@@ -279,6 +279,57 @@ async function run(theme) {
   await signIt.click();
   check(`[${theme}] publish: the signed package is shown`, await shows(page.getByText("sql-helper-1.0.0 is signed")));
 
+  // Swarm: every Community button can be seen (CSH-PC-3 found an invisible "Show README" on the PC).
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  const showReadme = page.getByRole("button", { name: "Show README" });
+  const box = (await shows(showReadme)) ? await showReadme.boundingBox() : null;
+  check(`[${theme}] community: "Show README" has visible text`, !!box && box.width > 60 && (await showReadme.innerText()).trim() === "Show README");
+  await showReadme.click();
+  check(`[${theme}] community: the README opens and the button turns to Hide`, (await shows(page.getByText("Ask for a query in plain words."))) && (await shows(page.getByRole("button", { name: "Hide README" }))));
+  await page.getByRole("button", { name: "Get this" }).click();
+  await shows(page.getByLabel("Signed manifest"));
+  // No button on the page is an empty box, and each one's text stands out from its background (WCAG 1.4.3, 4.5:1).
+  const dull = await page.evaluate(() => {
+    const lum = (c) => {
+      const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((x) => Number(x) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const alpha = (c) => { const p = c.match(/[\d.]+/g); return p.length > 3 ? Number(p[3]) : 1; };
+    const bg = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (alpha(c) > 0.9) return c; } return "rgb(255,255,255)"; };
+    const bad = [];
+    for (const b of document.querySelectorAll("main button:not([role=switch]):not([role=tab])")) {
+      const r = b.getBoundingClientRect();
+      if (r.width === 0) continue;
+      const text = b.innerText.trim();
+      if (!text && !b.querySelector("svg")) { bad.push(`empty: ${b.getAttribute("aria-label") ?? b.outerHTML.slice(0, 60)}`); continue; }
+      if (!text || b.disabled) continue;
+      const [a, c] = [lum(getComputedStyle(b).color), lum(bg(b))];
+      const ratio = (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05);
+      if (ratio < 4.5) bad.push(`${text}: ${ratio.toFixed(1)}`);
+    }
+    return bad;
+  });
+  check(`[${theme}] community: no button is empty or hard to read`, dull.length === 0, dull.join(" | "));
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-buttons.png`), fullPage: true });
+
+  // Swarm: the community hub card (CSH-10): set a hub, get listings; the typed key does not stay on the page.
+  await page.getByRole("button", { name: "Set up a hub" }).click();
+  const saveHub = page.getByRole("button", { name: "Save hub" });
+  await page.locator("#hub-url").fill("http://hub.example.org");
+  check(`[${theme}] hub: a plain http address cannot be saved`, await saveHub.isDisabled());
+  await page.locator("#hub-url").fill("https://hub.example.org");
+  await page.locator("#hub-accessKey").fill("demo-key-12345678");
+  check(`[${theme}] hub: the access key is a password field`, (await page.locator("#hub-accessKey").getAttribute("type")) === "password");
+  await axe(page, `[${theme}] Swarm › Hub form`);
+  await saveHub.click();
+  check(`[${theme}] hub: saved and shown without the key`, (await shows(page.getByText("saved on this computer"))) && (await page.getByText("demo-key-12345678").count()) === 0);
+  await page.getByRole("button", { name: "Get new listings" }).click();
+  check(`[${theme}] hub: the sync result is shown`, await shows(page.getByText("2 new, 0 already known", { exact: false }), 9000));
+  await page.getByRole("button", { name: "Change hub" }).click();
+  check(`[${theme}] hub: the key field starts empty again`, (await page.locator("#hub-accessKey").inputValue()) === "");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  if (shots) await page.locator("section, div").filter({ has: page.getByRole("heading", { name: "Community hub" }) }).last().screenshot({ path: join(out, `${theme}-hub.png`) });
+
   // Help: open a topic, then test the client connection.
   await openView(page, "Help");
   await page.getByRole("navigation", { name: "Help topics" }).getByRole("button", { name: "Using NEXUS with other apps" }).click();

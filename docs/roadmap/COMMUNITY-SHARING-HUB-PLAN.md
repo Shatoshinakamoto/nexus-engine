@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 built (PC recheck open) and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -276,7 +276,7 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-7 | engine | **Done 2026-12-21.** Fit grades against local models; "adapters that fit my models"; runtime load re-check | 5, 6 |
 | CSH-8 | engine | **Done 2026-12-21.** Local index (FTS5) + search filters + signed index snapshots | 1 |
 | CSH-9 | engine | **Done 2026-12-21** (preview text + desktop card; the tab is CSH-10). Safe Markdown renderer (desktop) + preview card | 1 |
-| CSH-10 | engine | **Partial 2026-12-22:** desktop Community card on the Swarm page (`CommunityShare.tsx`): status, seed, local search with kind filter and README preview, manifest summary, fetch and install, add a listing; runtime routes `share/search`, `share/manifest`, `share/list` over `swarm/share/index.sqlite`. Publish wizard with secret review (`CommunityPublish.tsx`, route `share/pack`) and the community and IPFS switches added 2026-12-22. Open: network-wide browse, PC click-through CSH-PC-3. Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
+| CSH-10 | engine | **Done in the cloud 2026-12-22 (PC recheck open):** desktop Community card on the Swarm page (`CommunityShare.tsx`): status, seed, local search with kind filter and README preview, manifest summary, fetch and install, add a listing; runtime routes `share/search`, `share/manifest`, `share/list` over `swarm/share/index.sqlite`. Publish wizard with secret review (`CommunityPublish.tsx`, route `share/pack`) and the community and IPFS switches added 2026-12-22. Hub client added 2026-12-22 (`share_hub.rs`, `CommunityHub.tsx`): listings of a hub, download of its copy, publish with optional upload, the master's revocation list obeyed. CSH-PC-3 ran on the PC 2026-12-22 (seed, search, fetch box, kill switch work; the invisible "Show README" button it found is fixed). Open: PC recheck of that button and click-through of the wizard and hub card (CSH-PC-3b). Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
 | CSH-11 | engine | **Done 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; runtime routes `/v1/nexus/swarm/share/{status,seed,fetch}` (`share_routes.rs`); `nexus share` in the main CLI (`claude-rust/core/src/share_cli.rs`, [command page](../commands/nexus-share-cli.md)). CLI `nexus share …` | 4, 8 |
 | CSH-12 | engine | **Done 2026-12-21:** block stores, protocol, multi-peer fetch with bans and resume, `share.community` switch and swarm routing (`nexus-swarm/src/community.rs`), CLI seed/fetch; CSH-12b runtime wiring (`nexus-runtime/src/share_node.rs`: seeding store as the manager's community hook, well-known community swarm id in adverts, `fetch_package` over live sessions, strikes for bad seeders; lab test `tests/share_community_lab.rs`). HTTP route and desktop button are CSH-10/11. Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
 | CSH-13 | engine | **Done 2026-12-22** (engine side): signed leases + availability (`lease.rs`), recruit picks and signed publisher-away requests (`recruit.rs`, CLI `recruit` / `away`); lease exchange through hubs is CSH-14/15; running the picks automatically from the desktop belongs to the Community card (CSH-10). Lease records, availability score, auto-recruit, publisher-away mode | 12 |
@@ -284,7 +284,7 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-15 | P2P-AI | **Done 2026-12-22** (`hub_federation.go`): listings and leases between trusted members, verified twice, never re-shared. Federation exchange of index snapshots + leases (hello feature `hub_v1`) | 14 |
 | CSH-16 | P2P-AI | **Done 2026-12-22** (`sharestore`, `cmd/p2pshare`): same store layout and key file as `nexus-share`, cross-checked. Go node seeding/lease client | 12, 14 |
 | CSH-17 | P2P-AI | **Done 2026-12-22** (`hub_publishers.go`, `p2pshare publisher-proof`, `?verified=true`). Verified publisher badge from MFA contributor accounts | 14 |
-| CSH-18 | Private | **Done 2026-12-22** (Private `hub_authority.ts`: signed revocation list, federation index, receipt-log witness; P2P-AI gateway reader `hub_revocations.go` polls and enforces it). Master index, revocation authority, receipt-log witness for publish/revoke | 14 |
+| CSH-18 | Private | **Done 2026-12-22** (Private `hub_authority.ts`: signed revocation list, federation index, receipt-log witness; P2P-AI gateway reader `hub_revocations.go` polls and enforces it). Desktop runtime reads and obeys the list too (engine `share_hub.rs`, 2026-12-22). Master index, revocation authority, receipt-log witness for publish/revoke | 14 |
 | CSH-19 | Private | **Done 2026-12-22** (Private `hub_moderation.ts`: public reports, admin decide with TOTP step-up, revoke rewrites the list; `npm run hub-mirror` mirror plan). Moderation queue + mirror policy on the master | 18 |
 | CSH-20 | engine | **Done 2026-12-22** (nexus-share `ipfs.rs` settings + parsers; runtime `share_ipfs.rs` routing lookup, gateway CAR fetch, full install verification; live check found gateways and verified a CAR). Optional IPFS: delegated routing client, trustless gateway CAR fetch with local verification | 2, 12 |
 | CSH-21 | engine | **Done 2026-12-22** (runtime `POST /v1/nexus/swarm/share/ipfs/pin`: Pinning Service API with the person's own token, local Kubo `dag/import` + `routing/provide`; lab-tested against mocks). Optional IPFS: Pinning Service API client (user's own service + token), local Kubo RPC provide/pin | 20 |
@@ -347,6 +347,14 @@ Open: the LM Studio library (no LM Studio folder found in the top two levels of 
 `share_community`, pack a small LoRA into `swarm/share/packages/`, Seed it (native confirmation shows), Search finds it,
 "Show README" renders, "Get this" fills the fetch box with the summary and labels; on a second node, Fetch and install
 lands in `swarm/share/installed/<CID>` and the last-fetch badge reads `done`.
+
+**CSH-PC-3 result (2026-12-22):** seeding, search, the fetch box and the swarm kill switch work. One bug: "Show
+README" was invisible (a button with a label but no text). Fixed the same day.
+
+**CSH-PC-3b (to run):** on Windows, both themes: (1) "Show README" is visible and opens the README; (2) publish
+wizard: check a folder with a planted fake token, the review names file, line and kind, sign after accepting;
+(3) hub card: save a hub address, the key field is a password field and comes back empty, "Get new listings" shows
+a count, "Get from the hub" installs, "List on the hub" publishes; (4) the IDE Publish tab.
 
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.

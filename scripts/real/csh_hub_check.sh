@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# CSH-10 / CSH-18 gate: two real nexus-runtime processes share a package through a real P2P-AI gateway hub.
+# Usage: csh_hub_check.sh NEXUS_RUNTIME_BIN P2P_GATEWAY_BIN
+#   P2P_GATEWAY_BIN: built from nexus-p2p-network, `go build -o gateway ./cmd/gateway` in P2P-AI-Gateways/Go.
+# Steps: computer A signs a package (its secret removed), lists it on the hub and uploads the files. Computer B, with
+#   the peer swarm off, pulls the hub's listings, finds the package in its own search, downloads the hub's copy and
+#   installs it. Then a stand-in for the federation master (a static file server and an Ed25519 key made by openssl)
+#   withdraws the package: B drops the listing and refuses to download it again.
+# Everything runs in a private temp folder on loopback ports 18441-18444; all keys are made up for the run.
+# SECURITY: checks that the routes need the management token (CWE-306) and refuse other origins (CWE-352), that
+#   Offline Mode blocks every transfer (NIST SC-7), that a private-network hub address is refused (CWE-918), that the
+#   access key is stored owner-only and never returned (CWE-522, CWE-732), that a wrong key fails cleanly, and that a
+#   revocation list signed by another key changes nothing (CWE-347).
+set -euo pipefail
+BIN="$1"; GW="$2"; W="$(mktemp -d)"
+ADMIN="$(python3 -I -c 'import secrets;print(secrets.token_hex(16))')"
+TOKEN="$(python3 -I -c 'import secrets;print(secrets.token_hex(32))')"
+PIDS=()
+trap 'for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done; rm -rf "$W"' EXIT
+HUB=http://127.0.0.1:18441; MASTER=http://127.0.0.1:18442; A=http://127.0.0.1:18443; B=http://127.0.0.1:18444
+want() { local n="$1" pat="$2" out="$3"; if grep -qE "$pat" <<< "$out"; then echo "ok $n"; else echo "FAIL $n: ${out:0:600}"; exit 1; fi; }
+up() { for _ in $(seq 120); do curl -s -o /dev/null "$1" && return 0; sleep 0.5; done; echo "FAIL $1 did not start"; exit 1; }
+
+# The master stand-in: one signing key, one static file.
+mkdir -p "$W/master/v1/hub" "$W/gw"
+openssl genpkey -algorithm ed25519 -out "$W/master.pem" 2>/dev/null
+openssl genpkey -algorithm ed25519 -out "$W/other.pem" 2>/dev/null
+PUB="$(openssl pkey -in "$W/master.pem" -pubout -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')"
+revoke() { # revoke KEYFILE CID...: writes the signed list the master would serve
+  python3 -I - "$W" "$@" <<'PY'
+import json, subprocess, sys, time
+w, key, cids = sys.argv[1], sys.argv[2], sys.argv[3:]
+lst = json.dumps({"cids": cids, "issued_at": int(time.time() * 1000), "publishers": [], "v": 1}, separators=(",", ":"))
+open(w + "/msg", "w").write("NEXUS-SHARE-HUB-REVOCATIONS-V1\n" + lst)
+sig = subprocess.run(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", key, "-in", w + "/msg"], check=True, capture_output=True).stdout
+open(w + "/master/v1/hub/revocations", "w").write(json.dumps({"list": lst, "sig": sig.hex()}))
+PY
+}
+(cd "$W/master" && exec python3 -I -m http.server 18442 --bind 127.0.0.1 >/dev/null 2>&1) & PIDS+=($!)
+GATEWAY_ADMIN_KEY="$ADMIN" GATEWAY_LISTEN=127.0.0.1:18441 GATEWAY_HUB=on GATEWAY_HUB_DIR="$W/gw/hub" \
+  GATEWAY_HUB_MIRROR=on "$GW" > "$W/gw.log" 2>&1 & PIDS+=($!)
+up "$HUB/health"
+# A reader key without admin rights, made the way an operator makes one.
+READER="$(curl -s -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' -d '{"name":"reader"}' "$HUB/v1/admin/keys" \
+  | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("key") or d.get("api_key") or d.get("secret") or "")')"
+want "the hub made a reader key" '^.{16,}$' "$READER"
+
+start() { # start HOME PORT
+  mkdir -p "$1/models"
+  HOME="$1" XDG_CONFIG_HOME="$1/.config" NEXUS_MANAGEMENT_TOKEN="$TOKEN" "$BIN" serve --models-dir "$1/models" --port "$2" > "$1/log" 2>&1 & PIDS+=($!)
+}
+start "$W/a" 18443; start "$W/b" 18444; up "$A/health"; up "$B/health"
+post() { curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "${@:3}" -d "$2" "$1"; }
+get() { curl -s -H "Authorization: Bearer $TOKEN" "$1"; }
+settle() { # settle BASE: waits for the running hub job, prints the status
+  for _ in $(seq 240); do s="$(get "$1/v1/nexus/swarm/share/hub/status")"; grep -q '"state":"running"' <<< "$s" || { echo "$s"; return 0; }; sleep 0.25; done
+  echo "FAIL job did not end: $s"; exit 1
+}
+P=/v1/nexus/swarm/share
+hubset() { python3 -I -c 'import json,sys; print(json.dumps(dict(zip(sys.argv[1::2], sys.argv[2::2]))))' "$@"; }
+
+# Shipping state: Offline Mode is on, so nothing can be sent yet.
+want "saving a hub works offline" '200$' "$(post "$A$P/hub/settings" "$(hubset url "$HUB" access_key "$ADMIN")")"
+want "offline mode blocks a sync" 'offline mode is on' "$(post "$A$P/hub/sync" '{}')"
+for u in "$A" "$B"; do post "$u/v1/nexus/offline" '{"offline_mode":false}' > /dev/null; done
+want "no token refused" '401|403' "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$A$P/hub/sync")"
+want "status needs the token" '401|403' "$(curl -s -o /dev/null -w '%{http_code}' "$A$P/hub/status")"
+want "cross-origin refused" '403$' "$(post "$A$P/hub/sync" '{}' -H 'Origin: https://evil.example')"
+want "private-network hub refused" 'bad_hub_url' "$(post "$B$P/hub/settings" "$(hubset url http://192.168.1.10:8080)")"
+want "cloud metadata address refused" 'bad_hub_url' "$(post "$B$P/hub/settings" "$(hubset url https://169.254.169.254)")"
+want "unknown field refused" '4[02]2$' "$(post "$B$P/hub/settings" '{"url":"https://hub.example.org","swarm_dir":"/tmp"}')"
+s="$(get "$A$P/hub/status")"; want "status shows the hub" '"access_key":"saved"' "$s"
+if grep -q "$ADMIN" <<< "$s"; then echo "FAIL the status holds the access key"; exit 1; fi; echo "ok status holds no key"
+F="$(find "$W/a" -name hub.json)"; want "hub.json is owner-only" '^600$' "$(stat -c %a "$F")"
+
+# A: sign a package (one secret inside), list it and upload the files.
+mkdir -p "$W/a/work/skill"
+printf -- '---\nname: hub-demo\ndescription: Demo skill.\n---\nUse it well.\n' > "$W/a/work/skill/SKILL.md"
+printf 'gitlab: glpat-%s\n' "aB3dE5gH7jaB3dE5gH7j" > "$W/a/work/skill/notes.txt"
+pack='{"source":"'"$W"'/a/work/skill","kind":"skill","name":"hub-demo","version":"1.0.0","title":"Hub demo","summary":"A demo skill for the hub check.","licence":"CC0-1.0","apply_redaction":true}'
+r="$(post "$A$P/pack" "$pack")"; want "A signed the package" '"package":"hub-demo-1.0.0"' "$r"
+CID="$(python3 -I -c 'import json,sys; print(json.loads(sys.argv[1].rsplit("\n",1)[0])["packed"]["manifest_cid"])' "$r")"
+want "A starts the publish" '202$' "$(post "$A$P/hub/publish" '{"package":"hub-demo-1.0.0","files":true}')"
+want "A listed it and the hub holds the files" '"listed":true,"manifest_cid":"'"$CID"'","mirrored":true' "$(settle "$A")"
+want "the hub lists it as mirrored" '"mirrored":true' "$(curl -s -H "Authorization: Bearer $READER" "$HUB/v1/hub/listings/$CID")"
+
+# B: wrong key first, then the reader key and the master.
+post "$B$P/hub/settings" "$(hubset url "$HUB" access_key wrong-key-12345678)" > /dev/null
+post "$B$P/hub/sync" '{}' > /dev/null
+want "a wrong key fails cleanly" '"state":"failed".*|"error":"hub_refused:401' "$(settle "$B")"
+want "B saves the hub and the master" '200$' "$(post "$B$P/hub/settings" "$(hubset url "$HUB" access_key "$READER" revocations_url "$MASTER" revocations_key "$PUB")")"
+want "B has nothing listed yet" '"listings":\[\]' "$(get "$B$P/search?q=hub")"
+post "$B$P/hub/sync" '{}' > /dev/null; s="$(settle "$B")"
+want "B got the listing" '"added":1' "$s"; want "B says the master has no list yet" 'revocations_error":"hub_refused:404' "$s"
+want "B finds it in its own search, swarm off" '"name":"hub-demo".*"running":false|"running":false.*"name":"hub-demo"' "$(get "$B$P/search?q=demo")"
+get "$B$P/manifest?cid=$CID" | python3 -I -c 'import json,sys; print(json.dumps({"manifest": json.load(sys.stdin)["manifest"]}))' > "$W/m.json"
+want "B starts the download" '202$' "$(post "$B$P/hub/fetch" "@$W/m.json")"
+want "B installed the hub's copy" '"job":"fetch".*"state":"done"|"state":"done".*"job":"fetch"' "$(settle "$B")"
+I="$(find "$W/b" -type d -path "*installed/$CID")"
+want "the installed skill is the signed one" 'Use it well' "$(cat "$I/SKILL.md")"
+if grep -rq 'glpat' "$I"; then echo "FAIL the secret reached B"; exit 1; fi; echo "ok the secret did not travel"
+want "a reader key cannot upload files" 'mirror_error":"hub_refused:403' "$(mkdir -p "$(dirname "$I")/../packages" && cp -r "$(find "$W/a" -type d -path '*packages/hub-demo-1.0.0')" "$(dirname "$I")/../packages/" && post "$B$P/hub/publish" '{"package":"hub-demo-1.0.0","files":true}' > /dev/null && settle "$B")"
+
+# The master withdraws the package. A list signed by another key is ignored; the real one is obeyed.
+revoke "$W/other.pem" "$CID"
+post "$B$P/hub/sync" '{}' > /dev/null
+want "a list signed by another key changes nothing" 'revocations_error":"revocations_signature' "$(settle "$B")"
+want "the listing is still there" '"name":"hub-demo"' "$(get "$B$P/search?q=demo")"
+revoke "$W/master.pem" "$CID"
+post "$B$P/hub/sync" '{}' > /dev/null
+want "the master's list removes the listing" '"revoked":1' "$(settle "$B")"
+want "B's search no longer shows it" '"listings":\[\]' "$(get "$B$P/search?q=demo")"
+want "B refuses to download it again" 'revoked' "$(post "$B$P/hub/fetch" "@$W/m.json")"
+want "B refuses to list it again" 'revoked' "$(post "$B$P/list" "@$W/m.json")"
+want "B tells the person the installed copy was withdrawn" '"revoked_installed":\["'"$CID"'"\]' "$(get "$B$P/hub/status")"
+want "removing the hub forgets it" '"set":false' "$(post "$B$P/hub/settings" '{"url":""}' > /dev/null; get "$B$P/hub/status")"
+if grep -q "$READER\|$ADMIN" "$W/a/log" "$W/b/log"; then echo "FAIL an access key is in a runtime log"; exit 1; fi; echo "ok no access key in the runtime logs"
+echo PASS
