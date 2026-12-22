@@ -5,7 +5,8 @@
 //          describe a LoRA adapter, profile a model, and grade an adapter against a model; keep a local listing
 //          index, search it, merge and export signed index snapshots, and show a README preview (CSH-8, CSH-9);
 //          seed a package into a block store, fetch one from several block stores with per-block checks and
-//          install it, sign provider leases and count availability (CSH-12, CSH-13).
+//          install it, sign provider leases and count availability (CSH-12, CSH-13); sign votes and "works
+//          with" reports and tally them with the Wilson lower bound (CSH-25).
 //          Docs: docs/commands/nexus-share.md.
 // Inputs / trust boundaries: command-line arguments (the local user); package files from anywhere (UNTRUSTED).
 // Outputs: JSON on stdout; fixed error codes on stderr; exit 0 ok, 1 refused/failed, 2 usage.
@@ -19,7 +20,7 @@
 // Dependencies: nexus-share, ring (Ed25519 PKCS#8), nexus-pq-sign (key files, ML-DSA-65).
 // =============================================================================
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use ring::rand::SystemRandom;
@@ -31,7 +32,7 @@ use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
 use nexus_share::blocks::DiskBlocks;
 use nexus_share::exchange::{fetch_from, serve, Access, BlockPeer, FetchLimits};
 use nexus_share::fit::{grade, profile_model, Reports};
-use nexus_share::index::{Index, Query};
+use nexus_share::index::{Index, Query, SortBy};
 use nexus_share::kinds::Kind;
 use nexus_share::lease::{availability, Lease, DEFAULT_DAYS};
 use nexus_share::lineage::{Lineage, Source};
@@ -40,9 +41,10 @@ use nexus_share::manifest::verify_bytes;
 use nexus_share::manifest::Manifest;
 use nexus_share::preview::preview;
 use nexus_share::publish::now_utc;
-use nexus_share::publish::{export_car, install, stage, InstallLimits, PackOptions};
+use nexus_share::publish::{export_car, install, stage, PackOptions};
 use nexus_share::snapshot;
 use nexus_share::unixfs::{add_dir, add_file, NullSink};
+use nexus_share::vote::{tally, Vote};
 
 const USAGE: &str = "usage:
   nexus-share cid PATH
@@ -59,16 +61,20 @@ const USAGE: &str = "usage:
   nexus-share index-add MANIFEST... --index FILE [--require-pq]
   nexus-share index-merge PAGE... --index FILE [--issuer KEY]... [--require-pq]
   nexus-share search [TEXT] --index FILE [FILTERS]
+  nexus-share index-scores SCORES_JSON --index FILE
   nexus-share show CID --index FILE
   nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
-  nexus-share preview --manifest FILE --content DIR
+  nexus-share preview --manifest FILE --content DIR [--results BLOCK_MD]
   nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
   nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
   nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
   nexus-share availability --manifest FILE LEASE_FILE...
+  nexus-share vote --manifest FILE --key-dir DIR --out FILE (--works | --broken) [--with LABEL] [--note TEXT] [--pq]
+  nexus-share votes --manifest FILE VOTE_FILE...
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
-         [--limit N] [--offset N]";
+         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
+         [--sort newest|score|type|value] [--limit N] [--offset N]";
 
 fn fail(code: &str) -> ! {
     let _ = writeln!(std::io::stderr(), "error: {code}");
@@ -95,6 +101,9 @@ const SWITCHES: &[&str] = &[
     "--pq-only",
     "--latest",
     "--keep-staged",
+    "--bench-verified",
+    "--works",
+    "--broken",
 ];
 
 impl Args {
@@ -203,6 +212,18 @@ fn query(a: &Args, text: Option<String>) -> Query {
         pq_only: a.has("--pq-only"),
         include_mature: a.has("--mature"),
         latest_only: a.has("--latest"),
+        // Benchmark score filters (NBS-26); the index range-checks them again.
+        min_universal: num("--min-score"),
+        score_type: a.one("--type"),
+        min_type_score: num("--min-type-score"),
+        bench_verified: a.has("--bench-verified"),
+        sort: match a.one("--sort").as_deref() {
+            None | Some("newest") => SortBy::Newest,
+            Some("score") => SortBy::Universal,
+            Some("type") => SortBy::TypeScore,
+            Some("value") => SortBy::Value,
+            Some(_) => fail("bad_sort"),
+        },
         limit: num("--limit").unwrap_or(50),
         offset: num("--offset").unwrap_or(0),
     };
@@ -350,7 +371,9 @@ fn main() {
                 std::fs::read(dir.join("manifest.json")).unwrap_or_else(|_| fail("read_failed"));
             let car = std::fs::File::open(dir.join("content.car"))
                 .unwrap_or_else(|_| fail("read_failed"));
-            let mut lim = InstallLimits::default();
+            // CSH-22: limits sized from the signed file sizes (large models fetch without guessing).
+            let pre = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            let mut lim = nexus_share::licence::limits_for(&pre.manifest);
             if let Some(m) = a.one("--max-bytes") {
                 lim.max_total_bytes = m.parse().unwrap_or_else(|_| usage());
                 lim.max_blocks =
@@ -454,6 +477,21 @@ fn main() {
             }
             print_json(&serde_json::Value::Array(out));
         }
+        "index-scores" => {
+            // NBS-26: load a `nexus-bench export` scores file (a full snapshot; replaces earlier scores).
+            let mut ix = open_index(&a);
+            let f = a.pos.first().unwrap_or_else(|| usage());
+            // SECURITY: size cap before reading the whole file (CWE-400).
+            let len = std::fs::metadata(f)
+                .map(|m| m.len())
+                .unwrap_or_else(|_| fail("read_failed"));
+            if len > 256 * 1024 * 1024 {
+                fail("scores_too_large");
+            }
+            let b = std::fs::read(f).unwrap_or_else(|_| fail("read_failed"));
+            let r = ix.set_scores(&b).unwrap_or_else(|e| fail(&e));
+            print_json(&serde_json::to_value(r).unwrap_or_default());
+        }
         "search" => {
             let ix = open_index(&a);
             let q = query(&a, (!a.pos.is_empty()).then(|| a.pos.join(" ")));
@@ -501,11 +539,29 @@ fn main() {
             let b = std::fs::read(a.req("--manifest")).unwrap_or_else(|_| fail("read_failed"));
             let v = verify_bytes(&b, policy(&a)).unwrap_or_else(|e| fail(&e));
             let m: &Manifest = &v.manifest;
-            let p = preview(m, Path::new(&a.req("--content"))).unwrap_or_else(|e| fail(&e));
+            let mut p = preview(m, Path::new(&a.req("--content"))).unwrap_or_else(|e| fail(&e));
+            // NBS-25: the network's results block (from this node's `nexus-bench block`), when given.
+            if let Some(f) = a.one("--results") {
+                let mut b = Vec::new();
+                std::fs::File::open(&f)
+                    .unwrap_or_else(|_| fail("read_failed"))
+                    // SECURITY: read at most one byte past the cap so oversize is detected (CWE-400).
+                    .take(nexus_share::preview::MAX_RESULTS as u64 + 1)
+                    .read_to_end(&mut b)
+                    .unwrap_or_else(|_| fail("read_failed"));
+                let block = String::from_utf8(b).unwrap_or_else(|_| fail("not_utf8"));
+                p.markdown = nexus_share::preview::with_results(&p.markdown, &block)
+                    .unwrap_or_else(|e| fail(&e));
+            }
             print_json(&serde_json::to_value(p).unwrap_or_default());
         }
         "seed" => {
             let dir = PathBuf::from(a.pos.first().unwrap_or_else(|| usage()));
+            // SECURITY / licence (CSH-22): only verified packages whose licence allows full copies are served.
+            let mbytes =
+                std::fs::read(dir.join("manifest.json")).unwrap_or_else(|_| fail("read_failed"));
+            let v = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            nexus_share::licence::may_seed(&v.manifest).unwrap_or_else(|e| fail(&e));
             let store = open_store(&a.req("--store"), &a);
             let car = std::fs::File::open(dir.join("content.car"))
                 .unwrap_or_else(|_| fail("read_failed"));
@@ -543,7 +599,8 @@ fn main() {
                 usage();
             }
             let refs: Vec<&dyn BlockPeer> = peers.iter().map(|p| p as &dyn BlockPeer).collect();
-            let mut lim = InstallLimits::default();
+            // CSH-22: limits sized from the signed file sizes (large models fetch without guessing).
+            let mut lim = nexus_share::licence::limits_for(&v.manifest);
             if let Some(m) = a.one("--max-bytes") {
                 lim.max_total_bytes = m.parse().unwrap_or_else(|_| usage());
                 lim.max_blocks =
@@ -616,6 +673,61 @@ fn main() {
             }
             let av = availability(&leases, &v.publisher_key, now);
             print_json(&serde_json::json!({"availability": av, "rejected": rejected}));
+        }
+        "vote" => {
+            let mbytes = std::fs::read(a.req("--manifest")).unwrap_or_else(|_| fail("read_failed"));
+            // SECURITY: only a verified manifest can be voted on, so the vote names a real item version (CWE-345).
+            let v = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            let works = match (a.has("--works"), a.has("--broken")) {
+                (true, false) => true,
+                (false, true) => false,
+                _ => usage(),
+            };
+            let key_dir = PathBuf::from(a.req("--key-dir"));
+            let key = load_key(&key_dir);
+            let pq = a.has("--pq").then(|| {
+                PqSigningKey::load_or_create_at(&key_path_beside(
+                    &key_dir.join("share-ed25519.pk8"),
+                ))
+                .unwrap_or_else(|e| fail(&e))
+            });
+            let now = now_secs();
+            // SECURITY: `with` and `note` are checked inside sign (allow-list, no control characters; CWE-20/117).
+            let b = Vote::new(
+                &v.manifest_cid,
+                works,
+                a.one("--with"),
+                a.one("--note"),
+                now,
+            )
+            .sign(&key, pq.as_ref(), now)
+            .unwrap_or_else(|e| fail(&e));
+            let out = PathBuf::from(a.req("--out"));
+            if out.exists() {
+                fail("out_exists");
+            }
+            std::fs::write(&out, &b).unwrap_or_else(|_| fail("write_failed"));
+            print_json(
+                &serde_json::json!({"ok": true, "verdict": if works { "works" } else { "broken" }}),
+            );
+        }
+        "votes" => {
+            let mbytes = std::fs::read(a.req("--manifest")).unwrap_or_else(|_| fail("read_failed"));
+            let v = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            let now = now_secs();
+            let cid = v.manifest_cid.to_string();
+            let mut votes = Vec::new();
+            let mut rejected = 0u32;
+            for f in &a.pos {
+                let b = std::fs::read(f).unwrap_or_else(|_| fail("read_failed"));
+                match nexus_share::vote::verify(&b, policy(&a), now) {
+                    // SECURITY: only votes for exactly this item version count.
+                    Ok(x) if x.vote.manifest_cid == cid => votes.push(x),
+                    _ => rejected += 1,
+                }
+            }
+            let t = tally(&votes, &cid, &v.publisher_key);
+            print_json(&serde_json::json!({"tally": t, "rejected": rejected}));
         }
         _ => usage(),
     }

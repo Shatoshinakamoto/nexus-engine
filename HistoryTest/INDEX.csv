@@ -2595,5 +2595,19 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_051918Z_bench_cd06a1e,2026-12-22T05:19:18Z,bench,cd06a1e,,cloud container,pass,57,0,0,"NBS-12 value view: fmt, clippy, unit tests"
 2026-12-22_052219Z_bench_a929eff,2026-12-22T05:22:19Z,bench,a929eff,,cloud container,pass,,,,"NBS-26 scores export gate (live Epoch AI, DeepSeek card, real Qwen run)"
 2026-12-22_052223Z_bench_a929eff,2026-12-22T05:22:23Z,bench,a929eff,,cloud container,pass,58,0,0,"NBS-26 export: fmt, clippy, unit tests"
+2026-12-22_053637Z_bench_9529b52,2026-12-22T05:36:37Z,bench,9529b52,,cloud container,pass,,,,NBS-26 index scores gate (real model listing)
+2026-12-22_053734Z_bench_9529b52,2026-12-22T05:37:34Z,bench,9529b52,,cloud container,pass,58,0,0,nexus-share unit tests after NBS-26 index scores
+2026-12-22_054625Z_bench_b1af6f6,2026-12-22T05:46:25Z,bench,b1af6f6,,cloud container,pass,,,,NBS-25 HF eval-results export + preview results gate
+2026-12-22_054629Z_bench_b1af6f6,2026-12-22T05:46:29Z,bench,b1af6f6,,cloud container,pass,119,0,0,nexus-bench and nexus-share unit tests after NBS-25
+2026-12-22_054638Z_bench_b1af6f6,2026-12-22T05:46:38Z,bench,b1af6f6,,cloud container,pass,623,0,3,claude-ui tests after NBS-26 score badges
+2026-12-22_060520Z_share_6f7245e,2026-12-22T06:05:20Z,share,6f7245e,,cloud container,pass,66,0,0,"CSH-25 signed votes and works-with reports: unit, clippy, fmt, CLI flow"
+2026-12-22_061512Z_bench_d0f4410,2026-12-22T06:15:12Z,bench,d0f4410,,cloud container,invalid,,,,INVALID (gate script bug: the items digest line was broken by a sed placeholder substitution; nothing was tested): NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set
+2026-12-22_061523Z_bench_d0f4410,2026-12-22T06:15:23Z,bench,d0f4410,,cloud container,pass,,,,NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set
+2026-12-22_061806Z_bench_d0f4410,2026-12-22T06:18:06Z,bench,d0f4410,,cloud container,pass,20,0,0,NBS-13 judge runner unit tests (nexus-bench + driver)
+2026-12-22_062826Z_bench_98ddcc7,2026-12-22T06:28:26Z,bench,98ddcc7,,cloud container,pass,,,,NBS-23 review list gate
+2026-12-22_062827Z_bench_98ddcc7,2026-12-22T06:28:27Z,bench,98ddcc7,,cloud container,pass,65,0,0,nexus-bench unit tests + clippy after NBS-23 reader
+2026-12-22_063423Z_share_2dfc0ee,2026-12-22T06:34:23Z,share,2dfc0ee,,cloud container,pass,65,0,0,"CSH-24 embodied-pack and nxdb-pack kinds: unit (real vectors), clippy, fmt, lock, CLI flow"
+2026-12-22_064448Z_share_8a5871e,2026-12-22T06:44:48Z,share,8a5871e,,cloud container,pass,70,0,0,CSH-22 model licence rules and size limits
+2026-12-22_065229Z_share_8dc9a0d,2026-12-22T06:52:29Z,share,8dc9a0d,,cloud container,pass,69,0,0,CSH-26 dataset kind (off by default)
 2026-12-22_070034Z_runtime-bml_ac93958,2026-12-22T07:00:34Z,runtime-bml,ac93958,,cloud container,pass,,,,BML-1 low-bit kernels + BML-3 short verify: unit/integration tests
 2026-12-22_070047Z_runtime-bml_ac93958,2026-12-22T07:00:47Z,runtime-bml,ac93958,,cloud container,pass,,,,"BML-1 in place vs Q8_0 copy: LiveCodeBench smoke, speed, RAM (Qwen2.5-Coder-1.5B IQ3_XS, Q2_K)"

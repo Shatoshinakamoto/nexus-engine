@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo fmt -p nexus-bench -- --check && cargo clippy -q -p nexus-bench --no-deps -- -D warnings && cargo test -q -p nexus-bench 2>&1 | grep -E "test result|FAILED|panicked" && python3 -I -m unittest discover -s scripts/bench 2>&1 | tail -3

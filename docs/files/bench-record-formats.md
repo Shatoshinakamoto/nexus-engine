@@ -109,6 +109,22 @@ local producer you trust (or re-run export from signed records). Strict reader `
 | `types[]` | ≤ 32 of `{signature, score, coverage_milli, provisional}` | Type scores |
 | `score_per_gib`, `tokens_per_second` | number ≥ 0, optional | Value view figures (NBS-12) |
 
+## Hugging Face `.eval_results/*.yaml` export (`nexus-bench hf-eval-results`; NBS-25)
+
+Written for a publisher's own Hugging Face pull request (format: https://huggingface.co/docs/hub/eval-results).
+A YAML list; every string is a JSON-quoted scalar (no anchors, tags or extra keys can be injected).
+
+| Key | Value |
+|---|---|
+| `dataset.id`, `dataset.task_id` | From the reviewed `huggingface` entries of `source-map-v1.json` (`dataset#task_id`); never from a record |
+| `value` | The run's value as a fraction (registry unit `fraction` only), up to six decimals |
+| `date` | Run date `YYYY-MM-DD` |
+| `source.url`, `source.name` | The person's `--source-url`; `"NEXUS network signed run"` |
+| `notes` | Model CID, items scored, shots, chain of thought, tools, thinking, temperature, harness, hardware, item-data SHA-256, provider key |
+
+Not written: `verifyToken`, `dataset.revision`. Our own Hugging Face importer reads the file back as tier I2 (a repo
+owner's claim), which is how Hugging Face shows it too.
+
 ## `crates/nexus-bench/data/model-aliases-v1.json` (`nexus-bench-model-aliases-v1`, compiled in; NBS-24)
 
 Read by `score::model_key_import` (via `aliases.rs`) to join imported models that have no CID.
@@ -205,6 +221,36 @@ other values are ignored.
 
 Printed by `nexus-bench quality`; not signed and not a scoring input. See [nexus-bench](../commands/nexus-bench.md)
 for the fields.
+
+## `crates/nexus-bench/data/rubrics-v1.json` (`nexus-bench-rubrics-v1`, judge rubrics, compiled in; NBS-13)
+
+`rubrics[]`: `id`, `title`, `scale_lo`, `scale_hi` (whole numbers, span at most 100), `needs_reference`,
+`instruction`. Records bind the SHA-256 of a rubric's canonical JSON, so any wording change is a new rubric hash and
+old records stop verifying against it: change a rubric only by adding a new id (`-v2`). Entries (added 2026-12-22 for
+NBS-13, by the benchmark-scoring thread): `answer-correctness-v1` (final answer against a reference; GSM8K-style
+calibration), `helpfulness-v1` (single-answer 1-10), `creative-writing-v1` (creative writing benchmarks, NBS-5).
+
+## `nexus-bench-judge-commit-v1` and `nexus-bench-judge-reveal-v1` (judge records; NBS-13)
+
+Commit (signed before the judge learns whose output it graded): `format`, `rubric`, `rubric_sha256`,
+`judge_model_cid`, `judge_family` (id, e.g. `qwen2`), `item` (id, 1-96), `output_sha256` (the graded text),
+`commitment` = SHA-256(`NEXUS-BENCH-JUDGE-COMMIT-V1\0` salt `\0` grade `\0` output_sha256 `\0` rubric_sha256 `\0`
+item `\0`), `created_at`, `sig`. Reveal: `format`, `commit_sha256` (SHA-256 of the commit's exact bytes), `score`,
+`salt` (64 hex, 32 CSPRNG bytes), `candidate_model_cid` (absent for calibration items), `candidate_family`
+(`calibration` exactly when the CID is absent), `created_at` (not before the commit's), `sig`. Both are canonical
+JSON signed like result records (v1 Ed25519 or v2 hybrid with the format as domain). A pair verifies only if one key
+signed both, the reveal names the commit's bytes and opens its commitment, the grade is on the rubric's scale and the
+judge's family differs from a named candidate's (NBS-D6). The judge's secret file (`commit_sha256`, `score`, `salt`)
+stays on the judge's machine, owner-only.
+
+## Import review list (NBS-23; written by the nexus-p2p-private master, read by `--reviews`)
+
+`{"list": "<canonical JSON>", "sig": "<128 hex>"}`. `list` = `{"approved": [digest, ...], "issued_at": <Unix ms>,
+"rejected": [{"digest", "reason"}, ...], "v": 1}`, sorted, canonical; `sig` = Ed25519 over
+`"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list` with the master's hub authority key. `digest` = SHA-256 (hex) of an import
+record's canonical bytes. Reasons: `wrong_model`, `wrong_version`, `wrong_benchmark`, `wrong_config`, `wrong_value`,
+`bad_source`, `duplicate`, `other`. A digest in both lists, an unknown reason or field, or a non-canonical list is
+refused. At most 4 MiB.
 
 ## `crates/nexus-bench/data/pack-licences-v1.json` (licence gate, compiled in)
 

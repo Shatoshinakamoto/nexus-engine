@@ -236,6 +236,99 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
     s
 }
 
+/// "Versus base" table for a fine-tune, LoRA adapter or quantisation (plan section 9): each type score and each
+/// benchmark both reports share, this model against its base, with the difference. Only benchmarks present in
+/// both are compared (no estimate fills a gap). The caller decides which report is the base (from the catalog's
+/// lineage, CSH-6); nothing here trusts a publisher's claim of lineage.
+///
+/// # Security
+/// Names and benchmark titles are escaped like the rest of the block (CWE-79); row count capped (CWE-400).
+pub fn versus_base(reg: &Registry, r: &Report, base: &Report) -> String {
+    let mut s = format!(
+        "### Versus base model ({})
+
+",
+        esc(
+            base.names
+                .first()
+                .map_or(base.model.as_str(), String::as_str),
+            80
+        )
+    );
+    let delta = |a: f64, b: f64, unit: &str| {
+        let d = a - b;
+        format!("{}{d:.1}{unit}", if d > 0.0 { "+" } else { "" })
+    };
+    let types: Vec<_> = r
+        .types
+        .iter()
+        .filter_map(|t| {
+            base.types
+                .iter()
+                .find(|b| b.signature == t.signature)
+                .map(|b| (t, b))
+        })
+        .collect();
+    if !types.is_empty() {
+        s.push_str(
+            "| Type | This model | Base | Difference |
+|---|---|---|---|
+",
+        );
+        for (t, b) in types.iter().take(MAX_ROWS) {
+            s.push_str(&format!(
+                "| {} | {}{} | {}{} | {} |
+",
+                esc(&t.signature, 16),
+                t.score,
+                if t.provisional { " (provisional)" } else { "" },
+                b.score,
+                if b.provisional { " (provisional)" } else { "" },
+                delta(f64::from(t.score), f64::from(b.score), "")
+            ));
+        }
+        s.push('\n');
+    }
+    let rows: Vec<_> = r
+        .benchmarks
+        .iter()
+        .filter_map(|x| {
+            base.benchmarks
+                .iter()
+                .find(|b| b.benchmark == x.benchmark)
+                .map(|b| (x, b))
+        })
+        .collect();
+    if rows.is_empty() {
+        s.push_str(
+            "_No benchmark was measured for both models yet._
+
+",
+        );
+        return s;
+    }
+    s.push_str(
+        "| Benchmark | This model | Base | Difference (points of gap closed) |
+|---|---|---|---|
+",
+    );
+    for (x, b) in rows.into_iter().take(MAX_ROWS) {
+        let title = reg
+            .get(&x.benchmark)
+            .map_or(x.benchmark.as_str(), |t| t.title.as_str());
+        s.push_str(&format!(
+            "| {} | {:.0} % | {:.0} % | {} |
+",
+            esc(title, 80),
+            x.g * 100.0,
+            b.g * 100.0,
+            delta(x.g * 100.0, b.g * 100.0, "")
+        ));
+    }
+    s.push('\n');
+    s
+}
+
 /// Picks up to `k` other reports that share `r`'s strongest type, closest first by that type's score.
 pub fn nearest<'a>(r: &Report, all: &'a [Report], k: usize) -> Vec<&'a Report> {
     let Some(top) = r.types.iter().max_by_key(|t| t.score) else {
@@ -394,6 +487,29 @@ mod tests {
             .unwrap()
             .tokens_per_solved
             .is_none());
+    }
+
+    #[test]
+    fn versus_base_compares_only_shared_benchmarks() {
+        let reg = Registry::builtin();
+        let me = report("tuned [x](https://evil.example)", "s", Provenance::N1);
+        let mut base = report("base-model", "s", Provenance::N1);
+        base.benchmarks.retain(|b| b.benchmark != "aime");
+        for b in &mut base.benchmarks {
+            b.g = (b.g - 0.1).max(0.0);
+        }
+        let t = versus_base(&reg, &me, &base);
+        assert!(t.starts_with("### Versus base model (base\\-model)"), "{t}");
+        assert!(t.contains("| Type | This model | Base | Difference |"));
+        assert_eq!(t.matches("+10.0 |").count(), base.benchmarks.len(), "{t}");
+        assert!(
+            !t.contains("AIME"),
+            "a benchmark the base lacks is not compared"
+        );
+        let mut none = base.clone();
+        none.benchmarks.clear();
+        none.types.clear();
+        assert!(versus_base(&reg, &me, &none).contains("No benchmark was measured for both"));
     }
 
     #[test]

@@ -1,0 +1,16 @@
+test licence::tests::full_copy_checks ... ok
+test licence::tests::registry_rules ... ok
+test publish::tests::now_utc_shape ... ok
+test publish::tests::model_licence_gate_csh22 ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.36s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+ok refused: licence_pointer_only:licence_unknown
+ok refused: licence_file_missing
+ok packed: MIT with LICENSE
+ok verify p3 (limits sized from manifest)
+ok seeded p3
+ok packed pointer-only NOASSERTION
+ok refused: pointer_only
+PASS

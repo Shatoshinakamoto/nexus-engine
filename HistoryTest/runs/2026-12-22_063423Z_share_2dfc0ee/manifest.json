@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6a08ba8d24f6d2eb4d5d4d7a9f0bf8725b5dc395852d8c1ae749728998091a9",
+   "size": 1619
+  },
+  "command.txt": {
+   "sha256": "05657a81119a0728bcd87e399f5fd4bd653ccae7349a833514b7d03ea9248ce9",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "c4dc7b8f79aaf4a5a819271f345b4b3c1df3f109727d9a799c4ee9a1d7d2ad02",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "03f19fc66d7bae710d63f8517b7716991b0972e2eb465c8899e0ff56efd7ccd6",
+   "size": 1426
+  },
+  "results/summary.txt": {
+   "sha256": "a96a4d5e31bb4087757bd71a2c9f3d319279a66c085efb635a948ce4fe5fd2e4",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35c0edbd2d2c00db18c481f2207c234daa8ea5733f77bef3cdfa1f6b4031f9b0",
+  "run_id": "2026-12-22_060520Z_share_6f7245e"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2dfc0ee00564cf06bf963c21fd2a8bcac3183b1a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T06:34:23Z",
+  "dirty": false,
+  "duration_s": 32.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_063423Z_share_2dfc0ee",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 65,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub (CSH-24)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-24 embodied-pack and nxdb-pack kinds: unit (real vectors), clippy, fmt, lock, CLI flow",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

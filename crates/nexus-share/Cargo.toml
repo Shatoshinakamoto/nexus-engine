@@ -32,6 +32,10 @@ nexus-redact.workspace = true
 regex.workspace = true
 # Local listing index with FTS5 search (CSH-8); bundled SQLite, parameterized bindings only (CWE-89).
 rusqlite.workspace = true
+# CSH-24: the existing embodied-pack verifier (signatures, Merkle root, segments, v2 items).
+nexus-embodb.workspace = true
+# CSH-24: the NXDB body's pack verifier (`body_pack::verify`); same path dependency as crates/nexus-nxdb.
+nxdb = { path = "../../../nexus-database/crates/nxdb" }
 
 [[bin]]
 name = "nexus-share"

@@ -165,13 +165,20 @@ per second and 1,115 tokens per solved item on `cpu-cloud` (no memory figure: th
 per credit waits for credit prices (NBS-D10). Evidence: [`HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e`](../../HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e/RUN.md) (gate
 `scripts/real/nbs_value_real.sh`, pass), [`HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e`](../../HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e/RUN.md) (unit tests).
 
-### Scores export for catalog search (NBS-26, engine part)
+### Scores export and catalog search (NBS-26)
 
 `nexus-bench export` (module `export.rs`) writes `nexus-bench-scores-v1`: per model the all-evidence and
 network-only Universal Scores, peak, Q, B, imported share, every type score with coverage and provisional flag, and
-the value figures. The hub index (nexus-share, CSH-8) is meant to read it to fill score columns and the filters of
-plan section 10 (`type:`, `score>=`, verified only, sort by score or value); that index side is coordinated with
-the community hub thread. Real check 2026-12-22: 835 models from live Epoch AI data, the DeepSeek-R1 card and the
+the value figures. `nexus-share index-scores FILE` loads it into the listing index (tables `item_scores`,
+`item_type_scores`; a full snapshot each time) and `nexus-share search` gains the filters of plan section 10:
+`--min-score`, `--type SIG [--min-type-score N]`, `--bench-verified` (network-only Universal Score present; named so
+it is not confused with the publisher MFA badge) and `--sort score|type|value`; each listing in the results carries
+a `scores` object. A listing matches its scores by listing CID (what the hub queues jobs under), else by its one
+file's CID (a model benchmarked as a bare GGUF), else by its content root CID. Signed manifests are unchanged.
+Real check of the index side: the real Qwen2.5-0.5B Q4_K_M GGUF packed as a signed model listing picks up its
+network scores (T→T 92) next to 834 import-only models, filters and sorts behave, hostile filter values and a
+malformed scores file are refused ([`HistoryTest/runs/2026-12-22_053637Z_bench_9529b52`](../../HistoryTest/runs/2026-12-22_053637Z_bench_9529b52/RUN.md), gate
+`scripts/real/nbs_index_scores_real.sh`, pass; unit tests [`HistoryTest/runs/2026-12-22_053734Z_bench_9529b52`](../../HistoryTest/runs/2026-12-22_053734Z_bench_9529b52/RUN.md)). Export check 2026-12-22: 835 models from live Epoch AI data, the DeepSeek-R1 card and the
 real Qwen2.5-0.5B run, every figure equal to `nexus-bench score`
 ([`HistoryTest/runs/2026-12-22_052219Z_bench_a929eff`](../../HistoryTest/runs/2026-12-22_052219Z_bench_a929eff/RUN.md), pass; unit tests [`HistoryTest/runs/2026-12-22_052223Z_bench_a929eff`](../../HistoryTest/runs/2026-12-22_052223Z_bench_a929eff/RUN.md)).
 
@@ -183,8 +190,56 @@ table (score, interval, coverage, status), a benchmark table with an evidence ba
 `Network`, `Imported, independent`, `Imported, self-reported`), a comparison table with the nearest models on the
 model's strongest type, and a numbered source list for every imported number. With `--readme` it replaces only the
 text between `<!-- nexus-bench:start -->` and `<!-- nexus-bench:end -->`, so re-running after new results updates
-the section in place. The catalog preview, Community tab and Hugging Face `.eval_results` export are the rest of
-NBS-25 (they need the community hub's preview code, CSH-10/11).
+the section in place. Built 2026-12-22 (rest of NBS-25):
+
+- **Versus base**: `block --base KEY` adds a table of type scores and shared benchmarks against the base model,
+  with the difference; only benchmarks measured for both are compared.
+- **Catalog preview**: `nexus-share preview --results BLOCK` puts the block into the README preview. The section
+  between the markers belongs to the network: whatever a publisher wrote there is replaced by a "pending" note, and
+  a publisher line imitating the network heading is labelled as publisher text (CWE-345 / CWE-451).
+- **Community tab**: search results carry their `scores`; the desktop card shows plain badges ("NEXUS score 640",
+  "Best type T2T 92", "Benchmarked by the network", "25 % imported from cited sources").
+- **Hugging Face export** (opt-in, NBS-D8): `nexus-bench hf-eval-results` writes `.eval_results` YAML of the
+  network results for one model, mapped through the reviewed source map, with the run setup and the source URL; no
+  `verifyToken`, never imported numbers. Real check: the 2026-12-21 Qwen2.5-0.5B run exports MMLU-Pro 0.116667
+  (7/60) and our own importer reads it back unchanged as I2; a README that faked "Universal Score 999" shows the
+  network block instead ([`HistoryTest/runs/2026-12-22_054625Z_bench_b1af6f6`](../../HistoryTest/runs/2026-12-22_054625Z_bench_b1af6f6/RUN.md), gate
+  `scripts/real/nbs_hf_eval_export_real.sh`, pass; unit tests [`HistoryTest/runs/2026-12-22_054629Z_bench_b1af6f6`](../../HistoryTest/runs/2026-12-22_054629Z_bench_b1af6f6/RUN.md); claude-ui
+  [`HistoryTest/runs/2026-12-22_054638Z_bench_b1af6f6`](../../HistoryTest/runs/2026-12-22_054638Z_bench_b1af6f6/RUN.md), 623 pass).
+
+Still open in NBS-25: the publish wizard filling the README markers automatically and a history line across scoring
+versions (needs more than one scoring version).
+
+### Judge runner (NBS-13)
+
+Benchmarks whose outputs need a grader (creative writing, open answers) use an open-weight judge pinned by CID
+(`crates/nexus-bench/src/judge.rs`, `nexus-bench judge`, driver `scripts/bench/nbs_judge_run.py`):
+
+1. **Blinded prompt.** The judge sees the rubric's instruction, the question, an optional reference and the answer,
+   each fenced as data; never the candidate's name.
+2. **Commit.** The judge's grade (last `Score: N` line of its reply) is hidden in a signed commit: a hash of a
+   32-byte random salt, the grade, the answer's hash, the rubric's hash and the item.
+3. **Reveal.** Only after the commit is stored is the candidate named; the judge signs the grade and salt. A judge of
+   the candidate's own family is refused (self-preference bias, NBS-D6).
+4. **Calibration.** Before its grades count, a judge grades items whose correct grade is known; `judge calibrate`
+   reports mean error and agreement, and a judge passes at 10+ items with mean error at most 0.15 of the scale.
+   `agreement` compares two judges on the same outputs (the two-judge sample).
+
+Real check (2026-12-22): Qwen2.5-0.5B-Instruct as judge on 40 GSM8K answer-correctness items (half right, half wrong
+numbers) graded all 40, but gave nearly every answer 10: exact 47.5 %, mean error 0.525 of the scale, **calibration
+failed**, which is the outcome the step exists to catch; refusals for same family, wrong commit, other secret,
+require-PQ and a tampered grade all held ([`HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410`](../../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md)). A useful
+judge needs a larger model (PC or GPU provider).
+
+### Import review list (NBS-23, reader)
+
+Master admins approve or reject imported records in the master's review queue (nexus-p2p-private
+`docs/features/bench-import-reviews.md`), and the master serves a signed list of decisions. `src/review.rs` verifies
+that list against a pinned master key (Ed25519 over `"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list`, canonical list,
+allow-listed reasons, one decision per digest) and every command that reads records takes `--reviews FILE
+--reviews-key HEX`: a rejected import is refused (`rejected_in_review:<reason>`); `--reviewed-only` also refuses
+imports nobody approved (`not_reviewed`). A digest is SHA-256 of the import record's canonical bytes, the same on
+both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.
 
 ## 3. How it is secure
 
@@ -240,6 +295,11 @@ only the `nexus-bench` entry (2026-12-21); no dependency versions changed, so th
 the workspace applies.
 
 ## 6. Limitations and known risks
+
+- Judge grades are only as good as the judge: the calibration gate keeps a weak judge's grades out, and judge
+  routing on the gateway (who judges which job, when the candidate is named) is the P2P-side part of NBS-13 still to
+  build with the judge adapters (NBS-5). Commit-reveal stops a judge from changing a grade after seeing the
+  candidate's name; it cannot stop a judge that recognises a model's style.
 
 - Scores use `f64` (`powf`, `ln`); different platforms' maths libraries can differ in the last bits, which could
   move a rounded score by 1 in rare cases. Published reports are integers in thousandths.
@@ -303,6 +363,15 @@ the workspace applies.
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
+
+- Import review list (NBS-23): 2 unit tests in `review.rs` (decisions, other key, tampered and non-canonical lists,
+  bad reasons, master TypeScript vector) [`HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7`](../../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md); real gate
+  `scripts/real/nbs_reviews_real.sh` (real Epoch import records through the real master queue and server, rejected and
+  unreviewed imports dropped, wrong key and tampered list stop the run) [`HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7`](../../HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md) (pass).
+
+- Judge runner (NBS-13): 3 unit tests in `judge.rs` (fence cannot be closed by the answer, score parsing, same family,
+  wrong commit, forged grade, other key, calibration family rules, require-PQ, calibration maths, two-judge
+  agreement) and the real gate `scripts/real/nbs_judge_real.sh` ([2026-12-22_061523Z_bench_d0f4410](../../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md), pass).
 
 - Unit tests: 40 (`cargo test -p nexus-bench`), including the plan's worked examples.
 - Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run, Markdown block + README fill).

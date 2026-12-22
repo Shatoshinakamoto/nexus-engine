@@ -16,12 +16,13 @@ nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
 nexus-bench verify FILE|DIR... [--require-pq]
 nexus-bench score FILE|DIR... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
 nexus-bench cite FILE [--require-pq]
-nexus-bench block FILE|DIR... --model KEY [--compare N] [--view all|network] [--rounds N]
+nexus-bench block FILE|DIR... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                   [--readme FILE --out FILE] [--require-pq]
 nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
 nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
 nexus-bench vendor tables PAGE
 nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
+nexus-bench hf-eval-results FILE|DIR... --model CID --source-url URL --out FILE [--require-pq]
 nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
 nexus-bench pack verify DIR [--require-pq]
 nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -43,6 +44,8 @@ nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] 
 | `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
 | `--compare` | 0..N | 3 | `block` | How many other models with the closest score on the model's strongest type go in the comparison table |
 | `--readme` | file | none | `block` | A Markdown description holding exactly one `<!-- nexus-bench:start -->` ... `<!-- nexus-bench:end -->` pair; the block replaces the text between them, everything else is kept byte for byte |
+| `--base` | model key | none | `block` | Adds a "Versus base model" table (type scores and shared benchmarks, with the difference); the caller picks the base from the catalog lineage | lineage is never taken from a publisher claim here |
+| `--source-url` | https URL ≤ 400 | required | `hf-eval-results` | Where the signed run can be checked (e.g. its HistoryTest folder or the hub listing); written as `source.url` | must pass the shared https check (no credentials, private hosts or ports) |
 | `--view` | `all` \| `network` | `all` | `score`, `block` | `network` counts only network runs (N1/N2) |
 | `--out-dir` | folder | required | `import`, `pack build` | Where signed import records go, one file per record, named `<source>--<benchmark>--<content hash>.json`; existing files are kept |
 | `--map` | file | required | `import vendor` | A reviewed `nexus-bench-vendor-map-v1` mapping (see [bench-record-formats](../files/bench-record-formats.md)); checked against the registry before the page is read |
@@ -114,6 +117,27 @@ minus sealed items; `dated_gap`: items dated on or before the model's date minus
 gap is at least 0.05 and 2.576 standard errors. It changes nothing: a new `quality_milli` goes into the registry
 only through a reviewed scoring-version change. Errors: `bad_model_dates`, `too_many_packs`, `items_digest_mismatch`,
 pack and IRT errors as above.
+`judge` (NBS-13): `rubrics` prints the compiled-in rubric pack; `prompt` prints the blinded judge prompt for one
+answer (question, answer and reference fenced as data; the candidate's name never appears); `commit` reads the
+judge's reply, takes the grade from its last `Score: N` line, and writes a signed `nexus-bench-judge-commit-v1` that
+holds only a hash of (32-byte CSPRNG salt, grade, answer hash, rubric hash, item) plus an owner-only secret file
+(`--secret-out`, created new, mode 0600) with the grade and salt; `reveal` signs the grade and salt once the candidate
+is named (`--candidate CID --candidate-family F`, or `--calibration` for items with known grades), refusing a
+same-family pair before anything is written; `verify` prints the verdict of one pair; `calibrate DIR --gold FILE`
+verifies every `<name>.commit.json` / `<name>.reveal.json` pair and prints `{"calibration": {n, missing, mae_micro,
+exact_permille, within_one_permille, pass}, "refused": [...]}` (pass = at least 10 items and mean error at most 0.15 of
+the scale). Gold file: JSON Lines `{"item": ID, "score": N}`. Judge errors: `unknown_rubric`, `reference_required`,
+`text_too_long`, `not_utf8`, `no_score`, `score_out_of_range`, `bad_commit`, `bad_reveal`, `judge_mismatch`,
+`wrong_commit`, `commitment_mismatch`, `reveal_before_commit`, `same_family`, `secret_for_another_commit`,
+`bad_secret`, `mixed_judges`, `not_calibration`, `bad_gold`, `no_items`.
+`--reviews FILE --reviews-key HEX [--reviewed-only]` (NBS-23, any command that reads records): `FILE` is the master's
+signed import review list (`GET /v1/bench/import-reviews` of nexus-p2p-private's master registry) and `HEX` the
+master's Ed25519 public key (64 hex, pin it; never take it from the same download). The list is verified first and a
+bad list stops the run (`reviews_bad_key`, `reviews_too_big`, `reviews_bad_json`, `reviews_bad_signature`,
+`reviews_not_canonical`, `reviews_bad_list`). Then an import record the list rejected is refused as
+`rejected_in_review:<reason>`, and with `--reviewed-only` an import the list does not approve is refused as
+`not_reviewed`. Result records are not affected. `nexus-bench reviews FILE --reviews-key HEX` verifies a list and
+prints `{"ok", "approved", "rejected", "issued_at"}`.
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.
 
 ## Environment
@@ -124,7 +148,11 @@ Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each a
 ## Output and exit codes
 
 JSON on stdout (`score` prints `reports`, `notes` and `refused`; `cite` prints one line; `block` prints Markdown, or
-`{"written": FILE}` with `--readme`). `block` errors: `model_not_found`, `no_markers`, `bad_markers` (more than one
+`{"written": FILE}` with `--readme`; `hf-eval-results` prints `written`, `entries`, `skipped`, `refused`).
+`hf-eval-results` (NBS-25, opt-in NBS-D8) writes Hugging Face `.eval_results` YAML for one model CID: per benchmark
+that the reviewed source map links to a Hugging Face benchmark dataset, the newest verified network result, as a
+fraction, with the run setup, item-data digest and provider key in `notes`. Imported numbers are never exported and
+no `verifyToken` is written (that badge is Hugging Face's own). Errors: `bad_source_url`, `no_results`. `block` errors: `model_not_found`, `no_markers`, `bad_markers` (more than one
 pair, or end before start), `out_exists_or_unwritable`. Errors are fixed codes on
 stderr (`error: bad_signature`). Exit 0 = ok, 1 = refused or failed (including any bad file in `verify`), 2 = usage.
 
@@ -153,6 +181,8 @@ NEXUS_REQUIRE_PQ=1 nexus-bench score records/ --model bafkrei... --view network 
 # Markdown block for a model page (NBS-25), printed or filled into a README copy
 nexus-bench block records/ --model name:claude35sonnet20241022 --compare 3
 nexus-bench block records/ --model name:claude35sonnet20241022 --readme README.md --out README.new.md
+# Opt-in: the network's results for a Hugging Face pull request on your own repo.
+nexus-bench hf-eval-results records/ --model bafy... --source-url https://example.org/nexus/runs/1 --out nexus.yaml
 # Benchmark pack with a 10 % sealed share, then verify it
 nexus-bench pack build ifeval-spec.json --items ifeval.jsonl --out-dir packs/ifeval --key-dir ~/.config/nexus/bench --sealed-permille 100 --pq
 # IRT (NBS-14): fit, choose 100 Quick GSM8K items, run them, estimate the full score
@@ -167,4 +197,11 @@ python3 -I scripts/research/nbs_fetch_vendor.py --map crates/nexus-bench/data/ve
 nexus-bench vendor tables /tmp/vendor/deepseek-r1-readme.page
 nexus-bench import vendor /tmp/vendor/deepseek-r1-readme.page --map crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json --key-dir ~/.config/nexus/bench --out-dir records/ --review review.json
 nexus-bench pack verify packs/ifeval --require-pq
+# Judge (NBS-13): blinded prompt, commit before the candidate is named, reveal after, then calibrate
+nexus-bench judge prompt --rubric answer-correctness-v1 --question q.txt --answer a.txt --reference ref.txt > prompt.txt
+nexus-bench judge commit --rubric answer-correctness-v1 --judge-model JUDGE_CID --judge-family qwen2 --item item-1 \
+  --answer a.txt --reply reply.txt --key-dir ~/.config/nexus/bench --out item-1.commit.json --secret-out item-1.secret.json
+nexus-bench judge reveal --commit item-1.commit.json --secret item-1.secret.json --candidate MODEL_CID \
+  --candidate-family llama3 --key-dir ~/.config/nexus/bench --out item-1.reveal.json
+nexus-bench judge calibrate cal/ --gold cal/gold.jsonl
 ```

@@ -80,6 +80,16 @@ Qwen's own report gives 49.6 % for GSM8K, inside our interval. Evidence:
 stderr: `sha256_mismatch`, `pack_refused`, `pack_is_for_another_benchmark`, `adapter_not_runnable`, ...), 2 usage.
 **Output:** JSON summary on stdout; progress on stderr.
 
+## Judge driver (`scripts/bench/nbs_judge_run.py`, NBS-13)
+
+`python3 -I scripts/bench/nbs_judge_run.py --bench PATH --items GSM8K_ITEMS --n N --endpoint URL --model ID
+--judge-cid CID --judge-family F --key-dir DIR --out DIR [--timeout S]` builds an answer-correctness calibration set
+(even items carry the reference answer, odd items a wrong number), asks the judge through `/v1/chat/completions`
+(greedy, 160 tokens), and writes `<item>.commit.json`, `<item>.reveal.json` (calibration), `<item>.secret.json`
+(owner-only), `gold.jsonl`, `replies/` and `summary.json`. A reply without a `Score: N` line is counted as `no_grade`,
+never guessed. `--n` is even, 2-200 (default 20); `--endpoint` must be https or loopback http (CWE-918); `--out`
+must not exist. Needs a non-root account only. Exit 0 ok, 2 bad arguments, 1 on any failure.
+
 ## Security notes
 
 - Source files are accepted only with their pinned SHA-256; a changed upstream file stops `fetch` and `items`.

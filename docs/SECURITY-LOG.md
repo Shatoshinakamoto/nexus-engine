@@ -6,6 +6,76 @@
 - **What changed:** IQ1-IQ3 tensors, previously refused, now load through the oracle-checked decoders; with `NEXUS_LOWBIT_NATIVE=1` they and Q2_K/Q3_K/IQ4_XS stay memory-mapped and run on block kernels. `NEXUS_BATCHED_VERIFY=1` changes only the read order of short chains.
 - **Why it is secure now:** a hostile GGUF cannot make a kernel read outside its tensor (hostile-shape tests fail closed); both switches are off by default, so default behaviour is unchanged.
 - **Verification:** `HistoryTest/runs/2026-12-22_070034Z_runtime-bml_ac93958` (hostile-shape, exactness and suite tests pass); `HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958` (LiveCodeBench smoke unchanged, accuracy vs F16).
+## 2026-12-22 — Dataset share packages: off by default, personal-data screen, licence rules (CSH-26)
+- **Type:** hardening (a refused kind is now accepted only behind a switch and checks)
+- **CVE / CWE / advisory:** none. CWE-359 / CWE-200 / NIST PT-2, SI-12 (personal-data screen refuses the package, no override), CWE-20 / CWE-434 (only JSONL objects, CSV, TSV, docs; datasheet required), CWE-400 (lines at most 1 MiB, streamed), CWE-1333 (linear-time regex), CWE-636 (kind off unless `NEXUS_SHARE_DATASETS=on`, on install too).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/dataset.rs` (new), `kinds.rs`, `licence.rs`, `lib.rs`. No new dependencies.
+- **What changed:** `dataset` no longer always fails with `kind_not_enabled`; with the switch on it packs and installs after the content, PII and licence checks.
+- **Why it is secure now:** personal data the shared redaction misses (phone, SSN, payment card) stops publishing and installing; the screen is best effort (names and addresses are not detected) and is documented as such. Formal compliance needs an assessment.
+- **Verification:** nexus-share lib tests (69, incl. `dataset::tests::pii_screen`, `dataset_files`), clippy, fmt, CLI check; [2026-12-22_065229Z_share_8dc9a0d](../HistoryTest/runs/2026-12-22_065229Z_share_8dc9a0d/RUN.md).
+
+## 2026-12-22 — Model share packages follow licence rules; seeding refuses pointer-only items (CSH-22)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-636 (unlisted or unknown licences fail closed to pointer-only), CWE-345 (seed verifies the signed manifest before serving any block), CWE-400 / CWE-409 (install limits come from the signed sizes plus a small margin, capped at 4 TiB; a package cannot unpack past what it signed), NIST SA-4 / SR-4 (licence provenance of redistributed weights).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/licence.rs` (new), `publish.rs`, `bin/nexus-share.rs`, `lib.rs`; `crates/nexus-runtime/src/share_node.rs`, `share_routes.rs`. No new dependencies.
+- **What changed:** model packs check the licence registry (pointer-only for unknown/no-host, notice file for attribution licences); CLI and runtime seeding verify the manifest and refuse pointer-only items; fixed 1 GiB install cap replaced by a cap derived from the verified manifest.
+- **Why it is secure now:** a node no longer redistributes weights whose licence it cannot confirm, and the size cap still bounds decompression to the signed content. The registry is a best-effort licence reading, not legal advice. Formal compliance needs an assessment.
+- **Verification:** nexus-share lib tests (67, incl. `model_licence_gate_csh22`, `registry_rules`, `full_copy_checks`), runtime `share_community_lab` (3), CLI check script; [2026-12-22_064448Z_share_8a5871e](../HistoryTest/runs/2026-12-22_064448Z_share_8a5871e/RUN.md).
+
+## 2026-12-22 — Embodied and NXDB packs in share packages use the existing verifiers (CSH-24)
+- **Type:** hardening (kinds that were refused are now accepted only after full verification)
+- **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (signatures, Merkle root, segment digests, v2 items by the existing verifiers; `NEXUS_REQUIRE_PQ`), CWE-20 / CWE-117 (strict pack compat block), NIST AC-3 (the pack key is shown but never trusted because of the share signature), CWE-400 / CWE-59 (verifier caps, regular files only).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/packs.rs` (new), `kinds.rs`, `lib.rs`, `Cargo.toml`, `Cargo.lock` (first-party path dependencies only; no new third-party crates, so no new CVE exposure).
+- **What changed:** `embodied-pack` and `nxdb-pack` no longer fail with `kind_not_enabled`; they pack and install only when the pack verifies, and install compares the re-derived compat block with the signed one.
+- **Why it is secure now:** a tampered segment or a re-signed head is refused by both verifiers (unit tests with the real cross-language vectors); trust in the pack publisher stays with the importer. Formal compliance needs an assessment.
+- **Verification:** [2026-12-22_063423Z_share_2dfc0ee](../HistoryTest/runs/2026-12-22_063423Z_share_2dfc0ee/RUN.md).
+## 2026-12-22 — Imported scores can be held back by a signed human review (NBS-23)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-345 (a mis-mapped import no longer counts once rejected), CWE-347 / NIST SC-13 (Ed25519 over a domain-separated canonical list, key pinned by the operator), CWE-636 (a list that fails to verify stops the run), CWE-20 / CWE-400 (strict fields, allow-listed reasons, 4 MiB cap, links refused).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/review.rs` (new), `src/bin/nexus-bench.rs`; no new dependencies (ring, sha2, hex, serde_json already pinned), so no CVE lookup was needed.
+- **What changed:** `--reviews FILE --reviews-key HEX [--reviewed-only]` on every record-reading command.
+- **Why it is secure now:** the decision list cannot be forged or edited without the master key, and a digest names exactly one canonical record text, the same on the master and here.
+- **Verification:** `cargo test -p nexus-bench` 65 pass, clippy and fmt clean (2026-12-22_062827Z_bench_98ddcc7); gate `scripts/real/nbs_reviews_real.sh` pass (2026-12-22_062826Z_bench_98ddcc7).
+
+## 2026-12-22 — Judge grades are committed before the candidate is named (NBS-13)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-347 / CWE-345 (signed canonical commit and reveal, one key for both, reveal opens the commitment), CWE-330 (32-byte OS CSPRNG salt so a 1-10 grade cannot be guessed from the commitment), CWE-732 (secret file created owner-only, checked private before reveal), OWASP LLM01 prompt injection (answer fenced; fence words removed from the answer), CWE-918 (driver endpoint https or loopback only), CWE-78 (driver runs nexus-bench with argument lists).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/judge.rs`, `src/bin/nexus-bench.rs`, `data/rubrics-v1.json`, `scripts/bench/nbs_judge_run.py`.
+- **What changed:** judge grades become signed commit-reveal pairs; same-family judging is refused; judges are calibrated before use.
+- **Why it is secure now:** a judge cannot change a grade after learning whose output it graded, cannot reveal for a commit it did not sign, and a weak judge is measured (calibration) rather than trusted.
+- **Verification:** `cargo test -p nexus-bench judge` (3 pass); real gate [2026-12-22_061523Z_bench_d0f4410](../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md) (pass; refusals held; the 0.5B judge failed calibration as expected).
+
+## 2026-12-22 — Signed community votes resist stuffing (CSH-25)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-347 (Ed25519 / hybrid signature, own domain `nexus-share-vote-v1`, canonical bytes only), OWASP API6 (one vote per key per item version and target, publisher's own key ignored, Wilson lower bound), CWE-20 / CWE-117 (allow-listed `with`, note without control characters), CWE-400 (16 KiB cap), CWE-613 (post-dated votes refused).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/vote.rs`, `crates/nexus-share/src/bin/nexus-share.rs`, `claude-rust/core/src/share_cli.rs`.
+- **What changed:** new signed vote record, verifier, tally and CLI.
+- **Why it is secure now:** a vote cannot be replayed as a manifest or lease signature (and back), a voter counts once per target, and a publisher cannot vote for their own item (unit tests + CLI run). Votes stay a hint: content is always checked by CID. Formal compliance needs an assessment.
+- **Verification:** [2026-12-22_060520Z_share_6f7245e](../HistoryTest/runs/2026-12-22_060520Z_share_6f7245e/RUN.md).
+
+## 2026-12-22 — Publishers cannot fake network benchmark results; safe Hugging Face export (NBS-25)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-345 / CWE-451 (README text between the `nexus-bench` markers is replaced in previews; imitation headings are labelled; only exported network results, never imports, go to Hugging Face), CWE-116 / CWE-94 (every exported YAML string is JSON-quoted; read back with `yaml.safe_load`), CWE-601 / CWE-918 (`--source-url` must pass `https_url_ok`), CWE-20 (desktop score badges range-check every field and drop malformed scores), CWE-400 (64 KiB results block cap, 500 export entries).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/preview.rs`, `crates/nexus-share/src/bin/nexus-share.rs`, `crates/nexus-bench/src/{hfexport,markdown}.rs`, `crates/nexus-bench/src/bin/nexus-bench.rs`, `claude-ui/src/lib/sharePreview.ts`, `claude-ui/src/components/SharePreview.tsx`.
+- **What changed:** network-owned results section in previews; HF export; versus-base table; score badges.
+- **Why it is secure now:** a publisher's "Universal Score 999" inside the markers never reaches the preview (gate and unit test); hostile names cannot add YAML keys (unit test).
+- **Verification:** `HistoryTest/runs/2026-12-22_054625Z_bench_b1af6f6` (gate pass), `HistoryTest/runs/2026-12-22_054629Z_bench_b1af6f6` (60 + 58 + 1 pass), `HistoryTest/runs/2026-12-22_054638Z_bench_b1af6f6` (623 pass).
+
+## 2026-12-22 — Catalog score filters are bound and range-checked (NBS-26)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-89 (every score filter is a bound parameter; the only run-time SQL text is fixed fragments, including the score key expression), CWE-20 (scores 0..1000, type signatures on the slug allow-list, `--min-type-score`/`--sort type` without `--type` refused), CWE-20 / CWE-400 (strict scores reader: unknown fields refused, finite non-negative value figures, caps on models, names and types; 256 MiB file cap in the CLI), CWE-345 (scores are unsigned derived data: load only your own `nexus-bench export`; manifests and their signatures are untouched).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/index.rs`, `crates/nexus-share/src/bin/nexus-share.rs`.
+- **What changed:** score tables, loader, search filters and sorts; a one-time upgrade that fills the one-file table from stored, already-verified manifests.
+- **Why it is secure now:** hostile filter values fail closed (tested with a quote-bearing type and out-of-range numbers); a refused scores file leaves the previous scores in place (one transaction).
+- **Verification:** `HistoryTest/runs/2026-12-22_053734Z_bench_9529b52` (57 + 1 tests pass); `HistoryTest/runs/2026-12-22_053637Z_bench_9529b52` (gate pass).
 
 ## 2026-12-22 — Scores export is strict and derived only from verified records (NBS-26)
 - **Type:** hardening (new feature; no vulnerability remediated)

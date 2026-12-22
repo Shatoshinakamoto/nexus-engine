@@ -16,8 +16,10 @@
 pub mod aliases;
 pub mod csv;
 pub mod export;
+pub mod hfexport;
 pub mod importers;
 pub mod irt;
+pub mod judge;
 pub mod markdown;
 pub mod normalize;
 pub mod pack;
@@ -25,5 +27,6 @@ pub mod profile;
 pub mod quality;
 pub mod record;
 pub mod registry;
+pub mod review;
 pub mod score;
 pub mod vendor;

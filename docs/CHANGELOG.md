@@ -1,3 +1,102 @@
+## 2026-12-22 - NBS-19 done (roadmap)
+
+### Changed
+- Plan row NBS-19 done: sealed item vault in nexus-p2p-private (0bf30b4) with `p2pbench vault-open` in
+  nexus-p2p-network (83670985), on top of the queue-log replica and snapshot witness. Docs only here.
+
+## 2026-12-22 - NBS-19 partial (roadmap)
+
+### Changed
+- Plan row NBS-19 partial: master queue-log replica and score snapshot witness built in nexus-p2p-private (fcb3c30)
+  with the gateway route `GET /v1/bench/log` in nexus-p2p-network (8aa0c37f); sealed item vault open. Docs only here.
+
+## 2026-12-22 - CSH-26 dataset kind (off by default)
+
+### Added
+- `crates/nexus-share/src/dataset.rs`: the `dataset` kind packs, verifies and installs only with
+  `NEXUS_SHARE_DATASETS=on`: JSONL (objects), CSV or TSV plus a required `README.md` datasheet; every line goes
+  through a personal-data screen (phone, US SSN, Luhn-valid card, e-mail) that refuses the package
+  (`dataset_pii:<file>:<line>:<what>`); strict compat block (format, files, rows, `nexus-share-pii-v1`).
+
+### Changed
+- Datasets follow the model licence rules (registry lookup, notice file, pointer-only for unknown/no-host).
+- `kinds::check_content_with(kind, dir, datasets)` takes the switch explicitly; `check_content` reads the env.
+
+## 2026-12-22 - CSH-22 model kind licence rules and size limits
+
+### Added
+- `crates/nexus-share/src/licence.rs`: model packages look their licence up in `registry/unx-license-flags.json`;
+  unknown, `NOASSERTION` and no-host licences can only be listed pointer-only (`licence_pointer_only:*`), attribution
+  licences need a `LICENSE`/`NOTICE` file at the package root (`licence_file_missing`). `pack` applies it.
+
+### Changed
+- `nexus-share seed` and the runtime seed path (`share_node::seed_package`) verify the manifest first and refuse
+  pointer-only and no-redistribute packages (`pointer_only`).
+- `nexus-share verify|install|fetch` and the runtime fetch route size their limits from the signed file sizes
+  (total + 2 % + 64 MiB, at most 4 TiB) instead of a fixed 1 GiB, unless `--max-bytes` is given.
+
+## 2026-12-22 - CSH-24 embodied-pack and nxdb-pack kinds
+
+### Added
+- `crates/nexus-share/src/packs.rs`: the `embodied-pack` kind checks its one pack file with nexus-embodb's verifier
+  (`pack::verify_head_with`, `verify_segment`, `pack_v2::check_segments`), `nxdb-pack` with nxdb's
+  `body_pack::verify`; manifests carry a strict pack compat block (format, pack key, apps, segments, Merkle root,
+  v2 counts). `nexus-share pack|verify|install --kind embodied-pack|nxdb-pack` now work.
+
+### Changed
+- nexus-share depends on nexus-embodb and nxdb (first-party, path dependencies; no new third-party crates).
+## 2026-12-22 - NBS-23 import review list reader
+
+### Added
+- `crates/nexus-bench/src/review.rs`: verifies the master's signed import review list (nexus-p2p-private
+  `bench_reviews.ts`, `GET /v1/bench/import-reviews`) against a pinned key. Every record-reading command takes
+  `--reviews FILE --reviews-key HEX [--reviewed-only]` (rejected imports refused; with the switch, unreviewed too);
+  `nexus-bench reviews FILE --reviews-key HEX` checks a list. Real gate `scripts/real/nbs_reviews_real.sh`.
+  Runs: [2026-12-22_062826Z_bench_98ddcc7](../HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md), [2026-12-22_062827Z_bench_98ddcc7](../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md)
+
+## 2026-12-22 - NBS-13 judge runner (rubrics, commit-reveal, calibration)
+
+### Added
+- `crates/nexus-bench/src/judge.rs` + `data/rubrics-v1.json`: rubric pack, blinded judge prompts with unforgeable
+  fences, strict `Score: N` parsing, signed `nexus-bench-judge-commit-v1` / `-reveal-v1` records, same-family refusal,
+  judge calibration and two-judge agreement.
+- `nexus-bench judge rubrics|prompt|commit|reveal|verify|calibrate`; driver `scripts/bench/nbs_judge_run.py`; real
+  gate `scripts/real/nbs_judge_real.sh` (Qwen2.5-0.5B judge fails calibration as expected: mean error 0.525).
+  Run: [2026-12-22_061523Z_bench_d0f4410](../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md)
+
+## 2026-12-22 - CSH-25 community votes and "works with" reports
+
+### Added
+- `crates/nexus-share/src/vote.rs`: signed `nexus-share-vote-v1` votes (works / broken, optional `with` target,
+  short note), `verify`, `tally` (one per key and target, newest wins, publisher excluded, Wilson lower bound).
+- `nexus-share vote` and `nexus-share votes`; `nexus share vote|votes` passes through.
+- Docs: share-package-format.md section 7a, nexus-share.md rows, community-sharing-hub.md.
+
+## 2026-12-22 - NBS-25 Hugging Face export, versus base, preview results
+
+### Added
+- `crates/nexus-bench/src/hfexport.rs` and `nexus-bench hf-eval-results`: Hugging Face `.eval_results` YAML of a
+  model's network results (opt-in).
+- `nexus-bench block --base KEY`: "Versus base model" table (`markdown::versus_base`).
+- `nexus-share preview --results BLOCK`; `preview::claim_results_section` / `with_results`.
+- claude-ui Community search results show benchmark score badges (`parseScores`, `scoreBadges`).
+- Gate `scripts/real/nbs_hf_eval_export_real.sh`.
+
+### Changed
+- README previews: the `nexus-bench` marker section is network-owned; publisher text there is replaced.
+
+## 2026-12-22 - NBS-26 benchmark scores in catalog search
+
+### Added
+- `nexus-share index-scores FILE`: loads a `nexus-bench-scores-v1` export into the listing index (new tables
+  `item_scores`, `item_type_scores`, `item_single_file`, `scores_meta`; old index files are upgraded once on open).
+- `nexus-share search` filters `--min-score`, `--type SIG [--min-type-score N]`, `--bench-verified` and
+  `--sort newest|score|type|value`; each listing carries a `scores` object when scored.
+- Gate `scripts/real/nbs_index_scores_real.sh` (real Qwen2.5-0.5B GGUF listing).
+
+### Changed
+- Plan row NBS-26 done; master row 14 / 4 / 14. Signed manifest format unchanged.
+
 ## 2026-12-22 - NBS-26 scores export
 
 ### Added
