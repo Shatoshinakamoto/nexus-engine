@@ -1,3 +1,11 @@
+## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
+
+### Changed
+- Owner rule (2026-12-22 07:20Z): network benchmarking follows the decentralized design of the community sharing hub.
+  [NETWORK-BENCHMARK-SCORING-PLAN.md](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md) gains principle 8, section 8.7
+  (signed job/claim/result records on the peer network, rules anyone can recompute; gateways and the master become
+  optional relays and witnesses), decision NBS-D11 and rows NBS-32..38. Master roadmap row now 39 | 18 | 4 | 17.
+
 ## 2026-12-22 - NBS-15/18 follow-ups (roadmap)
 
 ### Changed
