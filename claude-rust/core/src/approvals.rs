@@ -568,6 +568,8 @@ pub(crate) mod testdialog {
         pub picks: Mutex<Option<Vec<std::path::PathBuf>>>,
         /// File names the "Save as" dialog was opened with (NTI-PC-7 tests); it answers with the first pick.
         pub save_names: Mutex<Vec<String>>,
+        /// Runs once, while the next question is open: what another program does to the stores meanwhile.
+        pub meanwhile: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     }
 
     impl ScriptedDialog {
@@ -579,6 +581,7 @@ pub(crate) mod testdialog {
                 asked: Mutex::new(vec![]),
                 picks: Mutex::new(None),
                 save_names: Mutex::new(vec![]),
+                meanwhile: Mutex::new(None),
             })
         }
     }
@@ -586,6 +589,9 @@ pub(crate) mod testdialog {
     impl DialogPort for ScriptedDialog {
         fn confirm(&self, question: DialogQuestion) -> BoxFuture<bool> {
             self.asked.lock().unwrap().push(question);
+            if let Some(act) = self.meanwhile.lock().unwrap().take() {
+                act();
+            }
             let queued = self.queue.lock().unwrap().pop_front();
             let answer = queued.or(*self.answer.lock().unwrap());
             let delay = self.delay;

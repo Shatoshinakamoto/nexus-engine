@@ -1,0 +1,47 @@
+== compiler: the release that rust-toolchain.toml pins
+ok    rust-toolchain.toml pins Rust 1.100.1
+ok    components include rustfmt, clippy
+ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin
+ok    rustc in this checkout is 1.100.1
+PASS
+== the web page the app embeds is built
+== the Tauri app itself compiles (cargo check, nothing is started)
+   Compiling claude-rust v0.1.0 (/home/user/wt-csh-fix/claude-rust/src-tauri)
+    Finished `dev` profile [unoptimized] target(s) in 2.79s
+== whole-workspace format check, as in the GitHub checks
+== clippy for the changed crates and the two that use nexus-share; warnings are errors
+     Removed 3905 files, 153.4MiB total
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Checking nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+    Checking nexus-swarm v0.1.0 (/home/user/wt-csh-fix/crates/nexus-swarm)
+   Compiling nexus-runtime v0.1.0 (/home/user/wt-csh-fix/crates/nexus-runtime)
+    Checking nexus-share v0.1.0 (/home/user/wt-csh-fix/crates/nexus-share)
+    Checking nexus-nxdb v0.1.0 (/home/user/wt-csh-fix/crates/nexus-nxdb)
+    Checking nexus-sitelearn v0.1.0 (/home/user/wt-csh-fix/crates/nexus-sitelearn)
+    Checking nexus-bench v0.1.0 (/home/user/wt-csh-fix/crates/nexus-bench)
+    Checking nexus-distil v0.1.0 (/home/user/wt-csh-fix/crates/nexus-distil)
+    Finished `dev` profile [unoptimized] target(s) in 1m 51s
+RUST-CHECKS-2-END

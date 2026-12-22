@@ -10,8 +10,11 @@ and `fourth_mode_mcp_nx_profiles.rs` (profile rows), all in the FM-V evidence `T
 Domain VIII of the [fourth-mode encyclopedia](../track2/fourth-mode-500-plus-capabilities-encyclopedia.md) describes
 "MCP-NX": a tool layer that keeps large tool payloads out of the prompt, refuses tools that change under you, stops
 untrusted tool output from steering privileged calls, and can undo what tools did. Before this work, two of its 1,117
-ids were verified. MCP-NX is an **opt-in library** inside `nexus-proxy`. Nothing is wired into the default request
-path: `/nexus/tools/execute`, the cache, the verifier and every route behave as before. Callers use the types directly.
+ids were verified. MCP-NX is an **opt-in library** inside `nexus-proxy`. By default nothing changes on the request path:
+`/nexus/tools/execute`, the cache, the verifier and every route behave as before. Callers use the types directly. Two
+switches bring parts of it onto `/nexus/tools/execute`: `NEXUS_MCP_NX_EXEC=1` (confirmation cards for tools that write
+or destroy, plus the management gate) and `NEXUS_GUARDRAIL=1` (budgets per session and an audit log,
+[agent-guardrail.md](agent-guardrail.md)).
 
 ## 2. How it works
 
@@ -54,7 +57,7 @@ flowchart LR
 | `competence` | competence tag per tool fingerprint; slices use a tool natively, mount a signed `.nxskill` adapter, or hide it; calibration report | 310 |
 | `resource_sync` | `resources/subscribe` per dependency, cache invalidation and task wake on `notifications/resources/updated` and `prompts/list_changed`, unsubscribe when the last task ends (SQLite) | 313 |
 | `proc` + `job_windows` | process-tree kill: Unix process group; Windows Job Object with `KILL_ON_JOB_CLOSE`, child created suspended and resumed only after it is in the job | 314 |
-| `browser` | ephemeral-profile Chromium (0700 temp dir, DevTools over a pipe, no remote port), loopback egress proxy with domain allow-list and private-IP / rebinding refusal, DOM actions with selector escaping. NTI-10 (2026-12-12): tabs (at most 8), back, settle wait, an isolated world for compile-time page functions, a write gate (non-GET requests paused in the browser and refused unless the current action was approved), pop-ups closed while paused, downloads refused or stored under the browser's random id | 306 |
+| `browser` | ephemeral-profile Chromium (0700 temp dir, DevTools over a pipe, no remote port), loopback egress proxy with domain allow-list and private-IP / rebinding refusal, DOM actions with selector escaping. NTI-10 (2026-12-12): tabs (at most 8), back, settle wait, an isolated world for compile-time page functions, a write gate (non-GET requests paused in the browser, and WebSocket connections stopped at a second proxy port, unless the current action was approved), pop-ups and shared workers switched off, no WebRTC UDP past the proxy, downloads refused or stored under the browser's random id | 306 |
 | `browser_agent` | NTI-10 browser agent on the broker: numbered page state, one model action per step, budgets, signed one-use approvals for form posts, log-ins, purchases, downloads, password typing and page-script writes; see [browser-agent.md](browser-agent.md) | — |
 | `validator_store` | validator schema set in SQLite (WAL, `synchronous=FULL`); batches applied under a SAVEPOINT, rolled back as a whole; crash-safe reopen | 1358 |
 | `cards` | server side of the desktop tool cards: stage the result, choose the card kind, emit the card frame | 292, 1330, 1338, 1346, 1354, 1362 |
@@ -176,8 +179,9 @@ already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) fo
 
 ## 6. Limitations and known risks
 
-- Library only: no HTTP route or gateway wiring into `/nexus/tools/execute` (that would change default behaviour). The
-  desktop's tool cards and macros run tools through the existing `toolsExecute` path and its policy.
+- Off by default: `/nexus/tools/execute` uses only the confirmation cards (`NEXUS_MCP_NX_EXEC=1`) and the budget and
+  audit gate (`NEXUS_GUARDRAIL=1`, or the first switch). The other parts have no wiring there. The desktop's tool cards
+  and macros run tools through the existing `toolsExecute` path and its policy, and do not show the cards.
 - Telemetry reaches the SSE stream only where the host installs the sink (the runtime bus); the standalone proxy
   binary has no telemetry route.
 - CAP-314 on Windows (Job Object) is compile- and clippy-checked from Linux only; it is tested on the owner's PC

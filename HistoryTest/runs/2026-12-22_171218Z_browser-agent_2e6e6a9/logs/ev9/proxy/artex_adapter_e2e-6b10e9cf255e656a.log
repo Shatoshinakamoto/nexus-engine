@@ -1,0 +1,10 @@
+
+running 5 tests
+test health_sends_bearer_and_parses_ok ... ok
+test create_engagement_sends_expected_body ... ok
+test findings_parses_list ... ok
+test non_2xx_status_fails_closed_without_body ... ok
+test oversized_response_is_rejected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

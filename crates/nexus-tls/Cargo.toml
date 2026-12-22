@@ -28,3 +28,5 @@ reqwest.workspace = true
 # TEST ONLY: a throw-away self-signed certificate for the in-memory handshake test (same rcgen pin as nexus-runtime's
 # tests; already in Cargo.lock). Never used outside tests; no private key is committed.
 rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }
+# Runs the async requests of tests/local_only.rs (already in Cargo.lock).
+tokio.workspace = true

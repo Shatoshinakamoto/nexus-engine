@@ -47,6 +47,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { servicePrograms } from "./service-programs.mjs";
 
 /** Entitlements of the bundled gateway on macOS: V8 needs JIT under the hardened runtime, nothing else. */
 const GATEWAY_ENTITLEMENTS = join(dirname(fileURLToPath(import.meta.url)), "..", "src-tauri", "gateway.entitlements.plist");
@@ -173,6 +174,19 @@ function run(cmd, args, env = process.env) {
 }
 
 /**
+ * The service programs among the staged files, sorted: exactly the ones that package.mjs bundles on this system.
+ * @param {string} platform "win32" or "darwin". @param {string[]} names file names in the staging bin/ folder.
+ * @returns {string[]} the names to sign.
+ * Security: taken from the same fixed list as the bundling, so a service program cannot be shipped unsigned in a
+ * signed installer (CWE-347, CWE-345).
+ */
+export function servicesToSign(platform, names) {
+  const exe = platform === "win32" ? ".exe" : "";
+  const ours = new Set(servicePrograms(platform).map((p) => p.name + exe));
+  return names.filter((n) => ours.has(n)).sort();
+}
+
+/**
  * Signs the programs that Tauri packs as resources (the single-executable gateway and the service programs), which
  * Tauri itself does not sign. Runs before the Tauri CLI, in this script's own staging folder.
  * @param {object} plan what signingPlan returned. @param {string} staging the staging folder (gateway/, bin/).
@@ -187,7 +201,7 @@ export function signStaged(plan, staging) {
   const gateway = join(staging, "gateway", `nexus-gateway${exe}`);
   if (existsSync(gateway)) files.push({ file: `gateway/nexus-gateway${exe}`, path: gateway, gateway: true });
   const bin = join(staging, "bin");
-  if (existsSync(bin)) for (const name of readdirSync(bin).sort()) if (/^nexus-(proxy|runtime)(\.exe)?$/.test(name)) files.push({ file: `bin/${name}`, path: join(bin, name) });
+  if (existsSync(bin)) for (const name of servicesToSign(plan.platform, readdirSync(bin))) files.push({ file: `bin/${name}`, path: join(bin, name) });
   for (const f of files) {
     let r;
     if (plan.platform === "win32") {

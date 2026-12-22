@@ -51,6 +51,9 @@ img { max-width: 100%; height: auto; }
 code, kbd, pre, .mono { font-family: var(--mono); }
 code { font-size: .875em; background: var(--surface-2); border-radius: 5px; padding: .1em .36em; overflow-wrap: anywhere; }
 pre code { background: none; padding: 0; font-size: .86rem; overflow-wrap: normal; }
+/* A long file path in a link or a list breaks instead of making the page wider than a phone. */
+.prose li, .prose p { overflow-wrap: break-word; }
+.prose h1, .prose h2, .prose h3, .prose h4, .crumbs, .step-title { overflow-wrap: anywhere; }
 /* A code block never makes the page wider than the screen: it scrolls inside its own box. A bare <pre> (one that
    is not inside a .code frame) also gets the code-block look. */
 .prose pre { max-width: 100%; overflow-x: auto; }
@@ -125,7 +128,7 @@ html[data-layout="doc"] body[data-notoc] .content { max-width: 1080px; }
 .page-source, .src-note { font-size: .84rem; color: var(--muted); margin: 10px 0 0; }
 .page-source { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--border); }
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; }
-.pager a { display: block; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; color: var(--text); font-weight: 600; }
+.pager a { display: block; min-width: 0; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; color: var(--text); font-weight: 600; }
 .pager a:hover { border-color: var(--accent); text-decoration: none; }
 .pager a span { display: block; font-size: .74rem; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .pager-next { text-align: right; }
@@ -187,6 +190,7 @@ table.tasks td:nth-child(4) { min-width: 260px; color: var(--text-2); }
 .math-block { overflow-x: auto; margin: 0 0 1.1em; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
 math { font-size: 1.08em; }
 .math-block math { font-size: 1.2em; }
+.math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
 
 .diagram { margin: 0 0 1.3em; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-2); overflow-x: auto; text-align: center; }
 .diagram img { max-width: 100%; height: auto; vertical-align: middle; }
@@ -504,6 +508,10 @@ tr:target td { background: var(--accent-soft); }
 .lab-table td { font-family: var(--mono); }
 .lab-table td + td { white-space: nowrap; }
 .lab-table.is-wrap td + td { white-space: normal; font-family: var(--font); }
+/* Long file paths and code names in a wrapped table break inside the cell instead of being cut off on a phone. */
+.lab-table.is-wrap td { overflow-wrap: anywhere; }
+/* Long column heads break into lines, so a wide table fits a phone. */
+.lab-table.is-wrap th { white-space: normal; }
 .lab-table tr.is-hot td { background: var(--accent-soft); color: var(--text); }
 .lab-table tr.is-good td { color: var(--green); } .lab-table tr.is-bad td { color: var(--red); } .lab-table tr.is-dim td { color: var(--muted); } .lab-table tr.is-warn td { color: var(--amber); }
 .lab-meter { margin: 2px 14px 10px; }
@@ -516,7 +524,7 @@ tr:target td { background: var(--accent-soft); }
 .lab-log { list-style: none; margin: 0; padding: 0 14px 12px; max-height: 190px; overflow-y: auto; font: .76rem/1.45 var(--mono); color: var(--text-2); }
 .lab-log li { padding: 2px 0; border-bottom: 1px dashed var(--border); }
 .lab-log li.is-hot { color: var(--text); } .lab-log li.is-good { color: var(--green); } .lab-log li.is-bad { color: var(--red); } .lab-log li.is-warn { color: var(--amber); }
-.lab-formula { margin: 2px 14px 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--code-bg); font: .78rem/1.5 var(--mono); color: var(--text); overflow-x: auto; white-space: pre; }
+.lab-formula { margin: 2px 14px 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--code-bg); font: .78rem/1.5 var(--mono); color: var(--text); overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .lab-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px; border-top: 1px solid var(--border); font-size: .78rem; color: var(--text-2); }
 .lab-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .sw-accent { background: var(--accent); } .sw-green { background: var(--green); } .sw-amber { background: var(--amber); } .sw-red { background: var(--red); }

@@ -413,10 +413,48 @@ pub fn untrusted_isolation_ok(sandbox: Sandbox, win_job: bool) -> Result<(), Str
 }
 
 /// `jail` for UNTRUSTED code: the same, plus `untrusted_isolation_ok` (refuses a Windows Job under `Sandbox::On`).
+/// The untrusted rule is asked first so that its own, more specific text is the one the person reads.
 pub fn jail_untrusted(argv: &[String], root: &Path, sandbox: Sandbox, allow_net: bool) -> Result<(Vec<String>, bool, &'static str), String> {
-    let r = jail(argv, root, sandbox, allow_net)?;
-    untrusted_isolation_ok(sandbox, r.1)?;
-    Ok(r)
+    use crate::mcp_stdio::Isolation;
+    let iso = Isolation::detect();
+    untrusted_isolation_ok(sandbox, matches!(iso, Isolation::WindowsJob | Isolation::WindowsLowIntegrity))?;
+    jail_on(&iso, argv, root, sandbox, allow_net)
+}
+
+/// Refusal text of `--sandbox on` on a computer without a sandbox. It names what is missing and what the switch does,
+/// and, like [`NO_UNTRUSTED_ISOLATION`], does not steer people to `--sandbox off`.
+pub const NO_SANDBOX_ON: &str = "no sandbox is available on this computer (Linux needs bubblewrap at /usr/bin/bwrap; on Windows NEXUS only has a Job Object, which limits processes and memory, not files or network); --sandbox on refuses to run commands";
+
+/// Decides whether `sandbox` allows starting a command on a computer with isolation `iso`. `Sandbox::On` means "a
+/// sandbox or nothing": only an isolation that limits files and network counts ([`Isolation::confines`]).
+/// Until 2026-12-22 a Windows Job Object counted too, so `--sandbox on` ran commands there with the person's full
+/// rights. Security: fail closed (CWE-693, CWE-636, NIST SC-39, AC-6).
+///
+/// [`Isolation::confines`]: crate::mcp_stdio::Isolation::confines
+pub fn sandbox_allows(sandbox: Sandbox, iso: &crate::mcp_stdio::Isolation) -> Result<(), String> {
+    if sandbox == Sandbox::On && !iso.confines() {
+        return Err(NO_SANDBOX_ON.into());
+    }
+    Ok(())
+}
+
+/// The "Sandbox:" line of a command question: what will really limit the command on this computer, never only the
+/// switch the person typed. Without a sandbox (or with it off) it says that files and network are open, also when
+/// `--allow-net` was not given, because nothing then blocks the network.
+/// Security: an approval must not rest on a protection that is not there (CWE-451, CWE-693, NIST AC-3).
+pub fn sandbox_line(sandbox: Sandbox, allow_net: bool, iso: &crate::mcp_stdio::Isolation) -> String {
+    const OPEN: &str = "the command can read and change your files and use the network, like any program you start";
+    if sandbox == Sandbox::Off {
+        return format!("Sandbox: off; {OPEN}");
+    }
+    if iso.confines() {
+        return format!(
+            "Sandbox: {}, {}",
+            iso.label(),
+            if allow_net { "network allowed" } else { "no network" }
+        );
+    }
+    format!("Sandbox: none on this computer; {OPEN}")
 }
 
 /// CLI-3: wraps a command for this computer's sandbox. Returns (argv to start, put it in a Windows job, label).
@@ -426,14 +464,28 @@ pub fn jail_untrusted(argv: &[String], root: &Path, sandbox: Sandbox, allow_net:
 /// - macOS: Seatbelt (`sandbox-exec`): home unreadable except toolchains, writes only in the project folder,
 ///   network only when allowed.
 /// - Windows: a capped Job Object (process tree killed with the run, process and memory caps). It does NOT limit
-///   file access (accepted risk, SECURITY-LOG; the low-integrity start needs a labelled data folder).
-/// Security: NIST SC-39 (process isolation), AC-6, SC-7 (no network by default), CWE-552.
+///   file or network access (accepted risk, SECURITY-LOG; the low-integrity start needs a labelled data folder), so
+///   `Sandbox::On` refuses there and `Sandbox::Auto` says so in the question and the result.
+/// Security: NIST SC-39 (process isolation), AC-6, SC-7 (no network by default), CWE-552, CWE-693.
 pub fn jail(argv: &[String], root: &Path, sandbox: Sandbox, allow_net: bool) -> Result<(Vec<String>, bool, &'static str), String> {
+    jail_on(&crate::mcp_stdio::Isolation::detect(), argv, root, sandbox, allow_net)
+}
+
+/// [`jail`] for a given isolation, so the rules for Windows and for a computer without a sandbox are tested on any
+/// system (the caller passes [`crate::mcp_stdio::Isolation::detect`]).
+fn jail_on(
+    iso: &crate::mcp_stdio::Isolation,
+    argv: &[String],
+    root: &Path,
+    sandbox: Sandbox,
+    allow_net: bool,
+) -> Result<(Vec<String>, bool, &'static str), String> {
     use crate::mcp_stdio::{ca_paths, spawn_argv, Isolation, LocalConnector};
     if sandbox == Sandbox::Off {
         return Ok((argv.to_vec(), false, "none (sandbox off)"));
     }
-    let iso = Isolation::detect();
+    // SECURITY: `--sandbox on` is "a sandbox or nothing"; a Job Object is not one (CWE-693, NIST SC-39).
+    sandbox_allows(sandbox, iso)?;
     match iso {
         Isolation::Bubblewrap(_) | Isolation::Seatbelt(_) => {
             let home = std::env::var_os("HOME").map(PathBuf::from).filter(|h| h.is_absolute()).unwrap_or_else(|| PathBuf::from("/nonexistent-home"));
@@ -446,17 +498,14 @@ pub fn jail(argv: &[String], root: &Path, sandbox: Sandbox, allow_net: bool) -> 
                 folders: Vec::new(),
                 network: allow_net,
             };
-            let mut a = spawn_argv(&c, &iso, root, &home, &path_var, &ca_paths());
+            let mut a = spawn_argv(&c, iso, root, &home, &path_var, &ca_paths());
             if let Some(i) = a.iter().position(|x| x == "--unshare-all") {
                 let git = root.join(".git").to_string_lossy().into_owned();
                 a.splice(i..i, ["--ro-bind-try".to_string(), git.clone(), git]);
             }
             Ok((a, false, iso.label()))
         }
-        Isolation::WindowsJob | Isolation::WindowsLowIntegrity => Ok((argv.to_vec(), true, "windows-job (no file isolation)")),
-        Isolation::None if sandbox == Sandbox::On => {
-            Err("no sandbox is available on this computer (Linux needs bubblewrap at /usr/bin/bwrap); --sandbox on refuses to run commands".into())
-        }
+        Isolation::WindowsJob | Isolation::WindowsLowIntegrity => Ok((argv.to_vec(), true, "none (windows-job: no file or network isolation)")),
         Isolation::None => Ok((argv.to_vec(), false, "none (no sandbox found)")),
     }
 }
@@ -1040,6 +1089,10 @@ fn do_run(
             )
         });
     }
+    // SECURITY: `--sandbox on` without a sandbox runs nothing, so say that before asking for a yes that could not
+    // be used (CWE-693, NIST SC-39).
+    let iso = crate::mcp_stdio::Isolation::detect();
+    sandbox_allows(spec.sandbox, &iso)?;
     let root_s = root.to_string_lossy().into_owned();
     let digest = develop::check_digest(argv, &root_s);
     // SECURITY: a destructive command asks every time; its yes is never remembered (each run is its own decision).
@@ -1049,11 +1102,10 @@ fn do_run(
             None => String::new(),
         };
         let detail = format!(
-            "{}Command (no shell): {}\nFolder: the project folder\nSandbox: {}{}",
+            "{}Command (no shell): {}\nFolder: the project folder\n{}",
             warning,
             serde_json::to_string(argv).unwrap_or_default(),
-            match spec.sandbox { Sandbox::Off => "off", Sandbox::On => "on", Sandbox::Auto => "auto" },
-            if spec.allow_net { ", network allowed" } else { ", no network" }
+            sandbox_line(spec.sandbox, spec.allow_net, &iso)
         );
         let question = match destructive {
             Some(f) => format!("Run this command? It {f}."),
@@ -2172,6 +2224,71 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&r);
         let _ = std::fs::remove_dir_all(&outside);
+    }
+
+    /// `--sandbox on` means a sandbox or nothing (coordinator report 2026-12-22): a Windows Job Object limits
+    /// processes and memory, not files or network, so it must not count (CWE-693). `auto` still runs there, and its
+    /// label and question say that nothing isolates the command.
+    #[test]
+    fn sandbox_on_refuses_without_real_isolation_and_the_question_is_truthful() {
+        use crate::mcp_stdio::Isolation;
+        let argv = vec!["cargo".to_string(), "test".to_string()];
+        let root = std::env::temp_dir();
+        for iso in [Isolation::WindowsJob, Isolation::WindowsLowIntegrity, Isolation::None] {
+            let e = jail_on(&iso, &argv, &root, Sandbox::On, false).unwrap_err();
+            assert_eq!(e, NO_SANDBOX_ON, "{iso:?}");
+            assert!(e.contains("--sandbox on refuses") && !e.contains("--sandbox off"), "{e}");
+            // auto: unisolated, and it says so everywhere.
+            let (a, job, label) = jail_on(&iso, &argv, &root, Sandbox::Auto, false).unwrap();
+            assert_eq!((a, job), (argv.clone(), iso != Isolation::None), "{iso:?}");
+            assert!(label.starts_with("none ("), "{label}");
+            for (sandbox, net) in [(Sandbox::Auto, false), (Sandbox::Auto, true), (Sandbox::Off, false)] {
+                let line = sandbox_line(sandbox, net, &iso);
+                assert!(line.contains("can read and change your files and use the network"), "{line}");
+                assert!(!line.contains("no network"), "{line}");
+            }
+        }
+        for iso in [Isolation::Bubblewrap("/usr/bin/bwrap".into()), Isolation::Seatbelt("/usr/bin/sandbox-exec".into())] {
+            assert!(sandbox_allows(Sandbox::On, &iso).is_ok());
+            let (a, job, label) = jail_on(&iso, &argv, &root, Sandbox::On, false).unwrap();
+            assert_eq!((label, job), (iso.label(), false));
+            assert_ne!(a, argv, "wrapped");
+            assert_eq!(sandbox_line(Sandbox::On, false, &iso), format!("Sandbox: {}, no network", iso.label()));
+            assert_eq!(sandbox_line(Sandbox::Auto, true, &iso), format!("Sandbox: {}, network allowed", iso.label()));
+            // Off is off, also where a sandbox exists.
+            assert!(sandbox_line(Sandbox::Off, false, &iso).contains("use the network"));
+            assert_eq!(jail_on(&iso, &argv, &root, Sandbox::Off, false).unwrap(), (argv.clone(), false, "none (sandbox off)"));
+        }
+        // The untrusted-code rule keeps its own text.
+        assert_eq!(untrusted_isolation_ok(Sandbox::On, true).unwrap_err(), NO_UNTRUSTED_ISOLATION);
+    }
+
+    /// The switch reaches the run: with `--sandbox on` and no sandbox the person is not asked and nothing starts;
+    /// with one, the question names it.
+    #[test]
+    fn sandbox_on_is_checked_before_the_question() {
+        struct Seen(Vec<String>);
+        impl Approver for Seen {
+            fn ask(&mut self, _q: &str, detail: &str) -> bool {
+                self.0.push(detail.to_string());
+                false
+            }
+        }
+        let r = tmp();
+        let mut sp = spec(&r, Mode::AutoEdit);
+        sp.sandbox = Sandbox::On;
+        let mut a = Seen(vec![]);
+        let rep = run(&sp, &mut Script(vec!["RUN: [\"ls\"]".into(), "DONE: x".into()], vec![]), &mut a, None, &mut std::io::sink()).unwrap();
+        assert_eq!(rep.commands_run, 0);
+        let iso = crate::mcp_stdio::Isolation::detect();
+        if iso.confines() {
+            assert_eq!(a.0.len(), 1, "{:?}", a.0);
+            assert!(a.0[0].contains(&format!("Sandbox: {}, no network", iso.label())), "{:?}", a.0);
+        } else {
+            assert!(a.0.is_empty(), "no question for a command that cannot run: {:?}", a.0);
+            assert!(rep.refused.iter().any(|e| e.contains("--sandbox on refuses")), "{:?}", rep.refused);
+        }
+        let _ = std::fs::remove_dir_all(&r);
     }
 
     #[test]

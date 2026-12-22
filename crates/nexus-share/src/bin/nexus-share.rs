@@ -383,7 +383,8 @@ fn main() {
             let pr = profile_model(&p, a.has("--hash")).unwrap_or_else(|e| fail(&e));
             print_json(&serde_json::json!({
                 "format": pr.format, "sha256": pr.sha256, "name": pr.name, "architecture": pr.architecture,
-                "family": pr.family, "layers": pr.layers.len(), "compat": pr.to_compat(),
+                "family": pr.family, "layers": pr.layers.len(), "role": pr.role, "split_files": pr.split_files,
+                "compat": pr.to_compat(),
             }));
         }
         "fit" => {

@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System calls of the helper sandboxes · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="System calls of the helper sandboxes">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">50</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, third_party…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/external-ide-contract.html">External IDE contract</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/share-use-files.html">Files of items in use (share/used.json, share/manifests/, share…</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/share-fit-files.html">Fit check files (share/model-hashes.json, share/lineage.json)</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRY_MANIFES…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/local-http-reviewed.html">scripts/local_http_reviewed.txt</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settings_…</a></li><li><a href="../../reference/files/share-package-format.html">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-lab-specs.html">site/assets/lab/specs/&lt;id&gt;.js: the Visual Lab spec files</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/helper-sandbox-calls.html" aria-current="page">System calls of the helper sandboxes</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">third_party/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>System calls of the helper sandboxes</span></p>
+<article class="content prose">
+<h1 id="system-calls-of-the-helper-sandboxes">System calls of the helper sandboxes</h1>
+<p><strong>What this is.</strong> The rules for which Linux system calls each helper program of the runtime may make. They live in one
+file, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/syscall_policy.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/syscall_policy.rs</code></a>. A system call
+is the only way for a program to reach a file, the network or another program, so these rules decide what a helper can
+do when a hostile document or model file takes it over.</p>
+<p><strong>What reads it.</strong></p>
+<ul>
+<li><code>crates/nexus-runtime/src/isolation.rs</code> and <code>sandboxed_converter.rs</code> turn the rules into seccomp filters and install
+them on Linux x86_64. On other systems other controls apply (Windows: AppContainer and Job Objects,
+<code>sandbox_windows.rs</code>), and a helper that needs these filters does not start there.</li>
+<li><code>GET /v1/nexus/isolation</code> reports the call numbers of two profiles, <code>cpu-parser</code> and <code>gpu-helper</code>.</li>
+</ul>
+<p>The desktop app's own sandboxes (terminal commands, MCP servers, Lean checks) do not use these rules. They run in
+<a href="https://github.com/containers/bubblewrap" rel="noopener noreferrer" class="ext">bubblewrap</a> namespaces, where a file outside the sandbox does not exist,
+whichever call asks for it.</p>
+<h2 id="why-one-file">Why one file</h2>
+<p>Until 2026-12-22 every sandbox had its own hand-written list of forbidden calls. Each of them missed some. The
+document parser's list named <code>open</code> and <code>openat</code>, but not <code>openat2</code>, <code>creat</code> and io_uring, which open the same file.
+See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">SECURITY-LOG.md</a>, entry of 2026-12-22. Three things keep that from coming back:</p>
+<ol>
+<li>Every call that Linux 6.10 knows (numbers 0 to 334 and 424 to 462, 374 calls) is in exactly one group. A sandbox
+names groups, not calls. A unit test compares the numbers with the C library's and fails when a call is missing or
+is in two groups.</li>
+<li>Calls that are newer than the list do not work in any sandbox. They answer &quot;no such call&quot; (<code>ENOSYS</code>), as an older
+kernel would, so a program that tries one goes on with its older way.</li>
+<li>The two helpers that read a stranger's file, the document parser and the model converter, have a list of what is
+allowed instead of what is forbidden. The manual page of
+<a href="https://man7.org/linux/man-pages/man2/seccomp.2.html" rel="noopener noreferrer" class="ext">seccomp(2)</a> recommends this kind of list where it is possible.</li>
+</ol>
+<h2 id="the-sandboxes">The sandboxes</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sandbox</th>
+<th>Who runs in it</th>
+<th>Kind of list</th>
+<th>In short</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Parser</code></td>
+<td><code>nexus-docconv</code> while it reads a document; the dream verifier while it reads its request</td>
+<td>only what is allowed</td>
+<td>memory, threads, clocks and the pipes it already has</td>
+</tr>
+<tr>
+<td><code>ConverterChild</code></td>
+<td>the PyTorch converter while it reads a model file</td>
+<td>only what is allowed</td>
+<td>the same without threads, and it may open files for reading and ask for their size</td>
+</tr>
+<tr>
+<td><code>ReadOnly</code></td>
+<td><code>nxdb</code> when it reads a store, Tesseract, and every program with the <code>cpu-parser</code> profile until it puts itself into <code>Parser</code></td>
+<td>everything but what is refused</td>
+<td>reads files, changes none, no network</td>
+</tr>
+<tr>
+<td><code>StoreWriter</code></td>
+<td><code>nxdb</code> when it changes a store</td>
+<td>everything but what is refused</td>
+<td>changes files; Landlock keeps that inside its store</td>
+</tr>
+<tr>
+<td><code>GpuHelper</code></td>
+<td>speech and voice helpers, services started with the <code>gpu-helper</code> profile</td>
+<td>everything but what is refused</td>
+<td>files stay open to it; no network, no other processes, no kernel controls</td>
+</tr>
+<tr>
+<td><code>ConverterStart</code></td>
+<td>the PyTorch converter from its start until <code>ConverterChild</code></td>
+<td>everything but what is refused</td>
+<td>no network, no other processes, no kernel controls</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last four must let an unknown program start and load its libraries. Which calls that takes differs between
+systems, so they cannot be lists of what is allowed.</p>
+<p>A refused call answers &quot;not permitted&quot; (<code>EPERM</code>). The helper is not stopped, so it can report the document as
+unreadable. Calls of another processor mode (32-bit, x32) are refused before their number is read.</p>
+<h2 id="the-groups">The groups</h2>
+<p><code>x</code> = refused, <code>r</code> = only for reading, <code>c</code> = only under the condition below the table, empty = works.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Parser</th>
+<th>ConverterChild</th>
+<th>ReadOnly</th>
+<th>StoreWriter</th>
+<th>GpuHelper</th>
+<th>ConverterStart</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MEMORY</code>, <code>THREADS</code>, <code>OWN_SIGNALS</code>, <code>CLOCKS</code>, <code>ABOUT_ITSELF</code>, <code>OPEN_DESCRIPTORS</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>NETWORK</code></td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+</tr>
+<tr>
+<td><code>QUEUED_IO</code></td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+</tr>
+<tr>
+<td><code>OTHER_PROCESSES</code></td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+</tr>
+<tr>
+<td><code>SHARED_OBJECTS</code></td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>PLAIN_OPENS</code></td>
+<td>x</td>
+<td>r</td>
+<td>r</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>OTHER_OPENS</code></td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>FILE_CHANGES</code></td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>RARE_FILE_CHANGES</code></td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>PROGRAMS</code></td>
+<td>x</td>
+<td>x</td>
+<td></td>
+<td></td>
+<td></td>
+<td><code>execveat</code> x</td>
+</tr>
+<tr>
+<td><code>PROCESSES</code></td>
+<td>c</td>
+<td>x</td>
+<td></td>
+<td></td>
+<td></td>
+<td><code>clone3</code> x</td>
+</tr>
+<tr>
+<td><code>KERNEL_CONTROLS</code></td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+</tr>
+<tr>
+<td><code>LOOKING</code></td>
+<td>x</td>
+<td>x, but <code>statx</code> and <code>newfstatat</code> work</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>STEERING</code></td>
+<td>c</td>
+<td>c</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>OWN_RIGHTS</code></td>
+<td>c</td>
+<td>x</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>MORE_DESCRIPTORS</code></td>
+<td>x</td>
+<td>x</td>
+<td>c</td>
+<td>c</td>
+<td>c</td>
+<td>c</td>
+</tr>
+<tr>
+<td><code>MORE_MEMORY</code>, <code>SOCKET_WORK</code>, <code>GONE</code></td>
+<td>x</td>
+<td>x</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Newer than the list, and unused numbers</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+<td>x</td>
+</tr>
+</tbody>
+</table></div>
+<p>Conditions in <code>Parser</code> and <code>ConverterChild</code>:</p>
+<ul>
+<li><code>clone</code> only to start a thread (<code>Parser</code>), never a process. <code>clone3</code> answers &quot;no such call&quot; in <code>Parser</code>, because its
+flags are in memory, where a filter cannot look; the C library then uses <code>clone</code>.</li>
+<li><code>tgkill</code> only to the helper itself (a crash ends the program this way), never to another process.</li>
+<li><code>prlimit64</code> only to read limits, never to change them.</li>
+<li><code>prctl</code> only to name a thread (<code>Parser</code>).</li>
+</ul>
+<p>Condition in the four others:</p>
+<ul>
+<li><code>ioctl</code> with any request but <code>TIOCSTI</code> and <code>TIOCLINUX</code>. These two type into a terminal. A runtime that was started in
+a terminal shares it with its helpers, so a helper that was taken over could type a command that the person's shell
+runs outside of every sandbox (<a href="https://nvd.nist.gov/vuln/detail/CVE-2017-5226" rel="noopener noreferrer" class="ext">CVE-2017-5226</a> was this way out of
+another sandbox). Only the low 32 bits of the request are compared, because the kernel reads no more; a filter that
+compares all 64 can be passed (<a href="https://ubuntu.com/security/CVE-2019-10063" rel="noopener noreferrer" class="ext">CVE-2019-10063</a>).</li>
+</ul>
+<h3 id="what-each-group-holds-and-why">What each group holds, and why</h3>
+<p>All groups were set on 2026-12-22 by the thread &quot;Audit and finish all roadmaps&quot;, at the request of the project's
+coordinator after the gap was found. The numbers are in the source file.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Calls</th>
+<th>Why it is refused or left open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MEMORY</code></td>
+<td><code>mmap</code>, <code>mprotect</code>, <code>munmap</code>, <code>brk</code>, <code>mremap</code>, <code>mincore</code>, <code>madvise</code>, <code>get_mempolicy</code>, <code>membarrier</code>, <code>map_shadow_stack</code></td>
+<td>The program's own memory. Nothing runs without it. <code>RLIMIT_AS</code> caps the amount.</td>
+</tr>
+<tr>
+<td><code>THREADS</code></td>
+<td><code>sched_yield</code>, <code>exit</code>, <code>gettid</code>, <code>futex</code>, <code>sched_getaffinity</code>, <code>restart_syscall</code>, <code>exit_group</code>, <code>set_robust_list</code>, <code>rseq</code>, <code>futex_waitv</code>, <code>futex_wake</code>, <code>futex_wait</code>, <code>futex_requeue</code></td>
+<td>Threads of the same program that wait for each other, and ending.</td>
+</tr>
+<tr>
+<td><code>OWN_SIGNALS</code></td>
+<td><code>rt_sigaction</code>, <code>rt_sigprocmask</code>, <code>rt_sigreturn</code>, <code>rt_sigpending</code>, <code>rt_sigtimedwait</code>, <code>rt_sigsuspend</code>, <code>sigaltstack</code></td>
+<td>How the program handles a signal that it receives.</td>
+</tr>
+<tr>
+<td><code>CLOCKS</code></td>
+<td><code>nanosleep</code>, <code>gettimeofday</code>, <code>getrusage</code>, <code>times</code>, <code>time</code>, <code>clock_gettime</code>, <code>clock_getres</code>, <code>clock_nanosleep</code></td>
+<td>Reading a clock and sleeping.</td>
+</tr>
+<tr>
+<td><code>ABOUT_ITSELF</code></td>
+<td><code>getpid</code>, <code>uname</code>, <code>getrlimit</code>, <code>sysinfo</code>, <code>getuid</code>, <code>getgid</code>, <code>geteuid</code>, <code>getegid</code>, <code>getppid</code>, <code>getcpu</code>, <code>getrandom</code></td>
+<td>Facts about itself and the machine, and random bytes.</td>
+</tr>
+<tr>
+<td><code>OPEN_DESCRIPTORS</code></td>
+<td><code>read</code>, <code>write</code>, <code>close</code>, <code>fstat</code>, <code>poll</code>, <code>lseek</code>, <code>pread64</code>, <code>readv</code>, <code>writev</code>, <code>ppoll</code>, <code>preadv</code></td>
+<td>Work on what is already open: the document that was handed over and the pipe for the answer.</td>
+</tr>
+<tr>
+<td><code>NETWORK</code></td>
+<td><code>socket</code>, <code>connect</code>, <code>accept</code>, <code>bind</code>, <code>listen</code>, <code>socketpair</code>, <code>accept4</code></td>
+<td>No helper needs the network, and stolen data has no other way out of the computer.</td>
+</tr>
+<tr>
+<td><code>QUEUED_IO</code></td>
+<td><code>io_uring_setup</code>, <code>io_uring_enter</code>, <code>io_uring_register</code></td>
+<td>The kernel carries out requests from shared memory and no filter sees them. They can open, rename and delete files and make connections, so one of these calls undoes every other rule.</td>
+</tr>
+<tr>
+<td><code>OTHER_PROCESSES</code></td>
+<td><code>ptrace</code>, <code>process_vm_readv</code>, <code>process_vm_writev</code>, <code>pidfd_getfd</code>, <code>process_madvise</code></td>
+<td>Reading or changing another program of the same person, or copying an open connection out of it.</td>
+</tr>
+<tr>
+<td><code>SHARED_OBJECTS</code></td>
+<td><code>shmget</code>, <code>shmat</code>, <code>shmctl</code>, <code>shmdt</code>, <code>semget</code>, <code>semop</code>, <code>semctl</code>, <code>semtimedop</code>, <code>msgget</code>, <code>msgsnd</code>, <code>msgrcv</code>, <code>msgctl</code>, <code>mq_open</code>, <code>mq_unlink</code>, <code>mq_timedsend</code>, <code>mq_timedreceive</code>, <code>mq_notify</code>, <code>mq_getsetattr</code></td>
+<td>Memory and queues that other programs find by a number or a name. GPU drivers may use them, so <code>GpuHelper</code> leaves them open.</td>
+</tr>
+<tr>
+<td><code>PLAIN_OPENS</code></td>
+<td><code>open</code>, <code>openat</code></td>
+<td>The two calls whose flags a filter can read. &quot;Only for reading&quot; refuses <code>O_WRONLY</code>, <code>O_RDWR</code>, <code>O_CREAT</code>, <code>O_TRUNC</code> and <code>O_APPEND</code>.</td>
+</tr>
+<tr>
+<td><code>OTHER_OPENS</code></td>
+<td><code>creat</code>, <code>openat2</code></td>
+<td><code>creat</code> always writes. <code>openat2</code> keeps its flags in memory, where a filter cannot look.</td>
+</tr>
+<tr>
+<td><code>FILE_CHANGES</code></td>
+<td><code>truncate</code>, <code>ftruncate</code>, <code>rename</code>, <code>renameat</code>, <code>renameat2</code>, <code>mkdir</code>, <code>mkdirat</code>, <code>rmdir</code>, <code>link</code>, <code>linkat</code>, <code>unlink</code>, <code>unlinkat</code>, <code>chmod</code>, <code>fchmod</code>, <code>fchmodat</code>, <code>fchmodat2</code>, <code>utime</code>, <code>utimes</code>, <code>futimesat</code>, <code>utimensat</code></td>
+<td>They change files without opening them for writing, so <code>RLIMIT_FSIZE 0</code> does not stop them.</td>
+</tr>
+<tr>
+<td><code>RARE_FILE_CHANGES</code></td>
+<td><code>symlink</code>, <code>symlinkat</code>, <code>mknod</code>, <code>mknodat</code>, <code>chown</code>, <code>fchown</code>, <code>lchown</code>, <code>fchownat</code>, <code>setxattr</code>, <code>lsetxattr</code>, <code>fsetxattr</code>, <code>removexattr</code>, <code>lremovexattr</code>, <code>fremovexattr</code></td>
+<td>Not even the store writer needs them.</td>
+</tr>
+<tr>
+<td><code>PROGRAMS</code></td>
+<td><code>execve</code>, <code>execveat</code></td>
+<td>A filter that is installed before the helper starts has to allow <code>execve</code>.</td>
+</tr>
+<tr>
+<td><code>PROCESSES</code></td>
+<td><code>clone</code>, <code>fork</code>, <code>vfork</code>, <code>clone3</code></td>
+<td>A child process would have its own limits. It keeps the filter of its parent.</td>
+</tr>
+<tr>
+<td><code>KERNEL_CONTROLS</code></td>
+<td>namespaces and mounts (<code>unshare</code>, <code>setns</code>, <code>mount</code>, <code>umount2</code>, <code>pivot_root</code>, <code>chroot</code>, <code>open_tree</code>, <code>move_mount</code>, <code>fsopen</code>, <code>fsconfig</code>, <code>fsmount</code>, <code>fspick</code>, <code>mount_setattr</code>), keys (<code>add_key</code>, <code>request_key</code>, <code>keyctl</code>), tracing and watching (<code>perf_event_open</code>, <code>bpf</code>, <code>userfaultfd</code>, <code>fanotify_init</code>, <code>fanotify_mark</code>, <code>lookup_dcookie</code>, <code>kcmp</code>, <code>syslog</code>, <code>acct</code>), files by number (<code>open_by_handle_at</code>), modules and kernels (<code>init_module</code>, <code>finit_module</code>, <code>delete_module</code>, <code>kexec_load</code>, <code>kexec_file_load</code>), and settings of the machine (<code>uselib</code>, <code>personality</code>, <code>vhangup</code>, <code>modify_ldt</code>, <code>iopl</code>, <code>ioperm</code>, <code>adjtimex</code>, <code>clock_adjtime</code>, <code>settimeofday</code>, <code>clock_settime</code>, <code>swapon</code>, <code>swapoff</code>, <code>reboot</code>, <code>sethostname</code>, <code>setdomainname</code>, <code>quotactl</code>, <code>quotactl_fd</code>)</td>
+<td>No helper needs them, and attacks on the kernel start from them. Docker's <a href="https://docs.docker.com/engine/security/seccomp/" rel="noopener noreferrer" class="ext">default profile</a> refuses most of them as well, and programs that use the GPU run under it, so <code>GpuHelper</code> refuses them too.</td>
+</tr>
+<tr>
+<td><code>LOOKING</code></td>
+<td><code>stat</code>, <code>lstat</code>, <code>newfstatat</code>, <code>statx</code>, <code>access</code>, <code>faccessat</code>, <code>faccessat2</code>, <code>getdents</code>, <code>getdents64</code>, <code>getcwd</code>, <code>chdir</code>, <code>fchdir</code>, <code>readlink</code>, <code>readlinkat</code>, <code>umask</code>, <code>ustat</code>, <code>statfs</code>, <code>fstatfs</code>, <code>sysfs</code>, <code>sync</code>, <code>syncfs</code>, <code>getxattr</code>, <code>lgetxattr</code>, <code>fgetxattr</code>, <code>listxattr</code>, <code>llistxattr</code>, <code>flistxattr</code>, <code>inotify_init</code>, <code>inotify_init1</code>, <code>inotify_add_watch</code>, <code>inotify_rm_watch</code>, <code>name_to_handle_at</code>, <code>statmount</code>, <code>listmount</code></td>
+<td>Names, sizes, times and attributes of files. The loader of every program needs some of them.</td>
+</tr>
+<tr>
+<td><code>STEERING</code></td>
+<td>signals (<code>kill</code>, <code>tkill</code>, <code>tgkill</code>, <code>rt_sigqueueinfo</code>, <code>rt_tgsigqueueinfo</code>, <code>pidfd_open</code>, <code>pidfd_send_signal</code>), waiting (<code>wait4</code>, <code>waitid</code>, <code>process_mrelease</code>), groups (<code>setpgid</code>, <code>setsid</code>), limits (<code>setrlimit</code>, <code>prlimit64</code>), priorities and processors (<code>getpriority</code>, <code>setpriority</code>, <code>ioprio_set</code>, <code>ioprio_get</code>, <code>sched_setparam</code>, <code>sched_getparam</code>, <code>sched_setscheduler</code>, <code>sched_getscheduler</code>, <code>sched_get_priority_max</code>, <code>sched_get_priority_min</code>, <code>sched_rr_get_interval</code>, <code>sched_setaffinity</code>, <code>sched_setattr</code>, <code>sched_getattr</code>), memory pages (<code>migrate_pages</code>, <code>move_pages</code>)</td>
+<td>A program needs them for itself and its own children, but they also reach other programs of the same person. See the known limits.</td>
+</tr>
+<tr>
+<td><code>OWN_RIGHTS</code></td>
+<td>user and group ids (<code>setuid</code>, <code>setgid</code>, <code>setreuid</code>, <code>setregid</code>, <code>setresuid</code>, <code>setresgid</code>, <code>setfsuid</code>, <code>setfsgid</code>, <code>setgroups</code> and their <code>get</code> forms, <code>getpgrp</code>, <code>getpgid</code>, <code>getsid</code>), <code>capget</code>, <code>capset</code>, <code>prctl</code>, <code>arch_prctl</code>, <code>set_tid_address</code>, <code>get_robust_list</code>, timers (<code>pause</code>, <code>alarm</code>, <code>getitimer</code>, <code>setitimer</code>, <code>timer_create</code>, <code>timer_settime</code>, <code>timer_gettime</code>, <code>timer_getoverrun</code>, <code>timer_delete</code>), <code>seccomp</code>, <code>landlock_create_ruleset</code>, <code>landlock_add_rule</code>, <code>landlock_restrict_self</code>, <code>lsm_get_self_attr</code>, <code>lsm_set_self_attr</code>, <code>lsm_list_modules</code></td>
+<td>Under &quot;no new privileges&quot; a program can only give rights up.</td>
+</tr>
+<tr>
+<td><code>MORE_MEMORY</code></td>
+<td><code>msync</code>, <code>mlock</code>, <code>mlock2</code>, <code>munlock</code>, <code>mlockall</code>, <code>munlockall</code>, <code>remap_file_pages</code>, <code>mbind</code>, <code>set_mempolicy</code>, <code>set_mempolicy_home_node</code>, <code>pkey_mprotect</code>, <code>pkey_alloc</code>, <code>pkey_free</code>, <code>mseal</code></td>
+<td>Memory settings for speed. They touch nobody else.</td>
+</tr>
+<tr>
+<td><code>MORE_DESCRIPTORS</code></td>
+<td><code>ioctl</code>, <code>fcntl</code>, <code>flock</code>, <code>dup</code>, <code>dup2</code>, <code>dup3</code>, <code>pipe</code>, <code>pipe2</code>, <code>select</code>, <code>pselect6</code>, <code>epoll_create</code>, <code>epoll_create1</code>, <code>epoll_ctl</code>, <code>epoll_wait</code>, <code>epoll_pwait</code>, <code>epoll_pwait2</code>, <code>eventfd</code>, <code>eventfd2</code>, <code>signalfd</code>, <code>signalfd4</code>, <code>timerfd_create</code>, <code>timerfd_settime</code>, <code>timerfd_gettime</code>, <code>pwrite64</code>, <code>pwritev</code>, <code>pwritev2</code>, <code>preadv2</code>, <code>sendfile</code>, <code>splice</code>, <code>tee</code>, <code>vmsplice</code>, <code>copy_file_range</code>, <code>fsync</code>, <code>fdatasync</code>, <code>sync_file_range</code>, <code>readahead</code>, <code>fadvise64</code>, <code>fallocate</code>, <code>cachestat</code>, <code>close_range</code>, <code>memfd_create</code>, <code>memfd_secret</code>, <code>io_setup</code>, <code>io_destroy</code>, <code>io_submit</code>, <code>io_cancel</code>, <code>io_getevents</code>, <code>io_pgetevents</code></td>
+<td>Work on descriptors that are already open, and new ones that lead nowhere. The older <code>io_submit</code> cannot open a file.</td>
+</tr>
+<tr>
+<td><code>SOCKET_WORK</code></td>
+<td><code>sendto</code>, <code>recvfrom</code>, <code>sendmsg</code>, <code>recvmsg</code>, <code>sendmmsg</code>, <code>recvmmsg</code>, <code>shutdown</code>, <code>getsockname</code>, <code>getpeername</code>, <code>setsockopt</code>, <code>getsockopt</code></td>
+<td>No sandbox lets a helper make a socket, so there is nothing to use these on.</td>
+</tr>
+<tr>
+<td><code>GONE</code></td>
+<td><code>_sysctl</code>, <code>create_module</code>, <code>get_kernel_syms</code>, <code>query_module</code>, <code>nfsservctl</code>, <code>getpmsg</code>, <code>putpmsg</code>, <code>afs_syscall</code>, <code>tuxcall</code>, <code>security</code>, <code>set_thread_area</code>, <code>get_thread_area</code>, <code>epoll_ctl_old</code>, <code>epoll_wait_old</code>, <code>vserver</code></td>
+<td>Removed or never built. The kernel itself answers that they do not exist.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-to-change-an-entry">How to change an entry</h2>
+<ol>
+<li><strong>A new kernel call.</strong> Read what it opens, changes or reaches (its manual page, or the kernel source). Add its name
+and number to the group that fits, then raise <code>FIRST_UNREVIEWED</code>. The unit test <code>every_call_is_in_exactly_one_group</code>
+fails until both are done. If no group fits, make a new one and decide for every sandbox.</li>
+<li><strong>A helper needs a call that its sandbox refuses.</strong> Find the call first (see Troubleshooting). Prefer to change the
+helper, for example open the file before <code>self_imprison</code>. If the call has to work, allow the single call for that
+sandbox and write the reason beside it, not the whole group.</li>
+<li><strong>A new helper.</strong> Use the strictest sandbox that lets it work. If it reads files from strangers, let it start under
+<code>ReadOnly</code> and call <code>isolation::self_imprison</code> before the first byte.</li>
+<li>Add the attempt to <code>crates/nexus-runtime/tests/sandbox_refusals.rs</code>, update this page and the security log.</li>
+</ol>
+<p><strong>Who approves changes.</strong> The project owner, in a reviewed pull request. A change that opens a call needs a reason in
+the source and in the security log.</p>
+<p><strong>Risks of a wrong entry.</strong> A call in the wrong group is open in a sandbox that promises to refuse it. A list that is
+too strict stops a helper from starting, or a document from being converted; the helpers fail closed, so the person
+sees an error and not a silent loss of protection.</p>
+<h2 id="how-it-is-tested">How it is tested</h2>
+<ul>
+<li>Unit tests in <code>syscall_policy.rs</code> evaluate each filter for every number from 0 to 2,000, and check that a stricter
+sandbox refuses everything that a looser one refuses.</li>
+<li><code>cargo test -p nexus-runtime --test sandbox_refusals</code> starts a real process in every sandbox. It tries 81 calls
+and compares the kernel's answers and the files on disk. A control run without a sandbox shows that the same calls
+work there. It also checks that the parser can still use memory, threads and clocks.</li>
+<li>The helpers' own tests convert real documents and hostile ones, read scanned pages, and read and change real stores
+inside their sandboxes.</li>
+</ul>
+<p>Standards: CWE-184 (incomplete list of disallowed inputs), CWE-693, CWE-250, CWE-636; NIST SP 800-53 AC-6 (least
+privilege), CM-7 (least functionality), SC-39 (process isolation), SC-7. This describes controls; formal compliance
+needs an assessment.</p>
+<h2 id="known-limits">Known limits</h2>
+<ul>
+<li><strong>Signals and priorities.</strong> <code>ReadOnly</code>, <code>StoreWriter</code>, <code>GpuHelper</code> and <code>ConverterStart</code> leave <code>STEERING</code> open. A
+helper that was taken over could stop other programs of the same person. It cannot read or change them. From Linux
+6.12 on, Landlock (its version 6) can keep signals inside a sandbox; that would be the next step.</li>
+<li><strong>Reading files.</strong> <code>ReadOnly</code>, <code>GpuHelper</code> and the converter can read the files that the person can read. They have
+no network to send them to. The store writer is held to its folders by Landlock.</li>
+<li><strong>What a path names.</strong> A filter sees numbers, not paths. Where the path matters, a second layer is needed (Landlock),
+or the file is opened before the sandbox closes.</li>
+<li><strong>The kernel itself.</strong> A fault in a call that stays allowed is outside what these rules can stop.</li>
+<li><strong>Processors.</strong> The filters exist for x86_64. On other processors these helpers do not start.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>A helper stops with &quot;Operation not permitted&quot; or &quot;Function not implemented&quot; on one system only.</strong> Its C library or
+a newer release of a program uses a call that the sandbox refuses. Run the helper under
+<code>strace -f -e trace=all -e status=failed</code>, look for <code>EPERM</code> and <code>ENOSYS</code>, and follow &quot;How to change an entry&quot;.</li>
+<li><strong><code>every_number_belongs_to_its_name</code> fails.</strong> A number in the table was mistyped. The kernel's own table is
+<code>arch/x86/entry/syscalls/syscall_64.tbl</code>.</li>
+<li><strong><code>GET /v1/nexus/isolation</code> shows more numbers than before.</strong> Since 2026-12-22 <code>denied_syscalls</code> of <code>cpu-parser</code>
+holds every call that is not allowed, <code>allowed_syscalls</code> the short list that is, and <code>first_unreviewed_syscall</code> the
+number from which on every sandbox answers &quot;no such call&quot;.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/helper-sandbox-calls.md"><code>docs/files/helper-sandbox-calls.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/tool-card-schema.html"><span>Previous</span>Supporting File Specification: ToolCard Schema</a><a class="pager-next" href="../../reference/files/unx-header-fixtures.html"><span>Next</span>tests/fixtures/unx-headers/ - real-file header fixtures</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#why-one-file">Why one file</a></li><li class="toc-l2"><a href="#the-sandboxes">The sandboxes</a></li><li class="toc-l2"><a href="#the-groups">The groups</a></li><li class="toc-l3"><a href="#what-each-group-holds-and-why">What each group holds, and why</a></li><li class="toc-l2"><a href="#how-to-change-an-entry">How to change an entry</a></li><li class="toc-l2"><a href="#how-it-is-tested">How it is tested</a></li><li class="toc-l2"><a href="#known-limits">Known limits</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

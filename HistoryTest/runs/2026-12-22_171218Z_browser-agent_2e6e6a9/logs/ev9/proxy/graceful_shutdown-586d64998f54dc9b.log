@@ -1,0 +1,6 @@
+
+running 1 test
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+

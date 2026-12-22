@@ -23,6 +23,7 @@ use crate::arch::{
 };
 use crate::error::{fmt_err, Error, Result};
 use crate::gguf::GgufFile;
+use crate::native_weights::NativeWeights;
 use crate::nexus_format::{
     ConversionReport, HardwareProfileHint, LayerConversionMetrics, NexusManifest,
     NexusPayloadStaging, NexusSourceInfo, NexusTensorDtype, NexusTokenizer, NEXUS_FORMAT_VERSION,
@@ -1093,8 +1094,10 @@ fn compile_gguf_loaded(
         system_prompt_override,
         source_stops,
     };
+    // The staging sink writes every tensor itself, so nothing is kept in place here.
+    let native = NativeWeights::default();
     let (architecture, layers, tokenizer, tally) =
-        emit_gguf(gguf, mmproj, meta, opts, &mut staging)?;
+        emit_gguf(gguf, mmproj, meta, opts, native, &mut staging)?;
     finalize_manifest(
         staging,
         output,
@@ -1120,7 +1123,7 @@ pub(crate) trait TensorSink {
     /// Stores an encoded tensor under `name`.
     fn push(&mut self, name: String, shape: Vec<usize>, enc: EncodedTensor) -> Result<()>;
 
-    /// Offers a source tensor that the engine can run as it is (`dtype` is one of F32, F16, Q8_0, Q4_0).
+    /// Offers a source tensor that the engine can run as it is (`dtype` comes from [`NativeWeights::dtype_for`]).
     /// `source` is the source file index (0 = model file or first shard, 1 = vision projector, or shard index),
     /// `offset` its byte offset in that file. Returns `true` when the sink keeps a zero-copy reference; the
     /// default (the compiler) declines, so the tensor is decoded and encoded as usual.
@@ -1208,45 +1211,6 @@ impl ConversionTally {
     }
 }
 
-/// The engine's own storage type for a GGML type, when it can run that type without conversion.
-pub(crate) fn engine_dtype_for(ty: GgmlType) -> Option<NexusTensorDtype> {
-    match ty {
-        GgmlType::F32 => Some(NexusTensorDtype::F32),
-        GgmlType::F16 => Some(NexusTensorDtype::F16),
-        GgmlType::Q8_0 => Some(NexusTensorDtype::Q8_0),
-        GgmlType::Q4_0 => Some(NexusTensorDtype::Q4_0),
-        // NFL-2 (opt-in): with `NEXUS_KQUANT_NATIVE=1` these stay in place and run on the native K-quant / BF16
-        // kernels; otherwise they are transcoded at load as before (the default until the PC pass measures them).
-        GgmlType::Q4_K if native_kquant_enabled() => Some(NexusTensorDtype::Q4_K),
-        GgmlType::Q5_K if native_kquant_enabled() => Some(NexusTensorDtype::Q5_K),
-        GgmlType::Q6_K if native_kquant_enabled() => Some(NexusTensorDtype::Q6_K),
-        GgmlType::BF16 if native_kquant_enabled() => Some(NexusTensorDtype::BF16),
-        // BML-1 (opt-in): with `NEXUS_LOWBIT_NATIVE=1`, 1-3.5 bit block types (Q2_K, Q3_K, IQ1..IQ4_XS) stay packed and
-        // run on the in-place low-bit kernels (`nexus-runtime` `lowbit.rs`); otherwise they are transcoded at load.
-        other if native_lowbit_enabled() => {
-            crate::nexus_format::LowBitKind::from_ggml(other).map(NexusTensorDtype::LowBit)
-        }
-        _ => None,
-    }
-}
-
-/// BML-1: `NEXUS_LOWBIT_NATIVE=1` keeps Q2_K / Q3_K / IQ1_S / IQ1_M / IQ2_XXS / IQ2_XS / IQ2_S / IQ3_XXS / IQ3_S /
-/// IQ4_XS tensors in place (exactly `1`; anything else is off, the default until the PC pass measures it).
-///
-/// # Security
-/// A fixed switch value; it only chooses between two verified load paths (CWE-20).
-pub fn native_lowbit_enabled() -> bool {
-    std::env::var("NEXUS_LOWBIT_NATIVE").is_ok_and(|v| v == "1")
-}
-
-/// NFL-2: `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q5_K / Q6_K / BF16 tensors in place (exactly `1`; anything else is off).
-///
-/// # Security
-/// A fixed switch value; it only chooses between two verified load paths (CWE-20).
-pub fn native_kquant_enabled() -> bool {
-    std::env::var("NEXUS_KQUANT_NATIVE").is_ok_and(|v| v == "1")
-}
-
 /// BSL-4 step 2b (Basalt plan, opt-in): `NEXUS_MTP=1` keeps the first multi-token-prediction (`nextn`) block of a
 /// GGUF (Qwen3.5) as plain tensors named `mtp.<tail>` (for example `mtp.attn_q.weight`, `mtp.nextn.eh_proj.weight`),
 /// outside the layer list, so the runtime can run it as a self-drafter. Off (exactly `1` turns it on): the block is
@@ -1272,6 +1236,9 @@ pub(crate) struct GgufTextMeta {
 /// Classifies a GGUF model and sends every tensor the native graph runs to `sink` (shared by the `.nexus` compiler
 /// and the direct loader).
 ///
+/// `native` names the tensor types the sink may keep in place (`native_weights.rs`); all others are converted with
+/// `opts`. It has no effect on a sink that declines every [`TensorSink::borrow`], such as the compiler's.
+///
 /// # Security
 /// Every shape, offset and size comes from the untrusted file and is checked (CWE-125, CWE-190); unknown layer
 /// tensors are refused by `check_unmapped_layer_tensors` instead of being dropped silently (CWE-754).
@@ -1280,6 +1247,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
     mmproj: Option<&GgufFile>,
     meta: GgufTextMeta,
     opts: &CompileOptions,
+    native: NativeWeights,
     sink: &mut S,
 ) -> Result<(
     ArchitectureConfig,
@@ -1295,7 +1263,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                 "an embedding encoder takes no projector file".into(),
             ));
         }
-        return emit_encoder_gguf(gguf, architecture, layers, opts, sink);
+        return emit_encoder_gguf(gguf, architecture, layers, opts, native, sink);
     }
     let mut audio_renderer = false;
     if let Some(mm) = mmproj {
@@ -1461,7 +1429,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     let (canon_name, role) = packed.part_name_and_role(expert, suffix);
                     let shape = [part_rows, packed.cols];
                     // Each part is a block-aligned run of rows, so a type the engine runs is used in place.
-                    if let Some(dt) = engine_dtype_for(ty) {
+                    if let Some(dt) = native.dtype_for(ty) {
                         if sink.borrow(
                             &canon_name,
                             &shape,
@@ -1498,7 +1466,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         if architecture.family == "lfm2" && info.name == "token_embd_norm.weight" {
             canon_name = "output_norm.weight".to_string();
         }
-        if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
+        if let Some(dt) = native.dtype_for(info.ggml_type()?) {
             if sink.borrow(
                 &canon_name,
                 &info.row_major_shape,
@@ -1545,7 +1513,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                 continue;
             }
             let name = format!("mtp.{tail}");
-            if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
+            if let Some(dt) = native.dtype_for(info.ggml_type()?) {
                 if sink.borrow(
                     &name,
                     &info.row_major_shape,
@@ -1586,7 +1554,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         for info in &mm.tensors {
             // The vision encoder has no quantised kernels: only F16 / F32 are used in place.
             if let Some(dt @ (NexusTensorDtype::F16 | NexusTensorDtype::F32)) =
-                engine_dtype_for(info.ggml_type()?)
+                native.dtype_for(info.ggml_type()?)
             {
                 if sink.borrow(
                     &info.name,
@@ -1623,8 +1591,8 @@ pub(crate) fn emit_gguf<S: TensorSink>(
 /// Sends every tensor of a BERT-family encoder (NRT-2b) to `sink` under its GGUF name, and builds its WordPiece
 /// tokenizer description (`[CLS]` as BOS, `[SEP]` as EOS).
 ///
-/// F16 / F32 / Q8_0 / Q4_0 tensors are used in place; any other type is widened to F16 (the encoder reads every
-/// weight as f32 at load).
+/// F16 / F32 / Q8_0 / Q4_0 tensors and the types in `native` are used in place; any other type is widened to F16 (the
+/// encoder reads every weight as f32 at load).
 ///
 /// # Security
 /// Names and shapes were matched against `expected_encoder_tensors` by `classify_gguf` (CWE-20, CWE-754); the
@@ -1634,6 +1602,7 @@ fn emit_encoder_gguf<S: TensorSink>(
     architecture: ArchitectureConfig,
     layers: Vec<LayerDescriptor>,
     opts: &CompileOptions,
+    native: NativeWeights,
     sink: &mut S,
 ) -> Result<(
     ArchitectureConfig,
@@ -1693,7 +1662,7 @@ fn emit_encoder_gguf<S: TensorSink>(
         verify_digest: false,
     };
     for info in &gguf.tensors {
-        if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
+        if let Some(dt) = native.dtype_for(info.ggml_type()?) {
             if sink.borrow(
                 &info.name,
                 &info.row_major_shape,

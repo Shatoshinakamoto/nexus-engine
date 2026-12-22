@@ -53,7 +53,9 @@ pub struct AppState {
     pub cache: Arc<ToolCache>,
     pub failure_memory: Arc<FailureMemory>,
     pub verifier: Arc<Verifier>,
-    pub http_client: reqwest::Client,
+    /// Upstream requests. SECURITY: addresses on this computer get the protected local client, per request; only other
+    /// addresses use the person's proxy (CWE-200, CWE-601; docs/features/local-only-http.md).
+    pub http_client: nexus_tls::RoutedClient,
     pub mcp_gateway: Option<McpGatewayConfig>,
     pub vision_cache: VisionSessionCache,
     pub runtime_tuning: Arc<RwLock<crate::ProxyRuntimeTuning>>,
@@ -246,9 +248,9 @@ impl AppState {
             },
             Err(_) => 30,
         };
-        let http_client = nexus_tls::http_client_builder()
-            .timeout(std::time::Duration::from_secs(upstream_timeout_secs))
-            .build()?;
+        let http_client = nexus_tls::RoutedClient::new(|b| {
+            b.timeout(std::time::Duration::from_secs(upstream_timeout_secs))
+        })?;
         let mcp_gateway = load_mcp_gateway_config()?;
 
         // Live tuning survives restarts (backend idea 57): a valid stored copy wins over the startup values.
@@ -834,7 +836,7 @@ fn router9_service() -> Router {
 
 /// The nested ARTEX adapter service: the real router when `NEXUS_ARTEX=1`, else a 404 saying how to turn it on.
 /// SECURITY: off by default (NIST CM-7); forwards only to the operator's own developer-run ARTEX endpoint.
-fn artex_service(http: reqwest::Client) -> Router {
+fn artex_service(http: nexus_tls::RoutedClient) -> Router {
     if crate::routes::artex::artex_enabled() {
         crate::routes::artex::router(http)
     } else {
@@ -1131,7 +1133,7 @@ mod router_inspector_tests {
             cache: Arc::new(ToolCache::new()),
             failure_memory: Arc::new(FailureMemory::new()),
             verifier: Arc::new(Verifier::new()),
-            http_client: nexus_tls::http_client(),
+            http_client: nexus_tls::RoutedClient::new(|b| b).unwrap(),
             mcp_gateway: None,
             vision_cache: Arc::new(RwLock::new(HashMap::new())),
             runtime_tuning: Default::default(),

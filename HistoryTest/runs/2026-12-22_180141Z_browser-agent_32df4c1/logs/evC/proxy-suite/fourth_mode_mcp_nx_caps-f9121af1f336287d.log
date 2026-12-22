@@ -1,0 +1,39 @@
+
+running 34 tests
+test cap1331_1335_deterministic_pre_execution_gate ... ok
+test cap1323_1327_binary_frames_per_topic ... ok
+test cap1355_1359_savepoint_rollback_and_crash_recovery ... ok
+test cap283_two_phase_lazy_schema_expansion ... ok
+test cap284_schema_pinning_blocks_rug_pull ... ok
+test cap285_depth16_schema_and_linear_regex_validator ... ok
+test cap286_fail_closed_allow_list ... ok
+test cap282_toolcard_router_top_k ... ok
+test cap1339_1343_ed25519_provenance_receipts ... ok
+test cap287_sanitized_child_environment ... ok
+test cap289_side_effect_gate_and_signed_approval ... ok
+test cap293_atomic_multi_tool_batch ... ok
+test cap294_saga_compensating_rollback ... ok
+test cap299_quarantine_wrapping_and_taint_guard ... ok
+test cap298_per_tool_token_bucket_after_discovery ... ok
+test cap301_fs_root_canonical_path_guard ... ok
+test cap288_sse_event_byte_cap_and_pending_post_limit ... ok
+test cap303_namespace_aliasing_and_conflicts ... ok
+test cap1347_1351_bounded_memory_and_latency ... ok
+test cap305_semantic_tool_output_diff ... ok
+test cap307_deterministic_mock_replay ... ok
+test cap308_cost_token_latency_ledger_per_toolcard ... ok
+test cap309_json_pointer_argument_redaction ... ok
+test cap311_interactive_parameter_elicitation ... ok
+test cap312_paginated_discovery_atomic_commit ... ok
+test cap315_zero_trust_http_admission ... ok
+test cap316_polymorphic_tool_adapter_registry ... ok
+test cap317_dry_run_shadow_execution_with_diff ... ok
+test cap318_semantic_unit_dimension_checks ... ok
+test cap319_output_schema_inference_and_pinning ... ok
+test cap374_gate_taint_on_piped_arguments ... ok
+test cap304_circuit_breaker_and_worker_restart ... ok
+test cap300_streaming_partial_output_with_sentinel_abort ... ok
+test cap302_ref_pipe_composition_between_tools ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.85s
+

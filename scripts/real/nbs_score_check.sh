@@ -50,7 +50,8 @@ import() {
 }
 import I2 800000 > "$W/in/v.json"; $B sign-import "$W/in/v.json" --key-dir "$W/keyI" --out "$W/rec/v.json" >/dev/null
 import I3 990000 > "$W/in/c.json"; $B sign-import "$W/in/c.json" --key-dir "$W/keyI" --out "$W/rec/c.json" >/dev/null
-$B cite "$W/rec/v.json" | grep -q 'Gate vendor, "Gate card", published 2026-12-01, retrieved 2026-12-21'
+$B cite "$W/rec/v.json" > "$W/cite.txt"  # a file: `grep -q` would close a pipe while the tool still writes
+grep -q 'Gate vendor, "Gate card", published 2026-12-01, retrieved 2026-12-21' "$W/cite.txt"
 $B verify "$W/rec" --require-pq >/dev/null 2>&1 && { echo "--require-pq accepted Ed25519-only records"; exit 1; }
 $B verify "$W/rec" >/dev/null
 

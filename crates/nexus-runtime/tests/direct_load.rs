@@ -10,10 +10,10 @@
 // =============================================================================
 
 use nexus_ollama::{
-    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
-    build_synthetic_transformer_gguf, compile_gguf, compile_safetensors, open_direct,
-    open_gguf_direct, open_ollama_direct, CompileOptions, DirectLoadOptions, NexusFile,
-    QuantPolicy,
+    build_synthetic_lowbit_gguf, build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_packed_moe_gguf, build_synthetic_transformer_gguf, compile_gguf,
+    compile_safetensors, open_direct, open_gguf_direct, open_ollama_direct, CompileOptions,
+    DirectLoadOptions, GgmlType, NexusFile, QuantPolicy,
 };
 use nexus_runtime::NexusEngine;
 use std::fs;
@@ -582,6 +582,35 @@ fn nti102_split_set_fit_facts_equal_the_single_file() {
         assert_eq!(set.arch, one.arch);
         // A later shard alone is still read as itself (no set lookup from shard 2).
         assert!(model_facts(&shards[1], layout).unwrap().params < one.params);
+    }
+}
+
+/// BML-1: which types stay in place is decided over all shards, so a low-bit split set loads exactly like the single
+/// file and the prediction names the bytes both loads hold. A shard counted alone could have another main type.
+/// The switches are not touched: this file's tests share one process.
+#[test]
+fn bml1_split_set_keeps_the_same_types_in_place_as_the_single_file() {
+    use nexus_runtime::direct_load::DirectLoadSettings;
+    use nexus_runtime::fit_facts::{model_facts, RuntimeLayout};
+    let s = Scratch::new("bml1_split");
+    let src = s.path().join("model.gguf");
+    build_synthetic_lowbit_gguf(&src, GgmlType::Q2_K).unwrap();
+    let shards = write_split(&src, s.path(), "model-split", 3, None);
+    let held = |path: &Path| {
+        let file = open_direct(path, &DirectLoadSettings::default().options()).unwrap();
+        let tensors = &file.manifest().tensors;
+        let list: std::collections::BTreeMap<_, _> = tensors
+            .iter()
+            .map(|t| (t.name.clone(), (t.dtype.as_str(), t.byte_len)))
+            .collect();
+        list
+    };
+    let (one, set) = (held(&src), held(&shards[0]));
+    assert_eq!(set, one);
+    let bytes: u64 = one.values().map(|(_, n)| n).sum();
+    for path in [&src, &shards[0]] {
+        let facts = model_facts(path, RuntimeLayout::Nexus).unwrap();
+        assert_eq!(facts.resident_bytes, bytes, "{}", path.display());
     }
 }
 

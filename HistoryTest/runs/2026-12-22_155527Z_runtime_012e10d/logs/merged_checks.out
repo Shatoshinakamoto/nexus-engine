@@ -1,0 +1,19 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+== fmt
+fmt ok
+== clippy
+warning: workspace (manifest) generated 3 warnings
+    Checking nexus-share v0.1.0 (/home/user/nbs56-engine/crates/nexus-share)
+    Finished `dev` profile [unoptimized] target(s) in 3.50s
+== runtime tests that use the catalog index
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v1.0.69
+   Compiling thiserror-impl v1.0.69
+   Compiling serde_path_to_error v0.1.20
+test result: ok. 31 passed; 0 failed; 1 ignored; 0 measured; 1590 filtered out; finished in 0.20s
+     Running tests/share_community_lab.rs (target/debug/build/nexus-runtime/64553714df0676a8/out/share_community_lab-64553714df0676a8)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+     Running tests/share_hub_lab.rs (target/debug/build/nexus-runtime/698bbdb598c2c0fd/out/share_hub_lab-698bbdb598c2c0fd)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+== end 15:54:18

@@ -1,6 +1,7 @@
 # `nexus-runtime generations`: stored adapter generations
 
-Manage the adapter generations of `.nexus` models (roadmap NT-05, [feature](../features/adapter-generations.md)).
+Manage the adapter generations of the models `serve` can load, in any format (roadmap NT-05 and, for formats other than
+`.nexus`, CSH-60; [feature](../features/adapter-generations.md)).
 Works offline on the models folder; a running `serve` sees the changes the next time it loads the model (or use
 `POST /v1/nexus/adapters/generations` to change a loaded model at once).
 
@@ -28,7 +29,7 @@ nexus-runtime generations [--models-dir DIR] chain MODEL UPDATE_ID
 | Subcommand | Arguments | What it does |
 |---|---|---|
 | `list` | | Every model's index (generations, enabled one, base hash) as JSON. |
-| `add` | `MODEL` (name in the models folder, a `.nexus` file), `FILE` (`.nxu`), `--enable` (flag, off) | Loads the model, fully verifies the update against it, checks the caps, stores a copy. `--enable` also makes it the enabled generation. |
+| `add` | `MODEL` (the name `serve` uses: a file in the models folder without its ending, or for example `ollama--qwen2.5--0.5b`), `FILE` (`.nxu`), `--enable` (flag, off) | Loads the model, fully verifies the update against it, checks the caps, stores a copy. `--enable` also makes it the enabled generation. |
 | `enable` | `MODEL`, `UPDATE_ID` (full id or a unique prefix of at least 8 hex) | Makes it the generation applied at load. |
 | `disable` | `MODEL` | No generation is applied at load; all stay stored. |
 | `delete` | `MODEL`, `UPDATE_ID` | Removes the entry and its file. Refused for the enabled one and for a stored parent of another generation. |
@@ -41,6 +42,8 @@ nexus-runtime generations [--models-dir DIR] chain MODEL UPDATE_ID
 - `add` runs the full `.nxu` verifier against the exact model file (CWE-345) and applies the growth limits
   (`NEXUS_GROWTH_*`, `growth-limits.json`; CWE-400).
 - No flag weakens a check. There is no force option.
+- An adapter from the community appears in `list` with a `hub` part. Stop it with `nexus share stop` rather than with
+  `disable` and `delete`: only that brings back the generation that was enabled before it.
 
 ## Environment variables
 
@@ -61,6 +64,9 @@ nexus-runtime generations --models-dir ./models list
 # Common: keep a trained adapter and use it from now on
 nexus-runtime train-lora ./models/tiny.nexus --data notes.jsonl --out ./out/lora.nxu
 nexus-runtime generations --models-dir ./models add tiny ./out/lora.nxu --enable
+
+# Common: the same for a GGUF file (serve calls ./models/small.gguf `small`)
+nexus-runtime generations --models-dir ./models add small ./out/small-lora.nxu --enable
 
 # Advanced: roll back to an earlier generation, then remove the newer one
 nexus-runtime generations --models-dir ./models chain tiny 3f9a1c2e

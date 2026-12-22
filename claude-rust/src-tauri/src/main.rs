@@ -157,8 +157,9 @@ fn program_dirs<R: Runtime>(handle: &AppHandle<R>) -> Vec<PathBuf> {
 /// Opens the stores and the window. On failure the reason is shown and the app exits (status 1).
 /// @param updates_on true when the updater plugin is registered (./updates.rs `configured`).
 fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>, updates_on: bool) {
-    // A copy started with `--nexus-data-dir` keeps the community hub's publisher keys in that folder (PC finding
-    // 2026-12-22): a test copy must not write into, or sign with, the person's usual key folder.
+    // A copy started with `--nexus-data-dir` keeps the community hub's publisher keys and its peer swarm in that
+    // folder (PC finding 2026-12-22): a test copy must not sign with the person's usual key folder, nor join the
+    // peer swarm as the person.
     let separate_data_dir = data_dir.is_some();
     let data_root = match data_dir {
         Some(dir) => dir,

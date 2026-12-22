@@ -21,9 +21,12 @@ path: `/v1/chat/completions` and `/api/chat` share `inject_tools_prompt_block`, 
 model's template the same way, and both parse calls with the same allow-list/schema checks. Previously
 `OllamaChatRequest` had no `tools` field, so a tools list sent to `/api/chat` was dropped silently (serde ignored
 the unknown field) and never reached the model — the dual-engine parity gate caught Qwen2.5-0.5B-Instruct returning
-prose on `/api/chat` where it returned a tool call on `/v1`. Tool calling on `/api/chat` requires `"stream": false`
-(a call is parsed from the whole completed turn; a streamed request with tools is refused rather than returning a
-partial call — fail-closed).
+prose on `/api/chat` where it returned a tool call on `/v1`.
+
+**Streamed `/api/chat` with tools (NBS-57, 2026-12-22).** A call is parsed from the whole completed turn, so a streamed
+request with tools gets its answer when the turn has ended: one line with the complete `message` (text, `tool_calls` or
+both), then the last line with `done_reason` and the counts. The request used to be refused. P2P-AI nodes always
+stream, so every agent step on a node with a NEXUS runtime ended as an error until then.
 
 ## 2. How it works
 
@@ -78,7 +81,10 @@ benchmark shows helps).
 
 - **Allow-list, tool_choice and schema (OWASP LLM07, CWE-20):** every parsed call, in any family syntax, goes through
   `parse_tool_value`: the name must be a declared tool, a named `tool_choice` must match, and the arguments must
-  satisfy the declared JSON schema. Anything else stays plain text.
+  pass a check against the top level of the declared JSON schema: required names, no unknown names (unless
+  `additionalProperties` allows them), basic types and `enum`. Nested objects, ranges, lengths and patterns are not
+  checked, so the tool must still check its own input. A call that fails is not run: it stays plain text, or is left
+  out when another call in the same answer is valid.
 - **No regexes, bounded work (CWE-1333, CWE-400):** linear `str::find` scans; at most 16 calls per turn; history
   calls capped at 16 per message and 64 KiB of arguments each.
 - **No forged control tokens (CWE-74, OWASP LLM01):** user text and tool output are always encoded as ordinary text;
@@ -130,10 +136,9 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
   calls ("I can't access real-time data"). The wording was chosen on this one model; 3.1 8B and 3.3 70B use the
   same form and are unmeasured.
 - Mistral and Harmony results are matched to calls by order, because call ids are not kept in the message text.
-- Streaming on `/v1/chat/completions` returns tool calls when the turn ends (the turn is buffered), as before. On
-  the Ollama `/api/chat` endpoint, a request that carries tools must be non-streamed (`"stream": false`); a streamed
-  request with tools is refused rather than streaming a partial or wrong call (NR-8). Plain streaming without tools
-  is unchanged on both.
+- With tools, both endpoints send a streamed answer only when the turn has ended, so a client sees nothing while the
+  model writes. Half a call is never sent as text (CWE-20), and the whole turn passes the content gate first. The
+  confidence colours (`nexus_confidence`) are left out of such a turn. Streaming without tools is unchanged.
 
 ## 7. Troubleshooting
 
@@ -172,3 +177,7 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
   object, no OpenAI id/type, multiple calls, non-JSON fallback) and that `OllamaChatRequest` now deserializes
   `tools` instead of dropping them — 5/5 pass; the existing `tool_calls` suite (14/14) confirms `/v1` is unchanged
   after both endpoints moved onto the shared `inject_tools_prompt_block`.
+- NBS-57 streamed `/api/chat` with tools (2026-12-22): `cargo test -p nexus-runtime --test ollama_tools_stream_http`
+  over loopback HTTP: the streamed and the plain answer are equal, a call comes whole, a tool nobody declared is no
+  call (run `HistoryTest/runs/2026-12-22_175010Z_runtime_7aae4f0`). With a real model behind a real P2P-AI gateway and
+  node: `scripts/min_score_e2e.sh` in nexus-p2p-ide.

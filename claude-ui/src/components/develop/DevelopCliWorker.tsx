@@ -3,7 +3,8 @@
  * Purpose: NTI-112 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md): Develop › Plan · Todos · Goals · Roadmap ›
  *          "Hand to a CLI worker". The person picks an open item, a coding CLI they have installed (Qwen Code, Codex,
  *          Claude Code), a local model, a token budget and a time limit. The shell (claude-rust
- *          core/src/cli_worker_bridge.rs) runs the CLI on a sandboxed copy of the project with the local runtime as its
+ *          core/src/cli_worker_bridge.rs) runs the CLI on a copy of the project (in a sandbox on Linux with bubblewrap
+ *          and on macOS; without one elsewhere, and the card says which) with the local runtime as its
  *          only model (through a relay that counts tokens and stops at the budget), runs the item's approved checks on
  *          the copy, and records the run on the board (a subagent thread linked to the item and a note with the
  *          tokens). The card shows tokens, changed files and check results; Apply writes the files into the project.
@@ -32,6 +33,24 @@ export function usageLine(r: CliWorkerRun): string {
   if (u.budgetReached) parts.push("budget reached");
   if (r.timedOut) parts.push("time limit reached");
   return parts.join(" · ");
+}
+
+/**
+ * What protects the person during a run here, from the shell's answer (`cliWorkerPresets.sandbox`). Anything that is
+ * not a known sandbox counts as none, so an unknown word never reads as protection. Pure (tests/cli-worker-card.test.ts).
+ * Security: a card must not promise a sandbox this computer does not have (CWE-451, CWE-693).
+ */
+export function sandboxText(sandbox: string | undefined): { confined: boolean; text: string } {
+  if (sandbox === "bubblewrap" || sandbox === "seatbelt") {
+    return {
+      confined: true,
+      text: `Sandbox: ${sandbox}. The tool cannot read your home folder and can change only the copy; its network stays on. The checks run in the same sandbox without network.`,
+    };
+  }
+  return {
+    confined: false,
+    text: "No sandbox on this computer: the tool and the checks run as you, so they can read and change your files and use the network. Use it only with a tool and a project you trust.",
+  };
 }
 
 export default function DevelopCliWorker(props: DevPanelProps) {
@@ -111,11 +130,12 @@ export default function DevelopCliWorker(props: DevPanelProps) {
   };
 
   const chosen = presets?.presets.find((p) => p.id === preset);
+  const guard = sandboxText(presets?.sandbox);
 
   return (
     <Card
       title="Hand to a CLI worker"
-      subtitle="A coding CLI you have installed works on a sandboxed copy of the project with your local model. NEXUS counts its tokens, stops it at the budget, runs the item's approved checks on the copy and records the run on the board. Your files change only when you apply."
+      subtitle="A coding CLI you have installed works on a copy of the project with your local model. NEXUS counts its tokens, stops it at the budget, runs the item's approved checks on the copy and records the run on the board. NEXUS writes to your files only when you apply."
     >
       <div className="stack">
         <WorkspacePicker props={props} value={wsId} onChange={setWs} />
@@ -162,9 +182,10 @@ export default function DevelopCliWorker(props: DevPanelProps) {
         </div>
         {chosen ? (
           <p className="small muted">
-            {chosen.licence}. {chosen.terms} {chosen.advisory} Sandbox: {presets?.sandbox ?? "?"}.
+            {chosen.licence}. {chosen.terms} {chosen.advisory}
           </p>
         ) : null}
+        {presets ? <p className={guard.confined ? "small muted" : "small danger-text"}>{guard.text}</p> : null}
         {presets?.refused.map((r) => (
           <p key={r.tool} className="small muted">
             Not offered: {r.tool}. {r.why}
@@ -177,7 +198,7 @@ export default function DevelopCliWorker(props: DevPanelProps) {
               <span>{usageLine(run)}</span>
             </div>
             <div>
-              Checks on the copy:{" "}
+              Checks on the copy{sandboxText(run.sandbox).confined ? "" : " (run without a sandbox)"}:{" "}
               {run.checks.length === 0
                 ? "none approved for this project, so the worker's own report is not trusted."
                 : run.checks.map((c) => `${c.name}: ${c.ran ? (c.passed ? "passed" : "failed") : `not run (${c.why ?? ""})`}`).join("; ")}

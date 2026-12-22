@@ -64,7 +64,7 @@ nexus-distil data-wipe JOB --file FILE [--require-pq]
 | `--models FILE` | required | The models you own (below) |
 | `--signature` | `t2t` | Model type to compare |
 | `--network` | off | Rule for plans other peers rely on: 300 shared items and two agreeing producers, instead of 100 and one |
-| `--share-yes` | off | Your yes to sharing a student that carries its teacher's terms (for example "Built with Llama") |
+| `--share-yes` | off | Your yes to sharing a student that carries its teacher's terms. Only licences with the flag `distill-derivative` in `registry/unx-license-flags.json` ask for it; today that is `gemma` alone. A student of a Llama teacher needs no yes, but has a naming duty ("Built with Llama"), which `lineage` shows |
 | `--demand` | every skill 1 | Share of your requests per skill, 0..1, for example `math=0.6,coding=0.3`; raises the skills you use |
 | `--ledger DIR` | none (`pairs`), else required | The ledger folder. `pairs` uses it to skip pairs that were tried |
 | `--believe` | own key only | Signers whose finished runs count as tried |

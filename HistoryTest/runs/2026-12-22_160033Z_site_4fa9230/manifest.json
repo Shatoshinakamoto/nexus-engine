@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9bc2828da7bcf3c955380c7b825146a9e8d3243f70527badd91389dfd89bc570",
+   "size": 1597
+  },
+  "command.txt": {
+   "sha256": "5f5e2fc0f72f7069f9c88cdbf5dbcfa177e8142e484dbab924ca3dd1fbcb5c2a",
+   "size": 187
+  },
+  "environment.md": {
+   "sha256": "93a83b16755c6817b934cc25feb07fc1788e31a4d360439c9feb22d20187f8f7",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "08b37f9df68de5b219601409b1ee5a5a8a0775f62a356764b50458603d31f92b",
+   "size": 4697
+  },
+  "results/l.json": {
+   "sha256": "eaa1948e24c92167fae23f38d190ce9449ecbd51cbd89cb6f5add5b5e9293160",
+   "size": 840
+  },
+  "results/summary.txt": {
+   "sha256": "b44f1d7c9c77f49848d76dd002704ed5c7beda336d0cfb90f989d304edf51100",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "407764a9c1b39c07c08681103520f4acd547580d4cae04dca0e088b2ad083d07",
+  "run_id": "2026-12-22_155101Z_local-only-http_4405d09"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4fa92304067f020930d73c8e10c0742d82c7dfc2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T16:00:33Z",
+  "dirty": false,
+  "duration_s": 27.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_160033Z_site_4fa9230",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Engine site: guides after the sandbox and Ask me first fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -5657,6 +5657,7 @@ version = "0.1.0"
 dependencies = [
  "hex",
  "miniz_oxide",
+ "nexus-pq-sign",
  "nexus-tls",
  "quinn",
  "ring",
@@ -5693,6 +5694,7 @@ dependencies = [
  "rcgen",
  "reqwest",
  "rustls",
+ "tokio",
 ]
 
 [[package]]

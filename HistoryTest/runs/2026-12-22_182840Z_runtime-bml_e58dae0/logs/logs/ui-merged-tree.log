@@ -1,0 +1,20 @@
+$ npx tsc -p tsconfig.json --noEmit
+
+real	0m1.477s
+user	0m3.300s
+sys	0m0.707s
+exit 0
+
+$ node scripts/check-i18n.mjs
+OK: 86 catalog keys, 86 rendered, no missing or unused keys
+exit 0
+
+$ npm test  (summary and failures; the full log has one block per test)
+# tests 696
+# pass 693
+# fail 0
+# cancelled 0
+# skipped 3
+# todo 0
+# duration_ms 22375.271951
+exit 0

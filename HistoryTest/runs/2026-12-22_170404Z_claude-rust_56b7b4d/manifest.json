@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "76da60604bc4b84944c7de6c20854eee41ce93e969116e0e064c36fe27c92bfd",
+   "size": 2393
+  },
+  "command.txt": {
+   "sha256": "bf9e152e2ac5ea7256784640330c6d74b488d7b3e42986d0cceb16e64d8ae8a0",
+   "size": 194
+  },
+  "environment.md": {
+   "sha256": "d586959f0c2c25749af63c166a7695a21ecaddac09a597c1dfe947212d6d8152",
+   "size": 130
+  },
+  "logs/ev68/core.log": {
+   "sha256": "13a7742f058ca6cd941e4309ab157035d9a86f78c2f231e6745f53d098d997f8",
+   "size": 59406
+  },
+  "logs/ev68/i18n.log": {
+   "sha256": "3b6957163867e3af01863fd3e80074a87f3e1bb9e03239edea4280acb4cd163a",
+   "size": 135
+  },
+  "logs/ev68/pack.log": {
+   "sha256": "abba3efeb2369fa40d3191abb5d14d30f9b9f8944de1a1e687f70bce1efd8765",
+   "size": 8920
+  },
+  "logs/ev68/ui-test.log": {
+   "sha256": "a5b8296caf360bb35b8d65832ec2e2029a59332b238a4265b7bea1ea6823fd69",
+   "size": 142670
+  },
+  "logs/ev68/ui-types.log": {
+   "sha256": "9de475cab8236cdeda262471edfc1e1f0e9e50ff751b10530efa4f0e8ad7429b",
+   "size": 76
+  },
+  "results/summary.txt": {
+   "sha256": "b972edb5038f9599fbe35e275fef06bf8bf3a0b1519ff2a5887a9e6562edf0f4",
+   "size": 307
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92942a34a6d243a33b1d5277719884a4ce3e19a233483c4efd78dd7f7a818ce9",
+  "run_id": "2026-12-22_164636Z_runtime-bml_b1e524c"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T17:04:04Z",
+  "commit": "56b7b4d20357972b420260be6ffc74be1e9d4d34",
+  "count_unit": "",
+  "date_utc": "2026-12-22T17:04:04Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_170404Z_claude-rust_56b7b4d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1419,
+  "record": "imported",
+  "redactions": {
+   "logs/ev68/core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 22,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Settings import plan and 9router save question: every change is named",
+  "verdict": "pass",
+  "verdict_reason": "All checks that run without a window or a real model passed."
+ },
+ "schema": 1
+}

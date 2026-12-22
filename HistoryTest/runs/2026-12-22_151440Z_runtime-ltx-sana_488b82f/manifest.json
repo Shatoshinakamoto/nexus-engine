@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6232d162c5ac6cfba60e523ac426d7c720f53ead70bccc7890c4860263cb688b",
+   "size": 2957
+  },
+  "artifacts/sheet.jpg": {
+   "sha256": "d6aef6971a5b2d6385c20eb601b42f88ed1fcac3e10b5f92d94feb56c013c4b0",
+   "size": 1378564
+  },
+  "command.txt": {
+   "sha256": "fda6719fb4c409b6c8e4fac4282399b2e20ffcc5d49640460b060556c23092f4",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "e2049c9d37d9e345e8018f804e6655f612c7c01c40d7673054b58daeb3dd4920",
+   "size": 209
+  },
+  "results/clip-scores.json": {
+   "sha256": "fe4e275fd262875b00917054f61c8fc0da68a19653f6b4982f908270cd16337e",
+   "size": 13359
+  },
+  "results/judged-by-eye.json": {
+   "sha256": "ee463e3454cbdfa076d162e9dc831164a9a146abc3e47d61882f1a3da0dc801c",
+   "size": 963
+  },
+  "results/pip-freeze.txt": {
+   "sha256": "b9df61f5022a0ac317bc3ea4bf11e1ed25c9c76f14bc3a51d9f6fcec89caf9c6",
+   "size": 922
+  },
+  "results/results.jsonl": {
+   "sha256": "18f512411324bf74546e3ae8e26968f7230b572354a80323969d2346091d25b7",
+   "size": 4165
+  },
+  "results/summary.txt": {
+   "sha256": "cff208bc0698714b0597d0930a0babdd2491ad1f19551500b86223fe1fa790af",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18c753020d0b352093bac5775bf38880b9cd171872db5e25d49e4673f4d25a6d",
+  "run_id": "2026-12-22_153041Z_tools-mender_e31bc61"
+ },
+ "run": {
+  "area": "runtime-ltx-sana",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T15:45:38Z",
+  "commit": "488b82fcd242ab27040c8892bb78844f45784026",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:14:40Z",
+  "dirty": false,
+  "duration_s": 1560.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_151440Z_runtime-ltx-sana_488b82f",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-E31, owner decision of 2026-12-22 13:35Z)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTX-E31 step 0: Sana-Sprint 0.6B and Sana 0.6B against SD-Turbo in the reference code, on the CPU",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

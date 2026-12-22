@@ -25,6 +25,11 @@
 //     guidance and prompt caps; both backends pass the SAME gates in the same order.
 //   - A blocked image is never stored and never returned; the log names the rule
 //     and stage only (CWE-532).
+//   - LTX-E30 (opt-in, CWE-400): with `NEXUS_MEDIA_PLAN_HOOK` set, an SD-Turbo
+//     text-to-image job is priced by the media job planner first
+//     (`media_plan_hook.rs`) and refused with 503 before anything is loaded when
+//     it would not fit in the free memory. The gates above and below are the
+//     same either way. Off by default: the path is then unchanged.
 // Dependencies: workspace crates only.
 // =============================================================================
 
@@ -258,6 +263,26 @@ pub enum InitSource {
 
 /// Largest starting picture accepted, in bytes (after base64 decoding).
 const MAX_INIT_BYTES: usize = 8 * 1024 * 1024;
+
+/// Maps a backend's error code to the answer the route gives.
+///
+/// Security: only fixed codes leave the server (CWE-209). A broken or mismatched adapter file is the caller's
+/// input, not a server fault: 400 with the allow-listed refusal (only the checked adapter name is echoed).
+/// LTX-E30: a refusal of the opt-in planner hook means the job does not fit in the memory that is free right
+/// now and nothing was loaded: 503 (try again later) with the hook's fixed code. Everything else is a 500
+/// with the code behind `generation-failed:`.
+fn generation_error(e: String) -> (StatusCode, String) {
+    if e.starts_with("part-does-not-fit-base:") || e.starts_with("adapter-") {
+        return (StatusCode::BAD_REQUEST, e);
+    }
+    if e.starts_with(crate::media_plan_hook::REFUSED) {
+        return (StatusCode::SERVICE_UNAVAILABLE, e);
+    }
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        format!("generation-failed:{e}"),
+    )
+}
 
 /// A finished image.
 pub struct ImageOut {
@@ -567,6 +592,28 @@ async fn run(
                         .image_engine
                         .lock()
                         .map_err(|_| "engine-lock-poisoned".to_string())?;
+                    // LTX-E30 (opt-in): with NEXUS_MEDIA_PLAN_HOOK set, a text-to-image job is first priced by
+                    // the media job planner, which picks the decoder and refuses a job that would not fit
+                    // BEFORE anything is loaded. With the switch off (the default) this branch is skipped and
+                    // everything below runs exactly as before. Image-to-image jobs are never planned.
+                    // SECURITY: CWE-400 - the refusal happens before the engine or a decoder takes memory.
+                    if let (Some(sw), None) = (crate::media_plan_hook::switch(), init_px.as_deref())
+                    {
+                        let rgb = crate::media_plan_hook::run_turbo(
+                            sw,
+                            &crate::media_plan_route::state_path(&st.models_dir),
+                            &mut slot,
+                            &dir,
+                            &prompt,
+                            w,
+                            h,
+                            steps,
+                            seed,
+                            preview,
+                        )?;
+                        let sha = slot.as_ref().ok_or("engine-missing")?.model_sha256.clone();
+                        return Ok((rgb, sha, Vec::new()));
+                    }
                     if slot.is_none() {
                         *slot = Some(SdTurbo::load(&dir)?);
                     }
@@ -703,17 +750,7 @@ async fn run(
             "generation-task-failed".to_string(),
         )
     })?
-    .map_err(|e| {
-        // A broken or mismatched adapter file is the caller's input, not a server fault: 400 with the fixed,
-        // allow-listed refusal (CWE-209: only the checked adapter name is echoed).
-        if e.starts_with("part-does-not-fit-base:") || e.starts_with("adapter-") {
-            return (StatusCode::BAD_REQUEST, e);
-        }
-        (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            format!("generation-failed:{e}"),
-        )
-    })?;
+    .map_err(generation_error)?;
     let (rgb, model_sha, used_adapters) = generated;
     // 3. Output gate on the pixels (the prompt gives the child-safety context).
     let registry = state.media_safety.read().await.registry.clone();
@@ -1072,6 +1109,156 @@ mod tests {
             "{}",
             refused.1
         );
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// LTX-E30: a planner refusal is "try again later", an adapter problem is the caller's, the rest is ours.
+    #[test]
+    fn backend_errors_map_to_fixed_answers() {
+        let refused = generation_error("media-plan-refused:wont_fit:fits-512".into());
+        assert_eq!(refused.0, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(refused.1, "media-plan-refused:wont_fit:fits-512");
+        assert_eq!(
+            generation_error("adapter-missing:style".into()).0,
+            StatusCode::BAD_REQUEST
+        );
+        let other = generation_error("weights-missing".into());
+        assert_eq!(other.0, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(other.1, "generation-failed:weights-missing");
+        // A code that only contains the refusal text somewhere inside is not a refusal.
+        assert_eq!(
+            generation_error("x media-plan-refused:".into()).0,
+            StatusCode::INTERNAL_SERVER_ERROR
+        );
+    }
+
+    /// LTX-E30 end to end on real weights (`NEXUS_REAL_SD_TURBO_DIR`, an SD-Turbo diffusers folder): with the
+    /// hook off a request runs as always and no planner state appears; with the hook on the same request is
+    /// priced first, runs with the decoder the planner chose (the only one loaded), passes the same gates, and
+    /// is learned from. On a machine where the job does not fit, the answer must be the fixed 503 refusal with
+    /// nothing loaded; both outcomes are checked.
+    // The guard only serialises this test with the one other test that sets the process-wide switch; no code
+    // under test takes it, so holding it across an await cannot deadlock.
+    #[allow(clippy::await_holding_lock)]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn real_turbo_request_runs_through_the_plan_hook() {
+        use crate::image_diffusion_candle::VaeDecode;
+        use crate::media_plan::{self, Mode};
+        use crate::media_plan_hook::{self as hook, Switch};
+        let Ok(src) = std::env::var("NEXUS_REAL_SD_TURBO_DIR") else {
+            eprintln!("skipped: NEXUS_REAL_SD_TURBO_DIR not set");
+            return;
+        };
+        let _switch = hook::TEST_SWITCH_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let base =
+            std::env::temp_dir().join(format!("nexus_real_turbo_hook_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let m = base.join("sd-turbo");
+        std::fs::create_dir_all(&m).unwrap();
+        for part in ["text_encoder", "tokenizer", "unet", "vae", "scheduler"] {
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(std::path::Path::new(&src).join(part), m.join(part))
+                .unwrap();
+            #[cfg(windows)]
+            std::os::windows::fs::symlink_dir(std::path::Path::new(&src).join(part), m.join(part))
+                .unwrap();
+        }
+        let state = Arc::new(RuntimeAppState::new(&base, Some(2048)));
+        {
+            let mut g = state.content_gate.write().await;
+            *g = g.clone().with_image_classifier(Arc::new(AllowAll));
+        }
+        assert!(backend_installed(&state));
+        let small = || {
+            let mut r = req(Some(2));
+            (r.width, r.height) = (256, 256);
+            r
+        };
+        let plan_file = crate::media_plan_route::state_path(&state.models_dir);
+        let loaded = |state: &RuntimeAppState| -> Option<[bool; 3]> {
+            state.image_engine.lock().unwrap().as_ref().map(|e| {
+                [
+                    e.decoder_loaded(VaeDecode::Full),
+                    e.decoder_loaded(VaeDecode::Banded),
+                    e.decoder_loaded(VaeDecode::Tiny),
+                ]
+            })
+        };
+
+        // 1. Hook off (the default): the request runs and the planner is never touched.
+        hook::force(None);
+        let plain = produce_image(&state, small())
+            .await
+            .expect("a backend")
+            .expect("generated");
+        assert_eq!(plain.record.backend, "candle-sd-turbo");
+        assert!(plain.png.starts_with(b"\x89PNG"));
+        assert!(
+            !plan_file.exists(),
+            "the default path writes no planner state"
+        );
+        assert!(loaded(&state).is_some());
+
+        // 2. Hook on, from a cold start.
+        *state.image_engine.lock().unwrap() = None;
+        hook::force(Some(Switch {
+            mode: Mode::Cautious,
+            confirmed: false,
+            allow_sliced: false,
+        }));
+        let t0 = std::time::Instant::now();
+        match produce_image(&state, small()).await.expect("a backend") {
+            Ok(out) => {
+                eprintln!(
+                    "hook route: cold 256 px, 2 steps, {:.1} s",
+                    t0.elapsed().as_secs_f64()
+                );
+                // The same gates and the same record as without the hook.
+                assert_eq!(out.record.backend, "candle-sd-turbo");
+                assert_eq!(out.record.model, plain.record.model);
+                assert!(out.png.starts_with(b"\x89PNG"));
+                assert!(out.checked_by.iter().any(|c| c == "test-allow-all"));
+                // Exactly one decoder was loaded: the one the planner chose, and its job is a proof now.
+                let l = loaded(&state).expect("the engine is loaded");
+                assert_eq!(l.iter().filter(|&&x| x).count(), 1, "{l:?}");
+                assert!(!l[2], "a picture is never decoded as a preview");
+                let st = media_plan::State::load(&plan_file);
+                let bucket = if l[0] {
+                    "sd-turbo/full"
+                } else {
+                    "sd-turbo/banded"
+                };
+                assert_eq!(st.buckets[bucket].proven.len(), 1, "{:?}", st.buckets);
+                assert!(st.pending.is_empty());
+                assert!(!st.buckets[bucket].proven[0].resident);
+                let k = st.calibration["sd-turbo"];
+                assert_eq!(
+                    (k.load.samples, k.step.samples, k.decode.samples),
+                    (1, 1, 1)
+                );
+                // 3. The same request again, engine warm: a second timing, no second load.
+                let again = produce_image(&state, small())
+                    .await
+                    .expect("a backend")
+                    .expect("generated");
+                assert!(again.png.starts_with(b"\x89PNG"));
+                let st = media_plan::State::load(&plan_file);
+                let k = st.calibration["sd-turbo"];
+                assert_eq!((k.load.samples, k.decode.samples), (1, 2));
+                assert!(st.pending.is_empty());
+                assert_eq!(loaded(&state), Some(l), "no other decoder was loaded");
+            }
+            Err((code, text)) => {
+                eprintln!("hook route: refused on this machine ({text})");
+                assert_eq!(code, StatusCode::SERVICE_UNAVAILABLE);
+                assert!(text.starts_with(hook::REFUSED), "{text}");
+                assert!(loaded(&state).is_none(), "a refusal loads nothing");
+                assert!(media_plan::State::load(&plan_file).pending.is_empty());
+            }
+        }
+        hook::unforce();
         let _ = std::fs::remove_dir_all(&base);
     }
 }

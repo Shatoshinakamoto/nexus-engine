@@ -1,0 +1,77 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Blocking waiting for file lock on build directory
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 35s
+     Running tests/nti104_ocr.rs (target/debug/build/nexus-runtime/890959f522acb3e9/out/nti104_ocr-890959f522acb3e9)
+
+running 3 tests
+test ocr_off_keeps_needs_ocr_and_text_pdfs_are_unchanged ... ok
+test jailed_tool_cannot_touch_files_or_network ... ok
+test real_tesseract_reads_every_scan_encoding ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.88s
+
+     Running tests/nti45_docconv.rs (target/debug/build/nexus-runtime/c91c432ca8fa0703/out/nti45_docconv-c91c432ca8fa0703)
+
+running 7 tests
+test helper_argv_is_fixed ... ok
+test helper_imprisons_itself_even_when_spawned_without_the_parent_hardening ... ok
+test hostile_documents_are_refused_or_harmless_and_fast ... ok
+test person_cli_converts_and_never_overwrites ... ok
+test documents_route_converts_a_docx_in_the_helper ... ok
+test every_fixture_converts_with_high_recall_and_tables_keep_their_cells ... ok
+test seeded_mutation_fuzz_never_crashes_hangs_or_escapes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.53s
+
+     Running tests/sandbox_refusals.rs (target/debug/build/nexus-runtime/baca2e437d1ceea6/out/sandbox_refusals-baca2e437d1ceea6)
+
+running 9 tests
+test probe_child ... ok
+test a_program_with_the_parser_profile_is_confined_from_its_start ... ok
+test the_converter_child_changes_nothing ... ok
+test the_gpu_helper_has_no_way_to_the_network ... ok
+test the_imprisoned_parser_reaches_nothing ... ok
+test the_read_only_helper_changes_nothing ... ok
+test the_imprisoned_parser_can_still_work ... ok
+test the_store_writer_keeps_its_refusals ... ok
+test without_a_sandbox_the_attempts_work ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

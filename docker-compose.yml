@@ -2,6 +2,7 @@
 # NEXUS Engine — local container stack
 #
 #   scripts/gen-container-token.sh                 # once: creates secrets/nexus_p2p_token
+#   (the nexus-database repository must lie beside this one: ../nexus-database)
 #   docker compose up --build                      # proxy in mock mode (no model)
 #   NEXUS_MOCK_OLLAMA=0 docker compose \
 #       --profile ollama up --build                # proxy + local Ollama
@@ -17,6 +18,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      # The Rust stage copies the crate `nxdb` from the nexus-database repository, which lies beside this one. Without
+      # this line the build looks for an image called "nexus-database" on Docker Hub and stops. CI passes the same
+      # folder with `docker build --build-context`. Needs Docker Compose 2.17 or newer.
+      # SECURITY: a folder on this computer, never a registry name that a stranger could take (CWE-427).
+      additional_contexts:
+        nexus-database: ../nexus-database
     image: nexus-engine:local
     container_name: nexus-proxy
     ports:

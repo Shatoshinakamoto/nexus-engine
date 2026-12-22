@@ -12,11 +12,13 @@
 // Outputs: `ModelFacts` and `FitVerdict`; errors name the file's base name only (CWE-209).
 // Security controls: bounded, byte-budgeted `nexus_detect::gguf` reader (CWE-125, CWE-190, CWE-400); checked or
 //          saturating arithmetic; read-only open; no path is built from file content (CWE-22).
-// Dependencies: `nexus_detect` (workspace crate). Removal: move the items back into bin/nexus-fit.rs.
+// Dependencies: `nexus_detect` (header reader) and `nexus_ollama` (the loader's in-place rule), both workspace crates.
+//          Removal: move the items back into bin/nexus-fit.rs.
 // =============================================================================
 
 use nexus_detect::acquire::Limits;
 use nexus_detect::gguf::{read_gguf_header, read_gguf_tensors, GgufHeader, GgufMeta, GgufTensor};
+use nexus_ollama::{CopyPlan, NativeWeights, QuantPolicy};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::path::Path;
@@ -65,12 +67,11 @@ pub fn ggml_block(t: u32) -> Option<(u64, u64)> {
 /// Which execution engine's in-memory layout to model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeLayout {
-    /// The NEXUS native engine today: F32/F16/Q8_0/Q4_0 run zero-copy from the file;
-    /// every other type (K-quants, IQ, BF16, ...) is transcoded to Q8_0 at load
-    /// (`crates/nexus-ollama/src/direct.rs`, NFL-1). KV cache is f32 (`KvLayerCache`).
+    /// The NEXUS native engine on this computer: the types the direct loader keeps in place count as stored
+    /// (`nexus_ollama::native_weights`, the loader's own rule with its two switches, the CPU check and the memory
+    /// limit), every other type counts as the Q8_0 copy made at load. KV cache is f32 (`KvLayerCache`).
     Nexus,
-    /// A runtime that executes every GGUF type as stored (what NFL-2 native K-quant
-    /// kernels would give NEXUS). KV assumed f16.
+    /// A runtime that executes every GGUF type as stored. KV assumed f16.
     AsStored,
 }
 
@@ -126,16 +127,19 @@ pub fn stored_bytes(t: &GgufTensor) -> Option<u64> {
     Some(n.div_ceil(be).saturating_mul(bb))
 }
 
-/// Bytes the tensor occupies in RAM under `layout`.
-pub fn resident_bytes(t: &GgufTensor, stored: u64, layout: RuntimeLayout) -> u64 {
+/// Bytes the tensor occupies in RAM under `layout`; `native` holds the types the loader keeps in place for this file.
+fn resident_bytes(
+    t: &GgufTensor,
+    stored: u64,
+    layout: RuntimeLayout,
+    native: NativeWeights,
+) -> u64 {
     match layout {
         RuntimeLayout::AsStored => stored,
-        RuntimeLayout::Nexus => match t.ggml_type {
-            // Zero-copy types (direct.rs keeps them as views into the file map).
-            0 | 1 | 2 | 8 => stored,
-            // Everything else is transcoded to Q8_0: 34 bytes per 32 weights.
-            _ => elems(t).div_ceil(32).saturating_mul(34),
-        },
+        // Views into the file map.
+        RuntimeLayout::Nexus if native.keeps_type_id(t.ggml_type) => stored,
+        // Everything else is transcoded to Q8_0: 34 bytes per 32 weights.
+        RuntimeLayout::Nexus => elems(t).div_ceil(32).saturating_mul(34),
     }
 }
 
@@ -319,6 +323,11 @@ fn gguf_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> 
 
     // The output head may sit in a later shard than the embedding, so look across the whole set.
     let has_output = shards.iter().flatten().any(|t| t.name == "output.weight");
+    // The loader's own decision over the same tensors, so the prediction and the load cannot disagree.
+    let native = NativeWeights::for_file(
+        shards.iter().flatten().map(|t| (t.ggml_type, elems(t))),
+        Some(CopyPlan::here(QuantPolicy::Q8_0, None)),
+    );
 
     let (mut params, mut file_b, mut res_b, mut active_b, mut kv_b) =
         (0u64, 0u64, 0u64, 0u64, 0u64);
@@ -333,7 +342,7 @@ fn gguf_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, String> 
                 let next = by_off.get(i + 1).map(|n| n.offset).unwrap_or(t.offset);
                 next.saturating_sub(t.offset)
             });
-            let res = resident_bytes(t, stored, layout);
+            let res = resident_bytes(t, stored, layout, native);
             let n = elems(t);
             params = params.saturating_add(n);
             file_b = file_b.saturating_add(stored);

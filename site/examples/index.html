@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Examples · NEXUS Engine</title>
-<meta name="description" content="Real web pages and scripts that call a running NEXUS engine. Full source, how to run them, and what they returned when we ran them.">
+<meta name="description" content="Small web pages and scripts that use a running NEXUS, with their whole source, how to start them and what they answered when they were tried.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Examples">
-<meta property="og:description" content="Real web pages and scripts that call a running NEXUS engine. Full source, how to run them, and what they returned when we ran them.">
+<meta property="og:description" content="Small web pages and scripts that use a running NEXUS, with their whole source, how to start them and what they answered when they were tried.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -39,14 +39,12 @@
 <p class="crumbs"><a href="../examples/index.html">Examples</a></p>
 <article class="content prose">
 <h1 id="examples">Examples</h1>
-<p>Every example here is a real program that talks to a real NEXUS runtime over HTTP. There is no mock engine and no
-&quot;demo mode&quot;: if no engine is running, the page says so. Each page shows the complete source (read from the
-repository when this site was built), how to run it on your computer, and what it returned when we ran it against
-the runtime serving Qwen2.5 0.5B Instruct on a 4-core cloud machine.</p>
+<p>Small web pages and scripts that use a running NEXUS. You see the whole source, how to start it, and what it answered when
+it was tried with a small model (Qwen2.5, 0.5 billion parameters) on a cloud computer with four processor cores. Nothing
+is faked: when no NEXUS is running, the page says so.</p>
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>These are small web pages you can copy. Each one is a single <code>index.html</code> with one JavaScript file. Start the NEXUS
-runtime, serve the folder from your own computer, open the page, and it works. Read the code: it is short, every
-step is commented, and it uses nothing but the browser.</p>
+<p>Take one, copy it, change it. A web page here is one <code>index.html</code>, one JavaScript file and one style file, without any
+library. Start NEXUS, open the page from your own computer, and it works.</p>
 </div></aside>
 <h2 id="web-pages-that-call-the-engine">Web pages that call the engine</h2>
 <div class="cards"><a class="card" href="hello.html"><span class="card-title">"Hello: list models and ask one question"</span><span class="card-text">"The smallest real web page for NEXUS: two fetch() calls, GET /v1/models and POST /v1/chat/completions."</span></a><a class="card" href="chat-stream.html"><span class="card-title">"Streaming chat window"</span><span class="card-text">"A chat page that reads Server-Sent Events from /v1/chat/completions with fetch() and a ReadableStream, keeps the conversation, and can stop mid-answer."</span></a><a class="card" href="fullstack-console.html"><span class="card-title">"Full-stack runtime + proxy developer console"</span><span class="card-text">"A zero-build web console connecting to both nexus-runtime (:11436) and nexus-proxy (:11435) for dual health, SSE streaming chat, SQLite state, Data Airlock ingest/query, and ToolCard routing."</span></a><a class="card" href="runtime-inspector.html"><span class="card-title">"Native runtime, direct-load, retrieval &amp; swarm inspector"</span><span class="card-text">"A zero-build web inspector for nexus-runtime (:11436) covering /api/version, /api/tags, /v1/nexus/direct-load, /v1/nexus/retrieval/settings, /v1/nexus/swarm/status, and /v1/nexus/tune-for-device."</span></a><a class="card" href="router-and-tuner.html"><span class="card-title">"MCP tool router, speculative preview, and roofline tuner"</span><span class="card-text">"A zero-build, zero-mock dual-service web app calling nexus-proxy (:11435) for hybrid MCP ToolCard routing and nexus-runtime (:11436) for Prompt Lookup speculative replay, N9/M9 roofline preflight tuning, and live runtime config inspection."</span><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span></a><a class="card" href="mid-prompt-inject.html"><span class="card-title">"Change the question mid-answer"</span><span class="card-text">"Starts a streamed answer with nexus_inject, then posts a correction to /v1/nexus/sessions/{id}/inject while the model is still writing."</span></a><a class="card" href="semantic-search.html"><span class="card-title">"Search notes by meaning"</span><span class="card-text">"Embeds your notes with /v1/embeddings, embeds a question, and ranks the notes by cosine similarity, all on your computer."</span></a><a class="card" href="sweep.html"><span class="card-title">"Sweep a long document"</span><span class="card-text">"Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report."</span></a></div><h2 id="scripts">Scripts</h2>

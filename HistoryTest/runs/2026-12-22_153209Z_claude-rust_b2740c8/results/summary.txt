@@ -1,0 +1,11 @@
+id: 2026-12-22_153209Z_claude-rust_b2740c8
+verdict: pass
+verdict_reason: not recorded
+passed: 1404
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b2740c87266c39399994b5a7ca6af4d0ac5790f2
+machine: cloud

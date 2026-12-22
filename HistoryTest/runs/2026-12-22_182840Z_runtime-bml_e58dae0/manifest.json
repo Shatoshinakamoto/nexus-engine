@@ -1,0 +1,133 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "739349e19e6f46fc063c5697bed825a87aa2ea0aa9425c2f956e28721497aaac",
+   "size": 6675
+  },
+  "command.txt": {
+   "sha256": "6260562a81a65fcde20be33d98d8b1b29c47e0d938c5de0706b14e0b83503a1f",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "cb149e32bb1002382594b8807430ce156ae77f36b614e324666e981d08c42ac8",
+   "size": 792
+  },
+  "logs/logs/ab-three-formats.jsonl": {
+   "sha256": "dfe1481cea5c06f5c68fb0562b9db7081e73eff72fa5da8d11cbbccb832f3a16",
+   "size": 2749
+  },
+  "logs/logs/ab-three-formats.log": {
+   "sha256": "7e6fd4936ef71d34052eb4e40a292817de72e65837edbc3e6efcbb3620ea0492",
+   "size": 4960
+  },
+  "logs/logs/ab_script.py.txt": {
+   "sha256": "a4ef7e6f265c44c0fd30c38e1047ddfaffaf6ef2740e537eb177ddc89375354a",
+   "size": 3466
+  },
+  "logs/logs/bml12-copy-against-in-place.jsonl": {
+   "sha256": "46ace7110246b0f6cc583ef7e9615e6535da6e8783bba649c95984295535e91e",
+   "size": 570
+  },
+  "logs/logs/bml12-real-model.log": {
+   "sha256": "7c3552225c4d080b760e72db69cae6b188f6fb2847bded51d7f0b4158ce79195",
+   "size": 554
+  },
+  "logs/logs/clippy-workspace-1.log": {
+   "sha256": "2846036b201b793b4530dcb9ce2d0a4c1bc30a06bdf2b47bac6624e382a5b63e",
+   "size": 2283
+  },
+  "logs/logs/clippy-workspace-2.log": {
+   "sha256": "000c8f10159210a365c599330b33e3d73dacdb1bac34fff66a2af884544e072d",
+   "size": 1899
+  },
+  "logs/logs/copy_script.py.txt": {
+   "sha256": "59ca4ca9e2e51d5e2f838b2164565cd7f82bfcafe31c7c777c8eddb5176863a6",
+   "size": 2827
+  },
+  "logs/logs/real-IQ2_M.log": {
+   "sha256": "5d91f8e3546def4e2c756ee6fa252a1a213dc298e0b63a3e1af71ea7395d3d80",
+   "size": 1191
+  },
+  "logs/logs/real-IQ4_XS.log": {
+   "sha256": "0835f77b0bc0f925417763430fc1027f4183803bbd65c6fcd3e080b03ea88ef3",
+   "size": 1181
+  },
+  "logs/logs/real-Q3_K_M.log": {
+   "sha256": "9c820082c10bccb37e504b1285e126ed1a5b9a16f7cf8d28da764bafb51f5be0",
+   "size": 1190
+  },
+  "logs/logs/real-exits.log": {
+   "sha256": "bf208d748eb21fea1e3c66f9cf9b84b3bd2a40ffaa89a0eed47fd4d267e351d7",
+   "size": 41
+  },
+  "logs/logs/site-check.log": {
+   "sha256": "90fdfbb9c0b6bed4ec1d6d6db608a63048360b2437f6be7ff5d2d557b0fb4ce0",
+   "size": 66
+  },
+  "logs/logs/tests-nexus-ollama.log": {
+   "sha256": "b3bb7f0951408cd2666037e186a5f197496daa7275609cd1973c9d2b1086a1b9",
+   "size": 26177
+  },
+  "logs/logs/tests-nexus-runtime-2.log": {
+   "sha256": "3da709f515de8cbd43be440ce634c741d0923a3c7aa41f82aed8cf2aa779c508",
+   "size": 135955
+  },
+  "logs/logs/tests-nexus-runtime.log": {
+   "sha256": "c74a298eb2e6fb12572c49c918f3f3bd3bbc15c673b79bf75b52194120857d1b",
+   "size": 136139
+  },
+  "logs/logs/types-by-weight.log": {
+   "sha256": "a65b89e155d9661c4e1eda364e302572d534df8740ac7c34659482bf39b518e4",
+   "size": 878
+  },
+  "logs/logs/ui-merged-tree.log": {
+   "sha256": "84bbef08c299e55954d23a048b7c7df4f9bfe3f8239eb18230d8609c3a9160e1",
+   "size": 357
+  },
+  "results/summary.txt": {
+   "sha256": "15b3b32e4dfb30162dd7a87a38be9b88feeb1e74374ef76c21665d51496c15c8",
+   "size": 374
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3265f471129a795797b9b0fb987d11f8524ec68419a5dbd89fb6cec694f66f29",
+  "run_id": "2026-12-22_181206Z_site_69c13e9"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-22T18:28:40Z",
+  "commit": "e58dae067",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:28:40Z",
+  "dirty": false,
+  "duration_s": 3600.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_182840Z_runtime-bml_e58dae0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2745,
+  "record": "imported",
+  "redactions": {
+   "logs/logs/tests-nexus-runtime-2.log": {
+    "secret": 54
+   },
+   "logs/logs/tests-nexus-runtime.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 17,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Big models whose memory copy does not fit run from the file (BML-12); IQ4_XS, Q3_K_M and IQ2_M measured",
+  "verdict": "pass",
+  "verdict_reason": "All tests pass. The real model that was killed before now loads without a switch and answers. No default changes for the three formats before the PC check BML-PC-4."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 50
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.7
+commit: 7ba3a3e563160d2a8054950c0cf6cc89a297fee7
+machine: cloud

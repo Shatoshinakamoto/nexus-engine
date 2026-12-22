@@ -59,12 +59,12 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Mid-prompt extensions](MID-PROMPT-EXTENSIONS-PLAN.md) (`MPX-0`..`MPX-13`) | 14 | 3 | 2 | 9 | Context updates that keep the answer going, follow-ups queued until the answer ends, budget extension; builds on `mid_prompt.rs` and `serving.rs` |
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
 | [Community sharing hub](COMMUNITY-SHARING-HUB-PLAN.md) (`CSH-0`..`CSH-27`) | 28 | 10 | 3 | 15 | `crates/nexus-share`: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades, lineage, FTS5 listing index + signed snapshots, README previews, block fetch/seed with bans, signed leases; `nexus-swarm` `share.community`; desktop `SharePreview` card |
-| [Network benchmark scoring and universal score](NETWORK-BENCHMARK-SCORING-PLAN.md) (`NBS-0`..`NBS-56`; [benchmark catalog](../research/benchmark-catalog-2026-12.md)) | 57 | 26 | 13 | 18 | NBS-0/1/2/3/12/13/14/15/16/17/18/19/20/22/23/24/26/28/32/33/34/43/44/45/46/55 done; NBS-35/36/37/39/40/41/47/48/49 partial; NBS-50..54 for scores per hardware and choosing peers by score (plan 8.9, NBS-D13); NBS-56 for strict options in the older `nexus-bench` commands; NBS-32..38 added 2026-12-22 for the owner rule that benchmarking is decentralized like CSH (plan 8.7, NBS-D11); NBS-39..42 for the Hugging Face developer API and optional desktop provider bundle (plan 8.8, NBS-D12) (NBS-19 queue-log replica, snapshot witness and sealed item vault on the master; NBS-23 import review queue + `--reviews` reader), NBS-4/21/25/27 partial (federation of result records between trusted gateways; gateway benchmark queue, scheduler, second-provider verification and `p2pbench` provider in nexus-p2p-network; benchmark adapters GSM8K, MATH-500, BBH, MMLU-Pro, IFEval; signed speed and usage facts; Epoch AI + LMArena + HF importers, name keys, `nexus-bench block` Markdown results section) 2026-12-21: crate `crates/nexus-bench` (registry, signed result/import records, scorer, [feature](../features/network-benchmark-scoring.md), [formats](../files/bench-record-formats.md), [command](../commands/nexus-bench.md), [adapters](../commands/nbs-adapters.md)); survey script `scripts/research/nbs_hf_card_survey.py`; reuses `scripts/lcb`, `crates/nexus-share` catalog, P2P-AI reputation/canaries/compute receipts |
+| [Network benchmark scoring and universal score](NETWORK-BENCHMARK-SCORING-PLAN.md) (`NBS-0`..`NBS-57`; [benchmark catalog](../research/benchmark-catalog-2026-12.md)) | 58 | 30 | 13 | 15 | NBS-0/1/2/3/12/13/14/15/16/17/18/19/20/22/23/24/26/28/32/33/34/43/44/45/46/50/51/55/56/57 done; NBS-35/36/37/39/40/41/47/48/49 partial; NBS-50..54 for scores per hardware and choosing peers by score (plan 8.9, NBS-D13); NBS-32..38 added 2026-12-22 for the owner rule that benchmarking is decentralized like CSH (plan 8.7, NBS-D11); NBS-39..42 for the Hugging Face developer API and optional desktop provider bundle (plan 8.8, NBS-D12) (NBS-19 queue-log replica, snapshot witness and sealed item vault on the master; NBS-23 import review queue + `--reviews` reader), NBS-4/21/25/27 partial (federation of result records between trusted gateways; gateway benchmark queue, scheduler, second-provider verification and `p2pbench` provider in nexus-p2p-network; benchmark adapters GSM8K, MATH-500, BBH, MMLU-Pro, IFEval; signed speed and usage facts; Epoch AI + LMArena + HF importers, name keys, `nexus-bench block` Markdown results section) 2026-12-21: crate `crates/nexus-bench` (registry, signed result/import records, scorer, [feature](../features/network-benchmark-scoring.md), [formats](../files/bench-record-formats.md), [command](../commands/nexus-bench.md), [adapters](../commands/nbs-adapters.md)); survey script `scripts/research/nbs_hf_card_survey.py`; reuses `scripts/lcb`, `crates/nexus-share` catalog, P2P-AI reputation/canaries/compute receipts |
 | [Autonomous distillation and LoRA service](AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) (`DST-0`..`DST-15`, `LTS-1`..`LTS-9`) | 25 | 9 | 2 | 14 | 2026-12-22: `crates/nexus-distil` (proof per skill, licence gate, signed ledger, LoRA job record), `nexus-runtime distil` and `distil-auto`; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, no accuracy gain shown yet); DST-14 done 2026-12-22: answers compared row by row, a lesson is dropped only on a clear loss, `nexus-distil answer-rows`, long-lesson runner; the long lesson itself is PC check DST-PC-1 (1,000 steps at learning rate 0.00005 judged on 1,000 held-out questions, all fixed beforehand; a 300-step pilot was kept and used a quarter of the adapter size cap); Go record reader with the same rule on nexus-p2p-network main |
 | [Sheprd concepts](SHEPRD-CONCEPTS-PLAN.md) (`SHP-1`..`SHP-25`, `SHP-N1`..`SHP-N15`) | 40 | 3 | 13 | 24 | 2026-12-22: nexus-p2p-ide has SHP-1/2/3/4/5/6/8/9/14 built with UI (path locks, checkpoints, agent worktrees, overlap reports, repository memory, review notes, test rail, rewind and fork, budgets; engine halves not built); nexus-p2p-network has SHP-N2, SHP-N4, SHP-N5 built and SHP-N1 fleet log, SHP-N6 dispatch ranking, SHP-N15 port forward partly built; Windows PC checks SHP-PC-1 to SHP-PC-5 passed 2026-12-22 (SHP-PC-6 and SHP-PC-N1 not run yet); NEXUS/TandemForge rows plan only |
-| [LTX concepts](LTX-CONCEPTS-PLAN.md) (`LTX-E1`..`LTX-E31`, `LTX-D1`..`LTX-D3`, `LTX-N1`..`LTX-N3`, `LTX-X1`..`LTX-X7`, `LTX-I1`..`LTX-I7`, `LTX-T1`..`LTX-T6`) | 57 | 2 | 6 | 49 | 2026-12-22: plan written from LTX Desktop, the Lightricks repositories and ltx.io (ideas only). Built: LTX-X1 conflict mender in nexus-engine, nexus-p2p-ide and TandemForge (a real merge of the engine's logs mended in 1.14 s, marker check in CI); LTX-E1..E5 media job planner, opt-in (law fitted to 26 real SD-Turbo pictures; held-out peak memory within 0.4 %, time 5.8 % mean error). Not yet wired into the image path. Three measured findings became rows LTX-E28..E30 (load peak 3 GiB above resident; denoiser memory dominates from 704 px; banded decode slower than full). PC checks LTX-PC-1..3 open |
+| [LTX concepts](LTX-CONCEPTS-PLAN.md) (`LTX-E1`..`LTX-E32`, `LTX-D1`..`LTX-D3`, `LTX-N1`..`LTX-N3`, `LTX-X1`..`LTX-X7`, `LTX-I1`..`LTX-I7`, `LTX-T1`..`LTX-T6`) | 58 | 9 | 4 | 45 | 2026-12-22: plan written from LTX Desktop, the Lightricks repositories and ltx.io (ideas only). Built: LTX-X1 conflict mender in nexus-engine, nexus-p2p-ide and TandemForge (a real merge of the engine's logs mended in 1.14 s, marker check in CI); LTX-E1..E5 media job planner, opt-in (law fitted to 26 real SD-Turbo pictures; held-out peak memory within 0.4 %, time 5.8 % mean error). Three measured findings became rows LTX-E28..E30, all built the same day: SD-Turbo loads tensor by tensor (load peak 7.74 to 5.01 GiB, same pixels), opt-in sliced attention (3.50 to 0.50 GiB at 768 px, at most 1 of 255 different), and the planner around real pictures (opt-in, decoder choice, refusal before loading). LTX-E31 step 0 measured Sana against SD-Turbo in the reference code (at 1,024 px 28 s against 46 s and one correct picture instead of copies; equal at 512 px) and found our SD-Turbo 3 to 5 times slower than PyTorch. LTX-E32 closed that gap the same day, opt-in: 512 px in 10.5 s instead of 40, 768 px in 24.7 instead of 83.5, at most 1 of 255 different. PC checks LTX-PC-1 and LTX-PC-2 passed (planner: 8.3 % time error with one factor per stage, 20.4 % with one for everything), LTX-PC-3 and LTX-PC-4 open |
 | [Omasheet concepts](OMASHEET-CONCEPTS-PLAN.md) (`OMS-E1`..`E10`, `D1`..`D6`, `N1`..`N4`, `I1`..`I4`, `T1`..`T4`, `X1`..`X2`) | 30 | 2 | 1 | 27 | 2026-12-21: OMS-E1 + OMS-X1 `crates/nexus-sheet` (`.nxs` plain-text sheets: units, exact arithmetic, uncertainty; [feature](../features/nxs-sheets.md), [format](../files/nxs-sheet-format.md), [command](../commands/nexus-sheet.md)); OMS-X2 credited here only; other repos' rows copied into their roadmaps |
-| [FocusQueue and Kairos-IDE concepts](FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md) (`FQK-1`..`FQK-42`) | 42 | 0 | 1 | 41 | 2026-12-22: plan only. Ideas from FocusQueue (no licence published) and Kairos-IDE (AGPL-3.0-only); the "Choose your IDE" design keeps P2P-AI-IDE as the default and offers Kairos as an optional separate program; owner decision 2026-12-22: licences stay, Kairos-derived code only in a separate AGPL-3.0 fork; FQK-1 partial (credit rows, corrected records and the plan in three repositories); nothing else built |
+| [FocusQueue and Kairos-IDE concepts](FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md) (`FQK-1`..`FQK-43`) | 43 | 0 | 1 | 42 | 2026-12-22: plan only. Ideas from FocusQueue (no licence published) and Kairos-IDE (AGPL-3.0-only); the "Choose your IDE" design keeps P2P-AI-IDE as the default and offers Kairos as an optional separate program; owner decision 2026-12-22: licences stay, Kairos-derived code only in a separate AGPL-3.0 fork; FQK-1 partial (credit rows, corrected records and the plan in three repositories); FQK-43 has a draft [external IDE contract](../files/external-ide-contract.md) for a Windows build of the fork; nothing else built |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
 | [Multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-19`) | 20 | 1 | 0 | 19 | One experimental Q8 tensor on one `wgpu` adapter (`gpu_inference.rs`), the GPU safety layer (`gpu_safety.rs`), the 8-thread matvec default (`matvec_threads`); everything else is planned |
@@ -150,9 +150,12 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`csh_fit_check.sh`: adapter fit grades and search filters on a real runtime](../commands/csh-fit-check.md)
 - [`csh_hub_check.sh`: the community hub client against a real hub](../commands/csh-hub-check.md)
 - [`csh_keys_check.sh`: Windows line endings and the publisher key folder on a real runtime](../commands/csh-keys-check.md)
+- [`csh_use_check.sh`: community items in use on a real runtime, with a real adapter against its merged model](../commands/csh-use-check.md)
 - [`nbs_tally_check.sh`: verdicts and standing from public benchmark records](../commands/nbs-tally-check.md)
 - [`nbs_hardware_export_check.sh`: scores per model and hardware class from signed records](../commands/nbs-hardware-export-check.md)
 - [`nbs_evidence_check.sh`: evidence lines from signed benchmark results](../commands/nbs-evidence-check.md)
+- [`nbs_decide_escalate_check.sh`: a second model for the unsure answers of `decide`](../commands/nbs-decide-escalate-check.md)
+- [`compare_escalation.py`: is a second model worth asking on your questions?](../commands/compare-escalation.md)
 - [`nbs_queue_decentral_check.sh`: queue order, claim winner and draws from signed records](../commands/nbs-queue-decentral-check.md)
 - [`nbs_runtime_pick_routes.sh`: the runtime's model pick by minimum score](../commands/nbs-runtime-pick-routes.md)
 - [Benchmark archive (`HistoryTest/benchmarks/`): full reports, metrics and zipped raw data per benchmark](../features/benchmark-archive.md)
@@ -194,6 +197,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [GPU safety & VRAM protection](../features/gpu-safety.md)
 - [NEXUS Desktop command-line tools](../features/desktop-command-line-tools.md)
 - [Public documentation website (`site/`)](../features/public-website.md)
+- [Visual Lab of the public website: labs that run a model taken from the code](../features/site-visual-lab.md)
 - [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
@@ -208,7 +212,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Passive (background) training (2026-11-30)](../features/passive-training.md)
 - [Per-model automatic training settings (2026-12-01)](../features/auto-tuning.md)
 - [Fit predictor and Q8 kernel lab, experimental (2026-12-05)](../features/fit-predictor.md)
-- [Media job planner: will this picture run here and how long, experimental (LTX-E1..E4, 2026-12-22)](../features/media-job-planner.md)
+- [Media job planner: will this picture run here and how long, opt-in hook around real pictures, streamed load, sliced attention and fast kernels (LTX-E1..E4, E28..E30, E32, 2026-12-22)](../features/media-job-planner.md)
 - [CPU kernel modes and batched Q8_0 kernel, RTM-5..7 (2026-12-05)](../features/cpu-kernel-modes.md)
 - [Differential privacy for training (2026-12-01)](../features/differential-privacy.md)
 - [Adapter generations applied at model load (2026-12-01)](../features/adapter-generations.md)
@@ -259,6 +263,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [SQLite-NX fourth-mode embedded database engine (Domain VII)](../features/sqlite-nx.md)
 - [Compressed KV pages: FP16 and int8 with centered keys (opt-in, `RTM-8` / `AR-21`)](../features/kv-store.md)
 - [Local diagnostics log (DIAG-1, DIAG-4, DIAG-5)](../features/local-diagnostics.md)
+- [Local-only HTTP: one shared client for servers on this computer, with no proxy and no redirect](../features/local-only-http.md); its check [`check_local_http.py`](../commands/check-local-http.md) and the [reviewed list](../files/local-http-reviewed.md)
 - [Model-load singleflight (`AR-01`)](../features/model-load-singleflight.md)
 - [Native Gemma 4 E2B/E4B and 26B-A4B (NRT-3)](../features/native-gemma4.md)
 - [Native LFM2: gated short convolutions (NRT-3)](../features/native-lfm2.md)
@@ -434,7 +439,10 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`scripts/mend_conflicts.py` - mend the append-only logs after a merge and check for conflict markers (LTX-X1)](../commands/mend-conflicts.md)
 - [`scripts/rust_toolchain.py` - check the pinned Rust release: exact, in use, and not behind the newest stable release (2026-12-22)](../commands/rust-toolchain.md)
 - [`scripts/real/media_plan_cells.py` and `media_plan_probe` - measure real pictures and fit the planner's law (LTX-E5)](../commands/media-plan-cells.md)
+- [`scripts/research/ltx_e31_sana_step0.py` - Sana against SD-Turbo in the reference code (LTX-E31 step 0)](../commands/ltx-e31-sana-step0.md)
 - [`site/tools/check-ecosystem.mjs` - checks the links between the public NEXUS sites, offline or live](../commands/site-check-ecosystem.md)
+- [`site/tools/check-pages.mjs` - checks the guides, tutorials and examples of the public site against the code](../commands/site-check-pages.md)
+- [`site/tools/check-labs.mjs` - checks that every Visual Lab follows the code it names](../commands/site-check-labs.md)
 - [Command Reference: `nexus-cli`](../commands/nexus-cli.md)
 - [Command Reference: `nexus-ir`](../commands/nexus-ir.md)
 - [Command Reference: `nexus-proxy`](../commands/nexus-proxy.md)
@@ -499,6 +507,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 
 - [NEXUS Desktop (redesign): allow-lists and deny-lists](../files/claude-desktop-allowlists.md)
 - [`site/tools/ecosystem.json` - the list of public NEXUS sites every page links to, with both allow-lists](../files/site-ecosystem.md)
+- [`site/assets/lab/specs/` - the format of a Visual Lab and the list of labs that have it](../files/site-lab-specs.md)
 - [Develop board file (`develop/board.json`)](../files/develop-board.md)
 - [NEXUS Desktop (redesign): the data folder](../files/claude-desktop-data-folder.md)
 - [macOS entitlements of NEXUS Desktop: `claude-rust/src-tauri/gateway.entitlements.plist`](../files/claude-desktop-entitlements.md)
@@ -527,6 +536,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
 - [Community hub files](../files/share-hub-files.md)
 - [Fit check files](../files/share-fit-files.md)
+- [Community items in use: files and folders](../files/share-use-files.md)
 - [Distillation and LoRA job records](../files/distil-record-formats.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 
@@ -635,6 +645,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [MDC-18 test hardware gaps](MDC-18-HARDWARE-GAPS.md)
 - [EMB-18b file journal study](../research/emb18b-file-journal-study.md)
 - [`nexus-lcb` LiveCodeBench command](../commands/nexus-lcb.md)
+- [`scripts/real/needle_check.py` - long-context needle check (BML-PC-3)](../commands/needle-check.md)
 - [LiveCodeBench test method](../qa/livecodebench-method.md)
 - [Fourth mode GPU co-execution column](../features/fourth-mode-gpu-column.md)
 - [Fourth mode GPU texture-to-tensor](../features/fourth-mode-gpu-texture-tensor.md)
@@ -849,6 +860,9 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Alternative Engines Contributor Guide (`ALR-12`)](../guides/alternative-engines-guide.md)
 - [Building from Existing Models](../features/building-from-existing-models.md)
 - [Code Learning](../features/code-learning.md)
+- [`nexus-codeingest` command](../commands/nexus-codeingest.md)
+- [Local-only HTTP client](../features/local-only-http.md), [its check](../commands/check-local-http.md) and [the reviewed list](../files/local-http-reviewed.md)
+- [System calls of the helper sandboxes](../files/helper-sandbox-calls.md)
 - [Native low-bit kernels](../features/native-lowbit-kernels.md)
 - [Ollama generation timings](../features/ollama-generation-timings.md)
 - [Ollama think control](../features/ollama-think-control.md)

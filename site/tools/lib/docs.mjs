@@ -133,7 +133,7 @@ function firstHeading(text) {
     if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; continue; }
     if (fenced) continue;
     const m = /^#\s+(.+?)\s*#*\s*$/.exec(line);
-    if (m) return m[1].replace(/[`*_]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+    if (m) return m[1].replace(/[`*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
   }
   return '';
 }

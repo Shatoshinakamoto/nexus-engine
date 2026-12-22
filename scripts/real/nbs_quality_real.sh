@@ -10,7 +10,7 @@
 #          share, make records for a model that does much better on public than sealed items, one that does much
 #          better on items dated before its release, and an honest one, and check that `quality --packs
 #          --model-dates` flags exactly the first two.
-# Usage: from the repository root: bash scripts/real/nbs_quality_real.sh. Part A needs network access to epoch.ai.
+# Usage: from the repository root: [NBS_SRC_DIR=DIR] bash scripts/real/nbs_quality_real.sh. Part A needs network access to epoch.ai.
 # Security: downloads go through scripts/research/nbs_fetch_sources.py (fixed URLs, size caps, safe unzip);
 #          throw-away keys in a mktemp folder removed on exit; set -euo pipefail; TEST records never leave it.
 # Dependencies: bash, python3, target/debug/nexus-bench.
@@ -21,7 +21,13 @@ B="$PWD/target/debug/nexus-bench"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 
 # ---- Part A: real Epoch AI data ----
-python3 -I scripts/research/nbs_fetch_sources.py --out "$W/src" --source epoch >/dev/null
+# NBS_SRC_DIR (optional): reuse an earlier real download (folder epoch/ from nbs_fetch_sources.py). Several gates in a
+# row otherwise fetch the same file each time and the site answers 429.
+if [ -n "${NBS_SRC_DIR:-}" ] && [ -d "$NBS_SRC_DIR/epoch" ]; then
+  mkdir -p "$W/src"; cp -r "$NBS_SRC_DIR/epoch" "$W/src/epoch"; echo "source epoch: reused from NBS_SRC_DIR"
+else
+  python3 -I scripts/research/nbs_fetch_sources.py --out "$W/src" --source epoch >/dev/null
+fi
 "$B" import epoch "$W/src/epoch" --key-dir "$W/key" --out-dir "$W/rec" > "$W/epoch.json"
 "$B" quality "$W/rec" > "$W/q1.json"
 "$B" quality "$W/rec" > "$W/q2.json"

@@ -126,6 +126,19 @@ pub struct Installed {
     changed: Option<SystemTime>,
 }
 
+impl Installed {
+    /// True while the file still has the size and change time it was listed with.
+    ///
+    /// Security: lets a caller notice that the file it hashed was replaced before it was loaded (CWE-367). It is a
+    /// check against ordinary changes (a finished download, an update); someone who can write to the folder and
+    /// also set file times is not stopped by it.
+    pub fn unchanged(&self) -> bool {
+        std::fs::symlink_metadata(&self.path).is_ok_and(|m| {
+            m.is_file() && m.len() == self.bytes && m.modified().ok() == self.changed
+        })
+    }
+}
+
 /// The single-file models directly in `models_dir`, smallest first (ties by name).
 ///
 /// Security: plain files only (lstat, CWE-59); names must pass the runtime's own model-name check; at most
@@ -205,6 +218,8 @@ impl CidCache {
 pub struct Outcome {
     /// Name, content id, size and proof of the chosen model.
     pub pick: Option<(String, String, u64, Met)>,
+    /// File of the chosen model, for a caller on this computer that loads it. Never sent to a client (CWE-200).
+    pub path: Option<PathBuf>,
     /// Smaller models that did not pass, with the reason.
     pub refused: Vec<(String, &'static str)>,
     /// Files hashed in this call.
@@ -233,6 +248,7 @@ pub fn pick(
     reg.get(req.benchmark).ok_or("unknown_benchmark")?;
     let mut out = Outcome {
         pick: None,
+        path: None,
         refused: Vec::new(),
         hashed: 0,
     };
@@ -252,6 +268,7 @@ pub fn pick(
         match local_score(reg, results, key, &cid, hardware, req, now) {
             Ok(met) => {
                 out.pick = Some((m.name.clone(), cid, m.bytes, met));
+                out.path = Some(m.path.clone());
                 break;
             }
             Err(why) => out.refused.push((m.name.clone(), why)),
@@ -260,8 +277,8 @@ pub fn pick(
     Ok(out)
 }
 
-/// Query of `GET /v1/nexus/bench/pick`.
-#[derive(Debug, Deserialize)]
+/// Query of `GET /v1/nexus/bench/pick`; `nexus-runtime decide` fills the same fields from its `--next-*` options.
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PickParams {
     /// Registry id, for example `gsm8k`.
@@ -276,6 +293,48 @@ pub struct PickParams {
     pub confident: Option<bool>,
     /// Count only results measured on this hardware text.
     pub hardware: Option<String>,
+}
+
+impl PickParams {
+    /// The rule for these values, after the range checks. The route and `nexus-runtime decide` both come through
+    /// here, so they refuse the same values and share one set of defaults.
+    ///
+    /// # Errors
+    /// `bad_args`: the minimum is not a number or beyond 1e9 either way, the item or day limit is out of range, or
+    /// a text is empty or too long.
+    ///
+    /// Security: NaN, huge numbers and out-of-range limits must not become an open door (CWE-20).
+    pub fn to_min(&self) -> Result<MinScore<'_>, &'static str> {
+        let min_items = self.min_items.unwrap_or(100);
+        let days = self.max_age_days.unwrap_or(30);
+        if !self.min.is_finite()
+            || self.min.abs() > 1e9
+            || !(1..=10_000_000).contains(&min_items)
+            || !(1..=3650).contains(&days)
+            || self.benchmark.is_empty()
+            || self.benchmark.len() > 64
+            || self
+                .hardware
+                .as_ref()
+                .is_some_and(|h| h.is_empty() || h.len() > 200)
+        {
+            return Err("bad_args");
+        }
+        Ok(MinScore {
+            benchmark: &self.benchmark,
+            limit_micro: (self.min * 1e6).round() as i64,
+            min_items,
+            max_age_secs: i64::from(days) * 86_400,
+            confident: self.confident.unwrap_or(false),
+            confirm: None,
+        })
+    }
+}
+
+/// The current time in whole seconds since 1970, for the age limit of results.
+pub fn now_secs() -> i64 {
+    let since = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+    i64::try_from(since.map_or(0, |d| d.as_secs())).unwrap_or(i64::MAX)
 }
 
 fn err(code: StatusCode, e: &str) -> Response {
@@ -306,41 +365,18 @@ pub async fn handle_pick(
         Ok(None) => return err(StatusCode::CONFLICT, "not_configured"),
         Err(e) => return err(StatusCode::CONFLICT, e),
     };
-    let min_items = p.min_items.unwrap_or(100);
-    let days = p.max_age_days.unwrap_or(30);
-    // SECURITY: NaN, huge numbers and out-of-range limits must not become an open door (CWE-20).
-    if !p.min.is_finite()
-        || p.min.abs() > 1e9
-        || !(1..=10_000_000).contains(&min_items)
-        || !(1..=3650).contains(&days)
-        || p.benchmark.is_empty()
-        || p.benchmark.len() > 64
-        || p.hardware
-            .as_ref()
-            .is_some_and(|h| h.is_empty() || h.len() > 200)
-    {
-        return err(StatusCode::UNPROCESSABLE_ENTITY, "bad_args");
+    // SECURITY: refused before any file is read (CWE-20).
+    if let Err(e) = p.to_min() {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, e);
     }
     let models_dir = state.models_dir.clone();
     let cache = cache().clone();
-    let now = i64::try_from(
-        SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs()),
-    )
-    .unwrap_or(i64::MAX);
+    let now = now_secs();
     let work = tokio::task::spawn_blocking(move || {
+        let req = p.to_min()?;
         let reg = Registry::builtin();
         let (results, skipped) = load_results(&set.results, Policy::from_env());
         let models = installed(&models_dir);
-        let req = MinScore {
-            benchmark: &p.benchmark,
-            limit_micro: (p.min * 1e6).round() as i64,
-            min_items,
-            max_age_secs: i64::from(days) * 86_400,
-            confident: p.confident.unwrap_or(false),
-            confirm: None,
-        };
         let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
         pick(
             &reg,
@@ -375,8 +411,9 @@ pub async fn handle_pick(
     }
 }
 
+// `pub(crate)`: the tests of `decide_escalate` use the same made-up models and signed results.
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use nexus_bench::record::{ResultRecord, RunConfig, RESULT_FORMAT};
     use ring::signature::{Ed25519KeyPair, KeyPair};
@@ -384,7 +421,7 @@ mod tests {
     fn key(seed: u8) -> Ed25519KeyPair {
         Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap()
     }
-    fn hexkey(seed: u8) -> String {
+    pub(crate) fn hexkey(seed: u8) -> String {
         key(seed)
             .public_key()
             .as_ref()
@@ -392,14 +429,14 @@ mod tests {
             .map(|b| format!("{b:02x}"))
             .collect()
     }
-    fn scratch(tag: &str) -> PathBuf {
+    pub(crate) fn scratch(tag: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("nexus-bench-pick-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("models")).unwrap();
         std::fs::create_dir_all(d.join("rec")).unwrap();
         d
     }
-    fn model(d: &Path, name: &str, bytes: usize, fill: u8) -> String {
+    pub(crate) fn model(d: &Path, name: &str, bytes: usize, fill: u8) -> String {
         let p = d.join("models").join(name);
         std::fs::write(&p, vec![fill; bytes]).unwrap();
         nexus_share::unixfs::add_file(&vec![fill; bytes][..], &mut nexus_share::unixfs::NullSink)
@@ -408,7 +445,7 @@ mod tests {
             .to_string()
     }
     /// Writes a signed 100-item gsm8k result of key `seed` for `cid` with `ok` right answers.
-    fn result(d: &Path, file: &str, seed: u8, cid: &str, ok: usize, at: &str) {
+    pub(crate) fn result(d: &Path, file: &str, seed: u8, cid: &str, ok: usize, at: &str) {
         let mut r = ResultRecord {
             format: RESULT_FORMAT.into(),
             model_cid: cid.into(),
@@ -450,8 +487,8 @@ mod tests {
             confirm: None,
         }
     }
-    const AT: &str = "2026-12-21T00:00:00Z";
-    const NOW: i64 = 1_797_940_800; // 2026-12-22T12:00:00Z
+    pub(crate) const AT: &str = "2026-12-21T00:00:00Z";
+    pub(crate) const NOW: i64 = 1_797_940_800; // 2026-12-22T12:00:00Z
 
     #[test]
     fn settings_are_all_or_nothing() {
@@ -474,6 +511,46 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(s.key, hexkey(1));
+    }
+
+    #[test]
+    fn asked_values_are_range_checked() {
+        let ok = PickParams {
+            benchmark: "gsm8k".into(),
+            min: 0.75,
+            min_items: None,
+            max_age_days: None,
+            confident: None,
+            hardware: None,
+        };
+        let m = ok.to_min().unwrap();
+        assert_eq!(
+            (m.limit_micro, m.min_items, m.max_age_secs, m.confident),
+            (750_000, 100, 30 * 86_400, false)
+        );
+        assert!(m.confirm.is_none());
+        // SECURITY: each of these must be refused, not turned into a limit everyone passes (CWE-20).
+        let with = |f: &dyn Fn(&mut PickParams)| {
+            let mut p = ok.clone();
+            f(&mut p);
+            p.to_min().err()
+        };
+        let bad: [&dyn Fn(&mut PickParams); 11] = [
+            &|p| p.min = f64::NAN,
+            &|p| p.min = f64::NEG_INFINITY,
+            &|p| p.min = 1.1e9,
+            &|p| p.min_items = Some(0),
+            &|p| p.min_items = Some(10_000_001),
+            &|p| p.max_age_days = Some(0),
+            &|p| p.max_age_days = Some(3_651),
+            &|p| p.benchmark.clear(),
+            &|p| p.benchmark = "b".repeat(65),
+            &|p| p.hardware = Some(String::new()),
+            &|p| p.hardware = Some("h".repeat(201)),
+        ];
+        for (i, f) in bad.iter().enumerate() {
+            assert_eq!(with(f), Some("bad_args"), "case {i}");
+        }
     }
 
     #[test]
@@ -522,10 +599,11 @@ mod tests {
         );
         assert_eq!(o.refused, vec![("small".to_string(), "below_minimum")]);
         assert_eq!(o.hashed, 2); // SECURITY: the search stopped; the large file was not read (CWE-400)
+        assert_eq!(o.path, Some(d.join("models/middle.gguf")));
         let o = go(900_000, &hexkey(1), &mut cache);
         assert_eq!((o.pick.unwrap().0.as_str(), o.hashed), ("large", 1)); // the two others came from the cache
         let o = go(950_000, &hexkey(1), &mut cache);
-        assert!(o.pick.is_none() && o.refused.len() == 3 && o.hashed == 0);
+        assert!(o.pick.is_none() && o.path.is_none() && o.refused.len() == 3 && o.hashed == 0);
         // SECURITY: each computer believes only its own key (CWE-345).
         assert_eq!(go(950_000, &hexkey(2), &mut cache).pick.unwrap().0, "small");
         // A key with no result for the benchmark: nothing is hashed.
@@ -533,7 +611,9 @@ mod tests {
         let o = go(1, &hexkey(9), &mut fresh);
         assert!(o.pick.is_none() && o.hashed == 0 && o.refused.iter().all(|r| r.1 == "no_result"));
         // A changed file gets a new id and loses its old score.
+        assert!(models.iter().all(Installed::unchanged));
         std::fs::write(d.join("models/middle.gguf"), vec![7u8; 300 * 1024 + 1]).unwrap();
+        assert!(!models[1].unchanged());
         let models2 = installed(&d.join("models"));
         let o = pick(
             &reg,

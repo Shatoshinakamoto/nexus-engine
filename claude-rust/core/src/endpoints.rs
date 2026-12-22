@@ -692,6 +692,13 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             enc(&param(o.get("cid"), ""))?
         )),
         "shareFitHash" => EndpointCall::post("/v1/nexus/swarm/share/fit", Value::Object(pick_keys(&o, &["cid", "model"]))),
+        // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
+        // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. `model` is the file id
+        // of a fit row in shareUse, a served model name in shareStopUse.
+        "shareInstalled" => EndpointCall::get("/v1/nexus/swarm/share/installed"),
+        "shareUse" => EndpointCall::post("/v1/nexus/swarm/share/use", Value::Object(pick_keys(&o, &["manifest", "model"]))),
+        "shareStopUse" => EndpointCall::post("/v1/nexus/swarm/share/stop", Value::Object(pick_keys(&o, &["cid", "model"]))),
+        "shareRemove" => EndpointCall::post("/v1/nexus/swarm/share/remove", Value::Object(pick_keys(&o, &["cid"]))),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
         // NBS-47: smallest installed model meeting a minimum score here; same keys, caps and encoding as the
         // TypeScript table (CWE-74). The runtime validates every value.
@@ -1122,6 +1129,26 @@ mod tests {
             resolve_endpoint(Table::Proxy, None, None).unwrap_err(),
             "Action is not allowed: undefined"
         );
+    }
+
+    /// CSH-46/48: the four routes of installed community items keep only their own keys (CWE-915).
+    #[test]
+    fn community_item_bodies_keep_only_the_documented_keys() {
+        let all = json!({"cid": "bafkreix", "manifest": "{}", "model": "a.gguf", "path": "/etc/passwd", "force": true});
+        let call = |action: &str| resolve_endpoint(Table::Runtime, Some(&json!(action)), Some(&all)).unwrap();
+        let c = call("shareInstalled");
+        assert_eq!((c.method, c.path.as_str(), c.body), ("GET", "/v1/nexus/swarm/share/installed", None));
+        for (action, path, body) in [
+            ("shareUse", "/v1/nexus/swarm/share/use", json!({"manifest": "{}", "model": "a.gguf"})),
+            ("shareStopUse", "/v1/nexus/swarm/share/stop", json!({"cid": "bafkreix", "model": "a.gguf"})),
+            ("shareRemove", "/v1/nexus/swarm/share/remove", json!({"cid": "bafkreix"})),
+        ] {
+            let c = call(action);
+            assert_eq!((c.method, c.path.as_str(), c.body), ("POST", path, Some(body)), "{action}");
+        }
+        // `model` is for adapters only: a request without one sends none.
+        let c = resolve_endpoint(Table::Runtime, Some(&json!("shareUse")), Some(&json!({"manifest": "{}"}))).unwrap();
+        assert_eq!(c.body, Some(json!({"manifest": "{}"})));
     }
 
     #[test]

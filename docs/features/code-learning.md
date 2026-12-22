@@ -188,8 +188,9 @@ graph (and a corpus store when one is requested); a catdb path is not required. 
 legacy catdb-only behavior. Default graph path is a sibling of the catdb path when a catdb path is given;
 otherwise a temp graph is used (non-durable) under `Store::Both` with a warning.
 
-CLI: no dedicated subcommand yet; the engine is exported from `nexus_sitelearn` and is the same surface the
-runtime will expose. When wired, the expected arguments are `learn <url-or-folder> --nxdb-graph <path>
+CLI: this engine has no command of its own yet; it is exported from `nexus_sitelearn` and is the same surface the
+runtime will expose. (The separate crate `nexus-codeingest` has one: it learns a folder or a public repository into
+its own search database, see [commands/nexus-codeingest.md](../commands/nexus-codeingest.md).) When wired, the expected arguments are `learn <url-or-folder> --nxdb-graph <path>
 --category <code> [--catdb <path>] [--corpus <path>] [--store nxdb|catdb|both] [--commit <sha>]`, JSON report
 on stdout, exit 0 on success and a fixed code on refusal. A dedicated CLI/MCP command is the remaining
 integration step (7).

@@ -7,11 +7,12 @@ x86_64 the layers are enforced: PR_SET_NO_NEW_PRIVS + PR_SET_PDEATHSIG(SIGKILL),
 per-target rlimits (the parser read-only with RLIMIT_FSIZE 0 / 2 GiB AS / 64
 handles; the GPU helper without an AS cap and 256 handles), best-effort
 unshare(CLONE_NEWUSER + CLONE_NEWNET), and a deterministic seccomp-cBPF filter
-denying the target's syscall set with EPERM (network family for both; the
-parser additionally denies open/openat/unlink/unlinkat/execve/execveat). The
-GPU helper's filter installs before execve; the parser's would block its own
-exec, so the child self-imprisons at startup (self_imprison, called before
-touching input) - every hardening failure aborts the child (fail closed).
+built from the groups in crates/nexus-runtime/src/syscall_policy.rs (network,
+io_uring, other processes and kernel controls refused for both; the parser may
+use nothing but its allow-list, so no open, no file change and no exec). A filter goes on
+before execve for both; the parser's full filter would block its own exec, so
+the child self-imprisons at startup (self_imprison, called before touching
+input) - every hardening failure aborts the child (fail closed).
 Windows and macOS are declared as pure data on every build, answerable with
 the enforced layers on GET /v1/nexus/isolation, each non-enforced layer
 naming the mechanism that owns it.
@@ -52,18 +53,23 @@ def run(cmd, cwd=None):
 
 def main():
     src = read("crates/nexus-runtime/src/isolation.rs")
+    policy = read("crates/nexus-runtime/src/syscall_policy.rs")
+    kernel = read("crates/nexus-runtime/tests/sandbox_refusals.rs")
 
-    # 1. The deny sets match the spec (network for both, parser extra).
-    check("both targets deny the network family",
-          "denied_syscalls" in src and "NETWORK" in src)
-    check("the parser additionally denies open/openat/unlink/unlinkat/execve/execveat",
-          "PARSER_EXTRA" in src and "execveat" in src)
+    # 1. The sets match the spec (network for both, an allow-list for the parser).
+    check("both targets deny the network, io_uring, other processes, kernel controls and typing into a terminal",
+          "denied_syscalls" in src
+          and "every_sandbox_refuses_the_network_queues_other_processes_and_kernel_controls" in policy
+          and "fn no_helper_types_into_a_terminal" in policy)
+    check("the parser may use nothing but its allow-list (no open, no file change, no exec)",
+          "pub fn allowed_only" in policy
+          and "fn the_imprisoned_parser_reaches_nothing" in kernel)
 
     # 2. The seccomp-cBPF filter is deterministic and fail-closed.
     check("the seccomp-cBPF program is built deterministically",
-          "pub fn build_seccomp_program" in src and "BPF_JMP_JEQ_K" in src)
+          "pub fn filter(sandbox: Sandbox)" in policy and "BPF_JMP_JEQ_K" in policy)
     check("the filter denies the target's syscall set with EPERM",
-          "SECCOMP_RET_ERRNO_EPERM" in src and "SECCOMP_RET_ALLOW" in src)
+          "SECCOMP_RET_ERRNO_EPERM" in policy and "SECCOMP_RET_ALLOW" in policy)
     check("every hardening failure aborts the child (fail closed)",
           "std::process::abort" in src and "install_seccomp" in src)
 
@@ -81,8 +87,8 @@ def main():
           "unshare" in src and "CLONE_NEWUSER" in src and "CLONE_NEWNET" in src)
 
     # 4. The GPU helper installs before execve; the parser self-imprisons.
-    check("the GPU helper's filter installs before execve",
-          "pre_exec_hardening" in src and "install_seccomp" in src)
+    check("every plan carries a filter that installs before execve",
+          "pre_exec_hardening" in src and "load_filter(&plan.program, false)?" in src)
     check("the parser self-imprisons at startup before touching input",
           "pub fn self_imprison" in src and "before touching" in src)
 
@@ -105,7 +111,7 @@ def main():
     #    rlimits.
     check("the tests pin the deny sets, BPF layout, profiles and rlimits",
           "denied_sets_match_the_spec" in src
-          and "seccomp_program_is_deterministic_and_complete" in src
+          and "every_filter_does_what_its_lists_say" in policy
           and "all_six_profiles_are_declared_with_the_spec_layers" in src
           and "rlimits_match_the_profiles" in src)
 

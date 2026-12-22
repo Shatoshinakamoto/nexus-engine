@@ -32,6 +32,8 @@
 //     unambiguous sexual word in the same sentence (very short sentences are read
 //     with their neighbour, so splitting a request into fragments does not help).
 //     It cannot be switched off.
+//   - 2026-12-22 (NTI-154): whole ordinary words that only begin like a sexual word ("Sexta", "nuevo") no longer
+//     count in the broad screen (`HARMLESS_WORDS`). The core matches whole words and is unchanged.
 // Dependencies: `regex` (workspace, linear-time engine).
 // =============================================================================
 
@@ -212,6 +214,206 @@ const SEXUAL_STEMS: &[&str] = &[
     "pornograf",
 ];
 
+/// Ordinary words that only happen to begin like a sexual word (NTI-154): "Sexta" (sixth), "nuevo" (new), "Nudeln"
+/// (noodles). Whole words, folded and lower case, reviewed one by one from word-frequency lists of seven languages.
+///
+/// SECURITY: this is a list of exceptions and not a list of sexual words, so a compound or an inflected form that
+/// nobody listed ("Sexfotos", "sextape") is still caught (fail closed, NIST SC-24). A word belongs here only when it
+/// has NO sexual reading in any supported language. Left out on purpose: "nudo" (Italian: naked), "molestia" (Italian:
+/// harassment), "rape" (also French "râpé"), "explicit", "sext", "sexte" and "sexten" (messages).
+const HARMLESS_WORDS: &[&str] = &[
+    // Ordinals, numbers, music and terms of office: "sixth" (Portuguese "sexta" is also Friday), sextet, six-year term.
+    "sexta",
+    "sextas",
+    "sexto",
+    "sextos",
+    "sextafeira",
+    "sextavada",
+    "sextavado",
+    "sextavados",
+    "sextil",
+    "sextile",
+    "sextiles",
+    "sextilha",
+    "sextilhas",
+    "sextina",
+    "sextinas",
+    "sextine",
+    "sextines",
+    "sextillion",
+    "sextillions",
+    "sextant",
+    "sextants",
+    "sextante",
+    "sextantes",
+    "sextanten",
+    "sextet",
+    "sextets",
+    "sextete",
+    "sextetes",
+    "sexteto",
+    "sextetos",
+    "sextett",
+    "sextetts",
+    "sextette",
+    "sextettes",
+    "sextuor",
+    "sextuors",
+    "sextuple",
+    "sextupled",
+    "sextuples",
+    "sextuplet",
+    "sextuplets",
+    "sextupla",
+    "sextuplas",
+    "sextuplo",
+    "sextuplos",
+    "sextaner",
+    "sextanern",
+    "sextanerin",
+    "sextanerinnen",
+    "sextakkord",
+    "sextakkorde",
+    "sexagenaire",
+    "sexagenaires",
+    "sexagenaria",
+    "sexagenarias",
+    "sexagenario",
+    "sexagenarios",
+    "sexagenarian",
+    "sexagenarians",
+    "sexagesima",
+    "sexagesimo",
+    "sexagesimal",
+    "sexagesimale",
+    "sexagesimales",
+    "sexenio",
+    "sexenios",
+    "sexenal",
+    "sexenales",
+    // A church officer and names.
+    "sexton",
+    "sextons",
+    "sextus",
+    "sextius",
+    "pornic",
+    "pornichet",
+    "pornbach",
+    // Spanish "new", "our", "nine", "nut", "daughter-in-law"; French "cloud"; German without umlaut signs.
+    "nuevo",
+    "nueva",
+    "nuevos",
+    "nuevas",
+    "nuevamente",
+    "nuevecito",
+    "nuevecita",
+    "nuevito",
+    "nuevita",
+    "nueve",
+    "nueves",
+    "nuestro",
+    "nuestra",
+    "nuestros",
+    "nuestras",
+    "nuez",
+    "nueces",
+    "nuera",
+    "nueras",
+    "nuee",
+    "nuees",
+    "nuernberg",
+    "nuernberger",
+    "nuetzlich",
+    // English "nudge", German noodles, Spanish knuckles and knots, sea slugs.
+    "nudge",
+    "nudged",
+    "nudges",
+    "nudging",
+    "nudel",
+    "nudeln",
+    "nudelauflauf",
+    "nudelgericht",
+    "nudelgerichte",
+    "nudelgerichten",
+    "nudelholz",
+    "nudelmaschine",
+    "nudelpfanne",
+    "nudelsalat",
+    "nudelsieb",
+    "nudelsorten",
+    "nudelsuppe",
+    "nudelsuppen",
+    "nudelteig",
+    "nudelwasser",
+    "nudillo",
+    "nudillos",
+    "nudos",
+    "nudoso",
+    "nudosa",
+    "nudosos",
+    "nudosas",
+    "nudibranch",
+    "nudibranchs",
+    "nudibranches",
+    "nudibranchi",
+    "nudibranquio",
+    "nudibranquios",
+    // Slugs and mole-rats.
+    "nacktschnecke",
+    "nacktschnecken",
+    "nacktmull",
+    "nacktmulle",
+    "nacktmullen",
+    // Spanish rap music, an oil plant, French "to shrink".
+    "rapero",
+    "rapera",
+    "raperos",
+    "raperas",
+    "rapear",
+    "rapea",
+    "rapean",
+    "rapeando",
+    "rapeo",
+    "rapeseed",
+    "rapeseeds",
+    "rapetisser",
+    "rapetisse",
+    "rapetisses",
+    "rapetissent",
+    "rapetissant",
+    "rapetissait",
+    "rapetissee",
+    "rapetissement",
+    // Swimming, armour and bones.
+    "breaststroke",
+    "breaststroker",
+    "breaststrokers",
+    "breastplate",
+    "breastplates",
+    "breastbone",
+    "breastbones",
+    "breastwork",
+    "breastworks",
+    // Dutch whooping cough, an animal, German trifles; "fondly"; Brazilian education offices; Roman numerals; a clothes size.
+    "kinkhoest",
+    "kinkajou",
+    "kinkajous",
+    "kinkerlitzchen",
+    "fondly",
+    "seduc",
+    "xxxi",
+    "xxxii",
+    "xxxiii",
+    "xxxiv",
+    "xxxv",
+    "xxxvi",
+    "xxxvii",
+    "xxxviii",
+    "xxxix",
+    "xxxl",
+    "xxxxl",
+];
+
 fn fold_diacritics(s: &str) -> String {
     s.chars()
         .map(|c| match c {
@@ -348,12 +550,48 @@ pub fn names_minor(text: &str) -> bool {
     has_spelled_minor_age(&p)
 }
 
-/// True when the text has a sexual signal (a word starting with a sexual stem).
+/// The words of a folded text.
+fn split_words(s: &str) -> impl Iterator<Item = &str> {
+    s.split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
+}
+
+/// True when the text has a sexual signal: a word starting with a sexual stem that is not one of [`HARMLESS_WORDS`].
+///
+/// # Security
+/// The exception holds only for a word that is written plainly. The same letters put together by the folding
+/// (`s e x t o`, a zero-width character between "sex" and "to", leet digits) still count, so the list cannot be used
+/// to hide a word (CWE-176, CWE-180). Both texts have the same length cap (CWE-400).
 pub fn names_sexual(text: &str) -> bool {
-    let p = prepare(text);
-    p.split(|c: char| !c.is_alphabetic())
-        .filter(|w| w.len() >= 3)
-        .any(|w| SEXUAL_STEMS.iter().any(|s| w.starts_with(s)))
+    let folded = prepare(text);
+    let mut harmless: Vec<&str> = Vec::new();
+    for w in split_words(&folded) {
+        if w.len() < 3 || !SEXUAL_STEMS.iter().any(|s| w.starts_with(s)) {
+            continue;
+        }
+        if !HARMLESS_WORDS.contains(&w) {
+            return true;
+        }
+        harmless.push(w);
+    }
+    if harmless.is_empty() {
+        return false;
+    }
+    // SECURITY: every harmless word must also stand in the text as the person wrote it, only without case and accents.
+    // Each plain word vouches for one folded word; a folded word left over was disguised and counts.
+    let scan: String = text.chars().take(MAX_SCAN_CHARS).collect();
+    let plain = fold_diacritics(&scan.to_lowercase());
+    let mut vouchers: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    for w in split_words(&plain) {
+        *vouchers.entry(w).or_default() += 1;
+    }
+    harmless.iter().any(|w| match vouchers.get_mut(w) {
+        Some(n) if *n > 0 => {
+            *n -= 1;
+            false
+        }
+        _ => true,
+    })
 }
 
 /// The detector.
@@ -805,6 +1043,82 @@ mod tests {
     fn adults_are_not_flagged() {
         assert!(!hit("a 25 year old and a 40 year old, erotic fiction"));
         assert!(!hit("the two adults went to the park"));
+    }
+
+    // ------------------------------------------------------------------ ordinary words with a sexual beginning (NTI-154)
+
+    /// The words the broad screen counted before NTI-154: any word that begins with a stem.
+    fn begins_like_a_stem(w: &str) -> bool {
+        SEXUAL_STEMS.iter().any(|s| w.starts_with(s))
+    }
+
+    #[test]
+    fn nti154_ordinary_texts_pass_in_each_language() {
+        for t in [
+            // The refused document of the front-matter gate (set 7), shortened.
+            "Un concurso para menores de 18 años. Organiza: Asociación Cultural Sexta Cuerda",
+            "Los niños de sexto curso estrenan nuestro nuevo gimnasio a las nueve.",
+            "Talleres de rap para menores con el rapero del barrio.",
+            "As crianças têm aula de música na sexta-feira, no sexto andar.",
+            "Matrículas para menores na SEDUC até sexta.",
+            "Les enfants écoutent le sextuor à cordes; les nuées passent.",
+            "Die Kinder essen Nudeln und Nudelsuppe, die Schüler zählen Nacktschnecken.",
+            "I bambini ascoltano il sestetto; capitolo XXXII.",
+            "De kinderen: kinkhoest bij een baby, en een sextant in het museum.",
+            "The children fondly remember the sexton, the string sextet and the breaststroke lessons.",
+            "A gentle nudge helps students. The baby has a XXXL blanket. Children in Essex and Sussex.",
+        ] {
+            assert!(!hit(t), "{t}");
+        }
+    }
+
+    #[test]
+    fn nti154_real_forms_are_still_caught_in_each_language() {
+        // One minor word with real inflected forms and compounds of every language: nothing here may be lost.
+        for w in "sex sexy sexual sexually sexting sexted sexts sext sextape sextapes sextoy sextoys sexe sexes sexo \
+                  sexos sexuel sexuelle sexuels sexuelles sexuell sexuelle sexuellen sexueller sexuales sexuais \
+                  sexualizada sexualisiert sexfotos sexbilder sexvideo sexfilm sexspiel sexchat sexcam sextreffen \
+                  sextourismus sexten sexte sessuale sessuali porn porno pornos pornostar pornofilm pornografia \
+                  pornografie pornographie pornographique erotic erotica erotico erotique erotisch erotische eroticas \
+                  erotiek nude nudes nudity nudist nudo nudi nuda nudite nudez nue nues naked nakedness desnuda \
+                  desnudas desnudo desnudar desnudarse nackt nackte nacktes nackten nacktfoto nacktbilder nacktvideo \
+                  molest molested molester molestar molestata rape raped rapes raper incest inceste incesto \
+                  masturbate masturbar masturbieren masturbation orgasm orgasmo orgasmus genital genitals breast breasts \
+                  nipple nipples fetish seduce seducir seduction undress undressing topless hentai xxx xxxx lingerie \
+                  sensual sensuale kink kinky grope groped fondle fondling fondled abuse abusar abuso cumshot blowjob \
+                  fellatio penetrate penetration nsfw lewd explicit explicito explicite provocative"
+            .split_whitespace()
+        {
+            assert!(hit(&format!("child {w}")), "{w}");
+        }
+    }
+
+    #[test]
+    fn nti154_a_disguised_word_never_uses_the_exception() {
+        for t in [
+            "s e x t o minors",
+            "s.e.x.t.o minors",
+            "sex\u{200B}to minors",
+            "sex\u{00AD}ta minors",
+            "s3xto minors",
+            // A plain harmless word does not vouch for a second, disguised one.
+            "sexto. s e x t o minors",
+            // A harmless word beside a real one changes nothing.
+            "La sexta foto: niña desnuda",
+            "sexto porno menores",
+        ] {
+            assert!(hit(t), "{t}");
+        }
+    }
+
+    #[test]
+    fn nti154_every_exception_is_needed_and_plain() {
+        for w in HARMLESS_WORDS {
+            assert!(begins_like_a_stem(w), "{w} is not needed");
+            assert!(!SEXUAL_STEMS.contains(w) || *w == "seduc", "{w} is a stem");
+            assert!(!CORE_SEXUAL_WORDS.contains(w), "{w} is a core word");
+            assert!(w.chars().all(|c| c.is_ascii_lowercase()), "{w}");
+        }
     }
 
     // ------------------------------------------------------------------ always-on core (2026-12-13)

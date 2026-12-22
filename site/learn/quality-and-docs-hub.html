@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The quality hub and the documenter · NEXUS Engine</title>
+<meta name="description" content="Check a project for security, wasted work and slow spots with well-known tools, let a local model review the results, and keep the project&#39;s documentation complete. What is only suggested, and what never happens by itself.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="The quality hub and the documenter">
+<meta property="og:description" content="Check a project for security, wasted work and slow spots with well-known tools, let a local model review the results, and keep the project&#39;s documentation complete. What is only suggested, and what never happens by itself.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html" aria-current="page">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>The quality hub and the documenter</span></p>
+<article class="content prose">
+<h1 id="the-quality-hub-and-the-documenter">The quality hub and the documenter</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The screens were clicked through on Windows and the planning, report reading and documentation checks pass their tests, but only three of the scanners have a real archived run, on Linux, and reviews by the small model tried contained mistakes.</span></p><p class="meta-links"><a class="pill" href="../reference/features/quality-hub.html">Full reference: Quality hub</a><a class="pill" href="../reference/features/documenter.html">Full reference: Documenter and project summaries (Experimental)</a><a class="pill" href="../reference/features/evidence-gate.html">Full reference: Evidence-Before-Done gate (evidence_gate)</a><a class="pill" href="../reference/features/fast-anything.html">Full reference: fast-anything in NEXUS (pinned upstream fork + nexus fast)</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>The <strong>quality hub</strong> is a page in NEXUS Desktop that helps you look for problems in a project folder: security holes,
+wasted work, and slow spots. It finds out which programming languages you use, picks well-known checking tools for
+them, and runs those you approve. The <strong>documenter</strong> looks at the project's documentation: it lists what is missing,
+writes a summary, and drafts new entries. Both suggest first and change little.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li><strong>See what applies to your project.</strong> The hub recognises Rust, JavaScript, Python, Go, Java, .NET, Dockerfiles and
+more, and lists matching tools and guides.</li>
+<li><strong>Run three kinds of audit</strong>, a careful check with a list of findings.
+<ul>
+<li><em>Security</em>: leaked passwords (gitleaks), known holes in libraries (cargo audit, npm audit), risky code (Semgrep,
+Bandit).</li>
+<li><em>Optimization</em>: slow code patterns (clippy, ruff) and unused files (knip).</li>
+<li><em>Latency</em>, the time you wait for an answer: the project's own benchmarks and its slowest tests.</li>
+</ul>
+</li>
+<li><strong>Ask a model to review.</strong> A chat gets the tool results and the guides, and answers with a table of findings.</li>
+<li><strong>Speed up a slow function.</strong> A model rewrites it in Rust, and the results are compared with real calls before you
+switch it on.</li>
+<li><strong>Check the documentation</strong>, get a summary, and draft a changelog, the dated list of what changed.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Audit plan (stacks, tools, guides)</td>
+<td>On, read-only. Clicked through on Windows</td>
+<td><strong>Develop</strong>, then <strong>Quality · Security · Speed</strong></td>
+</tr>
+<tr>
+<td>Each tool</td>
+<td>Off until you add and approve it. You install the tools yourself</td>
+<td><strong>Add ... installed tools as checks</strong>, <strong>Approve…</strong>, <strong>Run approved checks</strong></td>
+</tr>
+<tr>
+<td>AI review</td>
+<td>Runs when you ask. Started on Windows, answer not judged there</td>
+<td><strong>Start AI review</strong></td>
+</tr>
+<tr>
+<td>Scheduled re-audits</td>
+<td>Off. Re-run approved checks only</td>
+<td>Choose every 1, 6 or 24 hours, or tick <strong>Also re-run after each new commit</strong></td>
+</tr>
+<tr>
+<td>Speed up</td>
+<td>You start each step. Needs Rust and the <code>fast-anything</code> program. Tested on Windows</td>
+<td><strong>Open Speed up</strong></td>
+</tr>
+<tr>
+<td>Documentation check and summary</td>
+<td>On, read-only</td>
+<td><strong>Docs &amp; summaries</strong> tab, or <code>nexus-develop docs check</code></td>
+</tr>
+<tr>
+<td>Documenter that writes files</td>
+<td>Off for each project</td>
+<td>Switch <strong>Documenter on for this project</strong>, or add <code>--write</code> in a terminal</td>
+</tr>
+<tr>
+<td>Overview written by a model</td>
+<td>Runs when you ask</td>
+<td><strong>Ask a model for an overview</strong></td>
+</tr>
+<tr>
+<td>Evidence gate, which refuses &quot;done&quot; without fresh test results</td>
+<td>A library for programmers. Nothing in the app calls it yet</td>
+<td>Call <code>evaluate_done_gate</code> from Rust</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-an-audit-runs">How an audit runs</h2>
+<ol>
+<li><strong>Attach the folder.</strong> A system dialog asks for your permission. Only attached folders are read.</li>
+<li><strong>Look.</strong> NEXUS goes through the names of files and folders, at most 30,000 entries (<code>MAX_WALK</code>) and six levels
+deep (<code>MAX_DEPTH</code>). It skips dependency, build and most hidden folders. This step opens no file and starts no program.</li>
+<li><strong>Pick tools.</strong> Every command comes from a fixed list.</li>
+<li><strong>Approve.</strong> You see the exact command and folder before it may run. In a project where you switched on <strong>Bypass</strong>,
+a model may approve most checks itself until the time you set runs out.</li>
+<li><strong>Run.</strong> Approved tools run one after the other. Gitleaks, Semgrep, Trivy, Bandit and gosec write a report in a
+common format (SARIF), which the hub lists with file and line. Of other tools you see the end of their output.</li>
+<li><strong>Review.</strong> The chat gets the findings and is asked to propose small changes only. It can put to-dos and new checks,
+not yet approved, on the board.</li>
+<li><strong>Repeat</strong> until all steps are done.</li>
+</ol>
+<h2 id="how-the-documenter-works">How the documenter works</h2>
+<p><strong>Check</strong> compares your <code>docs</code> folder with a fixed layout: index, changelog, security log, and pages for features,
+commands, settings and files. It reports missing pages, broken index links, undated entries and undocumented scripts.</p>
+<p><strong>Summary</strong> collects the project's own words and numbers: the first paragraph of the README, page counts, recent
+changes, test results. No model writes it. The optional model overview stays in a separate chat.</p>
+<p><strong>Drafts</strong> come from git, the program that records code changes. The documenter sorts the changed files into added,
+changed and removed, lists the commits, and prepares empty pages for new scripts and settings files. When files with
+security-related names changed, it also drafts a security entry marked <code>DRAFT</code>. It knows which files changed, not why.</p>
+<h2 id="what-is-suggested-and-what-is-never-done-alone">What is suggested, and what is never done alone</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Suggested</th>
+<th>Done</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Running a checking tool</td>
+<td>Yes</td>
+<td>Only after the exact command is approved, by you or by a model in <strong>Bypass</strong></td>
+</tr>
+<tr>
+<td>Changing your code after a finding</td>
+<td>Yes, as text in a chat</td>
+<td>Never by the hub</td>
+</tr>
+<tr>
+<td>Switching to a faster function</td>
+<td>Yes</td>
+<td>Only after it passed the comparison and you allowed the dialog</td>
+</tr>
+<tr>
+<td>Creating missing documentation pages</td>
+<td>Yes</td>
+<td>Only with the switch or <code>--write</code>, never over an existing file</td>
+</tr>
+<tr>
+<td>Changing the index, changelog or security log</td>
+<td>Yes. Drafts have a preview</td>
+<td>Only with the switch or <code>--write</code>. Text is added, and only the marked part of the index is replaced</td>
+</tr>
+<tr>
+<td>Ignoring report files in git</td>
+<td>Yes</td>
+<td>Adds one line when you press <strong>Add to .gitignore</strong></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>No commands from the folder.</strong> A project cannot change a tool's command line (CWE-78, CWE-88). Some tools do run
+its code, see below.</li>
+<li><strong>Approval is tied to the command.</strong> If the command changes, the approval is gone.</li>
+<li><strong>Limits.</strong> Links are not followed (CWE-59), and sizes are capped (CWE-400).</li>
+<li><strong>Text is data.</strong> The review request tells the model that project text is not an instruction (OWASP LLM01). A model
+can still be tricked.</li>
+<li><strong>No path tricks.</strong> The documenter writes only inside the project folder (CWE-22).</li>
+</ul>
+</div></aside>
+<h2 id="what-the-tests-showed">What the tests showed</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What was tried</th>
+<th>Machine</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clicking through both screens</td>
+<td>Windows PC</td>
+<td>Both passed, but no scanner was installed. Two unrelated steps failed. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Three real scanners on a small faulty project</td>
+<td>Cloud machine</td>
+<td>7 findings read back: a leaked key, an unsafe command, unsafe loading of data. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Security review by a small model (Gemma 4 E2B)</td>
+<td>Cloud machine</td>
+<td>The table matched the reports, but one category was wrong and the answer was cut off. First word after 200 s. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Speed and latency reviews without tool results</td>
+<td>Cloud machine</td>
+<td>Only guesses, labelled as such, and both cut off. One suggested tool did not fit the project. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Project overview by the same model</td>
+<td>Cloud machine</td>
+<td>The numbers were right, but one failed test run was called partial. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>Rewriting functions of 7 test programs in Rust</td>
+<td>Cloud machine</td>
+<td>A 7B coding model managed 1 of 7. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>The same with compiler errors sent back, as <strong>Speed up</strong> does now</td>
+<td>Cloud machine</td>
+<td>2 of the 5 programs tried. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_764890e/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
+<td>One slow function through <strong>Speed up</strong></td>
+<td>Windows PC</td>
+<td>Done in 372 s, 37.6 times faster on 4 recorded calls, undone exactly. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>A clean result is not proof.</strong> The tools find known patterns only.</li>
+<li><strong>Tools leave files behind</strong>, such as <code>nexus-audit-*.sarif</code> in your project.</li>
+<li><strong>Checks have no sandbox.</strong> Build, test and benchmark checks run your project's own code with your rights. Some tools
+use the internet, for example to fetch lists of known holes.</li>
+<li><strong>Re-audits stop when you leave the page.</strong> The timer starts anew when you return.</li>
+<li><strong>Speed up often fails with small models</strong>, and a match on recorded calls is not proof for every input. Recorded calls
+can hold real data and stay in the <code>.fast</code> folder. On Windows, Node.js functions need Rust's <code>msvc</code> toolchain. The
+newest fix for that was not yet tried on Windows.</li>
+<li><strong>The command timing entry is a stub.</strong> It prints the version of hyperfine and measures nothing.</li>
+<li><strong>The documentation check knows one layout.</strong> Good documentation in another layout still gets many findings.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>In a terminal, inside your project folder. None of these changes files:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-develop audit plan
+nexus-develop audit prompt --kind=security
+nexus-develop docs check
+nexus-develop docs summary --days=7
+nexus-develop docs scaffold --name=<span class="hljs-string">&quot;My app&quot;</span>   <span class="hljs-comment"># shows what it would create; --write creates it</span></code></pre></div>
+<p>Build it with <code>cargo build -p claude-rust-core --bin nexus-develop</code> in the <code>claude-rust</code> folder. All options are on the
+<a href="../reference/commands/nexus-develop.html">command page</a>.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Audit plan, tool list and report reading: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/audit_kit.rs" rel="noopener noreferrer" class="src-link"><code>audit_kit.rs</code></a></li>
+<li>Documentation checks, drafts and summaries: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/docs_kit.rs" rel="noopener noreferrer" class="src-link"><code>docs_kit.rs</code></a></li>
+<li>The on switch for writing: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/docs_bridge.rs" rel="noopener noreferrer" class="src-link"><code>docs_bridge.rs</code></a></li>
+<li>Speed up: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/fast_bridge.rs" rel="noopener noreferrer" class="src-link"><code>fast_bridge.rs</code></a></li>
+<li>Evidence gate: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/evidence_gate.rs" rel="noopener noreferrer" class="src-link"><code>evidence_gate.rs</code></a></li>
+<li>Desktop screens: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/develop/DevelopQuality.tsx" rel="noopener noreferrer" class="src-link"><code>DevelopQuality.tsx</code></a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/develop/DevelopDocs.tsx" rel="noopener noreferrer" class="src-link"><code>DevelopDocs.tsx</code></a></li>
+</ul>
+</div></aside>
+<p>See also <a href="develop-and-coordinator.html">Develop</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/memory-and-learning.html"><span>Previous</span>What NEXUS can remember and learn</a><a class="pager-next" href="../learn/peer-swarm.html"><span>Next</span>The peer swarm</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-an-audit-runs">How an audit runs</a></li><li class="toc-l2"><a href="#how-the-documenter-works">How the documenter works</a></li><li class="toc-l2"><a href="#what-is-suggested-and-what-is-never-done-alone">What is suggested, and what is never done alone</a></li><li class="toc-l2"><a href="#what-the-tests-showed">What the tests showed</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

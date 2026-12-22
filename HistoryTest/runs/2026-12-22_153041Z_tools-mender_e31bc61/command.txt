@@ -1,0 +1,6 @@
+python -I tests\test_mend_conflicts.py
+git worktree add --detach <replay> 0fac587f25f229bbb1bbaef03150491493f3344d
+git merge --no-commit --no-ff 12713ed8a4b994d0a4d98afa4a7bea631d568726   (inside <replay>)
+python -I scripts\mend_conflicts.py --repo <replay>
+git ls-files -s -- docs/CHANGELOG.md docs/SECURITY-LOG.md HistoryTest/INDEX.csv HistoryTest/README.md
+python -I scripts\mend_conflicts.py --check --repo <worktree>

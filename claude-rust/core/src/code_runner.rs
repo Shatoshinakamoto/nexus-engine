@@ -189,6 +189,16 @@ pub fn preflight(lang: Lang, sandbox: Sandbox, allow_net: bool) -> Result<(), St
     jail_untrusted(&argv, &std::env::temp_dir(), sandbox, allow_net).map(|_| ())
 }
 
+/// The network word of the question. Without a sandbox nothing can switch the network off, so it never says "off"
+/// there, whatever `--allow-net` says. Security: CWE-693, CWE-451, NIST SC-7.
+fn network_word(confined: bool, allow_net: bool) -> &'static str {
+    match (confined, allow_net) {
+        (false, _) => "ON (nothing blocks it without a sandbox)",
+        (true, true) => "ON",
+        (true, false) => "off",
+    }
+}
+
 /// Asks, then runs the block in a fresh private folder. Err = not run (refused, too large, no sandbox, setup).
 pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, String> {
     if req.code.trim().is_empty() {
@@ -211,11 +221,14 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
     argv.push(file.to_string());
     let name = crate::rng::random_hex(12).map_err(|e| e.to_string())?;
     let dir = std::env::temp_dir().join(format!("nexus-run-{name}"));
+    // SECURITY: "network off" and "in the sandbox" are said only when a sandbox is really used; with `--sandbox auto`
+    // on a computer without one, or `--sandbox off`, nothing blocks the network (CWE-693, CWE-451).
+    let confined = req.sandbox != Sandbox::Off && crate::mcp_stdio::Isolation::detect().confines();
     let detail = format!(
         "{} block, {} lines; network {}; it runs in an empty temporary folder.\n{}",
         req.lang.name(),
         req.code.lines().count(),
-        if req.allow_net { "ON" } else { "off" },
+        network_word(confined, req.allow_net),
         crate::develop::tail_text(req.code.chars().take(4000).collect::<String>().as_bytes(), 4000)
     );
     // Check that a sandbox exists before asking (no question for something that cannot run).
@@ -224,7 +237,12 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
     let (_, _, iso_label) = jail_untrusted(&argv, &std::env::temp_dir(), req.sandbox, req.allow_net)?;
     let detail = format!("Isolation: {iso_label}\n{detail}");
     // SECURITY: deny by default; the person's yes is required for every run (CWE-862).
-    if !approver.ask("Run this code block in the sandbox?", &detail) {
+    let question = if confined {
+        "Run this code block in the sandbox?"
+    } else {
+        "Run this code block WITHOUT a sandbox? It can read and change your files and use the network."
+    };
+    if !approver.ask(question, &detail) {
         return Err("not run: the person said no".into());
     }
     crate::fsutil::ensure_private_dir(&dir).map_err(|_| "a temporary folder could not be created".to_string())?;
@@ -261,6 +279,16 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
 
 #[cfg(test)]
 mod tests {
+
+    /// The question says "off" only when a sandbox switches the network off (CWE-693).
+    #[test]
+    fn the_network_word_never_says_off_without_a_sandbox() {
+        assert_eq!(network_word(true, false), "off");
+        assert_eq!(network_word(true, true), "ON");
+        for allow in [false, true] {
+            assert!(network_word(false, allow).starts_with("ON (nothing blocks it"));
+        }
+    }
 
     #[test]
     fn a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on() {

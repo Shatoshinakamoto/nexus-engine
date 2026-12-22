@@ -9,7 +9,7 @@ Plan row `NTI-107` in [NATIVE-TOOLS-INTEGRATION-PLAN.md](../roadmap/NATIVE-TOOLS
 The notebook view answers a question from **sources the person picks** in a category database (catdb): whole
 taught documents (by the name they were taught under) and/or category sub-trees. A local model on the NEXUS
 runtime writes the answer; NEXUS, not the model, attaches the citations. Each sentence is either cited to one of
-the passages the model was shown (`[S1]`..`[S4]`, and a click or `notebook passage ID` opens that passage) or shown
+the passages the model was shown (`[S1]`..`[S6]`, and a click or `notebook passage ID` opens that passage) or shown
 marked "not found in your sources". When nothing in the sources supports an answer, the reply is "Not in the
 sources.". An overview (3-5 sentences about the picked sources) can be read aloud by the runtime's native voice.
 
@@ -21,7 +21,7 @@ labelled only 1 of 24 answers, while system-side citations resolved 14/14.
 ```mermaid
 flowchart LR
   P[Person: picks + question] --> R[catdb: passages of the picked sources only]
-  R --> B[BM25 top 4 = shown passages S1..S4]
+  R --> B[BM25 top 6 = shown passages S1..S6]
   B --> M[local model on loopback runtime]
   M --> A[attribute: each sentence vs shown passages]
   A --> O[answer: cited sentences + marked sentences + shown ids]
@@ -30,7 +30,10 @@ flowchart LR
 
 1. **Retrieval** (`CatDb::notebook_passages`): one parameterized query per pick; a document pick matches its exact
    name or its `name#part-N` sections; a category pick matches the path and its sub-tree. At most 2,000 candidates.
-2. **Ranking**: BM25 over the candidates' words; the top 4 are the shown passages (1,500 characters each).
+2. **Ranking**: BM25 over the candidates' words. Heading words count three times (`NTI-114`), and the parts of hyphen
+   and underscore words count too, so "section" matches "per-section" (`NTI-148`). The top 6 are the shown passages,
+   with up to 1,000 characters each. From a longer passage the model gets the window around the sentence that shares
+   the most words with the question (`NTI-146`), not simply its first characters.
 3. **Model**: the question and the shown passages (between fixed markers, as data) go to the local model with the
    instruction to answer only from them, or say "Not in the sources.".
 4. **Attribution** (`notebook::attribute`): model-written labels are stripped and ignored. A sentence is cited to a
@@ -92,9 +95,15 @@ route uses the same crate. Dependency check: no change to `Cargo.lock` (OSV.dev 
 
 ## 6. Limitations and known risks
 
-- **Gate not met**: 16 of 20 in-scope NTI-65 questions right with Qwen2.5-7B (target 18). Every miss was a retrieval
-  miss (the passage holding the fact was not among the 4 shown), so the answer was a correct "Not in the sources.".
-  Follow-up `NTI-114` (rank by headings, more passages) is to be judged on a new question set.
+- **The gate (90% of the in-scope questions right, no errors) has not been passed yet.** Each change was judged on a new
+  question set with Qwen2.5-7B on a cloud machine, so the rows are not one trend:
+
+  | Run | Change | In-scope questions right | Verdict |
+  |---|---|---|---|
+  | `2026-12-13_032300Z_notebook_f588e01` | first version (4 passages) | 16 of 20 | fail; every miss was a passage that was not shown |
+  | `2026-12-20_133829Z_notebook-nti114_df722ba` | 6 passages, heading words count more | 13 of 20 | fail |
+  | `2026-12-21_125048Z_notebook-nti146_ed83083` | window around the best sentence | 20 of 24 | fail |
+  | `2026-12-22_102440Z_notebook-nti148_aab54f9` | parts of joined words count | 23 of 24 (95.8%) | partial: the target is met, but one harmless question was refused by the switchable broad child-safety screen, and the gate allows no errors |
 
 - Retrieval is lexical (BM25): a question worded very differently from the sources can miss the right passage.
 - Attribution is word-overlap based: a sentence that paraphrases heavily is marked unsupported even when right
@@ -113,7 +122,7 @@ route uses the same crate. Dependency check: no change to `Cargo.lock` (OSV.dev 
 | `model_unreachable` | runtime not running, wrong `--endpoint`, or the model took too long | start `nexus-runtime`; check the model id |
 | `bad_label` | model id has characters outside `[A-Za-z0-9_.:/-]` | use the id as the runtime lists it |
 | `voice_unavailable` | no speech backend installed | install a voice model (`NTI-25` list) |
-| "Not in the sources." for a known fact | the fact's passage did not rank in the top 4 | pick fewer, closer sources; ask with the document's own words |
+| "Not in the sources." for a known fact | the fact's passage did not rank in the top 6 | pick fewer, closer sources; ask with the document's own words |
 
 ## 8. Test evidence
 

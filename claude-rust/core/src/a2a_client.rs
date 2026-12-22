@@ -604,7 +604,7 @@ fn now_unix() -> i64 {
 /// The client's network side: one https-only client and one for this computer, a small runtime.
 pub struct Net {
     remote: reqwest::Client,
-    local: reqwest::Client,
+    local: crate::local_http::LocalClient,
     rt: tokio::runtime::Runtime,
 }
 
@@ -620,23 +620,19 @@ impl Net {
             .connect_timeout(Duration::from_secs(20))
             .build()
             .map_err(|_| "the network client could not start".to_string())?;
-        let local = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            // A loopback address must never go through a proxy (it would leave the machine).
-            .no_proxy()
-            .user_agent("NEXUS-A2A")
-            .timeout(TIMEOUT)
-            .build()
+        // SECURITY: the shared local client: this computer only, no proxy, no redirects (CWE-200, CWE-601).
+        let local = crate::local_http::LocalClient::new(|b| b.user_agent("NEXUS-A2A").timeout(TIMEOUT))
             .map_err(|_| "the local client could not start".to_string())?;
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| "could not start".to_string())?;
         Ok(Net { remote, local, rt })
     }
 
-    fn client(&self, u: &url::Url) -> &reqwest::Client {
-        if u.scheme() == "http" && is_loopback(u) {
-            &self.local
+    /// Starts a request. Security: the address picks the client, so one on this computer never meets a proxy (CWE-200).
+    fn request(&self, method: reqwest::Method, u: &url::Url) -> Result<reqwest::RequestBuilder, String> {
+        if crate::local_http::is_local(u) {
+            self.local.request(method, u).map_err(|e| e.to_string())
         } else {
-            &self.remote
+            Ok(self.remote.request(method, u.clone()))
         }
     }
 
@@ -662,7 +658,7 @@ impl Net {
     pub fn require_online(&self, runtime: &str) -> Result<(), String> {
         let u = check_url(runtime).ok().filter(is_loopback).ok_or("--runtime must be an address on this computer")?;
         let u = u.join("/v1/nexus/offline").map_err(|_| "bad --runtime".to_string())?;
-        let off = match self.send(self.local.get(u)) {
+        let off = match self.send(self.local.get(u).map_err(|e| e.to_string())?) {
             Ok((200, b)) => serde_json::from_slice::<Value>(&b).ok().and_then(|v| v.get("offline_mode").and_then(Value::as_bool)) == Some(false),
             _ => false,
         };
@@ -676,7 +672,7 @@ impl Net {
     /// Fetches and verifies an agent's card.
     pub fn card(&self, agent: &Agent) -> Result<(Value, url::Url), String> {
         let u = check_url(&agent.card_url)?;
-        let (status, body) = self.send(self.client(&u).get(u.clone()).header("Accept", "application/json"))?;
+        let (status, body) = self.send(self.request(reqwest::Method::GET, &u)?.header("Accept", "application/json"))?;
         if status != 200 {
             return Err(format!("the Agent Card answered HTTP {status}"));
         }
@@ -688,8 +684,7 @@ impl Net {
         let (card, card_url) = self.card(agent)?;
         let endpoint = jsonrpc_url(&card, &card_url)?;
         let mut req = self
-            .client(&endpoint)
-            .post(endpoint.clone())
+            .request(reqwest::Method::POST, &endpoint)?
             .header("A2A-Version", A2A_VERSION)
             .header("Content-Type", "application/json")
             .body(serde_json::to_vec(&rpc_body(1, method, params)).map_err(|e| e.to_string())?);
@@ -705,7 +700,7 @@ impl Net {
     pub fn directory(&self, hub: &Agent) -> Result<Vec<DirEntry>, String> {
         let (card, card_url) = self.card(hub)?;
         let u = directory_url(&card, &card_url)?;
-        let req = with_token(self.client(&u).get(u.clone()).header("Accept", "application/json"), hub)?;
+        let req = with_token(self.request(reqwest::Method::GET, &u)?.header("Accept", "application/json"), hub)?;
         let (status, body) = self.send(req)?;
         if status != 200 {
             return Err(format!("the hub's directory answered HTTP {status} (is GATEWAY_A2A_DIRECTORY on?)"));
