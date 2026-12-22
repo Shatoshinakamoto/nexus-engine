@@ -415,14 +415,23 @@ on unseen layouts.
 
 1. The document is converted as usual (sections 2, 9 and 10).
 2. The first 3,000 characters go to `POST {fm-endpoint}/v1/chat/completions` (temperature 0, 256 tokens) with the
-   field instructions (`front_matter::prompt`, v2: hints for title, authors, organisation and language).
+   field instructions (`front_matter::prompt`, v3: hints for title, authors, organisation and language; names
+   without honorifics or job titles, signer words in any language).
 3. The answer is parsed with serde_json and shape-checked: strings up to 300 characters, ISO `YYYY-MM-DD` date, the
    type from a fixed list (`DOC_TYPES`), an ISO 639-1 language code.
 4. Grounding (`front_matter::ground`): the title, each author and the organisation must appear in the document after
    normalising case, quotes, Markdown marks and spaces; the date must parse from a span of the text (numeric,
    written and several languages' month names). Type and language are classifications from fixed lists and are not
    grounded. Values that fail are removed and named under `dropped:`.
-5. When the model gives no title (and none was dropped), the first Markdown heading is used: a line of the document.
+5. Document rules then tidy and fill gaps (`front_matter_signers.rs`, `NTI-145`). Every value they add is a span of
+   the document, and they read only its first 3,000 and last 1,500 characters:
+   - **Authors, tidied:** honorifics (Dr., Frau, Mme, Sir ...), text after a comma and a job title glued to a name are
+     cut; a person who is only quoted ("said chief executive ...") is dropped when a real author remains.
+   - **Authors, filled:** when the model gives no author, or only authors the document does not contain, names come
+     from contact and signer lines ("Contact presse :", "Opgesteld door", "Approved by") in seven languages and from
+     the line after a closing formula. Mailboxes, departments and company names never count.
+   - **Title:** when it is missing, dropped, or only says "Press release", the document's own headline or subject
+     line is used.
 6. The block ends with `generated: "local-model <id>"`.
 
 ```yaml
