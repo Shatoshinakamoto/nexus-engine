@@ -165,6 +165,16 @@ per second and 1,115 tokens per solved item on `cpu-cloud` (no memory figure: th
 per credit waits for credit prices (NBS-D10). Evidence: [`HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e`](../../HistoryTest/runs/2026-12-22_051917Z_bench_cd06a1e/RUN.md) (gate
 `scripts/real/nbs_value_real.sh`, pass), [`HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e`](../../HistoryTest/runs/2026-12-22_051918Z_bench_cd06a1e/RUN.md) (unit tests).
 
+### Scores export for catalog search (NBS-26, engine part)
+
+`nexus-bench export` (module `export.rs`) writes `nexus-bench-scores-v1`: per model the all-evidence and
+network-only Universal Scores, peak, Q, B, imported share, every type score with coverage and provisional flag, and
+the value figures. The hub index (nexus-share, CSH-8) is meant to read it to fill score columns and the filters of
+plan section 10 (`type:`, `score>=`, verified only, sort by score or value); that index side is coordinated with
+the community hub thread. Real check 2026-12-22: 835 models from live Epoch AI data, the DeepSeek-R1 card and the
+real Qwen2.5-0.5B run, every figure equal to `nexus-bench score`
+([`HistoryTest/runs/2026-12-22_052219Z_bench_a929eff`](../../HistoryTest/runs/2026-12-22_052219Z_bench_a929eff/RUN.md), pass; unit tests [`HistoryTest/runs/2026-12-22_052223Z_bench_a929eff`](../../HistoryTest/runs/2026-12-22_052223Z_bench_a929eff/RUN.md)).
+
 ### Markdown results block (NBS-25, engine part)
 
 `nexus-bench block` (module `markdown.rs`) turns one model's report into a "Benchmark results (NEXUS network)"

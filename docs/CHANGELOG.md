@@ -1,3 +1,13 @@
+## 2026-12-22 - NBS-26 scores export
+
+### Added
+- `crates/nexus-bench/src/export.rs` and `nexus-bench export`: per-model score summary `nexus-bench-scores-v1`
+  (both views, type scores, value figures) for catalog search; strict reader.
+- Gate `scripts/real/nbs_export_real.sh`.
+
+### Changed
+- Plan row NBS-26 partial (engine side); master row 13 / 5 / 14.
+
 ## 2026-12-22 - NBS-12 value view
 
 ### Added

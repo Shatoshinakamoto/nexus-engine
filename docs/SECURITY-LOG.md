@@ -1,3 +1,12 @@
+## 2026-12-22 — Scores export is strict and derived only from verified records (NBS-26)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-345 (only verified records are scored; the export is marked unsigned, derived data to accept from a trusted local producer), CWE-20 / CWE-400 (strict reader: unknown fields refused, scores 0..1000, finite non-negative value figures, text without control characters, caps on models, names and types), CWE-73 (never overwrites an existing file).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/export.rs`, `src/bin/nexus-bench.rs`.
+- **What changed:** new export command and format.
+- **Why it is secure now:** a consumer cannot be fed out-of-range or terminal-escape values through the export.
+- **Verification:** `HistoryTest/runs/2026-12-22_052223Z_bench_a929eff`; `HistoryTest/runs/2026-12-22_052219Z_bench_a929eff` (pass).
+
 ## 2026-12-22 — Value view shows only measured facts (NBS-12)
 - **Type:** hardening (new derived view; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-369 (divisions only by measured, range-checked peak memory), CWE-20 (built only from signed, checked usage facts), CWE-79 (Markdown text escaped).

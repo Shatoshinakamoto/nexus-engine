@@ -21,6 +21,7 @@ nexus-bench block FILE|DIR... --model KEY [--compare N] [--view all|network] [--
 nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
 nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
 nexus-bench vendor tables PAGE
+nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
 nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
 nexus-bench pack verify DIR [--require-pq]
 nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -79,6 +80,9 @@ gives for others; records named `vendor-<map id>--<benchmark>--<content hash>.js
 that is not one plain number, such as `90.8 (91.0)`), `value_out_of_range`, `row_not_found`, `column_not_found`,
 `table_not_found`. Nothing on the review list is imported. Other errors: `bad_vendor_map*`, `unknown_benchmark:<id>`,
 `bad_scale_for_unit:<id>`, `duplicate_name:<name>`, `page_too_big`, `page_not_utf8`.
+`export` (NBS-26) loads and verifies every record under PATH (refused files are counted, not exported), scores each
+model in both views and writes `--out` (new file only) in the `nexus-bench-scores-v1` format, for the community hub
+index; it prints `written`, `models` and `refused`. `--rounds` defaults to 0 here (no interval needed for search).
 `vendor tables` prints a page's SHA-256 and each table's header and row labels, for writing or re-reviewing a
 mapping. Pages are downloaded by `scripts/research/nbs_fetch_vendor.py --map FILE --out DIR` (URL only from the
 mapping; https with a host name, no IP literal, port, user info or internal name; redirects only to https on the

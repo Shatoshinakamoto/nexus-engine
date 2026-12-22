@@ -91,6 +91,24 @@ Changing it: a new mapping must be the same item set as the registry entry (chec
 wrong mapping puts another benchmark's numbers under our id. Adding a name to `independent` raises trust from 0.6 to
 0.85 for those rows, so it needs evidence that the leaderboard runs the evaluations itself.
 
+## `nexus-bench-scores-v1` (scores export for catalog search; NBS-26)
+
+Written by `nexus-bench export`, read by the community hub index. Unsigned, derived data: accept it only from a
+local producer you trust (or re-run export from signed records). Strict reader `export::ScoresFile::parse`.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `format` | `"nexus-bench-scores-v1"` | |
+| `scoring_version` | text | Registry scoring version used |
+| `created_at` | `YYYY-MM-DDTHH:MM:SSZ` | |
+| `models[].model` | text ≤ 200 | Artefact CID (matches the hub manifest CID) or `name:<key>` / `id:<id>` |
+| `models[].names` | ≤ 16 texts | Names the records use |
+| `universal`, `universal_network`, `peak` | 0..1000, optional | All-evidence U, network-verified-only U, peak view |
+| `quality_milli`, `breadth_milli`, `imported_milli` | 0..1000 | Q, B, imported share |
+| `benchmarks` | int | Benchmarks counted |
+| `types[]` | ≤ 32 of `{signature, score, coverage_milli, provisional}` | Type scores |
+| `score_per_gib`, `tokens_per_second` | number ≥ 0, optional | Value view figures (NBS-12) |
+
 ## `crates/nexus-bench/data/model-aliases-v1.json` (`nexus-bench-model-aliases-v1`, compiled in; NBS-24)
 
 Read by `score::model_key_import` (via `aliases.rs`) to join imported models that have no CID.
