@@ -1,0 +1,1 @@
+npm --prefix claude-ui run typecheck; npm --prefix claude-ui test; npm --prefix claude-ui run check:i18n; npm --prefix claude-rust test; cargo test --locked -p claude-rust-core --no-fail-fast; python3 tests/e2e/run_e2e.py --tier 1; python3 tests/e2e/run_e2e.py --tier 2

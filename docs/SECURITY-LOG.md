@@ -1,3 +1,13 @@
+## 2026-12-22 — Questions claimed a sandbox that was not there; `nexus --sandbox on` ran commands on Windows without one
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-693 (protection mechanism failure), CWE-451 (misrepresentation of critical information), CWE-636 (not failing securely)
+- **Severity:** no CVSS score assigned. Nothing ran without the person's yes, but on Windows and on Linux without bubblewrap that yes rested on a false statement. `--sandbox on` was accepted on Windows although nothing limited files or network.
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`--sandbox on` on Windows since 2026-12-07, the command question everywhere), `cli_worker_bridge.rs` and `cli_worker.rs` (worker dialog, card and board note since 2026-12-13), `code_runner.rs` (`--sandbox auto|off`), `local_mcp_bridge.rs` and `claude-ui/src/components/LocalConnectors.tsx` (network switch)
+- **What changed:** `Isolation::confines()` is the one rule for "this is a sandbox": bubblewrap and Seatbelt. A Windows Job Object (process tree, 64 processes, 4 GiB) and the opt-in low-integrity start are not. `--sandbox on` refuses when it is false, before the question. Every sentence about sandbox, hidden home or network in these dialogs is written from it; without a sandbox they warn that the program can read and change files and use the network.
+- **Why it is secure now:** the switch fails closed (NIST SC-39, AC-6) and the approval names the control that exists (NIST AC-3). Tests check the Windows and no-sandbox wording on any system, so a claim cannot come back unnoticed.
+- **Accepted risk (unchanged):** Windows still has no sandbox for workers, for `--sandbox auto` or for local connectors (row `NTI-109`); a Job Object was not added to worker runs, because its memory cap can break builds and it limits neither files nor network.
+- **Verification:** unit tests of `claude-rust-core` with bubblewrap installed (real sandbox runs included) and of `claude-ui`: `HistoryTest/runs/2026-12-22_153209Z_claude-rust_b2740c8`. The refusal and the dialog text on a real Windows PC are queued as a PC check.
+
 ## 2026-12-22 — Thinking cap checked at every layer, and keep-alives that reach dialect clients (BML-11)
 - **Type:** hardening (a new opt-in request field and an availability fix; no vulnerability was reported or found)
 - **CVE / CWE / advisory:** none. CWE-20 (whole number from 0 to 16384, not below the minimum, checked at the proxy, the route, the injector and the session; Anthropic's `thinking.budget_tokens` must be a whole number above 0), CWE-400 (the cap only ends thinking earlier; it adds no work), CWE-74 (the forced token is the model's own end-of-thinking marker, never text from the client), CWE-754 (a request that cannot honour the runtime's own field gets a 400 instead of a silent "ignored"), CWE-915 (a request body cannot set the internal field that carries a dialect client's budget), CWE-93 (a keep-alive is a constant of the encoder), CWE-200 (the reply reports three counters of the client's own request, no text). For the needle check: CWE-918 and CWE-601 (loopback address only, no redirects, no proxy), CWE-400 (size and time limits), CWE-150 and CWE-117 (replies printed as plain ASCII); NIST SP 800-53 SC-5, SC-7, SI-7, SI-10.
@@ -6725,6 +6735,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** model commands and the person's check run inside bubblewrap (Linux) or Seatbelt (macOS), with no
   network unless `--allow-net` and the project's `.git` read-only. On Windows they run in a Job Object that kills
   the process tree with the run and caps processes and memory. `--sandbox on` refuses commands when no sandbox exists.
+  Correction 2026-12-22: on Windows `--sandbox on` accepted the Job Object and ran commands; fixed, see that date.
 - **Why it is secure now:** an approved command can change only the project folder (Linux/macOS) and cannot plant
   git hooks or reach the network by default.
 - **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (the jail test runs real bubblewrap).

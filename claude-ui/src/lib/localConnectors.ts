@@ -27,6 +27,24 @@ export interface LocalPreset {
   licence: string;
 }
 
+/** How the shell isolates a local connector on this computer (`localMcp.list().isolation`). */
+export type ConnectorIsolation = "bubblewrap" | "seatbelt" | "windows-job" | "windows-low-integrity" | "none";
+
+/**
+ * True when the isolation limits files and can switch the network off. Mirrors `Isolation::confines` in the shell
+ * (claude-rust core/src/mcp_stdio.rs): a Windows Job Object and the low-integrity start do neither.
+ * Security: the card says "network off" only where that is true (CWE-693, CWE-451).
+ */
+export function isolationConfines(iso: string): boolean {
+  return iso === "bubblewrap" || iso === "seatbelt";
+}
+
+/** The hint next to the Network switch of the connector form. Pure (tests/local-connectors.test.ts). */
+export function networkHint(network: boolean, iso: string): string {
+  if (network) return "Needed to download npx / uvx packages the first time.";
+  return isolationConfines(iso) ? "No network access inside the sandbox." : "Not blocked: this computer has no sandbox that can switch the network off.";
+}
+
 /** Pinned presets (versions checked on npm / PyPI 2026-12-06). */
 export const LOCAL_PRESETS: LocalPreset[] = [
   { id: "filesystem", name: "Files", argv: ["npx", "-y", "@modelcontextprotocol/server-filesystem@2.4.2", "{folder}"], needsFolder: true, network: true, note: "Reads and edits files in one folder you share.", licence: "MIT / Apache-2.0" },

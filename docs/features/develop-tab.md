@@ -156,7 +156,8 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 - **Connections › Local connectors** adds one from nine pinned presets (Files, Memory, Sequential thinking,
   Everything, Playwright browser, Context7 docs, Fetch web pages, Git, Time) or a typed command line. The form shows
   the exact arguments, lets you share one folder, hand over keys from Settings › Keys as variables (for example
-  `GITHUB_TOKEN`), and switch the network off.
+  `GITHUB_TOKEN`), and switch the network off. The sandbox carries out that switch, so on Windows and on Linux without
+  bubblewrap it blocks nothing; the form, the list and the native dialog then say "not blocked".
 - **Save** asks in a native dialog that shows every argument, key name, the shared folder, the network setting and
   the isolation. The first start in each app run asks again (unless you just saved it); **Check tools** starts it and
   lists its tools. Each tool call asks, like a remote connector's.
