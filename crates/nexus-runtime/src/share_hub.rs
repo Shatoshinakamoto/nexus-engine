@@ -325,13 +325,24 @@ pub fn held_revocations(sd: &Path, s: &HubSettings) -> Result<Option<Revocations
     }
 }
 
+/// The list that [`check_revoked`] asks, for a caller that looks at many items at once; `None` without a hub, without
+/// a master key, or when no list was received yet.
+///
+/// # Errors
+/// `hub_settings_unreadable`, `revocations_unreadable`.
+pub(crate) fn held_list(sd: &Path) -> Result<Option<Revocations>, String> {
+    match load(sd)? {
+        Some(s) => held_revocations(sd, &s),
+        None => Ok(None),
+    }
+}
+
 /// Refuses a revoked item or publisher, from the settings and the list stored on this computer.
 ///
 /// # Errors
 /// `revoked`, `hub_settings_unreadable`, `revocations_unreadable`.
 pub fn check_revoked(sd: &Path, cid: &str, publisher: &str) -> Result<(), String> {
-    let Some(s) = load(sd)? else { return Ok(()) };
-    match held_revocations(sd, &s)? {
+    match held_list(sd)? {
         Some(r) if r.revoked(cid, publisher) => Err("revoked".into()),
         _ => Ok(()),
     }
@@ -470,6 +481,9 @@ fn apply_revocations(sd: &Path, s: &HubSettings) -> Result<usize, String> {
         {
             st.revoked_installed.push(cid.clone());
         }
+        // CSH-46: an installed item keeps its signed manifest when the listing goes, so that the person still sees
+        // it (marked as withdrawn) and can stop and remove it. Best effort: without it only the display is poorer.
+        let _ = crate::share_installed::keep_manifest(sd, &m);
         // Without its root block a package can no longer be fetched from this computer.
         if let (Some(store), Ok(root)) =
             (&store, nexus_share::cid::Cid::parse(&v.manifest.root_cid))

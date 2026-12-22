@@ -551,12 +551,16 @@ pub mod nxdb_routes;
 pub mod share_fit;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
 pub mod share_hub;
+/// The files behind the community items installed here: signed manifests, checked copies, the record of uses (CSH-46).
+pub mod share_installed;
 /// Optional public IPFS for community packages (CSH-20/21).
 pub mod share_ipfs;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
+/// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).
+pub mod share_use;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;

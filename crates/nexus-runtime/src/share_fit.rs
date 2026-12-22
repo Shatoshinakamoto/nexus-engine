@@ -12,10 +12,14 @@
 //! A model that was split into several files is one model here (plan row CSH-59): it is listed once, under its first
 //! file. Picture encoders and adapter files are listed as what they are.
 //!
+//! The list also holds every model that the runtime loads from elsewhere (plan row CSH-60): Ollama, LM Studio, the
+//! NEXUS library, safetensors folders and community models in use. A row can only be used with one click when a chat
+//! request reaches exactly this file.
+//!
 //! Routes (management token; the POST refuses cross-origin calls):
 //! - `GET  /v1/nexus/swarm/share/fit?cid=<manifest CID>`: the grades of a listed adapter for the installed models.
 //!   Reads model headers only; no weight file is hashed.
-//! - `POST /v1/nexus/swarm/share/fit` `{"cid": "...", "model": "<file name>"}`: reads that one model file once to
+//! - `POST /v1/nexus/swarm/share/fit` `{"cid": "...", "model": "<file of a row>"}`: reads that one model file once to
 //!   learn its SHA-256 (needed to tell "Exact" from "Compatible variant"), remembers it and answers its grade.
 //!
 //! File: `<swarm folder>/share/model-hashes.json` (owner-only): file name, size, change time and SHA-256 of the
@@ -23,14 +27,15 @@
 //! Optional file: `<swarm folder>/share/lineage.json`, the lineage graph `nexus-share fit --lineage` reads.
 //!
 //! Inputs/outputs and trust boundaries: query and body values (untrusted, from the owner's app); the signed manifest
-//! of the listing (from the local index, verified again here); the model files of the person (local, read-only);
+//! of the listed or installed adapter (verified again here); the model files of the person (local, read-only);
 //! the two files above (local, checked on every read).
 //!
 //! Security controls:
 //! - Access (NIST AC-3, CWE-200): management routes, because the answer names the models installed here.
-//! - Input validation (CWE-20, NIST SI-10): the CID goes through its own parser; a model is named by a file name that
-//!   must be one of the files the runtime itself listed (allow-list by enumeration), so no path can be built from the
-//!   request (CWE-22). Links and special files are never read (CWE-59, lstat in `bench_pick::installed` and here).
+//! - Input validation (CWE-20, NIST SI-10): the CID goes through its own parser; a model is named by a name that
+//!   must be one of those the runtime itself listed (allow-list by enumeration), so no path can be built from the
+//!   request (CWE-22). In the models folder links and special files are never read (CWE-59, lstat in
+//!   `bench_pick::installed` and here); models from elsewhere come from `direct_load`, which keeps to its own folders.
 //! - Integrity (CWE-345, NIST SI-7): the adapter facts come from the signed manifest, verified again before use; a
 //!   remembered hash counts only while the file's size and change time are the same; a file that changed size while
 //!   it was hashed is refused (CWE-367). A grade is advice: the adapter library's own verifier still decides when an
@@ -39,15 +44,14 @@
 //!   streamed hashing off the async threads, bounded remembered entries and file sizes.
 //! - Files (CWE-732): `model-hashes.json` is written owner-only through a temporary file and a rename.
 //!
-//! Dependencies: nexus-share (fit rules, lineage, index, manifest), nexus-pq-sign (signature policy), sha2, axum,
-//! serde_json, tokio. No new third-party package.
+//! Dependencies: nexus-share (fit rules, lineage, manifest), nexus-ollama (headers of compiled containers), sha2,
+//! axum, serde_json, tokio. No new third-party package.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::SystemTime;
 
 use axum::extract::{Query, State};
 use axum::http::StatusCode;
@@ -55,15 +59,19 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_share::fit::{grade, profile_model, Fit, Grade, ModelProfile, ModelRole, SplitName};
 use nexus_share::lineage::{Lineage, Source};
-use nexus_share::lora::LoraCompat;
+use nexus_share::lora::{family_of, LoraCompat};
+use nexus_share::manifest::Verified;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use crate::direct_load::{DirectModel, DirectSource};
+use crate::served_model::ServedModel;
 use crate::server::RuntimeAppState;
-use crate::share_routes::{index_path, share_dir, share_root};
+use crate::share_installed::changed_ms;
+use crate::share_routes::{share_dir, share_root};
 
-/// Most models graded in one answer (smallest first, the order of `bench_pick::installed`).
+/// Most models graded in one answer: those in the models folder first, smallest first.
 pub const MAX_FIT_MODELS: usize = 200;
 /// Most remembered model hashes.
 const MAX_REMEMBERED: usize = 512;
@@ -116,20 +124,46 @@ pub struct Remembered {
     pub sha256: String,
 }
 
+/// Under which name, if any, a chat request reaches a model file. An adapter is used on a served model, so only such a
+/// file can be used with one click.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Served {
+    /// The name for the `model` field of a request.
+    As(String),
+    /// Another model has the same name and answers in its place.
+    Hidden,
+    /// NEXUS runs no adapter on it: the file cannot be loaded as it is, direct loading is switched off, or it is an
+    /// NXDB model folder.
+    No,
+}
+
 /// One installed model as the fit rules see it.
 #[derive(Debug, Clone)]
 pub struct Mine {
-    /// The name the runtime serves the model under (file stem).
+    /// The file stem, or the served name of a model outside the models folder.
     pub name: String,
-    /// The file name inside the models folder: the id a request names a model by.
+    /// The id a request names a model by: the file name inside the models folder, or the served name of a model that
+    /// lies elsewhere.
     pub file: String,
+    /// The name a person knows the model by, for example `qwen2.5:0.5b (Ollama)`.
+    pub shown: String,
     pub path: PathBuf,
+    /// True when `path` is a folder of files.
+    pub folder: bool,
     /// Size of the file, or of all files of a split model.
     pub bytes: u64,
     /// Change time of the file named by `path`.
     pub changed_ms: u64,
     /// Layer sizes, family and, when it was hashed before, the SHA-256.
     pub profile: ModelProfile,
+    pub served: Served,
+}
+
+impl Mine {
+    /// True when the SHA-256 of one file names this model.
+    fn one_file(&self) -> bool {
+        !self.folder && self.profile.is_one_file()
+    }
 }
 
 fn hex64(s: &str) -> bool {
@@ -182,15 +216,8 @@ pub fn plain_file_name(n: &str) -> bool {
             .any(|c| c == '/' || c == '\\' || c == ':' || c.is_control())
 }
 
-fn changed_ms(m: &std::fs::Metadata) -> u64 {
-    m.modified()
-        .ok()
-        .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
-        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
-}
-
 /// Size and change time of the listed file, then of every file of a split model in order up to the first one that is
-/// missing: a file that arrives, goes or changes gives another stamp.
+/// missing, or of every file in a model folder: a file that arrives, goes or changes gives another stamp.
 type Stamp = Vec<(u64, u64)>;
 
 /// The stamp of the model at `path`, whose own facts are `own`.
@@ -209,6 +236,27 @@ fn stamp(path: &Path, own: (u64, u64)) -> Stamp {
     out
 }
 
+/// The stamp of a model folder: its own change time, then size and change time of the files in it, by name.
+///
+/// # Security
+/// At most 10,000 entries are looked at (CWE-400) and nothing is opened.
+fn folder_stamp(path: &Path, own: (u64, u64)) -> Stamp {
+    let mut files: Vec<(std::ffi::OsString, (u64, u64))> = std::fs::read_dir(path)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .take(10_000)
+        .filter_map(|e| {
+            let m = e.metadata().ok()?;
+            Some((e.file_name(), (m.len(), changed_ms(&m))))
+        })
+        .collect();
+    files.sort();
+    let mut out = vec![own];
+    out.extend(files.into_iter().map(|f| f.1));
+    out
+}
+
 /// Header facts of model files read before, valid while their stamp stays the same (in memory only).
 type ProfileCache = HashMap<PathBuf, (Stamp, ModelProfile)>;
 
@@ -217,77 +265,177 @@ fn profiles() -> &'static Mutex<ProfileCache> {
     P.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// The models installed here, smallest first, with their header facts and remembered hashes.
+/// True for a compiled container (`.nexus`, `.nxm` or `.dbrt`), by its file name.
+fn is_container(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| ["nexus", "nxm", "dbrt"].contains(&e.to_ascii_lowercase().as_str()))
+}
+
+/// Layer sizes and family of a compiled container, from its manifest.
+///
+/// All experts of a block have one common name in the fit rules, as in a safetensors model; the first one gives the
+/// size.
+///
+/// # Security
+/// The container reader checks its own header and digests (CWE-345); no weight is read. A file that cannot be opened
+/// gives `None`, so it is graded "Unknown" (fail safe).
+fn container_profile(path: &Path) -> Option<ModelProfile> {
+    let (file, _) = crate::engine::open_container(path, false).ok()?;
+    let m = file.manifest();
+    let mut layers = BTreeMap::new();
+    for t in &m.tensors {
+        if let (Some(stem), &[rows, cols]) = (t.name.strip_suffix(".weight"), t.shape.as_slice()) {
+            layers
+                .entry(nexus_share::tensors::normalize_target(stem))
+                .or_insert((cols as u64, rows as u64));
+        }
+    }
+    let family = &m.architecture.family;
+    Some(ModelProfile {
+        format: path.extension()?.to_str()?.to_ascii_lowercase(),
+        architecture: Some(family.clone()),
+        family: Some(family_of(family)),
+        layers,
+        ..Default::default()
+    })
+}
+
+/// Reads the header facts of the model at `path`; format `unknown` when they cannot be read.
+fn read_profile(path: &Path) -> ModelProfile {
+    if is_container(path) {
+        container_profile(path)
+    } else {
+        profile_model(path, false).ok()
+    }
+    .unwrap_or_else(|| ModelProfile {
+        format: "unknown".into(),
+        ..Default::default()
+    })
+}
+
+/// How a chat request reaches the model file at `path`, which has the name `name` in the runtime's lists.
+fn served_as(models_dir: &Path, direct: &[DirectModel], name: &str, path: &Path) -> Served {
+    let real = |p: &Path| std::fs::canonicalize(p).ok();
+    match ServedModel::find_in(models_dir, direct, name) {
+        None => Served::No,
+        Some(ServedModel::Direct(m)) if m.source == DirectSource::Nxdb => Served::No,
+        // SECURITY: the adapter must end up on the file that was graded, not on another one with its name (CWE-345).
+        Some(m) if real(m.path()).is_some_and(|p| real(path) == Some(p)) => {
+            Served::As(name.to_string())
+        }
+        Some(_) => Served::Hidden,
+    }
+}
+
+/// The models installed here, with their header facts and remembered hashes: the files in the models folder, smallest
+/// first, then the models that the runtime loads from elsewhere, by name.
 ///
 /// Returns the list (at most `MAX_FIT_MODELS`) and whether more models exist than were looked at.
 ///
-/// A model whose layers cannot be read (a `.nexus`, `.nxm` or `.dbrt` file, or a damaged header) is still listed,
-/// with format `unknown`: the rules then fall back to its hash and family. The later files of a split model are not
-/// listed when its first file is there: they are read with it.
+/// A model whose layers cannot be read (a damaged header, a container without a text model) is still listed, with
+/// format `unknown`: the rules then fall back to its hash and family. The later files of a split model are not listed
+/// when its first file is there: they are read with it.
 ///
 /// # Security
-/// Only plain files that the runtime's own lister accepted are opened, checked again with lstat (CWE-59); only
-/// headers are read (bounded by the readers in nexus-share, CWE-400); the count is capped (CWE-770).
+/// Only files that the runtime's own listers accepted are opened; in the models folder they are checked again with
+/// lstat (CWE-59); only headers are read (bounded by the readers in nexus-share and nexus-ollama, CWE-400); the count
+/// is capped (CWE-770).
 pub fn my_models(models_dir: &Path, share: &Path) -> (Vec<Mine>, bool) {
     let mut all = crate::bench_pick::installed(models_dir);
     let listed: HashSet<PathBuf> = all.iter().map(|m| m.path.clone()).collect();
     all.retain(|m| {
         !SplitName::parse(&m.path).is_some_and(|n| n.number > 1 && listed.contains(&n.file(1)))
     });
-    let more = all.len() > MAX_FIT_MODELS;
+    let direct = crate::direct_load::list_direct_models(models_dir);
     let known = load_remembered(share);
-    let mut out = Vec::new();
     let mut cache = profiles().lock().unwrap_or_else(|p| p.into_inner());
     if cache.len() > 4 * MAX_FIT_MODELS {
         cache.clear(); // bounded memory (CWE-770); the next call reads the headers again
     }
-    for m in all.into_iter().take(MAX_FIT_MODELS) {
-        let Ok(meta) = std::fs::symlink_metadata(&m.path) else {
-            continue;
+    let mut out: Vec<Mine> = Vec::new();
+    let mut add = |name: String, file: String, shown: String, path: PathBuf, served: Served| {
+        // SECURITY: the entry's own facts, so a link in the models folder is not read (CWE-59). A model from elsewhere
+        // may be a link inside its own folder (the Hugging Face cache); `direct_load` has checked where it leads.
+        let read = if listed.contains(&path) {
+            path.clone()
+        } else {
+            std::fs::canonicalize(&path).ok()?
         };
-        let Some(file) = m
-            .path
-            .file_name()
-            .and_then(|f| f.to_str())
-            .map(String::from)
-        else {
-            continue;
-        };
-        if !meta.is_file() || !plain_file_name(&file) {
-            continue;
+        let meta = std::fs::symlink_metadata(&read).ok()?;
+        let folder = meta.is_dir();
+        if !(folder || meta.is_file()) || !plain_file_name(&file) {
+            return None;
         }
-        let (own_bytes, changed) = (meta.len(), changed_ms(&meta));
-        let now = stamp(&m.path, (own_bytes, changed));
-        let mut profile = match cache.get(&m.path) {
+        let own = (meta.len(), changed_ms(&meta));
+        let now = if folder {
+            folder_stamp(&read, own)
+        } else {
+            stamp(&read, own)
+        };
+        let mut profile = match cache.get(&read) {
             Some((then, p)) if *then == now => p.clone(),
             _ => {
-                let p = profile_model(&m.path, false).unwrap_or_else(|_| ModelProfile {
-                    format: "unknown".into(),
-                    ..Default::default()
-                });
-                cache.insert(m.path.clone(), (now.clone(), p.clone()));
+                let p = read_profile(&read);
+                cache.insert(read.clone(), (now.clone(), p.clone()));
                 p
             }
         };
-        let bytes = if profile.split_files.is_some() {
+        let bytes = if folder || profile.split_files.is_some() {
             now[1..].iter().map(|f| f.0).sum()
         } else {
-            own_bytes
+            own.0
         };
         // SECURITY: a remembered hash counts only for the same size and change time, and only where one file is the
         // whole model (CWE-345).
         profile.sha256 = known
             .get(&file)
-            .filter(|k| profile.is_one_file() && k.bytes == bytes && k.changed_ms == changed)
+            .filter(|k| {
+                !folder && profile.is_one_file() && k.bytes == bytes && k.changed_ms == own.1
+            })
             .map(|k| k.sha256.clone());
         out.push(Mine {
-            name: m.name,
+            name,
             file,
-            path: m.path,
+            shown,
+            path: read,
+            folder,
             bytes,
-            changed_ms: changed,
+            changed_ms: own.1,
             profile,
+            served,
         });
+        Some(())
+    };
+    let elsewhere: Vec<&DirectModel> = direct
+        .iter()
+        .filter(|d| !listed.contains(&d.path))
+        .collect();
+    let more = all.len() + elsewhere.len() > MAX_FIT_MODELS;
+    let here = all.len().min(MAX_FIT_MODELS);
+    for m in all.into_iter().take(MAX_FIT_MODELS) {
+        let Some(file) = m.path.file_name().and_then(|f| f.to_str()) else {
+            continue;
+        };
+        // A split model is served under the name without its numbers.
+        let name = direct
+            .iter()
+            .find(|d| d.path == m.path)
+            .map_or(m.name.as_str(), |d| d.name.as_str());
+        let served = served_as(models_dir, &direct, name, &m.path);
+        let file = file.to_string();
+        add(m.name.clone(), file.clone(), file, m.path.clone(), served);
+    }
+    for d in elsewhere.into_iter().take(MAX_FIT_MODELS - here) {
+        let served = served_as(models_dir, &direct, &d.name, &d.path);
+        let shown = ServedModel::Direct(d.clone()).shown(&d.name);
+        add(
+            d.name.clone(),
+            d.name.clone(),
+            shown,
+            d.path.clone(),
+            served,
+        );
     }
     (out, more)
 }
@@ -347,23 +495,32 @@ pub fn grade_one(adapter: &LoraCompat, m: &Mine, graph: &Lineage) -> (Fit, bool)
     // Hashing helps only when the adapter names its base file, this model is one file that was not hashed yet, and the
     // shapes or family did not already rule it out.
     let hash_helps = adapter.base.sha256.is_some()
-        && m.profile.is_one_file()
+        && m.one_file()
         && m.profile.sha256.is_none()
         && !matches!(f.grade, Grade::Incompatible | Grade::Exact);
     (f, hash_helps)
 }
 
+/// One row of the answer. A fit alone is not enough for one click: the runtime must also answer with this very file.
 fn row(m: &Mine, f: &Fit, hash_helps: bool) -> Value {
+    let but = match &m.served {
+        // The grade says all there is to say about a model that cannot take the adapter anyway.
+        _ if f.grade == Grade::Incompatible => None,
+        Served::As(_) => None,
+        Served::Hidden => Some("another model with the same name answers in its place"),
+        Served::No => Some("NEXUS cannot use an adapter on it as it is"),
+    };
     json!({
         "name": m.name,
         "file": m.file,
+        "shown": m.shown,
         "bytes": m.bytes,
         "format": m.profile.format,
         "family": m.profile.family,
         "grade": f.grade,
         "label": f.label,
-        "reason": f.reason,
-        "one_click": f.one_click,
+        "reason": but.map_or_else(|| f.reason.clone(), |b| format!("{}; {b}", f.reason)),
+        "one_click": f.one_click && matches!(m.served, Served::As(_)),
         "hashed": m.profile.sha256.is_some(),
         "hash_helps": hash_helps,
     })
@@ -382,7 +539,24 @@ pub fn grade_all(adapter: &LoraCompat, mine: &[Mine], graph: &Lineage) -> Vec<Va
     rows.into_iter().map(|r| r.2).collect()
 }
 
-/// The checked LoRA facts of a listed manifest.
+/// The checked LoRA facts of a verified manifest.
+///
+/// # Errors
+/// `not_an_adapter`, `bad_compat`.
+///
+/// # Security
+/// The signed block passes its own range checks again before it is used (CWE-20).
+pub fn adapter_facts(v: &Verified) -> Result<LoraCompat, String> {
+    if v.manifest.kind != nexus_share::kinds::Kind::Lora {
+        return Err("not_an_adapter".into());
+    }
+    let c: LoraCompat = serde_json::from_value(v.manifest.compat.clone().unwrap_or_default())
+        .map_err(|_| "bad_compat")?;
+    c.check()?;
+    Ok(c)
+}
+
+/// The checked LoRA facts of a listed or installed manifest.
 ///
 /// # Errors
 /// `bad_cid`, `not_listed`, `not_an_adapter`, `bad_compat`, index and signature errors.
@@ -391,22 +565,44 @@ pub fn grade_all(adapter: &LoraCompat, mine: &[Mine], graph: &Lineage) -> Vec<Va
 /// The manifest is verified again before its compat block is used (CWE-345), and the block passes its own range
 /// checks (CWE-20).
 pub fn listed_adapter(swarm_dir: &Path, cid: &str) -> Result<LoraCompat, String> {
-    nexus_share::cid::Cid::parse(cid).map_err(|_| "bad_cid")?;
-    let path = index_path(swarm_dir);
-    if !path.exists() {
-        return Err("not_listed".into());
+    let s = crate::share_installed::signed_manifest(swarm_dir, cid)?.ok_or("not_listed")?;
+    adapter_facts(&s.v)
+}
+
+/// The served name and the shown name of the model that a person chose for `adapter` from the rows of the fit answer.
+///
+/// * `id` - the `file` of a row.
+///
+/// # Errors
+/// `no_such_model`; `does_not_fit:<grade>` when the layer sizes do not prove the fit; `model_unreadable` when no
+/// request reaches this file.
+///
+/// # Security
+/// Graded again here, from the files as they are now: a row that an app showed earlier, or made up, proves nothing
+/// (CWE-345).
+pub(crate) fn usable_model(
+    adapter: &LoraCompat,
+    models_dir: &Path,
+    share: &Path,
+    id: &str,
+) -> Result<(String, String), String> {
+    let m = my_models(models_dir, share)
+        .0
+        .into_iter()
+        .find(|m| m.file == id)
+        .ok_or("no_such_model")?;
+    let (f, _) = grade_one(adapter, &m, &lineage(share));
+    if !f.one_click {
+        let grade = serde_json::to_value(f.grade).unwrap_or_default();
+        return Err(format!(
+            "does_not_fit:{}",
+            grade.as_str().unwrap_or("unknown")
+        ));
     }
-    let Some(b) = nexus_share::index::Index::open(&path)?.manifest(cid)? else {
-        return Err("not_listed".into());
-    };
-    let v = nexus_share::manifest::verify_bytes(&b, nexus_pq_sign::hybrid::Policy::from_env())?;
-    if v.manifest.kind != nexus_share::kinds::Kind::Lora {
-        return Err("not_an_adapter".into());
+    match m.served {
+        Served::As(name) => Ok((name, m.shown)),
+        _ => Err("model_unreadable".into()),
     }
-    let c: LoraCompat =
-        serde_json::from_value(v.manifest.compat.unwrap_or_default()).map_err(|_| "bad_compat")?;
-    c.check()?;
-    Ok(c)
 }
 
 /// Reads `m` once, remembers its SHA-256 in `<share>/model-hashes.json` and returns it.
@@ -479,7 +675,7 @@ pub struct FitParams {
 pub struct HashRequest {
     /// Manifest CID of a listed `lora` package.
     pub cid: String,
-    /// File name of one installed model, as the GET answer names it in `file`.
+    /// One installed model, as the GET answer names it in `file`.
     pub model: String,
 }
 
@@ -584,8 +780,8 @@ pub async fn handle_fit_post(
             .into_iter()
             .find(|m| m.file == req.model)
             .ok_or("no_such_model")?;
-        // The hash of one file says nothing about a split model, so its files are not read for nothing.
-        if m.profile.sha256.is_none() && m.profile.is_one_file() {
+        // The hash of one file says nothing about a split model or a folder, so no file is read for nothing.
+        if m.profile.sha256.is_none() && m.one_file() {
             m.profile.sha256 = Some(hash_model(&share, &m)?);
         }
         let (f, h) = grade_one(&adapter, &m, &lineage(&share));
@@ -610,6 +806,14 @@ mod tests {
         std::fs::create_dir_all(d.join("models")).unwrap();
         std::fs::create_dir_all(d.join("share")).unwrap();
         d
+    }
+
+    /// The models in the folder `models`. [`my_models`] also lists what the computer that runs the test has in Ollama,
+    /// LM Studio or the NEXUS library.
+    fn mine_in(models: &Path, share: &Path) -> Vec<Mine> {
+        let mut m = my_models(models, share).0;
+        m.retain(|m| m.path.starts_with(models));
+        m
     }
 
     fn adapter(base: Option<&str>, family: &str) -> LoraCompat {
@@ -659,8 +863,7 @@ mod tests {
         std::fs::write(d.join("models/base.nexus"), vec![7u8; 5000]).unwrap();
         std::fs::write(d.join("models/other.nexus"), vec![9u8; 6000]).unwrap();
         let share = d.join("share");
-        let (mine, more) = my_models(&d.join("models"), &share);
-        assert!(!more);
+        let mine = mine_in(&d.join("models"), &share);
         assert_eq!(
             mine.iter().map(|m| m.file.as_str()).collect::<Vec<_>>(),
             ["base.nexus", "other.nexus"]
@@ -678,7 +881,7 @@ mod tests {
 
         // Hashing is remembered in an owner-only file and then counts.
         assert_eq!(hash_model(&share, &mine[0]).unwrap(), sha);
-        let (again, _) = my_models(&d.join("models"), &share);
+        let again = mine_in(&d.join("models"), &share);
         assert_eq!(again[0].profile.sha256.as_deref(), Some(sha.as_str()));
         let (f1, helps1) = grade_one(&a, &again[0], &Lineage::default());
         assert_eq!(f1.grade, Grade::ReportedWorking, "{}", f1.reason);
@@ -700,7 +903,7 @@ mod tests {
 
         // SECURITY: a changed file (new size) loses its remembered hash.
         std::fs::write(d.join("models/base.nexus"), vec![7u8; 5001]).unwrap();
-        let (changed, _) = my_models(&d.join("models"), &share);
+        let changed = mine_in(&d.join("models"), &share);
         assert!(changed[0].profile.sha256.is_none());
         // SECURITY: a stale listing (size no longer true) is refused instead of remembered.
         assert_eq!(
@@ -767,9 +970,7 @@ mod tests {
         // The adapter names a base file: hashing would help if this were one file.
         let a = adapter(Some(&"a".repeat(64)), "qwen2");
         let judge = || {
-            let (mine, more) = my_models(&models, &share);
-            assert!(!more);
-            let rows: BTreeMap<String, (Mine, Fit, bool)> = mine
+            let rows: BTreeMap<String, (Mine, Fit, bool)> = mine_in(&models, &share)
                 .into_iter()
                 .map(|m| {
                     let (f, h) = grade_one(&a, &m, &Lineage::default());
@@ -823,6 +1024,57 @@ mod tests {
     }
 
     #[test]
+    fn only_a_model_that_a_request_reaches_can_be_used_with_one_click() {
+        let d = scratch("served");
+        let (models, share) = (d.join("models"), d.join("share"));
+        let header = gguf(
+            &[("general.architecture", "qwen2")],
+            &[],
+            &["blk.0.attn_q.weight"],
+        );
+        std::fs::write(models.join("alone.gguf"), &header).unwrap();
+        std::fs::write(models.join("both.gguf"), &header).unwrap();
+        // A compiled file answers for the name `both`, so the GGUF file beside it is never used.
+        std::fs::write(models.join("both.nexus"), "no real container").unwrap();
+        let mine = mine_in(&models, &share);
+        let served = |file: &str| &mine.iter().find(|m| m.file == file).unwrap().served;
+        assert_eq!(*served("alone.gguf"), Served::As("alone".into()));
+        assert_eq!(*served("both.nexus"), Served::As("both".into()));
+        assert_eq!(*served("both.gguf"), Served::Hidden);
+
+        let a = adapter(None, "qwen2");
+        let rows = grade_all(&a, &mine, &Lineage::default());
+        let row = |file: &str| rows.iter().find(|r| r["file"] == file).unwrap();
+        for file in ["alone.gguf", "both.gguf"] {
+            assert_eq!(row(file)["grade"], "compatible_variant");
+            assert_eq!(row(file)["shown"], file);
+        }
+        assert_eq!(row("alone.gguf")["one_click"], true);
+        assert_eq!(row("both.gguf")["one_click"], false);
+        let why = row("both.gguf")["reason"].as_str().unwrap();
+        assert!(why.ends_with("answers in its place"), "{why}");
+
+        // SECURITY: what a request asks for is judged again from the files (CWE-345).
+        let ask = |a: &LoraCompat, id: &str| usable_model(a, &models, &share, id);
+        assert_eq!(
+            ask(&a, "alone.gguf").unwrap(),
+            ("alone".into(), "alone.gguf".into())
+        );
+        assert_eq!(ask(&a, "both.gguf").unwrap_err(), "model_unreadable");
+        assert_eq!(ask(&a, "both.nexus").unwrap_err(), "does_not_fit:unknown");
+        for other in ["alone", "../models/alone.gguf", "nothing.gguf", ""] {
+            assert_eq!(ask(&a, other).unwrap_err(), "no_such_model", "{other:?}");
+        }
+        let mut wide = a.clone();
+        wide.targets[0].output = 128;
+        assert_eq!(
+            ask(&wide, "alone.gguf").unwrap_err(),
+            "does_not_fit:incompatible"
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn the_hashing_lock_is_freed_when_the_job_ends_or_panics() {
         // Only this test takes the lock, so it cannot race with another test.
         let job = HashingJob::begin().expect("free at the start");
@@ -852,7 +1104,7 @@ mod tests {
         std::fs::write(d.join("models/real.nexus"), vec![3u8; 4096]).unwrap();
         // A file outside the models folder with the same size: what a swapped-in link would point at.
         std::fs::write(d.join("outside.bin"), vec![4u8; 4096]).unwrap();
-        let (mine, _) = my_models(&d.join("models"), &share);
+        let mine = mine_in(&d.join("models"), &share);
         assert_eq!(mine.len(), 1);
         // SECURITY: the listed file is replaced by a link after listing (CWE-59, CWE-367).
         std::fs::remove_file(d.join("models/real.nexus")).unwrap();
@@ -860,7 +1112,7 @@ mod tests {
         assert_eq!(hash_model(&share, &mine[0]).unwrap_err(), "read_failed");
         assert!(load_remembered(&share).is_empty(), "nothing was remembered");
         // A link in the models folder is never listed in the first place.
-        assert!(my_models(&d.join("models"), &share).0.is_empty());
+        assert!(mine_in(&d.join("models"), &share).is_empty());
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -898,7 +1150,10 @@ mod tests {
         let mk = |i: usize, fam: Option<&str>, sha: Option<String>| Mine {
             name: format!("m{i}"),
             file: format!("m{i}.gguf"),
+            shown: format!("m{i}.gguf"),
             path: PathBuf::from(format!("/nowhere/m{i}.gguf")),
+            folder: false,
+            served: Served::As(format!("m{i}")),
             bytes: 1,
             changed_ms: 1,
             profile: ModelProfile {
@@ -925,7 +1180,10 @@ mod tests {
         let mk = |name: &str, layers: &[(&str, u64, u64)], fam: &str| Mine {
             name: name.into(),
             file: format!("{name}.gguf"),
+            shown: format!("{name}.gguf"),
             path: PathBuf::from(format!("/nowhere/{name}.gguf")),
+            folder: false,
+            served: Served::As(name.into()),
             bytes: 1,
             changed_ms: 1,
             profile: ModelProfile {

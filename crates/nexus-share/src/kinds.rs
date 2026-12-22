@@ -567,6 +567,22 @@ pub(crate) fn front_matter(text: &str) -> Option<&str> {
     rest.split_once("\n---").map(|(front, _)| front)
 }
 
+/// The name that the front matter of a `SKILL.md` text states, when it can also be the name of the skill's folder:
+/// lowercase letters, digits and single hyphens, at most 64 characters (the rule of the Agent Skills format). `None`
+/// for any other name; the package name is used then.
+///
+/// # Security
+/// The text comes from a stranger. Only an allow-listed name leaves this function, so it can neither climb out of a
+/// folder nor carry control characters (CWE-22, CWE-117).
+pub fn skill_name(text: &str) -> Option<String> {
+    let stated = front_matter(text)?
+        .lines()
+        .find_map(|l| l.strip_prefix("name:"))?
+        .trim()
+        .trim_matches(['"', '\'']);
+    crate::manifest::slug_ok(stated, 64).then(|| stated.to_string())
+}
+
 /// An Agent Skills folder: one `SKILL.md` with `name` and `description` front matter.
 fn check_skill(files: &[(String, PathBuf)]) -> Result<(), String> {
     let skill: Vec<_> = files
@@ -770,6 +786,36 @@ mod tests {
         assert_eq!(front_matter("---\r\na: b\r\n---\r\n"), Some("a: b\r"));
         assert_eq!(front_matter("\u{feff}---\na: b\n---\n"), Some("a: b"));
         assert_eq!(front_matter("--- \na: b\n---\n"), None);
+    }
+
+    #[test]
+    fn a_skill_names_its_own_folder_only_with_a_plain_name() {
+        let of = |line: &str| skill_name(&format!("---\n{line}\ndescription: d\n---\n# x\n"));
+        assert_eq!(of("name: sql-review").as_deref(), Some("sql-review"));
+        assert_eq!(of("name: \"sql-review\"").as_deref(), Some("sql-review"));
+        assert_eq!(of("name:sql2").as_deref(), Some("sql2"));
+        // Windows line endings, also right before the closing line.
+        assert_eq!(
+            skill_name("---\r\ndescription: d\r\nname: sql-review\r\n---\r\n").as_deref(),
+            Some("sql-review")
+        );
+        // SECURITY: anything that could mean another place, or that is not a folder name everywhere (CWE-22).
+        for bad in [
+            "name: ../../etc",
+            "name: a/b",
+            "name: a\\b",
+            "name: .hidden",
+            "name: SQL Review",
+            "name: a--b",
+            "name: -a",
+            "name: ",
+            "name: a\u{202e}b",
+            "title: sql-review",
+        ] {
+            assert_eq!(of(bad), None, "{bad}");
+        }
+        assert_eq!(of(&format!("name: {}", "a".repeat(65))), None);
+        assert_eq!(skill_name("# no front matter\nname: a\n"), None);
     }
 
     /// The JSON kinds never depended on Unix line endings: CRLF is plain white space in JSON. A byte order mark

@@ -1570,6 +1570,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/manifest",
     // SECURITY: CSH-44 fit grades name the models installed here (CWE-200).
     "/v1/nexus/swarm/share/fit",
+    // SECURITY: CSH-46 the installed items, where their files are and which models use them (CWE-200).
+    "/v1/nexus/swarm/share/installed",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
@@ -3807,6 +3809,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/fit",
             get(crate::share_fit::handle_fit_get).post(crate::share_fit::handle_fit_post),
+        )
+        // CSH-46, CSH-48: the installed items; put one to use, stop using it, remove it from this computer.
+        .route(
+            "/v1/nexus/swarm/share/installed",
+            get(crate::share_use::handle_installed),
+        )
+        .route(
+            "/v1/nexus/swarm/share/use",
+            post(crate::share_use::handle_use),
+        )
+        .route(
+            "/v1/nexus/swarm/share/stop",
+            post(crate::share_use::handle_stop),
+        )
+        .route(
+            "/v1/nexus/swarm/share/remove",
+            post(crate::share_use::handle_remove),
         )
         .route(
             "/v1/nexus/swarm/share/list",
@@ -14583,6 +14602,9 @@ mod tests {
             "/v1/nexus/swarm/share/list",
             "/v1/nexus/swarm/share/pack",
             "/v1/nexus/swarm/share/fit",
+            "/v1/nexus/swarm/share/use",
+            "/v1/nexus/swarm/share/stop",
+            "/v1/nexus/swarm/share/remove",
             "/v1/nexus/swarm/share/ipfs/fetch",
             "/v1/nexus/swarm/share/ipfs/pin",
             "/v1/nexus/swarm/share/hub/settings",
@@ -14615,6 +14637,9 @@ mod tests {
             "/v1/nexus/datasets/ledger",
             // Consent records name real people (2026-12-13).
             "/v1/nexus/media/consent",
+            // The fit grades and the installed items show what is on this computer (CSH-44, CSH-46).
+            "/v1/nexus/swarm/share/fit",
+            "/v1/nexus/swarm/share/installed",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }

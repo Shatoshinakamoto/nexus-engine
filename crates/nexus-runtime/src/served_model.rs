@@ -60,6 +60,39 @@ impl ServedModel {
         }
     }
 
+    /// [`Self::find`] with a list of the direct models that the caller has read already, for looking up many names.
+    /// `None` when no model has that name.
+    ///
+    /// Security: for showing and grading only. A caller that loads or changes something uses [`Self::find`], which
+    /// also checks again where a folder entry really is.
+    pub(crate) fn find_in(models_dir: &Path, direct: &[DirectModel], name: &str) -> Option<Self> {
+        if let Ok(p) = resolve_model_path(models_dir, name) {
+            return Some(Self::Container(p));
+        }
+        let m = direct.iter().find(|m| m.name == name)?;
+        Some(Self::Direct(m.clone()))
+    }
+
+    /// The name a person knows the model by: the file name of a container, the model's own name in Ollama or LM Studio
+    /// with the app behind it, the file name of a model that lies directly in the models folder, else the served
+    /// name.
+    ///
+    /// * `name` - the served name.
+    pub fn shown(&self, name: &str) -> String {
+        match self {
+            Self::Container(p) => p
+                .file_name()
+                .map_or_else(|| name.to_string(), |f| f.to_string_lossy().into_owned()),
+            Self::Direct(m) => match m.source {
+                DirectSource::Ollama => format!("{} (Ollama)", m.label),
+                DirectSource::Lmstudio => format!("{} (LM Studio)", m.label),
+                // `small.gguf` says more than `small`; for a model in a subfolder the served name says where it is.
+                _ if m.path.file_stem().is_some_and(|s| s == name) => m.label.clone(),
+                _ => name.to_string(),
+            },
+        }
+    }
+
     /// The file (or folder) of the model.
     pub fn path(&self) -> &Path {
         match self {
@@ -149,6 +182,59 @@ mod tests {
         assert!(matches!(c, ServedModel::Container(_)));
         assert_eq!(c.path().file_name().unwrap(), "small.nexus");
         assert!(c.open(&d).is_err(), "a damaged container is refused");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_model_is_shown_by_the_name_a_person_knows() {
+        let direct = |source, name: &str, label: &str, path: &str| {
+            ServedModel::Direct(DirectModel {
+                name: name.into(),
+                source,
+                label: label.into(),
+                size_bytes: 1,
+                path: PathBuf::from(path),
+                licence_text: None,
+            })
+        };
+        let shown = |m: ServedModel, name: &str| m.shown(name);
+        assert_eq!(
+            shown(ServedModel::Container("/m/a.nexus".into()), "a"),
+            "a.nexus"
+        );
+        assert_eq!(
+            shown(
+                direct(DirectSource::Gguf, "small", "small.gguf", "/m/small.gguf"),
+                "small"
+            ),
+            "small.gguf"
+        );
+        let deep = direct(DirectSource::Gguf, "p__m__f", "f.gguf", "/m/p/m/f.gguf");
+        assert_eq!(shown(deep, "p__m__f"), "p__m__f");
+        let blob = direct(
+            DirectSource::Ollama,
+            "ollama--qwen2.5--0.5b",
+            "qwen2.5:0.5b",
+            "/o/blobs/sha256-ab",
+        );
+        assert_eq!(
+            shown(blob, "ollama--qwen2.5--0.5b"),
+            "qwen2.5:0.5b (Ollama)"
+        );
+    }
+
+    #[test]
+    fn a_name_is_looked_up_in_a_list_the_same_way() {
+        let d = scratch("in");
+        std::fs::write(d.join("small.gguf"), gguf()).unwrap();
+        let list = crate::direct_load::list_direct_models(&d);
+        let direct = ServedModel::find_in(&d, &list, "small").unwrap();
+        assert!(matches!(direct, ServedModel::Direct(_)));
+        assert!(ServedModel::find_in(&d, &list, "missing").is_none());
+        assert!(ServedModel::find_in(&d, &list, "../small").is_none());
+        std::fs::write(d.join("small.nxm"), b"x").unwrap();
+        let now = ServedModel::find_in(&d, &list, "small").unwrap();
+        assert!(matches!(now, ServedModel::Container(_)));
         let _ = std::fs::remove_dir_all(&d);
     }
 
