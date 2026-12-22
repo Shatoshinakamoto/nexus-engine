@@ -513,7 +513,8 @@ async fn thinking_cap_over_http_on_a_real_reasoning_model() {
         assert_eq!(v["nexus_think"]["capped"], json!(1), "{route}: {text}");
     }
     // The whole way: a Claude-style client, the 9router gateway, and this runtime as an Ollama-style provider and as an
-    // OpenAI-style one. The gateway keeps the thinking out of the answer text, so the text is what follows the cap.
+    // OpenAI-style one. The model's thinking block is part of the text the client gets, so the answer is what follows
+    // its end marker.
     let gateway = {
         let cfg = json!({"providers": [
             {"id": "ollama", "format": "ollama", "base_url": base},
