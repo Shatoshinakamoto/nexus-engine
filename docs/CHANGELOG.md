@@ -1,3 +1,10 @@
+## 2026-12-22 - NBS-15/18 follow-ups (roadmap)
+
+### Changed
+- Plan rows NBS-15 and NBS-18 note the network follow-ups built in nexus-p2p-network: queue log compaction
+  (ee0d000e), one queue across replicas over Redis (b68e495d), and benchmark credits in the contributor ledger
+  (14d11ca4). Docs only here.
+
 ## 2026-12-22 - NBS-19 done (roadmap)
 
 ### Changed
