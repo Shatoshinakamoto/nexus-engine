@@ -1,3 +1,96 @@
+## 2026-12-22 - Public site: clearer start pages, and labs that follow the code
+
+### Added
+- A checked format for the Visual Lab ([page](features/site-visual-lab.md), [format](files/site-lab-specs.md),
+  [checker](commands/site-check-labs.md)): one small file per lab holds its words, its sliders and a model that follows
+  named functions and constants of this repository. The checker refuses a lab whose cited file or name does not exist,
+  whose hand-worked examples are wrong, or whose slider changes nothing. The same tools run on the database and P2P sites.
+- The first lab in that format, "Reusing the start of a prompt", from the prefix cache of the runtime.
+
+### Changed
+- Home page and the start pages of Learn, Tutorials, Examples and Visual Lab are written again in plain words. They say
+  which parts are on, which need a switch and which are experiments, and where the public pre-release can be downloaded.
+- Guides that follow today's changes: memory, documents, distillation, settings export, and which installers carry the
+  browser program.
+- README: building from source needs the `nexus-database` repository beside this one. Without it Cargo stops at the
+  missing `nxdb` dependency.
+
+### Fixed
+- On a phone the links to the previous and next page no longer run out of the screen, and long names in the side panel of
+  a lab break into lines.
+- Run: [`2026-12-22_172703Z_site_312f5a5`](../HistoryTest/runs/2026-12-22_172703Z_site_312f5a5/RUN.md).
+
+## 2026-12-22 - A second model for the unsure answers, named or chosen by its signed score (NBS-48, second half; NXDB-74)
+
+### Added
+- `nexus-runtime decide --escalate-below T`: a small model answers every item, and the ones it is unsure about are
+  asked once more of a larger model. Name the larger model with `--next-model`, or let its own benchmark score choose
+  it: `--next-models-dir`, `--next-benchmark` and `--next-min` take the smallest installed model that is larger than
+  the first and whose newest result signed on this computer meets the minimum
+  ([every option](commands/decide.md), [how it works](features/decision-primitives.md)).
+- Each output line then says which model answered, how sure it was, why an item is still `uncertain`, what the first
+  model said, and, when a score chose the model, the content ids of the model and of the signed result.
+- `crates/nexus-runtime/src/decide_escalate.rs`. The rule "unsure" is `nxdb`'s escalation policy with its stored
+  temperatures, the rule "good enough" is the runtime's model pick; both are called unchanged.
+- `scripts/real/nbs_decide_escalate_check.sh`: gate with the real binaries and three tiny models, and optionally with
+  real models ([page](commands/nbs-decide-escalate-check.md)).
+- `scripts/decision/compare_escalation.py`: is a second model worth asking on your questions? Small model alone, large
+  model alone, and the two together for several thresholds, from the plain answers of both
+  ([page](commands/compare-escalation.md)).
+- Measured with Qwen2.5 0.5B and 1.5B on 300 test questions: 198 right alone, 250 alone, 246 together at 0.8 with
+  65 % of the questions asked twice. A trade, not a gain over the large model
+  ([table and limits](features/decision-primitives.md)).
+- Runs: [`2026-12-22_162340Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md) (gate, with the two real models),
+  [`2026-12-22_163135Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md) (300 questions),
+  [`2026-12-22_164103Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_164103Z_bench_1a699c7/RUN.md) (unit tests).
+
+### Changed
+- The range checks of `GET /v1/nexus/bench/pick` moved into `bench_pick::PickParams::to_min`, so the route and the
+  command refuse the same values. The route's answers are unchanged.
+- Plan row NBS-48: the engine side is done; the nexus-database side (its row NXDB-73) is open there.
+
+### Fixed
+- `nexus-runtime decide --help` named a documentation page that does not exist.
+
+## 2026-12-22 - Questions before a change name everything that changes
+
+### Fixed
+- **Settings › Backup › Import settings** and `nexus-settings import` show one line for every change. Before, all desktop
+  settings were one line ("merged over yours"), routing showed only its mode, some project fields were not mentioned, and
+  the confirmation stopped after 40 lines. A long import is now asked in up to four parts, and a larger one is refused.
+- An import that a store refuses (for example a wrong routing policy) is refused before the question. Before, the parts
+  that came earlier were already saved.
+- A **redacted** settings file no longer replaces your model folders, the engine state path or an address with a
+  placeholder; your values stay and the plan names them.
+- A connection or local connector that does not fit your list is named as skipped.
+- **9router** save question: it listed the first 40 providers of up to 128. It now lists every one, with the key it gets
+  and whether it is off. An address like `http://localhost.example.com` was called Local; it is Remote.
+- Questions before a Develop check, a `nexus fast` scan and **Run in sandbox** showed at most 24 arguments or 200
+  characters of a line. They show everything now, or refuse.
+
+### Removed
+- The **Project memory** switch of the desktop's settings export. It did nothing: the app does not read or write
+  `docs/project-memory/`. `nexus-settings` with `--memory-dir` does. A project's memory notes travel with Projects.
+
+Pages: [settings export and share](features/settings-export-and-share.md), [`nexus-settings`](commands/nexus-settings.md),
+[9router](features/router9.md). Run: `HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d`.
+
+## 2026-12-22 - The browser agent is in the installers, and says why it cannot start
+
+### Fixed
+- **NEXUS Desktop installers for Linux and macOS carry `nexus-browse`**, the program behind **Tools › Browser agent**.
+  Until now no installer had it, so the card could only answer that the program was not found.
+- NEXUS Desktop looks for its own programs in the installed app's `bin/` folder first. On Linux that folder
+  (`/usr/lib/NEXUS Desktop/bin`) is not near the app (`/usr/bin`), so shipped programs were not found there.
+- On **Windows** `nexus-browse` said only "the browser did not start". It now says that the browser agent does not run on
+  Windows yet and to use WSL, before it reads any other flag. The desktop card says the same and **Start** is off.
+- A browser that does not start is explained: it could not be started, it ended at once, or it was started as root. A
+  browser that ended was called a timeout before, also in `nexus-render` (now `render-failed`).
+- `package.mjs --sign` signs every service program in the installer. Before, it left out `nexus-s2-converter`.
+
+Pages: [browser agent](features/browser-agent.md), [`nexus-browse`](commands/nexus-browse.md),
+[packaging](commands/claude-rust-package.md). Run: `HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9`.
+
 ## 2026-12-22 - An unfinished autonomous lesson uses up its daily minutes
 
 ### Fixed

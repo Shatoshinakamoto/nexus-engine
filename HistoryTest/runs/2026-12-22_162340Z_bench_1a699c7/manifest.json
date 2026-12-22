@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cb275079fdc053e96693abef6db1aa86a227f3f95b9cd350d1e7e3694f7e6be6",
+   "size": 2138
+  },
+  "command.txt": {
+   "sha256": "16b4c1d167bc3ba6708083902ba7ffe5d3ce60ab5a3ecb69e0d43596e33e36dd",
+   "size": 417
+  },
+  "environment.md": {
+   "sha256": "97784cd78fdd04705712782cd6fc7dbc47757424a73f91a51d38a534d7c07cc7",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "c3e29c70cd22cfa8acf1ec372ea0f1eb6a6240dec802a26219a0f46bbaa69623",
+   "size": 1124
+  },
+  "results/summary.txt": {
+   "sha256": "19c64531406223a17a19a5484d12bb18d035f1344644163c51615009cf87e5fc",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "593881a49e9701b384b61f314da8f7867f7544185204d321806d62c16be374e1",
+  "run_id": "2026-12-22_161330Z_bench_9d09f01"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1a699c7ca21aaadd560100f97b87be9ec1d565b4",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:23:40Z",
+  "dirty": true,
+  "duration_s": 417.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_162340Z_bench_1a699c7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

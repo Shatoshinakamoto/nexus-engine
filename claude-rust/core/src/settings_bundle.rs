@@ -8,7 +8,8 @@
 //! Feature page: docs/features/settings-export-and-share.md.
 //!
 //! Inputs: the stores of this computer (trusted) for export; a bundle from someone else (UNTRUSTED) for import.
-//! Outputs: a bundle value; for import a human-readable plan and the lists of store actions to apply.
+//! Outputs: a bundle value; for import the lists of store actions to apply (the plan the person reads first is made
+//! by crate::settings_plan from the same functions).
 //!
 //! Security:
 //!  - Profiles: `full` keeps everything except secret values; `redacted` also removes local paths, internal ids,
@@ -24,6 +25,8 @@
 //!  - Import acts as the person only after the person confirmed the plan (NIST AC-3, AC-6). It never turns
 //!    Connections on, never approves a check (checks arrive unapproved), never starts a local connector, and
 //!    never replaces an existing secret without saying so in the plan (CWE-862, CWE-1188).
+//!  - What the redacted profile took out of the desktop settings is never written over the receiver's own value
+//!    ([`next_config`]): a placeholder is not a program path or a folder (CWE-20).
 //!  - Imported text that steers models (instructions, rules, memory) is shown in the plan so the person sees what
 //!    future threads will be told (persistent prompt-injection risk, OWASP LLM01).
 //!
@@ -732,147 +735,6 @@ fn short(s: &str, n: usize) -> String {
     }
 }
 
-/// A readable list of what an import would change, for the confirmation step. Steering text (instructions,
-/// rules, memory) is quoted so the person sees it before it reaches any model (OWASP LLM01).
-pub fn plan(bundle: &Value, current: &Sources) -> Vec<String> {
-    let s = &bundle["sections"];
-    let mut head = format!("Settings file: profile {}", str_of(bundle, "profile"));
-    // Hand-written files may leave these out; only show what is there.
-    if !str_of(bundle, "createdAt").is_empty() {
-        head.push_str(&format!(", made {}", str_of(bundle, "createdAt")));
-    }
-    if !str_of(bundle, "app").is_empty() {
-        head.push_str(&format!(" by {}", str_of(bundle, "app")));
-    }
-    let mut out = vec![head];
-    if s.get("desktopConfig").is_some() {
-        out.push("Desktop settings: merged over yours (checked by the settings validator)".into());
-    }
-    if let Some(r) = s.get("routing") {
-        out.push(format!("Routing: mode {}", str_of(r, "mode")));
-    }
-    if let Some(ps) = s.get("projects").and_then(Value::as_array) {
-        for p in ps {
-            let name = str_of(p, "name");
-            let exists = current
-                .board
-                .as_ref()
-                .is_some_and(|b| b.projects.iter().any(|x| x.name == name));
-            out.push(format!(
-                "Project \"{}\": {}",
-                short(&name, 60),
-                if exists {
-                    "update the existing project"
-                } else {
-                    "create"
-                }
-            ));
-            let ins = str_of(p, "instructions");
-            if !ins.is_empty() {
-                out.push(format!(
-                    "  instructions ({} chars): \"{}\"",
-                    ins.chars().count(),
-                    short(&ins.replace('\n', " "), 160)
-                ));
-            }
-            let n = |k: &str| p.get(k).and_then(Value::as_array).map_or(0, Vec::len);
-            if n("checks") > 0 {
-                out.push(format!(
-                    "  {} check(s), NOT approved: you approve each before it runs",
-                    n("checks")
-                ));
-            }
-            if let Some(d) = p.get("documenter") {
-                out.push(format!(
-                    "  documenter: {}, docs folder \"{}\", {}",
-                    if d["enabled"].as_bool() == Some(true) {
-                        "on"
-                    } else {
-                        "off"
-                    },
-                    short(&str_of(d, "docsDir"), 80),
-                    str_of(d, "privacy")
-                ));
-            }
-            if let Some(c) = p.get("coordinator") {
-                for r in c
-                    .get("rules")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                {
-                    out.push(format!(
-                        "  standing rule: \"{}\"",
-                        short(&str_of(r, "text"), 160)
-                    ));
-                }
-                let m = c
-                    .get("memory")
-                    .and_then(Value::as_array)
-                    .map_or(0, Vec::len);
-                if m > 0 {
-                    out.push(format!("  {m} coordinator memory note(s)"));
-                }
-            }
-        }
-    }
-    if let Some(items) = s.pointer("/connections/items").and_then(Value::as_array) {
-        for c in items {
-            out.push(format!(
-                "Connection \"{}\" ({}) to {} using key name {}; Connections stay off until you turn them on",
-                short(&str_of(c, "name"), 60),
-                str_of(c, "kind"),
-                short(&str_of(c, "baseUrl"), 80),
-                c.get("secret").and_then(Value::as_str).unwrap_or("(none)")
-            ));
-        }
-    }
-    if let Some(items) = s
-        .pointer("/localConnectors/items")
-        .and_then(Value::as_array)
-    {
-        for l in items {
-            let argv: Vec<String> = l
-                .get("argv")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|x| x.as_str().map(String::from))
-                        .collect()
-                })
-                .unwrap_or_default();
-            out.push(format!(
-                "Local connector \"{}\" runs: {} (not started; you confirm the first start)",
-                short(&str_of(l, "name"), 60),
-                short(&argv.join(" "), 160)
-            ));
-        }
-    }
-    if let Some(files) = s.pointer("/memory/files").and_then(Value::as_array) {
-        out.push(format!("{} project memory file(s)", files.len()));
-    }
-    if let Some(names) = bundle.pointer("/secrets/names").and_then(Value::as_array) {
-        let names: Vec<&str> = names.iter().filter_map(Value::as_str).collect();
-        let existing: BTreeSet<&str> = current.secrets.keys().map(String::as_str).collect();
-        let replace: Vec<&str> = names
-            .iter()
-            .copied()
-            .filter(|n| existing.contains(n))
-            .collect();
-        out.push(format!(
-            "{} secret(s), passphrase needed: {}{}",
-            names.len(),
-            names.join(", "),
-            if replace.is_empty() {
-                String::new()
-            } else {
-                format!(" (REPLACES your current {})", replace.join(", "))
-            }
-        ));
-    }
-    out
-}
-
 /// Develop-board actions for the projects and routing of a checked bundle, applied as the person.
 /// Each entry is (action, payload); `projectId` "@name" means "the project with this name" and is resolved by
 /// [`apply_board`].
@@ -1170,6 +1032,77 @@ pub fn merge_config(current: &Value, incoming: &Value) -> Value {
     }
 }
 
+/// The placeholders [`redact_text`] writes for a value that names a computer, a person or a key.
+const PLACEHOLDERS: [&str; 10] = [
+    "<pc-path>",
+    "<pc-temp-path>",
+    "<drive>",
+    "<internal-id>",
+    "<email>",
+    "<reference-id>",
+    "<hosting-id>",
+    "<home>",
+    "<secret>",
+    "<redacted-name>",
+];
+
+/// Desktop setting that is free text for a model, not a path, an address or a command. A placeholder in it is
+/// ordinary text, so it is imported as it is.
+const FREE_TEXT_KEY: &str = "tuning.system_instructions_override";
+
+/// True when a value holds a redaction placeholder anywhere.
+fn has_placeholder(v: &Value) -> bool {
+    match v {
+        Value::String(s) => PLACEHOLDERS.iter().any(|p| s.contains(p)),
+        Value::Array(a) => a.iter().any(has_placeholder),
+        Value::Object(o) => o.values().any(has_placeholder),
+        _ => false,
+    }
+}
+
+/// Removes from redacted desktop settings every value the redaction took away, and names each one.
+/// A list with a hidden part goes as a whole: half a command line or half a list of servers is not what the sender
+/// had, and would run or allow something else (CWE-20).
+/// @param path dotted path of `v` (empty at the top). @param out collects the paths that were removed.
+fn drop_hidden(v: &mut Map<String, Value>, path: &str, out: &mut Vec<String>) {
+    let keys: Vec<String> = v.keys().cloned().collect();
+    for k in keys {
+        let at = if path.is_empty() { k.clone() } else { format!("{path}.{k}") };
+        // `build` always empties these two in the redacted profile, because they name places on the sender's PC.
+        let emptied = (at == "modelRoots" && v[&k].as_array().is_some_and(Vec::is_empty))
+            || (at == "engineStatePath" && v[&k].is_null());
+        let hidden = match &mut v[&k] {
+            Value::Object(o) => {
+                drop_hidden(o, &at, out);
+                false
+            }
+            x => at != FREE_TEXT_KEY && has_placeholder(x),
+        };
+        if emptied || hidden {
+            v.remove(&k);
+            out.push(at);
+        }
+    }
+}
+
+/// The desktop settings an import would save, before validation: the incoming ones merged over the current ones.
+/// For a redacted file the values that the redaction took away are left out, so the receiver keeps its own.
+/// @param current this computer's settings. @param bundle a checked bundle.
+/// @returns the merged settings (`current` when the file has none) and the paths that were left out.
+pub fn next_config(current: &Value, bundle: &Value) -> (Value, Vec<String>) {
+    let mut hidden = Vec::new();
+    let Some(incoming) = bundle["sections"].get("desktopConfig") else {
+        return (current.clone(), hidden);
+    };
+    let mut incoming = incoming.clone();
+    if bundle["profile"].as_str() == Some(Profile::Redacted.as_str()) {
+        if let Some(o) = incoming.as_object_mut() {
+            drop_hidden(o, "", &mut hidden);
+        }
+    }
+    (merge_config(current, &incoming), hidden)
+}
+
 /// Merges imported connections into the stored list by id. The switch keeps its current value (an import never
 /// turns network access on, CWE-1188). Entries that fail crate::connections::check_connection are skipped.
 /// @returns the new stored value and one line per change.
@@ -1190,6 +1123,9 @@ pub fn merge_connections(current: &Value, bundle: &Value) -> (Value, Vec<String>
                 } else if st.items.len() < MAX_CONNECTIONS {
                     done.push(format!("added connection {} ({})", c.name, c.host()));
                     st.items.push(c);
+                } else {
+                    // Said aloud: an entry that is left out must not look imported.
+                    done.push(format!("skipped connection {}: your list is full", c.name));
                 }
             }
             Err(e) => done.push(format!("skipped a connection: {e}")),
@@ -1217,6 +1153,8 @@ pub fn merge_local_connectors(current: &Value, bundle: &Value) -> (Value, Vec<St
                 } else if st.items.len() < MAX_LOCAL {
                     done.push(format!("added local connector {} (not started)", l.name));
                     st.items.push(l);
+                } else {
+                    done.push(format!("skipped local connector {}: your list is full", l.name));
                 }
             }
             Err(e) => done.push(format!("skipped a local connector: {e}")),
@@ -1416,9 +1354,6 @@ mod tests {
     #[test]
     fn import_into_a_new_board_creates_projects_with_unapproved_checks() {
         let b = check(&build(&sources(), &opts(Profile::Full)).unwrap()).unwrap();
-        let plan_lines = plan(&b, &Sources::default());
-        assert!(plan_lines.iter().any(|l| l.contains("NOT approved")));
-        assert!(plan_lines.iter().any(|l| l.contains("stay off")));
         let mut board = Board::default();
         let done = apply_board(&mut board, &b, 10.0).unwrap();
         assert!(done.iter().any(|d| d.starts_with("created project Demo")));
@@ -1452,9 +1387,6 @@ mod tests {
             b["sections"]["projects"][0]["documenter"]["docsDir"],
             "documentation"
         );
-        assert!(plan(&b, &Sources::default())
-            .iter()
-            .any(|l| l.contains("documenter:")));
         // Import into a fresh board and documenter store.
         let mut board = Board::default();
         apply_board(&mut board, &b, 10.0).unwrap();

@@ -1,0 +1,1 @@
+NEXUS_TEST_CHROMIUM=<chrome 1243> cargo test --locked -p nexus-proxy (test programs started three at a time); cargo clippy --locked -p nexus-proxy --all-targets -- -D warnings; cargo test --locked -p claude-rust-core (in claude-rust); npm --prefix claude-ui run typecheck; npm --prefix claude-ui test; npm --prefix claude-ui run check:i18n; npm --prefix claude-rust test

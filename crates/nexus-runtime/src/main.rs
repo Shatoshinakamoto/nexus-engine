@@ -58,6 +58,152 @@ struct GpuOptions {
     gpu_buffer_mb: Option<u64>,
 }
 
+/// NBS-48 / NXDB-74: options of `decide` that ask a second model once about the items the first is unsure about.
+/// Everything needs `--escalate-below`; without it `decide` works as before (docs/commands/decide.md).
+#[derive(Debug, clap::Args)]
+struct EscalateOptions {
+    /// Ask a second model once when the first one's confidence is below this value (between 0 and 1).
+    #[arg(long, value_name = "T")]
+    escalate_below: Option<f64>,
+    /// Temperatures fitted with `nxdb escalate fit`; the confidence of both models is read through them.
+    #[arg(long, value_name = "FILE", requires = "escalate_below")]
+    temps: Option<PathBuf>,
+    /// Use the models' own probabilities instead of --temps (small models are often too sure of themselves).
+    #[arg(long, requires = "escalate_below", conflicts_with = "temps")]
+    raw_confidence: bool,
+    /// Name of the first model in the temperatures file and in the output (default: its file name without extension).
+    #[arg(long, value_name = "NAME", requires = "escalate_below")]
+    model_name: Option<String>,
+    /// The second model (a path like MODEL).
+    #[arg(long, value_name = "MODEL", requires = "escalate_below")]
+    next_model: Option<PathBuf>,
+    /// Name of --next-model in the temperatures file and in the output.
+    #[arg(long, value_name = "NAME", requires = "next_model")]
+    next_model_name: Option<String>,
+    /// Instead of --next-model: take the smallest model of this folder that is larger than the first and good enough.
+    #[arg(
+        long,
+        value_name = "DIR",
+        requires_all = ["escalate_below", "next_benchmark", "next_min"],
+        conflicts_with = "next_model"
+    )]
+    next_models_dir: Option<PathBuf>,
+    /// The benchmark that says how good a model is, for example gsm8k.
+    #[arg(long, value_name = "ID", requires = "next_models_dir")]
+    next_benchmark: Option<String>,
+    /// Worst accepted value on that benchmark, in its own unit (0.75 = 75 %).
+    #[arg(
+        long,
+        value_name = "VALUE",
+        requires = "next_models_dir",
+        allow_negative_numbers = true
+    )]
+    next_min: Option<f64>,
+    /// Do not count results on fewer items than this (default 100).
+    #[arg(long, value_name = "N", requires = "next_models_dir")]
+    next_min_items: Option<u32>,
+    /// Do not count results older than this many days (default 30).
+    #[arg(long, value_name = "DAYS", requires = "next_models_dir")]
+    next_max_age_days: Option<u32>,
+    /// The lower end of the 95 % interval must reach --next-min, not only the measured value.
+    #[arg(long, requires = "next_models_dir")]
+    next_confident: bool,
+    /// Count only results measured on this hardware text.
+    #[arg(long, value_name = "TEXT", requires = "next_models_dir")]
+    next_hardware: Option<String>,
+    /// Public key (64 hex) that signed this computer's results (default: NEXUS_BENCH_PICK_KEY).
+    #[arg(long, value_name = "HEX", requires = "next_models_dir")]
+    next_key: Option<String>,
+    /// Folder of this computer's signed results, absolute (default: NEXUS_BENCH_PICK_RESULTS).
+    #[arg(long, value_name = "DIR", requires = "next_models_dir")]
+    next_results: Option<String>,
+}
+
+/// Turns the escalation options of `decide` into a plan, or `None` when `--escalate-below` is not given.
+///
+/// Errors: a missing or contradicting choice, a threshold outside 0..1, a temperatures file that does not verify, a
+/// name the temperatures file can't hold, or no key and folder for a choice by score.
+///
+/// Security: how confidence is read and which model comes next must both be said by the person; nothing is guessed
+/// (CWE-636). Names are checked before they are echoed (CWE-117).
+fn escalation_plan(
+    model: &std::path::Path,
+    o: EscalateOptions,
+) -> nexus_runtime::Result<Option<nexus_runtime::decide_escalate::Plan>> {
+    use nexus_nxdb::escalate as nx;
+    use nexus_runtime::bench_pick::{now_secs, settings_from, PickParams};
+    use nexus_runtime::decide_escalate::{default_name, ByScore, Next, Plan, Reading};
+    let bad = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
+    let Some(threshold) = o.escalate_below else {
+        return Ok(None);
+    };
+    let policy = nx::Policy::new(threshold).map_err(|e| bad(format!("--escalate-below: {e}")))?;
+    let reading =
+        match (&o.temps, o.raw_confidence) {
+            (Some(f), false) => Reading::Stored(nx::Temperatures::load(f).map_err(bad)?),
+            (None, true) => Reading::Raw,
+            _ => return Err(bad(
+                "--escalate-below needs --temps FILE (see `nxdb escalate fit`) or --raw-confidence"
+                    .into(),
+            )),
+        };
+    let name_of = |given: Option<String>, path: &std::path::Path, flag: &str| match given {
+        Some(n) if nx::valid_model_name(&n) => Ok(n),
+        Some(_) => Err(bad(format!("{flag} must be 1..=128 of [A-Za-z0-9._:/-]"))),
+        None => default_name(path).ok_or_else(|| {
+            bad(format!(
+                "give {flag}: the file name can't be used as a name"
+            ))
+        }),
+    };
+    let next = match (o.next_model, o.next_models_dir) {
+        (Some(path), None) => Next::Named {
+            name: name_of(o.next_model_name, &path, "--next-model-name")?,
+            path,
+        },
+        (None, Some(models_dir)) => {
+            let env = |k: &str| std::env::var(k).ok();
+            let who = settings_from(
+                o.next_key.or_else(|| env("NEXUS_BENCH_PICK_KEY")),
+                o.next_results.or_else(|| env("NEXUS_BENCH_PICK_RESULTS")),
+            )
+            .map_err(|code| bad(format!("--next-key and --next-results: {code}")))?
+            .ok_or_else(|| {
+                bad("choosing by score needs --next-key and --next-results (or NEXUS_BENCH_PICK_KEY and \
+                     NEXUS_BENCH_PICK_RESULTS)"
+                    .into())
+            })?;
+            Next::ByScore(ByScore {
+                models_dir,
+                who,
+                ask: PickParams {
+                    // clap requires both together with the folder; an empty value is refused by the plan's check.
+                    benchmark: o.next_benchmark.unwrap_or_default(),
+                    min: o.next_min.unwrap_or(f64::NAN),
+                    min_items: o.next_min_items,
+                    max_age_days: o.next_max_age_days,
+                    confident: Some(o.next_confident),
+                    hardware: o.next_hardware,
+                },
+                signatures: nexus_pq_sign::hybrid::Policy::from_env(),
+                now: now_secs(),
+            })
+        }
+        _ => {
+            return Err(bad(
+                "--escalate-below needs --next-model PATH or --next-models-dir DIR".into(),
+            ))
+        }
+    };
+    Ok(Some(Plan {
+        name: name_of(o.model_name, model, "--model-name")?,
+        model: model.to_path_buf(),
+        policy,
+        reading,
+        next,
+    }))
+}
+
 fn configure_gpu(engine: NexusEngine, options: GpuOptions) -> nexus_runtime::Result<NexusEngine> {
     match (
         options.gpu_q8_tensor,
@@ -755,7 +901,7 @@ enum Commands {
     },
     /// NXDB-27 decision primitives: choice / score / yes-no probabilities from one prefill, without generating text.
     /// One question from flags, or a JSONL file of items; prints one JSON line per decision (see
-    /// docs/commands/nexus-runtime-decide.md).
+    /// docs/commands/decide.md).
     Decide {
         /// Model path (GGUF, `.nexus`, safetensors folder, `ollama:` / `lmstudio:` reference).
         model: PathBuf,
@@ -786,6 +932,9 @@ enum Commands {
         /// Optional RAM budget in MiB for hardware-adaptive layer tiering.
         #[arg(long)]
         ram_budget_mb: Option<u64>,
+        // Boxed: these options are only used together with --escalate-below and would make every command larger.
+        #[command(flatten)]
+        escalate: Box<EscalateOptions>,
     },
     /// NXDB-9c guard-model detector: runs Qwen3Guard-Gen on conversations and prints one JSON verdict per line
     /// (label probabilities, categories, refusal, `qwen3guard/*` classifier scores for the NXDB guard registry; see
@@ -891,6 +1040,35 @@ fn run_decide(
         out.flush()?;
     }
     Ok(())
+}
+
+/// NBS-48 / NXDB-74: decisions with a second model for the unsure ones. One JSON line per item on stdout, in input
+/// order, after the last answer; short notes on stderr while it runs.
+///
+/// Errors: as `decide_escalate::run`; also when the second model failed. The lines are printed first in that case, so
+/// no answer is lost, but the command ends with exit code 1 (CWE-636: a fault never looks like a success).
+fn run_decide_escalating(
+    plan: &nexus_runtime::decide_escalate::Plan,
+    items: &[nexus_runtime::decide_escalate::Item],
+    ram_budget_mb: Option<u64>,
+) -> nexus_runtime::Result<()> {
+    use nexus_runtime::decide_escalate::{self as de, Decider};
+    let load = |path: &std::path::Path| -> nexus_runtime::Result<Decider> {
+        let engine = NexusEngine::load(path, ram_budget_mb)?;
+        Ok(Box::new(move |req| {
+            nexus_runtime::decision::decide(&engine, req)
+        }))
+    };
+    let report = de::run(plan, items, load, |n| eprintln!("decide: {n}"))?;
+    let mut out = io::stdout().lock();
+    for line in &report.lines {
+        writeln!(out, "{}", serde_json::to_string(line)?)?;
+    }
+    out.flush()?;
+    match report.failed {
+        Some(why) => Err(nexus_runtime::RuntimeError::InvalidInput(why)),
+        None => Ok(()),
+    }
 }
 
 /// `nexus-runtime telemetry ...` actions (see docs/commands/telemetry-tail.md).
@@ -4517,11 +4695,18 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             compare_generate,
             limit,
             ram_budget_mb,
+            escalate,
         } => {
             use nexus_runtime::decision::{DecisionKind, DecisionRequest, ScoringMode};
             let bad = |m: &str| nexus_runtime::RuntimeError::InvalidInput(m.to_string());
             if compare_generate.is_some_and(|n| !(1..=64).contains(&n)) {
                 return Err(bad("--compare-generate must be 1..=64"));
+            }
+            let plan = escalation_plan(&model, *escalate)?;
+            if plan.is_some() && compare_generate.is_some() {
+                return Err(bad(
+                    "--compare-generate measures one model; use it without --escalate-below",
+                ));
             }
             let limit = limit.unwrap_or(usize::MAX);
             let list: Vec<(String, DecisionRequest, Option<usize>)> = match (items, question) {
@@ -4585,6 +4770,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 }
                 _ => return Err(bad("give either --items or --question")),
             };
+            if let Some(plan) = plan {
+                return run_decide_escalating(&plan, &list, ram_budget_mb);
+            }
             let engine = NexusEngine::load(&model, ram_budget_mb)?;
             run_decide(&engine, list, compare_generate)
         }
@@ -4857,8 +5045,9 @@ fn growth_overrides(
 
 #[cfg(test)]
 mod tests {
-    use super::Cli;
+    use super::{escalation_plan, Cli, Commands};
     use clap::Parser;
+    use nexus_runtime::decide_escalate::{Next, Plan, Reading};
 
     #[test]
     fn gpu_offload_cli_requires_all_three_flags() {
@@ -4888,5 +5077,153 @@ mod tests {
             ]);
             assert!(Cli::try_parse_from(all).is_ok());
         }
+    }
+
+    /// The plan of `decide MODEL --question ... EXTRA`, or the reason why there is none. Loads no model.
+    fn plan_of(extra: &[&str]) -> Result<Option<Plan>, String> {
+        let mut args = vec!["nexus-runtime", "decide", "small.gguf", "--question", "?"];
+        args.extend(extra);
+        match Cli::try_parse_from(args)
+            .map_err(|e| e.to_string())?
+            .command
+        {
+            Commands::Decide {
+                model, escalate, ..
+            } => escalation_plan(&model, *escalate).map_err(|e| e.to_string()),
+            _ => unreachable!("decide was asked for"),
+        }
+    }
+
+    /// A public key in hex (made up; nothing is signed with it).
+    const KEY: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+
+    /// Asking a second model needs three choices from the person: when, how confidence is read, and which model.
+    /// Every option that would do nothing alone is refused instead of being ignored (CWE-636).
+    #[test]
+    fn escalation_needs_a_threshold_a_reading_and_a_second_model() {
+        assert!(
+            plan_of(&[]).unwrap().is_none(),
+            "plain decide has no second model"
+        );
+        for alone in [
+            &["--raw-confidence"][..],
+            &["--temps", "t.json"],
+            &["--model-name", "a"],
+            &["--next-model", "big.gguf"],
+            &["--next-model-name", "b"],
+            &["--next-models-dir", "m"],
+            &["--next-benchmark", "gsm8k"],
+            &["--next-min", "0.5"],
+            &["--next-min-items", "50"],
+            &["--next-max-age-days", "3"],
+            &["--next-confident"],
+            &["--next-hardware", "cpu"],
+            &["--next-key", KEY],
+            &["--next-results", "/r"],
+        ] {
+            assert!(plan_of(alone).is_err(), "{alone:?} was accepted alone");
+        }
+        for (missing, args) in [
+            (
+                "--raw-confidence",
+                &["--escalate-below", "0.8", "--next-model", "big.gguf"][..],
+            ),
+            (
+                "--next-model",
+                &["--escalate-below", "0.8", "--raw-confidence"],
+            ),
+        ] {
+            let why = plan_of(args).unwrap_err();
+            assert!(why.contains(missing), "{why}");
+        }
+        for wrong in ["0", "1", "1.5", "-0.1", "NaN", "inf", "x"] {
+            let threshold = format!("--escalate-below={wrong}");
+            let args = [&threshold, "--raw-confidence", "--next-model", "big.gguf"];
+            assert!(plan_of(&args).is_err(), "threshold {wrong} was accepted");
+        }
+        let plan = plan_of(&[
+            "--escalate-below",
+            "0.8",
+            "--raw-confidence",
+            "--next-model",
+            "big.gguf",
+            "--next-model-name",
+            "big",
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(plan.policy.threshold, 0.8);
+        assert_eq!(plan.name, "small.gguf", "no such file: the text itself");
+        assert!(matches!(plan.reading, Reading::Raw));
+        assert!(matches!(plan.next, Next::Named { name, .. } if name == "big"));
+    }
+
+    /// One way to read confidence, one way to choose the second model, and names that are safe to print (CWE-117).
+    #[test]
+    fn escalation_choices_do_not_contradict_each_other() {
+        let base = ["--escalate-below", "0.8", "--raw-confidence"];
+        let with = |extra: &[&str]| plan_of(&[&base[..], extra].concat());
+        let by_score = [
+            "--next-models-dir",
+            "m",
+            "--next-benchmark",
+            "gsm8k",
+            "--next-min",
+            "0.5",
+            "--next-key",
+            KEY,
+            "--next-results",
+            "/r",
+        ];
+        assert!(with(&["--next-model", "b.gguf", "--temps", "t.json"]).is_err());
+        assert!(with(&[&by_score[..], &["--next-model", "b.gguf"]].concat()).is_err());
+        assert!(
+            with(&["--next-models-dir", "m", "--next-min", "0.5"]).is_err(),
+            "no benchmark"
+        );
+        assert!(
+            with(&["--next-models-dir", "m", "--next-benchmark", "gsm8k"]).is_err(),
+            "no minimum"
+        );
+        for name in ["", "a b", "a\nb", "\u{1b}[31m", &"x".repeat(129)] {
+            assert!(
+                with(&["--next-model", "b.gguf", "--next-model-name", name]).is_err(),
+                "{name:?}"
+            );
+            assert!(
+                with(&["--next-model", "b.gguf", "--model-name", name]).is_err(),
+                "{name:?}"
+            );
+        }
+        // The key must be a key and the results folder absolute, as for the runtime's pick route.
+        for (option, wrong) in [
+            ("--next-key", "abc"),
+            ("--next-key", ""),
+            ("--next-results", "r"),
+            ("--next-results", ""),
+        ] {
+            let mut args = by_score.to_vec();
+            let at = args.iter().position(|a| *a == option).unwrap() + 1;
+            args[at] = wrong;
+            assert!(with(&args).is_err(), "{option} {wrong:?} was accepted");
+        }
+        let extra = [
+            "--next-min-items",
+            "50",
+            "--next-max-age-days",
+            "3",
+            "--next-confident",
+            "--next-hardware",
+            "cpu",
+        ];
+        let plan = with(&[&by_score[..], &extra].concat()).unwrap().unwrap();
+        let Next::ByScore(s) = plan.next else {
+            panic!("a choice by score was asked for");
+        };
+        assert_eq!((s.ask.benchmark.as_str(), s.ask.min), ("gsm8k", 0.5));
+        assert_eq!((s.ask.min_items, s.ask.max_age_days), (Some(50), Some(3)));
+        assert_eq!(s.ask.confident, Some(true));
+        assert_eq!(s.ask.hardware.as_deref(), Some("cpu"));
+        assert!(s.now > 1_700_000_000, "the age limit needs the real time");
     }
 }

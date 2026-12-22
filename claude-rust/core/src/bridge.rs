@@ -4011,6 +4011,40 @@ mod tests {
         assert!(ap["done"].to_string().contains("updated project Shared"));
         // A used handle is gone.
         assert_eq!(s.ok("settings.bundleApply", json!({"handle": handle})).await["ok"], false);
+        // Every change is named in the native question, desktop settings one by one (fault found 2026-12-22: they were
+        // one line, "merged over yours", and only the first 40 lines were shown).
+        let import = |sections: Value| json!({"input": json!({"format": "nexus-settings/1", "profile": "full", "sections": sections}).to_string()});
+        let pv = s.ok("settings.bundlePreview", import(json!({"desktopConfig": {"appearance": {"theme": "dark"}, "mockUpstream": true}}))).await;
+        assert!(pv["plan"].to_string().contains("Appearance theme: dark"), "{pv}");
+        s.answers(Some(false));
+        let before = s.asked();
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await["declined"], true);
+        assert_eq!(s.asked(), before + 1);
+        let shown = s.dialog.asked.lock().unwrap().last().unwrap().detail.clone();
+        assert!(shown.contains("Appearance theme: dark") && shown.contains("Offline demo replies turned on"), "{shown}");
+        // A list that is too long for one dialog is asked in parts; a no to any part changes nothing.
+        let projects: Vec<Value> = (0..60).map(|i| json!({"name": format!("Bulk {i}"), "description": format!("About {i}.")})).collect();
+        let pv = s.ok("settings.bundlePreview", import(json!({"projects": projects}))).await;
+        assert_eq!(pv["plan"].as_array().unwrap().len(), 121);
+        let before = s.asked();
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await["declined"], true);
+        assert_eq!(s.asked(), before + 1);
+        s.answers(Some(true));
+        assert_eq!(s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await["ok"], true);
+        let asked: Vec<String> = s.dialog.asked.lock().unwrap()[before + 1..].iter().map(|q| format!("{}\n{}\n{}", q.message, q.detail, q.allow_label)).collect();
+        let all = asked.join("\n");
+        assert!((0..60).all(|i| all.contains(&format!("Project \"Bulk {i}\": create")) && all.contains(&format!("\"About {i}.\""))), "every project is named");
+        assert!(asked[0].contains("part 1 of 2") && asked[0].contains("until you allow every part"), "{}", asked[0]);
+        assert_eq!(asked.iter().filter(|q| q.ends_with("\nImport")).count(), 1, "only the last page of the last part can import");
+        assert!(asked.last().unwrap().ends_with("\nImport"));
+        // A file that a store refuses is refused before the person is asked, and nothing of it is written.
+        let pv = s.ok("settings.bundlePreview", import(json!({"projects": [{"name": "Half"}], "routing": {"mode": "nonsense"}}))).await;
+        let before = s.asked();
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert!(r["ok"] == false && r["error"].as_str().unwrap().starts_with("Routing: "), "{r}");
+        assert_eq!(s.asked(), before);
+        let names = s.ok("develop.get", json!({})).await.to_string();
+        assert!(names.contains("Bulk 59") && !names.contains("\"Half\""));
         // Revoke needs the right token.
         let bad = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": "0".repeat(32)})).await;
         assert_eq!(bad["ok"], false);
@@ -4440,6 +4474,16 @@ mod tests {
         s.answers(Some(false));
         assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "payload": {"id": cid}})).await["declined"], true);
         s.answers(Some(true));
+        // Every argument is in the question: until 2026-12-22 it stopped after 24 of up to 64.
+        let argv: Vec<String> = std::iter::once("true".to_string()).chain((1..64).map(|i| format!("arg-{i}-end"))).collect();
+        let long = s.ok("develop.act", json!({"action": "checkAdd", "payload": {"projectId": pj, "name": "long", "argv": argv}})).await;
+        let long_id = long["value"]["id"].clone();
+        assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "payload": {"id": long_id}})).await["ok"], true, "{long}");
+        {
+            let asked = s.dialog.asked.lock().unwrap();
+            let shown: String = asked.iter().map(|a| a.detail.as_str()).collect::<Vec<_>>().join("\n");
+            assert!((1..64).all(|i| shown.contains(&format!("arg-{i}-end"))), "{shown}");
+        }
         assert_eq!(s.ok("develop.act", json!({"action": "checkApprove", "payload": {"id": cid}})).await["ok"], true);
         let run = s.ok("develop.act", json!({"action": "checkRun", "payload": {"id": cid, "workspaceId": ws}})).await;
         assert_eq!(run["run"]["passed"], true, "{run}");
@@ -4804,7 +4848,8 @@ mod tests {
             return;
         }
         let marker = s.dir.join("ran.txt");
-        let code_text = format!("open({:?}, 'w').write('x')\nprint(6 * 7)", marker.to_string_lossy());
+        // The end of a long line is in the question too: until 2026-12-22 it stopped after 200 characters.
+        let code_text = format!("open({:?}, 'w').write('x')\nprint(6 * 7)\nx = 1{}; print('the end')", marker.to_string_lossy(), " + 1".repeat(120));
         s.answers(Some(false));
         let r = s.ok("code.run", json!({"lang": "python", "code": code_text})).await;
         assert_eq!(r["ok"], false, "{r}");
@@ -4812,6 +4857,7 @@ mod tests {
         assert!(!marker.exists(), "declined = not run");
         let detail = s.dialog.asked.lock().unwrap()[0].detail.clone();
         assert!(detail.contains("Network: off") && detail.contains("print(6 * 7)"), "{detail}");
+        assert!(detail.replace('\n', "").contains("the end"), "{detail}");
         s.answers(Some(true));
         let r = s.ok("code.run", json!({"lang": "python", "code": "print(6 * 7)"})).await;
 
@@ -6011,6 +6057,24 @@ mod tests {
             "allowHttp": true, "private": [{"host": "shop.test", "address": "127.0.0.1:9"}],
             "model": "test-model", "maxSteps": 5
         })
+    }
+
+    /// The programs that ship with the app are found in its `bin/` folder: on Linux that folder is not near the app's
+    /// own program, so until 2026-12-22 a shipped nexus-browse would not have been found.
+    #[tokio::test]
+    async fn shipped_programs_are_found_in_the_apps_bin_folder() {
+        let s = setup("bridge-shipped", vec![]);
+        let find = |dir: Option<&std::path::Path>| super::fast_bridge::find_program("nexus-browse", dir);
+        let bin = s.dir.join("bin");
+        assert_eq!(s.bridge.bundled_bin(), Some(bin.as_path()));
+        let file = bin.join(format!("nexus-browse{}", std::env::consts::EXE_SUFFIX));
+        assert_ne!(find(Some(bin.as_path())), Some(file.clone()), "nothing is there yet");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(&file, "x").unwrap();
+        assert_eq!(find(Some(bin.as_path())), Some(file.clone()));
+        // SECURITY: a relative folder is never searched (CWE-426), and a development build has none.
+        assert_ne!(find(Some(std::path::Path::new("bin"))), Some(file.clone()));
+        assert_ne!(find(None), Some(file));
     }
 
     /// NTI-78: a run starts only after "Start", each risky action is relayed to the native dialog and the answer

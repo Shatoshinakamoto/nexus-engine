@@ -1,0 +1,11 @@
+id: 2026-12-22_170404Z_claude-rust_56b7b4d
+verdict: pass
+verdict_reason: All checks that run without a window or a real model passed.
+passed: 1419
+failed: 0
+skipped: 22
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 56b7b4d20357972b420260be6ffc74be1e9d4d34
+machine: cloud
