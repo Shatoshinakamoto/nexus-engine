@@ -15,6 +15,7 @@
 
 pub mod csv;
 pub mod importers;
+pub mod irt;
 pub mod markdown;
 pub mod normalize;
 pub mod pack;
