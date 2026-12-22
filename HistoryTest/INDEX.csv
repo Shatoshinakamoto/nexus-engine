@@ -2589,3 +2589,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_045301Z_share_75e6aa8,2026-12-22T04:53:01Z,share,75e6aa8,,cloud container,pass,56,0,0,nexus-share hybrid lease cap fix
 2026-12-22_045803Z_bench_5b9de48,2026-12-22T04:58:03Z,bench,5b9de48,,cloud container,pass,,,,"NBS-24 model alias gate (real Epoch AI, LMArena, Hugging Face, DeepSeek card)"
 2026-12-22_050007Z_bench_5b9de48,2026-12-22T05:00:07Z,bench,5b9de48,,cloud container,pass,56,0,0,"NBS-24 nexus-bench fmt, clippy, unit tests"
+2026-12-22_051223Z_bench_59968e0,2026-12-22T05:12:23Z,bench,59968e0,,cloud container,pass,,,,NBS-21 model-card model-index import gate (live Hugging Face cards)
+2026-12-22_051615Z_bench_59968e0,2026-12-22T05:16:15Z,bench,59968e0,,cloud container,pass,57,0,0,"NBS-21 model-index: nexus-bench fmt, clippy, unit tests"

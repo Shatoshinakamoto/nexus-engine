@@ -75,7 +75,10 @@ flowchart LR
    a hash of the content, so re-runs add nothing. `nexus-bench import huggingface DIR` reads per-repo
    `expand[]=evalResults` files: entries from an open pull request are I3 (shown, never scored), `verified` entries
    I1, other card claims I2; percent values of fraction benchmarks are divided by 100 (above 1 they can only be
-   percent); per repo and benchmark the most trusted, then newest, entry is kept.
+   percent); per repo and benchmark the most trusted, then newest, entry is kept. The same files carry the card's
+   metadata (`expand[]=cardData`); its `model-index` results are looked up as `mi:<dataset type|config|split|metric>`
+   (LibriSpeech clean / other WER mapped so far), metrics the Hub marks `verified` are I1, the rest I2, and values of
+   fraction units at or below 1 are skipped as `ambiguous_scale` because cards write WER both as 3.4 and 0.034.
 
 10. **Vendor pages** (`vendor.rs`, NBS-22): `scripts/research/nbs_fetch_vendor.py` downloads the page a reviewed
    mapping names; `nexus-bench vendor tables` lists its tables; `nexus-bench import vendor PAGE --map FILE` reads
@@ -292,6 +295,9 @@ the workspace applies.
   hostile files) and an adapter test for `--selection`: [`HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b/RUN.md). Real-data gate
   `scripts/real/nbs_irt_real.sh` (LiveBench pinned commit + SHA-256; deterministic fit; selection binding; IRT
   beats random items): [`HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b/RUN.md) (pass).
+- NBS-21 model-index: unit test `huggingface_card_model_index` [`HistoryTest/runs/2026-12-22_051615Z_bench_59968e0`](../../HistoryTest/runs/2026-12-22_051615Z_bench_59968e0/RUN.md); gate
+  `scripts/real/nbs_model_index_real.sh` on live cards (19 LibriSpeech WER records from Whisper, wav2vec2 and
+  Parakeet cards, all verify, whisper-small clean 0.034 < other 0.076) [`HistoryTest/runs/2026-12-22_051223Z_bench_59968e0`](../../HistoryTest/runs/2026-12-22_051223Z_bench_59968e0/RUN.md) (pass).
 - NBS-24: 2 alias unit tests (real pairs joined, re-uploads / FP8 / other dates kept apart, chains and duplicates
   refused) [`HistoryTest/runs/2026-12-22_050007Z_bench_5b9de48`](../../HistoryTest/runs/2026-12-22_050007Z_bench_5b9de48/RUN.md); gate `scripts/real/nbs_alias_real.sh`
   [`HistoryTest/runs/2026-12-22_045803Z_bench_5b9de48`](../../HistoryTest/runs/2026-12-22_045803Z_bench_5b9de48/RUN.md) (pass; LMArena from the 2026-12-21 download because the datasets

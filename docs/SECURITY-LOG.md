@@ -1,3 +1,12 @@
+## 2026-12-22 — Card model-index import refuses ambiguous scales (NBS-21)
+- **Type:** hardening (new input path; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-20 (fraction-unit values at or below 1 skipped as `ambiguous_scale` instead of guessed; values must be numbers or numeric strings), CWE-400 (at most 64 model-index entries and 5,000 metrics per card), CWE-345 (each record cites the repo URL, the downloaded file's SHA-256 and the model-index key; verified metrics only from the Hub's own flag).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/importers.rs`, `data/source-map-v1.json`, `scripts/research/nbs_fetch_sources.py`.
+- **What changed:** model-index results are imported.
+- **Why it is secure now:** a card cannot inflate a score by 100x through percent/fraction confusion or exhaust memory with huge metric lists.
+- **Verification:** `HistoryTest/runs/2026-12-22_051615Z_bench_59968e0` (fmt, clippy, 57 crate tests); `HistoryTest/runs/2026-12-22_051223Z_bench_59968e0` (live gate pass).
+
 ## 2026-12-22 — Model joins only from reviewed data (NBS-24)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-345 / NIST CM-3 (models without a CID join only by name key, a reviewed list of original-publisher orgs and reviewed aliases; a record cannot borrow another model's scores by picking an owner name), CWE-20 (strict alias JSON, one level, no duplicates, org names without separators).

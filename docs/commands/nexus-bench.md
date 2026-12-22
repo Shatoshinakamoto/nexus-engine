@@ -67,7 +67,9 @@ nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] 
 `sign-*` reads an unsigned record (any JSON layout); an empty `created_at` is set to the current UTC time.
 `import` reads a folder made by `scripts/research/nbs_fetch_sources.py` (`epoch/` = unzipped Epoch AI data,
 `lmarena/` = `<config>__latest__<offset>.json` pages, `huggingface/` = `<owner>__<name>.json` per repo) and prints `written`, `already_present` and the `skipped`
-reasons (`benchmark_not_mapped`, `duplicate_row`, `no_model`, `no_score`, `value_out_of_range`, ...). It makes no
+reasons (`benchmark_not_mapped`, `duplicate_row`, `no_model`, `no_score`, `value_out_of_range`, `ambiguous_scale`
+(a card `model-index` value at or below 1 for a fraction unit), `card_results_capped` (more than 5,000 card
+metrics), ...). It makes no
 network connections.
 `import vendor` (NBS-22) reads one downloaded vendor page (Markdown or HTML, ≤ 8 MiB, plain file) whose SHA-256 must
 equal the mapping's `page_sha256` (else `error: page_changed`: the page moved on since review), turns each mapped

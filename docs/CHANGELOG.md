@@ -1,3 +1,10 @@
+## 2026-12-22 - NBS-21 model card model-index import
+
+### Added
+- `nexus-bench import huggingface` also reads card `model-index` results (`mi:` source-map names; LibriSpeech clean
+  and other WER mapped); fetcher adds the model-index repo list and `expand[]=cardData`.
+- Gate `scripts/real/nbs_model_index_real.sh`.
+
 ## 2026-12-22 - NBS-24 model alias table
 
 ### Added
