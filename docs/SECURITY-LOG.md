@@ -1,3 +1,12 @@
+## 2026-12-22 — Optional public IPFS client is off by default, SSRF-limited and trustless (CSH-20/21)
+- **Type:** hardening (new outbound feature, default off)
+- **CVE / CWE / advisory:** none. CWE-918 (settings only https DNS names or loopback http; routing-found gateways DNS-on-443-TLS only, IP literals dropped; no redirects; CIDs re-parsed), CWE-345 (every gateway CAR installed through the full verifier; tampered CAR refused in the lab test), CWE-400 / CWE-409 (CAR capped by the signed sizes, routing answers 1 MiB, idle timeouts, one fetch at a time), CWE-522 / CWE-532 (pinning token from the environment per request, Bearer only to the configured service, never logged or returned), CWE-636 / NIST SC-7 (off by default, refused under Offline Mode), NIST AU-2 (fixed-text events).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/ipfs.rs` (new), `crates/nexus-runtime/src/share_ipfs.rs` (new), `server.rs` (routes, management GET list), `lib.rs` files. No new dependencies (reqwest, axum, tokio already pinned).
+- **What changed:** IPFS gateways and pinning are usable as extra providers when the person turns them on.
+- **Why it is secure now:** gateways are never trusted for content and cannot redirect the node; the token cannot leak into logs or status. Peers and gateways still see which CIDs are requested (documented). Formal compliance needs an assessment.
+- **Verification:** HistoryTest run for this change (area `share`).
+
 ## 2026-12-22 — Dataset share packages: off by default, personal-data screen, licence rules (CSH-26)
 - **Type:** hardening (a refused kind is now accepted only behind a switch and checks)
 - **CVE / CWE / advisory:** none. CWE-359 / CWE-200 / NIST PT-2, SI-12 (personal-data screen refuses the package, no override), CWE-20 / CWE-434 (only JSONL objects, CSV, TSV, docs; datasheet required), CWE-400 (lines at most 1 MiB, streamed), CWE-1333 (linear-time regex), CWE-636 (kind off unless `NEXUS_SHARE_DATASETS=on`, on install too).

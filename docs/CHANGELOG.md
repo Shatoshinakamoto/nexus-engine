@@ -1,3 +1,14 @@
+## 2026-12-22 - CSH-20/21 optional public IPFS (off by default)
+
+### Added
+- `crates/nexus-share/src/ipfs.rs`: IPFS settings from `NEXUS_SHARE_IPFS*` / `NEXUS_SHARE_PINNING_*` (validated
+  URLs), Delegated Routing V1 answer parser (keeps HTTP trustless gateways on DNS names with TLS), CAR, pin and
+  Kubo request builders. No network code.
+- `crates/nexus-runtime/src/share_ipfs.rs`: routes `GET /v1/nexus/swarm/share/ipfs/status`,
+  `POST /v1/nexus/swarm/share/ipfs/fetch` (routing + gateway CAR fetch, installed with full verification) and
+  `POST /v1/nexus/swarm/share/ipfs/pin` (Pinning Service API, local Kubo import + provide). Refused while off or
+  under Offline Mode. Lab test `tests/share_ipfs_lab.rs` (mocks) and an ignored live test.
+
 ## 2026-12-22 - CSH-26 dataset kind (off by default)
 
 ### Added

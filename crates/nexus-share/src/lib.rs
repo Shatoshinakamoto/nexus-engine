@@ -18,6 +18,7 @@ pub mod dataset;
 pub mod exchange;
 pub mod fit;
 pub mod index;
+pub mod ipfs;
 pub mod kinds;
 pub mod lease;
 pub mod licence;

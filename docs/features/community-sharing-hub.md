@@ -11,8 +11,11 @@ provider leases with availability counts (CSH-13). Runtime seeding/fetch over li
 gateway hub routes (P2P-AI CSH-14..17) and the model-kind licence checks (CSH-22: registry lookup, licence file for
 attribution licences, pointer-only for unknown or no-redistribute licences, no seeding of pointer-only items, size
 limits from the signed file sizes) are built, and so are datasets (CSH-26: off unless `NEXUS_SHARE_DATASETS=on`,
-JSONL/CSV/TSV plus a datasheet, personal-data screen, same licence rules as models). Not built yet: the optional
-IPFS network client (CSH-20/21). The desktop Community card (CSH-10) was added 2026-12-22. No network code is in this crate.
+JSONL/CSV/TSV plus a datasheet, personal-data screen, same licence rules as models). The optional public IPFS
+client (CSH-20/21) is built too: off unless `NEXUS_SHARE_IPFS=on`, it finds trustless gateways through Delegated
+Routing V1, fetches CARs and verifies them locally, and pins on the person's own pinning service or local Kubo
+(runtime routes `/v1/nexus/swarm/share/ipfs/*`, section 4a). The desktop Community card (CSH-10) was added
+2026-12-22. The nexus-share crate itself has no network code (its `ipfs` module only builds URLs and parses answers).
 
 ## 1. Overview
 
@@ -217,6 +220,38 @@ fetch box that summarises a pasted manifest (kind, version, licence, files, size
 native confirmation first. Packages this node seeds or installs are listed automatically. Listings from other nodes
 arrive by pasted manifests today; signed index pages exchanged between nodes are the hub rows (CSH-14..17).
 
+### 4a. Optional public IPFS (CSH-20/21)
+
+Off by default (decision CSH-D2) and refused while Offline Mode is on. Settings are environment variables of the
+runtime:
+
+| Variable | Default | Meaning | Security note |
+|---|---|---|---|
+| `NEXUS_SHARE_IPFS` | off | `on` / `1` / `true` turns IPFS use on | off = no IPFS request at all |
+| `NEXUS_SHARE_IPFS_ROUTERS` | `https://delegated-ipfs.dev` | Comma list of Delegated Routing V1 endpoints, or `none` | https DNS names or loopback http only; invalid = refused |
+| `NEXUS_SHARE_IPFS_GATEWAYS` | `https://trustless-gateway.link` | Comma list of trustless gateways tried first, or `none` | same rule; routing-found gateways must be DNS names on 443 with TLS (IP literals dropped) |
+| `NEXUS_SHARE_IPFS_KUBO` | none | Your own Kubo RPC, e.g. `http://127.0.0.1:5001` | loopback only (the RPC can change the node) |
+| `NEXUS_SHARE_PINNING_URL` | none | IPFS Pinning Service API base of the service you chose | https DNS name or loopback http |
+| `NEXUS_SHARE_PINNING_TOKEN` | none | That service's access token | secret: keep it in your secrets store; never logged or returned |
+
+Routes (management token):
+
+```bash
+H="Authorization: Bearer $NEXUS_API_KEY"
+curl -s -H "$H" http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/status
+# Fetch a package by its signed manifest from IPFS gateways (202; result in status "last").
+jq -Rs '{manifest: .}' manifest.json | curl -s -H "$H" -H 'Content-Type: application/json' \
+  --data-binary @- http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/fetch
+# Pin a packed package from swarm/share/packages/<name> (pinning service and/or local Kubo import + provide).
+curl -s -H "$H" -H 'Content-Type: application/json' -d '{"package":"my-adapter"}' \
+  http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/pin
+```
+
+The fetch looks up providers of the package root, tries the configured gateways and then those routing found (at
+most 8), downloads `?format=car` into a temporary file capped by the signed sizes, and installs it with the full
+checks; a tampered CAR is refused and the next gateway is tried. Pinning applies the licence rules (pointer-only
+and no-redistribute packages are never pinned).
+
 ## 5. Dependencies
 
 No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -231,7 +266,14 @@ workspace OSV check of 2026-12-21 applies.
   (CSH-10/11), but the search only covers this node's own index: listings from other nodes arrive by pasted
   manifests until signed index pages are exchanged through hubs (CSH-14..17). The card has no publish wizard yet
   (publish with `nexus-share pack`). Leases are not yet exchanged through hubs and recruiting is a flag, not an
-  action. No IPFS network access (CSH-20/21). The desktop click-through is a PC check (CSH-PC-3).
+  action. The desktop card has no IPFS switch yet (set the environment variables; routes in section 4a). The desktop
+  click-through is a PC check (CSH-PC-3).
+- Optional IPFS (CSH-20/21): public gateways and routers see which CIDs this node asks for or pins, the same as any
+  IPFS client; keep it off if that is too much. Public gateways come and go (the default `trustless-gateway.link`
+  answered HTTP 526 on 2026-12-22 while a routing-found gateway served the CAR), so routing is on by default and
+  up to 8 gateways are tried. A pinning service only stores what it can fetch from the IPFS network, so pin
+  together with a local Kubo import (or another provider) that announces the content. Everything a gateway sends
+  is verified by `install`; a gateway can waste bandwidth but not change what is installed.
 - Any node with `share_community` on can learn that another node seeds *something* (the shared community id), and
   a HAVE request tells it which of the asked CIDs that node holds. Keep the switch off if that is too much.
 - Model packages (CSH-22): only licences the registry marks as allowing hosting are copied; `NOASSERTION`, unknown
@@ -253,6 +295,13 @@ workspace OSV check of 2026-12-21 applies.
 - Redaction is best effort (same rules as logs); the publisher still reviews the staged copy.
 
 ## 7. Troubleshooting
+
+- `ipfs is off` (409): set `NEXUS_SHARE_IPFS=on` and restart the runtime; `offline mode is on`: turn Offline Mode off.
+- `bad_ipfs_url:<variable>` (422): that setting is not an https DNS name or a loopback http address.
+- `ipfs_fetch_failed:<last error>`: no gateway returned a CAR that verifies (`not_a_car`, `http_status:<n>`,
+  `bad_block`, `root_mismatch`, ...). Add a gateway you trust or try later; nothing was installed.
+- `pinning_token_missing`, `no_pin_target`, `pin_failed:status_<n>`, `kubo_failed:import_<n>`: set the token,
+  configure a target, or check the service / local Kubo.
 
 - `licence_pointer_only:licence_unknown` / `licence_pointer_only:licence_no_host` when packing a model: the licence
   does not allow full copies. Publish with `--pointer-only --source-url https://...` instead.
