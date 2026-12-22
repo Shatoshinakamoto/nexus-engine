@@ -2669,3 +2669,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_114213Z_desktop_0e140fd,2026-12-22T11:42:13Z,desktop,0e140fd,,cloud container,pass,647,0,3,"Desktop Score on this computer card: helpers, bridge path, Rust parity (NBS-47)"
 2026-12-22_114316Z_bench_0e140fd,2026-12-22T11:43:16Z,bench,0e140fd,,cloud container,pass,,,,Runtime pick route and the desktop card's own code against the real model (NBS-47)
 2026-12-22_114936Z_runtime-ogec_377cf20,2026-12-22T11:49:36Z,runtime-ogec,377cf20,,cloud container,pass,2,0,0,"OGEC-8a: many-step patch profile (SD 2.1-base, 20 DDIM steps) and few-step vs many-step CLIP scores"
+2026-12-22_120023Z_distil_990db3c,2026-12-22T12:00:23Z,distil,990db3c,,cloud container,pass,11,0,0,"DST-14 on merged main: lock, format, lint, crate tests with the simulation, training tests, runner tests, roadmap checks"
