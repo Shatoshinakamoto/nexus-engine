@@ -15,6 +15,22 @@
   `main` again, if a job sets its own cancel rule, or if a job has no time limit (a stuck run on `main` is no longer
   ended by the next push). Runs in the existing `e2e-validate` job.
 
+## 2026-12-22 - Front matter: titles in front of an author's name are cut; gate on set 6 missed by one document (NTI-151)
+
+### Changed
+- `nexus-docconv --front-matter`: abbreviations ("Geom.", "Dña.") and articles in front of a name are cut by their
+  shape. For other author names of three or more words (at most three per document) the local model is asked which
+  words are a title; its answer can only remove words. Given names that are also titles (Dean, Earl, Prince ...)
+  are never cut. Code: `front_matter.rs`, `front_matter_signers.rs`.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 6` (now the default) with an authors target of 90 percent.
+
+### Measured
+- Gate on new set 6 (48 documents, run once): overall 92.0%, authors 89.6% (43 of 48, target 90%), nothing
+  ungrounded: **not met**. One title was left on a name and no given name was cut; the other author misses have
+  other causes. About 59 s per document. Runs: [gate](../HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a/RUN.md) (its note says
+  how set 6 was not fully blind), [unit tests](../HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a/RUN.md).
+- Follow-up `NTI-152`.
+
 ## 2026-12-22 - NXDB-49 on the PC: the quick merged model scores between its sources (49-1), distil savings hold with a 7B teacher (49-2)
 
 ### Added

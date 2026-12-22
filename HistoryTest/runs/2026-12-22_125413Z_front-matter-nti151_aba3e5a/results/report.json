@@ -1,0 +1,941 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "set": "6",
+ "docs": 48,
+ "formats": {
+  "docx": 12,
+  "odt": 12,
+  "pdf": 12,
+  "html": 12
+ },
+ "field_accuracy": {
+  "title": 0.979,
+  "authors": 0.896,
+  "date": 1.0,
+  "doc_type": 0.896,
+  "organization": 0.75,
+  "language": 1.0
+ },
+ "overall": 0.9201,
+ "ungrounded_values": 0,
+ "ungrounded": [],
+ "dropped_total": 1,
+ "errors": [],
+ "mean_seconds": 58.99,
+ "loopback_refusals": [
+  {
+   "endpoint": "http://example.com:80",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://[REDACTED:private-ip]:11436",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://user@127.0.0.1:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "https://[::2]:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  }
+ ],
+ "gate": {
+  "a_accuracy_ge_90": true,
+  "b_zero_ungrounded": true,
+  "d_authors_ge_90": false,
+  "c_loopback_only": true
+ },
+ "authors_accuracy": 0.896,
+ "misses": [
+  [
+   "f03",
+   "organization",
+   "Kanzlei Brunnhuber & Partner Regensburg",
+   "Kanzlei Brunnhuber & Partner"
+  ],
+  [
+   "f04",
+   "organization",
+   null,
+   "Résidence Les Tilleuls"
+  ],
+  [
+   "f05",
+   "organization",
+   null,
+   "Estudio Quiroga Arquitectos"
+  ],
+  [
+   "f09",
+   "authors",
+   [
+    "Pennyfarthing Cycle Repairs"
+   ],
+   []
+  ],
+  [
+   "f09",
+   "organization",
+   null,
+   "Pennyfarthing Cycle Repairs"
+  ],
+  [
+   "f12",
+   "doc_type",
+   "manual",
+   "policy"
+  ],
+  [
+   "f16",
+   "doc_type",
+   "paper",
+   "press_release"
+  ],
+  [
+   "f16",
+   "organization",
+   null,
+   "Zwembad De Vliet"
+  ],
+  [
+   "f20",
+   "doc_type",
+   "report",
+   "paper"
+  ],
+  [
+   "f25",
+   "authors",
+   [
+    "Joost Brandsma",
+    "Lotte Haverkamp"
+   ],
+   [
+    "Lotte Haverkamp"
+   ]
+  ],
+  [
+   "f27",
+   "organization",
+   null,
+   "St Aldhelm's Mission"
+  ],
+  [
+   "f31",
+   "authors",
+   [
+    "Me Solène Kervadec"
+   ],
+   [
+    "Solène Kervadec"
+   ]
+  ],
+  [
+   "f31",
+   "organization",
+   null,
+   "Cabinet Kervadec Expertises"
+  ],
+  [
+   "f32",
+   "organization",
+   "La Banda Municipal de Requena",
+   "Banda Municipal de Requena"
+  ],
+  [
+   "f36",
+   "doc_type",
+   "manual",
+   "policy"
+  ],
+  [
+   "f37",
+   "title",
+   "Re: Vaccination reminder for Biscuit",
+   "Vaccination reminder for Biscuit"
+  ],
+  [
+   "f42",
+   "organization",
+   "La Biblioteca Civica di Montefiore",
+   "Biblioteca Civica di Montefiore"
+  ],
+  [
+   "f43",
+   "authors",
+   [
+    "Wouter Dijkgraaf"
+   ],
+   [
+    "Wouter Dijkgraaf",
+    "Annelies Verbrugge"
+   ]
+  ],
+  [
+   "f43",
+   "doc_type",
+   "minutes",
+   "report"
+  ],
+  [
+   "f46",
+   "organization",
+   null,
+   "Skerry Line Ferries"
+  ],
+  [
+   "f47",
+   "organization",
+   "Stadt Wiesental",
+   "Baumbüro Ruckdeschel"
+  ],
+  [
+   "f48",
+   "authors",
+   [
+    "Gwenaëlle Le Bihan",
+    "Yann Cariou"
+   ],
+   [
+    "Yann Cariou"
+   ]
+  ],
+  [
+   "f48",
+   "organization",
+   "La Ludothèque de Kerlouan",
+   "Ludothèque de Kerlouan"
+  ]
+ ],
+ "rows": [
+  {
+   "doc": "f01",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 151.28,
+   "title": "Quayside Ferries orders two electric boats",
+   "authors": [
+    "Rhys Talbot"
+   ],
+   "date": "2025-01-14",
+   "doc_type": "press_release",
+   "organization": "Quayside Ferries",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f02",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 74.07,
+   "title": "Visiting hours during the flu season",
+   "authors": [
+    "Edith Calloway"
+   ],
+   "date": "2025-02-03",
+   "doc_type": "memo",
+   "organization": "St Brannock Hospital",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f03",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 59.5,
+   "title": "Fristverlängerung im Verfahren 4 O 112/24",
+   "authors": [
+    "Tobias Brunnhuber"
+   ],
+   "date": "2025-02-11",
+   "doc_type": "letter",
+   "organization": "Kanzlei Brunnhuber & Partner Regensburg",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "f04",
+   "format": "html",
+   "exit": 0,
+   "seconds": 66.83,
+   "title": "Compte rendu de la réunion du conseil syndical",
+   "authors": [
+    "Inès Morvan"
+   ],
+   "date": "2025-02-20",
+   "doc_type": "minutes",
+   "organization": null,
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "f05",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 46.83,
+   "title": "Informe de inspección de la cubierta",
+   "authors": [
+    "Marcelo Quiroga"
+   ],
+   "date": "2025-03-04",
+   "doc_type": "report",
+   "organization": null,
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "f06",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 74.17,
+   "title": "Verbale dell’assemblea dei soci",
+   "authors": [
+    "Elisa Rota"
+   ],
+   "date": "2025-03-12",
+   "doc_type": "minutes",
+   "organization": "Cooperativa Agricola Valsolda",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "f07",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 40.29,
+   "title": "Nieuwsbrief maart 2025",
+   "authors": [],
+   "date": null,
+   "doc_type": "other",
+   "organization": "Volkstuinvereniging De Akkerwinde",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "f08",
+   "format": "html",
+   "exit": 0,
+   "seconds": 62.43,
+   "title": "Museu do Azulejo de Tavira abre nova ala",
+   "authors": [
+    "Duarte Felgueiras"
+   ],
+   "date": "2025-03-18",
+   "doc_type": "press_release",
+   "organization": "Museu do Azulejo de Tavira",
+   "language": "pt",
+   "dropped": []
+  },
+  {
+   "doc": "f09",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 67.13,
+   "title": "Invoice 2291",
+   "authors": [
+    "Pennyfarthing Cycle Repairs"
+   ],
+   "date": "2025-03-21",
+   "doc_type": "invoice",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f10",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 64.53,
+   "title": "Annual safeguarding report 2024",
+   "authors": [
+    "Mary Anne Tolliver"
+   ],
+   "date": "2025-04-02",
+   "doc_type": "report",
+   "organization": "Thornbury Rowing Club",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f11",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 68.77,
+   "title": "Minutes of the parish council meeting",
+   "authors": [
+    "Dean Okafor"
+   ],
+   "date": "2025-04-08",
+   "doc_type": "minutes",
+   "organization": "Little Wenlock Parish Council",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f12",
+   "format": "html",
+   "exit": 0,
+   "seconds": 50.05,
+   "title": "Dienstanweisung: Umgang mit Fundsachen",
+   "authors": [
+    "Henrike Vossberg"
+   ],
+   "date": "2025-04-15",
+   "doc_type": "manual",
+   "organization": "Stadtwerke Lindenau",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "f13",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 78.69,
+   "title": "Exercice d’évacuation du 6 mai",
+   "authors": [
+    "Armand Tessier"
+   ],
+   "date": "2025-04-22",
+   "doc_type": "memo",
+   "organization": "Centre de secours de Vauclair",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "f14",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 68.0,
+   "title": "Carta a los socios",
+   "authors": [
+    "Juan Carlos Benítez"
+   ],
+   "date": "2025-04-29",
+   "doc_type": "letter",
+   "organization": "Club Náutico Punta Brava",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "f15",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 49.18,
+   "title": "Relazione tecnica sull’impianto di riscaldamento",
+   "authors": [
+    "Gianluca Sartori"
+   ],
+   "date": "2025-05-06",
+   "doc_type": "report",
+   "organization": "Termotecnica Sartori",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "f16",
+   "format": "html",
+   "exit": 0,
+   "seconds": 54.85,
+   "title": "Zwembad De Vliet krijgt zonnepanelen",
+   "authors": [
+    "Sander Wiegersma"
+   ],
+   "date": "2025-05-13",
+   "doc_type": "paper",
+   "organization": null,
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "f17",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 79.1,
+   "title": "Calendário de exames",
+   "authors": [
+    "Helena Bragança"
+   ],
+   "date": "2025-05-20",
+   "doc_type": "memo",
+   "organization": "Instituto Politécnico do Sado",
+   "language": "pt",
+   "dropped": []
+  },
+  {
+   "doc": "f18",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 40.81,
+   "title": "User guide: Kestrel K2 label printer",
+   "authors": [],
+   "date": "2025-05-27",
+   "doc_type": "manual",
+   "organization": "Kestrel Devices",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f19",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 39.29,
+   "title": "Letter to parents",
+   "authors": [
+    "Priscilla Envoldsen"
+   ],
+   "date": "2025-06-03",
+   "doc_type": "letter",
+   "organization": "Oakhanger Primary School",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f20",
+   "format": "html",
+   "exit": 0,
+   "seconds": 72.84,
+   "title": "Soil sampling on former allotments: a short field study",
+   "authors": [
+    "Jean Pierre Vasseur",
+    "Amara Oduya"
+   ],
+   "date": "2025-06-10",
+   "doc_type": "report",
+   "organization": "Fenwick Institute of Land Science",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f21",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 61.78,
+   "title": "Feuerwehr Altenbruch erhält neues Löschfahrzeug",
+   "authors": [
+    "Jörn Hinrichsen"
+   ],
+   "date": "2025-06-17",
+   "doc_type": "press_release",
+   "organization": "Freiwillige Feuerwehr Altenbruch",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "f22",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 38.09,
+   "title": "Facture n° 5510",
+   "authors": [],
+   "date": "2025-06-24",
+   "doc_type": "invoice",
+   "organization": "Menuiserie Lagarde",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "f23",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 43.79,
+   "title": "Política de teletrabajo",
+   "authors": [
+    "Rocío Almenara"
+   ],
+   "date": "2025-07-01",
+   "doc_type": "policy",
+   "organization": "Gestoría Almenara",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "f24",
+   "format": "html",
+   "exit": 0,
+   "seconds": 68.21,
+   "title": "Lettera ai genitori",
+   "authors": [
+    "Benedetta Carminati"
+   ],
+   "date": "2025-07-08",
+   "doc_type": "letter",
+   "organization": "Scuola dell’Infanzia Il Girasole",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "f25",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 61.57,
+   "title": "Notulen van de ledenvergadering",
+   "authors": [
+    "Joost Brandsma",
+    "Lotte Haverkamp"
+   ],
+   "date": "2025-07-15",
+   "doc_type": "minutes",
+   "organization": "Roeivereniging De Hunze",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "f26",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 45.79,
+   "title": "Relatório de vistoria ao elevador",
+   "authors": [
+    "Tiago Vilarinho"
+   ],
+   "date": "2025-07-22",
+   "doc_type": "report",
+   "organization": "Elevadores Atlântida",
+   "language": "pt",
+   "dropped": []
+  },
+  {
+   "doc": "f27",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 67.05,
+   "title": "Soup kitchen rota for August",
+   "authors": [
+    "Anselm Corrigan"
+   ],
+   "date": "2025-07-29",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f28",
+   "format": "html",
+   "exit": 0,
+   "seconds": 34.38,
+   "title": "Bulletin: road closures in August",
+   "authors": [],
+   "date": "2025-08-05",
+   "doc_type": "other",
+   "organization": "Farleigh District Council",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f29",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 53.62,
+   "title": "Tidewell Brewery wins regional award",
+   "authors": [
+    "Nadia Brackenridge"
+   ],
+   "date": "2025-08-12",
+   "doc_type": "press_release",
+   "organization": "Tidewell Brewery",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f30",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 71.15,
+   "title": "Protokoll der Elternbeiratssitzung",
+   "authors": [
+    "Miriam Achenbach"
+   ],
+   "date": "2025-08-19",
+   "doc_type": "minutes",
+   "organization": "Grundschule Am Mühlbach",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "f31",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 65.81,
+   "title": "Rapport d’expertise : infiltration en sous-sol",
+   "authors": [
+    "Me Solène Kervadec"
+   ],
+   "date": "2025-08-26",
+   "doc_type": "report",
+   "organization": null,
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "f32",
+   "format": "html",
+   "exit": 0,
+   "seconds": 54.53,
+   "title": "La Banda Municipal de Requena estrena temporada",
+   "authors": [
+    "Pilar Hinojosa"
+   ],
+   "date": "2025-09-02",
+   "doc_type": "press_release",
+   "organization": "La Banda Municipal de Requena",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "f33",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 44.57,
+   "title": "Chiusura dello stabilimento il 1° novembre",
+   "authors": [
+    "Ottavio Belluzzi"
+   ],
+   "date": "2025-09-09",
+   "doc_type": "memo",
+   "organization": "Fonderie Belluzzi",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "f34",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 32.25,
+   "title": "Factuur 8804",
+   "authors": [],
+   "date": "2025-09-16",
+   "doc_type": "invoice",
+   "organization": "Hoveniersbedrijf Ter Horst",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "f35",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 59.61,
+   "title": "Ata da reunião de direção",
+   "authors": [
+    "Rui Casimiro"
+   ],
+   "date": "2025-09-23",
+   "doc_type": "minutes",
+   "organization": "Associação de Moradores da Ribeira",
+   "language": "pt",
+   "dropped": []
+  },
+  {
+   "doc": "f36",
+   "format": "html",
+   "exit": 0,
+   "seconds": 39.98,
+   "title": "Lockout procedure for the baling press",
+   "authors": [
+    "Gareth Mulholland"
+   ],
+   "date": "2025-09-30",
+   "doc_type": "manual",
+   "organization": "Ashdown Recycling",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f37",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 48.68,
+   "title": "Re: Vaccination reminder for Biscuit",
+   "authors": [
+    "Mary O'Driscoll"
+   ],
+   "date": "2025-10-07",
+   "doc_type": "letter",
+   "organization": "Castlereagh Veterinary Practice",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f38",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 38.71,
+   "title": "Newsletter, autumn 2025",
+   "authors": [
+    "Winston Abayomi"
+   ],
+   "date": null,
+   "doc_type": "other",
+   "organization": "Hadleigh Bell Ringers",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f39",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 76.44,
+   "title": "Vertretungsplan in der Projektwoche",
+   "authors": [
+    "Wolfram Lechner"
+   ],
+   "date": "2025-10-14",
+   "doc_type": "memo",
+   "organization": "Gymnasium Hohenried",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "f40",
+   "format": "html",
+   "exit": 0,
+   "seconds": 43.28,
+   "title": "Lettre aux adhérents",
+   "authors": [
+    "Maud Tréhorel"
+   ],
+   "date": "2025-10-21",
+   "doc_type": "letter",
+   "organization": "Chorale Les Voix du Lavoir",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "f41",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 49.38,
+   "title": "Manual de uso: horno de cerámica H-40",
+   "authors": [
+    "Sebastián Urrutia"
+   ],
+   "date": "2025-10-28",
+   "doc_type": "manual",
+   "organization": "Talleres Barro Vivo",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "f42",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 86.6,
+   "title": "La Biblioteca Civica di Montefiore apre la sera",
+   "authors": [
+    "Loredana Micheletti"
+   ],
+   "date": "2025-11-04",
+   "doc_type": "press_release",
+   "organization": "La Biblioteca Civica di Montefiore",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "f43",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 57.23,
+   "title": "Verslag van de schouw",
+   "authors": [
+    "Wouter Dijkgraaf"
+   ],
+   "date": "2025-11-11",
+   "doc_type": "minutes",
+   "organization": "Waterschap De Lage Landen",
+   "language": "nl",
+   "dropped": [
+    "authors"
+   ]
+  },
+  {
+   "doc": "f44",
+   "format": "html",
+   "exit": 0,
+   "seconds": 36.31,
+   "title": "Aviso aos utentes",
+   "authors": [],
+   "date": "2025-11-18",
+   "doc_type": "other",
+   "organization": "Centro de Saúde de Alcoutim",
+   "language": "pt",
+   "dropped": []
+  },
+  {
+   "doc": "f45",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 70.04,
+   "title": "Minutes of the allotment society AGM",
+   "authors": [
+    "Prince Adeyemi"
+   ],
+   "date": "2025-11-25",
+   "doc_type": "minutes",
+   "organization": "Brookfield Allotment Society",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f46",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 65.18,
+   "title": "Winter mooring lines",
+   "authors": [
+    "Ingrid Solheim-Bax"
+   ],
+   "date": "2025-12-02",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "f47",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 46.24,
+   "title": "Gutachten zum Baumbestand im Stadtpark",
+   "authors": [
+    "Benno Ruckdeschel"
+   ],
+   "date": "2025-12-09",
+   "doc_type": "report",
+   "organization": "Stadt Wiesental",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "f48",
+   "format": "html",
+   "exit": 0,
+   "seconds": 62.74,
+   "title": "La Ludothèque de Kerlouan déménage",
+   "authors": [
+    "Gwenaëlle Le Bihan",
+    "Yann Cariou"
+   ],
+   "date": "2025-12-16",
+   "doc_type": "press_release",
+   "organization": "La Ludothèque de Kerlouan",
+   "language": "fr",
+   "dropped": []
+  }
+ ],
+ "seconds": {
+  "p50": 59.61,
+  "p95": 79.1,
+  "max": 151.28
+ },
+ "runtime_usage": {
+  "cpu_seconds_per_doc": 225.3,
+  "peak_rss_mib": 13617,
+  "rss_mib_after": 8085
+ },
+ "verdict": "fail"
+}

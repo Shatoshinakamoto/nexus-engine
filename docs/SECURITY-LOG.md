@@ -8,6 +8,16 @@
 - **Residual risk:** while a run on `main` is going, only the newest push waits, so one finished run covers several commits and does not say which of them broke something. A run on `main` holds its runners to the end, up to each job's `timeout-minutes`.
 - **Verification:** `python3 -m unittest tests.test_ci_concurrency`: 9 passed; against the old workflow file the rule test fails, as it should. Run folder: `HistoryTest/runs/2026-12-22_134415Z_ci_8b86dd3`.
 
+## 2026-12-22 — Front matter: the model's answer about a title can only shorten a name (NTI-151)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-400, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`
+- **What changed:** up to three extra requests per document ask the loopback model which words of an author's name are a title.
+- **Why it is secure now:** the answer is accepted only when it is a run of whole words of the already grounded name, at least two words long, so the model cannot add or change a word (OWASP LLM09, CWE-20). The name enters the question as a JSON string (CWE-116). Requests, answer tokens and body size are capped (CWE-400), and a failed request leaves the name unchanged. The endpoint check is unchanged (loopback only, NIST SC-7). No dependency was added.
+- **Accepted risk:** a wrong answer can drop a real given name; a guard list covers given names that are also titles, and none was cut in 48 held-out documents.
+- **Verification:** gate run on set 6: 0 ungrounded values, 4 of 4 non-loopback endpoints refused; the accuracy target itself was missed (`HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a`); 18 unit tests (`HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a`); clippy with `-D warnings -A unknown_lints` exit 0.
+
 ## 2026-12-22 — A test or portable desktop copy no longer signs with the person's key; skills with Windows line endings are signed byte for byte (CSH-PC-3b)
 - **Type:** patch (two faults found by the PC check of the hub on Windows 11) and hardening (the pack lock)
 - **CVE / CWE / advisory:** none; CWE-668 (a resource exposed to the wrong sphere: the person's signing key used by a test copy), CWE-345 and CWE-353 (what is signed must be what was reviewed), CWE-732, CWE-667, CWE-400, CWE-15 and CWE-454 (why the desktop passes no environment on); NIST SC-12, SI-7, SP 800-57 (one key, one purpose)
