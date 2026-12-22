@@ -321,6 +321,15 @@ impl Isolation {
         Isolation::None
     }
 
+    /// True when this isolation really keeps a program away from the person's files and can switch its network off:
+    /// bubblewrap and Seatbelt. A Windows Job Object only stops the process tree and caps processes and memory, and
+    /// the low-integrity start only limits writes (and is applied to local connectors alone), so neither counts.
+    /// Security: every text that says "sandbox", "home hidden" or "no network" must depend on this answer, or it
+    /// promises a control that is not there (CWE-693 protection mechanism failure, CWE-451, NIST SC-39, SC-7).
+    pub fn confines(&self) -> bool {
+        matches!(self, Isolation::Bubblewrap(_) | Isolation::Seatbelt(_))
+    }
+
     pub fn label(&self) -> &'static str {
         match self {
             Isolation::Bubblewrap(_) => "bubblewrap",

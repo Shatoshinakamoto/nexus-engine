@@ -54,7 +54,9 @@ None new. Needs `python3`, `node` or `sh` on the machine, and bubblewrap on Linu
 
 ## 6. Limitations and known risks
 
-- `--sandbox off` gives no isolation: only for code you would run yourself.
+- `--sandbox off` gives no isolation: only for code you would run yourself. The question then says "WITHOUT a
+  sandbox" and that nothing blocks the network, also when `--allow-net` is not given (since 2026-12-22; it said
+  "network off" before).
 - **Refusals are logged (2026-12-13):** a desktop Run in sandbox refused before the dialog (for example on Windows) writes an Activity entry `code.run` / `failed` / "Refused before asking: ..." without the code (NIST AU-2). Test `bridge::tests::code_run_asks_first_and_runs_only_in_the_sandbox`, run `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b`.
 - **Windows: refused under `--sandbox on` (fail closed, 2026-12-13).** The PC check `NTI-PC-64` (at `a9935428f`,
   5 passed, 4 failed) showed the Windows Job Object only caps processes: a block wrote and read files outside its

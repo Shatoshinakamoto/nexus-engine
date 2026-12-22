@@ -49,7 +49,7 @@ variables in this version.
 | `NEXUS_P2P_TOKEN_FILE` | same | unset | path to the profile's bearer-token file | the file, not the token, goes in the environment |
 | `NEXUS_P2P_MAX_BODY_BYTES`, `NEXUS_P2P_MAX_TOKENS`, `NEXUS_P2P_MAX_CONCURRENT` | same | 4194304, 4096, 8 | the profile's limits | CWE-400 |
 | `NEXUS_FS_ALLOWED_PARENTS` | nexus-proxy | unset (feature off) | OS path list of folders under which a per-session folder may be set | keep it narrow; never `/` or a whole home folder without need |
-| `NEXUS_MCP_APPROVAL_TOOLS` | MCP gateway | unset | write/destructive tools that wait for the owner's approval | |
+| `NEXUS_MCP_APPROVAL_TOOLS` | MCP gateway | unset | allowed tools (any risk level) that wait for the owner's approval | |
 | `NEXUS_MCP_APPROVER_TOKEN` | MCP gateway | unset | the owner's app's secret for deciding approvals (at least 32 bytes, differs from the gateway token) | from a secret store; never in logs |
 
 ## Added 2026-11-28 (master roadmap review)
@@ -248,7 +248,7 @@ variables in this version.
 
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
-| `NEXUS_BENCH_PICK_KEY` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off: the route answers 409 `not_configured`) | 64 hex characters | NBS-47: this computer's result-signing **public** key (`nexus-bench sign-result` prints it as `public_key`). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs `NEXUS_BENCH_PICK_RESULTS` too, else 409 `half_configured` |
+| `NEXUS_BENCH_PICK_KEY` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off: the route answers 409 `not_configured`) | 64 hex characters | NBS-47: this computer's result-signing **public** key (`nexus-bench sign-result` prints it as `key`). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs `NEXUS_BENCH_PICK_RESULTS` too, else 409 `half_configured` |
 | `NEXUS_BENCH_PICK_RESULTS` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off) | absolute folder path | NBS-47: folder of this computer's signed result records. Plain files directly in it, up to 2,000, each verified before use; links are not followed (CWE-59). A relative path is refused (`bad_results_dir`, CWE-73). Keep the folder writable by you only: whoever can write there AND holds your signing key decides the pick |
 
 ## Added 2026-12-12 (LM Studio-compatible API, `NTI-14`)

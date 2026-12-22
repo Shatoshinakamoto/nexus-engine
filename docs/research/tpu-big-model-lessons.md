@@ -135,3 +135,104 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
   Gweights/s: Q2_K 0.95 -> 6.58, Q3_K 0.83 -> 6.40, IQ4_XS 1.27 -> 7.17, IQ1_S 0.96 -> 4.79, IQ1_M 0.72 -> 3.89. Real Q2_K
   decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). Still opt-in until the PC run.
 - `BML-2` (planar repack) waits on the PC result.
+- `BML-11` **built** (2026-12-22), on by default where a client asks for it. Thinking cap: `nexus_max_think_tokens`, and
+  `thinking.budget_tokens` on `/v1/messages`, close the model's thinking block at the cap, so it answers. Keep-alives:
+  `/v1/chat/completions` already sent one every 15 s; `/v1/messages` and `/v1/responses` had the code but never sent
+  one, which is fixed. Measured on Qwen3-0.6B with a prompt that took 119 s to read: a `/v1/messages` client got nothing
+  in that time before the fix, and seven keep-alives after it. The Ollama-shaped streams have none, because their format
+  has no room for it. See [mid-prompt extensions](../features/mid-prompt-extensions.md). Open: a check through a real
+  Cloudflare tunnel, and `nexus-router9` does not pass a client's thinking budget on to the runtime yet.
+
+### PC checks for these rows
+
+| Id | What | Steps | Pass bar |
+|---|---|---|---|
+| `BML-PC-1` | In-place low-bit decode on the 5900X | Qwen2.5-Coder-1.5B `IQ3_XS` and `Q2_K`, 128 greedy tokens, two rounds, default vs `NEXUS_LOWBIT_NATIVE=1 NEXUS_KQUANT_NATIVE=1`; record decode tok/s, peak memory, time to first token | Native decode at least 1.0x of default on both files (then propose default-on); memory about a third |
+| `BML-PC-2` | Batched short verify | A MoE larger than half the RAM with speculative decoding, `NEXUS_BATCHED_VERIFY=1` vs off; tok/s and `expert_passes` (`NEXUS_LAYER_PROFILE=1`) | Same tokens; tok/s not below off. Blocked until such a model is on the PC |
+| `BML-PC-3` | Compressed latent KV on an MLA model: does `NEXUS_KV_DTYPE=f16` or `int8c` lose facts or code quality against `f32`? | DeepSeek-Coder-V2-Lite-Instruct `Q4_K_M`, three settings, needle check (9 cases each) and LiveCodeBench v6 smoke set. Exact commands: [BML-PC-3 steps](#bml-pc-3-steps) | Needle: `f16` and `int8c` find every needle that `f32` finds. LCB: no more than one problem below `f32`, and not below it on a rerun. KV bytes about 50 % (`f16`) and about 27 % (`int8c`) of `f32` |
+
+### BML-PC-3 steps
+
+CPU only: no step uses the GPU. Everything stays on the A: drive. The commands are PowerShell, one window, from top to
+bottom. `needle_check.py` is described in [its command page](../commands/needle-check.md), the LiveCodeBench harness in
+[nexus-lcb](../commands/nexus-lcb.md), the settings in [KV store](../features/kv-store.md).
+
+**Fixed choices**
+
+| What | Value |
+|---|---|
+| Model | `bartowski/DeepSeek-Coder-V2-Lite-Instruct-GGUF`, file `DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf`, 10,364,416,768 bytes, SHA-256 `603bd3f8a0281d16571da7c08bd661ee17ff0d1be6fcbd1b42242da257ef0bb8` (file and Hugging Face record compared 2026-12-22) |
+| Licence | DeepSeek Model License (the model card says `other`, `deepseek-license`): use-based restrictions. Used here for testing only, never bundled |
+| Settings under test | `NEXUS_KV_DTYPE` = `f32` (the default, baseline), `f16`, `int8c` |
+| Same for all three | `NEXUS_KQUANT_NATIVE=1` (Q4_K_M stays in place, so the load is quick and small), nothing else set |
+| Needle check | contexts 2,000, 8,000 and 16,000 tokens; depths 10, 50 and 90 %; greedy; 32 tokens: 9 cases per setting |
+| LiveCodeBench | release v6 (`test6.jsonl`, SHA-256 `bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5`), 20 easy problems, seed 1, greedy, 768 tokens, one sample each |
+
+**1. Prepare.** Use the worktree of the commit under test. If the model is not on the PC yet, it is a 10.4 GB download
+that needs a go-ahead first; LM Studio may already hold the same file.
+
+```powershell
+$R = "A:\nexus-tests\bml\nexus-engine"      # worktree of the commit under test, with nexus-database beside it
+$W = "A:\nexus-tests\bml\pc3"               # results of this check
+$M = "DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M"
+New-Item -ItemType Directory -Force "$W\models" | Out-Null
+# Put $M.gguf into $W\models (copy or hard link), then compare the hash with the table above.
+(Get-FileHash "$W\models\$M.gguf" -Algorithm SHA256).Hash.ToLower()
+
+Set-Location $R
+$env:RUST_MIN_STACK = "67108864"             # release builds on Windows need a larger compiler stack
+cargo build --release -p nexus-runtime --bin nexus-runtime --example bsl16_kv_fidelity
+python -I scripts\lcb\nexus_lcb.py fetch  --file test6.jsonl --out-dir $W
+python -I scripts\lcb\nexus_lcb.py select --release "$W\test6.jsonl" --difficulty easy --count 20 --seed 1 --out "$W\smoke.jsonl"
+```
+
+**2. Run the three settings, one after the other.** Nothing else heavy may run on the PC meanwhile.
+
+```powershell
+$env:NEXUS_KQUANT_NATIVE = "1"
+foreach ($kv in "f32", "f16", "int8c") {
+  $env:NEXUS_KV_DTYPE = $kv
+  $srv = Start-Process -PassThru -NoNewWindow "$R\target\release\nexus-runtime.exe" `
+    -ArgumentList "serve", "--models-dir", "$W\models", "--host", "127.0.0.1", "--port", "11500" `
+    -RedirectStandardOutput "$W\serve_$kv.out.log" -RedirectStandardError "$W\serve_$kv.err.log"
+  for ($i = 0; $i -lt 120; $i++) {
+    try { Invoke-RestMethod http://127.0.0.1:11500/api/tags | Out-Null; break } catch { Start-Sleep 1 }
+  }
+  python -I scripts\real\needle_check.py run --endpoint http://127.0.0.1:11500 --model $M --label $kv `
+    --out "$W\needle_$kv.json"
+  python -I scripts\lcb\nexus_lcb.py gen --problems "$W\smoke.jsonl" --out "$W\lcb_$kv.samples.jsonl" `
+    --endpoint http://127.0.0.1:11500 --model $M --temperature 0 --max-tokens 768
+  $srv.Refresh(); "$kv peak MiB: $([math]::Round($srv.PeakWorkingSet64 / 1MB))" | Add-Content "$W\peak.txt"
+  Stop-Process -Id $srv.Id; $srv.WaitForExit()
+}
+Remove-Item Env:NEXUS_KV_DTYPE
+```
+
+**3. Verdict of the needle check.** Exit code 0 and `PASS` is the pass bar; the last column shows the KV size.
+
+```powershell
+python -I scripts\real\needle_check.py compare --base "$W\needle_f32.json" --cand "$W\needle_f16.json" "$W\needle_int8c.json"
+```
+
+**4. Decode speed and closeness at 8,192 tokens of context** (all formats in one run; the text is the needle document,
+34,415 bytes, SHA-256 `7fcde05e3d4d06024e9657ce65e4f2d3636a921fc54b7b289cb4880979e1a312`; the first command prints both,
+and they must match):
+
+```powershell
+python -I scripts\real\needle_check.py prompt --lines 400 --depth 50 --out "$W\text.txt"
+& "$R\target\release\examples\bsl16_kv_fidelity.exe" "$W\models\$M.gguf" "$W\text.txt" 8192 128 | Tee-Object "$W\fidelity.txt"
+```
+
+**5. Grade the LiveCodeBench answers in the cloud, not on the PC.** The answers are model-written programs, and the
+sandbox of the grader (`unshare`) does not exist on Windows. Add the three `lcb_*.samples.jsonl` files to the run
+record; the thread that owns this row grades them with `nexus_lcb.py eval`, `score` and `compare` in the cloud sandbox.
+
+**6. Record.** Files to archive: the three `needle_*.json`, the three `lcb_*.samples.jsonl`, `peak.txt`, `fidelity.txt`,
+the server logs, and the output of step 3. Use
+`python -I scripts\history_test.py add --area runtime-bml-pc --kind eval --machine pc`; the model file is recorded by
+name, size and SHA-256 only.
+
+**Reading the result.** Both parts pass: `f16` and `int8c` stay opt-in but are marked as checked on long contexts, and
+`int8c` can be proposed for MLA models that do not fit otherwise. A lost needle or two lost problems under `int8c` only:
+`int8c` stays a memory-saving option with that loss written into [KV store](../features/kv-store.md), and `f16` is the
+one to recommend. If `f32` itself misses a needle, that case says nothing about the other two.

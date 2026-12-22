@@ -79,9 +79,11 @@ clients send, so Claude Code and Codex can talk to the runtime without router9.
   such as `web_search_*` are left out with a `server-tool:ignored:<type>` note) and `tool_choice`. `tool_use`
   blocks in assistant turns become `tool_calls`, and `tool_result` blocks become `tool` messages placed before the
   user's text. `system` turns inside `messages` join the leading system message, or become a marked
-  `[instructions]` user turn later in the conversation. `thinking` blocks and the `thinking` /
-  `context_management` / `output_config` fields are noted as ignored. A refused request is now HTTP 400; it was
-  200. Answers with tool calls come back as `tool_use` blocks.
+  `[instructions]` user turn later in the conversation. `thinking` blocks and the `context_management` /
+  `output_config` fields are noted as ignored. Of the `thinking` field, `budget_tokens` caps the model's thinking when
+  the model has a thinking block (`BML-11`, 2026-12-22, see
+  [mid-prompt extensions](mid-prompt-extensions.md)); the rest is noted as ignored. A refused request is now HTTP 400;
+  it was 200. Answers with tool calls come back as `tool_use` blocks.
 - **Responses `/v1/responses`.** The `developer` role maps like `system`. `function_call` and
   `function_call_output` items map to tool calls and tool results, `output_text` history is accepted, and
   `reasoning` items are noted as ignored. Function `tools` are mapped, while built-in tool types are noted and left
@@ -91,7 +93,9 @@ clients send, so Claude Code and Codex can talk to the runtime without router9.
   crate). A refusal before the stream starts keeps the JSON error envelope; a failure after it starts ends with the
   dialect's SSE error frame. Token counts reach the dialect's final event: the runtime's final stream chunk
   carries `nexus_usage` (now also on the buffered tool-call turn), which the re-encoder reads; before this Codex
-  reported "tokens used 0".
+  reported "tokens used 0". While the model reads a long prompt or writes a tool call, the client gets a keep-alive
+  every 15 s (an SSE comment, on `/v1/messages` also a `ping` event). Until 2026-12-22 these were never sent
+  (`BML-11`): the inner stream's own keep-alives restarted the timer.
 - **Reply limit when a request sets none.** The default is now `DEFAULT_REPLY_TOKENS` = 2,048; it was 32, which
   cut off clients such as Aider that never send a limit. `POST /v1/nexus/runtime/config` can still change it.
   A runtime config saved earlier keeps its stored value.

@@ -32,6 +32,7 @@ A sixth knob is set when the request starts rather than injected (2026-12-05):
 | Task | Field | What you get |
 |---|---|---|
 | `MPX-7` | `"nexus_min_think_tokens": n` | **Think longer.** For models with a `<think>` block (Qwen3, Qwen3.5, DeepSeek-R1 distills, GLM-4.5+), an end of thinking (`</think>`) that comes before `n` thinking tokens is replaced by a short cue ("\nWait,"), so the model keeps reasoning before it answers ("budget forcing", as in the s1 paper). Up to 16384 tokens and 16 cues per answer. |
+| `BML-11` | `"nexus_max_think_tokens": n` | **Thinking cap.** For the same models: once a thinking block holds `n` tokens, the next token is replaced by the model's own `</think>`, so a model that reasons in circles still answers inside `max_tokens`, and a long silent stretch behind a tunnel ends. 1 to 16384, never below `nexus_min_think_tokens`. The reply's `nexus_think` carries `"capped"`. Up to the cap a greedy answer is exactly the uncapped answer; an unused cap changes nothing. With a minimum as well, a "Wait," cue that has started is written whole, so thinking can end a few tokens after the cap. Refused together with `response_format` / `format`. On `/v1/messages` a client sets it with Anthropic's own field, `"thinking": {"type": "enabled", "budget_tokens": n}`. |
 
 They combine: a context update can also wait for the answer to end (`"as": "context", "when": "after_answer"`),
 and any of them can carry `extend_tokens`.
@@ -98,8 +99,8 @@ budget. Bounds: at most `MAX_THINK_EXTENSIONS` (16) cues per answer, and a cue i
 still has `THINK_ANSWER_ROOM` (64) tokens after it, so the answer is never starved. Speculative drafts are off while
 the budget is enforced (a drafted `</think>` would skip the check). The budget belongs to the request
 (`Injector::set_min_think_tokens`, applied when the serial session starts and at every scheduler admission), so a
-recomputed request after a preemption produces the same text. Streamed final frames carry
-`nexus_think {tokens, cues}`.
+recomputed request after a preemption produces the same text. The last frame of a stream and a buffered reply carry
+`nexus_think {tokens, cues, capped}`.
 
 **Late tool results (`MPX-8`).** `RuntimeTokenizer::tool_result_injection` derives the ids from the model's own
 renderer, like the user-turn injection (MPI-1): it renders `[user, assistant, tool]` twice with two different replies
@@ -189,6 +190,7 @@ silent loss of a queued message.
 | Same capability ids, uniform 404 and RAII removal as MPI. | CWE-330, CWE-639, CWE-204, CWE-613 |
 | A tool result is untrusted text: it passes the prompt content gate, is encoded as text inside the template's tool turn (a typed `</tool_response>` or `<|im_end|>` stays text), and takes no picture. | CWE-74, OWASP LLM01, CWE-20 |
 | `nexus_min_think_tokens` is capped at 16384 (route, injector, session); at most 16 cues per answer and only while 64 answer tokens remain, so it cannot loop or hold a request past `max_tokens`. The cue is fixed server text. A model without a thinking block refuses the field; the proxy range-checks it and refuses it for Ollama-served models instead of ignoring it. A request without an open injection gets a private injector with no capability id. | CWE-400, CWE-835, CWE-74, CWE-754, CWE-20 |
+| `nexus_max_think_tokens` (BML-11) is range-checked at the proxy, the route, the injector and the session (0..=16384, not below the minimum); it can only shorten a request. The forced token is the model's own end-of-thinking marker, never client text. Refused for models without a thinking block, for audio prompts, for JSON-constrained answers (a marker inside the JSON would break it) and (at the proxy) for Ollama-served models. Anthropic's `thinking.budget_tokens` must be a whole number above 0; it is lowered to 16384 at most, and it is left out where a cap cannot work, because its client cannot know whether the model has a thinking block. A request body cannot set the internal field that carries it. | CWE-20, CWE-400, CWE-74, CWE-754, CWE-915 |
 
 | Live parameter updates pass the same validation as a new request and are applied all or nothing; `seed` and `max_tokens` cannot change; logit-bias keys must be decimal token ids inside the vocabulary, at most 300 entries, values finite within -100..100; unknown fields are refused (the proxy rebuilds the body from allow-listed fields and passes back only allow-listed answer fields). An update adds no content to the context, so there is nothing for the content gate to read. | CWE-20, CWE-129, CWE-400, NIST SI-10 |
 | Hot sessions: the linger id is 128 bits from the OS CSPRNG, returned only to the requesting client, compared in constant time and used once; there is no lookup by content, so another client cannot reuse or probe the conversation (the shared prefix cache can be timed; this store cannot). Idle time is capped at 600 s and the store at 16 entries and a token budget; entries are dropped when weights or gates change. `nexus_resume` is format-checked (32 lower-case hex) at the runtime and the proxy; the proxy refuses both fields for Ollama-served models. An unknown or used id reuses nothing and the request runs normally. | CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20 |
@@ -396,6 +398,46 @@ curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen3-0.6b","stream":true,
 # ... <think> ... \nWait, ... </think> answer; last line: {"done":true, ..., "nexus_think":{"tokens":1031,"cues":2}}
 ```
 
+Thinking cap (`BML-11`), same routes; here the model must answer after at most 256 thinking tokens:
+
+```bash
+curl -N http://127.0.0.1:11436/v1/chat/completions -d '{"model":"qwen3-0.6b","stream":true,
+  "nexus_max_think_tokens":256,"max_tokens":1024,
+  "messages":[{"role":"user","content":"How many minutes from 9:40 to 13:15?"}]}'
+# final chunk: "nexus_think":{"tokens":256,"cues":0,"capped":1}
+```
+
+The same for a client that speaks Anthropic's Messages API and sends a fixed thinking budget. The route is off until it
+is enabled (`POST /v1/nexus/dialects`, see [nexus-runtime](nexus-runtime.md)):
+
+```bash
+curl http://127.0.0.1:11436/v1/messages -d '{"model":"qwen3-0.6b","max_tokens":1024,
+  "thinking":{"type":"enabled","budget_tokens":256},
+  "messages":[{"role":"user","content":"How many minutes from 9:40 to 13:15?"}]}'
+# "nexus_think":{"tokens":256,"cues":0,"capped":1} in a reply that is not streamed; absent when nothing could be capped
+```
+
+This budget is a wish, not a demand: a model without a thinking block answers as if the field were not there. The other
+type, `"adaptive"`, names no budget and so sets no cap. When the runtime lowers the reply limit of the request
+(`NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`), at most three quarters of the reply go to thinking, so an answer still fits: a
+client that asks for 32,000 tokens with a budget of 31,999 and gets 4,096 has its thinking closed after 3,072.
+
+**Keep-alives.** While no token is ready (a long prompt is read, or a tool call is written, which is sent in one piece),
+the SSE routes send something every 15 s, so clients, proxies and tunnels do not close the connection. Cloudflare, for
+example, gives up after 125 s without data from the server
+([connection limits](https://developers.cloudflare.com/fundamentals/reference/connection-limits/), read 2026-12-22):
+
+| Route | Keep-alive |
+|---|---|
+| `/v1/chat/completions` | an SSE comment |
+| `/v1/messages` | an SSE comment and Anthropic's `ping` event |
+| `/v1/responses` | an SSE comment |
+| router9, all its SSE routes except Gemini's | the same kinds, every `heartbeat_s` seconds (default 5) |
+| `/api/chat`, `/api/generate` | none: the Ollama format is one JSON object per line and has no comment. Behind a tunnel use an SSE route for long prompts |
+
+Until 2026-12-22 the two dialect routes (`/v1/messages`, `/v1/responses`) had this code but never sent a keep-alive:
+the timer counted from the last bytes read from the inner stream, whose own comments restarted it every time.
+
 ```rust
 let inj = engine.new_injector();
 inj.set_min_think_tokens(1024)?;
@@ -423,13 +465,24 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
 - Desktop: queued follow-ups can be dequeued via **Undo queued follow-up** on native streams (`undo: "dequeued"`); restart-mode Ollama streams do not support `when: "boundary"` (`400 unsupported_in_restart_mode`) or undo rollback. The "Context update:" label is the window's; the history the next request sends contains that labelled turn.
 - Think longer only helps when the model would otherwise stop thinking early. Qwen3-0.6B already thinks for 500 to
   1000+ tokens on short arithmetic, so a 256-token budget never triggered there (2026-12-05 probe). Leave room: with a
-  long budget, `max_tokens` must cover the thinking plus the answer, or the answer is cut. The cue is English;
-  `nexus_think` is reported on streamed final frames only. Ollama-served models are refused (no budget forcing there).
+  long budget, `max_tokens` must cover the thinking plus the answer, or the answer is cut. The cue is English.
+  Ollama-served models are refused (no budget forcing there).
 - Measured 2026-12-05 on Qwen3-0.6B Q8_0 (six short counting questions, greedy): the thinking grew to the budget
   every time it ended early (about 320 tokens without a budget, 532 to 786 with 512, 1017 to 1123 with 1024, using 1
   to 16 cues), and the text before the first cue matched the unbudgeted run exactly. Accuracy did not change: 3 of 6
   right at 0, 512 and 1024. The same wrong answers came back after longer thinking. Larger reasoning models are
   where the s1 paper saw gains; not measured here yet.
+- A thinking cap bounds the thinking block, not the reasoning. Measured 2026-12-22 on Qwen3-0.6B Q8_0 (one question
+  about a train trip, greedy, `max_tokens` 768): without a cap the model was still thinking at 768 tokens and gave no
+  answer; with a cap of 383 it closed the block there and wrote a short answer; with a cap of 16 it closed the block at
+  16 and went on reasoning in the answer itself, about 2,000 characters. So choose the cap well above a few dozen
+  tokens and leave room for the answer; `max_tokens` stays the only bound on the whole reply. Whether a cap changes how
+  many answers are right is a LiveCodeBench question (`nexus_lcb.py gen --max-think-tokens`), not measured here yet.
+- `/api/generate` takes a raw prompt without a chat template, and a typed `<think>` stays text, so many models open no
+  thinking block there. The field is accepted, `nexus_think` then says `"tokens":0,"capped":0`.
+- A request with a cap or a budget runs without speculative drafts, also when `NEXUS_SPECULATIVE` is set.
+- While a model is still being loaded, no route has sent its response headers yet, so there is nothing to keep alive.
+  Load a very large model before the first request of a client behind a tunnel.
 - Two tool results injected one after the other become two tool turns, while the template would group adjacent
   results in one turn; send several results as one injection when order matters. In restart mode Ollama's parsed
   `tool_calls` of the answer so far are not carried, only its text.
@@ -497,6 +550,14 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   [full 4-tier E2E 234/234 pass](../../HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md),
   [desktop PC click-through 37/37 pass (`llama3.2-1b`, real app core + proxy + native runtime: follow-up, context, undo-queued, sentence-end boundary, Keep going)](../../HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md)
   ([earlier 36/37 try before raising `waitText` prefill timeout to 180s](../../HistoryTest/runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md)).
+- Thinking cap (`BML-11`): `mpx_think.rs` (`thinking_cap_is_validated_and_refused_without_a_thinking_block`,
+  `thinking_cap_over_http_is_refused_cleanly`, `anthropic_thinking_budget_does_not_break_other_models`; with
+  `NEXUS_REAL_THINK_MODEL` also `thinking_cap_on_a_real_reasoning_model` and
+  `thinking_cap_over_http_on_a_real_reasoning_model`), `dialects.rs` `bml11_thinking_budget_is_read_and_checked`,
+  `server.rs` `bml11_dialect_think_tests`, `unx_routes.rs` `bml11_dialect_keepalive_tests`, proxy
+  `think_budget_is_checked_and_refused_for_ollama`. Runs:
+  [cap on Anthropic requests, keep-alives before and after the fix](../../HistoryTest/runs/2026-12-22_152326Z_runtime-bml_f511157/RUN.md),
+  [two earlier runs with the failures that led to fixes](../../HistoryTest/runs/2026-12-22_152326Z_runtime-bml_d2c5720/RUN.md).
 - Think longer (`MPX-7`): `crates/nexus-runtime/tests/mpx_think.rs` (refusal without a thinking block, caps,
   serial and batched fail closed; real model with `NEXUS_REAL_THINK_MODEL`), proxy
   `think_budget_is_checked_and_refused_for_ollama`. Runs: [Qwen3-0.6B, budgets 0/512/1024](../../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md),

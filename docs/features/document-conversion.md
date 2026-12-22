@@ -496,7 +496,8 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
   a second signer missed, and the French title "Me". Follow-up: plan row `NTI-152`.
 - The issuing organisation was wrong or missing in 12 of 48 documents of set 6 (75.0%).
 - A title that is also a usual given name ("Bishop Carter Lane", "Earl Thomas Reed") stays in front of the name.
-- Only the first 3,000 characters are read: a date or author on the last page of a long document is missed.
+- The model reads only the first 3,000 characters. The document rules also read the last 1,500 characters, so they can
+  find a signer at the end; anything between those two parts is missed.
 - Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
   but wrong); type and language are not grounded.
 - About 59 s per document on 4 CPU cores with a 7B model (set 6: p50 60 s, p95 79 s; 225 CPU-seconds per document;

@@ -1,0 +1,36 @@
+=== before the fix
+{"adapter":"anthropic-messages","enabled":true,"enabled_set":["anthropic-messages"],"ok":true}
+
+{"adapter":"responses","enabled":true,"enabled_set":["anthropic-messages","responses"],"ok":true}
+
+/v1/chat/completions: HTTP 200 after 0.2 s
+     15.2 s  ':\n\n'
+     24.9 s  'data: {"choices":[{"delta":{"content":"<think>\\nOkay,","role":"assistant"},"finish_reason":null,"index":0}],"created":1797951728,"id":"chatcmpl-nexus-'
+  first text after 24.9 s, longest silence 15.0 s, 4 pieces, end after 24.9 s
+/v1/messages: HTTP 200 after 0.0 s
+      0.0 s  'event: message_start\ndata: {"message":{"content":[],"id":"msg_81221ccfcca0bb597acfe571","model":"Qwen3-0.6B-Q8_0","role":"assistant","stop_reason":nul'
+     23.9 s  'event: content_block_start\ndata: {"content_block":{"text":"","type":"text"},"index":0,"type":"content_block_start"}\n\nevent: content_block_delta\ndata: '
+  first text after 23.9 s, longest silence 23.9 s, 3 pieces, end after 23.9 s
+/v1/responses: HTTP 200 after 0.0 s
+      0.0 s  'event: response.created\ndata: {"response":{"created_at":1797951777,"id":"resp_362f3aa3b435ed04978c54a1","model":"Qwen3-0.6B-Q8_0","object":"response",'
+     24.4 s  'event: response.output_item.added\ndata: {"item":{"content":[],"id":"msg_e6e06668e46ecf2c435f2e04","role":"assistant","status":"in_progress","type":"me'
+  first text after 24.4 s, longest silence 24.4 s, 3 pieces, end after 24.4 s
+=== after the fix
+{"adapter":"anthropic-messages","enabled":true,"enabled_set":["anthropic-messages"],"ok":true}
+
+{"adapter":"responses","enabled":true,"enabled_set":["anthropic-messages","responses"],"ok":true}
+
+/v1/chat/completions: HTTP 200 after 0.2 s
+     15.2 s  ':\n\n'
+     24.8 s  'data: {"choices":[{"delta":{"content":"<think>\\nOkay,","role":"assistant"},"finish_reason":null,"index":0}],"created":1797951802,"id":"chatcmpl-nexus-'
+  first text after 24.8 s, longest silence 15.0 s, 4 pieces, end after 24.8 s
+/v1/messages: HTTP 200 after 0.0 s
+      0.0 s  'event: message_start\ndata: {"message":{"content":[],"id":"msg_5c1bbccb5def0ab20847fdc8","model":"Qwen3-0.6B-Q8_0","role":"assistant","stop_reason":nul'
+     15.0 s  ': nexus-router9 reading the prompt\n\nevent: ping\ndata: {"type":"ping"}\n\n'
+     24.3 s  'event: content_block_start\ndata: {"content_block":{"text":"","type":"text"},"index":0,"type":"content_block_start"}\n\nevent: content_block_delta\ndata: '
+  first text after 24.3 s, longest silence 15.0 s, 4 pieces, end after 24.3 s
+/v1/responses: HTTP 200 after 0.0 s
+      0.0 s  'event: response.created\ndata: {"response":{"created_at":1797951851,"id":"resp_50b0fb91db60225a9628bd59","model":"Qwen3-0.6B-Q8_0","object":"response",'
+     15.0 s  ': nexus-router9 reading the prompt\n\n'
+     24.0 s  'event: response.output_item.added\ndata: {"item":{"content":[],"id":"msg_d557cf8593348246dc15bb5e","role":"assistant","status":"in_progress","type":"me'
+  first text after 24.0 s, longest silence 15.0 s, 4 pieces, end after 24.0 s

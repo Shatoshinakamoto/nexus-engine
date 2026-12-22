@@ -1,0 +1,24 @@
+=== tier 1 exit 1
+[FAIL] T1-F18-01 (205.2ms) - Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights: compile_weights.py failed: Traceback (most recent call last):
+[FAIL] T1-F18-02 (176.4ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix: compile_weights.py failed: Traceback (most recent call last):
+[FAIL] T1-F18-03 (190.4ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity: compile_weights.py --calibrate failed: Traceback (most recent call last):
+[FAIL] T1-F18-04 (179.5ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains: compile_weights.py --profile-sparsity failed: Traceback (most recent call last):
+[FAIL] T1-F18-05 (189.1ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture: Combined compile_weights.py failed: Traceback (most recent call last):
+E2E Run Complete: total=100, passed=95, failed=5, duration=19426.3ms
+=== tier 2 exit 1
+[FAIL] T2-F18-01 (176.6ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN: compile_weights.py failed on zero matrix: Traceback (most recent call last):
+[FAIL] T2-F18-02 (200.8ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity: 
+[FAIL] T2-F18-03 (210.1ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes: 
+E2E Run Complete: total=100, passed=97, failed=3, duration=43278.4ms
+[PASS] T1-F18-01 (814.6ms) - Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights
+[PASS] T1-F18-02 (319.0ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix
+[PASS] T1-F18-03 (277.0ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity
+[PASS] T1-F18-04 (292.4ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains
+[PASS] T1-F18-05 (287.5ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture
+E2E Run Complete: total=5, passed=5, failed=0, duration=1995.2ms
+[PASS] T2-F18-01 (265.6ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN
+[PASS] T2-F18-02 (284.0ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity
+[PASS] T2-F18-03 (289.7ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes
+[PASS] T2-F18-04 (301.3ms) - Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code
+[PASS] T2-F18-05 (588.8ms) - Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly
+E2E Run Complete: total=5, passed=5, failed=0, duration=1733.6ms

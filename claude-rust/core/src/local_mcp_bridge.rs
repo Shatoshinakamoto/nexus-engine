@@ -63,6 +63,17 @@ fn isolation_line(iso: &ms::Isolation, c: &ms::LocalConnector) -> String {
     }
 }
 
+/// The "Network" line. The connector's network switch is carried out by the sandbox, so where there is none (Windows,
+/// Linux without bubblewrap) an "off" switch blocks nothing and the dialog says that.
+/// Security: an approval must not rest on a control that is not there (CWE-693, CWE-451, NIST SC-7).
+fn network_line(iso: &ms::Isolation, c: &ms::LocalConnector) -> String {
+    match (c.network, iso.confines()) {
+        (true, _) => "Network: allowed".into(),
+        (false, true) => "Network: off".into(),
+        (false, false) => "Network: not blocked. You switched it off, but this computer has no sandbox that can do that.".into(),
+    }
+}
+
 fn describe_lines(c: &ms::LocalConnector, iso: &ms::Isolation) -> Vec<String> {
     // SECURITY: NTI-69: the whole command line is shown (the dialog pages long text and refuses what does not fit),
     // so nothing that runs is cut from view (CWE-451).
@@ -77,9 +88,11 @@ fn describe_lines(c: &ms::LocalConnector, iso: &ms::Isolation) -> Vec<String> {
         )
     });
     if !c.folders.is_empty() {
-        d.push(format!("Folders it may change: {}", c.folders.iter().map(|f| crate::describe::quote(f, 200)).collect::<Vec<_>>().join(", ")));
+        // Without a sandbox the list limits nothing (the isolation line below says so), so it is only what is shared.
+        let what = if iso.confines() { "Folders it may change" } else { "Folders shared with it" };
+        d.push(format!("{what}: {}", c.folders.iter().map(|f| crate::describe::quote(f, 200)).collect::<Vec<_>>().join(", ")));
     }
-    d.push(if c.network { "Network: allowed".into() } else { "Network: off".into() });
+    d.push(network_line(iso, c));
     d.push(isolation_line(iso, c));
     d
 }
@@ -416,6 +429,32 @@ impl Bridge {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The connector's network switch is carried out by the sandbox: where there is none the dialog must not say
+    /// "Network: off", nor that the folder list limits what the program may change (CWE-693, CWE-451).
+    #[test]
+    fn the_dialog_says_network_off_only_where_a_sandbox_switches_it_off() {
+        let mut c = ms::LocalConnector {
+            id: "stdio-test".into(),
+            name: "Test".into(),
+            argv: vec!["npx".into()],
+            env: vec![],
+            folders: vec!["/srv/notes".into()],
+            network: false,
+        };
+        for iso in [ms::Isolation::WindowsJob, ms::Isolation::WindowsLowIntegrity, ms::Isolation::None] {
+            let text = describe_lines(&c, &iso).join("\n");
+            assert!(text.contains("Network: not blocked"), "{iso:?}: {text}");
+            assert!(!text.contains("Network: off") && !text.contains("Folders it may change"), "{iso:?}: {text}");
+        }
+        let bwrap = ms::Isolation::Bubblewrap("/usr/bin/bwrap".into());
+        let text = describe_lines(&c, &bwrap).join("\n");
+        assert!(text.contains("Network: off") && text.contains("Folders it may change: "), "{text}");
+        c.network = true;
+        for iso in [bwrap, ms::Isolation::None] {
+            assert!(describe_lines(&c, &iso).contains(&"Network: allowed".to_string()));
+        }
+    }
 
     /// NTI-69: a long argument is shown whole (the dialog pages it), never cut with an ellipsis.
     #[test]
