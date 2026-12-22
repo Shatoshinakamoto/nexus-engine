@@ -125,4 +125,7 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
   measures memory-bound decode. Not bit-identical to the transcoded path, by design: the transcode is the lossy one.
 - `BML-3` **built, opt-in** (`NEXUS_BATCHED_VERIFY=1`): short verify windows of models larger than RAM/2 take the
   batched pass; bit-identical, 16 -> 5 expert passes for a 4-token window on the synthetic MoE. Wall time needs the PC.
-- `BML-2` (planar repack) and fused Q2_K/Q3_K/IQ4_XS kernels wait on the PC result.
+- `BML-1b` **built**: AVX2 kernels for all ten kinds, bit-identical to decode-then-dot. One thread, before -> after in
+  Gweights/s: Q2_K 0.95 -> 6.58, Q3_K 0.83 -> 6.40, IQ4_XS 1.27 -> 7.17, IQ1_S 0.96 -> 4.79, IQ1_M 0.72 -> 3.89. Real Q2_K
+  decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). Still opt-in until the PC run.
+- `BML-2` (planar repack) waits on the PC result.

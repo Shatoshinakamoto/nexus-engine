@@ -1,3 +1,11 @@
+## 2026-12-22 — AVX2 kernels for all in-place low-bit GGUF kinds (BML-1b)
+- **Type:** hardening (faster kernels on an opt-in path; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-125 / CWE-787 (tensor sizes checked with overflow-checked arithmetic first; each block then becomes a fixed-size array, or an error, before any SIMD load; stores go to fixed-size arrays), CWE-129 (IQ grid indexes masked; permutes and shuffles only select inside a register), CWE-758 (`unsafe` AVX2 code called only after a runtime CPU check), CWE-400 (at most 8 inputs per call), NIST SI-7 (results bit-identical to the shared block decoder).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/{lowbit_avx2 (new),lowbit,lib}.rs`, `crates/nexus-ollama/src/{iq_dequant,quant}.rs`. No new dependencies.
+- **What changed:** Q2_K, Q3_K, IQ4_XS and IQ1 blocks are multiplied from registers instead of being decoded to a float buffer first; the IQ2/IQ3 kernels moved into the same module.
+- **Why it is secure now:** hostile block bytes cannot steer a memory access, and any size mismatch fails closed. The path stays off unless `NEXUS_LOWBIT_NATIVE=1`. Formal compliance needs an assessment.
+- **Verification:** `HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af` (random-byte exactness test, hostile shapes, ggml oracle test, real-model tests).
 ## 2026-12-22 — In-place low-bit GGUF kernels and batched short verify windows (BML-1, BML-3)
 - **Type:** hardening (new opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 (switches accept exactly `1`), CWE-125 / CWE-787 (every tensor's rows, columns, 256-alignment and exact byte length are checked with overflow-checked arithmetic before any read; `unsafe` only in the AVX2 module behind a runtime feature check, reading only validated slices or fixed 32-group arrays), CWE-129 (IQ grid indexes masked into their tables), CWE-190, CWE-704 (the `.nexus` compiler refuses the new dtype as an encode target), NIST SI-7 (outputs checked against an F16 transcode and LiveCodeBench; BML-3 bit-identical).
