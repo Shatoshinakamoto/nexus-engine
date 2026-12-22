@@ -10,7 +10,7 @@
 - `tests/test_rust_pin_age_workflow.py` (13 tests): fails when the workflow gets more rights, a secret, another
   trigger, an action that is not pinned to a commit, a second command or a looser limit, and runs the step's own shell
   text for every kind of result.
-- PINAGE_RUN_CHANGELOG
+- Run: [`2026-12-22_142056Z_ci-rust-pin-age_83721bf`](../HistoryTest/runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf/RUN.md) (pass).
 
 ### Changed
 - [`docs/configuration/rust-toolchain.md`](configuration/rust-toolchain.md): the weekly check is part of "How to see

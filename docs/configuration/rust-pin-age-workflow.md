@@ -196,4 +196,7 @@ python3 -m unittest tests.test_rust_pin_age_workflow
 
 ## Test evidence
 
-- PINAGE_RUN
+- [`HistoryTest/runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf/`](../../HistoryTest/runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf/RUN.md): the 13 tests
+  inside the whole Python test run on Python 3.11 and 3.13, 19 forbidden changes to the workflow that the tests refuse,
+  the check against the real release list, a scan with zizmor 1.33.1 (no findings with its normal rules) and the
+  documentation checks.
