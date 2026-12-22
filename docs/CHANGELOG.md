@@ -17,6 +17,32 @@
   peak. Runs: [gate](../HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770/RUN.md), [unit tests](../HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770/RUN.md).
 - Follow-up `NTI-151`: titles before a name that the tidy-up does not know.
 
+## 2026-12-22 - Verdicts and standing from public benchmark records (NBS-33)
+
+### Added
+- `crates/nexus-bench/src/tally.rs` and `nexus-bench queue tally FILE|DIR... [--admitted KEYS] [--tolerance PERMILLE]
+  [--require-pq]`: every peer works out its own verdict for each benchmark result (`unchecked`, `confirmed`,
+  `rejected`, `disputed`) and a standing for each key (`checks`, `strikes`) from signed jobs, claims and results. No
+  gateway decides. The rule is the gateway's NBS-18 rule for any number of re-runs: a rejection needs two re-runs
+  that agree with each other, a strike needs two matching runs against a run, and a producer key the peer does not
+  admit is no voice for its own result. A rejected result names the re-run that stands instead (`replaced_by`).
+- `scripts/real/nbs_tally_check.sh`: gate with the real binary, real keys and real verification draws
+  ([page](commands/nbs-tally-check.md)).
+- Docs: [nexus-bench](commands/nexus-bench.md) (`queue tally`), [feature page](features/network-benchmark-scoring.md)
+  (rule, threats, limits, troubleshooting), plan row NBS-33 done; plan row NBS-29 is built by the community hub
+  thread as CSH-33.
+- Runs: [crate tests](../HistoryTest/runs/2026-12-22_121218Z_bench_a5d0512/RUN.md) (107 passed),
+  [gate](../HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512/RUN.md) (pass),
+  [queue gate](../HistoryTest/runs/2026-12-22_121224Z_bench_a5d0512/RUN.md) (pass). Two runs of a first draft of the
+  rule (`2026-12-22_115234Z_bench_a5d0512`, `2026-12-22_115238Z_bench_a5d0512`) are kept and marked invalid; two
+  runs made just before the key-list fix (`2026-12-22_120756Z_bench_a5d0512`, `2026-12-22_120830Z_bench_a5d0512`)
+  are valid for the same `tally.rs`.
+
+### Fixed
+- `nexus-bench` key lists (`queue winner --exclude` / `--admitted`, `queue tally --admitted`, `host check
+  --admitted`): a key typed in upper case matched no record, so an excluded key could still win a claim and an
+  admitted key counted for nothing. Keys are now lowered before use. New command page
+  [nbs-queue-decentral-check](commands/nbs-queue-decentral-check.md) for the gate that checks it.
 ## 2026-12-22 - Desktop: "I'm here" switch for remote hands (ENW-33)
 
 ### Added

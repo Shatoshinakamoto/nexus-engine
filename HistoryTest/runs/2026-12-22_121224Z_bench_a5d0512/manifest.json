@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f1c486fbd096527282bcce63a86f0b052dd7b2adf84f467c08ab8f7185202bf3",
+   "size": 1958
+  },
+  "command.txt": {
+   "sha256": "bf8e967d54ca5ba63ce48229aa4e74284a8ec714932ba70d6d6421040b81d291",
+   "size": 187
+  },
+  "environment.md": {
+   "sha256": "02c9076afe5706bf0fe3682c0637a3ae5e59ea080731ab5a48950d344388fcaf",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "8a75323b27287e14adef9410a26b2fb9c15ee33720f5b246bdc87e27b2a07702",
+   "size": 432
+  },
+  "results/summary.txt": {
+   "sha256": "8da97388c8304dae16859bf331e0cdd1d195b91d4b3de7452ec0d370310b40ca",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43d960497178ea67834832cff6e9adba352e4b875149219ff44c3caf22d04e59",
+  "run_id": "2026-12-22_121223Z_bench_a5d0512"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a5d0512806f3139c91fdbe6f8f09dc9aeed3dd32",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:12:24Z",
+  "dirty": true,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_121224Z_bench_a5d0512",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gate nbs_queue_decentral_check.sh after the key-list change: an upper-case key is still excluded (NBS-32/33)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

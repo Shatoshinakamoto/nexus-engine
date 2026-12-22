@@ -166,9 +166,16 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 12:15:24 | front-matter-nti149-unit | `da57770` | pass | [NTI-149 front-matter unit tests (roles, addressed people, labelled line, tidy-up)](runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770/RUN.md) |
+| 2026-12-22 12:12:24 | bench | `a5d0512` | pass | [Gate nbs_queue_decentral_check.sh after the key-list change: an upper-case key is still excluded (NBS-32/33)](runs/2026-12-22_121224Z_bench_a5d0512/RUN.md) |
+| 2026-12-22 12:12:23 | bench | `a5d0512` | pass | [Gate nbs_tally_check.sh: verdicts and standing with the real nexus-bench binary, final tree (NBS-33)](runs/2026-12-22_121223Z_bench_a5d0512/RUN.md) |
+| 2026-12-22 12:12:18 | bench | `a5d0512` | pass | [nexus-bench crate tests: verdict and standing tally, final tree (NBS-33)](runs/2026-12-22_121218Z_bench_a5d0512/RUN.md) |
+| 2026-12-22 12:08:30 | bench | `a5d0512` | pass | [Gate nbs_tally_check.sh: verdicts and standing with the real nexus-bench binary (NBS-33)](runs/2026-12-22_120830Z_bench_a5d0512/RUN.md) |
+| 2026-12-22 12:07:56 | bench | `a5d0512` | pass | [nexus-bench crate tests with the verdict and standing tally (NBS-33)](runs/2026-12-22_120756Z_bench_a5d0512/RUN.md) |
 | 2026-12-22 12:04:09 | docs | `462680e` | partial | [Docs tests after merging main into the FocusQueue and Kairos-IDE plan branch (FQK)](runs/2026-12-22_120409Z_docs_462680e/RUN.md) |
 | 2026-12-22 11:57:29 | site | `64030f7` | pass | [Site checks after merging main: build check, cross-site links, route coverage, roadmap inventory, E2E suite validation](runs/2026-12-22_115729Z_site_64030f7/RUN.md) |
 | 2026-12-22 11:56:10 | docs | `60ef7da` | partial | [Docs tests after adding the FocusQueue and Kairos-IDE concepts plan (FQK): 5 of 6 pass](runs/2026-12-22_115610Z_docs_60ef7da/RUN.md) |
+| 2026-12-22 11:52:38 | bench | `a5d0512` | invalid | [INVALID (These two runs tested an uncommitted first draft of the verdict rule (a result was rejected when two re-runs disagreed with it, even if they also disagreed with each other, and the producer's](runs/2026-12-22_115238Z_bench_a5d0512/RUN.md) |
+| 2026-12-22 11:52:34 | bench | `a5d0512` | invalid | [INVALID (These two runs tested an uncommitted first draft of the verdict rule (a result was rejected when two re-runs disagreed with it, even if they also disagreed with each other, and the producer's](runs/2026-12-22_115234Z_bench_a5d0512/RUN.md) |
 | 2026-12-22 11:51:21 | remote-hands-presence | `5117c3b` | pass | [Remote hands "I'm here" switch (ENW-33)](runs/2026-12-22_115121Z_remote-hands-presence_5117c3b/RUN.md) |
 | 2026-12-22 11:49:36 | runtime-ogec | `377cf20` | pass | [OGEC-8a: many-step patch profile (SD 2.1-base, 20 DDIM steps) and few-step vs many-step CLIP scores](runs/2026-12-22_114936Z_runtime-ogec_377cf20/RUN.md) |
 | 2026-12-22 11:43:16 | bench | `0e140fd` | pass | [Runtime pick route and the desktop card's own code against the real model (NBS-47)](runs/2026-12-22_114316Z_bench_0e140fd/RUN.md) |
