@@ -20,8 +20,11 @@ Built so far (`SWM-1`): the new crate `crates/nexus-swarm` with NEXUS's STUN sta
 
 Built in `SWM-3` / `SWM-15`: node identity and signed adverts.
 
-- `identity`: one Ed25519 swarm key per installation (`<config>/nexus/swarm/identity.pk8`, chosen by the caller
-  until settings land in `SWM-5`); node id = hex of the public key.
+- `identity`: one Ed25519 swarm key per installation (`swarm/identity.pk8` next to the settings file, so usually
+  `<config>/nexus/swarm/identity.pk8`); node id = hex of the public key. A NEXUS Desktop copy started with
+  `--nexus-data-dir=<folder>` is an installation of its own since 2026-12-22 (`SWM-20`): its settings, consent, node key,
+  packages and hub settings are in `<folder>/peer-swarm`
+  ([commands/claude-rust.md](../commands/claude-rust.md#a-copy-with-its-own-data-folder)).
 - `envelope`: canonical JSON and the signed envelope; signed bytes start with `NEXUS-SWARM-V1\n<type>\n<node>\n`.
 - `advert`: adverts with addresses and, per model swarm, the capabilities offered; valid at most 600 s; replay-
   protected counter in `AdvertBook`.
@@ -486,7 +489,8 @@ responder may be used for reflection attacks.
 | No free text from the network stored or logged; counters only | `stun`, `responder` | CWE-117, CWE-532 |
 | SOFTWARE carries only `nexus-swarm/1`, never the build version; separate NEXUS label from P2P-AI | `lib.rs` | CWE-200; `SWM-D2` |
 
-| Separate swarm key; 0700 folder / 0600 file; atomic create; never replaced or printed | `identity` | CWE-732, CWE-532; NIST SC-12; SP 800-57 5.2 |
+| Separate swarm key; owner-only folder and file (0700 / 0600; on Windows an owner-only access list, set before the first key byte is written, `SWM-20`); atomic create; never replaced or printed | `identity`, `nexus_pq_sign::key_file` | CWE-732, CWE-532; NIST SC-12; SP 800-57 5.2 |
+| A settings folder outside the usual place is made owner-only when it is new; consent and identity belong to one settings folder and are never taken over from another (`SWM-SR-11`) | `nexus-runtime` `swarm_api::prepare_settings_folder`, the desktop's launch plan | CWE-732, CWE-668; NIST AC-3 |
 | Domain-separated signatures (`NEXUS-SWARM-V1`, type, node id); P2P-AI and `.nxu` signatures cannot verify | `envelope` | CWE-347; `SWM-D2`, `SWM-SR-5` |
 | Canonical JSON (sorted keys, integers only, ASCII, depth / item caps), verified over the parsed value | `envelope` | CWE-347, CWE-436, CWE-400 |
 | Exact key sets, closed capability names, count caps, network must be `nexus-swarm/1` | `envelope`, `advert`, `capability` | CWE-20; `SWM-D1` |
@@ -707,7 +711,11 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - Every STUN server learns the node's public address; nothing is sent before the user opts in (`SWM-D3`).
 - Manifests are built for GGUF today; `.nxm` chunk-tree and safetensors builders come with `SWM-8` (the format
   enum already has them). Building a manifest hashes the whole model once (minutes for very large models).
-- On Windows the identity key relies on the per-user profile folder's ACL (no extra ACL is set yet).
+- On Windows a node key made before 2026-12-22 keeps the permissions of the user profile folder; newer keys are
+  owner-only by themselves. A key is never re-permissioned or replaced. A drive without access rights (FAT32, exFAT)
+  cannot protect it at all.
+- Two copies that use one node key (a copied `identity.pk8`, or a link to the usual folder) are one peer to others.
+  Run only one of them at a time.
 - The replay counter is remembered only while an advert is unexpired; a node must persist its own counter
   (with advert sending in `SWM-7`) so a restart does not reuse numbers.
 - LAN discovery is IPv4 multicast only; IPv6 link-local discovery is not built. Some routers and Wi-Fi access
@@ -771,6 +779,8 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `advert-replayed` | The same or an older counter from that key | Increase the counter on every new advert |
 | `advert-bad-time` / `advert-expired` | Clock skew over 60 s or validity over 600 s | Fix the clock; keep validity ≤ 600 s |
 | `swarm-key-malformed` | Key file damaged | Restore it from backup; deleting it creates a new identity (peers must re-trust it) |
+| `swarm-key-permissions`, `swarm-key-folder-permissions` or `swarm settings: the folder could not be made private` | The drive or share does not let NEXUS limit who can read the folder | Put the settings (or the data folder of the desktop copy) on a local drive with access rights, such as NTFS |
+| The swarm is off and the node id is new in a desktop copy started with `--nexus-data-dir` | That copy has its own swarm folder since 2026-12-22 (`SWM-20`) | Accept the consent there, or keep the old folder: [commands/claude-rust.md](../commands/claude-rust.md#a-copy-with-its-own-data-folder) |
 | `turning the swarm on needs "accept_consent"` (422) or `consent not given` | Consent missing or for an older text | Read `swarm consent`, then `swarm enable --accept` or POST `{"enabled": true, "accept_consent": 1}` |
 | `swarm settings: ...` error, swarm reported `off` | `swarm.json` invalid (unknown key, bad host:port, bad node id) | Fix the named rule; see [`configuration/swarm-json.md`](../configuration/swarm-json.md) |
 | 401 on POST routes | Missing or wrong management token | Send `Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN` |
