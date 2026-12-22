@@ -2001,7 +2001,7 @@ mod tests {
             cache: Arc::new(ToolCache::new()),
             failure_memory: Arc::new(FailureMemory::new()),
             verifier: Arc::new(Verifier::new()),
-            http_client: nexus_tls::http_client(),
+            http_client: nexus_tls::RoutedClient::new(|b| b).unwrap(),
             mcp_gateway: None,
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),
@@ -3127,10 +3127,8 @@ mod tests {
         let (rt_url, rt) = serve_app(runtime).await;
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
-        st.http_client = nexus_tls::http_client_builder()
-            .timeout(std::time::Duration::from_secs(1))
-            .build()
-            .unwrap();
+        st.http_client =
+            nexus_tls::RoutedClient::new(|b| b.timeout(std::time::Duration::from_secs(1))).unwrap();
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
         let resp = api_chat_handler(State(st), Json(req)).await.unwrap();
         let mut body = resp.into_body().into_data_stream();
@@ -3224,10 +3222,8 @@ mod tests {
         let (rt_url, rt) = serve_app(runtime).await;
         let mut st = test_state(false);
         st.config.runtime_url = Some(rt_url);
-        st.http_client = nexus_tls::http_client_builder()
-            .timeout(std::time::Duration::from_secs(1))
-            .build()
-            .unwrap();
+        st.http_client =
+            nexus_tls::RoutedClient::new(|b| b.timeout(std::time::Duration::from_secs(1))).unwrap();
         let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true});
         let resp = api_chat_handler(State(st), Json(req)).await.unwrap();
         let mut body = resp.into_body().into_data_stream();

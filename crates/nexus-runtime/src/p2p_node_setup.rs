@@ -542,18 +542,13 @@ async fn live_readings(cfg: &Value) -> Value {
     else {
         return Value::Null;
     };
-    let Ok(client) = nexus_tls::http_client_builder()
-        .no_proxy()
-        .timeout(std::time::Duration::from_secs(2))
-        .build()
+    // SECURITY: the shared local client: no proxy, no redirect (CWE-200, CWE-601).
+    let Ok(req) = nexus_tls::LocalClient::new(|b| b.timeout(std::time::Duration::from_secs(2)))
+        .and_then(|c| c.get(format!("http://127.0.0.1:{port}/status")))
     else {
         return Value::Null;
     };
-    let Ok(r) = client
-        .get(format!("http://127.0.0.1:{port}/status"))
-        .send()
-        .await
-    else {
+    let Ok(r) = req.send().await else {
         return Value::Null;
     };
     if r.content_length().is_some_and(|n| n > 1 << 20) {

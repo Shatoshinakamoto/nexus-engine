@@ -28,6 +28,7 @@ import { compileToolArgumentValidator } from '../security/tool-argument-validato
 import { fingerprintInputSchema } from '../security/schema-fingerprint.js';
 import { compileToolCard } from '../compiler/tool-card-compiler.js';
 import { limitSseResponse } from './sse-event-limit.js';
+import { routedFetch } from './local-fetch.js';
 import { createBoundedSsePostFetch, validateSsePostLimits, MAX_PENDING_SSE_POSTS, MAX_SSE_POST_HEADER_TIMEOUT_MS, type SsePostLimits } from './sse-post-limit.js';
 import { SqliteStore } from '../store/sqlite-store.js';
 import { GatewaySecurityOptions, McpToolDefinition, ToolCard } from '../types.js';
@@ -312,7 +313,7 @@ export class McpHostPool {
       const sseUrl = validateSseUrl(entry.options.url, this.allowRemoteSse);
       transport = new SSEClientTransport(sseUrl, {
         eventSourceInit: {
-          fetch: async (url, init) => limitSseResponse(await fetch(url, { ...init, redirect: 'error' }), () => { void transport.close(); }),
+          fetch: async (url, init) => limitSseResponse(await routedFetch(url instanceof Request ? url.url : url, { ...init, redirect: 'error' }), () => { void transport.close(); }),
         },
         // The SDK's JSON-RPC deadline does not abort the original POST. Bound
         // pending header waits independently and retain non-2xx body disposal.

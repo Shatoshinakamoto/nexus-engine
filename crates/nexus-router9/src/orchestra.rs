@@ -977,7 +977,7 @@ fn names_from(v: &Value) -> Vec<String> {
 }
 
 async fn get_json(
-    http: &reqwest::Client,
+    http: &nexus_tls::RoutedClient,
     url: &str,
     headers: &[(&str, String)],
     timeout: Duration,

@@ -239,13 +239,11 @@ fn network(cmd: &str, rest: &[String]) -> Result<String, CliErr> {
     let key = std::env::var("NEXUS_API_KEY")
         .ok()
         .filter(|k| !k.is_empty());
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .no_proxy()
-        .timeout(Duration::from_secs(30))
-        .user_agent("NEXUS-share-cli")
-        .build()
-        .map_err(|_| (1, "the network client could not start".to_string()))?;
+    // SECURITY: the shared local client: this computer only, no proxy, no redirects (CWE-200, CWE-601, CWE-918).
+    let client = crate::local_http::LocalClient::new(|b| {
+        b.timeout(Duration::from_secs(30)).user_agent("NEXUS-share-cli")
+    })
+    .map_err(|_| (1, "the network client could not start".to_string()))?;
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -255,7 +253,8 @@ fn network(cmd: &str, rest: &[String]) -> Result<String, CliErr> {
             client.get(&url)
         } else {
             client.post(&url)
-        };
+        }
+        .map_err(|e| (2, e.to_string()))?;
         if let Some(k) = key {
             req = req.bearer_auth(k);
         }

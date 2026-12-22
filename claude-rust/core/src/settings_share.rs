@@ -270,12 +270,13 @@ pub fn check_relay_url(raw: &str) -> Result<String, String> {
     Ok(u.as_str().trim_end_matches('/').to_string())
 }
 
-fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+/// The client for relays. SECURITY: a relay on this computer gets the protected local client (no proxy, CWE-200).
+fn client() -> Result<crate::local_http::RoutedClient, String> {
+    crate::local_http::RoutedClient::new(|b| {
         // SECURITY: no redirects, so a relay cannot bounce the request to another host (CWE-918).
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(20))
-        .build()
+        b.redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(20))
+    })
         .map_err(|_| "The network client could not start.".to_string())
 }
 
@@ -340,7 +341,7 @@ pub async fn relay_put(
 ) -> Result<(), String> {
     let url = share_url(&relay.base, id)?;
     let r = relay
-        .auth(client()?.put(url))
+        .auth(client()?.request(reqwest::Method::PUT, url))
         .header("Content-Type", "application/octet-stream")
         .header("X-Share-Expires", expires_at.to_string())
         .header("X-Share-Max-Uses", max_uses.to_string())
@@ -390,7 +391,7 @@ pub async fn relay_get(relay: &Relay, id: &str) -> Result<Option<Vec<u8>>, Strin
 pub async fn relay_revoke(relay: &Relay, id: &str, revoke_token: &str) -> Result<bool, String> {
     let url = share_url(&relay.base, id)?;
     let r = relay
-        .auth(client()?.delete(url))
+        .auth(client()?.request(reqwest::Method::DELETE, url))
         .header("X-Share-Revoke-Token", revoke_token.trim())
         .send()
         .await

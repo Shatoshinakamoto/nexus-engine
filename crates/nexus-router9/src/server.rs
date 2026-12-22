@@ -51,7 +51,9 @@ pub const PROVIDER_REGISTRY: &str = include_str!("../../../registry/router9-prov
 pub struct AppState {
     pub cfg: RwLock<Config>,
     pub cfg_path: Option<PathBuf>,
-    pub http: reqwest::Client,
+    /// Provider requests. SECURITY: a provider on this computer gets the protected local client (no proxy, no redirect);
+    /// internet providers keep the person's proxy (docs/features/local-only-http.md).
+    pub http: nexus_tls::RoutedClient,
     info: Mutex<InfoCache>,
     pub(crate) strat: Mutex<StrategyState>,
     pub status: Mutex<Status>,
@@ -68,11 +70,13 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(cfg: Config, cfg_path: Option<PathBuf>) -> Arc<Self> {
-        let http = nexus_tls::http_client_builder()
-            .connect_timeout(Duration::from_secs(10))
-            .pool_idle_timeout(Duration::from_secs(30))
-            .build()
-            .unwrap_or_else(|_| nexus_tls::http_client());
+        let http = nexus_tls::RoutedClient::new(|b| {
+            b.connect_timeout(Duration::from_secs(10))
+                .pool_idle_timeout(Duration::from_secs(30))
+        })
+        // SECURITY: stop instead of falling back to a client without the protections (CWE-636). reqwest::Client::new(),
+        // the fallback before, panics in the same case.
+        .expect("the HTTP client starts");
         Arc::new(AppState {
             cfg: RwLock::new(cfg),
             cfg_path,

@@ -27,6 +27,7 @@
 //! Dependencies: ureq =3.5.2 (already in Cargo.lock through nexus-p2p-core; here with NO default features: plain
 //! HTTP to loopback only, no TLS stack needed), serde_json, rusqlite (workspace pins).
 
+use crate::local_http::{local_agent, loopback_base};
 use std::collections::BTreeSet;
 use std::time::Duration;
 
@@ -269,33 +270,6 @@ pub struct LoopbackChat {
     max_tokens: u32,
 }
 
-/// True when `url` is plain HTTP to a loopback host with an optional port and no path, user info, query or fragment.
-fn loopback_base(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("http://")?.trim_end_matches('/');
-    let (host, port) = if let Some(r) = rest.strip_prefix("[::1]") {
-        ("[::1]", r)
-    } else {
-        match rest.find(':') {
-            Some(i) => (&rest[..i], &rest[i..]),
-            None => (rest, ""),
-        }
-    };
-    if !matches!(host, "127.0.0.1" | "localhost" | "[::1]") {
-        return None;
-    }
-    if !port.is_empty() {
-        let p = port.strip_prefix(':')?;
-        if p.is_empty()
-            || p.len() > 5
-            || !p.bytes().all(|b| b.is_ascii_digit())
-            || p.parse::<u32>().ok()? > 65535
-        {
-            return None;
-        }
-    }
-    Some(format!("http://{host}{port}"))
-}
-
 impl LoopbackChat {
     /// Errors: `bad_endpoint` (not plain HTTP to a loopback host), `bad_label` (model name).
     ///
@@ -342,14 +316,8 @@ impl Summarizer for LoopbackChat {
     }
 
     fn complete(&self, prompt: &str) -> Result<String, CatDbError> {
-        // SECURITY: no proxy, no redirects, bounded time and answer (CWE-918, CWE-601, CWE-400).
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .proxy(None)
-            .max_redirects(0)
-            .http_status_as_error(false)
-            .timeout_global(Some(self.timeout))
-            .build()
-            .into();
+        // SECURITY: this computer only, no proxy, no redirects, bounded time and answer (local_http.rs; CWE-200, CWE-400).
+        let agent = local_agent(self.timeout);
         let body = serde_json::json!({
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
