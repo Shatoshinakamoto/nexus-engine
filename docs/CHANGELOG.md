@@ -17,6 +17,58 @@
   that it is time". New note: the Speed up card in NEXUS Desktop (NTI-147) is not affected by the pin, because the card
   sets `RUSTUP_TOOLCHAIN` for its own run.
 
+## 2026-12-22 - LoRA training service: training data sealed for one provider (LTS-2)
+
+### Added
+- `nexus-distil data-key`, `data-seal`, `data-open` and `data-wipe` ([commands](commands/nexus-distil.md#data-hand-over),
+  [feature page](features/lora-data-handover.md)): the requester of a signed LoRA job encrypts the job's training data for
+  one provider's data key; the provider opens it into a file only its account can read, and removes that copy after the
+  job. Nothing is sealed without `--release-yes`, `private` data and local jobs are never sealed, and both sides check
+  that the signed job allows this provider. **The provider that trains can read the data**; encryption protects the way
+  there and the package file. Deletion on the provider's machine is a promise.
+- Formats `nexus-lora-datakey-v1` (a provider's signed data key) and `nexus-lora-data-v1` (the package), described in
+  [distil-record-formats](files/distil-record-formats.md). ML-KEM-768 and X25519 together, HKDF-SHA256, AES-256-GCM in
+  64 KiB chunks, all from `aws-lc-rs`. The exact file format has had no outside review yet.
+- Gate [`scripts/real/lts_handover_real.sh`](commands/lts-handover-real.md): the real program on a real training file,
+  with attacks on the package.
+
+### Changed
+- `crates/nexus-distil` depends on `aws-lc-rs` (workspace pin 1.20.0) and `zeroize` 1.9.2. Both were already in
+  `Cargo.lock`; no new package enters the build.
+- Plan row LTS-2 is done; the master roadmap row counts 25 rows: 10 done, 2 partial, 13 open.
+
+## 2026-12-22 - P2P-AI profile keeps your databases and its reply limit; daily minutes hold while a model loads
+
+### Fixed
+- `nexus-runtime --profile p2p-ai` did not apply `--p2p-max-tokens`. It does now, and in the proxy too values such as
+  `-1` no longer get around the limit ([profile](features/p2p-ai-profile.md)).
+- Remote callers of the profile no longer get text from the category databases and NXDB stores of this computer, neither
+  by name nor through "Use with bound models automatically".
+- Automatic distillation counts its daily minutes also while a model is loaded or checked. A wrong clock no longer erases
+  the minutes of another day, and a damaged `.minutes` file stops training for one day instead of for good
+  ([details](commands/distil-auto.md#limits)).
+- A category database or NXDB store that cannot be used automatically now leaves a line in the runtime's messages. Before,
+  nothing was printed ([category databases](features/catdb-context.md)).
+- Notebook answers rest on the picked sources only, also with automatic databases on.
+
+### Changed
+- Passages of a category database are numbered `[K1]`, `[K2]`, ... in the prompt, so an answer that cites `[1]` always
+  means a source of the NXDB store.
+
+### Added
+- `"nexus_auto_context": false` on `/api/chat` and `/v1/chat/completions` turns automatic databases off for one request.
+- Run: [`2026-12-22_184833Z_runtime_9126202`](../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md).
+
+## 2026-12-22 - FocusQueue and Kairos plan: a Windows test installer of the fork comes first, and the letter says so (FQK)
+
+### Changed
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): the owner chose to build a Windows test installer in the separate
+  AGPL-3.0 fork first (8.1 item 9). The later parts, the contract page and the final names stay open (8.2 item 13).
+- The letter to the author (plan 9.3, ready and not sent; only the owner sends it) says that this work has started on a
+  branch with a draft pull request in the fork, and that nothing has been released.
+- [External IDE contract](files/external-ide-contract.md): status line and the note about the fork's name. No product
+  code changed in this repository.
+
 ## 2026-12-22 - SD-Turbo makes a 512-pixel picture in about 10 seconds instead of 40 (LTX-E32, opt-in), and the planner checked on the owner's PC
 
 ### Added

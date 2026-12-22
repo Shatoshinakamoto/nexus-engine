@@ -87,8 +87,12 @@ parsers (<code>unet_spec</code>, <code>sched_spec</code>, <code>clip_config</cod
 <li><strong>Speed (PRC-20 follow-up).</strong> The SDXL U-Net and VAE are built inside <code>sd_blocks::fast::build_fast</code>, so their
 3x3 convolutions, attention and GEGLU use NEXUS's own CPU kernels in <code>sd_blocks/fast.rs</code> instead of candle's:
 <ul>
-<li>3x3 convolution: im2col into a reused buffer (bands of output rows, at most 64 MiB) and one matrix product per
-band, with the kernel re-laid once at load and the bias folded into the product (<code>FastConv2d</code>).</li>
+<li>3x3 convolution: im2col into a reused buffer and one matrix product per band, with the kernel re-laid once at
+load and the bias folded into the product (<code>FastConv2d</code>, <code>sd_blocks/conv.rs</code>). Since 2026-12-22 (<code>LTX-E32</code>) large
+planes are cut into bands of about 2 MiB that stay in one core's cache, one task per band: the same bits, less
+traffic to main memory. A test holds both forms bit-equal; SDXL's times below are from before that change.</li>
+<li>Normalisation, SiLU, additions and upsampling run on all cores (<code>sd_blocks/par.rs</code>, <code>LTX-E32</code>), bit for bit
+candle's results.</li>
 <li>Attention: reads queries, keys and values straight from the <code>[batch, tokens, heads*dim]</code> layout (no head
 copies), one task per (picture, 64 query rows); the softmax is vectorised through <code>pulp</code>'s runtime CPU dispatch
 (exp within 4e-7 relative of <code>f32::exp</code>; values below f32's normal range are 0).</li>
@@ -208,8 +212,9 @@ determinism. Default steps: 25. Default <code>cfg_scale</code>: 5.0.</p>
 <span class="hljs-keyword">let</span> <span class="hljs-variable">p</span> = SdxlPipeline::<span class="hljs-title function_ invoke__">load</span>(dir)?;                          <span class="hljs-comment">// or generate_low_memory(dir, &amp;req)</span>
 <span class="hljs-keyword">let</span> <span class="hljs-variable">out</span> = p.<span class="hljs-title function_ invoke__">generate</span>(&amp;SdxlRequest { prompt, negative: <span class="hljs-string">&quot;&quot;</span>, width: <span class="hljs-number">1024</span>, height: <span class="hljs-number">1024</span>, steps: <span class="hljs-number">30</span>,
                                     guidance: <span class="hljs-number">5.0</span>, scheduler: SdxlScheduler::Euler, seed: <span class="hljs-number">42</span> })?;</code></pre></div>
-<p>Speed tooling (test only): <code>sdxl_unet_profile &lt;dir&gt; [side=512] [batch=2] [reps=2] [spans=1] [vae=1]</code> times one
-guided U-Net pass (or, with <code>vae=1</code>, one VAE decode) and adds up every tracing span; <code>sdxl_kernel_bench [reps]</code>
+<p>Speed tooling (test only): <code>sdxl_unet_profile &lt;dir&gt; [side=512] [batch=2] [reps=2] [spans=1] [vae=1] [turbo=1]</code> times one
+guided U-Net pass (or, with <code>vae=1</code>, one VAE decode; with <code>turbo=1</code> and an SD-Turbo folder, whole SD-Turbo pictures)
+and adds up every tracing span; <code>sdxl_kernel_bench [reps]</code>
 compares candle and NEXUS kernels on SDXL shapes; <code>tests/real/runtime/sdxl_speed_bench.sh</code> runs the before/after set.</p>
 <p>Parity tooling (test only): <code>cargo run --release -p nexus-runtime --example sdxl_probe -- &lt;text|unet1|full|fullres&gt; &lt;dir&gt; &lt;out.safetensors&gt; [k=v ...]</code> dumps every stage. <code>tests/real/runtime/sdxl_ref.py compare</code> runs diffusers on
 the same noise. <code>sdxl_ref.py make-tiny</code> builds a reduced-size random SDXL folder, so the whole pipeline can be
@@ -228,6 +233,8 @@ diffusers 0.43.0 and transformers 5.27.1.</p>
 low-memory run takes 231 s (412 s before), against about 150 s for diffusers float32 on the same box. What is left
 is mostly the matrix kernel itself: <code>gemm</code> reaches ~450-500 GFLOP/s on these shapes, MKL ~550-650. 1024 x 1024 is
 about 4x the work per step (the PC check measures it).</li>
+<li><strong>SDXL does not use SD-Turbo's newest kernels yet.</strong> Winograd convolution and the vectorised exponential
+(<code>LTX-E32</code>) are SD-Turbo's opt-in; giving them to SDXL needs its own picture check first.</li>
 <li><strong>Fast kernels change rounding order only.</strong> Their results differ from candle's by float rounding (attention
 &lt; 1e-6, convolution &lt; 1e-4 on random data); the diffusers parity runs below pass with them on.</li>
 <li><strong>Memory.</strong> The resident pipeline holds about 14 GB of f32 weights. Low-memory mode peaks at 10.5 GB (measured) and

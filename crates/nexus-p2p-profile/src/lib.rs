@@ -213,14 +213,32 @@ impl Drop for Slot {
     }
 }
 
-/// Checks a request body against the C8 limits and gives it a fresh session id (C1).
+/// Chat routes on which NEXUS can add text from this computer's own databases.
+const CHAT_ROUTES: &[&str] = &["/api/chat", "/v1/chat/completions"];
+
+/// Request fields that name such a database.
+const DATABASE_FIELDS: &[&str] = &["nexus_catdb", "nexus_nxdb"];
+
+/// Chat field: `false` keeps text from databases that are used automatically (`auto_bound`) out of the prompt.
+pub const AUTO_CONTEXT_FIELD: &str = "nexus_auto_context";
+
+/// Checks a request body against the C8 limits, gives it a fresh session id (C1) and keeps this computer's own
+/// databases out of chats. An empty body is passed on as it is.
+///
+/// # Errors
+/// 400 with a fixed text: not a JSON object, a reply limit above [`P2pProfile::max_tokens`], or a named database.
+///
+/// # Security
+/// The owner's category databases and NXDB stores are not for remote callers (CWE-200, NIST AC-3): naming one is
+/// refused, the same way whether it exists or not, and a proxy with this profile tells the runtime behind it, which
+/// may run without the profile, to add nothing by itself.
 pub fn rewrite_body(
     path: &str,
     body: &[u8],
     p: &P2pProfile,
 ) -> Result<Vec<u8>, (StatusCode, &'static str)> {
-    if body.is_empty() || !p.session_routes.contains(&path) {
-        return Ok(body.to_vec());
+    if body.is_empty() {
+        return Ok(Vec::new());
     }
     let mut v: Value = serde_json::from_slice(body)
         .map_err(|_| (StatusCode::BAD_REQUEST, "request body must be JSON"))?;
@@ -231,20 +249,34 @@ pub fn rewrite_body(
         ));
     };
     let asked = [
-        obj.get("max_tokens").and_then(Value::as_u64),
-        obj.get("max_completion_tokens").and_then(Value::as_u64),
-        obj.get("options")
-            .and_then(|o| o.get("num_predict"))
-            .and_then(Value::as_u64),
+        obj.get("max_tokens"),
+        obj.get("max_completion_tokens"),
+        obj.get("options").and_then(|o| o.get("num_predict")),
     ];
-    if asked.iter().flatten().any(|n| *n > p.max_tokens) {
+    // SECURITY: a value that is not a whole number up to the limit is refused too: -1 means "no limit" to Ollama
+    // (CWE-770).
+    let fits = |v: &Value| v.is_null() || v.as_u64().is_some_and(|n| n <= p.max_tokens);
+    if !asked.into_iter().flatten().all(fits) {
         return Err((
             StatusCode::BAD_REQUEST,
             "max_tokens is above this node's limit",
         ));
     }
-    // SECURITY: the caller's session id is replaced, never trusted (C1, CWE-639).
-    obj.insert("session_id".into(), Value::String(fresh_session_id()));
+    if CHAT_ROUTES.contains(&path) {
+        let named = |f: &&str| obj.get(*f).is_some_and(|v| !v.is_null());
+        if DATABASE_FIELDS.iter().any(named) {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                "databases of this computer are not available in the p2p-ai profile",
+            ));
+        }
+        // SECURITY: set last, so the caller's own value never counts.
+        obj.insert(AUTO_CONTEXT_FIELD.into(), Value::Bool(false));
+    }
+    if p.session_routes.contains(&path) {
+        // SECURITY: the caller's session id is replaced, never trusted (C1, CWE-639).
+        obj.insert("session_id".into(), Value::String(fresh_session_id()));
+    }
     serde_json::to_vec(&v).map_err(|_| (StatusCode::BAD_REQUEST, "request body must be JSON"))
 }
 
@@ -403,7 +435,50 @@ mod tests {
         assert_ne!(again["session_id"], v["session_id"], "fresh per request");
         assert!(rewrite_body("/api/chat", br#"{"max_tokens":101}"#, &p).is_err());
         assert!(rewrite_body("/api/generate", br#"{"options":{"num_predict":500}}"#, &p).is_err());
+        // SECURITY: no value gets around the limit, on routes with and without a session id (CWE-770).
+        for path in ["/api/generate", "/v1/completions"] {
+            for bad in ["-1", "-2", "1e9", "101", "\"9\"", "100.5"] {
+                for body in [
+                    format!("{{\"max_tokens\":{bad}}}"),
+                    format!("{{\"max_completion_tokens\":{bad}}}"),
+                    format!("{{\"options\":{{\"num_predict\":{bad}}}}}"),
+                ] {
+                    assert!(rewrite_body(path, body.as_bytes(), &p).is_err(), "{body}");
+                }
+            }
+            for good in ["null", "0", "100"] {
+                let body = format!("{{\"max_tokens\":{good}}}");
+                assert!(rewrite_body(path, body.as_bytes(), &p).is_ok(), "{body}");
+            }
+        }
         assert!(rewrite_body("/api/chat", b"[1]", &p).is_err());
         assert_eq!(rewrite_body("/api/tags", b"", &p).unwrap(), b"");
+    }
+
+    /// CWE-200: chats of remote callers never use the databases of this computer.
+    #[test]
+    fn chats_do_not_reach_the_databases_of_this_computer() {
+        let mut p = profile();
+        for sessions in [&["/api/chat", "/v1/chat/completions"][..], &[]] {
+            p.session_routes = sessions;
+            for path in CHAT_ROUTES {
+                for body in [
+                    r#"{"model":"m"}"#,
+                    r#"{"model":"m","nexus_auto_context":true,"nexus_catdb":null}"#,
+                ] {
+                    let out = rewrite_body(path, body.as_bytes(), &p).unwrap();
+                    let v: Value = serde_json::from_slice(&out).unwrap();
+                    assert_eq!(v[AUTO_CONTEXT_FIELD], false);
+                    assert_eq!(v.get("session_id").is_some(), !sessions.is_empty());
+                }
+                for field in DATABASE_FIELDS {
+                    let body = format!("{{\"model\":\"m\",\"{field}\":\"diary\"}}");
+                    assert!(rewrite_body(path, body.as_bytes(), &p).is_err());
+                }
+            }
+        }
+        // Other routes know nothing of the field.
+        let out = rewrite_body("/v1/embeddings", br#"{"input":"a"}"#, &p).unwrap();
+        assert_eq!(out, br#"{"input":"a"}"#);
     }
 }
