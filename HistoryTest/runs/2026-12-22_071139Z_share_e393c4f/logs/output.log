@@ -1,0 +1,14 @@
+test ipfs::tests::multipart_wraps_car ... ok
+test ipfs::tests::routing_answer_keeps_only_tls_dns_gateways ... ok
+test ipfs::tests::urls_reparse_cids ... ok
+test ipfs::tests::settings_default_off_and_validated ... ok
+test result: ok. 73 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.01s
+test pin_sends_token_to_pinning_service_and_car_to_kubo ... ok
+routing found 9 https gateways
+test fetch_refuses_tampered_car_then_installs_from_honest_gateway ... ok
+https://trustless-gateway.link: Err("http_status:526")
+https://a-fil-http.aur.lu: Ok(119874)
+verified 1 blocks from https://a-fil-http.aur.lu
+test live_routing_and_trustless_car ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1533 filtered out; finished in 0.00s

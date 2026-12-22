@@ -1,0 +1,4 @@
+NEXUS_BATCHED_FORWARD=0
+BML3 before=Some("layer_profile attention_s=0.00 attention_kernel_s=0.00 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=24") after=Some("layer_profile attention_s=0.00 attention_kernel_s=0.00 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=40")
+NEXUS_BATCHED_FORWARD=1
+BML3 before=Some("layer_profile attention_s=0.00 attention_kernel_s=0.00 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=24") after=Some("layer_profile attention_s=0.00 attention_kernel_s=0.00 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=29")

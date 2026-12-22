@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6770c6dc579669880e3eec955759a2e750fe2311ddc5927071bed0d3f1dd4086",
+   "size": 3087
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c870842d4dd4af8c53ead3f7d7c3efe5af62597548bc677babcd087afc07d256",
+   "size": 130
+  },
+  "logs/bml3_expert_passes.log": {
+   "sha256": "cd9e0a7232d582726f430fb72938b598383af2fc84306eb725ae4525461ec681",
+   "size": 628
+  },
+  "logs/kernels.log": {
+   "sha256": "a5594a38c4c91ae65a7b6adc61e5ac7d524b46bc04b846f68715c49636a164de",
+   "size": 1161
+  },
+  "logs/loader_tests.log": {
+   "sha256": "7fb39a3e3a7449546e2c107020e72f4b888dfa638fe084a64fb29bd311b4fb5b",
+   "size": 23611
+  },
+  "logs/runtime_recheck.log": {
+   "sha256": "f9a9e3701f571bd460f0f42c2cb495dd132795b404975ab883b475a8c6a632b2",
+   "size": 438
+  },
+  "logs/runtime_tests.log": {
+   "sha256": "2e8dac128ed29e28681c345992eb31402de49eef0ac1627cc01aabe8c15eba15",
+   "size": 128179
+  },
+  "results/summary.txt": {
+   "sha256": "5e55c063e34afe51264059c38895805e54dc3682fde89e7db5ba8aac5dcc62f7",
+   "size": 323
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fc544dc9996b0d5a6e23930153780dc047902e700fcf12509536288f76d5f2cd",
+  "run_id": "2026-12-22_052223Z_bench_a929eff"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T07:00:34Z",
+  "commit": "ac9395816239e1e7a3115da788a54da7ff9066fa",
+  "count_unit": "",
+  "date_utc": "2026-12-22T07:00:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_070034Z_runtime-bml_ac93958",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/runtime_tests.log": {
+    "secret": 50
+   }
+  },
+  "requested_by": "Learn big-model speed tricks from TPU video (BML-1, BML-3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-1 low-bit kernels + BML-3 short verify: unit/integration tests",
+  "verdict": "pass",
+  "verdict_reason": "All tests pass after the intended count update."
+ },
+ "schema": 1
+}

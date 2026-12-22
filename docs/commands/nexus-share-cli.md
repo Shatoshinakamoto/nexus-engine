@@ -11,7 +11,7 @@ are handed to the [`nexus-share`](nexus-share.md) tool. Code: `claude-rust/core/
 nexus share status [--runtime URL]
 nexus share seed NAME [--runtime URL]
 nexus share fetch MANIFEST.json [--runtime URL]
-nexus share <pack|verify|install|inspect-lora|profile|fit|cid|index-add|index-merge|search|show|snapshot|preview|lease|availability|vote|votes> ...
+nexus share <pack|verify|install|inspect-lora|profile|fit|cid|index-add|index-merge|search|show|snapshot|preview|lease|availability|vote|votes|away|recruit> ...
 nexus share help-tool
 ```
 
@@ -25,7 +25,7 @@ nexus share help-tool
 | `status` | Seeding store use and cap, package folders ready to seed, installed packages, the last fetch's state and result | `GET /v1/nexus/swarm/share/status` |
 | `seed NAME` | Verifies `swarm/share/packages/NAME/` (signed manifest, CAR root = signed root) and adds its blocks to the seeding store | `POST /v1/nexus/swarm/share/seed` |
 | `fetch MANIFEST.json` | Sends the signed manifest text; the runtime fetches the package from community seeders and installs it in `swarm/share/installed/<manifest CID>/` (answers 202; follow with `status`) | `POST /v1/nexus/swarm/share/fetch` |
-| `pack`, `verify`, `install`, `inspect-lora`, `profile`, `fit`, `cid`, `index-add`, `index-merge`, `search`, `show`, `snapshot`, `preview`, `lease`, `availability`, `vote`, `votes` | Passed unchanged to `nexus-share` (beside `nexus`, else on PATH); see [nexus-share](nexus-share.md) for every flag | none |
+| `pack`, `verify`, `install`, `inspect-lora`, `profile`, `fit`, `cid`, `index-add`, `index-merge`, `search`, `show`, `snapshot`, `preview`, `lease`, `availability`, `vote`, `votes`, `away`, `recruit` | Passed unchanged to `nexus-share` (beside `nexus`, else on PATH); see [nexus-share](nexus-share.md) for every flag | none |
 | `help-tool` | Shows `nexus-share --help` | none |
 
 ## Options

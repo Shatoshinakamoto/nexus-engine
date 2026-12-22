@@ -8,6 +8,86 @@
   `Ledger::pages_in_generation(site, generation)`. Regression tests added: a ledger unit test
   (`pages_in_generation_is_per_generation_not_cumulative`) and an e2e test
   (`a_site_at_its_page_cap_still_refreshes`). Found on the 2026-12-21 PC pass (`pc-pass-runs-2026-12-21x.zip`).
+## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
+
+### Changed
+- Owner rule (2026-12-22 07:20Z): network benchmarking follows the decentralized design of the community sharing hub.
+  [NETWORK-BENCHMARK-SCORING-PLAN.md](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md) gains principle 8, section 8.7
+  (signed job/claim/result records on the peer network, rules anyone can recompute; gateways and the master become
+  optional relays and witnesses), decision NBS-D11 and rows NBS-32..38. Master roadmap row now 39 | 18 | 4 | 17.
+
+## 2026-12-22 - NBS-15/18 follow-ups (roadmap)
+
+### Changed
+- Plan rows NBS-15 and NBS-18 note the network follow-ups built in nexus-p2p-network: queue log compaction
+  (ee0d000e), one queue across replicas over Redis (b68e495d), and benchmark credits in the contributor ledger
+  (14d11ca4). Docs only here.
+
+## 2026-12-22 - NBS-19 done (roadmap)
+
+### Changed
+- Plan row NBS-19 done: sealed item vault in nexus-p2p-private (0bf30b4) with `p2pbench vault-open` in
+  nexus-p2p-network (83670985), on top of the queue-log replica and snapshot witness. Docs only here.
+
+## 2026-12-22 - NBS-19 partial (roadmap)
+
+### Changed
+- Plan row NBS-19 partial: master queue-log replica and score snapshot witness built in nexus-p2p-private (fcb3c30)
+  with the gateway route `GET /v1/bench/log` in nexus-p2p-network (8aa0c37f); sealed item vault open. Docs only here.
+## 2026-12-22 - CSH-13 recruit action and publisher-away mode
+
+### Added
+- `crates/nexus-share/src/recruit.rs`: `nexus-share-away-v1` signed requests ("keep my listings up for N days",
+  own listings only, 1-500 items, at most 30 days) and `pick`, which chooses followed or away-covered items below
+  the provider target within a byte/item budget, fewest providers first. CLI `nexus-share away` and
+  `nexus-share recruit`; `nexus share` passes both through.
+
+## 2026-12-22 - CSH-20/21 optional public IPFS (off by default)
+
+### Added
+- `crates/nexus-share/src/ipfs.rs`: IPFS settings from `NEXUS_SHARE_IPFS*` / `NEXUS_SHARE_PINNING_*` (validated
+  URLs), Delegated Routing V1 answer parser (keeps HTTP trustless gateways on DNS names with TLS), CAR, pin and
+  Kubo request builders. No network code.
+- `crates/nexus-runtime/src/share_ipfs.rs`: routes `GET /v1/nexus/swarm/share/ipfs/status`,
+  `POST /v1/nexus/swarm/share/ipfs/fetch` (routing + gateway CAR fetch, installed with full verification) and
+  `POST /v1/nexus/swarm/share/ipfs/pin` (Pinning Service API, local Kubo import + provide). Refused while off or
+  under Offline Mode. Lab test `tests/share_ipfs_lab.rs` (mocks) and an ignored live test.
+
+## 2026-12-22 - CSH-26 dataset kind (off by default)
+
+### Added
+- `crates/nexus-share/src/dataset.rs`: the `dataset` kind packs, verifies and installs only with
+  `NEXUS_SHARE_DATASETS=on`: JSONL (objects), CSV or TSV plus a required `README.md` datasheet; every line goes
+  through a personal-data screen (phone, US SSN, Luhn-valid card, e-mail) that refuses the package
+  (`dataset_pii:<file>:<line>:<what>`); strict compat block (format, files, rows, `nexus-share-pii-v1`).
+
+### Changed
+- Datasets follow the model licence rules (registry lookup, notice file, pointer-only for unknown/no-host).
+- `kinds::check_content_with(kind, dir, datasets)` takes the switch explicitly; `check_content` reads the env.
+
+## 2026-12-22 - CSH-22 model kind licence rules and size limits
+
+### Added
+- `crates/nexus-share/src/licence.rs`: model packages look their licence up in `registry/unx-license-flags.json`;
+  unknown, `NOASSERTION` and no-host licences can only be listed pointer-only (`licence_pointer_only:*`), attribution
+  licences need a `LICENSE`/`NOTICE` file at the package root (`licence_file_missing`). `pack` applies it.
+
+### Changed
+- `nexus-share seed` and the runtime seed path (`share_node::seed_package`) verify the manifest first and refuse
+  pointer-only and no-redistribute packages (`pointer_only`).
+- `nexus-share verify|install|fetch` and the runtime fetch route size their limits from the signed file sizes
+  (total + 2 % + 64 MiB, at most 4 TiB) instead of a fixed 1 GiB, unless `--max-bytes` is given.
+
+## 2026-12-22 - CSH-24 embodied-pack and nxdb-pack kinds
+
+### Added
+- `crates/nexus-share/src/packs.rs`: the `embodied-pack` kind checks its one pack file with nexus-embodb's verifier
+  (`pack::verify_head_with`, `verify_segment`, `pack_v2::check_segments`), `nxdb-pack` with nxdb's
+  `body_pack::verify`; manifests carry a strict pack compat block (format, pack key, apps, segments, Merkle root,
+  v2 counts). `nexus-share pack|verify|install --kind embodied-pack|nxdb-pack` now work.
+
+### Changed
+- nexus-share depends on nexus-embodb and nxdb (first-party, path dependencies; no new third-party crates).
 ## 2026-12-22 - NBS-23 import review list reader
 
 ### Added
@@ -116,6 +196,22 @@
 - Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-22 done, master row 11 / 6 / 15.
 - `Cargo.lock` regenerated for nexus-database main's new `zstd 0.14.5` / `zstd-safe 8.4.0` (OSV: no advisories,
   2026-12-22); engine CI's lock check was failing without it.
+
+## 2026-12-22 - BML-1 in-place low-bit GGUF weights and BML-3 short verify windows (opt-in)
+
+### Added
+- `NEXUS_LOWBIT_NATIVE=1`: direct GGUF loads keep `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ3_XXS`, `IQ3_S`,
+  `IQ4_XS`, `Q2_K` and `Q3_K` tensors in place (new dtype `NexusTensorDtype::LowBit`) and run them on
+  `nexus-runtime::lowbit` kernels: one-input and multi-input (block decoded once for up to 8 inputs) matvecs, fused
+  AVX2 group kernels for IQ2/IQ3 with a bit-identical portable form (`NEXUS_LOWBIT_PORTABLE=1`).
+- `NEXUS_BATCHED_VERIFY=1`: chains of 2 to 8 tokens of a model larger than half the RAM take the batched pass, so a
+  speculative verify reads each distinct expert once (`chain_takes_batched_pass`, unit-tested).
+- Tests `bml1_lowbit_matvec`, `bml1_lowbit_native` (real model, gated by `NEXUS_LOWBIT_MODEL`),
+  `bml3_short_chain_verify`; feature page `docs/features/native-lowbit-kernels.md`.
+
+### Changed
+- IQ1/IQ2/IQ3 GGUF tensors now load (transcoded to Q8_0 through the oracle-checked decoders) instead of being refused.
+- `quant::dequantize_block_into` and `iq_dequant::iq_groups` exposed for block-at-a-time kernels.
 
 ## 2026-12-22 - BML study: big-model lessons from the free-TPU video
 
