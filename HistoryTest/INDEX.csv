@@ -2749,3 +2749,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_152326Z_runtime-bml_d2c5720,2026-12-22T15:23:26Z,runtime-bml,d2c5720,main,cloud container,fail,9,3,0,"BML-11: two earlier runs of the real-model tests, with the failures that led to fixes"
 2026-12-22_152326Z_runtime-bml_f511157,2026-12-22T15:23:26Z,runtime-bml,f511157,main,cloud container,pass,93,0,3,"BML-11: thinking cap on Anthropic requests, and keep-alives that reach dialect clients"
 2026-12-22_153209Z_claude-rust_b2740c8,2026-12-22T15:32:09Z,claude-rust,b2740c8,claude/project-thread-l0hj4z,cloud container,pass,1404,0,,Dialogs name the real protection; --sandbox on refuses without a sandbox
+2026-12-22_154031Z_mcp-gateway_75575ae,2026-12-22T15:40:31Z,mcp-gateway,75575ae,,cloud container,pass,668,0,6,"Ask me first on read-only tools: gateway, CLI and live proxy check"

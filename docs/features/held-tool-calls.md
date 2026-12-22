@@ -143,6 +143,8 @@ No new dependency. The desktop side uses the crates and npm packages already pin
 
 ## 8. Test evidence
 
+- [`2026-12-22_154031Z_mcp-gateway_75575ae`](../../HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md): Ask me first on a
+  Read only tool, with the real gateway and the real proxy: one yes allows one read, a declined read never runs.
 - [`2026-12-12_224712Z_approval-desktop_d61e82d`](../../HistoryTest/runs/2026-12-12_224712Z_approval-desktop_d61e82d/RUN.md):
   claude-rust-core full suite, 499 passed, 0 failed, 5 ignored (includes parity 13/13 and the bridge test
   `held_gateway_calls_are_approved_only_in_the_native_dialog`).

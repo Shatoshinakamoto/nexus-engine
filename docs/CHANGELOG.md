@@ -8,7 +8,7 @@
   longer leaves such a tool out of the approval list. No catalog tool uses that combination today.
 
 Pages: [held tool calls](features/held-tool-calls.md), [MCP gateway](MCP-GATEWAY.md). Security log:
-[2026-12-22](SECURITY-LOG.md). Run: `HistoryTest/runs/@RUN@`.
+[2026-12-22](SECURITY-LOG.md). Run: `HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae`.
 
 ## 2026-12-22 - Dialogs name the protection that is really there, and `nexus --sandbox on` refuses on Windows
 

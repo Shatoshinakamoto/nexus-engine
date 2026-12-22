@@ -5,7 +5,7 @@
 - **Affected:** `packages/mcp-gateway/src/host/gateway-http.ts` (`parseGatewayConfig`), `scripts/generate-registry.mjs`, `packages/nexus-cli/src/commands/toolkits.ts` (`tools add`, which left a readonly tool out of the approval list without a word).
 - **What changed:** the three places accept a tool of any risk level. The hold, the approver token, the one-time approval id and the proxy were already independent of the level and did not change.
 - **Why it is secure now:** a hold only ever takes away; it grants nothing (NIST AC-3, AC-6). A name that is not allowed or is listed twice still stops the gateway, so a typing mistake cannot leave a tool without its hold (CWE-20, NIST CM-6). A held 202 answer is not cached by the proxy and a call with an approval id skips the cache, so one yes allows one read.
-- **Verification:** unit and HTTP tests of the gateway (a declined read never reaches the tool, an approved one runs once), the live proxy and gateway check: `HistoryTest/runs/@RUN@`.
+- **Verification:** unit and HTTP tests of the gateway (a declined read never reaches the tool, an approved one runs once), the live proxy and gateway check: `HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae`.
 
 ## 2026-12-22 — Questions claimed a sandbox that was not there; `nexus --sandbox on` ran commands on Windows without one
 - **Type:** patch
