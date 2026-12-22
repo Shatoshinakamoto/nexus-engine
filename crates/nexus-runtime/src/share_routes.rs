@@ -67,7 +67,7 @@ pub fn share_root(swarm_dir: &Path) -> PathBuf {
 }
 
 /// The swarm folder that holds the share folders, whether or not the swarm runs.
-fn share_dir() -> Option<PathBuf> {
+pub(crate) fn share_dir() -> Option<PathBuf> {
     crate::swarm_node::community()
         .map(|(_, _, d)| d)
         .or_else(crate::share_ipfs::swarm_dir)
@@ -359,6 +359,28 @@ pub struct SearchParams {
     /// 1 to 100 (default 50).
     pub limit: Option<u32>,
     pub offset: Option<u32>,
+    /// An SPDX licence expression, matched exactly (CSH-45).
+    pub licence: Option<String>,
+    /// Largest package size in bytes.
+    pub max_bytes: Option<u64>,
+    /// Only the newest version per publisher and name (default true).
+    pub latest: Option<bool>,
+    /// Only listings that also carry a post-quantum signature.
+    pub pq: Option<bool>,
+    /// Only listings of this publisher key (64 lowercase hex).
+    pub publisher: Option<String>,
+    /// Smallest NEXUS Universal Score, 0 to 1000 (NBS-26).
+    pub min_score: Option<u32>,
+    /// A model type signature (`t2t`, `t2i`, ...): only models with a score for it.
+    pub score_type: Option<String>,
+    /// With `score_type`: smallest type score, 0 to 1000.
+    pub min_type_score: Option<u32>,
+    /// Only models whose score comes from network-verified results.
+    pub bench_verified: Option<bool>,
+    /// `newest` (default), `score`, `type`, `value` or `smallest` (CSH-32).
+    pub sort: Option<String>,
+    /// `mine`: only adapters whose base family or base file is among the models installed here (CSH-44).
+    pub fits: Option<String>,
 }
 
 /// Checks the search parameters and builds an index query.
@@ -388,17 +410,76 @@ pub fn search_query(p: &SearchParams) -> Result<nexus_share::index::Query, &'sta
         }
         Ok(v)
     };
-    let kind = match short(&p.kind, 32)? {
+    let mut kind = match short(&p.kind, 32)? {
         None => None,
         Some(k) => Some(nexus_share::kinds::Kind::parse(&k).ok_or("bad_kind")?),
     };
+    // CSH-44: "fits my models" is about adapters. The handler adds the families and file hashes of the installed
+    // models; here only the word and the kind are checked.
+    match short(&p.fits, 16)?.as_deref() {
+        None => {}
+        Some("mine") => match kind {
+            None => kind = Some(nexus_share::kinds::Kind::Lora),
+            Some(nexus_share::kinds::Kind::Lora) => {}
+            Some(_) => return Err("bad_fits"),
+        },
+        Some(_) => return Err("bad_fits"),
+    }
+    // SECURITY: SPDX expression characters only (CWE-20); the index binds the value (CWE-89).
+    let licence = short(&p.licence, 64)?;
+    if licence.as_deref().is_some_and(|l| {
+        !l.bytes().all(|b| {
+            b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'+' | b'(' | b')' | b' ')
+        })
+    }) {
+        return Err("bad_licence");
+    }
+    let publishers = match short(&p.publisher, 64)? {
+        None => Vec::new(),
+        Some(k)
+            if k.len() == 64
+                && k.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) =>
+        {
+            vec![k]
+        }
+        Some(_) => return Err("bad_publisher"),
+    };
+    let score = |v: Option<u32>| match v {
+        Some(n) if n > 1000 => Err("bad_score"),
+        other => Ok(other),
+    };
+    let score_type = word(&p.score_type)?;
+    let min_type_score = score(p.min_type_score)?;
+    use nexus_share::index::SortBy;
+    let sort = match short(&p.sort, 16)?.as_deref() {
+        None | Some("newest") => SortBy::Newest,
+        Some("score") => SortBy::Universal,
+        Some("type") => SortBy::TypeScore,
+        Some("value") => SortBy::Value,
+        Some("smallest") => SortBy::Smallest,
+        Some(_) => return Err("bad_sort"),
+    };
+    // The index refuses these too; checking here gives the desktop one fixed code before the index is opened.
+    if score_type.is_none() && (min_type_score.is_some() || sort == SortBy::TypeScore) {
+        return Err("score_type_required");
+    }
     Ok(nexus_share::index::Query {
         text: short(&p.q, 200)?,
         kind,
         category: word(&p.category)?,
         tag: word(&p.tag)?,
+        licence,
+        max_bytes: p.max_bytes,
+        publishers,
+        pq_only: p.pq.unwrap_or(false),
         include_mature: p.mature.unwrap_or(false),
-        latest_only: true,
+        latest_only: p.latest.unwrap_or(true),
+        min_universal: score(p.min_score)?,
+        score_type,
+        min_type_score,
+        bench_verified: p.bench_verified.unwrap_or(false),
+        sort,
         limit: p.limit.unwrap_or(50).clamp(1, 100),
         offset: p.offset.unwrap_or(0).min(100_000),
         ..Default::default()
@@ -407,17 +488,34 @@ pub fn search_query(p: &SearchParams) -> Result<nexus_share::index::Query, &'sta
 
 /// `GET /v1/nexus/swarm/share/search` (management token): listings in the local index.
 pub async fn handle_search(
+    axum::extract::State(state): axum::extract::State<
+        std::sync::Arc<crate::server::RuntimeAppState>,
+    >,
     axum::extract::Query(p): axum::extract::Query<SearchParams>,
 ) -> Response {
-    let q = match search_query(&p) {
+    let mut q = match search_query(&p) {
         Ok(q) => q,
         Err(e) => return err(StatusCode::UNPROCESSABLE_ENTITY, e),
     };
+    let mine = p.fits.as_deref().map(str::trim) == Some("mine");
     let running = crate::swarm_node::community().is_some();
     let Some(swarm_dir) = share_dir() else {
         return Json(json!({"ok": true, "running": false, "listings": []})).into_response();
     };
+    let models_dir = state.models_dir.clone();
     let r = tokio::task::spawn_blocking(move || {
+        if mine {
+            // CSH-44: the families and remembered file hashes of the models installed here.
+            let (models, _) = crate::share_fit::my_models(&models_dir, &share_root(&swarm_dir));
+            let (families, hashes) = crate::share_fit::my_filter(&models);
+            // SECURITY: an empty filter would mean "no filter" to the index, so no models means no results
+            // (fail closed), never every listing.
+            if families.is_empty() && hashes.is_empty() {
+                return Ok(json!([]));
+            }
+            q.families = families;
+            q.base_sha256 = hashes;
+        }
         let path = index_path(&swarm_dir);
         if !path.exists() {
             return Ok(json!([]));
@@ -596,9 +694,17 @@ pub struct PackRequest {
 
 /// The publisher key folder: `NEXUS_SHARE_KEY_DIR`, otherwise `~/.nexus/share-keys` (the folder the `nexus-share`
 /// examples and the IDE use, so one person has one publisher identity).
+///
+/// NEXUS Desktop sets the variable for the runtime it starts only when its data folder was chosen with
+/// `--nexus-data-dir` (a portable copy or a test copy): such a copy keeps its own keys in
+/// `<data folder>/share-keys` and never reads or writes the usual folder (PC finding 2026-12-22, CSH-PC-3b).
 fn publisher_key_dir(home: Option<&Path>) -> Option<PathBuf> {
-    std::env::var_os("NEXUS_SHARE_KEY_DIR")
-        .filter(|v| !v.is_empty())
+    key_dir_from(std::env::var_os("NEXUS_SHARE_KEY_DIR"), home)
+}
+
+/// [`publisher_key_dir`] for a given value of the variable (`None` or empty: not set).
+fn key_dir_from(var: Option<std::ffi::OsString>, home: Option<&Path>) -> Option<PathBuf> {
+    var.filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .or_else(|| home.map(|h| h.join(".nexus").join("share-keys")))
 }
@@ -701,6 +807,31 @@ pub fn pack_checked(
 
 static PACK_BUSY: AtomicBool = AtomicBool::new(false);
 
+/// Holds the one-pack lock; dropping it frees the lock.
+///
+/// # Security
+/// The job owns the guard, so the lock is freed when the job ends, also when it panics and also when the app
+/// that asked has gone away in the meantime. A lock freed by the request handler would stay taken for good in
+/// that last case, and nothing could be packed until the runtime is started again (CWE-667, CWE-400).
+struct PackJob;
+
+impl PackJob {
+    /// Takes the lock; `None` when a pack is already running.
+    fn begin() -> Option<Self> {
+        if PACK_BUSY.swap(true, Ordering::SeqCst) {
+            None
+        } else {
+            Some(Self)
+        }
+    }
+}
+
+impl Drop for PackJob {
+    fn drop(&mut self) {
+        PACK_BUSY.store(false, Ordering::SeqCst);
+    }
+}
+
 /// `POST /v1/nexus/swarm/share/pack` (management token). Works with the swarm off: it only writes local files.
 pub async fn handle_pack(Json(req): Json<PackRequest>) -> Response {
     let Some(swarm_dir) = crate::share_ipfs::swarm_dir() else {
@@ -714,20 +845,17 @@ pub async fn handle_pack(Json(req): Json<PackRequest>) -> Response {
         return err(StatusCode::CONFLICT, "no home folder for the publisher key");
     };
     // SECURITY: one pack at a time; hashing a large model uses a lot of disk (CWE-770).
-    if PACK_BUSY.swap(true, Ordering::SeqCst) {
+    let Some(job) = PackJob::begin() else {
         return err(StatusCode::TOO_MANY_REQUESTS, "a pack is already running");
-    }
+    };
     let dry = req.dry_run;
     let r = tokio::task::spawn_blocking(move || {
-        let r = pack_checked(&swarm_dir, &keys, home.as_deref(), &req);
-        PACK_BUSY.store(false, Ordering::SeqCst);
-        r
+        // SECURITY: the lock is freed when this job ends, not when the request does (see `PackJob`).
+        let _job = job;
+        pack_checked(&swarm_dir, &keys, home.as_deref(), &req)
     })
     .await
-    .unwrap_or_else(|_| {
-        PACK_BUSY.store(false, Ordering::SeqCst);
-        Err("join_failed".into())
-    });
+    .unwrap_or_else(|_| Err("join_failed".into()));
     if !dry {
         record(if r.is_ok() {
             "share-packed"
@@ -754,6 +882,87 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         std::fs::canonicalize(d).unwrap()
+    }
+
+    /// PC finding 2026-12-22 (CSH-PC-3b): a desktop copy with its own data folder names its own key folder; with
+    /// nothing set, the usual folder (where people already have their keys) is used.
+    #[test]
+    fn the_key_folder_is_the_named_one_or_the_usual_one() {
+        let home = Path::new("/home/u");
+        let usual = Some(home.join(".nexus").join("share-keys"));
+        assert_eq!(key_dir_from(None, Some(home)), usual);
+        assert_eq!(key_dir_from(Some("".into()), Some(home)), usual);
+        assert_eq!(
+            key_dir_from(Some("/data/copy/share-keys".into()), Some(home)),
+            Some(PathBuf::from("/data/copy/share-keys"))
+        );
+        // Named: no home folder is needed. Neither: no folder, so nothing is signed (fail closed).
+        assert_eq!(
+            key_dir_from(Some("/data/copy/share-keys".into()), None),
+            Some(PathBuf::from("/data/copy/share-keys"))
+        );
+        assert_eq!(key_dir_from(None, None), None);
+    }
+
+    /// A separate key folder gets the new key; the usual folder is neither created nor changed.
+    #[test]
+    fn packing_with_a_separate_key_folder_leaves_the_usual_one_alone() {
+        let w = work("keys");
+        let home = w.join("home");
+        let src = home.join("docs").join("persona");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("prompt.md"), "# Hi\n").unwrap();
+        let swarm = home.join("swarm");
+        std::fs::create_dir_all(share_root(&swarm)).unwrap();
+        let req = |version: &str| -> PackRequest {
+            serde_json::from_value(json!({
+                "source": src.display().to_string(), "kind": "prompt", "name": "persona", "version": version,
+                "title": "Persona", "summary": "Says hi.", "licence": "CC0-1.0"
+            }))
+            .unwrap()
+        };
+        let publisher = |v: &Value| v["packed"]["publisher_key"].as_str().unwrap().to_string();
+        // The usual folder, as before: the key is made there on first use and used again afterwards.
+        let usual = key_dir_from(None, Some(&home)).unwrap();
+        let first = publisher(&pack_checked(&swarm, &usual, Some(&home), &req("1.0.0")).unwrap());
+        let key_file = usual.join("share-ed25519.pk8");
+        let before = std::fs::read(&key_file).unwrap();
+        assert_eq!(
+            publisher(&pack_checked(&swarm, &usual, Some(&home), &req("1.0.1")).unwrap()),
+            first
+        );
+        // A copy with its own data folder: another key, in its folder; the usual key file is untouched.
+        let own =
+            key_dir_from(Some(w.join("copy").join("share-keys").into()), Some(&home)).unwrap();
+        let second = publisher(&pack_checked(&swarm, &own, Some(&home), &req("2.0.0")).unwrap());
+        assert_ne!(second, first);
+        assert!(own.join("share-ed25519.pk8").is_file());
+        assert_eq!(std::fs::read(&key_file).unwrap(), before);
+        assert_eq!(std::fs::read_dir(&usual).unwrap().count(), 1);
+        // The key folder of the copy cannot be published either.
+        let mut bad = req("3.0.0");
+        bad.source = own.display().to_string();
+        assert_eq!(
+            pack_checked(&swarm, &own, Some(&home), &bad).unwrap_err(),
+            "source_not_allowed"
+        );
+        std::fs::remove_dir_all(&w).ok();
+    }
+
+    #[test]
+    fn the_pack_lock_is_freed_when_the_job_ends_or_panics() {
+        // The only test that takes this lock (the route itself is exercised by scripts/real gates).
+        let job = PackJob::begin().expect("free at the start");
+        assert!(PackJob::begin().is_none(), "one pack at a time");
+        drop(job);
+        let job = PackJob::begin().expect("free after the job ended");
+        let r = std::thread::spawn(move || {
+            let _job = job;
+            panic!("the job failed");
+        })
+        .join();
+        assert!(r.is_err());
+        assert!(PackJob::begin().is_some(), "free after the job panicked");
     }
 
     #[test]
@@ -879,6 +1088,112 @@ mod tests {
             }),
             "bad_text"
         );
+        // CSH-45: every index filter the desktop can set is checked here first.
+        let full = search_query(&SearchParams {
+            licence: Some("MIT OR Apache-2.0".into()),
+            max_bytes: Some(1 << 30),
+            latest: Some(false),
+            pq: Some(true),
+            publisher: Some("ab".repeat(32)),
+            min_score: Some(700),
+            score_type: Some("t2t".into()),
+            min_type_score: Some(650),
+            bench_verified: Some(true),
+            sort: Some("smallest".into()),
+            fits: Some("mine".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(full.licence.as_deref(), Some("MIT OR Apache-2.0"));
+        assert_eq!(full.max_bytes, Some(1 << 30));
+        assert!(!full.latest_only && full.pq_only && full.bench_verified);
+        assert_eq!(full.publishers, vec!["ab".repeat(32)]);
+        assert_eq!(
+            (full.min_universal, full.min_type_score),
+            (Some(700), Some(650))
+        );
+        assert_eq!(full.sort, nexus_share::index::SortBy::Smallest);
+        // "Fits my models" is about adapters: the kind is set when it was left out.
+        assert_eq!(full.kind, Some(nexus_share::kinds::Kind::Lora));
+        // The defaults stay what they were: newest version only, no filters.
+        let plain = search_query(&SearchParams::default()).unwrap();
+        assert!(plain.latest_only && !plain.pq_only && plain.publishers.is_empty());
+        assert_eq!(plain.sort, nexus_share::index::SortBy::Newest);
+        for (p, code) in [
+            (
+                SearchParams {
+                    licence: Some("MIT; DROP TABLE items".into()),
+                    ..Default::default()
+                },
+                "bad_licence",
+            ),
+            (
+                SearchParams {
+                    licence: Some("x".repeat(65)),
+                    ..Default::default()
+                },
+                "bad_text",
+            ),
+            (
+                SearchParams {
+                    publisher: Some("AB".repeat(32)),
+                    ..Default::default()
+                },
+                "bad_publisher",
+            ),
+            (
+                SearchParams {
+                    publisher: Some("abc".into()),
+                    ..Default::default()
+                },
+                "bad_publisher",
+            ),
+            (
+                SearchParams {
+                    min_score: Some(1001),
+                    ..Default::default()
+                },
+                "bad_score",
+            ),
+            (
+                SearchParams {
+                    min_type_score: Some(5),
+                    ..Default::default()
+                },
+                "score_type_required",
+            ),
+            (
+                SearchParams {
+                    sort: Some("type".into()),
+                    ..Default::default()
+                },
+                "score_type_required",
+            ),
+            (
+                SearchParams {
+                    sort: Some("random()".into()),
+                    ..Default::default()
+                },
+                "bad_sort",
+            ),
+            (
+                SearchParams {
+                    fits: Some("all".into()),
+                    ..Default::default()
+                },
+                "bad_fits",
+            ),
+            (
+                SearchParams {
+                    fits: Some("mine".into()),
+                    kind: Some("model".into()),
+                    ..Default::default()
+                },
+                "bad_fits",
+            ),
+        ] {
+            assert_eq!(bad(p), code);
+        }
     }
 
     #[test]

@@ -1,0 +1,98 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-share v0.1.0 (<repo>/crates/nexus-share)
+   Compiling nexus-bench v0.1.0 (<repo>/crates/nexus-bench)
+   Compiling nexus-distil v0.1.0 (<repo>/crates/nexus-distil)
+   Compiling nexus-runtime v0.1.0 (<repo>/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 52s
+     Running tests/bml1_default_q2k.rs (<target>/debug/build/nexus-runtime/7cc8e587d4365343/out/bml1_default_q2k-7cc8e587d4365343)
+
+running 1 test
+test q2k_files_run_in_place_by_default_and_one_switch_goes_back ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/bml1_lowbit_matvec.rs (<target>/debug/build/nexus-runtime/0ec4df8bf95105de/out/bml1_lowbit_matvec-0ec4df8bf95105de)
+
+running 9 tests
+test decode_row_matches_whole_tensor_dequantization ... ok
+test iq_groups_rebuild_the_decoder_weights ... ok
+test hostile_shapes_and_lengths_fail_closed ... ok
+test lab_kernel_speed ... ignored
+test kinds_report_the_ggml_block_geometry ... ok
+test kernels_give_the_bits_of_decode_then_lanes ... ok
+test every_kind_matches_the_dequantize_reference ... ok
+test multi_input_gives_the_one_input_bits ... ok
+test raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/direct_load.rs (<target>/debug/build/nexus-runtime/cfc644c96ce4c4ce/out/direct_load-cfc644c96ce4c4ce)
+
+running 18 tests
+test bml1_split_set_keeps_the_same_types_in_place_as_the_single_file ... ok
+test engine_load_takes_a_gguf_path_directly ... ok
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test non_model_files_are_not_direct_sources ... ok
+test nti102_incomplete_split_set_is_refused_without_a_path ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test nti102_shard_linked_from_another_folder_is_refused ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test nti102_split_set_fit_facts_equal_the_single_file ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test ram_cap_refuses_before_allocating ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/rtm2_fit_facts_formats.rs (<target>/debug/build/nexus-runtime/69ebae3be46ffbd8/out/rtm2_fit_facts_formats-69ebae3be46ffbd8)
+
+running 3 tests
+test unreadable_files_are_refused_with_the_base_name_only ... ok
+test nexus_file_facts_equal_its_manifest_and_the_gguf_source ... ok
+test safetensors_resident_bytes_equal_the_direct_loader ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/rtm4_nxm_model_card.rs (<target>/debug/build/nexus-runtime/c0675d116bf430ef/out/rtm4_nxm_model_card-c0675d116bf430ef)
+
+running 3 tests
+test compile_refuses_non_cards_and_plain_nxm_has_no_card ... ok
+test embedded_card_round_trips_and_feeds_fit_facts ... ok
+test signed_card_verifies_and_an_edited_one_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+
+real	2m54.181s
+user	3m26.767s
+sys	0m13.160s
+exit 0

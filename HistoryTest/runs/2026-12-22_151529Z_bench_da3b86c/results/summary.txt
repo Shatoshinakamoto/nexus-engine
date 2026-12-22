@@ -1,0 +1,11 @@
+id: 2026-12-22_151529Z_bench_da3b86c
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 21
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 726.1
+commit: da3b86cbc2a6097bc5bfeada23a29c88073bcd27
+machine: cloud

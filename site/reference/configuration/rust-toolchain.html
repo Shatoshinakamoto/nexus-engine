@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rust-toolchain.toml (the pinned Rust release) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="rust-toolchain.toml (the pinned Rust release)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
+<details class="side-group" open><summary>Configuration <span class="count">23</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html" aria-current="page">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>rust-toolchain.toml (the pinned Rust release)</span></p>
+<article class="content prose">
+<h1 id="rust-toolchaintoml-the-pinned-rust-release"><code>rust-toolchain.toml</code> (the pinned Rust release)</h1>
+<p>Pinned to one exact release on 2026-12-22. Before that day the file said <code>stable</code>.</p>
+<h2 id="overview">Overview</h2>
+<p><code>rust-toolchain.toml</code> in the repository root names the one Rust release that builds this repository: <strong>1.100.1</strong>.
+It is the only place where that version is written. rustup reads the file for every <code>cargo</code> and <code>rustc</code> call made
+inside the checkout, so the CI runners, the owner's PC and every development machine use the same compiler, the
+same clippy lints and the same rustfmt.</p>
+<p>Why an exact release: the name <code>stable</code> moves by itself every six weeks. On 2026-12-22 the clippy lint
+<code>chunks_exact_to_as_chunks</code>, new in Rust 1.100, failed <code>main</code> with no code change, and a cloud machine whose
+<code>stable</code> was still Rust 1.97 reported the same code as clean (<a href="../project/changelog.html">changelog</a>, 2026-12-22). With an
+exact release the compiler changes only in a commit that someone makes, checks and can undo.</p>
+<p>A pin has one cost: it does not update itself. The section &quot;How and how often to raise it&quot; and the command
+<a href="../commands/rust-toolchain.html"><code>scripts/rust_toolchain.py</code></a> are there so that the pin does not grow old.</p>
+<h2 id="location-format-precedence-and-reload">Location, format, precedence and reload</h2>
+<ul>
+<li>
+<p><strong>Location:</strong> <code>rust-toolchain.toml</code> at the repository root. It is the only toolchain file in the repository. A
+test fails when a second one appears in a sub-folder (see Tests).</p>
+</li>
+<li>
+<p><strong>Format:</strong> TOML with one <code>[toolchain]</code> table
+(<a href="https://rust-lang.github.io/rustup/overrides.html" rel="noopener noreferrer" class="ext">rustup book, &quot;Overrides&quot;</a>, read on 2026-12-22).</p>
+</li>
+<li>
+<p><strong>Precedence:</strong> rustup uses the first of these that is set:</p>
+<ol>
+<li>a name on the command line, such as <code>cargo +nightly build</code>;</li>
+<li>the environment variable <code>RUSTUP_TOOLCHAIN</code>;</li>
+<li>a folder override made with <code>rustup override set</code>;</li>
+<li>this file (the toolchain file closest to the current folder wins);</li>
+<li>the machine's default toolchain.</li>
+</ol>
+<p>So 1 to 3 go around the pin. Use them only on purpose. A file named <code>rust-toolchain</code> (the old name, without
+<code>.toml</code>) in the same folder would also be used instead of this file; the check script refuses it.</p>
+</li>
+<li>
+<p><strong>Reload:</strong> the file is read on every <code>cargo</code>, <code>rustc</code>, <code>cargo fmt</code> and <code>cargo clippy</code> call. Nothing has to be
+restarted.</p>
+</li>
+<li>
+<p><strong>A release that is not installed yet:</strong> the first <code>cargo</code> or <code>rustc</code> call downloads it and then runs. If the
+download fails, the call fails. rustup never falls back to another compiler (both cases were tried on 2026-12-22,
+see Test evidence).</p>
+</li>
+</ul>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Value here</th>
+<th>Allowed here</th>
+<th>Required</th>
+<th>Description</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>toolchain.channel</code></td>
+<td>string</td>
+<td><code>&quot;1.100.1&quot;</code></td>
+<td>One exact release <code>X.Y.Z</code>. rustup itself also takes <code>stable</code>, <code>beta</code>, <code>nightly</code>, <code>X.Y</code> and dated names; this repository does not.</td>
+<td>yes</td>
+<td>The release that rustup installs and runs.</td>
+<td>An exact release means one known, reviewed compiler for every build (NIST SP 800-218 PO.3 and PW.6, NIST SP 800-53 CM-2 and SA-10). A moving name lets the compiler, and with it the lint rules and the generated code, change with no commit. Recommended value: the newest stable release, raised as described below (NIST SP 800-53 SI-2).</td>
+</tr>
+<tr>
+<td><code>toolchain.components</code></td>
+<td>list of strings</td>
+<td><code>[&quot;rustfmt&quot;, &quot;clippy&quot;]</code></td>
+<td>rustup component names</td>
+<td>yes, with at least these two</td>
+<td>Parts installed in addition to the profile.</td>
+<td>rustfmt and clippy come from the same release as the compiler, so the format and lint rules are pinned with it. The CI steps <code>cargo fmt -- --check</code> and <code>cargo clippy</code> need both.</td>
+</tr>
+<tr>
+<td><code>toolchain.profile</code></td>
+<td>string</td>
+<td><code>&quot;minimal&quot;</code></td>
+<td><code>minimal</code>, <code>default</code>, <code>complete</code></td>
+<td>no (without it rustup uses the profile set on the machine)</td>
+<td>The base set that rustup installs.</td>
+<td><code>minimal</code> is rustc, cargo and rust-std only, so build machines download and keep the least (least functionality, NIST SP 800-53 CM-7).</td>
+</tr>
+<tr>
+<td><code>toolchain.targets</code></td>
+<td>list of strings</td>
+<td>not set</td>
+<td>rustup target names</td>
+<td>no</td>
+<td>Extra platforms for cross-compiling.</td>
+<td>Not needed today: every workflow builds for the platform it runs on. If a cross build is added, add the target here and not in a workflow, so there is still one place.</td>
+</tr>
+<tr>
+<td><code>toolchain.path</code></td>
+<td>string</td>
+<td>not set</td>
+<td>must stay unset</td>
+<td>no</td>
+<td>A folder with a custom toolchain. It cannot be combined with <code>channel</code>.</td>
+<td>Would replace the pinned release by an unchecked local compiler. The check script and the CI test refuse the key (CWE-426).</td>
+</tr>
+</tbody>
+</table></div>
+<p>No value in this file is a secret, and none comes from the environment or a secrets manager.</p>
+<h2 id="who-reads-it">Who reads it</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>How Rust gets there</th>
+<th>Follows the pin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CI jobs <code>rust</code> and <code>e2e</code> in <code>ci.yml</code>, and <code>release.yml</code> (Linux, macOS, Windows)</td>
+<td>The step <code>dtolnay/rust-toolchain@stable</code> installs the newest stable release and sets <code>CARGO_INCREMENTAL=0</code>. Every <code>cargo</code> call then runs inside the checkout, so rustup takes the release from this file and downloads it first when it is not the installed one.</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>CI job <code>desktop</code> in <code>ci.yml</code>, and <code>claude-desktop.yml</code></td>
+<td>No install step. The runner's own rustup follows this file.</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>CI job <code>fuzz</code> in <code>ci.yml</code></td>
+<td>The two fuzz steps set <code>RUSTUP_TOOLCHAIN: nightly</code>, because <code>cargo fuzz</code> needs options that only the nightly compiler has. <code>cargo install cargo-fuzz</code> in that job runs without the variable and uses the pin.</td>
+<td>no, on purpose, for the fuzz steps only</td>
+</tr>
+<tr>
+<td>The owner's PC and every machine with rustup</td>
+<td>Any <code>cargo</code> call in the checkout: <code>make lint</code>, <code>make test</code>, <code>scripts/windows/run-rust-validation.ps1</code> and so on.</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>The sibling <code>../nexus-database</code>, built as a path dependency</td>
+<td>Built by this workspace's <code>cargo</code>, so by this release.</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Dockerfile</code> (engine image)</td>
+<td>Builder image <code>rust:1-bookworm</code>, a tag that moves. The file is not copied into the build.</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>deploy/nexus-stuns/Containerfile</code></td>
+<td>Builder image <code>rust:1.90-bookworm</code>, pinned by digest. The file is not copied into the build.</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>The CI of the <code>nexus-database</code> repository itself</td>
+<td>Its workflow names its own release (1.97.0 on 2026-12-22).</td>
+<td>no, separate repository</td>
+</tr>
+</tbody>
+</table></div>
+<p>The install step in the workflows still says <code>stable</code>. That release is installed but not used for builds in the
+checkout; the step stays because it also sets <code>CARGO_INCREMENTAL=0</code> and makes sure rustup is present. Passing the
+pinned version to that step is a change to the workflow file, which the owner reviews
+(<a href="ci-workflow.html">CI workflow page</a>, &quot;Changing it safely&quot;).</p>
+<h2 id="how-and-how-often-to-raise-it">How and how often to raise it</h2>
+<p>Rust publishes a stable release every six weeks, on a Thursday, and point releases in between when a bug or a
+security problem needs one. Counting on from 1.95.0 (2026-04-16) and 1.100.0 (2026-11-12), the next ones are
+expected on <strong>2026-12-24 (1.101.0)</strong> and <strong>2027-02-04 (1.102.0)</strong>.</p>
+<p><strong>How often.</strong> Raise the pin within <strong>14 days</strong> of every stable release, feature release or point release. Raise
+it <strong>at once</strong> when the release fixes a security advisory in rustc, cargo or the standard library. Advisories are
+announced on the <a href="https://blog.rust-lang.org/" rel="noopener noreferrer" class="ext">Rust blog</a> and under the
+<a href="https://www.rust-lang.org/policies/security" rel="noopener noreferrer" class="ext">Rust security policy</a>. Do not skip a release: a pin that is two
+feature releases behind is always reported as stale.</p>
+<p><strong>How to see that it is time.</strong> Run <code>python3 -I scripts/rust_toolchain.py freshness</code> before every local replay of
+the Rust CI steps and whenever you touch this file. It exits with 1 when the pin has been behind for more than 14
+days, or is two or more feature releases behind.</p>
+<p><strong>Steps</strong> (one commit):</p>
+<ol>
+<li>
+<p>Read the announcement of the new release on the Rust blog. Note security fixes and new lints.</p>
+</li>
+<li>
+<p>Change <code>channel</code> in <code>rust-toolchain.toml</code> to the new exact release. Update the &quot;Pinned on&quot; date and the &quot;next
+expected&quot; dates in the comments of that file and in this page.</p>
+</li>
+<li>
+<p>In the repository root run:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/rust_toolchain.py check     <span class="hljs-comment"># the first call downloads the new release</span>
+cargo metadata --locked --format-version 1 &gt; /dev/null
+cargo <span class="hljs-built_in">fmt</span> -- --check
+cargo clippy --workspace --all-targets --keep-going -- -D warnings</code></pre></div>
+<p><code>--keep-going</code> shows every new lint in one pass. Fix them in the same commit, then run the tests of the crates
+you changed. Run the whole CI replay when the announcement names changes in behaviour.</p>
+</li>
+<li>
+<p>If you changed code, check the minimum version too: <code>cargo +1.95.0 check -p &lt;crate&gt; --all-targets --locked</code>
+(<code>rust-version</code> in <code>Cargo.toml</code> is 1.95; install it once with <code>rustup toolchain install 1.95.0 --profile minimal</code>).</p>
+</li>
+<li>
+<p>Add an entry to <code>docs/CHANGELOG.md</code>, and one to <code>docs/SECURITY-LOG.md</code> when the release fixes an advisory.
+Archive the run in <code>HistoryTest/</code>.</p>
+</li>
+</ol>
+<p>Because the same release runs everywhere, a clean local run of these commands is what CI will see.</p>
+<p>If a release cannot be taken within 14 days, for example because a compiler bug breaks this workspace, record that
+as an accepted risk in <code>docs/SECURITY-LOG.md</code> with the reason and a date to look again. Do not answer a stale pin
+with a larger <code>--max-age-days</code>.</p>
+<h2 id="what-happens-on-each-machine-when-the-pin-changes">What happens on each machine when the pin changes</h2>
+<ul>
+<li>The next <code>cargo</code> or <code>rustc</code> call in the checkout downloads the new release: rustc, cargo, rust-std, rustfmt and
+clippy. It took about 10 seconds in the cloud container on 2026-12-22. Nobody has to run <code>rustup update</code>.</li>
+<li>The first build after that compiles everything again, because build output of another compiler version cannot be
+reused. The old output stays in <code>target/</code> until someone deletes it. On a small disk, delete <code>target/</code> first.</li>
+<li>The pin names a release, not a platform. rustup adds the machine's default host, as it did for <code>stable</code>; on Windows
+that is the Visual Studio (msvc) one unless somebody ran <code>rustup set default-host</code>
+(<a href="https://rust-lang.github.io/rustup/installation/windows.html" rel="noopener noreferrer" class="ext">rustup book</a>, read 2026-12-22). When a run on a PC
+with a GNU default needs the msvc compiler, name the pinned release with its host:
+<code>$env:RUSTUP_TOOLCHAIN = &quot;1.100.1-x86_64-pc-windows-msvc&quot;</code>. The name <code>stable-x86_64-pc-windows-msvc</code> leaves the pin;
+<code>rust_toolchain.py check</code> reports that as soon as <code>stable</code> is another release.</li>
+<li>A machine that cannot reach <code>static.rust-lang.org</code> cannot fetch the release, and every <code>cargo</code> call in the
+checkout fails until it can. To install it ahead of time, run <code>rustup toolchain install</code> inside the checkout
+(with no name, rustup installs what this file asks for).</li>
+<li>In rustup 1.29, <code>rustup show</code> and other <code>rustup</code> commands still install a missing release, with a warning that
+this will end. The rustup team wrote on 2026-07-03 (Inside Rust blog, &quot;Rustup update: our plans for the 1.30
+release cycle&quot;) that rustup 1.30 keeps the automatic install for <code>cargo</code> and <code>rustc</code> and drops it for the other
+<code>rustup</code> commands. <code>rustup toolchain install</code> works in both.</li>
+</ul>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<p>Threat model: the compiler is part of the build's supply chain. What it builds is run by users, and its lints
+decide whether CI is green. The risks are a compiler that changes without review, a compiler that stays old, and a
+second, unnoticed place that decides the version.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The compiler changes between two builds of the same commit</td>
+<td>One exact release in a tracked file; the same file is read by CI and by local builds.</td>
+<td>NIST SP 800-218 PO.3 and PW.6, NIST SP 800-53 CM-2 and SA-10, SLSA (repeatable builds)</td>
+</tr>
+<tr>
+<td>Someone writes <code>stable</code>, <code>nightly</code>, <code>1.100</code> or a <code>path</code> to a local compiler into the file</td>
+<td><code>tests/test_rust_toolchain.py</code> (run by CI on every push) accepts only <code>channel = &quot;X.Y.Z&quot;</code> and no <code>path</code>.</td>
+<td>CWE-20, CWE-426, NIST SP 800-53 CM-3</td>
+</tr>
+<tr>
+<td>The pin grows old and misses compiler or standard-library fixes</td>
+<td>The rule above (14 days; at once for an advisory) and <code>rust_toolchain.py freshness</code>, which fails on a stale pin.</td>
+<td>NIST SP 800-53 SI-2, CWE-1104</td>
+</tr>
+<tr>
+<td>A second toolchain file, a legacy <code>rust-toolchain</code> file, or <code>RUSTUP_TOOLCHAIN</code> quietly overrides the pin</td>
+<td>A test fails on a second toolchain file. <code>rust_toolchain.py check</code> refuses the legacy file and compares the compiler that really starts in the checkout with the pin.</td>
+<td>NIST SP 800-53 CM-2</td>
+</tr>
+<tr>
+<td>The pinned release cannot be downloaded</td>
+<td>rustup stops with an error. It does not build with another compiler.</td>
+<td>fail closed</td>
+</tr>
+<tr>
+<td>The download is tampered with</td>
+<td>rustup downloads over HTTPS from <code>static.rust-lang.org</code> and checks the SHA-256 that the release manifest lists for each part. This is rustup's own protection; the repository adds none.</td>
+<td>NIST SP 800-53 SI-7</td>
+</tr>
+</tbody>
+</table></div>
+<p>This page describes controls. It is not a statement that the project meets any of these standards; that needs a
+formal assessment.</p>
+<h2 id="complete-example">Complete example</h2>
+<div class="code" data-lang="toml" data-title="toml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-section">[toolchain]</span>
+<span class="hljs-comment"># The pinned release: one exact version.</span>
+<span class="hljs-attr">channel</span> = <span class="hljs-string">&quot;1.100.1&quot;</span>
+<span class="hljs-comment"># Needed by `cargo fmt -- --check` and `cargo clippy` in CI.</span>
+<span class="hljs-attr">components</span> = [<span class="hljs-string">&quot;rustfmt&quot;</span>, <span class="hljs-string">&quot;clippy&quot;</span>]
+<span class="hljs-comment"># rustc, cargo and rust-std only.</span>
+<span class="hljs-attr">profile</span> = <span class="hljs-string">&quot;minimal&quot;</span></code></pre></div>
+<h2 id="dependencies">Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust (rustc, cargo, rust-std, rustfmt, clippy)</td>
+<td>1.100.1</td>
+<td>Builds, formats and lints the workspace.</td>
+<td>2026-12-22: the stable channel manifest names 1.100.1 (published 2026-11-27) as the newest stable release. The Rust blog announcement of 1.100.1 describes one fix, a regression in type inference for <code>Iterator</code>; the blog's feed, which goes back to 2026-10-15, lists no security advisory after it.</td>
+</tr>
+<tr>
+<td>rustup</td>
+<td>1.29.4 in the cloud container</td>
+<td>Reads this file and installs the release.</td>
+<td>Released 2026-12-17 (Rust blog). Any rustup from 1.23 on reads this file format.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limitations-and-known-risks">Limitations and known risks</h2>
+<ul>
+<li><strong>The two container builds do not follow the pin.</strong> <code>Dockerfile</code> builds with <code>rust:1-bookworm</code>, which moves with
+every Rust release and is not pinned by digest. <code>deploy/nexus-stuns/Containerfile</code> builds with
+<code>rust:1.90-bookworm</code>, which is older than the workspace minimum: on 2026-12-22
+<code>cargo +1.90.0 check --locked -p nexus-swarm --bin nexus-stuns</code> stopped with
+<code>rustc 1.90.0 is not supported by the following packages: nexus-swarm@0.1.0 requires rustc 1.95</code>, so that image
+cannot be built from the current tree.
+TODO(security): give both builder images the pinned release by digest, and add them to the steps above.</li>
+<li><strong>Nothing runs the freshness check on a schedule yet.</strong> It runs when a person or a thread runs it. A weekly
+scheduled workflow would close that gap; it is a new workflow file and waits for the owner's decision.
+TODO(security): weekly run of <code>rust_toolchain.py freshness</code>.</li>
+<li><strong>The freshness check knows only the date of the newest release.</strong> A point release restarts its day count. The
+second rule (two feature releases behind is stale) bounds this: a pin can be reported as merely &quot;behind&quot; for one
+release cycle, about six weeks, at most.</li>
+<li><strong>The install step in the workflows still names <code>stable</code></strong>, and <code>dtolnay/rust-toolchain@stable</code> is a branch of a
+third-party action, not a commit (see the <a href="ci-workflow.html">CI workflow page</a>, Known risks).</li>
+<li><strong><code>cargo +name</code>, <code>RUSTUP_TOOLCHAIN</code> and <code>rustup override set</code> go around the pin.</strong> <code>rust_toolchain.py check</code>
+shows the last two as a mismatch when it is run the same way as the build.</li>
+<li><strong>The fuzz job uses a moving nightly.</strong> That is needed for the sanitizers and is outside this pin.</li>
+<li><strong>The first build after a change takes longer</strong> and needs disk space for a second set of build output.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message or symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>error: toolchain '1.100.1-...' is not installed</code></td>
+<td>Automatic install is switched off (<code>RUSTUP_AUTO_INSTALL=0</code>) or this is a <code>rustup</code> command in a newer rustup. Run <code>rustup toolchain install</code> inside the checkout.</td>
+</tr>
+<tr>
+<td><code>error: could not download file from 'https://static.rust-lang.org/...'</code></td>
+<td>No network, or a proxy blocks the host. Fix the network; do not switch to another compiler to get past it.</td>
+</tr>
+<tr>
+<td><code>info: syncing channel updates for 1.100.1-...</code> on the first <code>cargo</code> call</td>
+<td>Normal: rustup downloads the pinned release once.</td>
+</tr>
+<tr>
+<td>Everything compiles again after a pull</td>
+<td>The pin changed. This happens once per raise.</td>
+</tr>
+<tr>
+<td><code>rust_toolchain.py check</code> says <code>rustc in this checkout is X, not the pinned Y</code></td>
+<td><code>RUSTUP_TOOLCHAIN</code> is set, a folder override exists (<code>rustup override list</code>), or Rust was installed without rustup. Remove the override or install rustup.</td>
+</tr>
+<tr>
+<td><code>ERROR ... a file named rust-toolchain lies next to rust-toolchain.toml</code></td>
+<td>Delete the file <code>rust-toolchain</code>; rustup would use it instead of the pin.</td>
+</tr>
+<tr>
+<td><code>tests/test_rust_toolchain.py</code> fails with <code>channel must be one exact release</code></td>
+<td>Someone wrote a moving name into the file. Write the exact release back.</td>
+</tr>
+<tr>
+<td><code>rust_toolchain.py freshness</code> prints <code>STALE</code></td>
+<td>A newer stable release is out for too long. Follow &quot;How and how often to raise it&quot;.</td>
+</tr>
+<tr>
+<td>clippy fails on <code>main</code> right after a raise</td>
+<td>The new release has a new lint. Fix it in the commit that raises the pin (step 3); do not lower the pin to hide it.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tests">Tests</h2>
+<p><code>tests/test_rust_toolchain.py</code> (30 tests, run by the CI job &quot;E2E suite validation&quot; with <code>unittest discover</code>). The
+class <code>PinInThisRepository</code> is the gate for this file: the channel is one exact release, rustfmt and clippy are
+listed, the minimum Rust in <code>Cargo.toml</code> is not newer than the pin, and no second toolchain file exists.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I -m unittest discover -s tests -p <span class="hljs-string">&quot;test_rust_toolchain.py&quot;</span></code></pre></div>
+<h2 id="test-evidence">Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/</code></a>: the 30 unit tests on Python 3.11 and 3.13,
+<code>check</code> and <code>freshness</code> on the real pin, the lock check, format check and whole-workspace clippy under Rust
+1.100.1, and how rustup behaves when the pinned release is missing (it installs it on the first <code>cargo</code> call, and
+it stops when automatic install is off or the download server cannot be reached).</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/</code></a>: a GitHub-hosted
+runner with no Rust install step takes the release from this file by itself (10 seconds, then 683 desktop tests
+pass), and the lock, format, clippy, Python and docs checks pass on the tree merged with <code>main</code>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/rust-toolchain.md"><code>docs/configuration/rust-toolchain.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/router9-json.html"><span>Previous</span>router9.json — 9router routing configuration</a><a class="pager-next" href="../../reference/configuration/site-vercel.html"><span>Next</span>site/vercel.json</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#location-format-precedence-and-reload">Location, format, precedence and reload</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#who-reads-it">Who reads it</a></li><li class="toc-l2"><a href="#how-and-how-often-to-raise-it">How and how often to raise it</a></li><li class="toc-l2"><a href="#what-happens-on-each-machine-when-the-pin-changes">What happens on each machine when the pin changes</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#complete-example">Complete example</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations-and-known-risks">Limitations and known risks</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#tests">Tests</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -328,6 +328,44 @@ try {
   assert.equal(staleWrite.status, 502);
   assert.equal(await readFile(writeMarkerPath, 'utf8'), 'first-write\nworkflow-first\nrecovered\n');
   results.push({ name: 'gateway_blocks_proxy_calls_after_tool_registry_change', status: 'passed' });
+
+  // Second start, now with "ask me first" on the read-only tool (accepted since 2026-12-22; before, the Gateway did not
+  // start). SECURITY: one yes must allow exactly one read, so the proxy's read-only answer cache must neither answer
+  // the approved call nor serve its answer to the next caller (NIST AC-3, CWE-524).
+  await stopProcess(proxyProcess);
+  await stopProcess(gatewayProcess);
+  const approver = randomBytes(32).toString('hex');
+  gatewayProcess = startLoggedProcess('gateway-held', process.execPath, [gatewayEntrypoint],
+    { ...gatewayEnv, NEXUS_MCP_APPROVAL_TOOLS: 'fixture:echo_read', NEXUS_MCP_APPROVER_TOKEN: approver });
+  await waitForHealthy(gatewayUrl, gatewayProcess);
+  proxyProcess = startLoggedProcess('proxy-held', proxyBinary, [], proxyEnv);
+  await waitForHealthy(proxyUrl, proxyProcess);
+  const heldRead = (extra = {}) => postJson(`${proxyUrl}/nexus/tools/execute`, {
+    session_id: 'bridge-held', tool_name: 'fixture:echo_read', args: { value: 'held-read' }, ...extra,
+  });
+  const decide = async (decision) => {
+    const headers = { 'content-type': 'application/json', authorization: `Bearer ${approver}` };
+    const list = await (await fetch(`${gatewayUrl}/v1/approvals`, { headers, signal: AbortSignal.timeout(5000) })).json();
+    assert.equal(list.approvals.length, 1, 'exactly one call waits');
+    const { id } = list.approvals[0];
+    const answer = await fetch(`${gatewayUrl}/v1/approvals/decide`, {
+      method: 'POST', headers, body: JSON.stringify({ id, decision }), signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(answer.status, 200);
+    return id;
+  };
+  const waiting = await (await heldRead()).json();
+  assert.equal(waiting.success, false, JSON.stringify(waiting));
+  assert.match(waiting.summary, /Waiting for the owner's approval/);
+  const readOnce = await (await heldRead({ approval_id: await decide('approve') })).json();
+  assert.equal(readOnce.success, true, JSON.stringify(readOnce));
+  assert.match(readOnce.summary, /held-read/);
+  const again = await (await heldRead()).json();
+  assert.equal(again.success, false, 'the approved answer was served again without asking');
+  assert.equal(again.cache_hit, false);
+  const refused = await heldRead({ approval_id: await decide('decline') });
+  assert.notEqual((await refused.json()).success, true, 'a declined read ran');
+  results.push({ name: 'readonly_tool_on_hold_needs_one_yes_per_read', status: 'passed' });
   overall = 'passed';
 } catch (error) {
   failure = error instanceof Error ? error.message : String(error);
@@ -347,7 +385,7 @@ const summary = {
   checks: results,
   ...(failure ? { error: failure } : {}),
   ...(failureStack ? { traceback: failureStack } : {}),
-  logs: ['gateway-stdout.log', 'gateway-stderr.log', 'proxy-stdout.log', 'proxy-stderr.log'],
+  logs: ['gateway', 'proxy', 'gateway-held', 'proxy-held'].flatMap((n) => [`${n}-stdout.log`, `${n}-stderr.log`]),
 };
 await writeFile(join(outputDir, 'gateway-proxy-integration.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
 console.log(JSON.stringify(summary, null, 2));

@@ -10,6 +10,8 @@
 #          replies (UNTRUSTED text: only the parsed grade is used, by nexus-bench). The endpoint must be loopback
 #          http or https (CWE-918).
 # Outputs: OUT/<item>.commit.json, OUT/<item>.reveal.json, OUT/gold.jsonl, OUT/replies/<item>.txt, OUT/summary.json.
+#          Text is written byte for byte (no line-end change on Windows): each signed commit holds the SHA-256 of
+#          the graded answer, so two judges on different systems must see the same bytes.
 # Security: CWE-78 (subprocess with argument lists, never a shell), CWE-918 (endpoint allow-list), CWE-400 (reply
 #          and item caps, request timeout), CWE-22 (item ids allow-listed before they become file names).
 # Dependencies: Python 3 standard library only (urllib, json, subprocess, re).
@@ -50,7 +52,9 @@ def ask(url: str, model: str, prompt: str, timeout: int) -> str:
 
 def run(cmd: list) -> str:
     """Runs nexus-bench (argument list, no shell, CWE-78) and returns stdout; raises on failure."""
-    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+    # encoding: nexus-bench prints UTF-8; without it Python on Windows reads the prompt with the system code page and
+    # the judge would be asked about garbled text.
+    return subprocess.run(cmd, check=True, capture_output=True, text=True, encoding="utf-8").stdout
 
 
 def main() -> int:
@@ -90,12 +94,15 @@ def main() -> int:
         d = os.path.join(a.out, "replies")
         paths = {k: os.path.join(d, f"{item}.{k}.txt") for k in ("question", "answer", "reference", "reply")}
         for k, v in (("question", it["question"]), ("answer", answer), ("reference", ref)):
-            with open(paths[k], "w", encoding="utf-8") as f:
+            # SECURITY: newline="" writes the text as it is. The signed commit names the answer by SHA-256; with
+            # Python's Windows default ("\r\n") the same answer would get another digest and the judge another
+            # prompt (NIST SI-7).
+            with open(paths[k], "w", encoding="utf-8", newline="") as f:
                 f.write(v)
         prompt = run([a.bench, "judge", "prompt", "--rubric", "answer-correctness-v1", "--question",
                       paths["question"], "--answer", paths["answer"], "--reference", paths["reference"]])
         reply = ask(a.endpoint, a.model, prompt, a.timeout)
-        with open(paths["reply"], "w", encoding="utf-8") as f:
+        with open(paths["reply"], "w", encoding="utf-8", newline="") as f:
             f.write(reply)
         base = os.path.join(a.out, item)
         try:
@@ -110,10 +117,10 @@ def main() -> int:
              "--calibration", "--key-dir", a.key_dir, "--out", base + ".reveal.json"])
         parsed += 1
         gold.append({"item": item, "score": 10 if right else 1})
-    with open(os.path.join(a.out, "gold.jsonl"), "w", encoding="utf-8") as f:
+    with open(os.path.join(a.out, "gold.jsonl"), "w", encoding="utf-8", newline="\n") as f:
         for g in gold:
             f.write(json.dumps(g) + "\n")
-    with open(os.path.join(a.out, "summary.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(a.out, "summary.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"items": len(items), "graded": parsed, "no_grade": unparsed}, f)
     print(json.dumps({"items": len(items), "graded": parsed, "no_grade": unparsed}))
     return 0

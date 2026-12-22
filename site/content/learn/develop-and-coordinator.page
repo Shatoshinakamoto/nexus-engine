@@ -1,0 +1,162 @@
+---
+title: The Develop tab and coordinator workflows
+description: Plan a project with your own models, let one coordinator chat steer several workers, share one computer without collisions, hand work to coding tools you have installed, and talk to outside agents.
+group: Agents and tools
+order: 30
+status: partial
+status_note: The board, the coordinator store and the safety rules pass their tests and were clicked through in a real Windows window, but the small local models tried so far seldom finish real work, and the coding-tool workers and outside agents have only run on Linux.
+ref: docs/features/develop-tab.md, docs/features/coordinator-workflows.md, docs/features/agent-coordination.md, docs/features/cli-workers.md, docs/features/develop-converge.md, docs/features/a2a-client.md, docs/features/a2a-protocol-support.md
+---
+# The Develop tab and coordinator workflows
+
+:::plain In plain English
+**Develop** is the part of NEXUS Desktop where you plan a project and let models work on it. You talk in ordinary
+chats, called threads, and the plan, the to-do list and the goals fill in beside them. For bigger jobs, one thread can
+act as the coordinator: it hands out work, and the others report back. A goal can be tied to a check, a command that
+proves it is done.
+:::
+
+## What you can do with it
+
+- **Keep a project in one place:** chats, notes, a board of plans, to-dos and goals, the checks, and standing
+  instructions that only you can change.
+- **Change the board by talking.** Write "add a goal to ship the search page" and the reply updates the board.
+- **Compare the plan with the code.** Items can carry lines such as `file: src/search.rs` or `test: finds_a_page`.
+  **Converge with the code** reads the project folder and adds a "Left:" item where such a line does not hold. It runs
+  nothing, never edits existing items, and skips items without these lines.
+- **Let threads work together.** They send messages, queue for a shared computer, and bring you decisions.
+- **Hand an item to a coding tool** you have: Qwen Code, Codex CLI or Claude Code.
+- **Send a task to an outside agent** over A2A (Agent2Agent), an open protocol for agents from different makers.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Develop tab, board and checks | On, marked Experimental. Clicked through on Windows | Open **Develop** in the sidebar |
+| Permission mode of a chat | New chats start in Auto, where a reply may change the board | Pick Ask, Plan or Auto under the message box |
+| Bypass permissions | Off. For 15, 30 or 60 minutes, models may approve and run the project's checks themselves | Pick **Bypass** in the chat and allow the system dialog |
+| Coordinator | On, but empty until threads join. The tab was checked on Windows | Name the coordinator with `nexus-develop coord act roleSet` (example below) |
+| Auto-decide | Off | **Auto-decide** in the Coordinator tab |
+| Waking an idle thread when a message arrives | Off | **Wake on messages** in the chat |
+| Background runner and work loop | Off, experimental, not tested on Windows | `nexus-develop runner`, `nexus-develop work` |
+| Coding tools as workers | You start each run. Not tested on Windows | **Hand to a CLI worker**, then **Run worker** |
+| Outside agents (A2A) | Off. Not tested on Windows | `NEXUS_A2A_CLIENT=1`, the runtime running, and Offline Mode off (it is on by default) |
+| File locks between agents | A library for programmers. Nothing in the app uses it yet | Call it from Rust |
+
+## How a coordinated project runs
+
+```mermaid alt="The person sets rules and answers decisions, the coordinator thread sends work to two workers, and both workers wait in line for one shared computer"
+flowchart LR
+  P["You"] -->|"rules, directives, answers"| C["Coordinator thread"]
+  C -->|"work and messages"| A["Worker A"]
+  C -->|"work and messages"| B["Worker B"]
+  A -->|"results, questions"| C
+  B -->|"results, questions"| C
+  A -->|"holds, then releases"| R["Shared computer"]
+  R -->|"your turn"| B
+```
+
+1. **Roles.** You name the coordinator. Workers register themselves.
+2. **Messages.** A model connects through a small tool server tied to one thread. New messages arrive with the answer
+   to its next tool call.
+3. **Shared resources.** You add something only one heavy job can use, such as a graphics card. Threads join a queue
+   and are told when it is their turn. A turn ends after one hour (`DEFAULT_LEASE_SECS`) unless renewed, so a crashed
+   thread cannot block the rest.
+4. **Decisions.** A thread asks a question with two to four options. You answer with a click. With **Auto-decide** on,
+   the recommended option is taken, but only for steps the thread marked as reversible.
+5. **Rules and directives.** Standing rules reach every thread that asks for its place in the project. Models can only
+   suggest them. A directive is a message from you to all open threads.
+6. **Memory.** Threads keep short notes, up to 4,096 bytes each, which you can export into the project folder.
+
+The board and the coordination data are two files in the NEXUS Desktop data folder, `develop/board.json` and
+`develop/coord.json`. Chats are in the app's encrypted store.
+
+## Checks, and what "done" means
+
+A check is a command such as `cargo test`. It does not run until you approve the exact command in a system dialog, and
+any later change cancels the approval. Only in a Bypass window may a model approve checks, and never shells, inline
+code, `sudo` or commands that delete or publish. When a model says an item is done but a linked check
+has not passed, or no check is linked, the item moves to Review instead.
+
+## Coding tools as workers
+
+NEXUS copies the project into a scratch folder and starts the tool there. Its model address is a small relay on
+127.0.0.1 that leads to your local model, counts tokens and refuses further calls at the budget (200,000 tokens and 20
+minutes by default). Afterwards the approved checks run on the copy. Your own files change only when you
+press **Apply to project** and allow the dialog that lists them.
+
+Codex CLI and Claude Code speak formats that the runtime refuses at first. Switch on `responses` or
+`anthropic-messages` with `POST /v1/nexus/dialects`, again after each restart of the runtime.
+
+## How it is kept safe
+
+:::secure The checks behind this
+- **A model acts only as its own thread.** It cannot speak for another thread, add rules, answer decisions or change
+  settings (CWE-639, CWE-285).
+- **Trust labels.** The store, never the sender, marks every message as person, model or system.
+- **Approved checks only**, each tied to a SHA-256 of the command and its folder (CWE-78, CWE-367).
+- **Limits.** 30 messages a minute per thread, caps on every list (CWE-770, CWE-799), one writer at a time (CWE-362).
+- **Workers.** Files whose names look like secrets are not copied. On Linux with bubblewrap installed, the worker can
+  write only to the copy and does not see your home folder (CWE-200, CWE-22), but it keeps network access. The macOS
+  sandbox is written but was never run. The question before each run names the protection that this computer really
+  has, and warns when it has none (CWE-451, CWE-693).
+- **Outside agents.** Only agents on your list are contacted, and only when their description card is signed with the
+  key you saved (CWE-345, CWE-347). Their answers are shown as untrusted text. A write they ask for waits for your
+  **Approve this write**.
+:::
+
+## What was measured
+
+| What | Result | Run |
+|---|---|---|
+| Develop on a Windows 11 PC, real window, Qwen2.5 0.5B | 8 of 10 steps passed, Coordinator tab included. Two failed: a local connector did not start (changed in the code afterwards), and no speech model was installed | [Windows run](repo:HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md) |
+| Work loop, a two-file task, 4-core cloud machine | Qwen2.5-Coder 1.5B passed in the first round. Qwen2.5 0.5B failed all three rounds | [work loop](repo:HistoryTest/runs/2026-12-07_072332Z_work-loop-real_b1f13d3/RUN.md) |
+| Work loop, a 40-module project | 0 of 4 attempts passed. A project map cut the mean time from 761 s to 197 s | [project map](repo:HistoryTest/runs/2026-12-07_093514Z_dev10-project-map_8884b84/RUN.md) |
+| Background runner on small models | The 1.5B model set its status but answered the wrong person. The 0.5B model repeated its instructions | [runner](repo:HistoryTest/runs/2026-12-07_074455Z_coord-runner-real_f776a54/RUN.md) |
+| Codex CLI and Qwen Code as workers | Three of four runs ended normally with tokens recorded. No model fixed the one-line bug | [workers](repo:HistoryTest/runs/2026-12-13_053620Z_cli-worker-nti112_add432e/RUN.md) |
+| Converge on a test project | 10 of 10 tests passed. All 3 planted gaps were added, and no finished item | [converge](repo:HistoryTest/runs/2026-12-13_005140Z_develop-converge_d2d4538/RUN.md) |
+
+:::honest What does not work yet
+- The small models tried here seldom finish a real coding task.
+- Coding-tool workers have run only on Linux so far. On Windows, and on Linux without bubblewrap, nothing limits a
+  worker or the checks after it: both can read and change your files and use the network. The dialog says so before
+  you agree. Use only projects and tools that you trust there.
+- Local connectors have a switch for the network. It needs the same sandbox, so where there is none the list says "not
+  blocked".
+- Claude Code as a worker has no archived run. Aider is refused because of unfixed security holes.
+- Converge looks for names: a function with the right name counts as built.
+- Only a terminal command can pick the coordinator. Queues live on one computer.
+- An approved check runs with your own rights, so read it first.
+- A2A was tested against a local test agent and a card signed by the NEXUS gateway, not against other makers' agents.
+:::
+
+## Try it
+
+In the app, open **Develop**, create a project and type a request. From a terminal:
+
+```bash
+cd claude-rust && cargo build -p claude-rust-core --bin nexus-develop --bin nexus
+# the programs are now in claude-rust/target/debug
+nexus-develop show                       # projects and board items with their ids (--json adds the threads)
+nexus-develop coord act roleSet '{"projectId":"pj_...","threadId":"th_...","role":"coordinator"}'
+nexus-develop --thread=th_... mcp        # tool server for one worker, started by its MCP client
+nexus-develop converge --project pj_... --folder ~/code/shop --dry-run
+```
+
+An outside agent, once its makers gave you its key (macOS or Linux shell):
+
+```bash
+export NEXUS_A2A_CLIENT=1
+nexus a2a add helper --card https://agent.example.org/.well-known/agent-card.json --key <64 hex digits>
+nexus a2a send helper "Summarise the README"
+```
+
+:::code Where it lives in the code
+- Board and rules: [develop.rs](repo:claude-rust/core/src/develop.rs), comparison with the code: [develop_converge.rs](repo:claude-rust/core/src/develop_converge.rs)
+- Messages, queues, decisions: [coord.rs](repo:claude-rust/core/src/coord.rs), [coord_runner.rs](repo:claude-rust/core/src/coord_runner.rs), [work_loop.rs](repo:claude-rust/core/src/work_loop.rs)
+- Coding tools: [cli_worker.rs](repo:claude-rust/core/src/cli_worker.rs), outside agents: [a2a_client.rs](repo:claude-rust/core/src/a2a_client.rs)
+- File locks: [coordination.rs](repo:crates/nexus-store/src/coordination.rs)
+- Commands: [nexus-develop](doc:docs/commands/nexus-develop.md), [nexus a2a](doc:docs/commands/nexus-a2a.md)
+:::
+
+Related: [quality hub and documenter](quality-and-docs-hub.html), [the terminal agent](terminal-agent.html).

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/real/dst_long_lesson.py · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/real/dst_long_lesson.py">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<details class="side-group" open><summary>Commands <span class="count">131</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agency_agents_sync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/csh-fit-check.html">csh_fit_check.sh</a></li><li><a href="../../reference/commands/csh-hub-check.html">csh_hub_check.sh</a></li><li><a href="../../reference/commands/csh-keys-check.html">csh_keys_check.sh</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fast_anything_sync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latency_lab (test tooling)</a></li><li><a href="../../reference/commands/nbs-bench-swarm-routes.html">nbs_bench_swarm_routes.sh</a></li><li><a href="../../reference/commands/nbs-evidence-check.html">nbs_evidence_check.sh</a></li><li><a href="../../reference/commands/nbs-hardware-export-check.html">nbs_hardware_export_check.sh</a></li><li><a href="../../reference/commands/nbs-local-pick-check.html">nbs_local_pick_check.sh</a></li><li><a href="../../reference/commands/nbs-queue-decentral-check.html">nbs_queue_decentral_check.sh</a></li><li><a href="../../reference/commands/nbs-runtime-pick-routes.html">nbs_runtime_pick_routes.sh</a></li><li><a href="../../reference/commands/nbs-tally-check.html">nbs_tally_check.sh</a></li><li><a href="../../reference/commands/nexus-a2a.html">nexus a2a — hand tasks to other agents over A2A 1.0 (A2A-2, opt…</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-share-cli.html">nexus share — community packages from the main NEXUS CLI</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-bench.html">nexus-bench</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-codeingest.html">nexus-codeingest</a></li><li><a href="../../reference/commands/nexus-distil.html">nexus-distil</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/distil.html">nexus-runtime distil</a></li><li><a href="../../reference/commands/distil-auto.html">nexus-runtime distil-auto</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-share.html">nexus-share</a></li><li><a href="../../reference/commands/nexus-sheet.html">nexus-sheet</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128_import_gate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bench_archive.py: the benchmark archive</a></li><li><a href="../../reference/commands/nbs-adapters.html">scripts/bench/nbs_adapters.py - network benchmark adapters</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/check-local-http.html">scripts/check_local_http.py</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrt_store_bench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/history_test.py - record and check test runs in History…</a></li><li><a href="../../reference/commands/nexus-lcb.html">scripts/lcb/nexus_lcb.py - LiveCodeBench harness (NEXUS main te…</a></li><li><a href="../../reference/commands/mend-conflicts.html">scripts/mend_conflicts.py - mend merge conflicts in the project…</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/dst-long-lesson.html" aria-current="page">scripts/real/dst_long_lesson.py</a></li><li><a href="../../reference/commands/dst-rows-gsm8k.html">scripts/real/dst_rows_gsm8k.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetch_models.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetch_wikitext_eval.py</a></li><li><a href="../../reference/commands/media-plan-cells.html">scripts/real/media_plan_cells.py, media_plan_probe and sd_turbo…</a></li><li><a href="../../reference/commands/needle-check.html">scripts/real/needle_check.py - long-context needle check</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogec_sd_decode_check.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10_profile.py - build an expert profile fro…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19_serve_identity.py - served-answer identi…</a></li><li><a href="../../reference/commands/ltx-e31-sana-step0.html">scripts/research/ltx_e31_sana_step0.py</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124_localai_collection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33_shelf_build.py</a></li><li><a href="../../reference/commands/rust-toolchain.html">scripts/rust_toolchain.py - check the pinned Rust release</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/sync_project_memory.py</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/artex-upstream.html">scripts/upstream/artex_upstream.py - track the ARTEX upstream (…</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basalt_upstream.py - track the Basalt upstream…</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/site-check-ecosystem.html">site/tools/check-ecosystem.mjs</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensor_dedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdb_chat_eval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voice_clone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/real/dst_long_lesson.py</span></p>
+<article class="content prose">
+<h1 id="scriptsrealdst_long_lessonpy"><code>scripts/real/dst_long_lesson.py</code></h1>
+<blockquote>
+<p>Feature: <a href="../features/autonomous-distillation.html">autonomous-distillation</a>. Runs
+<a href="distil.html"><code>nexus-runtime distil</code></a> on rows from <a href="dst-rows-gsm8k.html"><code>dst_rows_gsm8k.py</code></a>. Security: CWE-494 (model
+files checked against SHA-256 pins before training), CWE-78 (fixed argument list, no shell), CWE-73 (writes only into a
+new folder), CWE-522 (the throwaway signing keys are removed), CWE-20 (ranges).</p>
+</blockquote>
+<p>One long lesson with real models, judged by a rule that is fixed <strong>before</strong> it starts: does the student answer more
+held-out questions right afterwards, by more than chance explains? The number of questions and the meaning of &quot;pass&quot; are
+command-line values, so they cannot be chosen after the result is known. Works the same on Linux and Windows. Runs as an
+ordinary user, on the CPU, without network. Python 3.10 or newer, standard library only.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/dst_long_lesson.py --runtime BIN --student FILE --teacher FILE --rows DIR --items FILE --out DIR
+        --steps N --check-answers N [--lr X] [--text reference|teacher] [--need better|kept]
+        [--student-sha256 HEX] [--teacher-sha256 HEX]</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--runtime</code></td>
+<td>required</td>
+<td>a file</td>
+<td>The built <code>nexus-runtime</code> program</td>
+</tr>
+<tr>
+<td><code>--student</code>, <code>--teacher</code></td>
+<td>required</td>
+<td><code>.nexus</code>, GGUF</td>
+<td>The model that learns and the model that teaches. <strong>This script does not choose the teacher and does not know licences</strong>: take a pair that <a href="nexus-distil.html"><code>nexus-distil pairs</code></a> proved</td>
+</tr>
+<tr>
+<td><code>--rows</code></td>
+<td>required</td>
+<td>a folder</td>
+<td>Holds <code>train.jsonl</code> and <code>heldout.jsonl</code></td>
+</tr>
+<tr>
+<td><code>--items</code></td>
+<td>required</td>
+<td>JSONL</td>
+<td>Benchmark items. Training rows that repeat one are removed by the job</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>required</td>
+<td>a folder that does not exist</td>
+<td>Receives <code>adapter.nxu</code> (only when kept), <code>run.json</code> and <code>summary.json</code>. An existing folder is refused, so no earlier run is overwritten</td>
+</tr>
+<tr>
+<td><code>--steps</code></td>
+<td>required</td>
+<td>1..=100,000</td>
+<td>Optimiser steps</td>
+</tr>
+<tr>
+<td><code>--check-answers</code></td>
+<td>required</td>
+<td>0..=2,000</td>
+<td>Held-out questions the student answers before and after. <strong>Fix it before the run</strong> with <code>nexus-distil answer-rows</code></td>
+</tr>
+<tr>
+<td><code>--lr</code></td>
+<td>0.0002</td>
+<td>above 0, up to 0.01</td>
+<td>Learning rate. Lower it when a lesson ends with <code>norm_too_large</code></td>
+</tr>
+<tr>
+<td><code>--text</code></td>
+<td><code>reference</code></td>
+<td><code>reference</code>, <code>teacher</code></td>
+<td><code>reference</code>: the rows' own answers with the teacher's word probabilities (both models need the same vocabulary). <code>teacher</code>: the teacher writes the answers, many times slower</td>
+</tr>
+<tr>
+<td><code>--need</code></td>
+<td><code>better</code></td>
+<td><code>better</code>, <code>kept</code></td>
+<td>The pass rule, below</td>
+</tr>
+<tr>
+<td><code>--student-sha256</code>, <code>--teacher-sha256</code></td>
+<td>none</td>
+<td>64 hex digits</td>
+<td>Expected SHA-256 of the model files. Another file ends the run before any training</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-pass-rule">The pass rule</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>--need</code></th>
+<th>Passes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>better</code></td>
+<td>The job kept the adapter <strong>and</strong> its answers are proven better: at least 100 checked questions, at least 6 answers changed, at least 2 points gained, and the gained answers are clearly more than the lost ones (Wilson 95 % bound). This is the rule that chooses a teacher, applied to the student before and after</td>
+</tr>
+<tr>
+<td><code>kept</code></td>
+<td>The job kept the adapter: the held-out loss fell by at least 1 %, the adapter passed this node's verifier and the answers did not get clearly worse</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>--need better</code> with fewer than 100 questions is refused at once (<code>too_few_answers_to_prove_better</code>), because it could
+never pass.</p>
+<p><strong>How many questions.</strong> <code>nexus-distil answer-rows --gain-percent G</code> prints the number that shows a gain of G points in
+four of five runs. It depends on how many answers a lesson changes at all, which is not known before the first long
+lesson; the command prints the number for 15, 25 and 35 %. A run that ends <code>no_clear_difference</code> with fewer questions than
+that says nothing about smaller gains.</p>
+<h2 id="output-and-exit-codes">Output and exit codes</h2>
+<p><code>summary.json</code> and the same text on stdout: <code>pass</code>, <code>need</code>, <code>kept</code>, <code>reason</code>, <code>answers</code> (<code>n</code>, <code>before</code>, <code>after</code>, <code>wins</code>,
+<code>losses</code>), <code>answers_verdict</code>, <code>loss_before</code>, <code>loss_after</code>, <code>largest_change</code> (largest relative change of a weight matrix;
+the verifier's cap is 0.05), <code>mode</code>, the settings, the row counts and digests, minutes for the teacher, the training and
+the whole run, <code>hardware</code>, and the model digests when pins were given. The last line is <code>PASS: dst_long_lesson</code> or
+<code>NOT PASSED: dst_long_lesson</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>The pass rule holds</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The lesson ran and the rule does not hold. This is a result, not an error: <code>summary.json</code> says why</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Wrong usage, a missing or wrong file, or the job itself failed. Codes on stderr: <code>bad_steps</code>, <code>bad_check_answers</code>, <code>bad_lr</code>, <code>bad_sha256</code>, <code>too_few_answers_to_prove_better</code>, <code>input_missing</code>, <code>model_unreadable</code>, <code>model_is_not_the_pinned_file</code>, <code>out_exists_or_cannot_be_made</code>, <code>the_job_failed</code>, <code>report_unreadable</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The adapter is signed with keys that are made for this run inside <code>--out</code> (Ed25519 and ML-DSA-65) and removed when the
+job ends. Checking the adapter needs only the public halves, which the adapter carries. No key, path or row text is
+printed.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># How many questions show a gain of 5 points?</span>
+nexus-distil answer-rows --gain-percent 5
+
+<span class="hljs-comment"># A short trial that only asks whether the adapter is kept and how large it grew.</span>
+python3 -I scripts/real/dst_long_lesson.py --runtime target/release/nexus-runtime \
+  --student models/qwen2.5-0.5b-instruct-q4_k_m.gguf --teacher models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --rows rows --items gsm8k/items.jsonl --out trial --steps 300 --check-answers 0 --need kept
+
+<span class="hljs-comment"># The long lesson (PC check DST-PC-1) with everything fixed beforehand and both model files pinned. Its rows come from</span>
+<span class="hljs-comment"># dst_rows_gsm8k.py --heldout 1100 --train 3000 (heldout.jsonl sha256 b8090aeff860e039d608afcd6ff37d2eebd3b27cb3242148f6c54b62354201b7,</span>
+<span class="hljs-comment"># train.jsonl sha256 025a62039505cc35df409d5dad89a77f122fdbd134b5ec5e3ca8cd8ee5b4f419).</span>
+python3 -I scripts/real/dst_long_lesson.py --runtime target/release/nexus-runtime \
+  --student models/qwen2.5-0.5b-instruct-q4_k_m.gguf --teacher models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --student-sha256 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db \
+  --teacher-sha256 6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e \
+  --rows rows --items gsm8k/items.jsonl --out lesson --steps 1000 --lr 0.00005 --check-answers 1000</code></pre></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>You see</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reason</code> is <code>norm_too_large</code></td>
+<td>The adapter would change a weight matrix by more than 5 %. <code>largest_change</code> says by how much; lower <code>--lr</code> or <code>--steps</code> in that proportion</td>
+</tr>
+<tr>
+<td><code>reason</code> is <code>loss_gain_too_small</code></td>
+<td>More steps or rows, or another teacher</td>
+</tr>
+<tr>
+<td><code>answers_verdict</code> is <code>no_clear_difference</code></td>
+<td>The lesson neither helped nor hurt by more than chance explains on this many questions. Kept all the same, not proven better</td>
+</tr>
+<tr>
+<td><code>the_job_failed</code></td>
+<td><code>nexus-runtime distil</code> wrote its own code on stderr just above; see <a href="distil.html#troubleshooting">its page</a></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/dst-long-lesson.md"><code>docs/commands/dst-long-lesson.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/p2p-desktop-gateway-e2e.html"><span>Previous</span>scripts/p2p-desktop-gateway-e2e.py</a><a class="pager-next" href="../../reference/commands/dst-rows-gsm8k.html"><span>Next</span>scripts/real/dst_rows_gsm8k.py</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-pass-rule">The pass rule</a></li><li class="toc-l2"><a href="#output-and-exit-codes">Output and exit codes</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

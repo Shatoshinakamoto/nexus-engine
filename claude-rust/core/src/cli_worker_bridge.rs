@@ -3,10 +3,11 @@
 //! Purpose: NTI-112 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md): the Develop board's "Hand to a CLI worker"
 //! card. Four `develop.act` actions:
 //! - `cliWorkerPresets` (read): the tool presets, whether each program is installed, the sandbox in use;
-//! - `cliWorkerRun` (person): copies the project into a scratch task folder, starts the chosen CLI there inside the
-//!   sandbox with the counting relay as its only model endpoint and the task's token budget, then lists the files
-//!   it changed, runs the item's approved checks on the scratch copy (sandboxed, no network) and records the run on
-//!   the board (a subagent thread linked to the item, plus a note with tokens, time, changes and checks);
+//! - `cliWorkerRun` (person): copies the project into a scratch task folder, starts the chosen CLI there (inside the
+//!   sandbox where this computer has one) with the counting relay as its only model endpoint and the task's token
+//!   budget, then lists the files it changed, runs the item's approved checks on the scratch copy (in the sandbox
+//!   without network, where there is one) and records the run on the board (a subagent thread linked to the item, plus
+//!   a note with tokens, time, changes, checks and how the checks ran);
 //! - `cliWorkerApply` (person): writes the run's added and modified files into the project, after a dialog that
 //!   lists them with their SHA-256 (the list is computed again and must match, CWE-367);
 //! - `cliWorkerDiscard` (person): deletes the run's scratch folder.
@@ -21,10 +22,13 @@
 //!   placeholder API key (CWE-798), stdin closed, a time limit, kill on timeout, bounded output (CWE-400), one run
 //!   at a time (CWE-770). On Linux and macOS it runs inside crate::mcp_stdio's sandbox (bubblewrap / Seatbelt):
 //!   the person's home is hidden and only the scratch folder is writable. The network stays on because the relay
-//!   is a loopback socket; the dialog says so. Without a sandbox (Windows today) the dialog says that too.
+//!   is a loopback socket; the dialog says so. Without a sandbox (Windows, Linux without bubblewrap) the tool and the
+//!   checks run with the person's rights, and the dialog, the card and the board note say that
+//!   (crate::cli_worker::protection; CWE-693, CWE-451).
 //! - The project folder is not changed by a run; only an approved apply writes, and only regular files at safe
 //!   relative paths (crate::cli_worker::apply).
-//! - Checks: only checks whose approved digest matches run, in the sandbox without network, on the scratch copy.
+//! - Checks: only checks whose approved digest matches run, on the scratch copy, in the sandbox without network where
+//!   this computer has one.
 //! - Every run, apply and discard goes to the hash-chained activity log (NIST AU-2, AU-10); worker output shown to
 //!   the window is cleaned of control characters (CWE-150).
 //!
@@ -60,7 +64,48 @@ fn bad(msg: impl Into<String>) -> Value {
     json!({ "ok": false, "error": msg.into(), "code": "E_BAD_REQUEST" })
 }
 
-/// What one sandboxed process run gave.
+/// The lines of the "Run worker" dialog. Pure, so the text for Windows is checked on any system.
+/// Security: every word about protection comes from [`cw::protection`], so no line can claim a sandbox or a closed
+/// network that this computer does not have (CWE-451, CWE-693, NIST AC-3).
+fn run_lines(
+    preset: &cw::Preset,
+    program: &Path,
+    upstream: &str,
+    budget: u64,
+    minutes: u64,
+    lean: bool,
+    iso: &ms::Isolation,
+) -> Vec<String> {
+    let guard = cw::protection(iso);
+    vec![
+        format!("Program: {}", crate::describe::quote(&program.to_string_lossy(), 200)),
+        format!(
+            "It works on a copy of this project in {}/<run>; {}.",
+            cw::SCRATCH_DIR,
+            guard.copy
+        ),
+        "Files that look like secrets (.env, keys, credentials) and caches are not copied.".into(),
+        format!(
+            "Its only model is the local runtime ({upstream}) through a NEXUS relay that counts tokens; budget {budget} tokens, time limit {minutes} min."
+        ),
+        if iso.confines() {
+            format!("Sandbox: {}; {}", guard.label, guard.tool)
+        } else {
+            guard.tool.into()
+        },
+        format!("Licence and terms: {}. {}", preset.licence, preset.terms),
+        format!("Advisories: {}", preset.advisory),
+        if lean {
+            "Short instructions: the tool's own system prompt is replaced by NEXUS's short one (for slow local models)."
+                .into()
+        } else {
+            "The tool uses its own system prompt.".into()
+        },
+        guard.checks.into(),
+    ]
+}
+
+/// What one process run gave.
 struct Ran {
     code: Option<i32>,
     timed_out: bool,
@@ -117,8 +162,9 @@ fn read_manifest(dir: &Path) -> Result<cw::Copied, String> {
     Ok(c)
 }
 
-/// Runs a sandboxed argv in `dir` with `env`, stdin closed, bounded output, a time limit.
-async fn run_sandboxed(argv: &[String], dir: &Path, env: &[(String, String)], secs: u64) -> Result<Ran, String> {
+/// Runs `argv` in `dir` with `env`, stdin closed, bounded output, a time limit. It adds no isolation of its own: the
+/// caller passes an argv that `mcp_stdio::spawn_argv` wrapped in the sandbox where there is one.
+async fn run_bounded(argv: &[String], dir: &Path, env: &[(String, String)], secs: u64) -> Result<Ran, String> {
     let (prog, rest) = argv.split_first().ok_or("Nothing to run.")?;
     let mut cmd = tokio::process::Command::new(prog);
     cmd.args(rest)
@@ -205,10 +251,12 @@ impl Bridge {
         if let Some(list) = v.get_mut("presets").and_then(Value::as_array_mut) {
             for p in list.iter_mut() {
                 let prog = p.get("program").and_then(Value::as_str).unwrap_or("");
-                p["installed"] = json!(super::fast_bridge::find_program(prog).is_some());
+                p["installed"] = json!(super::fast_bridge::find_program(prog, None).is_some());
             }
         }
-        v["sandbox"] = json!(ms::Isolation::detect().label());
+        // SECURITY: the label of what limits a worker, not of what limits a local connector: on Windows a connector
+        // gets a Job Object and a worker gets nothing, so the card must not show "windows-job" (CWE-693).
+        v["sandbox"] = json!(cw::protection(&ms::Isolation::detect()).label);
         v["runtimeUp"] = json!(self.service(ServiceId::Runtime).state.is_up());
         json!({ "ok": true, "value": v })
     }
@@ -279,12 +327,13 @@ impl Bridge {
             return Ok(json!({ "ok": false, "code": "E_UNAVAILABLE",
                 "error": "The NEXUS runtime is not running. Start it on Home so the worker has a model." }));
         }
-        let Some(program) = super::fast_bridge::find_program(preset.program) else {
+        let Some(program) = super::fast_bridge::find_program(preset.program, None) else {
             return Ok(json!({ "ok": false, "code": "E_UNAVAILABLE",
                 "error": format!("{} is not installed (no `{}` program in an absolute PATH folder).", preset.name, preset.program) }));
         };
         let iso = ms::Isolation::detect();
-        let sandboxed = matches!(iso, ms::Isolation::Bubblewrap(_) | ms::Isolation::Seatbelt(_));
+        // What limits this run, in words: the dialog (run_lines), the board note and the audit entry share them.
+        let guard = cw::protection(&iso);
         let upstream = format!("http://127.0.0.1:{}", svc.port);
         let req = ApprovalRequest {
             action: "develop.cliWorkerRun".into(),
@@ -295,30 +344,7 @@ impl Bridge {
                 preset.name,
                 crate::describe::quote(&model, 60)
             ),
-            detail: vec![
-                format!("Program: {}", crate::describe::quote(&program.to_string_lossy(), 200)),
-                format!(
-                    "It works on a copy of this project in {}/<run>; your files do not change until you apply.",
-                    cw::SCRATCH_DIR
-                ),
-                "Files that look like secrets (.env, keys, credentials) and caches are not copied.".into(),
-                format!(
-                    "Its only model is the local runtime ({upstream}) through a NEXUS relay that counts tokens; budget {budget} tokens, time limit {minutes} min."
-                ),
-                if sandboxed {
-                    format!("Sandbox: {} (your home folder hidden, only the copy writable). The network stays on: the relay is a local socket.", iso.label())
-                } else {
-                    "Warning: no sandbox on this computer. The tool runs as you and can read your files; it is set to edit files only.".into()
-                },
-                format!("Licence and terms: {}. {}", preset.licence, preset.terms),
-                format!("Advisories: {}", preset.advisory),
-                if lean {
-                    "Short instructions: the tool's own system prompt is replaced by NEXUS's short one (for slow local models).".into()
-                } else {
-                    "The tool uses its own system prompt.".into()
-                },
-                "Afterwards NEXUS runs the item's approved checks on the copy (sandboxed, no network).".into(),
-            ],
+            detail: run_lines(preset, &program, &upstream, budget, minutes, lean, &iso),
             body: json!({ "folder": root.to_string_lossy(), "item": item.id, "preset": preset.id,
                           "program": program.to_string_lossy(), "model": model, "budget": budget, "minutes": minutes, "lean": lean }),
             allow_label: Some("Run worker".into()),
@@ -368,7 +394,7 @@ impl Bridge {
             Err(e) => return Ok(bad(e)),
         };
 
-        // 2. Relay, preset files, sandboxed spawn.
+        // 2. Relay, preset files, spawn (in the sandbox where there is one).
         let relay = match cw::Relay::start(&upstream, budget).await {
             Ok(r) => r,
             Err(e) => return Ok(bad(e)),
@@ -408,7 +434,7 @@ impl Bridge {
         // SECURITY: no proxy or CA variables (network=false here): the relay is loopback; keys never pass (CWE-526).
         let mut env = ms::spawn_env(&task, &env_add, false);
         env.push(("NO_PROXY".into(), "127.0.0.1,localhost".into()));
-        let ran = run_sandboxed(&full, &task, &env, minutes * 60).await;
+        let ran = run_bounded(&full, &task, &env, minutes * 60).await;
         let usage = relay.stop().await;
         let ran = match ran {
             Ok(r) => r,
@@ -455,7 +481,8 @@ impl Bridge {
                 argv: c.argv.clone(),
                 env: vec![],
                 folders: vec![],
-                // SECURITY: checks run without network on the worker's copy (NIST SC-7).
+                // SECURITY: checks run without network on the worker's copy (NIST SC-7). Only the sandbox can switch it
+                // off; without one the dialog said that they run with network (`guard.checks`).
                 network: false,
             };
             let cargv = ms::spawn_argv(&cc, &iso, &dir, &self.deps.home, &path_var, &[]);
@@ -467,7 +494,7 @@ impl Bridge {
             }
             cenv.push(("CI".into(), "true".into()));
             cenv.push(("NEXUS_DEVELOP_CHECK".into(), "1".into()));
-            let r = run_sandboxed(&cargv, &dir, &cenv, c.timeout_secs.clamp(1, 3600)).await;
+            let r = run_bounded(&cargv, &dir, &cenv, c.timeout_secs.clamp(1, 3600)).await;
             checks_out.push(match r {
                 Ok(r) => {
                     json!({ "name": cw::clean(&c.name, 120), "ran": true, "passed": r.code == Some(0) && !r.timed_out,
@@ -498,7 +525,7 @@ impl Bridge {
                 .join("; ")
         };
         let mut body = format!(
-            "Worker: {} ({}), model {}\nRun: {}\nExit: {} after {:.0} s{}\nTokens: {} prompt + {} completion = {} of {} budget ({} model calls, {} without usage numbers, {} refused by the runtime, {} refused by the budget)\nChecks on the copy: {}\nChanged files ({}): {}\n",
+            "Worker: {} ({}), model {}\nRun: {}\nExit: {} after {:.0} s{}\nTokens: {} prompt + {} completion = {} of {} budget ({} model calls, {} without usage numbers, {} refused by the runtime, {} refused by the budget)\nSandbox: {}\nChecks on the copy ({}): {}\nChanged files ({}): {}\n",
             preset.name,
             preset.id,
             model,
@@ -514,6 +541,8 @@ impl Bridge {
             usage.unmetered,
             usage.failed,
             usage.refused,
+            guard.label,
+            guard.checks_note,
             checks_line,
             changes.len(),
             changes.iter().take(40).map(|c| format!("{} {}", c.kind, c.path)).collect::<Vec<_>>().join(", "),
@@ -566,9 +595,10 @@ impl Bridge {
             &item.id,
             "allowed",
             format!(
-                "{} {} {run_id}: exit {:?}, tokens {}/{}, {} change(s)",
+                "{} {} {run_id}: sandbox {}, exit {:?}, tokens {}/{}, {} change(s)",
                 preset.id,
                 model,
+                guard.label,
                 ran.code,
                 usage.total(),
                 budget,
@@ -582,7 +612,7 @@ impl Bridge {
             "seconds": (ran.seconds * 10.0).round() / 10.0, "usage": u,
             "changes": changes.iter().map(cw::Change::to_value).collect::<Vec<_>>(), "changesDigest": digest,
             "changeError": change_err, "checks": checks_out, "outputTail": tail, "threadId": thread_id, "noteId": note_id,
-            "sandbox": iso.label(),
+            "sandbox": guard.label,
             "copied": { "files": copied.files.len(), "bytes": copied.bytes, "skippedSecret": copied.skipped_secret,
                         "skippedBig": copied.skipped_big, "skippedLinks": copied.skipped_links },
         }}))
@@ -704,4 +734,27 @@ impl Bridge {
 /// The budget as the relay enforced it.
 fn relay_budget(b: u64) -> u64 {
     b.clamp(cw::MIN_BUDGET, cw::MAX_BUDGET)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Reported 2026-12-22: the dialog said "(sandboxed, no network)" on computers without a sandbox.
+    #[test]
+    fn the_run_dialog_claims_only_the_protection_that_is_there() {
+        let p = &cw::PRESETS[0];
+        let lines = |iso: ms::Isolation| run_lines(p, Path::new("/usr/bin/qwen"), "http://127.0.0.1:1", 1000, 5, true, &iso).join("\n");
+        for iso in [ms::Isolation::WindowsJob, ms::Isolation::WindowsLowIntegrity, ms::Isolation::None] {
+            let t = lines(iso.clone());
+            assert!(t.contains("Warning: no sandbox on this computer"), "{iso:?}: {t}");
+            assert!(t.contains("they run without a sandbox too"), "{iso:?}: {t}");
+            for claim in ["sandboxed", "no network", "without network", "hidden", "Sandbox: "] {
+                assert!(!t.contains(claim), "{iso:?} claims {claim:?}: {t}");
+            }
+        }
+        let t = lines(ms::Isolation::Bubblewrap("/usr/bin/bwrap".into()));
+        assert!(t.contains("Sandbox: bubblewrap; your home folder is hidden"), "{t}");
+        assert!(t.contains("in the same sandbox without network") && !t.contains("Warning"), "{t}");
+    }
 }

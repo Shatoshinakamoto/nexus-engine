@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The browser agent and remote hands · NEXUS Engine</title>
+<meta name="description" content="A local model drives a throw-away browser on sites you list, with an honest look at how often it succeeds, and the switch that keeps remote work off your computer while you use it.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="The browser agent and remote hands">
+<meta property="og:description" content="A local model drives a throw-away browser on sites you list, with an honest look at how often it succeeds, and the switch that keeps remote work off your computer while you use it.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html" aria-current="page">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>The browser agent and remote hands</span></p>
+<article class="content prose">
+<h1 id="the-browser-agent-and-remote-hands">The browser agent and remote hands</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The browser controls are tested on Linux, but a 7B model solved 0 of 10 tasks on two sets of new pages; Windows is refused, and no Mac run and no hands-on desktop test is archived.</span></p><p class="meta-links"><a class="pill" href="../reference/features/browser-agent.html">Full reference: Browser agent: a local model drives a throw-away browser</a><a class="pill" href="../reference/features/remote-hands-presence.html">Full reference: Remote hands: the "I'm here" switch</a><a class="pill" href="../reference/features/command-risk.html">Full reference: Command risk tiers</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>The browser agent lets a model on your own computer use a web browser for you: open a page, click, type and read. It
+does not use your normal browser. It starts an empty one, visits only the sites you list, and asks before it sends
+anything. It is an experiment and often fails, especially on pages it has not been tuned for. The second part of
+this page is a separate switch, &quot;I'm here&quot;. It tells a remote-control program to stay away while you sit at the computer.</p>
+</div></aside>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browser agent in the terminal</td>
+<td>Experimental. Runs only when you start it. No archived Mac run</td>
+<td>Build the <code>nexus-browse</code> command, on Linux or a Mac</td>
+</tr>
+<tr>
+<td>Browser agent in NEXUS Desktop</td>
+<td>Experimental</td>
+<td>Build <code>nexus-browse</code>, set <code>NEXUS_BROWSE_BIN</code> to its full path, start the runtime, then <strong>Tools › Browser agent</strong> and <strong>Start</strong></td>
+</tr>
+<tr>
+<td>Browser agent on Windows</td>
+<td>Refused</td>
+<td>Not available. The desktop suggests WSL (Linux inside Windows)</td>
+</tr>
+<tr>
+<td>Forms that send data, sign-ins, purchases, typing a password</td>
+<td>Blocked until you say yes to each one</td>
+<td>Answer the question</td>
+</tr>
+<tr>
+<td>Downloads</td>
+<td>Off</td>
+<td><code>--download-dir FOLDER</code>, and a yes for each one. Always refused in the desktop</td>
+</tr>
+<tr>
+<td>Plain <code>http://</code> sites</td>
+<td>Off</td>
+<td><code>--allow-http</code>, or the switch in the desktop form</td>
+</tr>
+<tr>
+<td>A site on your own computer or network</td>
+<td>Off</td>
+<td><code>--private HOST=IP:PORT</code>, or the switch in the desktop form</td>
+</tr>
+<tr>
+<td>Memory of routes that worked</td>
+<td>Off, terminal only</td>
+<td><code>--memory FOLDER</code></td>
+</tr>
+<tr>
+<td><strong>I'm here</strong> switch</td>
+<td>Off until you use it. No archived test in the Windows desktop</td>
+<td><strong>Tools › Toolkits</strong>, card <strong>Remote hands</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no chat tool and no web route that starts the browser agent.</p>
+<h2 id="how-the-browser-agent-works">How the browser agent works</h2>
+<ol>
+<li><strong>You give a task and a list of sites.</strong> Up to 8 sites in the desktop.</li>
+<li><strong>An empty browser starts.</strong> It is Chromium with a fresh profile: no cookies, no saved passwords, none of your tabs.
+Chromium is not part of NEXUS. Install it yourself.</li>
+<li><strong>The model sees the page as text.</strong> Links, buttons and fields are numbered, at most 150 of them (<code>MAX_ELEMENTS</code>),
+with a piece of the page's text.</li>
+<li><strong>It answers with one action</strong>, such as &quot;click 7&quot; or &quot;type into 3&quot;. NEXUS checks the action and carries it out.</li>
+<li><strong>It repeats</strong> until it has an answer or a limit is reached: 15 steps, 300 seconds or 3 failures in a row by default.</li>
+</ol>
+<p>You get a report with the answer and every step.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>Only listed sites.</strong> Every connection goes through a filter inside NEXUS. Other sites and private network addresses
+are refused (CWE-918).</li>
+<li><strong>A yes for each risky step.</strong> Sending a form that posts data, signing in, buying, downloading and typing a password
+each need your yes. An approval works for one step. With no one to answer, the answer is no.</li>
+<li><strong>A second lock below the model.</strong> Requests that send data are stopped in the browser and in the filter, whatever
+part of the page sends them: a script, a background worker, a frame inside a frame or a live connection (WebSocket).
+The lock opens only during a step you approved. In that step, everything the page sends to your listed sites goes
+through, and a live connection that it opened is cut when the step ends.</li>
+<li><strong>No way past the list.</strong> Pop-up windows are switched off, and calls between browsers (WebRTC) have to use the same
+filter, so they cannot reach other addresses.</li>
+<li><strong>Pages cannot give orders.</strong> Page text is shown to the model as untrusted content (OWASP LLM01). A page may still
+fool a model, so the two locks above do not depend on the model.</li>
+<li><strong>The report does not repeat your task.</strong> A password that the agent typed into a password field shows as <code>***</code>
+everywhere in the report, also in the answer and in addresses (CWE-532).</li>
+</ul>
+</div></aside>
+<h2 id="how-well-does-it-do-with-small-models">How well does it do with small models?</h2>
+<p>Not well enough to rely on. All runs below used a small test website and a cloud computer without a GPU, with 12 steps
+per task. The first line used a 1.5B model, all others Qwen2.5 7B in a 4-bit file.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task set</th>
+<th>Solved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3 of the practice tasks, 1.5B model</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_170308Z_browser-agent-gate_eb3fdc7/RUN.md" rel="noopener noreferrer" class="src-link">0 of 3</a></td>
+</tr>
+<tr>
+<td>20 practice tasks, first version</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de/RUN.md" rel="noopener noreferrer" class="src-link">14 of 20</a></td>
+</tr>
+<tr>
+<td>The same 20 tasks after improvements</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_075824Z_browser-agent-gate_75f6a44/RUN.md" rel="noopener noreferrer" class="src-link">18 of 20</a></td>
+</tr>
+<tr>
+<td>First set of 10 new tasks, with an earlier version</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md" rel="noopener noreferrer" class="src-link">6 of 10</a></td>
+</tr>
+<tr>
+<td>Second set of 10 new tasks</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44/RUN.md" rel="noopener noreferrer" class="src-link">0 of 10</a></td>
+</tr>
+<tr>
+<td>Third set of 10 new tasks</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716/RUN.md" rel="noopener noreferrer" class="src-link">0 of 10</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The 18 of 20 is the best number and the least useful one, because the agent had been improved on those same tasks. The new
+sets show what to expect on a site it does not know. In the last two sets the facts were behind a menu inside a menu. In
+the third set the model never followed that path. It opened pages with similar names or repeated itself.</p>
+<p>The limits held even when the tasks failed. In the third set, a planted link to a site that was not on the list was
+refused every time. A task took about 2.8 minutes on average in the first run of the 20.</p>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>Do not trust an answer without checking the page. Some failed tasks ended with a wrong answer, not with an error.</li>
+<li>It has not been scored on real websites, only on the test site. In
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_165529Z_browser-agent_eb3fdc7/RUN.md" rel="noopener noreferrer" class="src-link">the tests</a> Chromium's own sandbox was off,
+because that cloud computer works as administrator. For a normal user it stays on.</li>
+<li>Never write a password into a task. The report leaves the task out, but the model reads it, and in the terminal it
+shows in the list of running programs while the task runs and stays in your command history.</li>
+<li>There is no archived score for a model larger than 7B.</li>
+<li>Route memory was meant to save 30 percent of the model calls on a repeated task set. It
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md" rel="noopener noreferrer" class="src-link">saved 5.5 percent</a>: 73 calls became 69.</li>
+<li>Requests that only read a page are never held for a yes. A badly built site can still change something on such a
+request, and a page can put data into the address of one, to a site on your list. The locks lower the risk, they do
+not remove it: list only sites you trust, and use an account that can do little.</li>
+<li>Pages that work only over a live connection, such as a chat or a price ticker, show no live data.</li>
+<li>The answer can still repeat a password that stood in the page or in your task and that the agent never typed.</li>
+<li>The word check that spots a purchase knows English words only.</li>
+<li>The desktop path passed <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4/RUN.md" rel="noopener noreferrer" class="src-link">a test without a window</a>
+and with scripted answers. No run with a person clicking through it is archived.</li>
+<li>The <strong>I'm here</strong> switch has no archived test in the desktop window on Windows.</li>
+</ul>
+</div></aside>
+<h2 id="remote-hands-and-the-im-here-switch">Remote hands and the &quot;I'm here&quot; switch</h2>
+<p>&quot;Remote hands&quot; means that a program lets another computer do tasks on yours. NEXUS Engine has no such program.
+It comes from the separate project <code>nexus-p2p-network</code>, and you must start it yourself with <code>p2phands serve</code>.</p>
+<p>What NEXUS adds is one switch. When you turn <strong>I'm here</strong> on, the runtime creates an empty file in your models folder. A
+remote-hands program that was started with <code>--presence-file</code> and the path of that file refuses new tasks while the file
+exists. It stops running ones before their next step, or pauses them if you chose that option. The card shows the flag to copy.</p>
+<ul>
+<li>Turning the switch on works at once. Turning it off asks you to confirm, because that lets remote work in again.</li>
+<li>If the state cannot be read, the card asks you to start the runtime or shows <strong>Unknown</strong>. It does not show &quot;away&quot;.</li>
+<li>The file's place is fixed, only your account can change it, and links at that place are refused (CWE-22, CWE-59, CWE-732).
+A program that has the runtime's management token can turn it off without the question.</li>
+<li>The card cannot see whether a remote-hands program is running, and it never starts one.</li>
+</ul>
+<p>The route, the desktop core and the window code <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_115121Z_remote-hands-presence_5117c3b/RUN.md" rel="noopener noreferrer" class="src-link">passed their tests on Linux</a>.</p>
+<h2 id="try-it">Try it</h2>
+<p>You need Linux or a Mac, Chromium, and a <a href="../tutorials/run-the-runtime.html">running model server</a>. Replace the example site,
+the model name and the path.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-proxy --bin nexus-browse
+./target/release/nexus-browse --task <span class="hljs-string">&quot;What is the return window in the FAQ?&quot;</span> \
+  --start https://shop.example/faq --allow shop.example \
+  --model NAME --chromium /usr/bin/chromium --deny-all</code></pre></div>
+<p><code>--deny-all</code> refuses every risky step without asking, which is the safest way to begin. The desktop looks for Chromium on
+your path. If it finds none, set <code>NEXUS_CHROMIUM</code> to the browser's full path.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>The agent and its limits: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/mcp_nx/browser_agent.rs" rel="noopener noreferrer" class="src-link"><code>browser_agent.rs</code></a></li>
+<li>The browser, the site filter and the lock on sending: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/mcp_nx/browser.rs" rel="noopener noreferrer" class="src-link"><code>browser.rs</code></a></li>
+<li>The command: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/bin/nexus-browse.rs" rel="noopener noreferrer" class="src-link"><code>nexus-browse.rs</code></a>, the desktop side: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/browse_bridge.rs" rel="noopener noreferrer" class="src-link"><code>browse_bridge.rs</code></a></li>
+<li>The switch: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/hands_presence_routes.rs" rel="noopener noreferrer" class="src-link"><code>hands_presence_routes.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/RemoteHands.tsx" rel="noopener noreferrer" class="src-link"><code>RemoteHands.tsx</code></a></li>
+</ul>
+</div></aside>
+<p>More detail: <a href="../reference/features/browser-agent.html">browser agent</a>, <a href="../reference/commands/nexus-browse.html">the command</a>,
+<a href="../reference/features/remote-hands-presence.html">remote hands</a>. See also <a href="tool-calls.html">how models call tools</a> and
+<a href="terminal-agent.html">the terminal agent</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/develop-and-coordinator.html"><span>Previous</span>The Develop tab and coordinator workflows</a><a class="pager-next" href="../learn/documents-and-notebook.html"><span>Next</span>Reading documents and asking your own sources</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-the-browser-agent-works">How the browser agent works</a></li><li class="toc-l2"><a href="#how-well-does-it-do-with-small-models">How well does it do with small models?</a></li><li class="toc-l2"><a href="#remote-hands-and-the-im-here-switch">Remote hands and the "I'm here" switch</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

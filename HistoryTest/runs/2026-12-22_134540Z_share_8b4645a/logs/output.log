@@ -1,0 +1,38 @@
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Finished `dev` profile [unoptimized] target(s) in 1.06s
+ok the usual key exists
+ok review of a CRLF skill with a byte order mark answers 200
+ok review lists both files and finds nothing to remove
+ok runtime packs the CRLF skill with a byte order mark
+ok it is signed with the key the person already has
+ok nexus-share installs it (the checks run again on install)
+ok installed files equal the source byte for byte (mark and CRLF kept)
+ok the installed skill still starts with the byte order mark
+ok runtime packs the CRLF skill (git on Windows)
+ok verify with nexus-share, both signatures
+ok CRLF skill without a description is still refused
+ok CRLF skill that never closes its header is still refused
+ok the usual key file is unchanged after use
+ok nexus-share packs the CRLF skill with a byte order mark
+ok nexus-share installs its own package
+ok nexus-share kept the bytes too
+ok the CRLF and the LF skill are both packed
+ok other line endings are other bytes, so another address
+ok nexus-share refuses the skill without a description
+ok nexus-share refuses the skill that never closes its header
+ok the usual folder holds the two keys of the person
+ok runtime with its own key folder packs
+ok it made a key of its own
+ok the copy signs with its own key, not the person's usual key
+ok the new key is in the named folder, owner-only
+ok the usual key file is byte for byte what it was
+ok nothing was added to or changed in the usual key folder
+ok the copy uses its key again, also for a hybrid signature
+ok the copy's second key is in its own folder too
+ok the usual key folder is still unchanged after the hybrid signature
+ok the copy's key folder cannot be published
+ok runtime with an empty value packs
+ok an empty value falls back to the usual key
+ok the runtime log names no key file and holds no token
+nexus-share 0.1.0
+PASS

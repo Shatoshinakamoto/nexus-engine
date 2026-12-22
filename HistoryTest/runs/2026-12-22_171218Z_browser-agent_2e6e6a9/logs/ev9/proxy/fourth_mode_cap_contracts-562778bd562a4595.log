@@ -1,0 +1,12 @@
+
+running 7 tests
+test cap430_stagnation_escape_pivots_after_two_zero_progress_steps ... ok
+test cap323_bounded_arithmetic_coprocessor ... ok
+test cap555_context_pack_route_is_deterministic_with_prefix_hash ... ok
+test cap539_540_sqlite_nx_db_routes_over_http ... ok
+test cap363_ec05_completion_requires_live_provenance ... ok
+test cap556_raw_airlock_ingest_is_lossless_with_concept_map ... ok
+test cap541_artifact_slice_modes_and_byte_pointers ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+

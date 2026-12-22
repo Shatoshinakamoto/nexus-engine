@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -683,6 +683,10 @@
 <td>Community hub settings, sync position and held revocation list of the desktop runtime.</td>
 </tr>
 <tr>
+<td><a href="../files/share-fit-files.html"><code>docs/files/share-fit-files.md</code></a></td>
+<td>Remembered model hashes and the optional lineage graph behind the desktop's adapter fit grades (CSH-44).</td>
+</tr>
+<tr>
 <td><a href="../files/share-package-format.html"><code>docs/files/share-package-format.md</code></a></td>
 <td>The <code>nexus-share-v1</code> manifest, canonical JSON, signature domain, CID and CAR layout.</td>
 </tr>
@@ -704,7 +708,7 @@
 </tr>
 <tr>
 <td><a href="../commands/nexus-distil.html"><code>docs/commands/nexus-distil.md</code></a></td>
-<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap.</td>
+<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap, answer-rows.</td>
 </tr>
 <tr>
 <td><a href="../commands/distil.html"><code>docs/commands/distil.md</code></a></td>
@@ -719,6 +723,14 @@
 <td><code>nexus-distil-plan-v1</code>, <code>-result-v1</code>, <code>-check-v1</code> and <code>nexus-lora-job-v1</code> record fields.</td>
 </tr>
 <tr>
+<td><a href="../commands/dst-rows-gsm8k.html"><code>docs/commands/dst-rows-gsm8k.md</code></a></td>
+<td><code>scripts/real/dst_rows_gsm8k.py</code>: training and held-out rows from one pinned GSM8K file, the same bytes on every machine.</td>
+</tr>
+<tr>
+<td><a href="../commands/dst-long-lesson.html"><code>docs/commands/dst-long-lesson.md</code></a></td>
+<td><code>scripts/real/dst_long_lesson.py</code>: one long distillation lesson judged by a pass rule and a number of questions fixed beforehand (DST-14).</td>
+</tr>
+<tr>
 <td><a href="../commands/nbs-bench-swarm-routes.html"><code>docs/commands/nbs-bench-swarm-routes.md</code></a></td>
 <td><code>scripts/real/nbs_bench_swarm_routes.sh</code>: real check of the benchmark record routes in the built runtime (NBS-34).</td>
 </tr>
@@ -731,12 +743,32 @@
 <td><code>scripts/real/nbs_queue_decentral_check.sh</code>: real check of <code>nexus-bench queue</code> order, claim winner, tamper refusal and verification draws from signed records (NBS-32/33)</td>
 </tr>
 <tr>
+<td><a href="../commands/nbs-hardware-export-check.html"><code>docs/commands/nbs-hardware-export-check.md</code></a></td>
+<td><code>scripts/real/nbs_hardware_export_check.sh</code>: real check of <code>nexus-bench host export</code>, scores per model and hardware class as the <code>nexus-bench-hardware-v1</code> file, and of its reference reader (NBS-55)</td>
+</tr>
+<tr>
+<td><a href="../commands/nbs-evidence-check.html"><code>docs/commands/nbs-evidence-check.md</code></a></td>
+<td><code>scripts/real/nbs_evidence_check.sh</code>: real check of <code>nexus-bench evidence</code>, one <code>nexus-bench-evidence-v1</code> line per verified result for records kept elsewhere (model lineage in nexus-database), and of its reference reader (NBS-48)</td>
+</tr>
+<tr>
 <td><a href="../commands/nbs-tally-check.html"><code>docs/commands/nbs-tally-check.md</code></a></td>
 <td><code>scripts/real/nbs_tally_check.sh</code>: real check of <code>nexus-bench queue tally</code>, every peer's own verdict per benchmark result and standing per key from public records (NBS-33)</td>
 </tr>
 <tr>
 <td><a href="../commands/nbs-local-pick-check.html"><code>docs/commands/nbs-local-pick-check.md</code></a></td>
 <td><code>scripts/real/nbs_local_pick_check.sh</code>: real check of <code>nexus-bench host pick</code>, the smallest installed model that meets a minimum score on this computer (NBS-47)</td>
+</tr>
+<tr>
+<td><a href="../commands/csh-fit-check.html"><code>docs/commands/csh-fit-check.md</code></a></td>
+<td><code>scripts/real/csh_fit_check.sh</code>: real-runtime check of the adapter fit grades, split models and picture encoders, and the wider community search filters (CSH-44, CSH-45, CSH-59).</td>
+</tr>
+<tr>
+<td><a href="../commands/csh-keys-check.html"><code>docs/commands/csh-keys-check.md</code></a></td>
+<td><code>scripts/real/csh_keys_check.sh</code>: real-runtime check that a skill with Windows line endings is signed byte for byte, that a copy with its own publisher key and peer swarm folders leaves the usual ones alone, and that the hub status names the access key in use (CSH-PC-3b, SWM-20).</td>
+</tr>
+<tr>
+<td><a href="../commands/csh-hub-check.html"><code>docs/commands/csh-hub-check.md</code></a></td>
+<td><code>scripts/real/csh_hub_check.sh</code>: two real runtimes share a package through a real P2P-AI gateway hub, with revocation (CSH-10, CSH-18).</td>
 </tr>
 <tr>
 <td><a href="../features/benchmark-record-swarm.html"><code>docs/features/benchmark-record-swarm.md</code></a></td>
@@ -1000,7 +1032,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/cross-project-index.md" rel="noopener noreferrer" class="src-link"><code>docs/cross-project-index.md</code></a></td>
-<td>How to resume any of the seven repositories under <code>../</code> (P2P-AI, P2P-AI-Private, P2P-AI-IDE, arena-nexus-engine, TandemForge, KernelPatch): each one's own index file, state, CLAUDE.md location, work-item ids and the gaps that were found.</td>
+<td>How to resume any of the seven repositories under <code>../</code> (P2P-AI, master-service, P2P-AI-IDE, arena-nexus-engine, TandemForge, KernelPatch): each one's own index file, state, CLAUDE.md location, work-item ids and the gaps that were found.</td>
 </tr>
 <tr>
 <td><a href="../roadmap/universal-nxm/10-handoff-and-next-steps.html"><code>docs/roadmap/universal-nxm/10-handoff-and-next-steps.md</code></a></td>
@@ -1044,11 +1076,11 @@
 </tr>
 <tr>
 <td><a href="../roadmap/ltx-concepts-plan.html"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a></td>
-<td>Plan (2026-12-22, LTX ids): concepts from LTX Desktop, the Lightricks repositories and ltx.io (ideas only; code Apache-2.0, LTX model weights under Lightricks' own licences and never bundled) for nexus-engine, NEXUS Desktop, P2P-AI-IDE, TandemForge and the network: 56 rows, licence table, gap analysis, decisions, build log and PC checks. Built the same day: the conflict mender (LTX-X1) and the media job planner (LTX-E1..E5, opt-in).</td>
+<td>Plan (2026-12-22, LTX ids): concepts from LTX Desktop, the Lightricks repositories and ltx.io (ideas only; code Apache-2.0, LTX model weights under Lightricks' own licences and never bundled) for nexus-engine, NEXUS Desktop, P2P-AI-IDE, TandemForge and the network: 58 rows, licence table, gap analysis, decisions, build log and PC checks. Built the same day: the conflict mender (LTX-X1), the media job planner (LTX-E1..E5, opt-in) and the picture engine rows LTX-E28..E30 (smaller load, sliced attention, planner hook). Measured the same day: Sana against SD-Turbo (LTX-E31 step 0).</td>
 </tr>
 <tr>
 <td><a href="../roadmap/focusqueue-kairos-concepts-plan.html"><code>docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code></a></td>
-<td>Plan (2026-12-22, FQK ids): concepts from FocusQueue (no licence published, ideas only) and Kairos-IDE (AGPL-3.0-only, ideas only) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge (FQK-1..42), the &quot;Choose your IDE&quot; design with Kairos as an optional separate program, the hand-off folder, credits and a draft letter to the author. Nothing built yet.</td>
+<td>Plan (2026-12-22, FQK ids): concepts from FocusQueue (no licence published, ideas only) and Kairos-IDE (AGPL-3.0-only, ideas only) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge (FQK-1..43), the &quot;Choose your IDE&quot; design with Kairos as an optional separate program, the hand-off folder, credits, the owner's licence decision (licences stay; Kairos-derived code only in a separate AGPL-3.0 fork) and the letter to the author (ready, not sent). Nothing built yet.</td>
 </tr>
 </tbody>
 </table></div>
@@ -1254,6 +1286,10 @@
 <td>LM Studio-compatible REST API (NTI-14, 2026-12-12): opt-in <code>NEXUS_LMSTUDIO_API=1</code> on <code>nexus-runtime serve</code>; <code>/api/v1/models</code> list/load/unload/download answers and stateful <code>/api/v1/chat</code> with LM Studio's streaming events; MCP integrations refused (CWE-918), management routes guarded.</td>
 </tr>
 <tr>
+<td><a href="../features/local-only-http.html"><code>docs/features/local-only-http.md</code></a></td>
+<td>Local-only HTTP (2026-12-22): the shared client for servers on this computer. No proxy, no redirect, names pinned to loopback; which client to use, limits and tests.</td>
+</tr>
+<tr>
 <td><a href="../features/lm-studio-model-management.html"><code>docs/features/lm-studio-model-management.md</code></a></td>
 <td>LM Studio-style model management (NTI-31..37, NTI-66, 2026-12-12; NTI-116/117 2026-12-13): Hugging Face Discover with fit badges, publisher and capability filters, model.yaml files, resumable SHA-256-checked downloads, pinned offline shelf, My Models load settings and idle TTL, experience levels and status bar, &quot;Add from link&quot; MCP card (clickable <code>nexus://</code> links, NTI-96), exact GGUF-header fit (NTI-97), chat split view / branch / edit / presets, blind compare with blinded judge.</td>
 </tr>
@@ -1283,7 +1319,7 @@
 </tr>
 <tr>
 <td><a href="../features/cli-workers.html"><code>docs/features/cli-workers.md</code></a></td>
-<td>CLI workers (NTI-112, 2026-12-13): hand a Develop item to Qwen Code, Codex or Claude Code on a sandboxed copy; counting relay with a token budget, checks on the copy, run recorded on the board, apply with a SHA-256 list.</td>
+<td>CLI workers (NTI-112, 2026-12-13): hand a Develop item to Qwen Code, Codex or Claude Code on a copy of the project (sandboxed on Linux with bubblewrap and on macOS, not on Windows); counting relay with a token budget, checks on the copy, run recorded on the board, apply with a SHA-256 list.</td>
 </tr>
 <tr>
 <td><a href="../features/explain-outline.html"><code>docs/features/explain-outline.md</code></a></td>
@@ -1372,6 +1408,10 @@
 <tr>
 <td><a href="../features/site-learning.html"><code>docs/features/site-learning.md</code></a></td>
 <td>Opt-in &quot;learn this site&quot;: a user-requested site is crawled slowly in the background (robots.txt, per-host pace, hourly budget, SSRF guard) into a catdb database with provenance, a per-site refresh window (default 30 days, no re-learn inside it) and a background updater. Command <a href="../commands/nexus-sitelearn.html"><code>nexus-sitelearn</code></a>, config <a href="../configuration/sitelearn-json.html"><code>sitelearn.json</code></a>.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-codeingest.html"><code>docs/commands/nexus-codeingest.md</code></a></td>
+<td><code>nexus-codeingest</code>: <code>learn</code> a folder or public repository into a code database, <code>search</code> it, optionally only code your licence may reuse.</td>
 </tr>
 <tr>
 <td><a href="../features/code-learning.html"><code>docs/features/code-learning.md</code></a></td>
@@ -1625,12 +1665,12 @@
 <li><a href="../features/robust-aggregation.html"><code>features/robust-aggregation.md</code></a> - robust local aggregation: combines verified <code>.nxu</code> updates with clipping, trimmed mean / median / Multi-Krum and trust weighting (roadmap NT-04). Command: <a href="../commands/update.html#update-aggregate"><code>commands/update.md</code></a>.</li>
 <li><a href="../features/auto-tuning.html"><code>features/auto-tuning.md</code></a> - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: <a href="../commands/passive.html#tune-id"><code>commands/passive.md</code></a>.</li>
 <li><a href="../features/fit-predictor.html"><code>features/fit-predictor.md</code></a> - experimental fit predictor (bandwidth probe + GGUF header facts predict memory fit and decode speed) and the Q8 kernel lab (roadmap RTM-1..3, RTM-5). Command: <a href="../commands/nexus-fit.html"><code>commands/nexus-fit.md</code></a>.</li>
-<li><a href="../features/media-job-planner.html"><code>features/media-job-planner.md</code></a> - experimental media job planner (LTX-E1..E4, opt-in <code>NEXUS_MEDIA_PLAN_ROUTE=1</code>): before a picture or video starts, says whether it fits in the memory that is free now (law fitted to 26 real SD-Turbo pictures, 0.4 % worst memory error on held-out sizes), what cheaper way would work, and how long it will take stage by stage; Cautious by default, Brave only with an explicit yes; keeps this machine's proofs and failures. Not yet wired into the image path.</li>
+<li><a href="../features/media-job-planner.html"><code>features/media-job-planner.md</code></a> - experimental media job planner (LTX-E1..E4, opt-in <code>NEXUS_MEDIA_PLAN_ROUTE=1</code>): before a picture or video starts, says whether it fits in the memory that is free now (law fitted to 25 real SD-Turbo pictures, 0.3 % worst memory error on held-out sizes), what cheaper way would work, and how long it will take stage by stage; Cautious by default, Brave only with an explicit yes; keeps this machine's proofs and failures. With <code>NEXUS_MEDIA_PLAN_HOOK=1</code> (LTX-E30) it runs around real SD-Turbo pictures: picks the decoder, refuses what cannot fit before loading. Also covers the streamed load (LTX-E28, on by default) and sliced attention (LTX-E29, <code>NEXUS_SD_ATTENTION=sliced</code>).</li>
 <li><a href="../features/native-tool-calls.html"><code>features/native-tool-calls.md</code></a> - OpenAI tool loops on the native runtime: per-family call parsing (Qwen, Mistral, Llama 3.x, Harmony), Hermes/Mistral tool rendering, task-set scores (plan NRT-6).</li>
 <li><a href="../features/ollama-think-control.html"><code>features/ollama-think-control.md</code></a> - honours Ollama's <code>think</code> field on <code>/api/chat</code>: <code>think:false</code> suppresses a reasoning model's <code>&lt;think&gt;</code> block server-side via the template's <code>enable_thinking=false</code> prompt form (NR-8b).</li>
 <li><a href="../features/ollama-generation-timings.html"><code>features/ollama-generation-timings.md</code></a> - reports <code>prompt_eval_duration</code> (prefill) and <code>eval_duration</code> (decode) on <code>/api/chat</code> and <code>/api/generate</code> so the P2P fit-router rates nodes by true decode speed, not whole-job time (NR).</li>
-<li><a href="../features/native-kquant-kernels.html"><code>features/native-kquant-kernels.md</code></a> - opt-in native Q4_K / Q6_K / BF16 matvec for GGUF models (<code>NEXUS_KQUANT_NATIVE=1</code>, plan NFL-2).</li>
-<li><a href="../features/native-lowbit-kernels.html"><code>features/native-lowbit-kernels.md</code></a> - opt-in in-place IQ1-IQ4 / Q2_K / Q3_K GGUF weights with block-decode kernels (<code>NEXUS_LOWBIT_NATIVE=1</code>, BML-1) and batched short verify windows for models larger than RAM (<code>NEXUS_BATCHED_VERIFY=1</code>, BML-3).</li>
+<li><a href="../features/native-kquant-kernels.html"><code>features/native-kquant-kernels.md</code></a> - native Q4_K / Q5_K / Q6_K / BF16 matvec for GGUF models (<code>NEXUS_KQUANT_NATIVE</code>, plan NFL-2): opt-in, and the default only inside <code>Q2_K</code> files.</li>
+<li><a href="../features/native-lowbit-kernels.html"><code>features/native-lowbit-kernels.md</code></a> - in-place IQ1-IQ4 / Q2_K / Q3_K GGUF weights with block-decode kernels (<code>NEXUS_LOWBIT_NATIVE</code>, BML-1): the default for <code>Q2_K</code> files, opt-in for the others; and batched short verify windows for models larger than RAM (<code>NEXUS_BATCHED_VERIFY=1</code>, BML-3).</li>
 <li><a href="../features/native-prequant-safetensors.html"><code>features/native-prequant-safetensors.md</code></a> - GPTQ / AWQ / MLX / FP8 safetensors checkpoints decoded at load (plan NFL-4).</li>
 <li><a href="../features/cpu-kernel-modes.html"><code>features/cpu-kernel-modes.md</code></a> - faster CPU matvec kernels (<code>NEXUS_CPU_KERNELS</code>, default bit-identical <code>exact</code>) and the batched Q8_0 kernel for prompts and parallel chats (roadmap RTM-5..7).</li>
 <li><a href="../features/cpu-topology-and-bandwidth.html"><code>features/cpu-topology-and-bandwidth.md</code></a> - CPU topology (sockets, cores, caches, NUMA) and measured memory bandwidth in <code>HardwareProfile</code>; used by Tune for my device (roadmap MDC-1, RTM-1).</li>
@@ -1773,12 +1813,20 @@
 <td><code>scripts/lcb/nexus_lcb.py</code>: LiveCodeBench harness (fetch, select, gen, sandboxed eval, score, compare).</td>
 </tr>
 <tr>
+<td><a href="../commands/needle-check.html"><code>docs/commands/needle-check.md</code></a></td>
+<td><code>scripts/real/needle_check.py</code>: plants one fact in a long document, asks a locally served model for it, and compares settings (a compressed KV store against <code>f32</code>, for example); used by <code>BML-PC-3</code>.</td>
+</tr>
+<tr>
 <td><a href="../commands/basalt-upstream.html"><code>docs/commands/basalt-upstream.md</code></a></td>
 <td><code>scripts/upstream/basalt_upstream.py</code>: report Basalt upstream commits since the pin per <code>BSL</code> item, licence-change check, move the pin after review.</td>
 </tr>
 <tr>
 <td><a href="../commands/artex-upstream.html"><code>docs/commands/artex-upstream.md</code></a></td>
 <td><code>scripts/upstream/artex_upstream.py</code>: report ARTEX upstream commits since the pin, verify the AGPL-3.0 LICENSE hash, move the pin after review; never copies ARTEX code.</td>
+</tr>
+<tr>
+<td><a href="../commands/ltx-e31-sana-step0.html"><code>docs/commands/ltx-e31-sana-step0.md</code></a></td>
+<td><code>scripts/research/ltx_e31_sana_step0.py</code>: Sana and Sana-Sprint against SD-Turbo in the authors' reference code on a processor: time and memory per part, pictures, CLIP pairs (LTX-E31 step 0).</td>
 </tr>
 <tr>
 <td><a href="../commands/bsl19-serve-identity.html"><code>docs/commands/bsl19-serve-identity.md</code></a></td>
@@ -1795,6 +1843,14 @@
 <tr>
 <td><a href="../commands/mend-conflicts.html"><code>docs/commands/mend-conflicts.md</code></a></td>
 <td><code>scripts/mend_conflicts.py</code>: after a merge, keep both sides' entries of the append-only logs (<code>CHANGELOG</code>, <code>SECURITY-LOG</code>), rebuild the HistoryTest index, refuse everything it is not sure about; <code>--check</code> fails when a tracked file still holds conflict markers (run in CI).</td>
+</tr>
+<tr>
+<td><a href="../commands/check-local-http.html"><code>docs/commands/check-local-http.md</code></a></td>
+<td><code>scripts/check_local_http.py</code>: CI check that fails when shipped code uses a general HTTP client that nobody reviewed.</td>
+</tr>
+<tr>
+<td><a href="../commands/rust-toolchain.html"><code>docs/commands/rust-toolchain.md</code></a></td>
+<td><code>scripts/rust_toolchain.py</code>: print the pinned Rust release, check that the compiler in the checkout is that release, and tell when the pin is behind the newest stable release (<code>pinned</code>, <code>check</code>, <code>freshness</code>).</td>
 </tr>
 <tr>
 <td><a href="../commands/media-plan-cells.html"><code>docs/commands/media-plan-cells.md</code></a></td>
@@ -1945,6 +2001,10 @@
 <td><code>.github/workflows/ci.yml</code>: the CI jobs, including the <code>desktop</code> job that tests NEXUS Desktop and the jobs that still test the deprecated apps, every setting and its security effect.</td>
 </tr>
 <tr>
+<td><a href="../configuration/rust-toolchain.html"><code>docs/configuration/rust-toolchain.md</code></a></td>
+<td><code>rust-toolchain.toml</code>: the one exact Rust release for CI and local builds, every key, who reads it, and how and how often to raise it.</td>
+</tr>
+<tr>
 <td><a href="../configuration/claude-desktop-json.html"><code>docs/configuration/claude-desktop-json.md</code></a></td>
 <td><code>claude-desktop.json</code>, the settings file of the redesigned NEXUS Desktop (both shells): every key with type, default, allowed values and security impact, plus an annotated example.</td>
 </tr>
@@ -2047,6 +2107,18 @@
 <tr>
 <td><a href="../files/gitleaks-ignore.html"><code>docs/files/gitleaks-ignore.md</code></a></td>
 <td>The secret-scan ignore list (<code>.gitleaksignore</code>): format, every reviewed finding with its date and reason, and how to change it safely.</td>
+</tr>
+<tr>
+<td><a href="../files/helper-sandbox-calls.html"><code>docs/files/helper-sandbox-calls.md</code></a></td>
+<td>Which Linux system calls each helper sandbox of the runtime refuses (<code>syscall_policy.rs</code>): the six sandboxes, every group of calls with its reason, how to change an entry safely, tests and known limits.</td>
+</tr>
+<tr>
+<td><a href="../files/local-http-reviewed.html"><code>docs/files/local-http-reviewed.md</code></a></td>
+<td><code>scripts/local_http_reviewed.txt</code>: where shipped code may use a general HTTP client, with the reason for each file.</td>
+</tr>
+<tr>
+<td><a href="../files/external-ide-contract.html"><code>docs/files/external-ide-contract.md</code></a></td>
+<td>Draft, nothing built: how NEXUS Desktop will find, check and open a separate IDE on Windows through a small control program (<code>nexus-external-ide</code> version 1, plan row FQK-43).</td>
 </tr>
 <tr>
 <td><a href="../files/egress-allowlist.html"><code>docs/files/egress-allowlist.md</code></a></td>

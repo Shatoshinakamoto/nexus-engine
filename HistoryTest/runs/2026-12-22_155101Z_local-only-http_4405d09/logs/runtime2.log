@@ -1,0 +1,268 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling nexus-tls v0.1.0 (/home/user/nexus-engine/crates/nexus-tls)
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling axum v0.7.9
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling nexus-codeingest v0.1.0 (/home/user/nexus-engine/crates/nexus-codeingest)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3m 26s
+     Running tests/chat_stays_local.rs (target/debug/build/nexus-proxy/76685739ad055484/out/chat_stays_local-76685739ad055484)
+
+running 2 tests
+test a_redirect_never_receives_the_chat ... ok
+test a_proxy_setting_never_receives_the_chat ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/egress_surface_audit.rs (target/debug/build/nexus-runtime/152473677b7435d9/out/egress_surface_audit-152473677b7435d9)
+
+running 2 tests
+test allowlist_is_sorted_and_unique ... ok
+test network_io_surface_matches_reviewed_allowlist ... FAILED
+
+failures:
+
+---- network_io_surface_matches_reviewed_allowlist stdout ----
+
+thread 'network_io_surface_matches_reviewed_allowlist' (1578) panicked at crates/nexus-runtime/tests/egress_surface_audit.rs:202:5:
+UN-AUDITED network I/O in 2 file(s) — a shipping module gained an outbound/listening socket without review. Review each for telemetry/SSRF (CWE-200/918), then add it to ALLOWED_NET_IO_FILES and docs/files/egress-allowlist.md with a reason:
+  crates/nexus-proxy/src/bin/nexus-artex.rs
+  crates/nexus-runtime/src/p2p_node_setup.rs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    network_io_surface_matches_reviewed_allowlist
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+error: test failed, to rerun pass `-p nexus-runtime --test egress_surface_audit`
+     Running tests/front_matter_stays_local.rs (target/debug/build/nexus-runtime/83512834b7f57bea/out/front_matter_stays_local-83512834b7f57bea)
+
+running 3 tests
+test a_proxy_setting_never_receives_the_document ... ok
+test a_redirect_never_receives_the_document ... ok
+test an_address_that_is_not_local_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/share_community_lab.rs (target/debug/build/nexus-runtime/8937a5eaff9a3060/out/share_community_lab-8937a5eaff9a3060)
+
+running 3 tests
+test a_seeder_with_the_switch_off_is_never_offered ... ok
+test a_bad_seeder_is_banned_and_struck_out ... ok
+test packages_travel_over_swarm_sessions_and_stay_available ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/share_hub_lab.rs (target/debug/build/nexus-runtime/a95f77ebfeac2b69/out/share_hub_lab-a95f77ebfeac2b69)
+
+running 4 tests
+test settings_keep_the_key_private_and_tied_to_its_address ... ok
+test publish_lists_and_uploads ... ok
+test fetch_installs_only_what_was_signed ... ok
+test sync_pages_verifies_and_obeys_revocations ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/share_ipfs_lab.rs (target/debug/build/nexus-runtime/ba7a9d2fa8b7940b/out/share_ipfs_lab-ba7a9d2fa8b7940b)
+
+running 3 tests
+test live_routing_and_trustless_car ... ignored, live public IPFS (network); run with --ignored
+test pin_sends_token_to_pinning_service_and_car_to_kubo ... ok
+test fetch_refuses_tampered_car_then_installs_from_honest_gateway ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running tests/telemetry_recent_tail.rs (target/debug/build/nexus-runtime/6b0d96ac6f71712b/out/telemetry_recent_tail-6b0d96ac6f71712b)
+
+running 1 test
+test recent_route_and_tail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/tool_share_flow.rs (target/debug/build/nexus-runtime/b23daf6af90fb513/out/tool_share_flow-b23daf6af90fb513)
+
+running 1 test
+test share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/local_only.rs (target/debug/build/nexus-tls/1e66e26109d4f4be/out/local_only-1e66e26109d4f4be)
+
+running 3 tests
+test body::child_posts_with_proxy_variables ... ok
+test body::a_redirect_never_receives_local_text ... ok
+test body::a_proxy_setting_never_receives_local_text ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+error: 1 target failed:
+    `-p nexus-runtime --test egress_surface_audit`
+exit 101
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 30s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/d6d78d3cd4b1d007/out/nexus_runtime-d6d78d3cd4b1d007)
+
+running 61 tests
+test fourth_mode::tests::test_600b_to_m_x_b_shared_trunk_zero_duplication_allocation ... ok
+test front_matter::tests::a_missing_or_generic_title_comes_from_the_headline ... ok
+test fit_facts::tests::verdict_matches_shared_desktop_fixture ... ok
+test front_matter::tests::dates_in_many_forms ... ok
+test dataset_formats::fmt17_tests::fmt17_alpaca_and_sharegpt_import ... ok
+test front_matter::tests::endpoint_and_model_checks ... ok
+test front_matter::tests::grounding_drops_what_the_document_does_not_say ... ok
+test front_matter::tests::nti113_more_honorifics_and_trailing_roles ... ok
+test front_matter::tests::nti151_the_title_answer_can_only_shorten_a_name ... ok
+test front_matter::tests::yaml_cannot_be_broken_by_a_value ... ok
+test front_matter::tests::nti113_authors_strip_honorifics_keep_companies_out_and_read_signers ... ok
+test front_matter::tests::parse_is_strict_and_never_fails ... ok
+test front_matter_signers::tests::a_name_ends_at_the_line_break ... ok
+test front_matter_signers::tests::addressed_people_and_the_labelled_line ... ok
+test front_matter_signers::tests::headline_skips_a_generic_heading ... ok
+test front_matter_signers::tests::nti151_title_marks_by_shape_and_trimming ... ok
+test front_matter_signers::tests::organisation_tail_and_initials ... ok
+test front_matter_signers::tests::mailboxes_departments_and_prose_are_not_signers ... ok
+test front_matter_signers::tests::signers_from_contact_lines_in_several_languages ... ok
+test image_diffusion_sd::tests::rcr11_shared_unet_pass ... ignored, needs the SD 2.1 base folder; a CPU timing, run by hand
+test front_matter_signers::tests::roles_and_quoted_people_are_removed ... ok
+test northpole_colibri_v2::tests::adaptive_tier_quant_speculative_overlap_and_shared_bot_pool ... ok
+test p2p_node_setup::tests::a_symlinked_node_folder_is_refused ... ok
+test p2p_node_setup::tests::body_refuses_unknown_fields ... ok
+test p2p_node_setup::tests::config_is_loopback_only_never_pulls_and_never_serves_master ... ok
+test p2p_node_setup::tests::expired_nat_and_orchestrator_join_files_are_refused_and_write_nothing ... ok
+test p2p_node_setup::tests::names_models_role_and_port_are_allow_listed_before_the_join_file ... ok
+test p2p_node_setup::tests::a_gateway_behind_nat_gets_the_reach_block_from_its_join_file ... ok
+test p2p_node_setup::tests::the_go_node_accepts_the_written_config ... ignored, needs a built P2P-AI Go node (NEXUS_P2P_NODE_GO_BIN)
+test paged_attention::tests::seq_len_masks_the_shared_tail ... ok
+test paged_kv::tests::fork_shares_pages_and_cow_splits_on_the_next_append ... ok
+test p2p_node_setup::tests::prepare_writes_an_owner_only_folder_without_the_token_in_the_config ... ok
+test p2p_node_setup::tests::backend_choices_are_checked_and_tokens_only_go_to_files ... ok
+test share_fit::tests::a_link_that_replaced_the_listed_model_is_not_read ... ok
+test share_fit::tests::file_names_are_plain ... ok
+test share_fit::tests::filter_lists_are_bounded_and_sorted ... ok
+test share_fit::tests::grades_are_ordered_best_first ... ok
+test share_fit::tests::a_split_model_is_one_row_and_its_encoder_is_named ... ok
+test share_fit::tests::the_hashing_lock_is_freed_when_the_job_ends_or_panics ... ok
+test share_fit::tests::remembered_file_is_checked_on_read ... ok
+test share_hub::tests::a_key_that_is_not_text_is_refused ... ok
+test share_hub::tests::the_status_names_the_key_that_counts ... ok
+test share_ipfs::tests::learned_gateways_must_resolve_to_public_addresses_only ... ok
+test share_ipfs::tests::the_environment_wins_over_the_saved_switch ... ok
+test share_fit::tests::unreadable_models_are_listed_as_unknown_and_hashing_makes_the_base_file_count ... ok
+test share_routes::tests::plain_names_only ... ok
+test share_routes::tests::packing_with_a_separate_key_folder_leaves_the_usual_one_alone ... ok
+test share_routes::tests::search_params_are_checked ... ok
+test share_routes::tests::seed_refuses_missing_and_unsigned ... ok
+test share_routes::tests::the_key_folder_is_the_named_one_or_the_usual_one ... ok
+test share_routes::tests::the_pack_lock_is_freed_when_the_job_ends_or_panics ... ok
+test telemetry_tail::tests::format_refuses_control_characters ... ok
+test telemetry_tail::tests::url_rules ... ok
+test tool_share_connector::tests::bodies_refuse_unknown_fields ... ok
+test tool_share_connector::tests::calls_resolve_only_to_tools_of_the_share ... ok
+test tool_share_connector::tests::gateway_urls_are_https_or_loopback_http_only ... ok
+test tool_share_connector::tests::names_follow_the_gateways_patterns ... ok
+test tool_share_connector::tests::results_with_credentials_or_too_large_never_leave ... ok
+test share_routes::tests::publish_wizard_reviews_packs_and_refuses_unsafe_sources ... ok
+test front_matter_signers::tests::a_contact_line_deep_inside_a_long_document_is_ignored ... ok
+test sandboxed_converter::real_escape_tests::real_converter_denied_ptrace_execveat_clone3_unshare ... ok
+
+test result: ok. 59 passed; 0 failed; 2 ignored; 0 measured; 1540 filtered out; finished in 0.14s
+
+exit 0

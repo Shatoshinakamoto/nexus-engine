@@ -14,8 +14,10 @@
 //! NEXUS network benchmark scoring: registry, signed records and the Universal Score.
 
 pub mod aliases;
+pub mod cli;
 pub mod csv;
 pub mod decentral;
+pub mod evidence;
 pub mod export;
 pub mod hardware;
 pub mod hfexport;

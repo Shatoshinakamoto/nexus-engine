@@ -1,0 +1,147 @@
+TAP version 13
+# Subtest: a diagram that was not drawn fails the site check, and the report is cleaned and bounded
+ok 1 - a diagram that was not drawn fails the site check, and the report is cleaned and bounded
+  ---
+  duration_ms: 138.655893
+  type: 'test'
+  ...
+# Subtest: a drawn diagram (no mark) is not reported, and --links-only skips the diagram check
+ok 2 - a drawn diagram (no mark) is not reported, and --links-only skips the diagram check
+  ---
+  duration_ms: 96.822024
+  type: 'test'
+  ...
+# Subtest: no diagram of the real site is left undrawn
+ok 3 - no diagram of the real site is left undrawn
+  ---
+  duration_ms: 12811.823958
+  type: 'test'
+  ...
+# Subtest: the signs < and > of flowchart labels become entities, and nothing else changes
+ok 4 - the signs < and > of flowchart labels become entities, and nothing else changes
+  ---
+  duration_ms: 0.54662
+  type: 'test'
+  ...
+# Subtest: markup in a label can only become text, never new markup
+ok 5 - markup in a label can only become text, never new markup
+  ---
+  duration_ms: 0.180312
+  type: 'test'
+  ...
+# Subtest: a drawing that lost a sign is refused
+ok 6 - a drawing that lost a sign is refused
+  ---
+  duration_ms: 0.531065
+  type: 'test'
+  ...
+# Subtest: every spelling of a private repository name is replaced
+ok 7 - every spelling of a private repository name is replaced
+  ---
+  duration_ms: 1.469291
+  type: 'test'
+  ...
+# Subtest: a path inside the private repository goes together with the name
+ok 8 - a path inside the private repository goes together with the name
+  ---
+  duration_ms: 0.18253
+  type: 'test'
+  ...
+# Subtest: a heading id and the link to it change in the same way, and a second pass changes nothing
+ok 9 - a heading id and the link to it change in the same way, and a second pass changes nothing
+  ---
+  duration_ms: 0.221114
+  type: 'test'
+  ...
+# Subtest: ordinary words and links to files on the source host stay as they are
+ok 10 - ordinary words and links to files on the source host stay as they are
+  ---
+  duration_ms: 0.177195
+  type: 'test'
+  ...
+# Subtest: a long hostile text is handled in linear time
+ok 11 - a long hostile text is handled in linear time
+  ---
+  duration_ms: 3.985459
+  type: 'test'
+  ...
+# Subtest: the check accepts a clean site
+ok 12 - the check accepts a clean site
+  ---
+  duration_ms: 12.217253
+  type: 'test'
+  ...
+# Subtest: the check refuses a page and a data file that name a private repository, without printing the name
+ok 13 - the check refuses a page and a data file that name a private repository, without printing the name
+  ---
+  duration_ms: 3.950645
+  type: 'test'
+  ...
+# Subtest: the check refuses a link to a repository that is not on the public list, and a page nobody promised
+ok 14 - the check refuses a link to a repository that is not on the public list, and a page nobody promised
+  ---
+  duration_ms: 5.098907
+  type: 'test'
+  ...
+# Subtest: the workflow grants write access in one job only and uses no action
+ok 15 - the workflow grants write access in one job only and uses no action
+  ---
+  duration_ms: 5.872125
+  type: 'test'
+  ...
+# Subtest: a missing branch is created at the pushed commit
+ok 16 - a missing branch is created at the pushed commit
+  ---
+  duration_ms: 30.059025
+  type: 'test'
+  ...
+# Subtest: a branch that is behind the pushed commit moves forward without force
+ok 17 - a branch that is behind the pushed commit moves forward without force
+  ---
+  duration_ms: 19.266318
+  type: 'test'
+  ...
+# Subtest: nothing is written when the branch already holds the commit
+ok 18 - nothing is written when the branch already holds the commit
+  ---
+  duration_ms: 26.966229
+  type: 'test'
+  ...
+# Subtest: a diverged branch is refused and nothing is written
+ok 19 - a diverged branch is refused and nothing is written
+  ---
+  duration_ms: 59.947691
+  type: 'test'
+  ...
+# Subtest: a failure other than "not found" never creates the branch
+ok 20 - a failure other than "not found" never creates the branch
+  ---
+  duration_ms: 18.872039
+  type: 'test'
+  ...
+# Subtest: an unexpected answer for the branch is refused
+ok 21 - an unexpected answer for the branch is refused
+  ---
+  duration_ms: 10.264704
+  type: 'test'
+  ...
+# Subtest: a commit id or repository name of the wrong shape is refused before any call
+ok 22 - a commit id or repository name of the wrong shape is refused before any call
+  ---
+  duration_ms: 26.618942
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13161.058012
+checked 1519 files, 787 pages, 139383 internal links: no problems
+check-ecosystem: site "engine", 787 pages, 7040 links to other NEXUS sites (15 different pages), 0 problems
+86 views, 2 with findings
+{"p":"lab/cycle-modes.html","vp":"phone","errs":[],"over":23,"wide":["SPAN.katex 413 AI=Ftok/Bactive≈2/beff∈[2,9] FLOP/Byte≪A","math. 413 AI=Ftok/Bactive≈2/beff∈[2,9] FLOP/Byte≪A","semantics. 413 AI=Ftok/Bactive≈2/beff∈[2,9] FLOP/Byte≪A","mrow. 413 AI=Ftok/Bactive≈2/beff∈[2,9] FLOP/Byte≪A"],"img":[],"raw":[],"h1":1}
+{"p":"reference/track2/fourth-mode-and-nextgen-format-brainstorm.html","vp":"phone","errs":[],"over":368,"wide":["SPAN.katex 758 p⃗hw=[free_ram_ratio,vram_pressure,nvme_","math. 758 p⃗hw=[free_ram_ratio,vram_pressure,nvme_","semantics. 758 p⃗hw=[free_ram_ratio,vram_pressure,nvme_","mrow. 758 p⃗hw=[free_ram_ratio,vram_pressure,nvme_"],"img":[],"raw":[],"h1":1}

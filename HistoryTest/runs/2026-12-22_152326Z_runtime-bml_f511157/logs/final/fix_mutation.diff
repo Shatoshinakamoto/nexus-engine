@@ -1,0 +1,13 @@
+diff --git a/crates/nexus-runtime/src/unx_routes.rs b/crates/nexus-runtime/src/unx_routes.rs
+index f3328b248..0d26f3fd1 100644
+--- a/crates/nexus-runtime/src/unx_routes.rs
++++ b/crates/nexus-runtime/src/unx_routes.rs
+@@ -2172,7 +2172,7 @@ where
+             }
+             // The deadline stays the same while frames without content arrive (see the function's comment). Data that is
+             // ready is read first, so a late poll never puts a keep-alive in front of text.
+-            let next = match tokio::time::timeout_at(st.ping_at, st.upstream.next()).await {
++            let next = match tokio::time::timeout(keepalive, st.upstream.next()).await {
+                 Ok(n) => n,
+                 Err(_) => {
+                     let ka = st.enc.heartbeat();

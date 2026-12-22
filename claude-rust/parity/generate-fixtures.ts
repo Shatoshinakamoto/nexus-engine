@@ -477,6 +477,12 @@ const BODY_SAMPLES: unknown[] = [
   { limit: true }, { limit: null }, { limit: "abc" }, { q: "find files", top_k: 99 }, { q: "é&x=1#", top_k: "3.9" }, { peer_id: "peer-1" },
   { peer_id: "../x" }, { peer_id: "a/b" }, { peer_id: " p.2 " }, { peer_id: 7 }, { apply: true, x: 1 }, { "2": 1, apply: "no", "1": 0 },
   { config: { a: 1 }, prompt: "p", observed_cpu_pct: 50, model_growth_delta_b: 9 }, { tool_name: "fs:write_file", args: { path: "/tmp/x" } },
+  // CSH-44/45: every community search filter and the fit calls, well-formed and hostile.
+  {
+    q: "sql", fits: "mine", licence: "MIT OR Apache-2.0", max_bytes: 4294967296, min_score: 700, min_type_score: "5000", sort: "smallest",
+    pq: true, bench_verified: true, latest: false, publisher: "ab".repeat(32), score_type: "t2t", cid: "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy", model: "a.gguf",
+  },
+  { max_bytes: -5, min_score: "abc", min_type_score: 1e9, pq: "true", bench_verified: 1, latest: 0, sort: "a&b=c#", licence: " x/../y ", fits: 7, publisher: null, cid: "a&model=../x", model: ["../x"] },
 ];
 const endpointCases: unknown[] = [];
 /** Proxy & runtime actions added after frozen-electron.json was recorded (2026-11-24); their approval wording exists only in the Rust core. */
@@ -592,6 +598,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareFetch",
   "shareSearch",
   "shareManifest",
+  "shareFit",
+  "shareFitHash",
   "shareList",
   "benchPick",
   "sharePack",
@@ -860,6 +868,24 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
         const result = buildLaunchPlan(r.config, service, paths, preview ? {} : { gatewayToken, approverToken, resolveSecret: (n) => SECRET_VALUES[n] ?? null }, preview);
         launchCases.push({ config: r.config, service, paths, preview, token: gatewayToken, approverToken: approverToken ?? null, result });
       }
+    }
+  }
+}
+// CSH-PC-3b launch cases (fixed values, no seeded choices): a data folder chosen with `--nexus-data-dir` gives the
+// runtime, and only the runtime, its own publisher key folder and peer swarm (SWM-20); the usual data folder sets
+// nothing.
+{
+  const r = validateConfig({ modelLibraryDir: "A:\\nexus-models" });
+  if (!r.ok) throw new Error(r.error);
+  const dataDirs = [
+    { dataDir: "/data/nexus/", sep: "/" as const, separateDataDir: true },
+    { dataDir: "A:\\nexus-tests\\desk\\", sep: "\\" as const, separateDataDir: true },
+    { dataDir: "/data/nexus/", sep: "/" as const, separateDataDir: false },
+  ];
+  for (const paths of dataDirs) {
+    for (const service of ["proxy", "runtime"] as const) {
+      const result = buildLaunchPlan(r.config, service, paths, {}, true);
+      launchCases.push({ config: r.config, service, paths, preview: true, token: null, result });
     }
   }
 }

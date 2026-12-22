@@ -17,6 +17,8 @@
 //   - CWE-400: every file is size-capped before reading; folders are read one level deep with a file cap.
 //   - CWE-209 / CWE-532: errors are fixed codes; no key bytes are printed.
 //   - CWE-345: unverifiable records are listed as refused and never scored.
+//   - CWE-636 / CWE-20: an option a command does not take, a value left out or given twice, and a wrong number of
+//     arguments stop the tool before any file is read (the table in src/cli.rs).
 //   - No network access (CWE-918): importers that fetch sources are separate rows (NBS-21).
 // Dependencies: nexus-bench, ring (Ed25519 PKCS#8), nexus-pq-sign (key files, ML-DSA-65), nexus-share (clock).
 // =============================================================================
@@ -28,6 +30,7 @@ use std::sync::OnceLock;
 use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair};
 
+use nexus_bench::cli::{self, USAGE};
 use nexus_bench::decentral;
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
 use nexus_bench::irt::{self, Anchors, FitOptions, IrtFile, ItemSet, Selection};
@@ -51,58 +54,6 @@ use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
 
-const USAGE: &str = "usage:
-  nexus-bench registry [--axis AXIS] [--signature SIG]
-  nexus-bench profiles
-  nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
-  nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
-  nexus-bench verify FILE... [--require-pq]
-  nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
-  nexus-bench cite FILE [--require-pq]
-  nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
-                    [--readme FILE --out FILE] [--require-pq]
-  nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
-  nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
-  nexus-bench vendor tables PAGE
-  nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
-  nexus-bench hf-eval-results PATH... --model CID --source-url URL --out FILE [--require-pq]
-  nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
-  nexus-bench pack verify DIR [--require-pq]
-  nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
-  nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
-  nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
-  nexus-bench quality PATH... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
-  nexus-bench judge rubrics
-  nexus-bench judge prompt --rubric ID --question FILE --answer FILE [--reference FILE]
-  nexus-bench judge commit --rubric ID --judge-model CID --judge-family F --item ID --answer FILE --reply FILE
-                    --key-dir DIR --out FILE --secret-out FILE [--pq]
-  nexus-bench judge reveal --commit FILE --secret FILE (--candidate CID --candidate-family F | --calibration)
-                    --key-dir DIR --out FILE [--pq]
-  nexus-bench judge verify COMMIT REVEAL [--require-pq]
-  nexus-bench judge calibrate DIR --gold FILE [--require-pq]
-  nexus-bench reviews FILE --reviews-key HEX
-  nexus-bench reviews FILE... --reviews-trust TRUST
-  nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
-  nexus-bench queue verify FILE... [--require-pq]
-  nexus-bench queue order PATH... [--witnesses K] [--require-pq]
-  nexus-bench queue winner PATH... --job CID --shard N [--role primary|verify|tiebreak] [--now TIME]
-                    [--exclude HEX[,HEX]] [--admitted HEX[,HEX]] [--result-cid CID --permille N] [--require-pq]
-  nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
-  nexus-bench queue tally PATH... [--admitted KEY,KEY] [--tolerance PERMILLE] [--require-pq]
-  nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--pq]
-  nexus-bench host verify FILE... [--require-pq]
-  nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N]
-                    [--confident] [--confirmed N --admitted HEX[,HEX] [--tolerance PERMILLE]] [--now TIME] [--require-pq]
-  nexus-bench host pick RESULT... (--candidates FILE | --models-dir DIR) --key HEX --benchmark ID --min VALUE [--hardware TEXT]
-                    [--min-items N] [--max-age-days N] [--confident] [--now TIME] [--require-pq]
-  nexus-bench host export PATH... --out FILE [--admitted HEX[,HEX]] [--cards-only] [--min-items N] [--max-age-days N]
-                    [--now TIME] [--require-pq]
-  nexus-bench host export-check FILE
-every command that reads records also takes [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23):
-  imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports.
-or [--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
-  reviewer keys and quorums (docs/files/bench-review-trust.md)";
-
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
 /// Key file name inside `--key-dir`.
@@ -124,15 +75,6 @@ struct Args {
     flags: Vec<(String, Option<String>)>,
 }
 
-const SWITCHES: &[&str] = &[
-    "--pq",
-    "--require-pq",
-    "--calibration",
-    "--reviewed-only",
-    "--confident",
-    "--cards-only",
-];
-
 /// Where review decisions come from: one pinned key (NBS-23) or the client's own reviewer set (NBS-37).
 enum ReviewSource {
     Single(Reviews),
@@ -152,25 +94,10 @@ impl ReviewSource {
 static REVIEWS: OnceLock<(ReviewSource, bool)> = OnceLock::new();
 
 impl Args {
+    /// Splits the words after the command name. `cli::check` judges the result in `main`.
     fn parse(raw: Vec<String>) -> Args {
-        let mut a = Args {
-            pos: vec![],
-            flags: vec![],
-        };
-        let mut it = raw.into_iter();
-        while let Some(x) = it.next() {
-            if x.starts_with("--") {
-                if SWITCHES.contains(&x.as_str()) {
-                    a.flags.push((x, None));
-                } else {
-                    let v = it.next().unwrap_or_else(|| usage());
-                    a.flags.push((x, Some(v)));
-                }
-            } else {
-                a.pos.push(x);
-            }
-        }
-        a
+        let (pos, flags) = cli::split(raw);
+        Args { pos, flags }
     }
     fn one(&self, k: &str) -> Option<String> {
         self.flags
@@ -444,9 +371,17 @@ fn main() {
     }
     let cmd = raw.remove(0);
     let a = Args::parse(raw);
+    // SECURITY: the command line is judged before any file is read or created. A mistyped option stops the tool; it
+    // is never skipped (CWE-636, plan row NBS-56).
+    if let Err(text) = cli::check(&cmd, &a.pos, &a.flags) {
+        eprintln!("{text}");
+        std::process::exit(2);
+    }
     load_reviews(&a, cmd == "reviews");
     match cmd.as_str() {
         "host" => cmd_host(&a), // NBS-43/44: per-hardware host cards, minimum-score peer filter (host.rs)
+        "evidence" => cmd_evidence(&a), // NBS-48: one line per verified result for records kept elsewhere
+        "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
@@ -1014,13 +949,14 @@ fn irt_fit(a: &Args) {
             let v = v.as_deref().unwrap_or_default();
             let (axis, rest) = v.split_once('=').unwrap_or_else(|| usage());
             let (lo, hi) = rest.split_once(',').unwrap_or_else(|| usage());
-            opt.anchors.insert(
-                axis.to_string(),
-                Anchors {
-                    low: lo.to_string(),
-                    high: hi.to_string(),
-                },
-            );
+            let pair = Anchors {
+                low: lo.to_string(),
+                high: hi.to_string(),
+            };
+            // A second pair for the same axis would replace the first without a word.
+            if opt.anchors.insert(axis.to_string(), pair).is_some() {
+                usage();
+            }
         }
     }
     let mut results = Vec::new();
@@ -1284,6 +1220,11 @@ fn judge_commit(a: &Args) {
 /// `judge reveal`: signs the grade and salt once the candidate is named.
 fn judge_reveal(a: &Args) {
     use nexus_bench::judge::{sha256_hex, JudgeReveal, CALIBRATION, REVEAL_FORMAT};
+    // SECURITY: a candidate named beside --calibration would be left out of the signed reveal without a word
+    // (CWE-636).
+    if a.has("--calibration") && (a.has("--candidate") || a.has("--candidate-family")) {
+        usage();
+    }
     let commit = read_capped(Path::new(&a.req("--commit"))).unwrap_or_else(|e| fail(e));
     let sp = PathBuf::from(a.req("--secret"));
     // SECURITY: the secret file must still be private to this account (CWE-732).
@@ -1569,6 +1510,11 @@ fn cmd_host(a: &Args) {
             if confirmed > 0 && admitted.is_none() {
                 fail("missing_admitted"); // SECURITY: unknown keys can't confirm anything (CWE-345)
             }
+            // SECURITY: without --confirmed nobody is asked to confirm, so these two would do nothing while the
+            // caller believes that the listed peers vouch for the score (CWE-636). `--confirmed 0` says so openly.
+            if !a.has("--confirmed") && (admitted.is_some() || a.has("--tolerance")) {
+                fail("missing_confirmed");
+            }
             let admitted = admitted.unwrap_or_default();
             let req = MinScore {
                 benchmark: &benchmark,
@@ -1765,6 +1711,130 @@ fn cmd_host(a: &Args) {
         }
         _ => usage(),
     }
+}
+
+/// Most result files one `evidence` call takes, and most lines `evidence-check` reads (CWE-400).
+const MAX_EVIDENCE_FILES: usize = 1_000;
+const MAX_EVIDENCE_LINES: usize = 100_000;
+
+/// Stops with a fixed code and the input it belongs to.
+///
+/// Security: the code is a fixed word and the path is the caller's own argument, printed with Rust's debug
+/// escaping, so a file name with control characters can't write terminal escapes (CWE-117, CWE-150). No file
+/// content is ever printed (CWE-209).
+fn fail_at(code: &str, path: &Path) -> ! {
+    eprintln!("error: {code}: {:?}", path.display().to_string());
+    std::process::exit(1)
+}
+
+/// `nexus-bench evidence PATH... [--model-file FILE] [--require-pq]` (plan row NBS-48, nexus-database row NXDB-73).
+///
+/// Verifies every signed result under the paths and prints one `nexus-bench-evidence-v1` line each, in the order
+/// given (a folder stands for its `.json` files in name order). A store that keeps its own records about models
+/// (an NXDB lineage) takes these lines as they are and needs no signature code of its own.
+///
+/// With `--model-file`, the file is hashed once, after every record verified; every record must name that file as
+/// its model, and each line then carries the file's plain SHA-256 (`model_sha256`).
+///
+/// Output: the lines on standard output and nothing else. Exit code 1 with one fixed code on standard error when
+/// any input is refused; then NO line is printed, so a caller never stores half a list by mistake.
+///
+/// Security: every file is untrusted and verified first (CWE-347); all or nothing (CWE-636); at most 1,000
+/// records of at most 512 KiB each, links refused (CWE-400, CWE-59); the model is read in one streamed pass for
+/// both of its ids and refused when its size changed while it was read (CWE-367).
+fn cmd_evidence(a: &Args) {
+    use nexus_bench::evidence::{EvidenceLine, ModelFile};
+    let files = expand(&a.pos);
+    if files.is_empty() {
+        usage();
+    }
+    if files.len() > MAX_EVIDENCE_FILES {
+        fail("too_many_files");
+    }
+    let p = policy(a);
+    let reg = Registry::builtin();
+    // Records first. They are small; a refused record must stop the call before a model of many gigabytes is
+    // read for nothing (CWE-400).
+    let mut lines: Vec<EvidenceLine> = files
+        .iter()
+        .map(|f| {
+            let bytes = read_capped(f).unwrap_or_else(|e| fail_at(e, f));
+            EvidenceLine::from_signed(&reg, &bytes, p, None).unwrap_or_else(|e| fail_at(&e, f))
+        })
+        .collect();
+    if let Some(f) = a.one("--model-file") {
+        let path = PathBuf::from(f);
+        // SECURITY: lstat inside `open_plain`: a link or a special file is not hashed (CWE-59).
+        let file = open_plain(&path);
+        let size = file
+            .metadata()
+            .unwrap_or_else(|_| fail_at("unreadable", &path))
+            .len();
+        let m = ModelFile::read(std::io::BufReader::with_capacity(1 << 20, file))
+            .unwrap_or_else(|_| fail_at("unreadable", &path));
+        // SECURITY: a file that grew or shrank while it was read is not the file that was named (CWE-367).
+        if m.bytes != size {
+            fail_at("model_changed", &path);
+        }
+        // SECURITY: every record must name this file as its model; one that does not stops the whole call, and
+        // the error names that record (CWE-345, CWE-636).
+        lines = lines
+            .into_iter()
+            .zip(&files)
+            .map(|(l, f)| l.bind(&m).unwrap_or_else(|e| fail_at(e, f)))
+            .collect();
+    }
+    let text: Vec<String> = lines
+        .iter()
+        .zip(&files)
+        .map(|(l, f)| l.to_line().unwrap_or_else(|e| fail_at(e, f)))
+        .collect();
+    // Printed only now: every input passed (all or nothing).
+    let mut out = std::io::stdout().lock();
+    for l in &text {
+        if writeln!(out, "{l}").is_err() {
+            std::process::exit(1);
+        }
+    }
+}
+
+/// `nexus-bench evidence-check FILE`: the reference reader of `nexus-bench-evidence-v1` lines.
+///
+/// Reads a text file of lines (blank lines are skipped), checks each one exactly as a consumer must, and prints
+/// the counts. Exit code 1 with the code and the line number at the first line that is refused.
+///
+/// Security: a line is unsigned and derived. Passing this check says it is well formed, not that it is true: the
+/// proof is the signed record the line names by hash (CWE-345). The file is size-capped, links are refused, and at
+/// most 100,000 lines are read (CWE-400, CWE-59).
+fn cmd_evidence_check(a: &Args) {
+    use nexus_bench::evidence::{EvidenceLine, EVIDENCE_FORMAT};
+    if a.pos.len() != 1 {
+        usage();
+    }
+    let buf = read_capped_large(Path::new(&a.pos[0]));
+    let (mut lines, mut bound) = (0usize, 0usize);
+    for (i, raw) in buf.split(|b| *b == b'\n').enumerate() {
+        // A Windows line ending is not part of the line.
+        let line = raw.strip_suffix(b"\r").unwrap_or(raw);
+        if line.iter().all(u8::is_ascii_whitespace) {
+            continue;
+        }
+        if lines >= MAX_EVIDENCE_LINES {
+            fail("too_many_lines");
+        }
+        let e = EvidenceLine::parse(line).unwrap_or_else(|c| {
+            eprintln!("error: {c} (line {})", i + 1);
+            std::process::exit(1)
+        });
+        lines += 1;
+        bound += usize::from(e.model_sha256.is_some());
+    }
+    if lines == 0 {
+        fail("no_evidence_lines");
+    }
+    print_json(
+        &serde_json::json!({"ok": true, "format": EVIDENCE_FORMAT, "lines": lines, "with_model_sha256": bound}),
+    );
 }
 
 /// `nexus-bench queue ...` (plan section 8.7, rows NBS-32/33): sign and verify decentralized queue records and

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ccdeb84745c5c1b61a2e5f84e299ebf2ab2675cb254770a319fd32639fc0fa0e",
+   "size": 2186
+  },
+  "command.txt": {
+   "sha256": "178f4bd5f26824468778d7e0b66435eb250e807bcd4911879a106e6079b2fc7e",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "3de18041133a62bca99f846976f325f20067186f469d71d98c4bd8edecc8e18a",
+   "size": 326
+  },
+  "logs/output.log": {
+   "sha256": "7a1872a6e14cac05c44b7befebed8d81916e5ca9b55ecc77d6f7dbe035feef6d",
+   "size": 3367
+  },
+  "results/summary.txt": {
+   "sha256": "2391a7f5bdcd871cd28f78af38e85e2fc11df72878f59075f95e3a112e2ebdfa",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a98c1d17ee6dc7ee2b72f52fb2ddf1aa417b403b4de8dbe8bf7c7028f3aeed3f",
+  "run_id": "2026-12-22_160350Z_browser-agent_e504d1d"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/engine-sandbox-refusals-179795117910327",
+  "collected_utc": "",
+  "commit": "dd65deae0d43e6a9fe98daef529412572da0c2e7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T16:25:29Z",
+  "dirty": false,
+  "duration_s": 107.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_162529Z_runtime_dd65dea",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sandbox refusals after the fix: every sandbox refuses what it promises, the helpers still work",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

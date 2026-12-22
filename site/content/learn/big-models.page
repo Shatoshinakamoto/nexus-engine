@@ -47,9 +47,13 @@ flowchart TB
 The runtime maps each GGUF shard into its address space. A memory map does not read the file; the operating system
 loads a 4 KiB page the first time the program touches it and may drop it again when memory is short. Tensor types the
 native kernels run directly (q4_0, q8_0, f16) are used **in place**: the kernel reads the mapped bytes, so the
-private memory of the process stays small (2 GB for the 671B run). Types the kernels do not run (q4_k and other
-K-quants) must be **transcoded** to q8_0 in RAM when the model loads, which costs memory the size of the converted
-tensors. See [direct loading](direct-loading.html).
+private memory of the process stays small (2 GB for the 671B run). A file made mostly of q2_k weights is used in place too
+on a processor with AVX2, because on the owner's PC it
+[wrote twice as fast that way](repo:docs/features/native-lowbit-kernels.md) with a third of the memory. Other types are
+**transcoded** to q8_0 in RAM when the model loads, which costs memory the size of the converted tensors. Two switches keep
+them in place as well: `NEXUS_KQUANT_NATIVE=1` for q4_k, q5_k, q6_k and bf16, and `NEXUS_LOWBIT_NATIVE=1` for q3_k and most
+IQ types. They save memory but are off by default, because in most tests the text came out slower or not clearly faster. See
+[direct loading](direct-loading.html).
 
 :::math Why the 671B model reads from disk on almost every token
 DeepSeek-V3 has 671B parameters but activates about 37B per token: the shared layers plus 8 routed experts out of 256

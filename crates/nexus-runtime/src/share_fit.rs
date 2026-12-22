@@ -1,0 +1,958 @@
+//! File: crates/nexus-runtime/src/share_fit.rs
+//!
+//! Security summary: CWE-20, CWE-22, CWE-59, CWE-345, CWE-367, CWE-400, CWE-770, CWE-732, CWE-200, NIST AC-3, SI-7,
+//! SI-10 (details below).
+//!
+//! Purpose: answers the first question a person has about a shared adapter, in the desktop (community sharing hub
+//! plan row CSH-44): "which of MY models is this for?". A listed LoRA adapter is graded against every model in the
+//! runtime's models folder with the rules of `nexus_share::fit` (Exact, Same weights, Compatible variant, Reported
+//! working, Same family untested, Unknown, Incompatible), each with its plain reason. The same list of models feeds
+//! the search filter "only what fits my models" (`share_routes::handle_search`, `fits=mine`).
+//!
+//! A model that was split into several files is one model here (plan row CSH-59): it is listed once, under its first
+//! file. Picture encoders and adapter files are listed as what they are.
+//!
+//! Routes (management token; the POST refuses cross-origin calls):
+//! - `GET  /v1/nexus/swarm/share/fit?cid=<manifest CID>`: the grades of a listed adapter for the installed models.
+//!   Reads model headers only; no weight file is hashed.
+//! - `POST /v1/nexus/swarm/share/fit` `{"cid": "...", "model": "<file name>"}`: reads that one model file once to
+//!   learn its SHA-256 (needed to tell "Exact" from "Compatible variant"), remembers it and answers its grade.
+//!
+//! File: `<swarm folder>/share/model-hashes.json` (owner-only): file name, size, change time and SHA-256 of the
+//! models that were hashed, so a 40 GB model is read once and not after every restart.
+//! Optional file: `<swarm folder>/share/lineage.json`, the lineage graph `nexus-share fit --lineage` reads.
+//!
+//! Inputs/outputs and trust boundaries: query and body values (untrusted, from the owner's app); the signed manifest
+//! of the listing (from the local index, verified again here); the model files of the person (local, read-only);
+//! the two files above (local, checked on every read).
+//!
+//! Security controls:
+//! - Access (NIST AC-3, CWE-200): management routes, because the answer names the models installed here.
+//! - Input validation (CWE-20, NIST SI-10): the CID goes through its own parser; a model is named by a file name that
+//!   must be one of the files the runtime itself listed (allow-list by enumeration), so no path can be built from the
+//!   request (CWE-22). Links and special files are never read (CWE-59, lstat in `bench_pick::installed` and here).
+//! - Integrity (CWE-345, NIST SI-7): the adapter facts come from the signed manifest, verified again before use; a
+//!   remembered hash counts only while the file's size and change time are the same; a file that changed size while
+//!   it was hashed is refused (CWE-367). A grade is advice: the adapter library's own verifier still decides when an
+//!   adapter is applied.
+//! - Resource limits (CWE-400, CWE-770): at most `MAX_FIT_MODELS` models per answer, one hashing job at a time,
+//!   streamed hashing off the async threads, bounded remembered entries and file sizes.
+//! - Files (CWE-732): `model-hashes.json` is written owner-only through a temporary file and a rename.
+//!
+//! Dependencies: nexus-share (fit rules, lineage, index, manifest), nexus-pq-sign (signature policy), sha2, axum,
+//! serde_json, tokio. No new third-party package.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::SystemTime;
+
+use axum::extract::{Query, State};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use nexus_share::fit::{grade, profile_model, Fit, Grade, ModelProfile, ModelRole, SplitName};
+use nexus_share::lineage::{Lineage, Source};
+use nexus_share::lora::LoraCompat;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+use crate::server::RuntimeAppState;
+use crate::share_routes::{index_path, share_dir, share_root};
+
+/// Most models graded in one answer (smallest first, the order of `bench_pick::installed`).
+pub const MAX_FIT_MODELS: usize = 200;
+/// Most remembered model hashes.
+const MAX_REMEMBERED: usize = 512;
+/// Largest `model-hashes.json` read.
+const MAX_HASH_FILE: usize = 256 * 1024;
+/// Largest `lineage.json` read.
+const MAX_LINEAGE_FILE: usize = 4 << 20;
+
+/// One hashing job at a time (CWE-400): a second request is told `busy` instead of reading a second big file.
+static HASHING: AtomicBool = AtomicBool::new(false);
+
+/// Holds the one-job hashing lock; dropping it frees the lock.
+///
+/// # Security
+/// The guard travels INTO the blocking job, so the lock is freed when the job really ends: also when the app
+/// disconnects before the answer (the request future is dropped while the file is still being read) and when the job
+/// panics. A lock freed by the request handler instead would stay taken for good after such a disconnect, and every
+/// later request would be told `busy` until the runtime restarts (CWE-667, CWE-400).
+struct HashingJob;
+
+impl HashingJob {
+    /// Takes the lock, or `None` when a hashing job is already running.
+    fn begin() -> Option<Self> {
+        if HASHING.swap(true, Ordering::SeqCst) {
+            None
+        } else {
+            Some(Self)
+        }
+    }
+}
+
+impl Drop for HashingJob {
+    fn drop(&mut self) {
+        HASHING.store(false, Ordering::SeqCst);
+    }
+}
+
+fn err(code: StatusCode, e: &str) -> Response {
+    (code, Json(json!({"ok": false, "error": e}))).into_response()
+}
+
+/// What is remembered about one hashed model file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Remembered {
+    pub bytes: u64,
+    /// Change time in milliseconds since 1970.
+    pub changed_ms: u64,
+    /// SHA-256 of the file, lowercase hex.
+    pub sha256: String,
+}
+
+/// One installed model as the fit rules see it.
+#[derive(Debug, Clone)]
+pub struct Mine {
+    /// The name the runtime serves the model under (file stem).
+    pub name: String,
+    /// The file name inside the models folder: the id a request names a model by.
+    pub file: String,
+    pub path: PathBuf,
+    /// Size of the file, or of all files of a split model.
+    pub bytes: u64,
+    /// Change time of the file named by `path`.
+    pub changed_ms: u64,
+    /// Layer sizes, family and, when it was hashed before, the SHA-256.
+    pub profile: ModelProfile,
+}
+
+fn hex64(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn hash_file_path(share: &Path) -> PathBuf {
+    share.join("model-hashes.json")
+}
+
+/// The remembered hashes, by file name. An unreadable or malformed file counts as empty: the worst case is that a
+/// model is hashed again.
+///
+/// # Security
+/// A regular file of bounded size (CWE-59, CWE-400); every entry is checked again (CWE-20), so an edited file
+/// cannot inject a value that is not a SHA-256.
+pub fn load_remembered(share: &Path) -> BTreeMap<String, Remembered> {
+    let Ok(Some(b)) = crate::share_hub::read_small(&hash_file_path(share), MAX_HASH_FILE) else {
+        return BTreeMap::new();
+    };
+    let Ok(m) = serde_json::from_slice::<BTreeMap<String, Remembered>>(&b) else {
+        return BTreeMap::new();
+    };
+    m.into_iter()
+        .filter(|(k, v)| plain_file_name(k) && hex64(&v.sha256))
+        .take(MAX_REMEMBERED)
+        .collect()
+}
+
+fn save_remembered(share: &Path, m: &BTreeMap<String, Remembered>) -> Result<(), String> {
+    let b = serde_json::to_vec(m).map_err(|_| "write_failed")?;
+    // SECURITY: owner-only from the first byte, old or new file but never half of one (CWE-732, CWE-377).
+    crate::share_hub::write_private(&hash_file_path(share), &b)
+}
+
+/// True for a file name that could be a model directly in the models folder.
+///
+/// # Security
+/// No separators, no `..`, no control characters, bounded (CWE-20, CWE-22). The name is then still matched against
+/// the runtime's own list of files.
+pub fn plain_file_name(n: &str) -> bool {
+    !n.is_empty()
+        && n.len() <= 255
+        && n != "."
+        && n != ".."
+        && !n
+            .chars()
+            .any(|c| c == '/' || c == '\\' || c == ':' || c.is_control())
+}
+
+fn changed_ms(m: &std::fs::Metadata) -> u64 {
+    m.modified()
+        .ok()
+        .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+}
+
+/// Size and change time of the listed file, then of every file of a split model in order up to the first one that is
+/// missing: a file that arrives, goes or changes gives another stamp.
+type Stamp = Vec<(u64, u64)>;
+
+/// The stamp of the model at `path`, whose own facts are `own`.
+///
+/// # Security
+/// Stops at the first missing file, so the work is bounded by the files that exist (CWE-400); lstat, so a link is a
+/// missing file (CWE-59).
+fn stamp(path: &Path, own: (u64, u64)) -> Stamp {
+    let mut out = vec![own];
+    if let Some(n) = SplitName::parse(path) {
+        out.extend((1..=n.of).map_while(|i| {
+            let m = std::fs::symlink_metadata(n.file(i)).ok()?;
+            m.is_file().then(|| (m.len(), changed_ms(&m)))
+        }));
+    }
+    out
+}
+
+/// Header facts of model files read before, valid while their stamp stays the same (in memory only).
+type ProfileCache = HashMap<PathBuf, (Stamp, ModelProfile)>;
+
+fn profiles() -> &'static Mutex<ProfileCache> {
+    static P: OnceLock<Mutex<ProfileCache>> = OnceLock::new();
+    P.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// The models installed here, smallest first, with their header facts and remembered hashes.
+///
+/// Returns the list (at most `MAX_FIT_MODELS`) and whether more models exist than were looked at.
+///
+/// A model whose layers cannot be read (a `.nexus`, `.nxm` or `.dbrt` file, or a damaged header) is still listed,
+/// with format `unknown`: the rules then fall back to its hash and family. The later files of a split model are not
+/// listed when its first file is there: they are read with it.
+///
+/// # Security
+/// Only plain files that the runtime's own lister accepted are opened, checked again with lstat (CWE-59); only
+/// headers are read (bounded by the readers in nexus-share, CWE-400); the count is capped (CWE-770).
+pub fn my_models(models_dir: &Path, share: &Path) -> (Vec<Mine>, bool) {
+    let mut all = crate::bench_pick::installed(models_dir);
+    let listed: HashSet<PathBuf> = all.iter().map(|m| m.path.clone()).collect();
+    all.retain(|m| {
+        !SplitName::parse(&m.path).is_some_and(|n| n.number > 1 && listed.contains(&n.file(1)))
+    });
+    let more = all.len() > MAX_FIT_MODELS;
+    let known = load_remembered(share);
+    let mut out = Vec::new();
+    let mut cache = profiles().lock().unwrap_or_else(|p| p.into_inner());
+    if cache.len() > 4 * MAX_FIT_MODELS {
+        cache.clear(); // bounded memory (CWE-770); the next call reads the headers again
+    }
+    for m in all.into_iter().take(MAX_FIT_MODELS) {
+        let Ok(meta) = std::fs::symlink_metadata(&m.path) else {
+            continue;
+        };
+        let Some(file) = m
+            .path
+            .file_name()
+            .and_then(|f| f.to_str())
+            .map(String::from)
+        else {
+            continue;
+        };
+        if !meta.is_file() || !plain_file_name(&file) {
+            continue;
+        }
+        let (own_bytes, changed) = (meta.len(), changed_ms(&meta));
+        let now = stamp(&m.path, (own_bytes, changed));
+        let mut profile = match cache.get(&m.path) {
+            Some((then, p)) if *then == now => p.clone(),
+            _ => {
+                let p = profile_model(&m.path, false).unwrap_or_else(|_| ModelProfile {
+                    format: "unknown".into(),
+                    ..Default::default()
+                });
+                cache.insert(m.path.clone(), (now.clone(), p.clone()));
+                p
+            }
+        };
+        let bytes = if profile.split_files.is_some() {
+            now[1..].iter().map(|f| f.0).sum()
+        } else {
+            own_bytes
+        };
+        // SECURITY: a remembered hash counts only for the same size and change time, and only where one file is the
+        // whole model (CWE-345).
+        profile.sha256 = known
+            .get(&file)
+            .filter(|k| profile.is_one_file() && k.bytes == bytes && k.changed_ms == changed)
+            .map(|k| k.sha256.clone());
+        out.push(Mine {
+            name: m.name,
+            file,
+            path: m.path,
+            bytes,
+            changed_ms: changed,
+            profile,
+        });
+    }
+    (out, more)
+}
+
+/// The families and file hashes of the person's models, for the search filter "fits my models".
+///
+/// Only whole models count: no adapter is made for a picture encoder, an adapter file or a part of a split model.
+/// Bounded to what the index accepts (64 families, 256 hashes).
+pub fn my_filter(mine: &[Mine]) -> (Vec<String>, Vec<String>) {
+    let whole = || mine.iter().filter(|m| m.profile.role == ModelRole::Whole);
+    let mut fams: Vec<String> = whole()
+        .filter_map(|m| m.profile.family.clone())
+        .filter(|f| !f.is_empty() && f.len() <= 64 && !f.chars().any(char::is_control))
+        .collect();
+    fams.sort();
+    fams.dedup();
+    fams.truncate(64);
+    let mut shas: Vec<String> = whole().filter_map(|m| m.profile.sha256.clone()).collect();
+    shas.sort();
+    shas.dedup();
+    shas.truncate(256);
+    (fams, shas)
+}
+
+/// The lineage graph in `<share>/lineage.json`, or an empty graph (also when the file is unreadable).
+///
+/// # Security
+/// A regular bounded file (CWE-59, CWE-400); `Lineage::from_json` checks every node and edge (CWE-20).
+pub fn lineage(share: &Path) -> Lineage {
+    match crate::share_hub::read_small(&share.join("lineage.json"), MAX_LINEAGE_FILE) {
+        Ok(Some(b)) => String::from_utf8(b)
+            .ok()
+            .and_then(|t| Lineage::from_json(&t).ok())
+            .unwrap_or_default(),
+        _ => Lineage::default(),
+    }
+}
+
+fn grade_rank(g: Grade) -> u8 {
+    match g {
+        Grade::Exact => 0,
+        Grade::SameWeights => 1,
+        Grade::CompatibleVariant => 2,
+        Grade::ReportedWorking => 3,
+        Grade::SameFamilyUntested => 4,
+        Grade::Unknown => 5,
+        Grade::Incompatible => 6,
+    }
+}
+
+/// Grades `adapter` against one model and says whether hashing the model could still improve the grade.
+pub fn grade_one(adapter: &LoraCompat, m: &Mine, graph: &Lineage) -> (Fit, bool) {
+    // Publisher-claimed lineage edges never count for "same weights" (same rule as `nexus-share fit`).
+    let f = grade(adapter, &m.profile, graph, None, |s| {
+        !matches!(s, Source::Publisher(_))
+    });
+    // Hashing helps only when the adapter names its base file, this model is one file that was not hashed yet, and the
+    // shapes or family did not already rule it out.
+    let hash_helps = adapter.base.sha256.is_some()
+        && m.profile.is_one_file()
+        && m.profile.sha256.is_none()
+        && !matches!(f.grade, Grade::Incompatible | Grade::Exact);
+    (f, hash_helps)
+}
+
+fn row(m: &Mine, f: &Fit, hash_helps: bool) -> Value {
+    json!({
+        "name": m.name,
+        "file": m.file,
+        "bytes": m.bytes,
+        "format": m.profile.format,
+        "family": m.profile.family,
+        "grade": f.grade,
+        "label": f.label,
+        "reason": f.reason,
+        "one_click": f.one_click,
+        "hashed": m.profile.sha256.is_some(),
+        "hash_helps": hash_helps,
+    })
+}
+
+/// The grades of `adapter` for `mine`, best grade first (ties by name).
+pub fn grade_all(adapter: &LoraCompat, mine: &[Mine], graph: &Lineage) -> Vec<Value> {
+    let mut rows: Vec<(u8, String, Value)> = mine
+        .iter()
+        .map(|m| {
+            let (f, h) = grade_one(adapter, m, graph);
+            (grade_rank(f.grade), m.name.clone(), row(m, &f, h))
+        })
+        .collect();
+    rows.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+    rows.into_iter().map(|r| r.2).collect()
+}
+
+/// The checked LoRA facts of a listed manifest.
+///
+/// # Errors
+/// `bad_cid`, `not_listed`, `not_an_adapter`, `bad_compat`, index and signature errors.
+///
+/// # Security
+/// The manifest is verified again before its compat block is used (CWE-345), and the block passes its own range
+/// checks (CWE-20).
+pub fn listed_adapter(swarm_dir: &Path, cid: &str) -> Result<LoraCompat, String> {
+    nexus_share::cid::Cid::parse(cid).map_err(|_| "bad_cid")?;
+    let path = index_path(swarm_dir);
+    if !path.exists() {
+        return Err("not_listed".into());
+    }
+    let Some(b) = nexus_share::index::Index::open(&path)?.manifest(cid)? else {
+        return Err("not_listed".into());
+    };
+    let v = nexus_share::manifest::verify_bytes(&b, nexus_pq_sign::hybrid::Policy::from_env())?;
+    if v.manifest.kind != nexus_share::kinds::Kind::Lora {
+        return Err("not_an_adapter".into());
+    }
+    let c: LoraCompat =
+        serde_json::from_value(v.manifest.compat.unwrap_or_default()).map_err(|_| "bad_compat")?;
+    c.check()?;
+    Ok(c)
+}
+
+/// Reads `m` once, remembers its SHA-256 in `<share>/model-hashes.json` and returns it.
+///
+/// # Errors
+/// `read_failed`, `changed_while_reading`, `write_failed`.
+///
+/// # Security
+/// Streamed with a fixed buffer (CWE-400). The file is opened without following a link (CWE-59) and the open file must
+/// be the listed one (regular file, same size and change time) both before and after reading, so a file that was
+/// swapped or changed meanwhile is refused instead of remembered (CWE-367); the remembered list is bounded (CWE-770).
+pub fn hash_model(share: &Path, m: &Mine) -> Result<String, String> {
+    let mut open = std::fs::OpenOptions::new();
+    open.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        // SECURITY: never follow a link that replaced the listed file between listing and reading (CWE-59, CWE-367).
+        open.custom_flags(libc::O_NOFOLLOW);
+    }
+    let mut f = open.open(&m.path).map_err(|_| "read_failed")?;
+    // SECURITY: the facts of the OPEN file (not of the name) must be those that were listed: a regular file of the
+    // same size and change time. This closes the gap between the listing and the read on every platform (CWE-367).
+    let opened = f.metadata().map_err(|_| "read_failed")?;
+    if !opened.is_file() || opened.len() != m.bytes || changed_ms(&opened) != m.changed_ms {
+        return Err("changed_while_reading".into());
+    }
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    let mut total = 0u64;
+    loop {
+        let n = f.read(&mut buf).map_err(|_| "read_failed")?;
+        if n == 0 {
+            break;
+        }
+        total += n as u64;
+        h.update(&buf[..n]);
+    }
+    let after = std::fs::symlink_metadata(&m.path).map_err(|_| "read_failed")?;
+    if total != m.bytes || after.len() != m.bytes || changed_ms(&after) != m.changed_ms {
+        return Err("changed_while_reading".into());
+    }
+    let sha = hex::encode(h.finalize());
+    let mut known = load_remembered(share);
+    if known.len() >= MAX_REMEMBERED && !known.contains_key(&m.file) {
+        known.clear(); // bounded (CWE-770); other models are hashed again when asked
+    }
+    known.insert(
+        m.file.clone(),
+        Remembered {
+            bytes: m.bytes,
+            changed_ms: m.changed_ms,
+            sha256: sha.clone(),
+        },
+    );
+    save_remembered(share, &known)?;
+    Ok(sha)
+}
+
+/// Query of `GET /v1/nexus/swarm/share/fit`.
+#[derive(Debug, Deserialize)]
+pub struct FitParams {
+    /// Manifest CID of a listed `lora` package.
+    pub cid: String,
+}
+
+/// Body of `POST /v1/nexus/swarm/share/fit`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HashRequest {
+    /// Manifest CID of a listed `lora` package.
+    pub cid: String,
+    /// File name of one installed model, as the GET answer names it in `file`.
+    pub model: String,
+}
+
+fn adapter_summary(c: &LoraCompat) -> Value {
+    json!({
+        "format": c.format,
+        "rank": c.rank,
+        "targets": c.targets.len(),
+        "base": {
+            "name": c.base.name,
+            "family": c.base.family,
+            "architecture": c.base.architecture,
+            "sha256": c.base.sha256,
+        },
+    })
+}
+
+fn code_of(e: &str) -> StatusCode {
+    match e {
+        "bad_cid" | "not_an_adapter" | "bad_compat" => StatusCode::UNPROCESSABLE_ENTITY,
+        "not_listed" | "no_such_model" => StatusCode::NOT_FOUND,
+        "changed_while_reading" => StatusCode::CONFLICT,
+        _ => StatusCode::INTERNAL_SERVER_ERROR,
+    }
+}
+
+/// A fixed public code for an internal error text (CWE-209): only the listed codes leave the runtime.
+fn public(e: &str) -> &'static str {
+    match e {
+        "bad_cid" => "bad_cid",
+        "not_an_adapter" => "not_an_adapter",
+        "bad_compat" => "bad_compat",
+        "not_listed" => "not_listed",
+        "no_such_model" => "no_such_model",
+        "changed_while_reading" => "changed_while_reading",
+        _ => "fit_unavailable",
+    }
+}
+
+/// `GET /v1/nexus/swarm/share/fit?cid=` (management token): how a listed adapter fits the models installed here.
+pub async fn handle_fit_get(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(p): Query<FitParams>,
+) -> Response {
+    // SECURITY: length cap before the parser runs (CWE-400); the parser is the allow-list (CWE-20).
+    if p.cid.len() > 120 {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "bad_cid");
+    }
+    let Some(swarm_dir) = share_dir() else {
+        return err(StatusCode::CONFLICT, "no settings folder");
+    };
+    let models_dir = state.models_dir.clone();
+    let r = tokio::task::spawn_blocking(move || {
+        let adapter = listed_adapter(&swarm_dir, &p.cid)?;
+        let share = share_root(&swarm_dir);
+        let (mine, more) = my_models(&models_dir, &share);
+        let rows = grade_all(&adapter, &mine, &lineage(&share));
+        Ok::<Value, String>(json!({
+            "ok": true,
+            "adapter": adapter_summary(&adapter),
+            "models": rows,
+            "more": more,
+        }))
+    })
+    .await
+    .unwrap_or_else(|_| Err("join_failed".into()));
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(code_of(&e), public(&e)),
+    }
+}
+
+/// `POST /v1/nexus/swarm/share/fit` (management token): hash one installed model once, then grade it.
+///
+/// Hashing reads the whole file, so it runs one job at a time on a blocking thread and only for a model the person
+/// chose.
+pub async fn handle_fit_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<HashRequest>,
+) -> Response {
+    if req.cid.len() > 120 {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "bad_cid");
+    }
+    // SECURITY: a plain file name only; it is matched against the runtime's own list below (CWE-22).
+    if !plain_file_name(&req.model) {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "bad_model");
+    }
+    let Some(swarm_dir) = share_dir() else {
+        return err(StatusCode::CONFLICT, "no settings folder");
+    };
+    let Some(job) = HashingJob::begin() else {
+        return err(StatusCode::CONFLICT, "busy");
+    };
+    let models_dir = state.models_dir.clone();
+    let r = tokio::task::spawn_blocking(move || {
+        // SECURITY: the lock is freed when this job ends, not when the request does (see `HashingJob`).
+        let _job = job;
+        let adapter = listed_adapter(&swarm_dir, &req.cid)?;
+        let share = share_root(&swarm_dir);
+        let (mine, _) = my_models(&models_dir, &share);
+        let mut m = mine
+            .into_iter()
+            .find(|m| m.file == req.model)
+            .ok_or("no_such_model")?;
+        // The hash of one file says nothing about a split model, so its files are not read for nothing.
+        if m.profile.sha256.is_none() && m.profile.is_one_file() {
+            m.profile.sha256 = Some(hash_model(&share, &m)?);
+        }
+        let (f, h) = grade_one(&adapter, &m, &lineage(&share));
+        Ok::<Value, String>(json!({"ok": true, "model": row(&m, &f, h)}))
+    })
+    .await
+    .unwrap_or_else(|_| Err("join_failed".into()));
+    match r {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(code_of(&e), public(&e)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nexus_share::lora::{shape_fingerprint, BaseRef, Target};
+
+    fn scratch(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("nexus-share-fit-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("models")).unwrap();
+        std::fs::create_dir_all(d.join("share")).unwrap();
+        d
+    }
+
+    fn adapter(base: Option<&str>, family: &str) -> LoraCompat {
+        let targets = vec![Target {
+            name: "blk.0.attn_q".into(),
+            input: 64,
+            output: 64,
+        }];
+        LoraCompat {
+            format: "nxu".into(),
+            base: BaseRef {
+                sha256: base.map(String::from),
+                family: Some(family.into()),
+                ..Default::default()
+            },
+            rank: 8,
+            alpha_milli: 16_000,
+            shape_fingerprint: shape_fingerprint(&targets),
+            targets,
+            tested_on: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn file_names_are_plain() {
+        for ok in ["qwen.gguf", "a b.nexus", "m-1_2.safetensors"] {
+            assert!(plain_file_name(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            ".",
+            "..",
+            "a/b.gguf",
+            "..\\x.gguf",
+            "c:x.gguf",
+            "a\n.gguf",
+        ] {
+            assert!(!plain_file_name(bad), "{bad:?}");
+        }
+        assert!(!plain_file_name(&"a".repeat(256)));
+    }
+
+    #[test]
+    fn unreadable_models_are_listed_as_unknown_and_hashing_makes_the_base_file_count() {
+        let d = scratch("hash");
+        // A `.nexus` file has no header the fit reader knows: it is listed with format `unknown`.
+        std::fs::write(d.join("models/base.nexus"), vec![7u8; 5000]).unwrap();
+        std::fs::write(d.join("models/other.nexus"), vec![9u8; 6000]).unwrap();
+        let share = d.join("share");
+        let (mine, more) = my_models(&d.join("models"), &share);
+        assert!(!more);
+        assert_eq!(
+            mine.iter().map(|m| m.file.as_str()).collect::<Vec<_>>(),
+            ["base.nexus", "other.nexus"]
+        );
+        assert!(mine
+            .iter()
+            .all(|m| m.profile.format == "unknown" && m.profile.sha256.is_none()));
+
+        let sha = hex::encode(Sha256::digest(vec![7u8; 5000]));
+        let a = adapter(Some(&sha), "qwen2");
+        // Before hashing nothing ties the adapter to a file here.
+        let (f0, helps0) = grade_one(&a, &mine[0], &Lineage::default());
+        assert_eq!(f0.grade, Grade::Unknown);
+        assert!(helps0, "hashing can still improve the grade");
+
+        // Hashing is remembered in an owner-only file and then counts.
+        assert_eq!(hash_model(&share, &mine[0]).unwrap(), sha);
+        let (again, _) = my_models(&d.join("models"), &share);
+        assert_eq!(again[0].profile.sha256.as_deref(), Some(sha.as_str()));
+        let (f1, helps1) = grade_one(&a, &again[0], &Lineage::default());
+        assert_eq!(f1.grade, Grade::ReportedWorking, "{}", f1.reason);
+        assert!(!f1.one_click && !helps1);
+        // The other file was not hashed and stays unknown.
+        assert_eq!(
+            grade_one(&a, &again[1], &Lineage::default()).0.grade,
+            Grade::Unknown
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(share.join("model-hashes.json"))
+                .unwrap()
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o077, 0, "owner-only");
+        }
+
+        // SECURITY: a changed file (new size) loses its remembered hash.
+        std::fs::write(d.join("models/base.nexus"), vec![7u8; 5001]).unwrap();
+        let (changed, _) = my_models(&d.join("models"), &share);
+        assert!(changed[0].profile.sha256.is_none());
+        // SECURITY: a stale listing (size no longer true) is refused instead of remembered.
+        assert_eq!(
+            hash_model(&share, &again[0]).unwrap_err(),
+            "changed_while_reading"
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A GGUF header (version 3) with text keys, u16 keys and 64x64 `.weight` tensors.
+    fn gguf(text: &[(&str, &str)], places: &[(&str, u16)], tensors: &[&str]) -> Vec<u8> {
+        fn put(o: &mut Vec<u8>, v: &str) {
+            o.extend_from_slice(&(v.len() as u64).to_le_bytes());
+            o.extend_from_slice(v.as_bytes());
+        }
+        let mut o = b"GGUF".to_vec();
+        o.extend_from_slice(&3u32.to_le_bytes());
+        o.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+        o.extend_from_slice(&((text.len() + places.len()) as u64).to_le_bytes());
+        for (k, v) in text {
+            put(&mut o, k);
+            o.extend_from_slice(&8u32.to_le_bytes());
+            put(&mut o, v);
+        }
+        for (k, v) in places {
+            put(&mut o, k);
+            o.extend_from_slice(&2u32.to_le_bytes());
+            o.extend_from_slice(&v.to_le_bytes());
+        }
+        for t in tensors {
+            put(&mut o, t);
+            o.extend_from_slice(&2u32.to_le_bytes());
+            o.extend_from_slice(&64u64.to_le_bytes());
+            o.extend_from_slice(&64u64.to_le_bytes());
+            o.extend_from_slice(&1u32.to_le_bytes());
+            o.extend_from_slice(&0u64.to_le_bytes());
+        }
+        o
+    }
+
+    #[test]
+    fn a_split_model_is_one_row_and_its_encoder_is_named() {
+        let d = scratch("split");
+        let (models, share) = (d.join("models"), d.join("share"));
+        let place = |no: u16| [("split.no", no), ("split.count", 2)];
+        let first = models.join("big-00001-of-00002.gguf");
+        let second = models.join("big-00002-of-00002.gguf");
+        let first_bytes = gguf(
+            &[("general.architecture", "qwen2")],
+            &place(0),
+            &["token_embd.weight"],
+        );
+        let second_bytes = gguf(&[], &place(1), &["blk.0.attn_q.weight"]);
+        std::fs::write(&second, &second_bytes).unwrap();
+        std::fs::write(
+            models.join("mmproj-F16.gguf"),
+            gguf(
+                &[("general.architecture", "clip")],
+                &[],
+                &["v.blk.0.attn_q.weight"],
+            ),
+        )
+        .unwrap();
+        // The adapter names a base file: hashing would help if this were one file.
+        let a = adapter(Some(&"a".repeat(64)), "qwen2");
+        let judge = || {
+            let (mine, more) = my_models(&models, &share);
+            assert!(!more);
+            let rows: BTreeMap<String, (Mine, Fit, bool)> = mine
+                .into_iter()
+                .map(|m| {
+                    let (f, h) = grade_one(&a, &m, &Lineage::default());
+                    (m.file.clone(), (m, f, h))
+                })
+                .collect();
+            rows
+        };
+
+        // The second file alone: nothing can be said about the model, and it is no model to search adapters for.
+        let rows = judge();
+        assert_eq!(rows.len(), 2);
+        let (m, f, helps) = &rows["big-00002-of-00002.gguf"];
+        assert_eq!(f.grade, Grade::Unknown, "{}", f.reason);
+        assert!(f.reason.contains("split into 2 files"), "{}", f.reason);
+        assert!(!helps && !f.one_click);
+        assert_eq!(m.bytes, second_bytes.len() as u64);
+        let (_, f, helps) = &rows["mmproj-F16.gguf"];
+        assert_eq!(f.grade, Grade::Incompatible);
+        assert!(
+            f.reason.contains("picture or sound encoder"),
+            "{}",
+            f.reason
+        );
+        assert!(!helps);
+        let mine: Vec<Mine> = rows.into_values().map(|r| r.0).collect();
+        assert_eq!(my_filter(&mine), (vec![], vec![]));
+
+        // The first file arrives: one row for the model, with the size of both files and the layer of the second.
+        std::fs::write(&first, &first_bytes).unwrap();
+        let rows = judge();
+        assert_eq!(
+            rows.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["big-00001-of-00002.gguf", "mmproj-F16.gguf"]
+        );
+        let (m, f, helps) = &rows["big-00001-of-00002.gguf"];
+        assert_eq!(f.grade, Grade::CompatibleVariant, "{}", f.reason);
+        assert!(f.one_click);
+        assert!(!helps, "the hash of one file says nothing here");
+        assert_eq!(m.bytes, (first_bytes.len() + second_bytes.len()) as u64);
+        let mine: Vec<Mine> = rows.into_values().map(|r| r.0).collect();
+        assert_eq!(my_filter(&mine).0, ["qwen2"], "the encoder does not count");
+
+        // The second file goes again: the remembered facts of the first file must not live on.
+        std::fs::remove_file(&second).unwrap();
+        let rows = judge();
+        let (m, f, _) = &rows["big-00001-of-00002.gguf"];
+        assert_eq!(f.grade, Grade::Unknown, "{}", f.reason);
+        assert_eq!(m.bytes, first_bytes.len() as u64);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_hashing_lock_is_freed_when_the_job_ends_or_panics() {
+        // Only this test takes the lock, so it cannot race with another test.
+        let job = HashingJob::begin().expect("free at the start");
+        assert!(HashingJob::begin().is_none(), "a second job is told busy");
+        // The job runs elsewhere while the request that started it is long gone: the lock is freed by the job.
+        std::thread::spawn(move || {
+            let _job = job;
+        })
+        .join()
+        .unwrap();
+        let job = HashingJob::begin().expect("freed when the job ended");
+        // SECURITY: a job that panics must not leave the lock taken for good (CWE-667).
+        let r = std::thread::spawn(move || {
+            let _job = job;
+            panic!("hashing failed half way");
+        })
+        .join();
+        assert!(r.is_err());
+        assert!(HashingJob::begin().is_some(), "freed after a panic");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_that_replaced_the_listed_model_is_not_read() {
+        let d = scratch("link");
+        let share = d.join("share");
+        std::fs::write(d.join("models/real.nexus"), vec![3u8; 4096]).unwrap();
+        // A file outside the models folder with the same size: what a swapped-in link would point at.
+        std::fs::write(d.join("outside.bin"), vec![4u8; 4096]).unwrap();
+        let (mine, _) = my_models(&d.join("models"), &share);
+        assert_eq!(mine.len(), 1);
+        // SECURITY: the listed file is replaced by a link after listing (CWE-59, CWE-367).
+        std::fs::remove_file(d.join("models/real.nexus")).unwrap();
+        std::os::unix::fs::symlink(d.join("outside.bin"), d.join("models/real.nexus")).unwrap();
+        assert_eq!(hash_model(&share, &mine[0]).unwrap_err(), "read_failed");
+        assert!(load_remembered(&share).is_empty(), "nothing was remembered");
+        // A link in the models folder is never listed in the first place.
+        assert!(my_models(&d.join("models"), &share).0.is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn remembered_file_is_checked_on_read() {
+        let d = scratch("remembered");
+        let share = d.join("share");
+        let good = "a".repeat(64);
+        std::fs::write(
+            share.join("model-hashes.json"),
+            format!(
+                r#"{{"ok.gguf":{{"bytes":1,"changed_ms":2,"sha256":"{good}"}},"../x":{{"bytes":1,"changed_ms":2,"sha256":"{good}"}},"bad.gguf":{{"bytes":1,"changed_ms":2,"sha256":"XYZ"}}}}"#
+            ),
+        )
+        .unwrap();
+        let m = load_remembered(&share);
+        assert_eq!(
+            m.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["ok.gguf"]
+        );
+        // Unknown fields or a broken file count as nothing remembered.
+        std::fs::write(
+            share.join("model-hashes.json"),
+            b"{\"a.gguf\":{\"bytes\":1}}",
+        )
+        .unwrap();
+        assert!(load_remembered(&share).is_empty());
+        std::fs::write(share.join("model-hashes.json"), b"not json").unwrap();
+        assert!(load_remembered(&share).is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn filter_lists_are_bounded_and_sorted() {
+        let mk = |i: usize, fam: Option<&str>, sha: Option<String>| Mine {
+            name: format!("m{i}"),
+            file: format!("m{i}.gguf"),
+            path: PathBuf::from(format!("/nowhere/m{i}.gguf")),
+            bytes: 1,
+            changed_ms: 1,
+            profile: ModelProfile {
+                format: "gguf".into(),
+                family: fam.map(String::from),
+                sha256: sha,
+                ..Default::default()
+            },
+        };
+        let mut mine: Vec<Mine> = (0..100)
+            .map(|i| mk(i, Some(&format!("fam{:03}", i % 80)), None))
+            .collect();
+        mine.push(mk(200, Some("qwen2"), Some("b".repeat(64))));
+        mine.push(mk(201, Some("qwen2"), Some("b".repeat(64))));
+        mine.push(mk(202, None, None));
+        let (fams, shas) = my_filter(&mine);
+        assert_eq!(fams.len(), 64);
+        assert!(fams.windows(2).all(|w| w[0] < w[1]));
+        assert_eq!(shas, vec!["b".repeat(64)]);
+    }
+
+    #[test]
+    fn grades_are_ordered_best_first() {
+        let mk = |name: &str, layers: &[(&str, u64, u64)], fam: &str| Mine {
+            name: name.into(),
+            file: format!("{name}.gguf"),
+            path: PathBuf::from(format!("/nowhere/{name}.gguf")),
+            bytes: 1,
+            changed_ms: 1,
+            profile: ModelProfile {
+                format: "gguf".into(),
+                family: Some(fam.into()),
+                layers: layers
+                    .iter()
+                    .map(|(n, i, o)| ((*n).to_string(), (*i, *o)))
+                    .collect(),
+                ..Default::default()
+            },
+        };
+        let mine = vec![
+            mk("wrong-size", &[("blk.0.attn_q", 128, 128)], "qwen2"),
+            mk("fits-b", &[("blk.0.attn_q", 64, 64)], "qwen2"),
+            mk("fits-a", &[("blk.0.attn_q", 64, 64)], "qwen2"),
+        ];
+        let rows = grade_all(&adapter(None, "qwen2"), &mine, &Lineage::default());
+        let names: Vec<&str> = rows.iter().map(|r| r["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["fits-a", "fits-b", "wrong-size"]);
+        assert_eq!(rows[0]["grade"], "compatible_variant");
+        assert_eq!(rows[0]["one_click"], true);
+        assert_eq!(
+            rows[0]["hash_helps"], false,
+            "the adapter names no base file"
+        );
+        assert_eq!(rows[2]["grade"], "incompatible");
+        assert_eq!(rows[2]["one_click"], false);
+    }
+}

@@ -38,8 +38,11 @@ that is not the pinned one (`bad_heldout`, `bad_train`, `sha256_mismatch`, `down
 # The rows of the first real run (60 held-out, 600 training rows).
 python3 -I scripts/real/dst_rows_gsm8k.py --out rows --heldout 60 --train 600
 
-# The long lesson: 1,000 held-out questions, 3,000 training rows, from a copy that is already on the disk.
-python3 -I scripts/real/dst_rows_gsm8k.py --out rows --heldout 1000 --train 3000 --source gsm8k-train.jsonl
+# The long lesson: 1,100 held-out questions (1,000 are answered, 100 are spare for rows that are too long for the
+# trainer) and 3,000 training rows, from a copy that is already on the disk.
+python3 -I scripts/real/dst_rows_gsm8k.py --out rows --heldout 1100 --train 3000 --source gsm8k-train.jsonl
+# -> heldout.jsonl sha256 b8090aeff860e039d608afcd6ff37d2eebd3b27cb3242148f6c54b62354201b7
+#    train.jsonl   sha256 025a62039505cc35df409d5dad89a77f122fdbd134b5ec5e3ca8cd8ee5b4f419
 ```
 
 | You see | Do |

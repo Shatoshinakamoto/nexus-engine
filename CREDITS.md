@@ -148,6 +148,12 @@ their engineering habits (thin routes, generated API types, measured-cell report
 [Kintsugi](https://github.com/Lightricks/Kintsugi) by Lightricks (MIT) gave the idea behind
 `scripts/mend_conflicts.py` (understand what each side changed, go back to the common version, apply both changes
 again); it resolves Xcode project files, ours resolves the project logs, and no Kintsugi code is used.
+
+For the comparison in row `LTX-E31` the reference pictures were made with [Sana and Sana-Sprint](https://github.com/NVlabs/Sana)
+by NVIDIA, MIT and co-authors (weights Apache-2.0 by their model cards; the Gemma-2 text encoder in the same download by
+Google under the Gemma Terms of Use), SD-Turbo by Stability AI (Stability AI Community Licence) and
+[diffusers](https://github.com/huggingface/diffusers) by Hugging Face (Apache-2.0). Test use only: no weights and no
+code of theirs are in this repository.
 The LTX model weights are under Lightricks' own community licences, are never bundled or fetched by NEXUS, and stay
 a person's own install; the plan lists each licence.
 
@@ -174,6 +180,9 @@ later as an optional second IDE, only as a separate program that the person inst
 registry entry in `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs`, the site page
 `site/content/learn/credits.page` and the FocusQueue rows of `docs/roadmap/universal-500k-wave2/E01.tsv` listed
 FocusQueue as MIT or as a port. All three now say that no licence is published and only ideas were used.
+
+Code derived from Kairos-IDE is never part of this repository. On 2026-12-22 the owner decided that such code goes only
+into a separate, unofficial AGPL-3.0 fork, `https://github.com/Shatoshinakamoto/Kairos-IDE` (plan section 4.6).
 
 ## 3. Algorithms reimplemented from other code
 

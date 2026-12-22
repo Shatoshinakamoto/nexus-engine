@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eff78b7bde074669964122fcebeb86ab6167acadc04f7053bfd0b1538ae48cbc",
+   "size": 2085
+  },
+  "command.txt": {
+   "sha256": "ae3e947c0acb8a05e051ba016cea18fdefc31764c33afeb18ecd2f9327ffc424",
+   "size": 349
+  },
+  "environment.md": {
+   "sha256": "5c29d58261c24df1dc4609234f1cc9b7a779985ed59149db05abafe4373e3c61",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "02990dfcfd0615adfacbed59ce3b4df2f08378f34137f568dbaaec39b29d61e1",
+   "size": 631
+  },
+  "results/report.json": {
+   "sha256": "08702fd5908f99a77483356c189fb647d26e04cedcddc5c22d554fdf6222b8e6",
+   "size": 18513
+  },
+  "results/summary.txt": {
+   "sha256": "71f0355b37ca9531e936d52dfd54907da536ce51030bd129fa16dbcce1adfc56",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d893c8b3297d4907010f58fd06c5c0965e3e0d719a2bf47df0cbd1613ddbd451",
+  "run_id": "2026-12-22_121615Z_runtime-fmt_c457acb"
+ },
+ "run": {
+  "area": "front-matter-nti151",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "aba3e5a122384a8cc6bd69536cb954f79faeac2a",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:54:13Z",
+  "dirty": true,
+  "duration_s": 2840.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_125413Z_front-matter-nti151_aba3e5a",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/report.json": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "NTI-151 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-151 front-matter gate on NEW held-out set 6 (48 docs, Qwen2.5-7B, titles in front of a name)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

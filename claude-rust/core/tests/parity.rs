@@ -598,6 +598,8 @@ fn launch_plans() {
             node_path: p.get("nodePath").map(|x| s(x).to_string()),
             // The TypeScript previews have no single-executable gateway; the Rust-only rule is unit-tested.
             gateway_program: None,
+            // CSH-PC-3b: a data folder chosen with `--nexus-data-dir` (left out means the usual folder).
+            separate_data_dir: p.get("separateDataDir").and_then(Value::as_bool).unwrap_or(false),
         };
         let preview = c["preview"].as_bool().unwrap();
         let secrets = if preview {

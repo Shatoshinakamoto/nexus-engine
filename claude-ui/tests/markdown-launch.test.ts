@@ -162,6 +162,25 @@ test("the runtime serves the first model folder, or the app's own", () => {
   assert.equal(r.plan.args[2], "/models/a");
 });
 
+test("a separate data folder gives the runtime, and only the runtime, its own publisher keys and peer swarm", () => {
+  // PC finding 2026-12-22 (CSH-PC-3b): a test copy wrote its signing key into the person's usual key folder.
+  const env = (r: ReturnType<typeof buildLaunchPlan>, name: string) => (r.ok ? r.plan.env.find((e) => e.name === name) : undefined);
+  const c = defaultConfig();
+  assert.equal(env(buildLaunchPlan(c, "runtime", { dataDir: "/data/", sep: "/" }), "NEXUS_SHARE_KEY_DIR"), undefined, "the usual folder keeps ~/.nexus/share-keys");
+  assert.equal(env(buildLaunchPlan(c, "runtime", { dataDir: "/data/", sep: "/", separateDataDir: false }), "NEXUS_SHARE_KEY_DIR"), undefined);
+  assert.deepEqual(env(buildLaunchPlan(c, "runtime", { dataDir: "/data/", sep: "/", separateDataDir: true }), "NEXUS_SHARE_KEY_DIR"), { name: "NEXUS_SHARE_KEY_DIR", value: "/data/share-keys", secret: false });
+  assert.equal(env(buildLaunchPlan(c, "runtime", { dataDir: "A:\\nexus-tests\\desk\\", sep: "\\", separateDataDir: true }), "NEXUS_SHARE_KEY_DIR")?.value, "A:\\nexus-tests\\desk\\share-keys");
+  assert.equal(env(buildLaunchPlan(c, "proxy", { dataDir: "/data/", sep: "/", separateDataDir: true }), "NEXUS_SHARE_KEY_DIR"), undefined);
+  // SWM-20: the same copy must not join the peer swarm as the person, so it gets a swarm folder of its own.
+  assert.equal(env(buildLaunchPlan(c, "runtime", { dataDir: "/data/", sep: "/" }), "NEXUS_SWARM_SETTINGS"), undefined, "the usual swarm folder is kept");
+  assert.deepEqual(env(buildLaunchPlan(c, "runtime", { dataDir: "/data/", sep: "/", separateDataDir: true }), "NEXUS_SWARM_SETTINGS"), { name: "NEXUS_SWARM_SETTINGS", value: "/data/peer-swarm/swarm.json", secret: false });
+  assert.equal(env(buildLaunchPlan(c, "runtime", { dataDir: "A:\\nexus-tests\\desk\\", sep: "\\", separateDataDir: true }), "NEXUS_SWARM_SETTINGS")?.value, "A:\\nexus-tests\\desk\\peer-swarm\\swarm.json");
+  assert.equal(env(buildLaunchPlan(c, "proxy", { dataDir: "/data/", sep: "/", separateDataDir: true }), "NEXUS_SWARM_SETTINGS"), undefined);
+  // The hub access key is never part of a plan (it is typed in the app, or given to a runtime started by hand).
+  const plan = buildLaunchPlan(c, "runtime", { dataDir: "/data/", sep: "/", separateDataDir: true });
+  assert.ok(plan.ok && plan.plan.env.every((e) => e.name !== "NEXUS_SHARE_HUB_KEY"));
+});
+
 test("the gateway needs a server, an allowed tool, a long token and every key it uses", () => {
   assert.match((buildLaunchPlan(defaultConfig(), "gateway", PATHS) as { error: string }).error, /at least one MCP server and tool/);
   const c = withGateway();

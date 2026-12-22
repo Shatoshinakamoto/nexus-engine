@@ -1,0 +1,11 @@
+id: 2026-12-22_160350Z_browser-agent_e504d1d
+verdict: pass
+verdict_reason: Faults 2 and 3 of the 2026-12-22 list of false safety claims
+passed: 220
+failed: 0
+skipped: 10
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e504d1d25155c2de660b8e53abef96333cb2cdd0
+machine: cloud

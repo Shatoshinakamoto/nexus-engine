@@ -156,7 +156,8 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 - **Connections › Local connectors** adds one from nine pinned presets (Files, Memory, Sequential thinking,
   Everything, Playwright browser, Context7 docs, Fetch web pages, Git, Time) or a typed command line. The form shows
   the exact arguments, lets you share one folder, hand over keys from Settings › Keys as variables (for example
-  `GITHUB_TOKEN`), and switch the network off.
+  `GITHUB_TOKEN`), and switch the network off. The sandbox carries out that switch, so on Windows and on Linux without
+  bubblewrap it blocks nothing; the form, the list and the native dialog then say "not blocked".
 - **Save** asks in a native dialog that shows every argument, key name, the shared folder, the network setting and
   the isolation. The first start in each app run asks again (unless you just saved it); **Check tools** starts it and
   lists its tools. Each tool call asks, like a remote connector's.
@@ -340,7 +341,7 @@ sequenceDiagram
 - **Board file:** `<NEXUS Desktop data folder>/develop/board.json` (owner-only), see
   [the file reference](../files/develop-board.md).
 - **Bridge methods:** `develop.get {projectId?}` and `develop.act {action, payload, as?}`
-  (`claude-rust/core/src/develop_bridge.rs`). Four actions need the window: `checkApprove` (native dialog),
+  (`claude-rust/core/src/develop_bridge.rs`). Four actions need the window: `checkApprove` (native dialog with every argument),
   `checkRun`, `creditScan` and `importWorkflows` (need an attached workspace folder).
 - **Chat protocol:** a reply may end with
 
@@ -501,8 +502,9 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
   added to mid-answer. **Open in Chat** for such a chat opens it in Chat, which only talks to local models.
 - Page text is taken from HTML by a simple tag stripper; pages that need JavaScript show little text.
 - Dictation (DEV-29) is tested with a fake microphone in Chromium and with a fake runtime in the core tests only;
-  no real microphone or Whisper model has been used yet, and the desktop window has not been tried on Windows or
-  macOS (DEV-11). On Linux the WebKitGTK window does not offer microphone access, so the Dictate button is hidden
+  no real microphone or Whisper model has been used yet. The Develop window itself was clicked through on Windows on
+  2026-12-07 ([2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2](../../HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md), partial: 8 of
+  10 steps), but not dictation, and never on macOS (DEV-11). On Linux the WebKitGTK window does not offer microphone access, so the Dictate button is hidden
   there. Read aloud is tested with the preview's demo tone and fake runtime replies only; no real voice yet.
 - Accepted risk: after you allow the microphone once in an app run, page script in the app can arm it again without
   a new dialog until the app restarts. Every arm and transcription is written to the activity log.
@@ -520,14 +522,14 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
   Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
   files (accepted risk, see SECURITY-LOG); add only servers you trust. The opt-in low-integrity mode stops writes but
-  not reads or network use, and a shared folder is read-only there. The macOS sandbox, the Windows job and the
-  low-integrity start are written to the documented APIs and type-checked for Windows, but have not run on a Mac or
-  the Windows PC yet;
+  not reads or network use, and a shared folder is read-only there. The low-integrity start passed its check on
+  the Windows PC on 2026-12-21 (PRC-05, section 3); the macOS sandbox has not run on a Mac yet;
   `sandbox-exec` is marked deprecated by Apple but still ships and is what Codex CLI uses. Inside bubblewrap the
   system folders stay readable (not your home), and with the network on the program can reach any address,
   including this computer's services. npx and uvx download the package on the first start (allow the network then;
   you can switch it off afterwards only if the package stays cached in the connector's own folder). Tested on Linux
-  in the cloud with real npm and PyPI servers; not yet on Windows or macOS.
+  in the cloud with real npm and PyPI servers; not on macOS. In the Windows run of 2026-12-07 the npx connector could
+  not start; the fix (npx runs as `node.exe` plus `npx-cli.js`) came after that run.
 
 ## 7. Troubleshooting
 

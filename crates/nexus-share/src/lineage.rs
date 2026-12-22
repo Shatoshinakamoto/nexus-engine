@@ -248,11 +248,11 @@ pub fn gguf_parents(h: &crate::tensors::Header) -> Vec<String> {
 
 /// Lineage claims in a Hugging Face model card's YAML front matter: `base_model` (one or a list) and
 /// `base_model_relation` (`quantized`, `finetune`, `merge`, `adapter`). A small line reader, no YAML engine.
+///
+/// A card with Windows line endings (CRLF) or a UTF-8 byte order mark is read the same way: a model repository
+/// cloned with git on Windows has both forms (see [`crate::kinds::front_matter`]).
 pub fn card_parents(readme: &str) -> (Vec<String>, Option<Relation>) {
-    let Some(rest) = readme.strip_prefix("---\n") else {
-        return (vec![], None);
-    };
-    let Some((front, _)) = rest.split_once("\n---") else {
+    let Some(front) = crate::kinds::front_matter(readme) else {
         return (vec![], None);
     };
     let mut parents = Vec::new();
@@ -380,5 +380,21 @@ mod tests {
         let (p, _) = card_parents("---\nbase_model: meta-llama/Llama-3.1-8B\n---\n");
         assert_eq!(p, vec!["meta-llama/Llama-3.1-8B".to_string()]);
         assert_eq!(card_parents("no front matter").0.len(), 0);
+    }
+
+    /// A model repository cloned with git on Windows has CRLF cards; some editors add a byte order mark.
+    #[test]
+    fn reads_model_card_with_windows_line_endings() {
+        let lf = "---\nlicense: apache-2.0\nbase_model:\n- Qwen/Qwen2.5-7B\n- \"Qwen/Qwen2.5-7B-Instruct\"\nbase_model_relation: finetune\n---\n# x\n";
+        let want = card_parents(lf);
+        assert_eq!(want.0.len(), 2);
+        assert_eq!(want.1, Some(Relation::FinetunedFrom));
+        let crlf = lf.replace('\n', "\r\n");
+        assert_eq!(card_parents(&crlf), want);
+        assert_eq!(card_parents(&format!("\u{feff}{crlf}")), want);
+        assert_eq!(card_parents(&format!("\u{feff}{lf}")), want);
+        // A one-line value keeps no carriage return.
+        let (p, _) = card_parents("---\r\nbase_model: meta-llama/Llama-3.1-8B\r\n---\r\n");
+        assert_eq!(p, vec!["meta-llama/Llama-3.1-8B".to_string()]);
     }
 }

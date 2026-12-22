@@ -1,0 +1,122 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2931aa8818f2cc26287c8ec0354f78a21a33a946c0920d6333d4f3509e4be7c6",
+   "size": 6130
+  },
+  "command.txt": {
+   "sha256": "6260562a81a65fcde20be33d98d8b1b29c47e0d938c5de0706b14e0b83503a1f",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "1616505fbea7cb8f779a909204107af0ad7ac1c075d4c785b03cd3399743c3eb",
+   "size": 526
+  },
+  "logs/logs/ab.jsonl": {
+   "sha256": "5f1f97e0d18debdc4661896828fd5ffc90f94c0b9424ee4c43e9ec94184e83df",
+   "size": 5486
+  },
+  "logs/logs/ab.log": {
+   "sha256": "400325348bc9169ecfe6e83e8990644a99ce0d6d59222666d454234f873009ea",
+   "size": 6957
+  },
+  "logs/logs/ab_script.py.txt": {
+   "sha256": "c047d4a63fa20c6eaf23e5cd3e97c952752ea7ed3165eb8800f8a5f0e131229b",
+   "size": 3505
+  },
+  "logs/logs/claude-ui-tests.log": {
+   "sha256": "f2e713795235413da61a9aaa9374cdef9c2e363737ea32605dd5d820f2bbeaac",
+   "size": 141925
+  },
+  "logs/logs/claude-ui-types.log": {
+   "sha256": "fb7e992ec51f0bcf9a3a1db6478836bbf9016fc2a2b0cbfbffdf0d7c9508b13e",
+   "size": 42
+  },
+  "logs/logs/clippy-workspace-merged.log": {
+   "sha256": "1af6a6dd9dd3f4d8d85dea6814be669de87ced77652219185fcc4074d16bf672",
+   "size": 3671
+  },
+  "logs/logs/e2e-document-checks.txt": {
+   "sha256": "caea2340067b7ee3492c09cf3b721d840ef1048351973d0b7c942b71b3d69c3f",
+   "size": 1874
+  },
+  "logs/logs/mpx-real-http-debug-stopped.log": {
+   "sha256": "0f28d070d2ad1864db0171a29384cf2c29cf847dffe75eea4df0e852096e4339",
+   "size": 387
+  },
+  "logs/logs/mpx-real-http-release.log": {
+   "sha256": "935d91b1df297acb626fe29d67174b301941406adc4c14dda8f8a1898daeb2db",
+   "size": 1105
+  },
+  "logs/logs/real-IQ3_XS.log": {
+   "sha256": "a2b62def33239d728e84f0ef2627daa0ab0c9ff77463743307da3c31c8f28e63",
+   "size": 2227
+  },
+  "logs/logs/real-Q2_K.log": {
+   "sha256": "5c0a5f068120b363b6388501ff57a7bfad82c28f12ba6a9c1dddc5301720b20f",
+   "size": 2228
+  },
+  "logs/logs/tests-nexus-ollama-and-kernels.log": {
+   "sha256": "5265e7e4b0cb08baf8a14abc2bfb8ca44bad9eaddd9e9b1c6cc916f5db8cd89e",
+   "size": 32020
+  },
+  "logs/logs/tests-router9-and-detect-merged.log": {
+   "sha256": "60e4f91e2a756336180cee8581918f4570d15bd97c304e01d6454e0890f0fc68",
+   "size": 26248
+  },
+  "logs/logs/tests-runtime-integration.log": {
+   "sha256": "dd305e50d9f173f30abebe10b05f9f793496613d3cecba99332a30b7a7c3780f",
+   "size": 2808
+  },
+  "logs/logs/tests-runtime-merged.log": {
+   "sha256": "975773c8e8a93df5c8f1651f284217835871ed49d08d8251fa4709fde3c648c4",
+   "size": 4474
+  },
+  "logs/logs/unit-nexus-runtime.log": {
+   "sha256": "7376207e5a6c0b93c5958b70e7019e574f0b4ba8942ce6800ad1991d93115e8e",
+   "size": 124703
+  },
+  "results/summary.txt": {
+   "sha256": "7d7b4d2985e3445f3bbae93cd09324f894207134cf840316b3d9b228fdfa3d91",
+   "size": 344
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fb2e041b88a995b339f0701664fd7a56091ca1d90199edffb1c3864e4d6212cc",
+  "run_id": "2026-12-22_161604Z_site_bd93670"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-22T16:46:37Z",
+  "commit": "b1e524ccc9b647b08178c19842a20279080ccab0",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:46:36Z",
+  "dirty": false,
+  "duration_s": 2400.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_164636Z_runtime-bml_b1e524c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2974,
+  "record": "imported",
+  "redactions": {
+   "logs/logs/unit-nexus-runtime.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 26,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Q2_K files in place by default (BML-1), and a client's thinking budget through the 9router gateway (BML-11)",
+  "verdict": "pass",
+  "verdict_reason": "All tests pass and the default changes only for files that win on speed, accuracy and memory on the PC."
+ },
+ "schema": 1
+}

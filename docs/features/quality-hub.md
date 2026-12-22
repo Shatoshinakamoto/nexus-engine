@@ -45,7 +45,7 @@ sequenceDiagram
   UI->>Board: checkAdd (fixed commands)
   You->>Board: Approve… (native dialog: exact command + folder)
   You->>UI: Run approved checks
-  UI->>Board: checkRun (one at a time; "Running now")
+  UI->>Board: checkRun (one at a time, "Running now")
   Board-->>UI: exit code, output tail → pipeline Done / Problems
   You->>UI: Start AI review
   UI->>Model: prompt + references + check results
@@ -117,7 +117,9 @@ own advisories.
 - The AI review's quality depends on the model; findings are claims until a check confirms the fix.
 - The ShellCheck catalog entry was left out: it needs file arguments, and the catalog never builds commands from the
   folder's file names.
-- Real desktop window check pending (QAH-14, with DEV-11).
+- The Quality steps passed in a real window on Windows on 2026-12-07
+  ([2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2](../../HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md), partial as a whole). Later
+  additions to the tab were checked in the browser preview only.
 
 ## 7. Troubleshooting
 

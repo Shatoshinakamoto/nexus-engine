@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "28f2369778901b0bdfdef1bb34d2e492da626509020eaa41ee06888400ec78f6",
+   "size": 2499
+  },
+  "command.txt": {
+   "sha256": "997b8c9bdb559d88a1728f137a7db15b8d7a5d04bccaed2a502c4af7400e68a3",
+   "size": 335
+  },
+  "environment.md": {
+   "sha256": "b323507ff4e2d70057c31caa5fe4459056223b0988dd20bc23145e334f0241ae",
+   "size": 134
+  },
+  "logs/audit.log": {
+   "sha256": "e916579da71f706e0a3e5617cdf96ab7848f15a07b141ddeb42dfaff12429be3",
+   "size": 1978
+  },
+  "logs/check.log": {
+   "sha256": "7aed2ffaf69ef5297a6dd06317efd51fdae72a57ef15b94ef6abba0cc893c017",
+   "size": 155
+  },
+  "logs/desktop.log": {
+   "sha256": "0f9117619d996396e11c282c87f7a7b7e24124845a21ea08d4d82fdda34133fa",
+   "size": 57239
+  },
+  "logs/desktop2.log": {
+   "sha256": "872acb201816fb942e1d54d2c33717b0740062cb9384df976ab14b6545902b34",
+   "size": 2739
+  },
+  "logs/engine-rerun.log": {
+   "sha256": "7784660cebde504612de467195d857ede064483c5662ad2b406c5d6146a426c8",
+   "size": 1922
+  },
+  "logs/engine.log": {
+   "sha256": "a8fe08cdd60dc8dd887612bf4f7076ebd4a42d09735826e15cf71130456768d2",
+   "size": 60488
+  },
+  "logs/gateway.log": {
+   "sha256": "cc2c7b1995c62eecf46972312be03e0952a2ed85d226f742730b129cd7bbb911",
+   "size": 28916
+  },
+  "logs/runtime.log": {
+   "sha256": "5aa1fc1ff11acf750b38de7eaab724eb1c261228d6d1f70c954ce967ad3a9343",
+   "size": 11030
+  },
+  "logs/runtime2.log": {
+   "sha256": "a6d00f1f50cfd2dbc926c69143e48d20fac2a374c38066ceb3bf965df123b8f3",
+   "size": 14597
+  },
+  "results/summary.txt": {
+   "sha256": "395b046fc20b20ff3f14591d79480e569b16ec4caf44b7cb106cdd33d38e13d4",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b20767ced711acdb20ab832b8d2871f60a58270e6ef405cfbaadcd434e3bcbf7",
+  "run_id": "2026-12-22_155055Z_release-chat-leak_4976515"
+ },
+ "run": {
+  "area": "local-only-http",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T15:51:01Z",
+  "commit": "4405d09138c4fdc8282a02a3aabc7a7047f9e2fb",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:51:01Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_155101Z_local-only-http_4405d09",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1687,
+  "record": "imported",
+  "redactions": {
+   "logs/desktop.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "wider privacy check of the HTTP clients",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "local-only-http",
+  "verdict": "pass",
+  "verdict_reason": "All tests pass in their last run."
+ },
+ "schema": 1
+}

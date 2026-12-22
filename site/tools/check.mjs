@@ -19,6 +19,8 @@
  *                          this site keeps the pages it promises, links only to
  *                          pages the other sites promise, and never links to a
  *                          private repository (see tools/ecosystem.mjs)
+ *            7. diagrams   every diagram was drawn at build time; one that failed
+ *                          would be shown to readers as its raw source text
  *
  * Usage:   node check.mjs [--links-only] [--json]
  * Exit codes: 0 no problem found; 1 at least one problem (each is printed with
@@ -142,7 +144,7 @@ if (!args.has('--links-only')) {
  */
 const SCRUB = [
   { name: 'e-mail address', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
-    allow: [/^noreply@/, /@example\.(com|org|net)$/, /@users\.noreply\.github\.com$/, /^git@github\.com$/, /^release@nexusengine\.dev$/, /\.(png|jpg|svg|js|css|json)$/i, /^[0-9a-f]+@[0-9a-z.:-]+$/i, /@(v?\d|latest|sha256)/, /^support@(anthropic|github)\.com$/] },
+    allow: [/^noreply@/, /@example\.(com|org|net)$/, /@([a-z0-9-]+\.)*example$/i /* reserved name, RFC 2606 */, /@users\.noreply\.github\.com$/, /^git@github\.com$/, /^release@nexusengine\.dev$/, /\.(png|jpg|svg|js|css|json)$/i, /^[0-9a-f]+@[0-9a-z.:-]+$/i, /@(v?\d|latest|sha256)/, /^support@(anthropic|github)\.com$/] },
   { name: 'machine name', re: /\bSatoshiNakamoto\b/g, allow: [] },
   { name: 'Windows user folder', re: /[A-Z]:\\Users\\[A-Za-z0-9._-]+/g, allow: [/\\Users\\(me|you|user|alice|bob|name|USERNAME|<[^>]*>|%USERNAME%|Public)$/i] },
   { name: 'home folder with a user name', re: /\/(?:home|Users)\/[A-Za-z][A-Za-z0-9._-]+/g, allow: [/\/(home|Users)\/(user|me|you|alice|bob|name|nexus|runner|username|USER|linuxbrew|vscode|node|ubuntu)$/] },
@@ -199,6 +201,22 @@ if (!args.has('--links-only')) {
   // SECURITY: the manifest is validated inside checkEcosystem; a bad manifest stops the check (fail closed).
   const eco = checkEcosystem(SITE, 'engine');
   for (const p of eco.problems) add(p.kind, p.file, p.msg);
+}
+
+/* ---------------------------------------------------------------- 7. diagrams that were not drawn */
+
+if (!args.has('--links-only')) {
+  // The build leaves `diagrams/<hash>.failed` beside a diagram it could not draw, and the page then shows the
+  // diagram's source text. That is a fault on a public page, so it fails the check. Fix the Mermaid block in the
+  // document it comes from (the mark holds the parser's message and the first lines of the block) and rebuild.
+  // SECURITY: only the first two lines of the mark are printed, cut to 240 characters (CWE-117).
+  const dir = join(SITE, 'diagrams');
+  if (existsSync(dir)) {
+    for (const name of readdirSync(dir).filter((n) => n.endsWith('.failed')).sort()) {
+      const note = readFileSync(join(dir, name), 'utf8').split('\n').slice(0, 2).join(' | ').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 240);
+      add('diagram', `diagrams/${name}`, `this diagram could not be drawn and shows as raw text: ${note}`);
+    }
+  }
 }
 
 /* ---------------------------------------------------------------- report */

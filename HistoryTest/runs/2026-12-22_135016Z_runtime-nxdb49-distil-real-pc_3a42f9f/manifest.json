@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "927d0bc0edb039d74670a1a08791765e2bc4b1c2f9d8fa76b8914bb0774c57b4",
+   "size": 2852
+  },
+  "command.txt": {
+   "sha256": "59742f276414aa49303bcf78a0f1114c7d512e05462ed64fd7ca0752ab445d16",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "30e0bda082ca477a357d631824be3b2a389606cb3702ce89dcb8e506670575f6",
+   "size": 543
+  },
+  "results/report.txt": {
+   "sha256": "1f770941ec9904b6001d42f8c8569b4d2845e1aa84ec533c7befcc4b90015b12",
+   "size": 662
+  },
+  "results/summary.txt": {
+   "sha256": "9bb4b4425d2a7462d21c4323cba935a39cb179996dbee03d1d9ae22ef6bcce6a",
+   "size": 307
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06069b23f190de623ac1e902e5cd301aa6c8044b0c4efc09ad4a690f1c41a396",
+  "run_id": "2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f"
+ },
+ "run": {
+  "area": "runtime-nxdb49-distil-real-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T13:50:16Z",
+  "commit": "3a42f9f4ce9d8103ca5930cebbf1c2511622f930",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:50:16Z",
+  "dirty": false,
+  "duration_s": 584.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NXDB thread, PC pass (PC-NXDB-49-2)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-49-2: distil savings with a 7B teacher (Qwen2.5-Coder-7B-Instruct) on the PC",
+  "verdict": "pass",
+  "verdict_reason": "Passes by the check's rule: test ok and 0 refused pages."
+ },
+ "schema": 1
+}

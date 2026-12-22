@@ -3,6 +3,8 @@
 // These limits do not prove that the upstream stopped processing a request.
 // @security NIST SP 800-53 SC-5 / SI-10, OWASP ASVS L2 V5.1, CWE-400 / CWE-770.
 
+import { routedFetch } from './local-fetch.js';
+
 export const MAX_PENDING_SSE_POSTS = 64;
 export const MAX_SSE_POST_HEADER_TIMEOUT_MS = 25_000;
 
@@ -32,7 +34,9 @@ export function createBoundedSsePostFetch(limits: SsePostLimits): typeof fetch {
       const callerSignal = init?.signal ?? (url instanceof Request ? url.signal : undefined);
       const signal = callerSignal ? AbortSignal.any([callerSignal, controller.signal]) : controller.signal;
       // The SDK applies its own same-origin redirect handling around this fetch.
-      const response = await fetch(url, { ...init, signal });
+      // SECURITY: a server on this computer is never asked through a proxy, and its redirects are not followed here
+      // (local-fetch.js; CWE-200, CWE-601). Remote servers, only with allowRemoteSse, keep Node's fetch.
+      const response = await routedFetch(url instanceof Request ? url.url : url, { ...init, signal });
       // Otherwise the SDK buffers the entire non-2xx body with response.text().
       if (!response.ok && response.body) void response.body.cancel().catch(() => {});
       return response;

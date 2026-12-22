@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "215f01697d7b80df16769ead188e7455620ea94745411d0d1bebb8f4d01c50e0",
+   "size": 1966
+  },
+  "command.txt": {
+   "sha256": "3340f9f5ad80f58f995b5f4122bee57bcb80a6ccb3474f6ba1185f78edcc9561",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "db771e93b79eda6da72731d3e022f0d44567093fbbbc6e5676515321689015e9",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "1f7a6c918383dc6775f2339617a4c4e993fe6cc8b05b7481f80018b61922df24",
+   "size": 10543
+  },
+  "results/summary.txt": {
+   "sha256": "c30d2a17589b535c8bd391dbe8ebd842208bd8fb5cd4a6db9650106b60aa2cd2",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba42eac89690476fe70cbdc1782175dc04fa6d19ee2ddbc1e106c9f89703c1b8",
+  "run_id": "2026-12-22_151158Z_bench_125f885"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "da3b86cbc2a6097bc5bfeada23a29c88073bcd27",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T15:15:29Z",
+  "dirty": true,
+  "duration_s": 726.1,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_151529Z_bench_da3b86c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Checks with a real model and the five checks of nexus-p2p-network, on the strict nexus-bench command line (NBS-56)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -15,7 +15,7 @@ Machine-wide setting of [direct model loading](../features/direct-model-loading.
 | Key | Type | Default | Allowed | Required | Description | Security impact |
 |---|---|---|---|---|---|---|
 | `enabled` | bool | `true` | | no | Load GGUF / safetensors / Ollama / LM Studio models directly. `false`: only `.nexus` / `.nxm` are listed and loaded. | Decides which local files the server opens. Off is the most restrictive. |
-| `transcode` | string | `"q8_0"` | `q8_0`, `q4_0`, `f16` | no | Encoding for tensors the engine cannot run as stored. | Accuracy versus RAM; no security effect beyond memory use. |
+| `transcode` | string | `"q8_0"` | `q8_0`, `q4_0`, `f16` | no | Encoding for tensors that are not used as stored. F32, F16, Q8_0 and Q4_0 are always used as stored; so are all block types of a `Q2_K` file on a CPU with AVX2 (since 2026-12-22, [`NEXUS_LOWBIT_NATIVE`](environment-variables.md)). | Accuracy versus RAM; no security effect beyond memory use. |
 | `max_transcoded_mb` | integer or null | `null` | 1 .. any | no | Refuse a load that needs more RAM than this for transcoded tensors. | Recommended on shared machines: bounds memory use (CWE-400). |
 | `ollama` | bool | `true` | | no | List installed Ollama models. | Reads the Ollama models folder of this user. |
 | `lmstudio` | bool | `true` | | no | List LM Studio models. | Reads the LM Studio folder of this user. |
@@ -49,7 +49,7 @@ No key holds a secret. The management token is never stored here (`NEXUS_MANAGEM
 ```
 
 - `enabled`: direct loading on.
-- `transcode`: K-quant and BF16 tensors become Q8_0 in RAM.
+- `transcode`: tensors that are not used as stored, such as those of a Q4_K_M file, become Q8_0 in RAM.
 - `max_transcoded_mb`: refuse models that would need more than 8 GiB for that.
 - `ollama` / `lmstudio`: list Ollama models, not LM Studio ones.
 - `verify_ollama_digest`: check each Ollama file before it is used.

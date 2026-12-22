@@ -1,0 +1,157 @@
+0f31f3cd4c84e5bde51c2dbcfeb740e7a9c167d96d327ba0379617181ccd2a4e  target/debug/nexus-bench
+nexus-p2p-network 3ce774c35042aa9dc6329f4ac35e77e35318a984
+PASS nbs_adapters_real (210 s)
+FAIL p2p-work
+PASS nbs_judge_real (153 s)
+PASS p2p-provider (73 s)
+PASS p2p-relay (9 s)
+PASS nbs_score_check (6 s)
+FAIL p2p-hf
+PASS nbs_pack_real (1 s)
+FAIL p2p-own
+--- nbs_adapters_real
+.......error: bad_name
+error: bad_name
+..error: bad_selection
+error: bad_selection
+error: bad_selection
+error: selection_is_for_another_pack
+error: bad_selection
+error: bad_selection
+error: selection_excludes_limit_and_seed
+..error: shard_has_no_items
+error: bad_shard
+error: bad_shard
+error: bad_shard
+error: bad_shard
+..........
+----------------------------------------------------------------------
+Ran 21 tests in 0.137s
+OK
+{"adapter": "gsm8k", "adapter_version": "2", "items": 2, "pack_items": 1319, "correct": 2, "accuracy": 1.0, "wilson95": [0.3424, 1.0], "no_answer": 0, "seconds": 37.9, "completion_tokens": 441, "per_task": {}}
+{"adapter": "math-500", "adapter_version": "2", "items": 2, "pack_items": 500, "correct": 0, "accuracy": 0.0, "wilson95": [0.0, 0.6576], "no_answer": 1, "seconds": 94.1, "completion_tokens": 1258, "per_task": {}}
+{"adapter": "bbh", "adapter_version": "2", "items": 2, "pack_items": 6511, "correct": 1, "accuracy": 0.5, "wilson95": [0.0945, 0.9055], "no_answer": 0, "seconds": 41.7, "completion_tokens": 474, "per_task": {"ruin_names": "0/1", "temporal_sequences": "1/1"}}
+{"adapter": "ifeval", "adapter_version": "2", "items": 2, "pack_items": 541, "correct": 0, "accuracy": 0.0, "wilson95": [0.0, 0.6576], "no_answer": 0, "seconds": 21.5, "completion_tokens": 256, "per_task": {}}
+adapters gate: {'bbh': 0.5, 'gsm8k': 1.0, 'ifeval': 0.0, 'math-500': 0.0} t2t 217 coverage 343 provisional True
+Benchmark adapters real gate: PASS
+--- nbs_judge_real
+{"items": 40, "graded": 40, "no_grade": 0}
+{
+  "calibration": {
+    "exact_permille": 475,
+    "judge_key": "[REDACTED:secret]",
+    "judge_model_cid": "bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa",
+    "mae_micro": 525000,
+    "missing": 0,
+    "n": 40,
+    "pass": false,
+    "rubric": "answer-correctness-v1",
+    "within_one_permille": 475
+  },
+  "refused": []
+}
+refused as expected: same_family
+other-family reveal verifies
+refused as expected: wrong_commit
+refused as expected: secret_for_another_commit
+refused as expected: pq_required
+refused as expected: bad_signature
+judge graded 40/40 (no grade 0); calibration n=40 mae=0.525 exact=47.5% within1=47.5% pass=False
+NBS-13 judge gate: PASS
+--- nbs_pack_real
+IFEval pack: 486 public items (180568 bytes, bafkreietgposflkso5e5iwqi5wxidcgrclxmgcd6322bhyqnbr7rebgu2e), 55 sealed
+Benchmark pack real gate: PASS
+--- nbs_score_check
+test result: ok. 129 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+     Running unittests src/bin/nexus-bench.rs (target/debug/build/nexus-bench/4c143622dac197f5/out/nexus_bench-4c143622dac197f5)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cli_options.rs (target/debug/build/nexus-bench/2f41237f64ffca10/out/cli_options-2f41237f64ffca10)
+running 3 tests
+test docs_page_shows_the_help_text ... ok
+test nothing_is_signed_or_written ... ok
+test every_command_stops_at_a_mistyped_option ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+     Running tests/evidence_vectors.rs (target/debug/build/nexus-bench/d049d902e7bada22/out/evidence_vectors-d049d902e7bada22)
+running 2 tests
+test the_writer_refuses_what_the_vectors_must_never_contain ... ok
+test evidence_vectors_match_the_committed_file ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/hardware_export.rs (target/debug/build/nexus-bench/74926c92ae4ee9b3/out/hardware_export-74926c92ae4ee9b3)
+running 2 tests
+test a_reader_must_refuse_an_example_with_one_more_field ... ok
+test the_committed_example_passes_the_reader_and_comes_back_byte_for_byte ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/host_vectors.rs (target/debug/build/nexus-bench/845456977f382f23/out/host_vectors-845456977f382f23)
+running 1 test
+test vectors_are_current ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+   Doc-tests nexus_bench
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+t2t 549 [472, 633] coverage 80.0 %; U 379 [334, 422]; peak 549; Q 549 B 125
+CLI end-to-end: PASS
+Markdown block: PASS
+--- p2p-hf
+asked for HuggingFaceTB/SmolLM2-135M-Instruct at 12fd25f77366
+provider without a pack declined, refusals: 1
+shard run 1 finished, nothing kept
+2026/12/22 15:24:09 bench: running job bj_70dd4cf96ef2f0baca70edd5f2d80069 shard 1 (gsm8k, standard)
+2026/12/22 15:24:09 bench: model not fetched: Hugging Face answered HTTP 429; shard released
+--- p2p-own
+before any score: refused, no_card: 2
+real score of qwen2.5-0.5b-instruct-q4_k_m: 1.00 on 2 questions, hardware cpu-provider
+floor met: three answers, all from the scored node
+FAILED: floor above the score: {"choices":[{"finish_reason":"stop","index":0,"message":{"content":"Hello! How can I assist you today","role":"assistant"}}],"created":1797953255,"id":"chatcmpl-9315d9585a4cff1b","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion","served_model_engine":"ollama","usage":{"completion_tokens":8,"prompt_tokens":32,"total_tokens":40}}
+200
+--- gateway.log
+2026/12/22 15:15:30 master gateway sharing off (GATEWAY_MASTER=off): nothing is sent to the master
+2026/12/22 15:15:30 p2p-gateway listening on 127.0.0.1:22852
+2026/12/22 15:15:30 node attachment listening on 127.0.0.1:22853 (gateway_id=own-score-e2e gateway_public_key_hex=54a2f548772b3e80e755a80f03b451169383b5ff874f2e79e7d3e1075dd8bb57)
+2026/12/22 15:15:31 node attach: peer 8760a33e38760c036c0d6340c9cfb37706b2beb4 authenticated from 127.0.0.1
+2026/12/22 15:15:31 node attach: peer 43b819e37d7b53260af796e592ca970a57e9ab97 authenticated from 127.0.0.1
+2026/12/22 15:15:31 node attach: peer 8760a33e38760c036c0d6340c9cfb37706b2beb4 routed as scored-8760a3 (cluster edge)
+2026/12/22 15:15:31 workspace sync: keep-list of 0 copy(ies) sent to peer 8760a33e38760c036c0d6340c9cfb37706b2beb4
+2026/12/22 15:15:31 node attach: peer 43b819e37d7b53260af796e592ca970a57e9ab97 routed as plain-43b819 (cluster edge)
+2026/12/22 15:15:31 workspace sync: keep-list of 0 copy(ies) sent to peer 43b819e37d7b53260af796e592ca970a57e9ab97
+2026/12/22 15:15:32 ERROR request request_id=req-196ebb9f6dd45aee method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=min_score_not_met model=qwen2.5-0.5b-instruct-q4_k_m
+2026/12/22 15:27:34 INFO request request_id=req-2c47b0eec62288bb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=461 client_ip=127.0.0.1 key_id=admin-root job_id=job-9edbb5298cb1caed model=qwen2.5-0.5b-instruct-q4_k_m node=scored-8760a3 tier=edge node_attempts=1
+2026/12/22 15:27:34 INFO request request_id=req-254d41aca3d5e3de method=POST route=inference path=/v1/chat/completions status=200 duration_ms=456 client_ip=127.0.0.1 key_id=admin-root job_id=job-5be80b9d5600cd2d model=qwen2.5-0.5b-instruct-q4_k_m node=scored-8760a3 tier=edge node_attempts=1
+2026/12/22 15:27:35 INFO request request_id=req-149fb40f46de3795 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=443 client_ip=127.0.0.1 key_id=admin-root job_id=job-59fe6df52ba53a23 model=qwen2.5-0.5b-instruct-q4_k_m node=scored-8760a3 tier=edge node_attempts=1
+2026/12/22 15:27:35 INFO request request_id=req-322df9be1e8239d2 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=428 client_ip=127.0.0.1 key_id=admin-root job_id=job-e34e228777b3794a model=qwen2.5-0.5b-instruct-q4_k_m node=scored-8760a3 tier=edge node_attempts=1
+--- own.log
+2026/12/22 15:26:33 own: scoring qwen2.5-0.5b-instruct-q4_k_m with gsm8k
+2026/12/22 15:26:50 own: qwen2.5-0.5b-instruct-q4_k_m scored with gsm8k
+2026/12/22 15:26:50 own: bundle updated
+--- plain.log
+2026/12/22 15:15:31 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+--- relay.log
+--- p2p-provider
+verification: done {'verified': 1}
+both providers credited one verified shard
+automatic Quick jobs: gsm8k,math-500,bbh,mmlu-pro,ifeval needs {'disk_mb': 1148, 'ram_mb': 1499, 'modality': 'text'}
+job state after restart: done
+downloaded record scores: gsm8k 1.0 N1
+lease bound to node key 85c42bb1a0d2625a...
+Provider end-to-end: PASS
+--- p2p-relay
+the real runtime shares benchmark records and holds one hybrid-signed record
+p2pbench swarm-publish: the provider's verified record is in the runtime, other JSON was skipped
+    bench_swarm_relay_test.go:352: real runtime: sent 1, learned 2, refused 0
+--- PASS: TestBenchSwarmRealRuntime (0.05s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.147s
+one relay round: the gateway's record is in the runtime, the runtime's record is in the gateway (origin swarm)
+    bench_swarm_relay_test.go:587: real runtime: job bafkreicsluf7mgfi5jp3z2dyqowdpdy4coqt4kj2jcyjnvdtoqt66jqd4i witnessed at 1797953023 by key 710b946de9f1edb19dbaba0b910582e35740d05e54281ee590bc071d0712062e and queued
+--- PASS: TestBenchSwarmRealWitness (0.06s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.141s
+jobs: the gateway witnessed and queued a job signed by nexus-bench; nexus-bench accepts the gateway's witness and orders the job by it
+benchmark swarm relay against the real runtime: PASS
+--- p2p-work
+job 1: a rival ranked ahead by the Rust rule had claimed it; we witnessed it, saw we could not win, signed no claim and ran nothing
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+AssertionError: {'jobs': 2, 'witnessed': 1, 'ran': ['bafkreiey6ybex4srwa7muube53gnljgotkus7yv4drt4jyytcdk2zefx4q'], 'lost': None, 'skipped': {}, 'refused': 0}
+FAILED: won job: unexpected report {"jobs":2,"witnessed":1,"ran":["bafkreiey6ybex4srwa7muube53gnljgotkus7yv4drt4jyytcdk2zefx4q"],"lost":null,"skipped":{},"refused":0}
+[nexus-runtime] listening on http://127.0.0.1:35699 (models_dir=/tmp/tmp.Ee4Lp8Q01r/models)
+2026/12/22 15:19:10 swarm-work: running gsm8k for job bafkreiey6ybex4srwa7muube53gnljgotkus7yv4drt4jyytcdk2zefx4q
+model servers before [1998 ] after [1998 ]

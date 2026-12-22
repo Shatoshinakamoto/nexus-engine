@@ -249,7 +249,7 @@ fn utf8_text(path: &Path, max: u64) -> Result<String, String> {
 }
 
 /// True for the docs every kind may carry.
-fn is_doc(rel: &str) -> bool {
+pub(crate) fn is_doc(rel: &str) -> bool {
     matches!(ext(rel).as_str(), "md" | "txt") || rel == "LICENSE" || rel == "NOTICE"
 }
 
@@ -512,6 +512,25 @@ fn check_quorum(v: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// The front matter block of a Markdown file: the text between a first line `---` and the next line that starts
+/// with `---`. `None` when the file does not start with such a block.
+///
+/// A UTF-8 byte order mark before the first line and Windows line endings (CRLF) are accepted. Git on Windows
+/// (`core.autocrlf=true`) checks every text file out with CRLF and some Windows editors add the mark, so without
+/// this no skill from a Windows checkout could be shared (PC finding 2026-12-22). The runtime's skill importer
+/// (`nexus-catdb`, `parse_skill`) accepts the same two forms, so what passes here can also be imported there.
+///
+/// # Security
+/// Read only (CWE-354): the text is looked at, never rewritten, so the bytes that are hashed and signed are the
+/// bytes on disk, line endings included. A lone carriage return is not a line ending here or in the importer.
+pub(crate) fn front_matter(text: &str) -> Option<&str> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let rest = text
+        .strip_prefix("---\r\n")
+        .or_else(|| text.strip_prefix("---\n"))?;
+    rest.split_once("\n---").map(|(front, _)| front)
+}
+
 /// An Agent Skills folder: one `SKILL.md` with `name` and `description` front matter.
 fn check_skill(files: &[(String, PathBuf)]) -> Result<(), String> {
     let skill: Vec<_> = files
@@ -522,11 +541,13 @@ fn check_skill(files: &[(String, PathBuf)]) -> Result<(), String> {
         return Err("bad_skill".into());
     }
     let text = utf8_text(&skill[0].1, 256 * 1024)?;
-    let rest = text.strip_prefix("---\n").ok_or("bad_skill")?;
-    let (front, _) = rest.split_once("\n---").ok_or("bad_skill")?;
+    let front = front_matter(&text).ok_or("bad_skill")?;
     let has = |k: &str| {
         front.lines().any(|l| {
-            l.strip_prefix(k)
+            // `lines` removes CRLF; the last line of the block still ends in a carriage return when the closing
+            // `---` follows a CRLF. It is not part of the value, so an empty value stays refused.
+            l.trim_end_matches('\r')
+                .strip_prefix(k)
                 .is_some_and(|r| r.starts_with(':') && r.len() > 2)
         })
     };
@@ -633,6 +654,93 @@ mod tests {
         assert!(check_content(Kind::Skill, &d).unwrap().contains_scripts);
         std::fs::write(d.join("SKILL.md"), "# no front matter\n").unwrap();
         assert_eq!(check_content(Kind::Skill, &d).unwrap_err(), "bad_skill");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// PC finding 2026-12-22: git on Windows (`core.autocrlf=true`) checks skills out with CRLF, and every one of
+    /// them was refused as `bad_skill`.
+    #[test]
+    fn skill_with_windows_line_endings_or_a_byte_order_mark_is_accepted() {
+        let lf = "---\nname: pdf\ndescription: Fill PDF forms\n---\n# PDF\n";
+        let crlf = lf.replace('\n', "\r\n");
+        let forms = [
+            crlf.clone(),
+            format!("\u{feff}{lf}"),
+            format!("\u{feff}{crlf}"),
+            // The closing line right after a CRLF value line, with nothing after it.
+            "---\r\nname: pdf\r\ndescription: Fill PDF forms\r\n---".to_string(),
+            // A folded description, as many published skills write it.
+            "---\r\nname: pdf\r\ndescription: >\r\n  Fill PDF forms.\r\n---\r\nBody\r\n"
+                .to_string(),
+            // CRLF after the opening line only (a file edited on two systems).
+            "---\r\nname: pdf\ndescription: Fill PDF forms\n---\n".to_string(),
+        ];
+        for (i, text) in forms.iter().enumerate() {
+            let d = tmp("kskill-crlf");
+            std::fs::write(d.join("SKILL.md"), text).unwrap();
+            assert_eq!(
+                check_content(Kind::Skill, &d).map(|r| r.contains_scripts),
+                Ok(false),
+                "form {i}"
+            );
+            // SECURITY: the check only reads; the file that is hashed and signed next is unchanged (CWE-354).
+            assert_eq!(
+                std::fs::read(d.join("SKILL.md")).unwrap(),
+                text.as_bytes(),
+                "form {i}"
+            );
+            std::fs::remove_dir_all(&d).ok();
+        }
+    }
+
+    #[test]
+    fn skill_front_matter_rules_hold_with_windows_line_endings() {
+        let bad = [
+            // An empty value: the carriage return before the closing line is not a value.
+            "---\r\nname: pdf\r\ndescription:\r\n---\r\n",
+            "---\r\nname: pdf\r\ndescription: \r\n---\r\n",
+            "---\r\nname:\r\ndescription: Fill PDF forms\r\n---\r\n",
+            // A field is missing, or the block is never closed.
+            "---\r\nname: pdf\r\n---\r\n",
+            "---\r\nname: pdf\r\ndescription: Fill PDF forms\r\n",
+            // A lone carriage return is not a line ending (the importer does not read it as one either).
+            "---\rname: pdf\rdescription: Fill PDF forms\r---\r",
+            // Something before the block: an empty line, text, a second byte order mark.
+            "\r\n---\r\nname: pdf\r\ndescription: Fill PDF forms\r\n---\r\n",
+            "x\u{feff}---\nname: pdf\ndescription: Fill PDF forms\n---\n",
+            "\u{feff}\u{feff}---\nname: pdf\ndescription: Fill PDF forms\n---\n",
+            // Only a byte order mark.
+            "\u{feff}",
+        ];
+        for (i, text) in bad.iter().enumerate() {
+            let d = tmp("kskill-crlf-bad");
+            std::fs::write(d.join("SKILL.md"), text).unwrap();
+            assert_eq!(
+                check_content(Kind::Skill, &d).unwrap_err(),
+                "bad_skill",
+                "form {i}"
+            );
+            std::fs::remove_dir_all(&d).ok();
+        }
+        assert_eq!(front_matter("---\r\na: b\r\n---\r\n"), Some("a: b\r"));
+        assert_eq!(front_matter("\u{feff}---\na: b\n---\n"), Some("a: b"));
+        assert_eq!(front_matter("--- \na: b\n---\n"), None);
+    }
+
+    /// The JSON kinds never depended on Unix line endings: CRLF is plain white space in JSON. A byte order mark
+    /// stays refused (`bad_json`), as by the programs that read these files later (serde_json, `JSON.parse`).
+    #[test]
+    fn json_kinds_accept_windows_line_endings_but_no_byte_order_mark() {
+        let d = tmp("kq-crlf");
+        let pretty = serde_json::to_string_pretty(&quorum())
+            .unwrap()
+            .replace('\n', "\r\n");
+        assert!(pretty.contains("\r\n"));
+        std::fs::write(d.join("council.nxquorum.json"), &pretty).unwrap();
+        std::fs::write(d.join("README.md"), "# Council\r\n").unwrap();
+        assert!(check_content(Kind::Quorum, &d).is_ok());
+        std::fs::write(d.join("council.nxquorum.json"), format!("\u{feff}{pretty}")).unwrap();
+        assert_eq!(check_content(Kind::Quorum, &d).unwrap_err(), "bad_json");
         std::fs::remove_dir_all(&d).ok();
     }
 

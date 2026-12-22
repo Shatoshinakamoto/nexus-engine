@@ -318,7 +318,7 @@ pub mod lora_native;
 pub mod lora_overlay;
 pub mod lora_train;
 pub mod lora_tune;
-/// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS), opt-in `NEXUS_LOWBIT_NATIVE=1`.
+/// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS); the default for `Q2_K` files.
 pub mod lowbit;
 // BML-1b: AVX2 kernels behind `lowbit` (called only after a runtime CPU check).
 #[cfg(target_arch = "x86_64")]
@@ -354,6 +354,9 @@ pub mod fit_route_http;
 pub mod media_plan;
 // Read-only `POST /v1/nexus/media/plan`; 404 unless NEXUS_MEDIA_PLAN_ROUTE=1.
 pub mod media_plan_route;
+// LTX-E30 (opt-in, 2026-12-22): the planner around a real SD-Turbo job; off unless NEXUS_MEDIA_PLAN_HOOK is set.
+// Remove this line, media_plan_hook.rs and its one branch in image_produce.rs to drop it.
+pub mod media_plan_hook;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
 pub mod kv_attention;
@@ -499,6 +502,8 @@ pub mod sweep_exec;
 pub mod sweep_plus;
 /// SWP-15/16: sweep slices from the document index, the `.nxdataset` ledger and a confined codebase folder.
 pub mod sweep_sources;
+/// Which system calls each helper sandbox refuses, and the seccomp filters made from that.
+pub mod syscall_policy;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;
@@ -525,6 +530,8 @@ pub mod catdb_snapshot_routes;
 pub mod category_adapters;
 /// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
 pub mod convert_repack;
+/// NBS-48 / NXDB-74: `decide` asks a second model once when the first is unsure (docs/commands/decide.md).
+pub mod decide_escalate;
 /// NXDB-58.13: NXDB body backend of the embodied routes (`embodb.json` `backend: "nxdb"`).
 pub mod embodb_nxdb;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
@@ -540,6 +547,8 @@ pub mod lessons_share;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
+/// Fit grades of a listed adapter against the models installed here, and "fits my models" search (CSH-44).
+pub mod share_fit;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
 pub mod share_hub;
 /// Optional public IPFS for community packages (CSH-20/21).

@@ -1,0 +1,38 @@
+tree: a3874312a045161cf9f3ba145767533923193d6f
+$ python3.11 -m unittest discover -s tests -p "test_*.py"
+----------------------------------------------------------------------
+Ran 250 tests in 24.712s
+
+OK (skipped=6)
+$ python3.11 -m compileall -q tests/e2e research/weight-compiler scripts
+compileall exit 0
+$ python3 tests/e2e/run_e2e.py --validate-suite
+==============================================================================
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+$ python3 -I scripts/mend_conflicts.py --check
+mend: 0 tracked file(s) with conflict markers
+$ python3 -I scripts/docs-tests.py
+PASS master_roadmap_index_check
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+$ python3 -I scripts/master-roadmap-inventory.py --check
+PASS: 735 reachable Markdown documents, 140763 source entries
+$ python3 -I scripts/master-roadmap-check.py
+PASS: master-roadmap-check: 731/731 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+$ python3 -I scripts/coverage-audit.py --check
+OK   38 features, 561 routes (68 proxy + 493 runtime), 13 CLI commands covered.
+$ python3 -I scripts/rust_toolchain.py check
+ok    rust-toolchain.toml pins Rust 1.100.1
+ok    components include rustfmt, clippy
+ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin
+ok    rustc in this checkout is 1.100.1
+PASS
+check exit 0
+$ python3 -I scripts/rust_toolchain.py freshness
+pinned         Rust 1.100.1 (rust-toolchain.toml)
+newest stable  Rust 1.100.1, published 2026-11-27, 25 day(s) ago (static.rust-lang.org)
+PASS  the pin is the newest stable release
+freshness exit 0

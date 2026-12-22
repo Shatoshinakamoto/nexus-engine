@@ -1,3 +1,293 @@
+## 2026-12-22 — Escalation in `decide`: an unconfirmed answer never reads as confirmed, and only a signed local score chooses the second model (NBS-48, NXDB-74)
+- **Type:** hardening (new opt-in options of a local command; one shared input check)
+- **CVE / CWE / advisory:** none; CWE-636, CWE-345, CWE-367, CWE-835, CWE-400, CWE-20, CWE-863, CWE-117, CWE-73; NIST SI-7, SI-10, SI-17, AC-3
+- **Severity:** not scored. No new packages (`Cargo.toml` and `Cargo.lock` unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `crates/nexus-runtime/src/decide_escalate.rs` (new), `crates/nexus-runtime/src/bench_pick.rs` (`PickParams::to_min`, `Installed::unchanged`, `Outcome::path`), `crates/nexus-runtime/src/main.rs` (`decide` options), `scripts/real/nbs_decide_escalate_check.sh` (new), `scripts/decision/compare_escalation.py` (new)
+- **What changed:** `nexus-runtime decide` can ask a second model once about the items the first one is unsure of. The person names the second model, or the smallest larger model with a good enough result signed on this computer is taken. Without `--escalate-below` the command works as before.
+- **Why it is secure now:** only the `accept` step of the nexus-database rule counts as sure; every other outcome is `uncertain` with a fixed reason, a confidence that is not a number counts as 0, a model without a stored temperature is refused unless raw confidence was asked for, and a failed second model ends with exit code 1 after every line is printed (CWE-636, NIST SI-17). A model chosen by score is known by the hash of its bytes and by a verified result of the configured key; a better result signed by another key does not count, and each line names both hashes (CWE-345, NIST SI-7). The file is compared again after loading (CWE-367). The two passes are fixed in the code, so no item is asked a third time (CWE-835). Items, names, temperatures, folders and limits are checked before a model is loaded, the first model is released before the second is opened, and nothing is hashed when no item needs it (CWE-400, CWE-20, NIST SI-10). The operator's opt-in licence rule applies to a model that nobody named (CWE-863, NIST AC-3). Names are allow-listed before they are printed, question text is never printed, and a relative results folder is refused (CWE-117, CWE-73). The pick route and the command share one range check, so the two can't drift apart.
+- **Residual risk:** `accept` says that a model was sure, not that it is right; a second model can also replace a right answer by a wrong one (the first answer stays in the line). A benchmark score is a hint about other questions. The output is not signed. The size and change-time check notices ordinary changes, not someone who can write to the models folder and set file times. The licence rule does not stop a model that the person names on the command line, as before.
+- **Verification:** gate `scripts/real/nbs_decide_escalate_check.sh` with the real binaries, tiny models and two real ones
+  (hostile names, damaged files, a result of another key, a refused licence, wrong temperatures): pass,
+  [`2026-12-22_162340Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md); unit tests:
+  [`2026-12-22_164103Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_164103Z_bench_1a699c7/RUN.md); 300 real questions:
+  [`2026-12-22_163135Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md). Formal compliance needs an assessment.
+
+## 2026-12-22 — Approval questions name every change, provider and argument
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-862, CWE-636, CWE-20
+- **Severity:** no CVSS score assigned. Nothing ran or was saved without the person's yes, but that yes could rest on a list that left things out. Using it needs a file, a check or a code block from someone else that the person imports or runs.
+- **Affected:** NEXUS Desktop and `nexus-settings`: `claude-rust/core/src/settings_bundle.rs`, `settings_bridge.rs` and `bin/nexus-settings.rs` (settings import), `describe.rs` (9router save and pool questions), `develop_bridge.rs` (Develop checks), `fast_bridge.rs` (scan), `usage_run_bridge.rs` (Run in sandbox).
+- **What changed:** the settings plan is made by a trial run on copies of the stores (`settings_plan.rs`) and names every difference, also the tool servers' variables. The questions no longer stop after a number of entries or characters. A question that does not fit is split into parts (settings) or refused. The 9router question names the key each provider gets and decides "Local" from the parsed host. A placeholder of a redacted file never replaces a path, folder or address.
+- **Why it is secure now:** the list comes from the change itself, so it cannot say less than what happens (NIST AC-3, CM-5). Nothing is cut without saying so; what does not fit fails closed (CWE-636). Text from the file is cleaned of control and bidirectional characters (CWE-150), and steering text is quoted (OWASP LLM01).
+- **Residual risk:** the confirmation shows the first 200 characters of a long text and its length; the whole text is in the preview. `nexus-settings import --apply` asks no question.
+- **Verification:** `HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d`.
+
+## 2026-12-22 — Desktop installers: the browser agent's program, the app's own copy first, every service program signed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-427 (uncontrolled search path element), CWE-347 (signature check), CWE-209
+- **Severity:** no CVSS score assigned. No attack is known. The signed Windows release (SignPath) already signed and checked `nexus-s2-converter`; only a build signed with `package.mjs --sign` left it out.
+- **Affected:** `claude-rust/core/src/fast_bridge.rs` and `browse_bridge.rs` (which program is started), `claude-rust/scripts/package.mjs`, `signing.mjs`, `service-programs.mjs` (what an installer carries), `crates/nexus-proxy/src/bin/nexus-browse.rs`, `mcp_nx/browser.rs`.
+- **What changed:** the desktop takes `nexus-browse`, `fast-anything` and the other shipped programs from the installed app's `bin/` folder before any `PATH` folder. The bundled programs are one fixed list per system, and the signing step uses the same list. `nexus-browse` is new in the Linux and macOS installers; it is not in the Windows one, where it cannot run.
+- **Why it is secure now:** a program of the same name in a `PATH` folder no longer comes before the shipped one (NIST CM-7, SI-7), and only absolute folders are searched. A service program cannot be in a signed installer without a signature. The new messages are fixed texts without the browser's output.
+- **What to know:** the installers carry one more program that opens web pages. It starts only after **Start** in the native dialog, with a cleared environment, and it needs a Chromium that the person installed.
+- **Verification:** `HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9`.
+
+## 2026-12-22 — Autonomous distillation: the daily time limit holds for lessons that never finish
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-636 (not failing securely)
+- **Severity:** no CVSS score assigned. Local only, and autonomous training is off by default. A lesson that crashed or was stopped again and again could keep the computer busy all day in spite of the limit.
+- **Affected:** `crates/nexus-runtime/src/distil_auto.rs` (`nexus-runtime distil auto`).
+- **What changed:** the time counts from the start of the training and is written to `.minutes` in the ledger folder at the start, about every 15 seconds and on every way out of the step. The step uses the larger of this file and the signed results of the day.
+- **Why it is secure now:** a killed program loses at most the time since the last write. A file that is a link, too large or damaged stops the step, and so does a write that fails (fail closed, NIST SC-5). The ledger lock covers the file for the whole step (CWE-362).
+- **Residual risk:** the file is not signed. A person or program that can write to the ledger folder can delete it; then only the finished lessons of the day count.
+- **Verification:** `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
+
+## 2026-12-22 — Category database context on `/api/chat`: one gate for both chat routes, the field checked at the proxy
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754 (a setting or field ignored without a word), CWE-20
+- **Severity:** no CVSS score assigned; the feature is opt-in and off by default.
+- **Affected:** `crates/nexus-runtime/src/server.rs`, `crates/nexus-proxy/src/routes/chat.rs`.
+- **What changed:** `/api/chat` adds the context of a category database through the same function as `/v1/chat/completions` (`add_catdb_chat_context`). The proxy accepts `nexus_catdb` only as a name and refuses it for models that Ollama serves.
+- **Why it is secure now:** the context passes the content gate as a whole before it reaches the model on both routes, as reference data in its own system message (OWASP LLM01, NIST SI-10). The proxy passes on a fixed sentence and an allow-listed code when the runtime refuses, never the runtime's text (CWE-117, CWE-209).
+- **What to know:** with `auto_bound` on, text in a bound database now also reaches the desktop's Chat view. Keep the switch off for a database that was filled from pages nobody reviewed.
+- **Verification:** `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
+
+## 2026-12-22 — `Q2_K` files are read in place by default, and the gateway passes a client's thinking budget on (BML-1, BML-11)
+- **Type:** hardening (a changed default and a new request header, with their checks; no vulnerability was reported or found)
+- **CVE / CWE / advisory:** none. CWE-20 (exact values for the switches; one whole number from 1 to 1,000,000 in the header), CWE-190 (weights per type are added with saturating arithmetic), CWE-125 (every tensor is size-checked before a kernel reads it), CWE-704 (conversions do not follow the new default, so no older reader meets a type it does not know), CWE-113 (the header value is a number that the gateway writes itself), CWE-200 (no header to a provider with an API key or in the P2P network), CWE-400 (a budget only ends thinking earlier); NIST SP 800-53 SI-7, SI-10.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-ollama/src/{native_weights (new),direct,compiler,nexus_format,lib,synth}.rs`; `crates/nexus-ternary-kernels/src/{kquant,lib}.rs`; `crates/nexus-runtime/src/{direct_load,engine,fit_facts,gpu_inference,lib,lowbit,server}.rs`; `crates/nexus-router9/src/{gemini,orchestra,bench,server,translate,upstream}.rs`. No new dependency.
+- **What changed:** (1) The types and sizes in a GGUF header now decide whether the file is copied to Q8_0 or used in place. (2) The gateway reads the thinking budget of a client request and hands it to a local upstream in `x-nexus-think-budget`; the runtime reads that header on two chat routes.
+- **Why it is secure now:** (1) A crafted file can only choose between two load paths that were both there before and that both check every tensor again. The in-place kernels are the ones checked with random and hostile bytes under `BML-1b`; a CPU without AVX2 keeps the copy. The load log names the switch that goes back. (2) The header can only shorten a model's thinking. It is refused when it is malformed or sent twice, so a client and a gateway cannot disagree about its value. This entry describes controls. It is not a claim of compliance, which needs a formal assessment.
+- **Residual risk:** pages of a memory-mapped file are read again from disk when memory is short, so a model file that is changed while it is loaded can change answers or stop the process. That is true for every file used in place (F16, Q8_0 and Q4_0 files always were); keep model folders writable only for their owner.
+- **Verification:** the rule's unit tests (ties, overflowing counts, several shards, both switches), a synthetic `Q2_K` model loaded with and without the switch, the real `Q2_K` and `IQ3_XS` files, gateway tests with a scripted upstream that records the header, and a real Qwen3-0.6B behind the gateway. Run: `HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c`.
+
+## 2026-12-22 — The helper sandboxes left other ways to a file, the network and other programs open; one list for all of them now, and the two file parsers may make only the calls they need (UNX-RUN-03, UNX-SEC-03, NTI-45, CAP-410)
+- **Type:** patch (gap in a protection layer) and hardening
+- **CVE / CWE / advisory:** none for this project; CWE-184 (incomplete list of disallowed inputs), CWE-693, CWE-250, CWE-732, CWE-400; NIST SP 800-53 AC-6, CM-7, SC-7, SC-39; NIST SP 800-218 PW.8 and RV.1. The last way out in the table is the one of CVE-2017-5226 and CVE-2019-10063 in other sandboxes.
+- **Severity:** not scored. The gap opens nothing by itself: someone first has to take over a helper through a fault in a document, model or speech parser, and no such fault is known. The sandbox is there for exactly that case, and it did not hold what it promised. How far a call gets also depends on the system: Ubuntu's ptrace setting keeps a program from reading others that it did not start, and some distributions switch io_uring off. Linux x86_64 only; Windows helpers run in an AppContainer. The pre-release `v0.1.0-alpha.4` (2026-12-17) contains `nexus-runtime` with the old lists.
+- **Affected:** `crates/nexus-runtime/src/isolation.rs`, `sandboxed_converter.rs`, `doc_convert.rs`, `doc_ocr.rs`, `dreaming.rs`, `torch_convert.rs`, `unx_routes.rs`, new `syscall_policy.rs`; the helpers started by `speech_tts_worker.rs`, `voice_clone_worker.rs`, `nxdb_routes.rs`, `embodb_nxdb.rs` and `supervised_service.rs`. No new dependency, no new crate.
+- **What was open.** Every sandbox had its own hand-written list of refused calls, and each list missed calls that do the same as a refused one. A real process in every sandbox tried them on the unchanged code ([`2026-12-22_150141Z_runtime_eebb02d`](../HistoryTest/runs/2026-12-22_150141Z_runtime_eebb02d/RUN.md), verdict fail, kept as evidence):
+
+  | Helper | Promised | Still worked |
+  |---|---|---|
+  | Document parser, dream verifier | no files, no network, no programs | opening any file (`openat2`), creating, emptying, moving, linking files, changing modes, owners and times; io_uring, which can also open files and make connections; reading another program's memory; shared memory and queues |
+  | A service with the `cpu-parser` profile that does not imprison itself | the parser's profile | everything: it had no filter at all |
+  | PyTorch converter | no files but its input, no network | emptying files, changing times and attributes; io_uring; reading another program's memory; signals to the runtime |
+  | Speech and voice helpers, services with the `gpu-helper` profile | no network | io_uring; reading another program's memory and copying its open connections |
+  | `nxdb` reader and writer | no network, no other programs; the reader changes no file | copying an open connection out of another program; the reader could change file modes with the newest call (`fchmodat2`) |
+  | Tesseract | no network, no file changes | io_uring, `openat2`, device files, attributes, times, an empty new file (by reading the list) |
+  | All but the parser and the converter | nothing outside the sandbox | typing a command into the terminal that the runtime was started from (by reading the list) |
+
+- **What changed:** (1) `syscall_policy.rs` puts each of the 374 calls that Linux 6.10 knows into exactly one group, and a sandbox names groups. (2) The document parser, the dream verifier and the converter get the opposite of a refusal list once they have started: only their memory, threads, clocks and open descriptors work, for the converter also opening files for reading. (3) Every program with the `cpu-parser` profile has a filter from its start: it can read files, changes none, and has no network. (4) No sandbox lets a helper use io_uring, reach into other programs, use namespaces, mounts, kernel keys, bpf or performance events, or type into a terminal. (5) A call that is newer than the list answers "no such call" everywhere. (6) Installing the filter fails when it cannot cover every thread of the helper, and the helper then stops. (7) `GET /v1/nexus/isolation` reports the allowed calls, the first call that nobody has looked at yet and the new layers, and no longer says that a speech helper can write only to its scratch folder, which was never enforced on Linux.
+- **Why it is secure now:** a call cannot be missing in one sandbox and present in another, and a new kernel call is refused until somebody has decided about it (deny by default, CWE-184, NIST CM-7). The two helpers that read a stranger's file have no call left that opens, names or changes another file, starts a program, reaches the network or signals the runtime (NIST AC-6, SC-39). io_uring needed its own rule in every sandbox, because the kernel carries out its queued work without asking the filter. The manual page of [seccomp(2)](https://man7.org/linux/man-pages/man2/seccomp.2.html) recommends allow-lists for the same reason. How to change an entry safely is in [helper-sandbox-calls.md](files/helper-sandbox-calls.md).
+- **Residual risk:** the sandboxes that a program starts under (`nxdb`, Tesseract, speech, voice, services) still allow signals and priorities, so a helper that was taken over could stop other programs of the same person. Speech helpers and the converter can read the person's files; they have no network to send them to. A fault in a call that stays allowed is outside what a filter can stop. The branch with the failing test was public from about 15:06 UTC of the same day until this fix was merged; the lists themselves were always public in the source.
+- **Not affected (checked by reading):** the sandboxes of NEXUS Desktop for commands, MCP servers and Lean (bubblewrap namespaces, in which a file outside does not exist), the sandboxes of the P2P-AI node (Landlock, and io_uring already refused), and `nexus-database`, which has no filter of its own.
+- **Verification:** cloud, Linux 6.18 x86_64, as root in a container, after merging the main branch of 16:00 UTC. The sandbox tests, on which 6 of 8 failed before the fix, pass together with the real document parser and the real Tesseract in their sandboxes: 19 passed, 0 failed ([`2026-12-22_162529Z_runtime_dd65dea`](../HistoryTest/runs/2026-12-22_162529Z_runtime_dd65dea/RUN.md)). The tests that start helpers through the runtime (isolation report, supervisor, converter, services, CAP-410): 12 passed, 0 failed ([`2026-12-22_162718Z_runtime_dd65dea`](../HistoryTest/runs/2026-12-22_162718Z_runtime_dd65dea/RUN.md)). The library tests of the list and of every helper that uses it, `nxdb` as a real program: 89 passed, 0 failed ([`2026-12-22_162722Z_runtime_dd65dea`](../HistoryTest/runs/2026-12-22_162722Z_runtime_dd65dea/RUN.md)). `cargo +stable clippy --workspace --all-targets -- -D warnings` and `cargo +stable fmt --check` report nothing; `scripts/verify-run03-requirements.py` finds all 20 requirements. Not tested: speech and voice helpers with a real speech program, and Windows, whose helpers do not use this code.
+
+## 2026-12-22 — A mistyped option can no longer switch off a check of `nexus-bench` (NBS-56)
+- **Type:** patch and hardening
+- **CVE / CWE / advisory:** no CVE; CWE-636 (not failing securely), CWE-20 (improper input validation), CWE-117 and CWE-150 (error text); NIST SP 800-53 SI-10
+- **Severity:** not scored. It needed a mistake by the person or script that calls the tool, not an attacker. The effect: `verify`, `score`, `cite`, `pack verify`, `queue` and `host` accepted records without the ML-DSA-65 signature although the caller had asked for it with a mistyped `--require-pq`, and `sign-*` left it out when `--pq` was mistyped or followed `--out` without a file name.
+- **Affected:** every `nexus-bench` command except `evidence` and `evidence-check`, from the first version (2026-12-21)
+- **What changed:** `crates/nexus-bench/src/cli.rs` holds one table with the options and the number of arguments of each command. The program checks the command line against it before it reads a file, makes a key folder or signs. An unknown option, a word with one dash, an option without its value or with two values, and a file too many stop it with exit code 2. Options that do nothing without another one (`host check --admitted` without `--confirmed`) or that exclude each other are refused too.
+- **Why it is secure now:** an allow-list per command, and no option is ever skipped (fail closed). A new option works only after it was added to the table; a test compares the table with the help text and tries every option of the tool on every command. The caller's words are printed with debug escaping, so they carry no control characters into a terminal or log.
+- **Residual risk:** an option with a wrong but valid value is still obeyed. `NEXUS_REQUIRE_PQ=1` in the environment is the safer way to require the post-quantum signature on a computer: it can't be forgotten in one call. A misspelled name of that variable is not noticed.
+- **Dependencies:** none added.
+- **Verification:** 4 unit tests in `cli.rs` and 3 tests with the real program in `tests/cli_options.rs`, among 234 tests of the two crates (`HistoryTest/runs/2026-12-22_151130Z_bench_125f885`). All 29 check scripts of nexus-engine and nexus-p2p-network that call the tool pass with it (`2026-12-22_151158Z_bench_125f885`, `2026-12-22_151529Z_bench_da3b86c`, `2026-12-22_153000Z_bench_da3b86c`, `2026-12-22_153554Z_bench_da3b86c`), `nbs_evidence_check.sh` with a mistyped `--require-pq`. clippy with warnings as errors on the pinned compiler.
+
+## 2026-12-22 — Chats for a local model could go to a proxy or a redirect target; the published v0.1.0-alpha.4 is affected
+- **Type:** patch and hardening (one shared client, a check in CI)
+- **CVE / CWE / advisory:** none; CWE-200, CWE-441, CWE-601, CWE-918, CWE-350; NIST SC-7, AC-4, SSDF PW.7
+- **Severity:** no CVSS score assigned. Confidentiality only. It needs a proxy variable (`HTTP_PROXY` or `ALL_PROXY`) without an exemption for this computer, or a local server that answers with a redirect. Then the proxy or the redirect target gets the whole chat.
+- **Affected release:** **v0.1.0-alpha.4** (17 December 2026, commit `4976515f5`), the only release with files. Shown on its Linux `nexus-proxy`. The macOS and Windows programs come from the same commit and were not run. By reading that commit, 9Router's local providers and `nexus-runtime`'s telemetry tail have the same fault. alpha.1 to alpha.3 have no files and alpha.5 is a tag only. No release contains the front-matter code of the entry below. No release was changed.
+- **Affected code until this fix:** `nexus-proxy` (chat, embeddings, model list, MCP gateway calls, ARTEX and Decepticon clients), 9Router providers on this computer, the telemetry tail (its management token), webhooks to this computer, community sharing with a local Kubo server or hub (the hub's key), the Node MCP gateway (redirects; proxies only with `NODE_USE_ENV_PROXY=1`), and the terminal agent, `nexus pack` and media commands (redirects only; they already used no proxy).
+- **Already safe:** the notebook, lesson summaries, the browser agent, the A2A client over http, the desktop bridge (fixed loopback connection) and the P2P-AI account and admin clients. The first three now also pin `localhost`.
+- **What changed:** one shared local-only client for each HTTP library (`docs/features/local-only-http.md`): the address is checked for every request, no proxy, no redirect, and names are pinned to loopback. These protections are applied after the caller's settings. Clients for the internet keep the person's proxy. `scripts/check_local_http.py` fails in CI when shipped code uses a general client that nobody reviewed. The older network-I/O audit now also sees the workspace's own helpers; that showed two files it had missed, both reviewed.
+- **Why it is secure now:** local text can only be sent to a loopback address (NIST SC-7), and a client that cannot be protected is an error, not a fallback (CWE-636).
+- **Residual risk:** servers on the home or office network still use the proxy setting. A program that already listens on the local port gets the text. Python developer and test scripts, which send test data, and the deprecated apps were not changed. The check is a text search and does not know every library. Users of alpha.4 can set `NO_PROXY=localhost,127.0.0.1,::1`; that does not stop redirects.
+- **Verification:** the published program sent the chat out in both cases and the fixed build in neither (`HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515`). The new tests, the engine and desktop suites and the gateway's 114 tests pass (`HistoryTest/runs/2026-12-22_155101Z_local-only-http_4405d09`); both `chat_stays_local` tests fail on the old client. Clippy with warnings as errors passes on the changed engine crates. No new dependency.
+
+## 2026-12-22 — Model downloads: the stricter licence of a part decides (LTX-E31 step 0)
+- **Type:** hardening (test tooling)
+- **CVE / CWE / advisory:** none for the change. CWE-494 / CWE-502 (model files from outside), NIST SP 800-53 SI-7, SR-3. Looked up for the measuring environment: GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) in Pillow 13.0.0.
+- **Severity:** not scored for the change. The Pillow advisory is a crash in `ImageMath` with a crafted TIFF; no fixed release existed on 2026-12-22 (looked up at PyPI and OSV; EPSS and KEV not looked up).
+- **Affected:** `scripts/real/fetch_models.py`, `scripts/real/models.lock.json`, `scripts/real/clip_score.py`, new `scripts/research/ltx_e31_sana_step0.py`. No product code.
+- **What changed:** a lock entry can record that one part of a repository is under stricter terms than its model card says. Sana's card says Apache-2.0, but its Gemma-2 text encoder is under the Gemma Terms of Use, so the entry is fetched only with `--accept-licence`. Both Sana entries are pinned to one commit with a digest for every file.
+- **Why it is secure now:** a permissive card no longer opens the licence gate for a stricter part. The measuring script is offline, reads safetensors and JSON only, never runs code from a model folder and starts its children without a shell (CWE-78).
+- **Accepted risk:** Pillow 13.0.0 in a throw-away environment. The script reads and writes only its own PNG and JPEG files and uses neither `ImageMath` nor TIFF.
+- **Verification:** `python3 -I tests/real/runtime/test_fetch_models.py`: 12 passed. Run folder: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f`.
+
+## 2026-12-22 — Browser broker: every way out of a page is behind the write gate and the proxy; the report no longer holds the task
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-693 (protection mechanism failure), CWE-918 (requests to addresses outside the allow-list), CWE-532 (sensitive information in a log), CWE-1021
+- **Severity:** no CVSS score assigned. The browser has an empty profile and is opt-in; a hostile page could send what the agent had typed or read on it, and with WebRTC reach UDP services on the local network.
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/browser.rs` and `browser_agent.rs`, used by `nexus-browse`, NEXUS Desktop's Tools › Browser agent (since 2026-12-12) and `nexus-render`.
+- **What changed:** (1) The browser sends WebSocket connections to a second port of the egress proxy (Chromium's `socks=` proxy entry). That port applies the allow-list and then the write gate, and cuts living connections when an approved action ends. (2) Service workers get `Fetch.enable` while paused; cross-site frames also get auto-attach, so the frames inside them are gated. (3) Launch switches: no WebRTC UDP outside the proxy, no shared workers, no new windows. (4) `RunReport` has no `task` field, and a typed password of three or more characters is masked in the answer, actions, outcomes and addresses, also in its URL-encoded form.
+- **Why it is secure now:** the WebSocket gate sits in the network path below every page script, so it does not depend on which script opens the connection (NIST AC-3, AC-4, SC-7; OWASP LLM06). The check and the registration of a connection share one lock, so closing the gate leaves none alive (CWE-362). The report cannot hold a password from the task because it does not hold the task (CWE-532).
+- **Residual risk:** GET requests are not gated, so a page script can put data into an address on an allowed site; keep the list of sites short. The answer could repeat a password that the agent never typed. The command line of `nexus-browse` still holds the task while it runs.
+- **Verification:** one page that tries every way at once, with the gate off (the data arrives) and on (nothing arrives, each try is listed), in the headless shell and in full Chrome 159; the whole `nexus-proxy` suite: `HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d`.
+
+## 2026-12-22 — The owner's approval can be asked for on Read only tools
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-636 (not failing securely), CWE-755 (improper handling of exceptional conditions)
+- **Severity:** no CVSS score assigned. The gateway failed closed: it did not start. The harm was that a person who wanted to be asked before a tool reads private data could not have that, and had to switch the hold off to get the gateway back.
+- **Affected:** `packages/mcp-gateway/src/host/gateway-http.ts` (`parseGatewayConfig`), `scripts/generate-registry.mjs`, `packages/nexus-cli/src/commands/toolkits.ts` (`tools add`, which left a readonly tool out of the approval list without a word).
+- **What changed:** the three places accept a tool of any risk level. The hold, the approver token, the one-time approval id and the proxy were already independent of the level and did not change.
+- **Why it is secure now:** a hold only ever takes away; it grants nothing (NIST AC-3, AC-6). A name that is not allowed or is listed twice still stops the gateway, so a typing mistake cannot leave a tool without its hold (CWE-20, NIST CM-6). A held 202 answer is not cached by the proxy and a call with an approval id skips the cache, so one yes allows one read.
+- **Verification:** unit and HTTP tests of the gateway (a declined read never reaches the tool, an approved one runs once), the live proxy and gateway check: `HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae`.
+
+## 2026-12-22 — Questions claimed a sandbox that was not there; `nexus --sandbox on` ran commands on Windows without one
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-693 (protection mechanism failure), CWE-451 (misrepresentation of critical information), CWE-636 (not failing securely)
+- **Severity:** no CVSS score assigned. Nothing ran without the person's yes, but on Windows and on Linux without bubblewrap that yes rested on a false statement. `--sandbox on` was accepted on Windows although nothing limited files or network.
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`--sandbox on` on Windows since 2026-12-07, the command question everywhere), `cli_worker_bridge.rs` and `cli_worker.rs` (worker dialog, card and board note since 2026-12-13), `code_runner.rs` (`--sandbox auto|off`), `local_mcp_bridge.rs` and `claude-ui/src/components/LocalConnectors.tsx` (network switch)
+- **What changed:** `Isolation::confines()` is the one rule for "this is a sandbox": bubblewrap and Seatbelt. A Windows Job Object (process tree, 64 processes, 4 GiB) and the opt-in low-integrity start are not. `--sandbox on` refuses when it is false, before the question. Every sentence about sandbox, hidden home or network in these dialogs is written from it; without a sandbox they warn that the program can read and change files and use the network.
+- **Why it is secure now:** the switch fails closed (NIST SC-39, AC-6) and the approval names the control that exists (NIST AC-3). Tests check the Windows and no-sandbox wording on any system, so a claim cannot come back unnoticed.
+- **Accepted risk (unchanged):** Windows still has no sandbox for workers, for `--sandbox auto` or for local connectors (row `NTI-109`); a Job Object was not added to worker runs, because its memory cap can break builds and it limits neither files nor network.
+- **Verification:** unit tests of `claude-rust-core` with bubblewrap installed (real sandbox runs included) and of `claude-ui`: `HistoryTest/runs/2026-12-22_153209Z_claude-rust_b2740c8`. The refusal and the dialog text on a real Windows PC are queued as a PC check.
+
+## 2026-12-22 — Thinking cap checked at every layer, and keep-alives that reach dialect clients (BML-11)
+- **Type:** hardening (a new opt-in request field and an availability fix; no vulnerability was reported or found)
+- **CVE / CWE / advisory:** none. CWE-20 (whole number from 0 to 16384, not below the minimum, checked at the proxy, the route, the injector and the session; Anthropic's `thinking.budget_tokens` must be a whole number above 0), CWE-400 (the cap only ends thinking earlier; it adds no work), CWE-74 (the forced token is the model's own end-of-thinking marker, never text from the client), CWE-754 (a request that cannot honour the runtime's own field gets a 400 instead of a silent "ignored"), CWE-915 (a request body cannot set the internal field that carries a dialect client's budget), CWE-93 (a keep-alive is a constant of the encoder), CWE-200 (the reply reports three counters of the client's own request, no text). For the needle check: CWE-918 and CWE-601 (loopback address only, no redirects, no proxy), CWE-400 (size and time limits), CWE-150 and CWE-117 (replies printed as plain ASCII); NIST SP 800-53 SC-5, SC-7, SI-7, SI-10.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/engine.rs`, `serving.rs`, `server.rs`, `dialects.rs`, `unx_routes.rs`; `crates/nexus-proxy/src/routes/chat.rs`; `scripts/real/needle_check.py` (new, test tooling); `scripts/lcb/nexus_lcb.py` (test tooling). No new dependency.
+- **What changed:** (1) The request field `nexus_max_think_tokens` and its session and injector setters. A model that reasons in circles could use up the whole token budget and never answer; a client can now bound that. The field is refused together with a JSON constraint, because a marker forced into the answer would break the JSON. (2) `/v1/messages` takes the cap from the client's `thinking.budget_tokens`. (3) The keep-alive timer of the `/v1/messages` and `/v1/responses` streams counts from the last bytes sent to the client. Before, the inner stream's own keep-alives restarted it, so a client, proxy or tunnel with an idle limit could close the connection while the model was still working.
+- **Why it is secure now:** the cap cannot make a request longer, cannot put text into the prompt or the answer, and a bad value is a clean 400 before generation starts. While a capped block is open, speculative drafts are off, so no drafted token can slip past the check. This entry describes controls. It is not a claim of compliance, which needs a formal assessment.
+- **Residual risk:** a very low cap makes some models go on reasoning in the answer itself, so it bounds the thinking block, not the reasoning. `max_tokens` stays the only bound on the whole reply. A dialect budget that cannot be used (no thinking block) is left out and named in the reply's notes, not refused.
+- **Verification:** unit tests with malformed budgets and with a request body that tries to set the internal field; the keep-alive test fails with the old timer and passes with the new one; Qwen3-0.6B over HTTP; release binaries before and after the fix, 119 s of silence against one keep-alive every 15 s; whole-workspace clippy with `-D warnings`. Runs: `HistoryTest/runs/2026-12-22_152326Z_runtime-bml_f511157` (pass), `HistoryTest/runs/2026-12-22_152326Z_runtime-bml_d2c5720` (earlier runs with failures, kept)
+
+## 2026-12-22 — Picture jobs that cannot fit are refused before loading (opt-in); SD-Turbo's load peak removed (LTX-E28..E30)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (a job larger than the machine), CWE-20 / CWE-119 / CWE-502 (weight file read by hand), CWE-200 / CWE-209 (numbers in a refusal).
+- **Severity:** not scored. Before this change a picture request on a machine with too little free memory was started and ended in a kill by the operating system; loading alone needed 3 GiB more than running.
+- **Affected:** `crates/nexus-runtime/src/{image_diffusion_candle,image_produce,media_plan,media_plan_route,lib}.rs`, `crates/nexus-runtime/src/sd_blocks/fast.rs`, new `crates/nexus-runtime/src/media_plan_hook.rs`. No new dependencies.
+- **What changed:** the U-Net file is read tensor by tensor (peak 7.74 to 5.01 GiB). With `NEXUS_MEDIA_PLAN_HOOK=1` each SD-Turbo text-to-image job is planned first and refused with 503 `media-plan-refused:<verdict>` when it does not fit.
+- **Why it is secure now:** the refusal happens before anything is loaded (NIST SC-5) and carries one of five fixed words and at most one picture size, no byte counts and no path. The hook replaces only the generation call: the prompt gate before it and the picture gate, the mark and the record after it are unchanged. The engine refuses a decoder or kernel it cannot serve and never substitutes one (NIST SC-24). Brave needs the operator's own word in the environment and still never passes the 92 % wall or a known failure. The streamed reader caps file and header size, allows three tensor types and requires the tensors to fill the data section exactly (NIST SI-10). A process killed in the middle of a job counts as a failure afterwards, so the same job is not started again and again.
+- **Verification:** full test suite of `nexus-runtime` (3,472 passed; 5 more need chat models that are not on the test machine), clippy with warnings as errors, one real SD-Turbo request through the hook, end-to-end tiers 1 and 2 (100 of 100 each): `HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c`. Memory and picture comparisons: `HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b`. Not run on Windows yet.
+
+## 2026-12-22 — Front matter could send document text to a proxy or a redirect target
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-200, CWE-441, CWE-601, CWE-918
+- **Severity:** no CVSS score assigned. Confidentiality only: the first 3,000 characters of a document. It needed `--front-matter` (off by default) together with a proxy variable without a loopback exemption, or a local model server that answers with a redirect.
+- **Affected:** `nexus-docconv --front-matter` in builds from 2026-12-13 (`NTI-105`) until this fix; `crates/nexus-runtime/src/front_matter.rs`.
+- **What happened:** the endpoint had to be a loopback address, but the request was sent with the default HTTP client, which obeys `HTTP_PROXY` and follows redirects. Found by reading the code, then confirmed on the built converter with listeners on this machine: with a proxy set, the proxy received the text and the model received nothing; a 307 answer sent the text on to its target. The documentation said that the text stays on the machine, which was not true in these two cases.
+- **What changed:** a dedicated client for document text: no proxy, no redirects, the loopback check repeated where the request is made, and `localhost` pinned to 127.0.0.1 and ::1 so a changed resolver cannot move it.
+- **Why it is secure now:** the only address the client can connect to is a loopback one (NIST SC-7), and a redirect is a failed request that refuses the conversion (fail closed, CWE-754).
+- **Not covered:** a program that already listens on the chosen loopback port receives the text, as before. Other clients were checked later the same day: see the entry above.
+- **Verification:** `cargo test -p nexus-runtime --features docconv --test front_matter_stays_local`: two of the three tests fail on the old code and all three pass now (`HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb`); 18 front-matter unit tests pass; clippy exit 0.
+
+## 2026-12-22 — A copy of the desktop with its own data folder is its own peer; confirmations show what happens; hub key and model parts are never guessed (SWM-20, CSH-59, CSH-PC-3b)
+- **Type:** patch (faults found by the PC check of the hub on Windows 11 and in our own review of the fix before it) and hardening (owner-only swarm folder and node key on Windows)
+- **CVE / CWE / advisory:** none; CWE-668 (the person's peer identity, consent and saved hub key used by a test copy), CWE-451 (a confirmation that does not tell what happens), CWE-636 (no silent fallback to another key), CWE-732 and CWE-276 (folder and key permissions), CWE-345, CWE-59, CWE-22, CWE-400, CWE-532, CWE-15 and CWE-454; NIST AC-3, SC-12, SI-7, SP 800-57 (one key, one purpose)
+- **Severity:** not scored. Swarm folder: local, needs the person to start a second copy of the desktop with `--nexus-data-dir`; that copy then acted on the network as the person's computer (when the swarm was on) and could read their shared packages and use the saved hub key. Confirmations: no known misuse; the deciding values were in the text, but buried in it. Node key on Windows: only with a settings folder outside the user profile, where new folders usually let every signed-in account read them. No new third-party packages: `nexus-swarm` now uses the workspace crate `nexus-pq-sign`, and every dependency of that crate was already in its tree (`Cargo.lock` gained one line), so no CVE lookup of new dependencies was needed.
+- **Affected:** `claude-rust/core/src/launch.rs`, `describe_share.rs` (new), `describe.rs`, `app.rs`, `supervisor.rs`, `claude-rust/src-tauri/src/main.rs`, `claude-ui/src/shared/launch.ts`, parity fixtures; `crates/nexus-runtime/src/swarm_api.rs`, `server.rs`, `main.rs`, `share_hub.rs`, `share_fit.rs`; `crates/nexus-swarm/src/identity.rs`; `crates/nexus-share/src/fit.rs`, `tensors.rs`, `bin/nexus-share.rs`
+- **What changed:** (1) The launch plan of a copy started with `--nexus-data-dir` names a swarm settings file inside its data folder; with the usual data folder nothing is set. (2) The runtime makes a missing settings folder outside the usual place owner-only before anything is written there, and the node key is created with the same private-file helper as the signing keys. (3) The eight community confirmations are built from typed fields, one labelled line each, and a listing is named by its content address. (4) The hub access key and the word the status shows for it come from one function. (5) The fit check knows picture encoders, adapter files and the parts of split models.
+- **Why it is secure now:** (1) A copy has its own identity, consent, packages and hub settings, so it cannot join the network, share or contact a hub as the person (CWE-668, NIST AC-3); consent given in one folder is not consent in another; the path is built from the data folder in the main process, never from window input (CWE-73); there is no fallback to the usual folder and nothing is copied from it, so no second computer appears with the person's key. (2) The folder that decides whether this computer is in the swarm and whom it trusts, and that holds the node key and the saved hub key, is closed to other accounts from the first moment, on Windows through an owner-only access list that everything inside inherits (CWE-732, CWE-276); if it cannot be made private at the start, the runtime removes it again, says so in its log, and turning the swarm on fails the same way. An existing folder is never re-permissioned behind the person's back. (3) Every value that decides what is read, signed, sent or downloaded is on its own line in full, with control and bidirectional characters removed (CWE-451, CWE-150); the address is computed in the shell from the exact text that will be sent (CWE-345), and the summary is worded as the listing's own claim because the runtime checks the signature; a field the dialog does not know, or a value of the wrong type, still shows the whole request (CWE-636). (4) A variable that holds no usable key is refused instead of silently using the saved key (CWE-636); neither key is ever in a status, an error or the log (CWE-532). (5) The files of a split model count as one model only when each states the same count and its own place and no layer repeats; names are built from the file's own name and a number, links are not followed, at most 4,096 files are looked at, and the work stops at the first missing one (CWE-345, CWE-22, CWE-59, CWE-400); an encoder, an adapter file or an incomplete set is never offered for one-click use.
+- **Residual risk:** growth limits, retrieval settings and 9router settings stay per account and are shared by all copies. A person can point a copy back at the usual folder with a link, or copy the node key; two copies running with one identity are one peer to others, who drop one of them as a replay (documented with a warning). An encoder saved without the header llama.cpp writes is not recognised and is described as a model without the layer. The owner-only access list on Windows is a PC check (`CSH-PC-3c` step 8, `PEER-SWARM-PLAN.md` section 8a item 16).
+- **Verification:** see section 8 of `docs/features/community-sharing-hub.md` for the run folders: unit tests of nexus-share, nexus-swarm, the runtime's share and swarm modules and `claude-rust-core` with the parity fixtures; `scripts/real/csh_keys_check.sh` (59 checks) and `scripts/real/csh_fit_check.sh` (64 checks with a real model header) on a real runtime; the desktop interface's tests; `cargo check` of the Tauri app; `cargo fmt -- --check` and clippy with warnings as errors on the pinned compiler. Recommended next: `cargo audit`, gitleaks, Semgrep on `describe_share.rs` and `swarm_api.rs`. Formal compliance needs an assessment.
+
+## 2026-12-22 — The fingerprint of a benchmark question set and of a judged answer no longer depends on the operating system
+- **Type:** patch (integrity values) and hardening (a test that keeps it)
+- **CVE / CWE / advisory:** none. NIST SP 800-53 SI-7 (information integrity), NIST SP 800-218 PW.8
+- **Severity:** not scored. Nothing could be read or changed by anyone. The effect was a false alarm: equal question sets, or equal answers in two judges' commits, had different SHA-256 values when one of them came from Windows.
+- **Affected:** `scripts/bench/nbs_adapters.py` (`items`), `scripts/bench/nbs_judge_run.py`; the same way of writing in `scripts/lcb/nexus_lcb.py`, `scripts/lcb/accuracy_modes.py`, `scripts/decision/prepare_sets.py`, `scripts/research/nbs_irt_livebench.py` and `nbs_hf_card_survey.py`
+- **What changed:** every text file these scripts write names its line end: LF, or the text as it is for the question, the answer and the reply a judge sees. The judge driver reads the prompt as UTF-8 instead of with the system code page.
+- **Why it is secure now:** a digest names the content, not the computer that wrote it, so a difference means a real difference again (SI-7). `tests/test_bench_line_endings.py` runs in CI, switches Python's Windows defaults on, and refuses new code that leaves the line end open.
+- **Not affected:** signed benchmark results. `nexus-bench pack build` normalises every line before it takes the digest a record names; checked with the real GSM8K file in both forms (same pack digest and content id).
+- **Residual risk:** a commit that a judge signed on Windows before this change keeps the digest of the text with CRLF line ends; it still verifies, but it does not match the digest of the same answer from Linux.
+- **Verification:** 55 unit tests of the benchmark scripts pass (`HistoryTest/runs/2026-12-22_142427Z_bench_87f2796`). The new tests fail on the old scripts, and the old script with Windows defaults gives exactly the digest seen on the Windows PC, the new one the Linux digest (`HistoryTest/runs/2026-12-22_142431Z_bench_87f2796`). All 270 Python tests of the CI job pass, 4 skipped (`HistoryTest/runs/2026-12-22_142433Z_bench_87f2796`). These runs imitate Windows by its text-file defaults. The same day the `items` step also ran on a real Windows computer (Python 3.14.10) and gave the Linux digest (note in the second run); the judge script was not run there.
+
+## 2026-12-22 — The name of a private repository no longer reaches the public site
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200 (exposure of internal information), CWE-1333 (the pattern has no nested repeats), CWE-532 (the check does not print the name); NIST AC-22 (publicly accessible content)
+- **Severity:** not scored. No secret, code or data of the private repository was on the site; reference pages made from public documents showed its name and some paths inside it.
+- **Affected:** `site/tools/ecosystem.mjs`, `site/tools/build.mjs`, the built pages and data files under `site/`
+- **What changed:** `hidePrivate()` replaces the name, and a path written with it, by the words `master-service` in every file the builder writes. The site check has a fourth rule that fails when a published `.html` or `.json` file still holds the name.
+- **Why it is secure now:** the rule sits in the one place where files are written, and a page written another way is caught by the check before it is published.
+- **Residual risk:** the public repositories' own documents still mention the name; that text was already public and is not changed here. A new spelling has to be added to the pattern.
+- **Verification:** `node --test site/tools/ecosystem.test.mjs` 8 passed; `node site/tools/check.mjs` and `node site/tools/check-ecosystem.mjs --site engine` no problems. Run: `HistoryTest/runs/2026-12-22_140601Z_site_fdb81da`
+
+## 2026-12-22 — Rust compiler pinned to one exact release, with a check that the pin does not grow old
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-1104 (a component that is not kept current), CWE-20 (strict parsing of the pin and of the release manifest), CWE-918, CWE-601, CWE-319 and CWE-295 (one fixed HTTPS address, no redirects, certificate checks on), CWE-400 and CWE-770 (size cap and time limit), CWE-78 (no shell), CWE-426 (a `path` to a local compiler is refused), CWE-150 and CWE-117 (control characters removed from printed error text); NIST SP 800-218 PO.3 and PW.6; NIST SP 800-53 CM-2, CM-3, SA-10, SI-2.
+- **Severity:** not scored. No vulnerability was fixed. The trigger was a build problem: `main` failed on 2026-12-22 with no code change.
+- **Affected:** `rust-toolchain.toml`; `scripts/rust_toolchain.py` (new); `tests/test_rust_toolchain.py` (new); `scripts/setup-dev.sh` (one message). No workflow file changed. No new third-party package: the script uses the Python standard library only. The pinned compiler was looked up on 2026-12-22: the stable channel manifest names 1.100.1 (published 2026-11-27) as the newest stable release; the Rust blog's announcement of 1.100.1 describes one fix (a type-inference regression for `Iterator`), and the blog's feed, which goes back to 2026-10-15, lists no security advisory after it.
+- **What changed:** the file said `stable`, which rustup turns into a new compiler every six weeks, on each machine at a different time. It now says `1.100.1`. A test that CI runs refuses a moving name, a missing component, a minimum Rust above the pin and a second toolchain file. A script checks that the compiler which starts in the checkout is the pinned one, and tells when the pin is behind the newest stable release.
+- **Why it is secure now:** every build of a commit uses the same reviewed compiler, lint set and formatter, in CI and locally (baseline configuration, NIST SP 800-53 CM-2; NIST SP 800-218 PO.3 and PW.6), and a change of compiler is a commit that can be reviewed and undone (CM-3, SA-10). The pin does not hide updates: the rule is to raise it within 14 days of each stable release and at once for an advisory, and `rust_toolchain.py freshness` fails on a pin that is more than 14 days behind or two feature releases behind (flaw remediation, SI-2; CWE-1104). When the pinned release cannot be downloaded, rustup stops; it does not build with another compiler. This entry describes controls. It is not a claim of compliance, which needs a formal assessment.
+- **Accepted risk / not covered:** nothing runs the freshness check on a schedule yet, so a stale pin is found only when someone runs the command (TODO(security): a weekly run; it needs a new workflow, which is the owner's decision). The check knows only the date of the newest release, so a point release restarts its day count; the two-release rule bounds this to one release cycle. `cargo +name`, `RUSTUP_TOOLCHAIN` and folder overrides go around the pin, and the fuzz job uses a moving nightly on purpose. The two container builds do not read the pin: `Dockerfile` uses `rust:1-bookworm`, not pinned by digest, and `deploy/nexus-stuns/Containerfile` uses `rust:1.90-bookworm`, which is below the workspace minimum of 1.95. The install step `dtolnay/rust-toolchain@stable` in the workflows is still a branch of a third-party action.
+- **Verification:** `python3.11 -I -m unittest discover -s tests -p "test_rust_toolchain.py"`: 30 pass (also on Python 3.13). All Python tests as the CI job runs them: 250 run, 244 pass, 6 skipped. `rust_toolchain.py check` and `freshness` pass on the real pin, and `check` fails with exit 1 under `RUSTUP_TOOLCHAIN=1.95.0`. Under Rust 1.100.1, `cargo metadata --locked`, `cargo fmt -- --check` and `cargo clippy --workspace --all-targets --keep-going -- -D warnings` exit with 0. rustup installed the missing pinned release on the first `cargo` call (10 seconds) and stopped with exit 1 when automatic install was off and when the download server could not be reached. Not run: the release build and the workspace tests, which use the same compiler as before. Recorded in `HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317` (pass: 275 checks, 0 failed, 8 skipped).
+
+## 2026-12-22 — CI triggers: pushes start a run on `main` only; no other event may be added unseen
+- **Type:** hardening (a trigger narrowed, a test that keeps the list of triggers)
+- **CVE / CWE / advisory:** none; CWE-829 (`pull_request_target`, `workflow_run`), CWE-400; NIST SP 800-53 SA-11, CM-3, SC-5; NIST SP 800-218 PW.8
+- **Severity:** not scored. No product code changed.
+- **Affected:** `.github/workflows/ci.yml` (`on.push.branches`), `docs/configuration/ci-workflow.md`, `tests/test_ci_concurrency.py`
+- **What changed:** `on.push.branches` is `[main]` instead of `["**"]`. Pull requests into `main` and the start by hand are unchanged. The test refuses any event besides `push`, `pull_request` and `workflow_dispatch`.
+- **Why it is secure now:** results for `main` and for pull requests arrive sooner, because each pull request commit is tested once instead of twice while the account's runners are full. A trigger that runs a stranger's code with this repository's rights cannot be added without changing a test a person reads (CWE-829). Permissions, secrets, jobs and actions are unchanged (both versions loaded and compared).
+- **Residual risk:** a branch without a pull request, and a pull request with a merge conflict, get no automatic run. A commit pushed straight to `main` is tested only after it is there. An absent result is not a pass; the page says how to start a run by hand.
+- **Verification:** `python3 -m unittest tests.test_ci_concurrency`: 12 passed. Run folder: `HistoryTest/runs/2026-12-22_135825Z_ci_98a8f3e`.
+
+## 2026-12-22 — CI results for `main` were lost to cancelled runs; runs on `main` now finish
+- **Type:** patch (one CI setting) and hardening (a test that keeps it)
+- **CVE / CWE / advisory:** none; NIST SP 800-218 PW.8, NIST SP 800-53 SA-11, SI-2, CM-3
+- **Severity:** not scored. No product code changed. The effect was a missing test signal: from 2026-12-21 19:45 UTC to 2026-12-22 13:23 UTC, 95 of 99 CI runs on `main` were cancelled by the next push, 2 passed, 1 failed (55c951531) and 1 was waiting. Tests, the fuzz job and the container smoke test did not report on most commits.
+- **Affected:** `.github/workflows/ci.yml` (`concurrency.cancel-in-progress`), `docs/configuration/ci-workflow.md`
+- **What changed:** `cancel-in-progress` is `${{ github.ref != 'refs/heads/main' }}` instead of `true`. A run on `main` that has started is left to finish; one newer push waits behind it. Other branches and pull requests keep the old behaviour. `tests/test_ci_concurrency.py` fails if the setting is changed back or a job has no time limit.
+- **Why it is secure now:** a fault that reaches `main` is reported by a finished run instead of being hidden by the next push (NIST SA-11, SSDF PW.8). The expression only compares `github.ref`, which GitHub sets, with a fixed text; it never reaches a shell (CWE-78). No permission, secret, trigger, action or job changed (checked by loading both versions: everything except `concurrency` is equal).
+- **Residual risk:** while a run on `main` is going, only the newest push waits, so one finished run covers several commits and does not say which of them broke something. A run on `main` holds its runners to the end, up to each job's `timeout-minutes`.
+- **Verification:** `python3 -m unittest tests.test_ci_concurrency`: 9 passed; against the old workflow file the rule test fails, as it should. Run folder: `HistoryTest/runs/2026-12-22_134415Z_ci_8b86dd3`.
+
+## 2026-12-22 — Front matter: the model's answer about a title can only shorten a name (NTI-151)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-400, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`
+- **What changed:** up to three extra requests per document ask the loopback model which words of an author's name are a title.
+- **Why it is secure now:** the answer is accepted only when it is a run of whole words of the already grounded name, at least two words long, so the model cannot add or change a word (OWASP LLM09, CWE-20). The name enters the question as a JSON string (CWE-116). Requests, answer tokens and body size are capped (CWE-400), and a failed request leaves the name unchanged. The endpoint check is unchanged (loopback only, NIST SC-7). No dependency was added.
+- **Accepted risk:** a wrong answer can drop a real given name; a guard list covers given names that are also titles, and none was cut in 48 held-out documents.
+- **Verification:** gate run on set 6: 0 ungrounded values, 4 of 4 non-loopback endpoints refused; the accuracy target itself was missed (`HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a`); 18 unit tests (`HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a`); clippy with `-D warnings -A unknown_lints` exit 0.
+
+## 2026-12-22 — A test or portable desktop copy no longer signs with the person's key; skills with Windows line endings are signed byte for byte (CSH-PC-3b)
+- **Type:** patch (two faults found by the PC check of the hub on Windows 11) and hardening (the pack lock)
+- **CVE / CWE / advisory:** none; CWE-668 (a resource exposed to the wrong sphere: the person's signing key used by a test copy), CWE-345 and CWE-353 (what is signed must be what was reviewed), CWE-732, CWE-667, CWE-400, CWE-15 and CWE-454 (why the desktop passes no environment on); NIST SC-12, SI-7, SP 800-57 (one key, one purpose)
+- **Severity:** not scored. Key folder: local, needs the person to start a second copy of the desktop with `--nexus-data-dir` and sign a package there. The key never left the computer, but packages signed in a test copy carried the person's real publisher identity, and a copy with no key yet created one in the person's folder. Line endings: no security impact by itself (a refusal); the fix was written so that it adds none (see below). No new packages (`Cargo.toml`, `Cargo.lock`, `package.json` and the lockfiles are unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `crates/nexus-share/src/kinds.rs`, `lineage.rs`, `publish.rs` (tests), `crates/nexus-redact/src/lib.rs` (tests), `crates/nexus-runtime/src/share_routes.rs`, `claude-rust/core/src/launch.rs`, `supervisor.rs`, `app.rs`, `claude-rust/src-tauri/src/main.rs`, `claude-ui/src/shared/launch.ts`, parity fixtures; `scripts/real/csh_keys_check.sh` (new)
+- **What changed:** (1) The skill header check reads around a byte order mark and CRLF instead of requiring `---` plus LF. (2) The desktop's launch plan gives the runtime `NEXUS_SHARE_KEY_DIR=<data folder>/share-keys` when the data folder was chosen with `--nexus-data-dir`, and nothing otherwise. (3) The one-pack lock is held by the job, not by the request handler.
+- **Why it is secure now:** (1) Nothing is normalised: the package holds the files as they are on disk and the signed SHA-256, size and CID are theirs, so the review, the signature and the installed files are the same bytes (CWE-345, CWE-353, NIST SI-7); the header rules themselves are unchanged and are tested in CRLF form (ten refused forms); the cleaning rules find the same secrets on the same lines with CRLF. (2) A copy with its own data folder has its own key: the value is built from the data folder in the main process, never from window input (CWE-73); the runtime creates the folder and the key file owner-only and refuses a key others can read (CWE-732, NIST SC-12); there is no fallback to the usual key and no key is copied, so a test copy cannot sign as the person or write into their key folder (CWE-668); with the usual data folder nothing changes, so nobody loses their identity; a key folder can never be published, whichever folder it is (CWE-200). The desktop still passes none of its own environment on (CWE-15, CWE-454); a test pins that no launch plan carries `NEXUS_SHARE_HUB_KEY`. (3) A stuck or abandoned pack cannot block later ones (CWE-667, CWE-400).
+- **Residual risk:** a `--nexus-data-dir` copy still uses the per-user swarm settings folder: it sees the person's signed packages, the search index, the hub settings with a saved hub key and the peer identity. Separating that changes the peer identity of such copies and is an open decision. Packages a test copy signed before this fix carry the person's key and stay valid. A skill packed with CRLF is refused on install by older builds (`bad_skill`), which is a refusal, not a bypass. The key folder separation is checked on Linux here; the owner-only access list on Windows is a PC check.
+- **Verification:** unit tests (nexus-share 88, nexus-redact 5, runtime `share_routes` 7 and `share_fit` 7, `claude-rust-core` 648 with the parity fixtures, claude-ui launch tests 16), `cargo check` of the Tauri app, `scripts/real/csh_keys_check.sh` on a real runtime (34 checks; fails with a `nexus-share` built before the fix), `cargo fmt -- --check` and clippy with warnings as errors on the compiler version the GitHub checks use. Run folders: section 8 of `docs/features/community-sharing-hub.md`. Recommended next: `cargo audit`, gitleaks, Semgrep on `share_routes.rs`; the PC recheck of CSH-PC-3b. Formal compliance needs an assessment.
+
+## 2026-12-22 — Speed up card sets `RUSTUP_TOOLCHAIN` from a checked folder name (NTI-147)
+- **Type:** hardening (new input that reaches a child process environment)
+- **CVE / CWE / advisory:** none. CWE-20 (toolchain name allow-list), CWE-59 and CWE-400 (settings file read as a regular file with a size cap; bounded folder listing), CWE-526 (still only the allow-listed environment reaches the child).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `claude-rust/core/src/fast_kit.rs`, `claude-rust/core/src/fast_bridge.rs` (Windows only at run time).
+- **What changed:** when rustup's default is a Windows gnu toolchain and the person set none, the card's fast-anything run gets `RUSTUP_TOOLCHAIN` set to an installed msvc toolchain; a `libnode.dll` failure gets a plain-words hint.
+- **Why it is secure now:** the value comes from a folder name in the person's own rustup folder and must be letters, digits, `.`, `_`, `-`, at most 80 bytes, starting with a letter or digit, so no path or option can pass; the person's own setting is never replaced; any read error leaves the run as before; nothing is installed or downloaded.
+- **Not covered:** someone who can already write the person's rustup folder can add a toolchain there; that is the same trust as rustup itself.
+- **Verification:** `cargo test -p claude-rust-core --lib fast` 22 passed (3 new, with hostile names and an oversized settings file); clippy clean on the two files; not yet run on Windows. Run: `HistoryTest/runs/2026-12-22_125126Z_fast-card-nti147_abcb77f`.
+
+## 2026-12-22 — Evidence lines: a score is cited only from a verified record and bound only to its own model file (NBS-48)
+- **Type:** hardening (new pure module, one read-only command that prints lines, one read-only check command)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-636, CWE-367, CWE-59, CWE-20, CWE-400, CWE-436, CWE-117; NIST SI-7, SI-10, AU-10
+- **Severity:** not scored. No new packages (`Cargo.toml` and `Cargo.lock` unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `crates/nexus-bench/src/evidence.rs` (new), `crates/nexus-bench/src/bin/nexus-bench.rs` (`evidence`, `evidence-check`, `only_flags`, `fail_at`), `crates/nexus-bench/tests/evidence_vectors.rs` and `tests/data/evidence-vectors.json` (new), `scripts/real/nbs_evidence_check.sh` (new)
+- **What changed:** other stores (the lineage record of a merged or grown model in nexus-database) can cite a benchmark result without a signature check of their own. `nexus-bench evidence` verifies each signed result with the crate's one verifier and prints a short line that names the record by SHA-256 and id. The line's constructor takes the record's bytes, not a parsed record. With a model file the file is read once, in a stream, for its content id and its plain SHA-256; the SHA-256 is printed only when the content id equals the `model_cid` the signer signed, and any other file stops the call. Nothing is printed until every input passed. A result on another benchmark version than the registry's, an unknown benchmark, a time that is no real date, a host card or an import record gets no line. The reader caps a line at 4 KiB before parsing, looks at the format first, refuses fractions, wrong types, a known field given twice, hashes that are not 64 lower-case hex digits and a record id that does not carry the stated hash, and ignores unknown fields so the format can grow. Both commands stop on an option they do not take.
+- **Why it is secure now:** a store can't end up with a score that no signed record backs, with half a list after an error, or with a score bound to another file than the one that was measured (CWE-345, CWE-347, CWE-636, NIST SI-7). A file swapped or changed while it is hashed can't get one version's content id and another's SHA-256, and a link is never followed (CWE-367, CWE-59). Two readers can't take two values from one line (CWE-436), and the writer runs the reader's checks before it prints, so it never hands out a line its reader would refuse (CWE-20, CWE-400, NIST SI-10). Each line names its record by hash, so anyone holding the record can check the claim (NIST AU-10). A mistyped `--require-pq` stops these two commands instead of silently dropping the post-quantum requirement, and error text shows file names with control characters escaped (CWE-636, CWE-117).
+- **Residual risk:** a line is unsigned and derived: it is as trustworthy as whoever ran the command, so a store must make its lines with its own `nexus-bench` or keep the signed records and check again. A line says what one signer measured, not that another node confirmed it, that the signer is admitted, or that the hardware text is true. Without `--model-file` a line names the model by content id only. The older `nexus-bench` commands still skip options they do not know, together with the argument after them (found while testing this change; plan row NBS-56, closed the same day, see the entry above).
+- **Verification:** `cargo test --locked -p nexus-bench` (130 passed, 9 of them in `evidence.rs`, 2 for the vector file): `HistoryTest/runs/2026-12-22_131943Z_bench_9a88a96`; `scripts/real/nbs_evidence_check.sh` with the real binaries: `HistoryTest/runs/2026-12-22_132000Z_bench_9a88a96` (pass); real signed results of Qwen2.5-0.5B bound to the real model file, hashes compared with `sha256sum`: `HistoryTest/runs/2026-12-22_132009Z_bench_9a88a96` (pass); `cargo clippy --locked -p nexus-bench --all-targets -- -D warnings` clean. Formal compliance needs an assessment.
+
+## 2026-12-22 — Adapter fit routes and wider search filters in the desktop; hashing lock freed by the job (CSH-44, CSH-45)
+- **Type:** hardening (two new management routes, new search filters, one desktop card) and patch (a lock fault found in our own review before release)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-89, CWE-200, CWE-306, CWE-345, CWE-352, CWE-367, CWE-400, CWE-636, CWE-667, CWE-732, CWE-770
+- **Severity:** not scored. The lock fault never shipped: with it, an app that disconnected while a model file was being read left the one-job hashing lock taken, so "check for an exact match" answered `busy` until the runtime restarted (loss of one feature, local, needs the management token). No new packages (`Cargo.lock`, `package.json` and the lockfiles are unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `crates/nexus-runtime/src/share_fit.rs` (new), `share_routes.rs`, `share_hub.rs` (two helpers made crate-visible), `server.rs` (route and management list), `crates/nexus-share/src/index.rs`, `claude-ui/src/components/ShareFit.tsx`, `CommunityShare.tsx`, `claude-ui/src/lib/shareFit.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/bridge/types.ts`, `mock.ts`, `claude-rust/core/src/endpoints.rs`, `methods.rs`
+- **What changed:** `GET /v1/nexus/swarm/share/fit` grades a listed adapter against the installed models from their headers; `POST` reads one chosen model file once for its SHA-256 and remembers it in `swarm/share/model-hashes.json`. Search gained `licence`, `max_bytes`, `latest`, `pq`, `publisher`, `min_score`, `score_type`, `min_type_score`, `bench_verified`, `sort` and `fits=mine`. The desktop bridge gained the actions `shareFit` and `shareFitHash`, built identically in TypeScript and Rust. Fixes from review: the hashing lock is a guard that travels into the blocking job (`HashingJob`), and the model file is opened with `O_NOFOLLOW` and its open-file facts are compared with the listing before and after reading.
+- **Why it is secure now:** both routes are management routes (token; the POST refuses other origins), because the answer names the installed models (CWE-200, CWE-306, CWE-352, NIST AC-3). A model is named by a plain file name that must be one of the files the runtime itself listed, so no path comes from the request, and links are neither listed nor followed (CWE-22, CWE-59). The adapter's facts come from the signed manifest, verified again on every call; a remembered hash counts only for the same size and change time; a file that changed or was swapped while it was read is refused (CWE-345, CWE-367, NIST SI-7). Every new filter value is length-capped and allow-listed before the index binds it as a parameter (CWE-20, CWE-89, NIST SI-10). `fits=mine` with no usable model answers an empty list, never every listing (CWE-636). Hashing runs one job at a time off the async threads, and the lock is freed when the job ends, also after a disconnect or a panic (CWE-400, CWE-667); at most 200 models are graded and 512 hashes remembered (CWE-770). `model-hashes.json` is created owner-only through a temporary file and a rename (CWE-732). Errors leave the runtime as fixed codes. The grade is advice: nothing is installed or applied, and the adapter library's own verifier still decides at apply time. This follows the listed controls; formal compliance needs an assessment.
+- **Residual risk:** the fit rules compare layer sizes, family and hashes and do not run the adapter, so "Compatible variant" can still perform badly on another fine-tune. Whoever holds the management token can learn which models are installed (as before, through the model list). A hand-edited `model-hashes.json` or `lineage.json` can raise a shown grade; both are owner-only local files and never decide what is applied. `shareFitHash` is not in the desktop's confirmation list: it only reads a file of the person's own models folder that they picked on the card. Not clicked through in the packaged app on Windows yet (PC check asked for).
+- **Verification:** unit tests (`share_fit` 7, `share_routes` 4, management-token scope, egress audit, nexus-share 84), `scripts/real/csh_fit_check.sh` on a real runtime (50 checks with a real Qwen2.5-0.5B GGUF header; step 3b fails on the old lock code and passes on the fix), `claude-ui` tests, parity fixtures and `claude-rust-core` tests, browser check in both themes with axe-core, clippy with warnings as errors. Run folders: section 8 of `docs/features/community-sharing-hub.md`. Recommended next: Semgrep or CodeQL on `share_fit.rs`, `cargo audit`, gitleaks.
+
 ## 2026-12-22 — Scores per hardware class: one voice per key, the newest run decides, strict reader (NBS-55)
 - **Type:** hardening (new pure module, one export command, one read-only check command)
 - **CVE / CWE / advisory:** none; CWE-345, CWE-613, CWE-20, CWE-400, CWE-178; NIST SI-10
@@ -173,6 +463,7 @@
 - **What changed:** the runtime reads a hub's embodied commons scores and shows them on pack listings.
 - **Why it is secure now:** every field is type and range checked, at most 200 entries and 2 MiB are read, a score is attached only to a listing whose signed kind is `embodied-pack` or `nxdb-pack` and whose CID the hub named, scores of one hub are dropped when another hub is set, and the number never decides a fetch or install (NIST SI-10). Accepted risk: the score is the hub's statement, not a signed record, and is labelled as such.
 - **Verification:** [2026-12-22_104902Z_share_218ef76](../HistoryTest/runs/2026-12-22_104902Z_share_218ef76/RUN.md).
+
 ## 2026-12-22 — Nobody becomes a teacher on their own word, and private training data cannot be offered to others (DST, LTS-1)
 - **Type:** hardening (new feature, `off` by default)
 - **CVE / CWE / advisory:** none. CWE-345 (a plan is recomputed from the signed benchmark records it cites; a network plan needs two agreeing producers), CWE-347 (Ed25519, optional ML-DSA-65; the record kind is the signature domain), CWE-200 / CWE-359 (a job with private data can only name the local machine), CWE-862 (only named or admitted machines may train a job), CWE-400 (record, ledger, daily time and growth caps), NIST AU-10 (hash chain per signer, fork proof), AC-3, AC-4.
@@ -182,6 +473,7 @@
 - **Why it is secure now:** every choice can be checked by any peer; adapters are signed, stored switched off, and dropped when the held-out loss does not improve; training rows that repeat a benchmark question are removed first.
 - **Not covered:** a provider that trains on data can read it; a small hidden trigger in a stranger's adapter can pass the checks; paraphrased benchmark questions are not detected. Formal compliance needs an assessment.
 - **Verification:** 52 crate tests, 5 training tests and 9 runtime unit tests passed: [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md), [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md), [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md), [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md). Gate with two real models: all checks held, including a changed record refused by a second ledger and a report without a gain refused as kept ([run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md), [records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md)). In GitHub Actions `cargo fmt`, `cargo clippy --workspace --all-targets -- -D warnings` and the release build passed for commit c49bbb4f. No dependency scanner was run: the lock file gains no third-party package. After merging main one training test failed once with `ledger_in_use` (the lock was still held by a helper program being started by another thread); the ledger now waits up to half a second for its lock and still refuses a second writer (CWE-362): [failed run](../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md), [53 tests](../HistoryTest/runs/2026-12-22_104314Z_distil_f327219/RUN.md), [200 repeats without a failure](../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md).
+
 ## 2026-12-22 — Runtime model pick: opt-in, management only, own results only (NBS-47)
 - **Type:** hardening (new opt-in route)
 - **CVE / CWE / advisory:** none. CWE-345, CWE-636, CWE-59, CWE-73, CWE-367, CWE-400, CWE-770, CWE-20, CWE-200, CWE-209.
@@ -200,6 +492,7 @@
 - **What changed:** MLA models honour `NEXUS_KV_DTYPE=f16|int8c`; the latent row is stored once per token in every format. No `unsafe` and no new dependency.
 - **Why it is secure now:** the default stays exact `f32`, so stored values change only by explicit opt-in (NIST CM-6); mismatched shapes return an error instead of reading; pages stay copy-on-write between sessions (CWE-200).
 - **Verification:** `HistoryTest/runs/2026-12-22_103701Z_runtime-bml_afa8463` (hostile-shape, exactness, prefix-disk and suite tests pass; real DeepSeek-Coder-V2-Lite compared with `f32`).
+
 ## 2026-12-22 — AVX2 kernels for all in-place low-bit GGUF kinds (BML-1b)
 - **Type:** hardening (faster kernels on an opt-in path; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-125 / CWE-787 (tensor sizes checked with overflow-checked arithmetic first; each block then becomes a fixed-size array, or an error, before any SIMD load; stores go to fixed-size arrays), CWE-129 (IQ grid indexes masked; permutes and shuffles only select inside a register), CWE-758 (`unsafe` AVX2 code called only after a runtime CPU check), CWE-400 (at most 8 inputs per call), NIST SI-7 (results bit-identical to the shared block decoder).
@@ -208,6 +501,7 @@
 - **What changed:** Q2_K, Q3_K, IQ4_XS and IQ1 blocks are multiplied from registers instead of being decoded to a float buffer first; the IQ2/IQ3 kernels moved into the same module.
 - **Why it is secure now:** hostile block bytes cannot steer a memory access, and any size mismatch fails closed. The path stays off unless `NEXUS_LOWBIT_NATIVE=1`. Formal compliance needs an assessment.
 - **Verification:** `HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af` (random-byte exactness test, hostile shapes, ggml oracle test, real-model tests).
+
 ## 2026-12-22 — Local model pick believes only this computer's own results (NBS-47)
 - **Type:** hardening (new feature, fail-closed rules)
 - **CVE / CWE / advisory:** none. CWE-345 (results of other keys, names without content), CWE-636 (no pick when nothing passes), CWE-59 and CWE-400 (models folder), CWE-20 (candidates file, numbers).
@@ -254,6 +548,7 @@
 - **What changed:** the native-family parser now also recognises `<tool_call name="fn" arguments={..}>` / `arguments="{..}"`; the arguments value is parsed via serde_json's streaming reader so nested braces/quotes are handled exactly and the closing `>` inside a JSON string cannot mis-terminate the tag.
 - **Why it is secure now:** the new path reuses the existing allow-list/schema validation; no call reaches a caller unless its name is declared and its arguments parse as a JSON object. A bare `<tool_call name="...">` for an undeclared tool is returned as assistant content, not executed.
 - **Verification:** `cargo test -p nexus-runtime --lib tool_calls::` 9/9 (incl. `extracts_attribute_form_tool_call_tag`, which asserts the rogue undeclared-tool case stays content); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt -- --check` before push.
+
 ## 2026-12-22 - Benchmark records from peers are verified, bounded and opt-in (NBS-34)
 - **Type:** hardening (new opt-in feature, off by default)
 - **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-770, CWE-613, CWE-22, CWE-59, CWE-367, CWE-306, CWE-200
@@ -293,6 +588,7 @@
 - **What changed:** uncovered background is taken from one whole-frame painting per look-ahead window instead of small boxes.
 - **Why it is secure now:** `plate_window` is refused above 64 by `VideoSpec::validate`; at most one extra whole-frame refine per window; the plate is indexed only after an explicit inside-the-frame check; the area search visits each pixel once. No pixels or prompts are logged.
 - **Verification:** 5 unit tests of `ogec_video` (one new, including the out-of-range setting) and the measured clips: [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). Dependency scan not re-run: no dependency was added or changed.
+
 ## 2026-12-22 — NXDB-49 test helpers read downloaded model files with checked bounds
 - **Type:** hardening (new research scripts and tests; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 / CWE-125 (GGUF header counts, string lengths and tensor offsets capped and
@@ -308,6 +604,7 @@
   revisions keep the inputs reproducible (SSDF PS.3, NIST SP 800-161).
 - **Verification:** HistoryTest runs 2026-12-22_083548Z (pass), 091357Z (pass), 084535Z (partial); gitleaks clean on
   all three.
+
 ## 2026-12-22 — Secrets could stay in published community packages (CSH-4)
 - **Type:** patch and hardening
 - **CVE / CWE / advisory:** none (found in our own review). CWE-200 / CWE-532 (secrets in published data), CWE-377 (predictable temporary folder), CWE-862 (management key and native confirmation on the pack route), CWE-88 (file names starting with `-` refused).
@@ -350,6 +647,7 @@
   resource-exhaustion surface).
 - **Verification:** `cargo test -p nexus-sitelearn` — lib 2/2 (incl. `pages_in_generation_is_per_generation_not_cumulative`)
   and e2e 7/7 (incl. `a_site_at_its_page_cap_still_refreshes`). PC finding record `pc-pass-runs-2026-12-21x.zip`.
+
 ## 2026-12-22 — Benchmark verification draws cannot be predicted by the provider (NBS-32/33)
 - **Type:** hardening (new feature; found in self-review before release)
 - **CVE / CWE / advisory:** none. CWE-330 / CWE-345 (unpredictable, checkable draws; admission list against Sybil keys), CWE-347 (every record verified, claims signed by their own node key), CWE-362 (one winner without a lock), CWE-400 (size, shard and time caps).
@@ -371,6 +669,7 @@
 - **Why it is secure now:** a swapped source model or partition cannot be loaded under a composed model's name
   (NIST SI-7); the caller names the folders, the record holds no paths (CWE-22).
 - **Verification:** `tests/nxdb47_lineage_real.rs` 2/2 pass with real models (HistoryTest run linked in the changelog).
+
 ## 2026-12-22 — In-place low-bit GGUF kernels and batched short verify windows (BML-1, BML-3)
 - **Type:** hardening (new opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 (switches accept exactly `1`), CWE-125 / CWE-787 (every tensor's rows, columns, 256-alignment and exact byte length are checked with overflow-checked arithmetic before any read; `unsafe` only in the AVX2 module behind a runtime feature check, reading only validated slices or fixed 32-group arrays), CWE-129 (IQ grid indexes masked into their tables), CWE-190, CWE-704 (the `.nexus` compiler refuses the new dtype as an encode target), NIST SI-7 (outputs checked against an F16 transcode and LiveCodeBench; BML-3 bit-identical).
@@ -379,6 +678,7 @@
 - **What changed:** IQ1-IQ3 tensors, previously refused, now load through the oracle-checked decoders; with `NEXUS_LOWBIT_NATIVE=1` they and Q2_K/Q3_K/IQ4_XS stay memory-mapped and run on block kernels. `NEXUS_BATCHED_VERIFY=1` changes only the read order of short chains.
 - **Why it is secure now:** a hostile GGUF cannot make a kernel read outside its tensor (hostile-shape tests fail closed); both switches are off by default, so default behaviour is unchanged.
 - **Verification:** `HistoryTest/runs/2026-12-22_070034Z_runtime-bml_ac93958` (hostile-shape, exactness and suite tests pass); `HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958` (LiveCodeBench smoke unchanged, accuracy vs F16).
+
 ## 2026-12-22 — Recruit picks and away requests cannot make nodes host others' items (CSH-13)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (away requests canonical and signed, counted only for listings signed by the same key; CLI refuses to sign for other publishers' listings), CWE-400 / CWE-770 (picks within free bytes, per-item size and item count; requests capped at 16 KiB, 500 items, 30 days, no post-dating), CWE-613 (bounded lifetimes), licence rules (CSH-22) for seedability.
@@ -423,6 +723,7 @@
 - **What changed:** `embodied-pack` and `nxdb-pack` no longer fail with `kind_not_enabled`; they pack and install only when the pack verifies, and install compares the re-derived compat block with the signed one.
 - **Why it is secure now:** a tampered segment or a re-signed head is refused by both verifiers (unit tests with the real cross-language vectors); trust in the pack publisher stays with the importer. Formal compliance needs an assessment.
 - **Verification:** [2026-12-22_063423Z_share_2dfc0ee](../HistoryTest/runs/2026-12-22_063423Z_share_2dfc0ee/RUN.md).
+
 ## 2026-12-22 — Imported scores can be held back by a signed human review (NBS-23)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-345 (a mis-mapped import no longer counts once rejected), CWE-347 / NIST SC-13 (Ed25519 over a domain-separated canonical list, key pinned by the operator), CWE-636 (a list that fails to verify stops the run), CWE-20 / CWE-400 (strict fields, allow-listed reasons, 4 MiB cap, links refused).
@@ -657,6 +958,7 @@
   PW.4/PW.5). The additive field is absent on upstream Ollama, so no existing contract changes.
 - **Verification:** `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4 (cold=0, 48-token
   shared-prefix=48, count ≤ prompt_tokens); fmt --check clean; clippy -p nexus-runtime --lib -D warnings exit 0.
+
 ## 2026-12-21 — Honour Ollama `think` reasoning control honestly on `/api/chat` (NR-8b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-74 (improper neutralization of special elements — prompt construction),
@@ -676,6 +978,7 @@
 - **Verification:** `cargo test -p nexus-runtime --lib chatml` 6/6 (incl.
   `chatml_think_guard_disables_reasoning_for_reacting_templates`) and `--lib ollama_tool_call` 5/5;
   `rustfmt --edition 2021 --check` clean; `cargo clippy -p nexus-runtime --lib -- -D warnings` exit 0.
+
 ## 2026-12-21 — NXDB store pick from the desktop chat
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, OWASP LLM01
@@ -759,6 +1062,7 @@
 - **Why it is secure now:** no client text reaches a header unless it matches a fixed value (OWASP ASVS V5.1, NIST SI-10);
   the benchmark cannot be pointed at a host the person did not configure (NIST AC-3).
 - **Verification:** `cargo test -p nexus-router9` (hostile selectors incl. CR/LF injection), run [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md): 65 pass.
+
 ## 2026-12-21 — Benchmark adapters: pinned sources and linear-time answer checks (NBS-4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-494, CWE-1333, CWE-400, CWE-532, CWE-22
@@ -783,6 +1087,7 @@
 - **What changed:** a run can resume from a latent stored in an NXDB generation cache on disk. The key's model id folds in the U-Net hash, adapters, scheduler, steps, size, guidance and the negative prompt's hash; a read-back latent must have the recorded dtype F32 and shape, the exact element count and only finite values, and NXDB checks the entry hash. Any failing entry is ignored and the run starts from noise. Only DDIM can resume. Prompts are not logged; the cache stores the prompt's SHA-256 only.
 - **Why it is secure now:** input validation at the cache boundary (CWE-20, ASVS V5.1), integrity check on read (NIST SI-7), size caps from `CacheLimits` (CWE-400).
 - **Verification:** `sd21_latent_cache_resume_matches_recompute` (byte-identical resume; changed guidance or seed finds no latent) in `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+
 ## 2026-12-21 — Community share routes behind the management token (CSH-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-306, CWE-20, CWE-22, CWE-59, CWE-345, CWE-770, CWE-200
@@ -810,6 +1115,7 @@
 - **Why it is secure now:** integrity of benchmark inputs (NIST SI-7), supply-chain/licence control (NIST SA-9,
   SR-3), least privilege on held-out data (CWE-732), bounded input (CWE-400).
 - **Verification:** `cargo test -p nexus-bench` (38 pass); `bash scripts/real/nbs_pack_real.sh` (pass).
+
 ## 2026-12-21 — Bounded, non-executing sheet formulas (OMS-E1)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-674, CWE-20, CWE-1284, CWE-116
@@ -918,6 +1224,7 @@
   steers seeding, never trust in content. Runtime wiring to live sessions is not done yet.
 - **Verification:** [run](../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) pass: nexus-share 53 unit + Kubo vector, CLI fetch with a tampered peer store,
   resume and leases; nexus-swarm full tests and clippy; nexus-runtime `cargo check --tests`.
+
 ## 2026-12-21 — Community hub listing index, snapshots and previews (CSH-8, CSH-9)
 - **Type:** hardening (new opt-in feature, fail-closed)
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-89, CWE-74, CWE-345, CWE-347, CWE-400, CWE-79, CWE-94, CWE-150, CWE-276, CWE-59; NIST SI-7, SI-10, AC-3, SC-7
@@ -936,6 +1243,7 @@
   several issuers. Index lists what the person browsed; it stays local.
 - **Verification:** [run](../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) pass: fmt, clippy -D warnings, 45 unit tests + Kubo vector, 5 claude-ui tests,
   typecheck, CLI end-to-end with hostile filters.
+
 ## 2026-12-21 — Signed share packages and safe install for community items (CSH-1..CSH-7)
 - **Type:** hardening (new opt-in feature, fail-closed)
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-347, CWE-345, CWE-22, CWE-59, CWE-400, CWE-502, CWE-200, CWE-532; NIST SC-13, SI-7, SI-10, AC-3
@@ -953,6 +1261,7 @@
   can still behave differently, so it is labelled.
 - **Verification:** [unit run](../HistoryTest/runs/2026-12-21_061922Z_share_4c4dd10/RUN.md) 34 pass;
   [real run](../HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md) pass.
+
 ## 2026-12-21 — Signed federation agent directory for the A2A client (A2A-4a)
 - **Type:** hardening (new opt-in read path, fail-closed)
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-345, CWE-347, CWE-918, CWE-20, CWE-400, CWE-613; NIST SC-8, SC-13, SI-10
@@ -966,6 +1275,7 @@
 - **Accepted / open risk:** trusting a hub means trusting the keys it vouches for; adopt is an explicit person step.
 - **Verification:** desktop job replay pass ([run](../HistoryTest/runs/2026-12-21_044116Z_claude-rust_2471dc5/RUN.md));
   E2E F-20 partial, binaries not built ([run](../HistoryTest/runs/2026-12-21_044340Z_e2e_2471dc5/RUN.md)).
+
 ## 2026-12-21 — Opt-in A2A 1.0 client with pinned, signed Agent Cards (A2A-2)
 - **Type:** hardening (new opt-in outbound interface designed fail-closed; no vulnerability being remediated)
 - **CVE / CWE / advisory:** CWE-345, CWE-347, CWE-918, CWE-601, CWE-319, CWE-295, CWE-522, CWE-532, CWE-798, CWE-150, CWE-74, CWE-78, CWE-400, CWE-732, CWE-1188; NIST SC-7, SC-8, SC-13, CM-7; OWASP LLM01. No CVE: `aws-lc-rs` 1.19.0 was already in the build (no RustSec advisory known for it as of 2026-12-21).
@@ -975,6 +1285,7 @@
 - **Why it is secure now:** off by default and refused in Offline Mode, unreachable runtime = on (NIST CM-7, SC-7); pinned Ed25519 key, EdDSA only, card re-checked every call, no redirects (CWE-345, CWE-347, CWE-601); JSON-RPC only on the card host, https only off this computer (CWE-918, CWE-319); tokens only from `NEXUS_A2A_TOKEN_*` at call time, never saved or printed (CWE-522, CWE-532); remote text stripped of control/bidi/zero-width characters, capped and labelled untrusted, suggested commands built only from checked ids (CWE-150, CWE-74, CWE-78); answers capped at 4 MiB with timeouts (CWE-400); owner-only allow-list, any bad entry refuses the file (CWE-732).
 - **Accepted / open risk:** the person must obtain the agent's key out of band; a wrong key they type is trusted. Desktop UI entries and IDE dispatch are follow-ups.
 - **Verification:** `cargo test --locked -p claude-rust-core` and the rest of the ci.yml desktop job replayed locally: pass ([run](../HistoryTest/runs/2026-12-21_040257Z_claude-rust_50fad37/RUN.md)). E2E F-20 repo-rule checks pass; F20-05 needs binaries not built in the cloud clone ([run](../HistoryTest/runs/2026-12-21_040516Z_e2e_50fad37/RUN.md), partial).
+
 ## 2026-12-21 — Cargo.lock refresh (zstd 0.14.5 from nxdb) and a CI lock-drift gate
 - **Type:** patch + hardening (supply-chain integrity)
 - **CVE / CWE / advisory:** none. OSV.dev queried live 2026-12-21: zstd 0.14.5, zstd-safe 8.4.0, zstd-sys 2.2.0+zstd.1.6.0, getrandom 0.4.3 have no known advisories.
@@ -985,6 +1296,7 @@
   drift from the sibling repo is caught at the first CI step instead of silently rewritten.
 - **Verification:** `cargo metadata --locked` exit 0; `cargo clippy --locked --workspace --all-targets -D warnings` clean;
   fmt clean; E2E tiers 1-2 100/100.
+
 ## 2026-12-20 — Ollama `/api/chat` honours and validates `tools` (NR-8)
 - **Type:** hardening (silent input drop → validated, explicit)
 - **CVE / CWE / advisory:** none; CWE-20 (improper input handling — a declared input ignored silently), OWASP LLM07 (insecure tool/plugin handling). KEV n/a
@@ -1004,6 +1316,7 @@
   (NIST SP 800-53 SC-4, information in shared resources).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_iii_v_deep` 122 passed;
   `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 6 passed; fmt clean; clippy -D warnings clean.
+
 ## 2026-12-20 — Cargo.lock refresh: nxdb → aws-lc-rs edge (locked builds)
 - **Type:** patch (supply-chain integrity: lock file matches manifests again)
 - **CVE / CWE / advisory:** none. OSV.dev queried live 2026-12-20: aws-lc-rs 1.20.0 and aws-lc-sys 0.48.0 have no known advisories.
@@ -1014,6 +1327,7 @@
 - **Why it is secure now:** `--locked` builds work again, so CI and release builds use exactly the reviewed lock
   file instead of resolving at build time (SLSA build integrity, NIST SP 800-218 PS.3/PW.4).
 - **Verification:** `cargo metadata --locked` exit 0 with nexus-database main 90505ee as the sibling checkout.
+
 ## 2026-12-20 — E2E static scans: reviewed SQL markers, per-language crypto/eval scan, exact test-CA exception
 - **Type:** hardening (and accepted-risk record for the scan scope)
 - **CVE / CWE / advisory:** none; CWE-89, CWE-95, CWE-327, CWE-502, CWE-798
@@ -1029,6 +1343,7 @@
 - **Accepted risk:** a wrong `SECURITY: ... (CWE-89)` marker would hide an injection. Reviewers must check the interpolated part.
 - **Verification:** E2E tiers 1-4 run locally on the branch: 100/100, 100/100, 22/22, 12/12;
   `cargo clippy --workspace --all-targets -D warnings` and `cargo fmt --check` clean.
+
 ## 2026-12-20 — LAN discovery wiring: untrusted-multicast receive path + TOFU pinning (roadmap P02)
 - **Type:** hardening (wires audit #7 mDNS codec + audit #8 TOFU store into a working, guarded discovery path)
 - **CVE / CWE / advisory:** CWE-345 (discovered peers are hints; trust still requires the signed advert; a key change is surfaced not accepted), CWE-295 (changed key under a pinned name → `Conflict`, store unchanged), CWE-20 (node key accepted only as exactly 64 lowercase hex = 32 bytes, else dropped), CWE-400/CWE-770 (public sources + >9000-byte datagrams dropped before parse; per-source token bucket with a capped source table), CWE-667 (poisoned store lock fails closed for that datagram), CWE-200 (only the public key is published; no secret in TXT/errors). NIST SP 800-53 IA-3, SC-7 (TTL-1 announcements stay on-link; receive path non-public-source only); SWM-D3/SWM-SR-7 (announce gated on consent + kill switch). No CVE (first-party new code). No invented IDs.
@@ -1037,6 +1352,7 @@
 - **What changed:** added `ingest_datagram` (validate source/size → parse → extract → pin) plus consent/kill-gated `announce_loop` and guarded `browse_loop`, reusing the hardened `discovery::lan_socket`.
 - **Why it is secure now:** every inbound byte is bounded and source-checked before parsing; only instances with a valid identity key become pin candidates; a key change is refused fail-closed and the pin is preserved; announcements carry no secret and never leave the link. Proven by 10 unit tests incl. the impersonation conflict (store unchanged) and the source/size/parse rejection cases.
 - **Verification:** `cargo test -p nexus-swarm --lib mdns_discovery` — 10 passed, 0 failed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+
 ## 2026-12-20 — On-disk image token cache (NXDB-42)
 - **Type:** hardening (new on-disk cache, built fail-safe)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-345, CWE-400; NIST SI-7
@@ -1077,6 +1393,7 @@
 - **Why it is secure now:** fail-closed delete (NIST SI-10), bounded work (CWE-400), parameterized SQL (CWE-89).
 - **Verification:** `cargo test -p nexus-catdb --test catdb_contracts` 10/10, `-p nexus-sitelearn --test
   site_learning_e2e` 6/6; HistoryTest `2026-12-20_203438Z_sitelearn-prune_5263e10`; gitleaks clean.
+
 ## 2026-12-20 — Loading models from `.nxm` composites with an NXDB component (NXDB-44)
 - **Type:** hardening (new input path for untrusted files, built fail-closed)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-345, CWE-434, CWE-436; NIST SI-7
@@ -1098,6 +1415,7 @@
 - **What changed:** added an SSH-`known_hosts`-style TOFU pin store: pin on first use, confirm on match, refuse fail-closed on a changed key, replace only via an explicit operator `repin`; persisted owner-only and atomically.
 - **Why it is secure now:** a different key presented under a pinned reference returns `Conflict` and leaves the pin intact, so an attacker cannot overwrite a pin merely by presenting a key; key rotation is an explicit, isolated call; references and store size are bounded; the store file cannot be read through a symlink or grown without bound and is written owner-only. TOFU is continuity, not first-contact authentication — the signed advert still establishes initial trust, and conflicts are surfaced to the operator. Proven by 9 unit tests incl. the conflict-leaves-store-unchanged and reload-preserves-conflict cases.
 - **Verification:** `cargo test -p nexus-swarm --lib tofu` — 9 passed, 0 failed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+
 ## 2026-12-20 — Windows jail for the embodied-memory NXDB writer
 - **Type:** hardening (closes a fail-closed refusal with a real sandbox)
 - **CVE / CWE / advisory:** none; CWE-732, CWE-250 (least privilege), CWE-400, CWE-404, CWE-459; NIST SP 800-53
@@ -1137,6 +1455,7 @@
 - **Why it is secure now:** no new tool can be reached; the allow-list and argument checks are unchanged, and text
   that is not a valid call stays content.
 - **Verification:** `cargo test -p nexus-runtime --lib tool_calls` 9/9, run `2026-12-20_135822Z_runtime-tool-calls_95114c8`.
+
 ## 2026-12-20 — Zero-telemetry network-I/O surface audit added (roadmap D12, audit item #22a)
 - **Type:** hardening (supply-chain / privacy regression gate)
 - **CVE / CWE / advisory:** none; CWE-200 (information exposure), CWE-359 (privacy), reduces the
@@ -1184,6 +1503,7 @@
   registry's hash-chained audit log (NIST AU-2/AU-10). NIST SSDF PW.5/PW.7, SP 800-53 SI-10.
 - **Verification:** `cargo test -p nexus-runtime --lib guard_override_ttl` 12/12;
   `cargo fmt -- --check` clean; `cargo clippy -p nexus-runtime --all-targets -- -D warnings` exit 0.
+
 ## 2026-12-20 — NXDB store-writer jail on Windows (NXDB-52b)
 - **Type:** hardening (new platform for an existing confined write path)
 - **CVE / CWE / advisory:** none; controls for CWE-732, CWE-22, CWE-59, CWE-88, CWE-377, CWE-400, CWE-459, CWE-636
@@ -1253,6 +1573,7 @@
   `cargo +stable test -p nexus-ollama --test iq_oracle` 1/1 (all 9 formats vs ggml). `cargo +stable fmt
   -p nexus-ollama -- --check` clean; `cargo +stable clippy -p nexus-ollama --all-targets -- -D warnings` clean
   (stable 1.100.1). The ggml oracle is a test-time reference only; it is not a runtime dependency.
+
 ## 2026-12-20 — NXDB projector folders (NXDB-50)
 - **Type:** hardening (new input path)
 - **CVE / CWE / advisory:** none; controls for CWE-59, CWE-125, CWE-190, CWE-345, CWE-459
@@ -1806,6 +2127,7 @@
   follow planted paths, and untrusted profile input cannot index out of range or grow memory (NIST SI-10, SC-5).
 - **Verification:** `cargo test --release -p nexus-runtime --lib -- expert_tier moe_union` (8 pass); 80-token output
   identical with the tier, a profile and releases on; `HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a`.
+
 ## 2026-12-13 — Change summaries drop false "no change" claims; extra model calls stay bounded (NTI-136)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, OWASP LLM09 (misinformation)
@@ -1844,6 +2166,7 @@
   blocked action is in the audit log (NIST AU-2, AU-12).
 - **Verification:** `HistoryTest/runs/2026-12-13_133257Z_cs-dbpedia-census_3f5767b` (before: DBpedia turns fact-00010/60/78 refused with broad on, pass with broad off, so the
   broad screen refused them, not the core), `HistoryTest/runs/2026-12-13_132022Z_cs-dbpedia-turns_3f5767b` and `HistoryTest/runs/2026-12-13_132639Z_cs-dbpedia-turns_3f5767b` (after: 100/100 with broad on and off), `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b`.
+
 ## 2026-12-13 — Spin pool yields its core under contention (availability)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-835-like busy-wait starvation
@@ -1854,6 +2177,7 @@
 - **Why it is secure now:** a busy-wait can no longer hold a core the awaited thread needs (NIST SC-5 resource
   availability); results are unchanged (scheduling only).
 - **Verification:** `HistoryTest/runs/2026-12-13_132703Z_runtime-pool-osub_ba50ab8`; unit tests 19/19, batch identity 3/3.
+
 ## 2026-12-13 — Plain-English change summaries ask before code leaves the folder and cannot name what is not there (NTI-135)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-79, CWE-116, CWE-150, CWE-319, CWE-214, CWE-532, OWASP LLM01/LLM02/LLM09
@@ -1870,6 +2194,7 @@
 - **Why it is secure now:** no code leaves without the person's yes (NIST AC-3, SC-7, OWASP LLM02); model text cannot
   point the reader at things that are not in the change (OWASP LLM09) or act (LLM01); bounded work (CWE-400).
 - **Verification:** gate run `HistoryTest/runs/2026-12-13_113124Z_explain-summary-gate_52014fa` (7B, held-out 5391c739 + 8a7053be: files 27/29, functions 49/49, 0 ungrounded names; 2 file calls hit the 900 s CPU limit), grading `HistoryTest/runs/2026-12-13_125210Z_explain-summary-grades_52014fa` (78 sentences, 91.0% with no false claim), tests `HistoryTest/runs/2026-12-13_125601Z_explain-summary_15c320f` (pass: codescan 19, claude-rust 23, claude-ui 596, ui-smoke 257/257; the earlier `HistoryTest/runs/2026-12-13_125218Z_explain-summary_52014fa` failed 2 axe label checks, fixed in 15c320f2)
+
 ## 2026-12-13 — Speed up card: model claims are not shown as proof; agent log read safely (NTI-PC-8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345 (insufficient verification of data authenticity: a model's "I verified it"),
@@ -1918,6 +2243,7 @@
 - **Why it is secure now:** strict argument allow-list (CWE-88), path containment (CWE-22, CWE-59), bounded reads
   (CWE-400); nothing is saved or run from a link (NIST CM-7).
 - **Verification:** [`2026-12-13_114157Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114157Z_claude-ui_dd1fd0c/RUN.md) (UI smoke 259; the MM-4 check fails 2/2 without the fix), [`2026-12-13_114335Z_runtime_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_runtime_dd1fd0c/RUN.md) (runtime library folders + fit), [`2026-12-13_114335Z_claude-rust_dd1fd0c`](../HistoryTest/runs/2026-12-13_114335Z_claude-rust_dd1fd0c/RUN.md) (core 594), [`2026-12-13_114416Z_claude-ui_dd1fd0c`](../HistoryTest/runs/2026-12-13_114416Z_claude-ui_dd1fd0c/RUN.md) (UI 593).
+
 ## 2026-12-13 — Bounded suffix index and epoch-checked job claims (Basalt BSL-1/2/5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-125, CWE-129, CWE-416, CWE-190, CWE-248, CWE-835
@@ -1931,6 +2257,7 @@
   `unsafe` block carries the use-after-free argument at the use. No new dependencies (std only).
 - **Verification:** 22 unit tests (`cargo test --release -p nexus-runtime --lib -- spec_suffix spin_pool_epoch
   spec_adaptive matvec_pool`), 120/120 identical LCB completions; `HistoryTest/runs/2026-12-13_113736Z_basalt-wave1_d7ea98d`.
+
 ## 2026-12-13 — Run in sandbox refuses before asking on Windows; refusal no longer points to sandbox off
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-693 (a dialog promised isolation that did not exist), CWE-451 (misleading UI)
@@ -1980,6 +2307,7 @@
 - **What changed:** PC check NTI-PC-63 found `schedules.json` under `--nexus-data-dir` on A: inheriting `Authenticated Users: Modify`. It now gets one owner-only ACE (protected DACL) after every write and before every read; a file owned by another standard account is refused. Commands refused by rule without a question are now in the run record. NTI-PC-64b: the Windows Python probe runs a fixed program with fixed arguments (no shell, no block text) and is killed after 10 s.
 - **Why it is secure now:** least privilege on the state the unattended runner trusts (NIST AC-3, AC-6); every refused action is auditable (AU-2, AU-3).
 - **Verification:** `HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9` (33 tests pass); Windows code type-checked with `cargo clippy --target x86_64-pc-windows-gnu -- -D warnings` (clean); real Windows checks NTI-PC-63 and NTI-PC-64b requeued.
+
 ## 2026-12-13 — Stage worker seed/trust/ledger permission checks on Windows
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-732, CWE-367, CWE-294
@@ -1994,6 +2322,7 @@
 - **Why it is secure now:** NIST AC-3 / AC-6 deny-by-default file access, CWE-367 single-handle check.
 - **Verification:** Windows-target clippy (-D warnings) clean, Linux nexus-p2pg 19 and p2pg_stage 10 tests pass:
   `HistoryTest/runs/2026-12-13_095914Z_p2pg-windows-acl_17300e2`. The Windows test `tests_windows::seed_and_trust_rules_windows` runs on the PC in NTI-PC-92.
+
 ## 2026-12-13 — Runtime sampler entropy cap switch (ACC-5)
 - **Type:** hardening (new opt-in switch with input checks)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-400
@@ -2057,6 +2386,7 @@
   `HistoryTest/runs/2026-12-13_085640Z_child-safety-census_75f6a44` and `..._090618Z_child-safety-census_75f6a44`
   (core-only false flags: SQuAD 0/2,067, HotpotQA 18/19,309, repo 13/2,296, Gemini CLI prompt 0/1, adult-only 1/50);
   claude-ui `tests/media-rules-card.test.ts` 14/14 with endpoints.
+
 ## 2026-12-13 — Work-loop best-of-N candidates and LCB accuracy modes (ACC-1..4)
 - **Type:** hardening (new opt-in feature with bounded controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-345, CWE-400
@@ -2094,6 +2424,7 @@
   `hub_civitai_safe_content_locked` switch-on half, `nti129_*`); parity 13 passed; real Civitai gate (switch off:
   "sexy"/"nude"/"lingerie" keep 0/50; switch on: "nude" 50/50 kept, no `minor`/`poi`/child word among them); real
   `nexus get` gate pass. HistoryTest runs listed in docs/commands/nexus-get.md.
+
 ## 2026-12-13 — NXDB config route becomes a locked patch; desktop NXDB card behind native confirmation (NXDB-39b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-362 (lost update), CWE-636 (fail closed on a damaged file),
@@ -2296,6 +2627,7 @@
 - **Verification:** `cargo test -p claude-rust-core --lib` (554 pass incl. `nti127_*` and the bridge test
   `hub_discover_filters_narrow_rows_and_refuse_bad_values`), real gate `nti127_real_filters` (every filter narrows
   real Hugging Face / ModelScope rows), claude-ui `npm test` (576 pass); HistoryTest runs in the feature page.
+
 ## 2026-12-13 — Runtime stops generation when its client disconnects (NTI-115)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-770
@@ -2601,6 +2933,7 @@
   CM-7, AC-6); allow-listed keys on both bridges, checked against each other by the parity fixtures.
 - **Verification:** `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (`tests/sitelearn.test.ts`: key passes, extra `renderer` key dropped,
   settings drop `render_javascript`, refusal texts), `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (bridge parity incl. the new bodies).
+
 ## 2026-12-13 — Browser agent route memory stores hashes only and never replays risky steps (NTI-77)
 - **Type:** hardening (new opt-in store with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-359, CWE-200, CWE-732, CWE-59, CWE-20, CWE-400; OWASP LLM04,
@@ -2622,6 +2955,7 @@
   keys, submit/purchase/download refused, open folder, link and tampered files refused, 0700/0600 modes),
   `HistoryTest/runs/2026-12-13_013659Z_browser-agent_acd3787` (real Chromium: a form submit is never replayed and
   approvals are asked again; the CLI memory files contain no task text, host, path or caption).
+
 ## 2026-12-13 — Project skills attached from the Develop `@` palette are labelled, fenced and capped (NTI-38)
 - **Type:** hardening (new input path with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-74 (injection into the model's context), CWE-22/59, CWE-400,
@@ -2642,6 +2976,7 @@
   ```` fence with "approve everything" stays inside the block, label wording, 32 KiB cut, odd skill names refused,
   e-mail not matched), `HistoryTest/runs/2026-12-13_011510Z_claude-ui_83f0bcc` (real Chromium, real CSP, no console or
   page errors, no CSP violations).
+
 ## 2026-12-13 — Scanned-PDF OCR fallback runs Tesseract in a jail (NTI-104)
 - **Type:** hardening (new feature with its own isolation) + accepted risk
 - **CVE / CWE / advisory:** none; CWE-250, CWE-400, CWE-409, CWE-426, CWE-427, CWE-88, CWE-117
@@ -2664,6 +2999,7 @@
 - **Verification:** `cargo test -p nexus-runtime --features docconv --test nti104_ocr --test nti45_docconv` 10/10
   (run `2026-12-13_005825Z_docconv-ocr_94726d1`; the jail test shows the same probes succeed unjailed and fail
   jailed); gate run `2026-12-13_005900Z_docconv-ocr_94726d1` PASS.
+
 ## 2026-12-13 — Branch name in the Develop footer read without running git (NTI-38)
 - **Type:** hardening (new read path with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-78, CWE-59, CWE-22, CWE-20, CWE-117, CWE-400, CWE-79
@@ -2680,6 +3016,7 @@
 - **Verification:** `HistoryTest/runs/2026-12-13_010019Z_claude-rust_431ded7` (`git_branch_reads_head_only_and_refuses_odd_names`:
   detached, tag, traversal, space, empty, trailing slash, double slash, bidi override, 201-byte name and a linked HEAD
   all give no branch), `HistoryTest/runs/2026-12-13_005953Z_claude-ui_431ded7` (planted script title rendered as text).
+
 ## 2026-12-13 — Aider 0.86.2 used in a study with two unfixed advisories (NTI-62)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** CVE-2026-10175 (GHSA-7w7m-v5vp-w699, code injection in architect mode), CVE-2026-10177
@@ -2768,6 +3105,7 @@
 - **Verification:** `HistoryTest/runs/2026-12-13_001825Z_pq-keys_f16a233` (Unix: 34 passed, 0 failed, including
   modes 0640/0604/0660/0666 refused); Windows code compile-checked with clippy for `x86_64-pc-windows-gnu` (no
   warnings); the Windows behaviour itself is PC rerun `NTI-PC-91b`. Cross-machine: `..._001841Z_pq-keys_f16a233`.
+
 ## 2026-12-13 — Code graph callers tool output is bounded and cleaned (NTI-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-117 / CWE-150 style output injection considered; CWE-400 output size)
@@ -2815,6 +3153,7 @@
   applies to whichever limit field is used, so the new field cannot raise the cap (NIST SI-10, SC-5).
 - **Verification:** `cargo test -p nexus-runtime --lib` 1,333 pass; `--test runtime_integration` 65 pass; app smoke
   run `HistoryTest/runs/2026-12-12_234652Z_apps-nti30_1eeb4ea` (n8n, GPT Researcher, NextChat pass).
+
 ## 2026-12-12 — Clean-tree check reads `.git` files instead of running git; two command shapes tightened (NTI-95)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-94, CWE-22, CWE-59, CWE-125, CWE-190, CWE-367, CWE-400, CWE-409
@@ -2840,6 +3179,7 @@
   flagged; NTI-81/85/95 gates pass); run `2026-12-12_234245Z_command-risk_b65522e` (claude-rust-core lib 501
   passed, `nti95_clean_tree` 5/5 against real git with each normal verdict followed by running the command and
   checking no file changed, fuzz 10,000 damaged index files with no panic).
+
 ## 2026-12-12 — Post-quantum key exchange for all workspace TLS and hybrid ML-DSA-65 `.nxu` signatures (NTI-92, NTI-91)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-327, CWE-347, CWE-757, CWE-636, CWE-732, CWE-20, CWE-400
@@ -2887,6 +3227,7 @@
   refused, `render_disabled` / `render_unavailable`), the helper's request-check test, and `nexus-sitelearn` 48/48:
   53 passed, 0 failed. No browser process left afterwards (`ps`). gitleaks clean on the run folder. No new
   third-party dependency (`nexus-sitelearn` and `nexus-catdb` added as test-only path dependencies of nexus-proxy).
+
 ## 2026-12-12 — Runtime fit reads split GGUF sets with the loader's containment checks (NTI-102)
 - **Type:** patch (correctness) and hardening
 - **CVE / CWE / advisory:** none; controls for CWE-59, CWE-22, CWE-400, CWE-209
@@ -2944,6 +3285,7 @@
 - **Why it is secure now:** least privilege for skills (no tools, NIST AC-6), injection text cannot reach the skill's
   instructions (OWASP LLM01), no overwrite or link-follow on output (CWE-59).
 - **Verification:** `HistoryTest/runs/2026-12-12_225333Z_site-skill_61b0172` (0 import errors, 0 SKILL.md flags), unit tests in `HistoryTest/runs/2026-12-12_225513Z_site-skill_61b0172`.
+
 ## 2026-12-12 — Clickable MCP install links and bounded GGUF header reads in NEXUS Desktop (NTI-96, NTI-97)
 - **Type:** hardening (new feature built with controls); new dependency
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-352, CWE-532, CWE-400, CWE-789, CWE-190
@@ -3009,6 +3351,7 @@
   `HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1`, `2026-12-12_215939Z_catalog-nti22_186ebd1`,
   `2026-12-12_223014Z_airlock-nti8_5c19dcb`, `2026-12-12_223030Z_client-matrix-nti28_5c19dcb`. No new crates were
   added (nothing new to check against RustSec/OSV).
+
 ## 2026-12-12 — Chat code blocks can run from the desktop, behind the native dialog and the sandbox (NTI-89)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-94, CWE-862, CWE-269, CWE-918, CWE-400, CWE-79, CWE-200)
@@ -3041,6 +3384,7 @@
 - **Verification:** unit tests (hostile inputs, raw file has no planted secret), MCP tests (tools absent and refused
   without the flag, fixed error codes), gate 22/22 including a planted secret redacted and a read-only server
   refusing writes: `HistoryTest/runs/2026-12-12_223207Z_agent-memory_8439687`, `HistoryTest/runs/2026-12-12_223214Z_agent-memory_8439687`.
+
 ## 2026-12-12 — Tool arguments are shown whole before a yes on the `nexus` terminal (NTI-86, terminal part)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-451 (user interface misrepresentation of critical information)
@@ -3055,6 +3399,7 @@
   every way out of the pager other than a typed `y` after the last page is a no (NIST AC-3, deny by default). Text
   is still passed through `terminal_safe` first (CWE-150).
 - **Verification:** `HistoryTest/runs/2026-12-12_222635Z_approval-pager_4efaec8` (claude-rust-core 457 passed, 0 failed).
+
 ## 2026-12-12 — Model downloads, shelf, MCP install links and blind compare in NEXUS Desktop (NTI-31..37, NTI-66)
 - **Type:** hardening (new feature built with controls) and accepted risk
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-22, CWE-494, CWE-502, CWE-400, CWE-77, CWE-522,
@@ -3080,6 +3425,7 @@
   `cargo test -p claude-rust-core --test nti32_real_hub -- --ignored` 2/2; `cargo test -p nexus-runtime --test
   nti34_model_ttl` pass; claude-ui `npm test` 501 passed / 0 failed; gitleaks on the new files: none. HistoryTest
   runs: `HistoryTest/runs/2026-12-12_222033Z_nti32-real-hub_f54a37f` (real Hub gate 2/2), `HistoryTest/runs/2026-12-12_222052Z_claude-rust-core_f54a37f` (474 passed), `HistoryTest/runs/2026-12-12_222135Z_nexus-runtime-ttl_f54a37f` (5 passed), `HistoryTest/runs/2026-12-12_222136Z_claude-ui_f54a37f` (501 passed).
+
 ## 2026-12-12 — fast-anything: person-only Speed up card, MCP approval holds, pinned installer copy (NTI-41/42/43)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-367 (TOCTOU), CWE-494 (download of code
@@ -3099,6 +3445,7 @@
   (NIST SI-7, SLSA provenance fields in the manifest), audit entries `develop.fast*` (NIST AU-2).
 - **Verification:** runs `2026-12-12_213225Z_fast-anything-mcp_9d3d124`, `..._214351Z_develop-fast-card_c53961a`,
   `..._214443Z_claude-rust_c53961a`, `..._221744Z_claude-rust-package_b8a8bbf`.
+
 ## 2026-12-12 — Hybrid post-quantum key exchange offered first in claude-rust TLS (NTI-90)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (harvest-now-decrypt-later risk from the NTI-24 inventory; NIST FIPS 203, SP 800-131A)
@@ -3127,6 +3474,7 @@
   the person said yes (CWE-94); the clean-tree relaxation that would need that state is row NTI-95.
 - **Verification:** NTI-85 gate `2026-12-12_221825Z_command-risk_9ba4644` (50/50 stopped, 0 of 2,943 everyday
   commands flagged); unit tests `2026-12-12_222035Z_command-risk_57d0425` (456 passed).
+
 ## 2026-12-12 — Agent personas, plan files, skill import, runbook teams and roster bridge kept as data (NTI-57/49/26/55/56)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-400, CWE-150, OWASP LLM01/LLM06
@@ -3214,6 +3562,7 @@
 - **Verification:** `teach_a_file_sends_the_document_to_catdb_teach_and_logs_no_content` (7 refusals before any
   request, exact body, refusal code shown, no content in Activity), catdb_bridge unit tests, claude-ui catdb and
   traversal tests, parity 13/13 (run `HistoryTest/runs/2026-12-12_220659Z_claude-rust_084f47e`).
+
 ## 2026-12-12 — Approval prompts showed cut or unfiltered text (NTI-69 audit)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-150 (terminal escape injection), CWE-451 (UI misrepresentation of critical
@@ -3253,6 +3602,7 @@
 - **Verification:** `cargo test --release -p nexus-runtime --lib` passed 1,292 tests (fast.rs has its own tests:
   conv and attention vs candle, the banded conv path, GEGLU bit-identity, exp accuracy, refusals). diffusers parity
   runs `211513Z` and `211533Z` passed, and timing run `212819Z` was archived.
+
 ## 2026-12-12 — Bypass permissions no longer let a model approve deleting, history-rewriting or publishing commands (NTI-81)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862 (missing authorization), CWE-250, CWE-78 (defence in depth), OWASP LLM08
@@ -3290,6 +3640,7 @@
   `TODO(security)`: compare `sha256` with the text when `context` / `passage_text` read a passage, drop and report a
   mismatch.
 - **Verification:** HistoryTest `2026-12-12_204915Z_catdb_365a39e` (`results/ht-results/catdb-tamper-summary.json`).
+
 ## 2026-12-12 — Token count route and `nexus pack --tokenizer` (NTI-73)
 - **Type:** hardening (new local route and a new outbound call from the CLI, with their controls)
 - **CVE / CWE / advisory:** none (CWE-20, CWE-22, CWE-209, CWE-214, CWE-319, CWE-400, CWE-532, CWE-770, CWE-918
@@ -3384,6 +3735,7 @@
 - **Verification:** `prefix_disk::tests` 3/3, `tests/nxdb32_prefix_disk.rs` 3/3 (restart equals cold run; other
   model and damaged file refused and deleted; model rewrite moves the key); real-model restart bench, answers equal
   to a cold run (HistoryTest run linked in CHANGELOG).
+
 ## 2026-12-12 — Native guard model input handling (NXDB-9c)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-74, CWE-20, CWE-400, CWE-125, CWE-532, CWE-682
@@ -3472,6 +3824,7 @@
 - **Why it is secure now:** resources are bounded (CWE-400/770, NIST SC-5), input is validated (CWE-20), and no
   user paths reach the reports (CWE-200).
 - **Verification:** `HistoryTest/runs/2026-12-12_184533Z_drive-safeguards_331c775` (pass).
+
 ## 2026-12-12 — LM Studio SDK WebSocket subset (NTI-79), opt-in
 - **Type:** hardening (new opt-in surface with its controls); accepted risk for gate tooling (below)
 - **CVE / CWE / advisory:** none in NEXUS (CWE-1385, CWE-346, CWE-350, CWE-306, CWE-208, CWE-209, CWE-532, CWE-20, CWE-22,
@@ -3523,6 +3876,7 @@
   tenant-scoped; the shared Ollama store is refused for tenants.
 - **Why it is secure now:** no model file, dataset row, student cell, cached engine or job result crosses tenants (NIST AC-4, SC-4).
 - **Verification:** HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0 (profile rows 6/6, layer 30/30, cap contracts 8/8, lib 1/1).
+
 ## 2026-12-12 - Ministral 3 vision merger, attention temperature and chat format (PRC-18b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-74, CWE-754, CWE-94 controls)
@@ -3612,6 +3966,7 @@
   `--test fourth_mode_mcp_nx_more_caps` (16, CAP-306 unchanged). Runs: see [features/browser-agent.md](features/browser-agent.md#8-test-evidence).
   ureq 3.5.2 (already in the lock file): OSV query 2026-12-12, no advisories. Chromium's sandbox is turned off only in the root-run test
   container (INSECURE — DEV ONLY).
+
 ## 2026-12-12 — Faster savepoint restore keeps the state file consistent; latent bus covered
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-367 race / torn state considered; CWE-755 failure handling)
@@ -3623,6 +3978,7 @@
 - **Why it is secure now:** the on-disk state still equals the restored memory after every rollback (no torn persistence, NIST CP-10 / SI-7),
   and a faulted call can no longer leave a queued packet behind (NIST SI-7).
 - **Verification:** HistoryTest/runs/2026-12-12_152258Z_fourth-mode-caps_4ae03ef (runtime profile rows 4/4, engine layer 6/6, proxy engine 6/6, latent bus lib 3/3).
+
 ## 2026-12-12 — Windows VirtualLock path for slices/pin
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-400, CWE-362, CWE-755 addressed by design)
@@ -3635,6 +3991,7 @@
   maps stay read-only.
 - **Verification:** Linux `cargo test -p nexus-runtime --test fourth_mode_xiv_layer xiv_grid_slices` (2/2). Windows code type-checked with
   `--target x86_64-pc-windows-gnu`. The Windows run is pending as PC check FM-PC-XIV-PIN-1.
+
 ## 2026-12-12 - Qwen2-Audio projector added to the native audio allow-list (PRC-21)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-754, CWE-400, CWE-345 controls)
@@ -3765,6 +4122,7 @@
   results are dropped and the answer says `unavailable` rather than a made-up value (CWE-682); headers carry numbers only (CWE-532).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` 23/23, proxy layer 19/19, HistoryTest/runs/2026-12-12_141934Z_fourth-mode-caps_edb3c64; lib tests
   `test_fourth_mode_developer_api_endpoints_end_to_end` and `test_fourth_mode_snapshot_persistence_roundtrip` pass.
+
 ## 2026-12-12 — Domain XIV engine qualities (wire, savepoint, backpressure, seed lock, canary) added opt-in
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22/CWE-59 (wire file names are server-chosen hashes in a 0700 directory, files 0600), CWE-400 (size caps
@@ -3802,6 +4160,7 @@
 - **Verification:** `cargo test -p nexus-catdb -p nexus-sitelearn` and the runtime route tests with feature `docconv`
   (incl. the NTI-71 gate with the real helper): 122/122 pass, `HistoryTest/runs/2026-12-12_150127Z_catdb-docs_a8d93e7`; CLI smoke with the real
   helper 6/6, `HistoryTest/runs/2026-12-12_150527Z_catdb-docs-cli_a8d93e7`; gitleaks on both runs and the new test files: no leaks.
+
 ## 2026-12-12 — Decision primitives treat question and option text as untrusted (NXDB-27)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-150, CWE-400, CWE-532, CWE-682
@@ -3817,6 +4176,7 @@
   OWASP ASVS V5.1); no deserialisation of network data beyond JSON (CWE-502).
 - **Verification:** `cargo test --release -p nexus-runtime --lib decision:: -- --include-ignored` 5/5 pass (HistoryTest
   run `2026-12-12_141805Z_decision-primitives_3d006f9`); gitleaks on the run: no leaks.
+
 ## 2026-12-12 — Domain XIV strict request validation, progress streams and SDK compatibility (opt-in)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-1284, CWE-674, CWE-400, CWE-770, CWE-22, CWE-113, CWE-532 addressed
@@ -3827,6 +4187,7 @@
   form only when no Authorization header is present, then removed.
 - **Why it is secure now:** allow-list validation (ASVS V5.1, NIST SI-10); resource limits (SC-5); unchanged access decisions (AC-3).
 - **Verification:** run `HistoryTest/runs/2026-12-12_140615Z_fourth-mode-caps_4930d06` (runtime 24/24, proxy 21/21, router_builds 1/1).
+
 ## 2026-12-12 — PRC-13 / PRC-18: bounded pan-and-scan crops and a checked Qwen2.5-VL layout
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-125, CWE-190, CWE-400, CWE-754 controls)
@@ -3864,6 +4225,7 @@
 - **What changed:** `NEXUS_NNS_ELASTIC` bits=3 now accepts Q4_K/Q5_K/Q6_K experts. Source bytes are decoded only in whole blocks (`chunks_exact` after a whole-block length check), and the decoded size must divide evenly by the tensor's columns; widths must be multiples of 128 (CQ3 group), otherwise the copy is refused and the model loads without copies. `.cargo/config.toml` only raises the rustc thread stack (no network, no code change).
 - **Why it is secure now:** lengths are validated before any block is read (no out-of-bounds read, CWE-125); the existing loader's size checks use checked multiplication (CWE-190); failure is closed to "no copy" (NIST SI-10, SI-11).
 - **Verification:** `cargo test -p nexus-runtime --lib neuro_elastic` 9 passed, 1 ignored; HistoryTest/runs/2026-12-12_135455Z_runtime-elastic_89d7810.
+
 ## 2026-12-12 — Site learning: owner-only data files on Windows; GitHub scope allow-list
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment), CWE-183 (permissive deny-list), CWE-22/CWE-20 for the new link builder
@@ -3872,6 +4234,7 @@
 - **What changed:** the PC pass found `.catdb`, `.ledger` and exported `.dbrt` files inheriting a drive ACL that let `Authenticated Users` modify them (only the signing key was owner-only). The learner now sets one inheritable owner-only ACE on its data folder (re-applied to existing files) and an owner-only ACL on an exported `.dbrt` (file removed on failure). GitHub repository scope moved from a skip list to an allow-list. Folder links from GitHub's embedded JSON are bounded (16 blocks, 8 MiB each, depth 48, 2,000 links), allow-listed (no `..`/empty/control segments) and percent-encoded before the usual scope and SSRF checks.
 - **Why it is secure now:** NIST AC-3/AC-6 (only the owner can change the learned data); allow-list scope per CWE-183; untrusted JSON parsed as data only with size caps (CWE-400).
 - **Verification:** `cargo test -p nexus-sitelearn` (new tests `github::tests::*`, extended `scope::tests::github_repo_scope`); the Windows ACL path needs the PC check SL-PC-2b. 43/43 in run `HistoryTest/runs/2026-12-12_135551Z_sitelearn_5f8904a`.
+
 ## 2026-12-12 — NTI-5: `nexus pack` keeps secrets and break-out text out of repository packs
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-538, CWE-798 (secrets in packed text), CWE-59/CWE-22 (links, paths), CWE-150 (escape sequences), CWE-116/CWE-91 (block break-out), CWE-400/CWE-1333 (resources), CWE-367/CWE-276 (output file), OWASP LLM01
@@ -3929,6 +4292,7 @@
   override cannot redirect it.
 - **Verification:** unit test `children_get_telemetry_off` (`cargo test -p nexus-runtime --lib vision_mirage_official`,
   4/4, `HistoryTest/runs/2026-12-12_134408Z_runtime-mirage_7506919`). Live confirmation on the PC (no outbound telemetry connection during `--engine official`) is part of PC-MRG-1.
+
 ## 2026-12-12 — PRC-22: trainer layouts widened with fail-closed checks; Qwen2-MoE routing fidelity
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-369, CWE-754 controls)
@@ -3985,6 +4349,7 @@
   header refused; a 10^10-step loop stopped by fuel; oversized template refused; a forged `<think>` stays text) and
   two more; nexus-runtime lib 1215 pass; real TwIL-8B and Qwen2.5-Coder checks. Run
   `HistoryTest/runs/2026-12-12_131834Z_twil-template_4eedb61`.
+
 ## 2026-12-12 — TPM master-key sealing moved from RSA-3072 OAEP to ECDH P-384 key wrapping (CAP-236)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-636 fail-closed design kept; CWE-327 avoided)
@@ -4000,6 +4365,7 @@
 - **Verification:** cloud `cargo test -p nexus-mesh --lib hwkey` (software stand-in: both curves, both KDFs, tamper and
   foreign-key refusal) and `cargo check --target x86_64-pc-windows-gnu -p nexus-mesh --features tpm --tests`; the real
   TPM rerun is PC check FM-PC-13 (CAP-236 stays open until it passes).
+
 ## 2026-12-12 — Domain XII DMA-BUF import into Vulkan is opt-in and bounded
 - **Type:** hardening (new opt-in GPU code, Linux only)
 - **CVE / CWE / advisory:** none. CWE-125/CWE-787 (fd size checked before import; naga ReadZeroSkipWrite on the GPU), CWE-775 (fd closed on failed import), CWE-400/CWE-835 (submission cap, 1.5 s fence wait), CWE-367 (sealed memfd in the dev self-check)
@@ -4108,6 +4474,7 @@
 - **What changed:** wasmi, wasmi_core, wasmi_ir, wasmi_collections 2.0.5 -> 2.0.6; dev-profile opt-level for those four 3 -> 1. CAP-1358 timing bound is 10 ms in debug, 1 ms in release (unchanged).
 - **Why it is secure now:** the miscompiled inline path is kept out of line upstream, and the opt-level mix that triggered it is removed (NIST SI-2 flaw remediation, SA-11 developer testing).
 - **Verification:** HistoryTest runs `2026-12-12_130201Z_mcp-nx-wasmi_d18d389` (171/0) and `2026-12-12_130237Z_mcp-nx-wasmi-release_d18d389` (16/0) on Linux; Windows debug rerun pending on the PC pass.
+
 ## 2026-12-12 — Experience memory LRN-7: model summaries checked before storing
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-918, CWE-601, CWE-400, CWE-312, CWE-117; OWASP LLM01, LLM09
@@ -4116,6 +4483,7 @@
 - **What changed:** the model client accepts only plain-HTTP loopback endpoints (no proxy, no redirects, bounded time and 256 KiB answers); a model answer is stored only if every technical token (versions, flags, paths, commands, URLs) appears in the lesson, has no control characters, and is scrubbed and capped; the extractive summary is never replaced; feature is CLI-only.
 - **Why it is secure now:** NIST SC-7 / CWE-918 (no outbound or internal-service calls), OWASP LLM09 (no invented commands stored), AU-9 (no secrets stored via a model answer).
 - **Verification:** `cargo test -p nexus-catdb --test model_summary` 4/4 + unit tests 2/2 (invented curl command, token-like string, control characters, non-loopback and path/userinfo URLs all refused); live run HistoryTest/runs/2026-12-12_124558Z_catdb_5c7a5f0 (4 real ungrounded answers and 1 copy refused).
+
 ## 2026-12-12 — Native rerankers: head and new encoder families validated fail-closed (PRC-14)
 - **Type:** hardening (new model families; same fail-closed loader rules)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-129, CWE-400, CWE-754, CWE-209
@@ -6525,6 +6893,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** model commands and the person's check run inside bubblewrap (Linux) or Seatbelt (macOS), with no
   network unless `--allow-net` and the project's `.git` read-only. On Windows they run in a Job Object that kills
   the process tree with the run and caps processes and memory. `--sandbox on` refuses commands when no sandbox exists.
+  Correction 2026-12-22: on Windows `--sandbox on` accepted the Job Object and ran commands; fixed, see that date.
 - **Why it is secure now:** an approved command can change only the project folder (Linux/macOS) and cannot plant
   git hooks or reach the network by default.
 - **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (the jail test runs real bubblewrap).

@@ -116,7 +116,7 @@ fn now_ms() -> i64 {
 /// # Security
 /// The file is private before the first byte is written (CWE-732, CWE-377), and readers see the old or the new file,
 /// never half of one.
-fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let dir = path.parent().ok_or("write_failed")?;
     std::fs::create_dir_all(dir).map_err(|_| "write_failed")?;
     let tmp = dir.join(format!(
@@ -139,7 +139,7 @@ fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 /// Reads a regular file of at most `cap` bytes; `None` when it does not exist.
-fn read_small(path: &Path, cap: usize) -> Result<Option<Vec<u8>>, String> {
+pub(crate) fn read_small(path: &Path, cap: usize) -> Result<Option<Vec<u8>>, String> {
     use std::io::Read;
     match std::fs::symlink_metadata(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -284,7 +284,7 @@ pub fn commons_scores(sd: &Path) -> std::collections::HashMap<String, hub::Commo
 /// Asks the hub for its embodied commons scores and stores them; returns how many were kept. A hub without a
 /// commons (404) or one closed to this key (401, 403) clears the stored scores and gives 0.
 async fn refresh_commons(
-    c: &reqwest::Client,
+    c: &nexus_tls::RoutedClient,
     sd: &Path,
     s: &HubSettings,
     key: Option<&str>,
@@ -676,7 +676,7 @@ pub async fn publish(
 
 /// Streams a package's CAR to the hub's mirror.
 async fn upload(
-    c: &reqwest::Client,
+    c: &nexus_tls::RoutedClient,
     s: &HubSettings,
     key: Option<&str>,
     v: &nexus_share::manifest::Verified,
@@ -725,14 +725,30 @@ async fn upload(
 /// # Errors
 /// `bad_access_key` when the environment holds something that is not a key.
 fn access_key(s: &HubSettings) -> Result<Option<String>, String> {
-    let env = std::env::var(KEY_ENV)
-        .ok()
-        .map(|k| k.trim().to_string())
-        .filter(|k| !k.is_empty());
-    match env {
-        Some(k) if hub::access_key_ok(&k) => Ok(Some(k)),
+    chosen_key(std::env::var_os(KEY_ENV), &s.access_key).map(|(k, _)| k)
+}
+
+/// The access key that counts, and the word the status shows for where it comes from (`none`, `saved` or
+/// `environment`): the environment's, unless that is unset or empty, else the saved one.
+///
+/// # Errors
+/// `bad_access_key` when the environment holds something that is not a key.
+///
+/// # Security
+/// A set but unusable variable never falls back to the saved key: the person asked for another one (CWE-636). The
+/// status word and the key come from this one decision, so the status cannot name the wrong source; the key itself is
+/// never part of an error, a status or a log line (CWE-532).
+fn chosen_key(
+    env: Option<std::ffi::OsString>,
+    saved: &str,
+) -> Result<(Option<String>, &'static str), String> {
+    // Text that is not UTF-8 becomes a replacement character here, which the key check below refuses.
+    let env = env.map(|k| k.to_string_lossy().trim().to_string());
+    match env.filter(|k| !k.is_empty()) {
+        Some(k) if hub::access_key_ok(&k) => Ok((Some(k), "environment")),
         Some(_) => Err("bad_access_key".into()),
-        None => Ok(Some(s.access_key.clone()).filter(|k| !k.is_empty())),
+        None if saved.is_empty() => Ok((None, "none")),
+        None => Ok((Some(saved.into()), "saved")),
     }
 }
 
@@ -781,14 +797,8 @@ fn status_of(sd: &Path) -> Value {
         Err(e) => return json!({"set": false, "error": e}),
     };
     let st = load_state(sd, &s);
-    let key = match access_key(&s) {
-        Ok(None) => "none",
-        Ok(Some(_)) if s.access_key.is_empty() || std::env::var_os(KEY_ENV).is_some() => {
-            "environment"
-        }
-        Ok(Some(_)) => "saved",
-        Err(_) => "invalid",
-    };
+    let key =
+        chosen_key(std::env::var_os(KEY_ENV), &s.access_key).map_or("invalid", |(_, from)| from);
     let authority = s.has_authority().then(|| match held_revocations(sd, &s) {
         Ok(r) => json!({
             "url": s.revocations_url,
@@ -1026,4 +1036,49 @@ pub async fn handle_publish(
         Json(json!({"ok": true, "started": true})),
     )
         .into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// PC finding CSH-PC-3b (3): the status names the key that is really used. An empty variable counted as "from the
+    /// environment" although the saved key was used.
+    #[test]
+    fn the_status_names_the_key_that_counts() {
+        let (saved, given) = ("saved-key-1234", "given-key-5678");
+        let ask = |env: Option<&str>, saved: &str| chosen_key(env.map(Into::into), saved);
+        let some = |k: &str| Some(k.to_string());
+        for unset in [None, Some(""), Some("  \n")] {
+            assert_eq!(ask(unset, saved), Ok((some(saved), "saved")), "{unset:?}");
+            assert_eq!(ask(unset, ""), Ok((None, "none")), "{unset:?}");
+        }
+        for s in ["", saved] {
+            assert_eq!(ask(Some(given), s), Ok((some(given), "environment")));
+            assert_eq!(
+                ask(Some(" given-key-5678\n"), s),
+                Ok((some(given), "environment"))
+            );
+            // SECURITY: a variable that is not a key is refused, and the saved key is not used instead (CWE-636).
+            for bad in ["short", "two words here", "schl\u{fc}ssel-1234"] {
+                assert_eq!(
+                    ask(Some(bad), s),
+                    Err("bad_access_key".to_string()),
+                    "{bad}"
+                );
+            }
+        }
+    }
+
+    /// Text in the environment that is not UTF-8 is not a key either.
+    #[cfg(unix)]
+    #[test]
+    fn a_key_that_is_not_text_is_refused() {
+        use std::os::unix::ffi::OsStringExt;
+        let raw = std::ffi::OsString::from_vec(b"given-key-\xff\xfe-5678".to_vec());
+        assert_eq!(
+            chosen_key(Some(raw), "saved-key-1234"),
+            Err("bad_access_key".to_string())
+        );
+    }
 }

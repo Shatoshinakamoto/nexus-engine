@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a4fe973ff8de823ffc192a5bdfe950c06add9d200fb24de3a4c9ac27f0b72a2",
+   "size": 1812
+  },
+  "command.txt": {
+   "sha256": "73b32dbafb71195b0095898e538c10cdb44f568099fa349c1905637dfa35554c",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "34e3ac7ebbf68414fb2d14cbbba740355e691bf8268cf613e2b40f603b6e1886",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "4f0d63f2559f64789cf2e67d15d5c3a7393c9726dd1211c327e00cef02a33265",
+   "size": 1956
+  },
+  "results/summary.txt": {
+   "sha256": "9bff2416da519374e2136b3311010c2097c83f7e9447434e1b475cc03f7c6dd5",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a168cc8d6599beb2ca29a6d6f1a55b61da2d1fdb18c816803cefc047397c936f",
+  "run_id": "2026-12-22_124242Z_browser-agent-nti134_403a716"
+ },
+ "run": {
+  "area": "fast-card-nti147",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "abcb77f92e86b1b03b8aad4e4a9151f9677316c3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T12:51:26Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_125126Z_fast-card-nti147_abcb77f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-147 second half: msvc toolchain pick and hint for the Speed up card (unit tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

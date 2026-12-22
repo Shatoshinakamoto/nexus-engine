@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fc74e0023e59afb558d269d8cff3f87810e2f1f781fed3ec2d22f04613bc82d4",
+   "size": 1969
+  },
+  "command.txt": {
+   "sha256": "5d23f02b63a5308b7718655ad7cf44895c4e7517d0307d35d8add4f9ac99a45e",
+   "size": 259
+  },
+  "environment.md": {
+   "sha256": "d5634ff75d65aa1f257ddb498c26b0df665ca814345f7a571732ee1233293c22",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "6eece2b659661ee83837b573e495f0b2540aa9d1ae7218ed9628284df068fdc1",
+   "size": 3007
+  },
+  "results/summary.txt": {
+   "sha256": "ab13eb0cf41ddd8ea37146d07bddc269c2494f8fa30ee044b613f21ac71e336c",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "23ad2ea9fa996fe2ce125b49c04c645f3b90d6cd36447a5d53e952cf5ecc7bc4",
+  "run_id": "2026-12-22_140601Z_site_fdb81da"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "87f27965e23042d68b8033306024a608f086f090",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T14:24:27Z",
+  "dirty": true,
+  "duration_s": 3.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_142427Z_bench_87f2796",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 55,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Benchmark scripts write the same bytes on Windows and Linux: unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

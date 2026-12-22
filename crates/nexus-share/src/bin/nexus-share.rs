@@ -80,7 +80,7 @@ const USAGE: &str = "usage:
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
          [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
-         [--sort newest|score|type|value] [--limit N] [--offset N]";
+         [--sort newest|score|type|value|smallest] [--limit N] [--offset N]";
 
 fn fail(code: &str) -> ! {
     let _ = writeln!(std::io::stderr(), "error: {code}");
@@ -206,6 +206,7 @@ fn query(a: &Args, text: Option<String>) -> Query {
             Some("score") => SortBy::Universal,
             Some("type") => SortBy::TypeScore,
             Some("value") => SortBy::Value,
+            Some("smallest") => SortBy::Smallest,
             Some(_) => fail("bad_sort"),
         },
         limit: num("--limit").unwrap_or(50),
@@ -382,7 +383,8 @@ fn main() {
             let pr = profile_model(&p, a.has("--hash")).unwrap_or_else(|e| fail(&e));
             print_json(&serde_json::json!({
                 "format": pr.format, "sha256": pr.sha256, "name": pr.name, "architecture": pr.architecture,
-                "family": pr.family, "layers": pr.layers.len(), "compat": pr.to_compat(),
+                "family": pr.family, "layers": pr.layers.len(), "role": pr.role, "split_files": pr.split_files,
+                "compat": pr.to_compat(),
             }));
         }
         "fit" => {

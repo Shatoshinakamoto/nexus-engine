@@ -13,7 +13,8 @@
 //             output folder are refused, and a refused job never deletes the folder that was already there.
 //          3. The opt-in category database (`/v1/nexus/catdb/*`) is off by default (409), and once on it creates a
 //             database, teaches categories, routes prompts, and adds routed context to a chat through
-//             `nexus_catdb` (the prompt grows) or through a bound model with `auto_bound`.
+//             `nexus_catdb` (the prompt grows) or through a bound model with `auto_bound`, on `/v1/chat/completions`
+//             and on `/api/chat` (the desktop's Chat view).
 // Inputs/Outputs: synthetic models built in a scratch folder under CARGO_TARGET_TMPDIR (removed on drop), a server
 //                 on 127.0.0.1 with an OS-assigned port. No network beyond loopback, no real weights, CPU only.
 // Security controls exercised: deny by default (catdb off, CWE-306 / NIST AC-3), name allow-list (CWE-22), weights
@@ -316,6 +317,60 @@ async fn catdb_is_opt_in_and_adds_routed_context_to_chats() {
     assert_eq!(st, 200);
     let (_, auto) = post(&base, "/v1/chat/completions", chat(json!({}))).await;
     assert_eq!(auto["usage"]["prompt_tokens"].as_u64().unwrap(), p1);
+
+    // `/api/chat`, the route of the desktop's own Chat view, gives the same context (2026-12-22: it gave none, so
+    // "Use with bound models automatically" did nothing there).
+    let ollama = |extra: Value| {
+        let mut b = json!({"model": "tiny", "stream": false, "options": {"num_predict": 1, "temperature": 0.0},
+            "messages": [{"role": "user", "content": "when is the rocket orbit timing"}]});
+        if let (Some(o), Some(e)) = (b.as_object_mut(), extra.as_object()) {
+            o.extend(e.clone());
+        }
+        b
+    };
+    let tokens = |v: &Value| v["prompt_eval_count"].as_u64().unwrap();
+    let (st, auto) = post(&base, "/api/chat", ollama(json!({}))).await;
+    assert_eq!(st, 200, "{auto}");
+    assert_eq!(tokens(&auto), p1, "auto-bound context on /api/chat");
+    let (_, v) = post(
+        &base,
+        "/v1/nexus/catdb/config",
+        json!({"enabled": true, "auto_bound": false}),
+    )
+    .await;
+    assert_eq!(v["auto_bound"], false, "{v}");
+    let (_, plain) = post(&base, "/api/chat", ollama(json!({}))).await;
+    assert_eq!(tokens(&plain), p0, "nothing is added with the switch off");
+    let (_, named) = post(&base, "/api/chat", ollama(json!({"nexus_catdb": "notes"}))).await;
+    assert_eq!(tokens(&named), p1, "a named database is used");
+    // SECURITY: a name that is not there is refused, never ignored (CWE-754).
+    let (st, v) = post(
+        &base,
+        "/api/chat",
+        ollama(json!({"nexus_catdb": "missing"})),
+    )
+    .await;
+    assert_eq!(st, 400, "{v}");
+    assert!(v.to_string().contains("catdb: "), "{v}");
+
+    // A damaged settings file adds nothing to a chat that did not ask for a database, and still refuses one that did.
+    fs::write(models.join(".nexus-catdb").join("catdb.json"), b"{broken").unwrap();
+    for (path, body, count) in [
+        ("/api/chat", ollama(json!({})), "/prompt_eval_count"),
+        (
+            "/v1/chat/completions",
+            chat(json!({})),
+            "/usage/prompt_tokens",
+        ),
+    ] {
+        let (st, v) = post(&base, path, body.clone()).await;
+        assert_eq!(st, 200, "{path}: {v}");
+        assert_eq!(v.pointer(count).and_then(Value::as_u64), Some(p0), "{path}");
+        let mut asked = body;
+        asked["nexus_catdb"] = json!("notes");
+        let (st, _) = post(&base, path, asked).await;
+        assert_eq!(st, 400, "{path}: an explicit database is refused");
+    }
 }
 
 /// NXDB-51: GGUF -> NXDB model folder -> `.nexus`, over the real convert job route.

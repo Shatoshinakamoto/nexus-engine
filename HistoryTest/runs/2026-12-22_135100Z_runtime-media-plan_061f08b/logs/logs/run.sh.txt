@@ -1,0 +1,18 @@
+#!/bin/sh
+# Scratch: one measurement at a time (memory and timing), quick checks first.
+cd /tmp/ltx-build/e30 || exit 1
+SD=/home/user/ltxmodels/sd-turbo
+./paths loader $SD 256,256,1,1 512,512,1,4 > loader.jsonl 2> loader.err; echo rc=$? >> loader.err
+./paths hook $SD 256,256,2,1 512,512,1,4 > hook.jsonl 2> hook.err; echo rc=$? >> hook.err
+NEXUS_SD_LOAD=buffered ./probe $SD 256 256 1 > buffered.jsonl 2> buffered.err; echo rc=$? >> buffered.err
+python3 -I /home/user/nexus-engine/scripts/real/media_plan_cells.py run --probe ./probe --sd-dir $SD --out cells.jsonl \
+  --cell 128,128,2,banded,fit --cell 256,256,2,banded,fit --cell 384,384,2,banded,fit --cell 512,512,2,banded,fit \
+  --cell 640,640,2,banded,fit --cell 768,768,2,banded,fit \
+  --cell 256,256,1,full,fit --cell 512,512,1,full,fit --cell 768,768,1,full,fit \
+  --cell 256,256,1,tiny,fit --cell 512,512,1,tiny,fit --cell 768,768,1,tiny,fit \
+  --cell 512,768,2,banded,check --cell 384,384,4,banded,check --cell 576,704,1,full,check --cell 704,576,1,tiny,check \
+  --cell 128,128,2,banded,fit,sliced --cell 256,256,2,banded,fit,sliced --cell 384,384,2,banded,fit,sliced \
+  --cell 512,512,2,banded,fit,sliced --cell 640,640,2,banded,fit,sliced --cell 768,768,2,banded,fit,sliced \
+  --cell 512,768,2,banded,check,sliced --cell 384,384,4,banded,check,sliced --cell 768,768,1,full,check,sliced \
+  > grid.log 2>&1; echo rc=$? >> grid.log
+echo done > run.done

@@ -173,8 +173,12 @@ the value figures. `nexus-share index-scores FILE` loads it into the listing ind
 `item_type_scores`; a full snapshot each time) and `nexus-share search` gains the filters of plan section 10:
 `--min-score`, `--type SIG [--min-type-score N]`, `--bench-verified` (network-only Universal Score present; named so
 it is not confused with the publisher MFA badge) and `--sort score|type|value`; each listing in the results carries
-a `scores` object. A listing matches its scores by listing CID (what the hub queues jobs under), else by its one
-file's CID (a model benchmarked as a bare GGUF), else by its content root CID. Signed manifests are unchanged.
+a `scores` object. A listing matches its scores by listing CID (what the hub queues jobs under), else by the CID of
+its one content file (a model benchmarked as a bare GGUF), else by its content root CID. Documents (`.md`, `.txt`,
+`LICENSE`, `NOTICE`) don't count as content, because a full copy of an Apache-2.0 or MIT model must carry its licence
+text (CSH-22). A config, a tokenizer or a second weights file does: the score of one file would not be about all of the
+package (CWE-345). Until 2026-12-22 only a listing with exactly one file matched, so a model posted with its licence
+text showed no score; an existing index is corrected when it is next opened. Signed manifests are unchanged.
 Real check of the index side: the real Qwen2.5-0.5B Q4_K_M GGUF packed as a signed model listing picks up its
 network scores (T→T 92) next to 834 import-only models, filters and sorts behave, hostile filter values and a
 malformed scores file are refused ([`HistoryTest/runs/2026-12-22_053637Z_bench_9529b52`](../../HistoryTest/runs/2026-12-22_053637Z_bench_9529b52/RUN.md), gate
@@ -236,7 +240,7 @@ judge needs a larger model (PC or GPU provider).
 Master admins approve or reject imported records in the master's review queue (nexus-p2p-private
 `docs/features/bench-import-reviews.md`), and the master serves a signed list of decisions. `src/review.rs` verifies
 that list against a pinned master key (Ed25519 over `"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list`, canonical list,
-allow-listed reasons, one decision per digest) and every command that reads records takes `--reviews FILE
+allow-listed reasons, one decision per digest) and every command that reads import records takes `--reviews FILE
 --reviews-key HEX`: a rejected import is refused (`rejected_in_review:<reason>`); `--reviewed-only` also refuses
 imports nobody approved (`not_reviewed`). A digest is SHA-256 of the import record's canonical bytes, the same on
 both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.
@@ -338,6 +342,41 @@ hosts that serve the model now measured). The file carries no key, record id or 
 The community hub reads it for its hardware view (its row CSH-31) with its own strict reader; the example file
 `crates/nexus-bench/tests/data/hardware-export-v1.json` keeps the two readers in step.
 
+### Evidence lines for records kept elsewhere (NBS-48, first part)
+
+Other stores keep their own records about models and want to say "this model scored X on benchmark Y" with a
+proof: nexus-database keeps a lineage record for a model that was merged, grown or converted (its row NXDB-73).
+Such a store must not copy the signature check, and it knows its files by plain SHA-256, not by content id.
+`evidence::EvidenceLine::from_signed` (`nexus-bench evidence`) is the bridge: it verifies a signed result with the
+one verifier of this crate and gives one short JSON line (`nexus-bench-evidence-v1`, at most 4 KiB) with the
+record's SHA-256 and id, the signer, the model's content id, the benchmark, the value in whole millionths, which
+direction is better, the number of items, the hardware text and the time.
+
+```mermaid
+flowchart LR
+  R[signed result bytes] --> V{HostResult::verify}
+  V -->|refused| X[no line at all: exit 1]
+  V -->|verified| G{registry knows the benchmark and its version?}
+  G -->|no| X
+  M[model file, optional] -->|one pass: content id + SHA-256| C{content id = record's model_cid?}
+  C -->|no| X
+  G -->|yes| L[evidence line]
+  C -->|yes: adds model_sha256| L
+  L --> S[store beside its own record, e.g. an NXDB lineage]
+  S -->|read back| P[EvidenceLine::parse: strict values, unknown fields ignored]
+```
+
+Three choices matter. The constructor takes the record's **bytes**, not a parsed record, so no caller can pair one
+record's values with another file's hash. With a model file the call is strict: every record must name that file,
+and one that does not stops the whole call (`model_mismatch`); nothing is printed until every input passed, so a
+store never keeps half a list. And the line carries `settings_sha256`, a hash over the benchmark, its version, the
+item data hash and the run settings: two lines are a fair comparison (before and after a merge, for example) only
+when it is equal. The reader ignores fields it does not know and refuses everything else that is off, including a
+known field given twice; the shared vector file keeps a reader written elsewhere in step with this one.
+
+The second half of the row, escalation that picks the next model by a minimum score, is described
+[below](#escalation-picks-the-next-model-by-a-minimum-score-nbs-48-second-part).
+
 ### Smallest installed model that is good enough (NBS-47, first part)
 
 `host::local_score` gives a model's score on this computer: the newest result that this computer's own key signed for
@@ -398,6 +437,36 @@ Not built yet: the same card's comparison with the network's score for that mode
 runtime pick inside a chat request by itself. Models stored as folders (multi-file safetensors, NXDB) are not
 candidates yet. The card has not been clicked through in the packaged desktop app on Windows (PC check).
 
+### Escalation picks the next model by a minimum score (NBS-48, second part)
+
+`nexus-runtime decide` answers decisions (one of several options, a level on a scale, yes or no) with one probability
+per option. With `--escalate-below T` a small model answers all of them, and only the ones it is unsure about are asked
+once more of a larger model. The larger model can be named, or a score chooses it with the same rule as the pick above:
+the smallest single-file model of a folder that is larger than the first model and whose newest own signed result meets
+the minimum.
+
+```mermaid
+flowchart LR
+  I[items] --> F[small model] -- sure --> O[answers]
+  F -- unsure --> P{"smallest larger model\nwith gsm8k >= 0.6 here"}
+  P -- found --> L[larger model, once] --> O
+  P -- nobody --> U[marked uncertain] --> O
+```
+
+"Unsure" is the nexus-database rule (`nxdb::escalate`: threshold, confidence read through a fitted temperature, one
+escalation at most), called unchanged; that repository's row is NXDB-74. "Good enough" is `bench_pick`, also unchanged.
+Module: `crates/nexus-runtime/src/decide_escalate.rs`. Every output line says which model answered, how sure it was, why
+an item is still uncertain, and, when a score chose the model, the content ids of the model and of the signed result.
+
+- A model whose confidence can't be read (no stored temperature) is not taken, however good its score is.
+- A minimum that nobody meets is not lowered: the unsure items stay `uncertain`.
+- When the second model fails, the first answers are printed, marked, and the command ends with exit code 1.
+- Nothing leaves the computer and no gateway is involved: models, results and key are local. Asking a peer instead of a
+  local second model is not built.
+
+Flags, output fields and exit codes: [decide.md](../commands/decide.md). How the decisions work:
+[decision-primitives.md](decision-primitives.md).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -416,6 +485,11 @@ candidates yet. The card has not been clicked through in the packaged desktop ap
 | Old numbers of a changed machine staying on a page | A newest result older than the age limit (30 days by default) or dated in the future counts for nobody; expired cards are ignored; a row can't be newer than its file | CWE-613 |
 | A tiny run putting "100 %" on a page | A newest result with fewer than `--min-items` items (100 by default) counts for nobody; the file records the limit and each row its smallest run | CWE-345 |
 | A hostile or broken hardware export reaching a page | Unsigned by design, so taken only from a trusted local producer; the reference reader refuses unknown fields, unsorted or doubled entries, counts above their parent's, values outside their own range and files over 64 MiB; the writer runs the reader's checks before it writes | CWE-20, CWE-400, NIST SI-10 |
+| A store citing a score that no signed record backs | `evidence.rs`: a line is made only from bytes that passed `HostResult::verify`, and names them by SHA-256 and id; a changed, unsigned, non-canonical or other kind of record gives no line, and one refused input stops the whole call with nothing printed | CWE-345, CWE-347, CWE-636, NIST SI-7, AU-10 |
+| A score bound to the wrong model file | The model's SHA-256 is printed only when the file's content id equals the signed `model_cid`; any other file stops the call (`model_mismatch`); both ids come from one pass over the bytes and a file that changed size while read is refused; links are not followed | CWE-345, CWE-367, CWE-59 |
+| Numbers set side by side that were measured differently | A result on another benchmark version than the registry's is refused; every line carries `settings_sha256` (items and run settings) and the direction of the metric | CWE-345 |
+| A hostile or broken evidence line reaching a store | Unsigned by design, so taken only from the store's own `nexus-bench` run; the reference reader caps a line at 4 KiB before parsing, refuses another format or kind, fractions, wrong types, hashes that are not 64 lower-case hex digits, a record id that does not carry the stated hash and a known field given twice; the writer runs the same checks before it prints | CWE-20, CWE-400, CWE-436, NIST SI-10 |
+| A mistyped option silently weakening a check | `cli.rs`: each command has a list of the options it takes and the number of its arguments; anything else, an option without its value or with two values stops the tool with exit 2 before a file is read or a key made (a mistyped `--require-pq` would otherwise drop the post-quantum requirement); unit tests try every option on every command; error text shows the caller's words escaped | CWE-636, CWE-20, CWE-117, NIST SI-10 |
 | A flood of made-up hardware classes | A model keeps its 64 classes with the most hosts; 1,000,000 results and cards per build; class texts follow the record rule `[a-z0-9-]{1,48}` | CWE-400 |
 | A flood of claims or re-runs slowing a peer down | 100,000 records of each kind, 32 verify and 32 tiebreak re-runs per result, bounded claim times | CWE-400 |
 | Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
@@ -446,6 +520,8 @@ $B block signed/ --model name:mymodel --readme README.md --out README.new.md   #
 $B queue tally records/ --admitted KEY1,KEY2,KEY3   # this peer's verdict per result and standing per key
 $B host export records/ --out hardware.json --admitted KEY1,KEY2,KEY3   # scores per model and hardware class
 $B host export-check hardware.json                                      # what a reader must check
+$B evidence records/ --model-file model.gguf > evidence.jsonl            # one line per verified result, bound to the file
+$B evidence-check evidence.jsonl                                         # what a store must check when it reads them
 # Published scores (network access needed only for the download step)
 python3 -I scripts/research/nbs_fetch_sources.py --out /tmp/nbs-src
 $B import epoch /tmp/nbs-src/epoch --key-dir ~/.config/nexus/bench --out-dir records/ --pq
@@ -545,6 +621,17 @@ the workspace applies.
   does not have. The file is unsigned: a page must get it from its own trusted producer. Nothing writes the file on
   a schedule or passes it between peers yet, and the desktop does not show it; the community hub reads it.
 
+- Evidence lines (NBS-48): a line is a derived, unsigned summary. It says what one signed record states, not that
+  another node confirmed the value, that the signer is one you admit, or that the hardware text is true. A store
+  must make its lines with its own `nexus-bench`, or keep the signed records and check again; `evidence-check` only
+  says a line is well formed. Without `--model-file` a line names the model by content id alone, so a store that
+  knows files by SHA-256 can't bind it. Only result records get a line: published (imported) numbers and judge
+  grades do not. Hashing the model reads the whole file once (about 20 s for 491 MB in a debug build).
+
+- Escalation by score (NBS-48): a benchmark score is a hint about another kind of question, so set the minimum above the
+  first model's own score and measure on your own items. The first model's score is not looked at for you. The output is
+  not signed. Only the command line escalates; the runtime's HTTP routes do not.
+
 ## 7. Troubleshooting
 
 | Error | Meaning / fix |
@@ -560,10 +647,44 @@ the workspace applies.
 | `queue tally` says `disputed` | One objector alone, or re-runs that disagree with each other. Another admitted peer must re-run it as a tiebreak. |
 | `host export` writes no row for a host | Look at `left_out` in its output: `stale` (the host's newest run is older than `--max-age-days`, or its clock is ahead), `too_few_items` (its newest run has fewer than `--min-items` items, for example a quick test run after the full one), `other_version` (run on another version of the benchmark), `not_admitted`, `not_on_card` (with `--cards-only` the host's live card must list its newest run: sign a new card), `superseded` is only an older run of the same host. `skipped_files` counts files that are not a valid card or result. |
 | `bad_hardware_file`, `bad_hardware_format`, `bad_hardware_entry` | A `nexus-bench-hardware-v1` file has an unknown field or another shape, another format or a bad header, or an entry that breaks a rule (order, doubles, counts, ranges). It was edited or written by another version: run `host export` again. |
+| `evidence` prints nothing and says `model_mismatch` | One record in the call is about another model than `--model-file`. The call is all or nothing: name only that model's records, or leave the option out to get lines without `model_sha256`. |
+| `evidence` says `other_version`, `unknown_benchmark` or `bad_json` | The result was run on another version of the benchmark than this registry scores, the registry does not know the benchmark, or the file is not a result record (a host card, an import or a queue record). Leave that file out. |
+| `evidence-check` says `bad_evidence_line`, `bad_evidence_entry`, `bad_evidence_format`, `unknown_evidence_kind` or `evidence_line_too_long` with a line number | That line was edited, cut or written by another tool or a newer format. Make it again from the signed record with `nexus-bench evidence`. |
+| `error: unknown option`, `needs a value`, `given more than once`, `an argument is missing`, `unexpected argument` (exit 2) | The command line does not fit the command; the help lines below the error show what it takes. Nothing was read or written. Since NBS-56 this holds for every command: a script that passed an option which did nothing now stops, so remove that option ([rules](../commands/nexus-bench.md)). |
+| `missing_confirmed` | `host check` got `--admitted` or `--tolerance` without `--confirmed`, where they would do nothing. Add `--confirmed N`, or leave them out. |
 | `bad_registry_text` | A registry title or unit is too long or holds control characters, so no export is written; fix the registry entry. |
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
+
+- Escalation by score (NBS-48, second half): 9 unit tests in `decide_escalate.rs`, 2 command-line tests, and the gate
+  `scripts/real/nbs_decide_escalate_check.sh` with the real binaries, three tiny models and two real ones (the 1.5B
+  model is chosen by its signed GSM8K score of 72 of 100) in
+  [`2026-12-22_162340Z_bench_1a699c7`](../../HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md) (pass);
+  300 test questions in [`2026-12-22_163135Z_bench_1a699c7`](../../HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md)
+  (0.5B alone 198 right, 1.5B alone 250, the 0.5B asking the 1.5B below 0.8 confidence 246 with 196 asked twice; what
+  that means is in [decision-primitives.md](decision-primitives.md), section 8).
+- Strict options (NBS-56): 4 unit tests in `cli.rs` (every option tried on every command, help text and table equal)
+  and 3 tests with the real program in `tests/cli_options.rs` (nothing read, written or signed after a refusal; the
+  synopsis on the docs page equals the help text), in
+  [`2026-12-22_151130Z_bench_125f885`](../../HistoryTest/runs/2026-12-22_151130Z_bench_125f885/RUN.md) (234 tests of nexus-bench and nexus-share passed). The 29 check
+  scripts that call the tool, five of them in nexus-p2p-network, all pass with the new program:
+  [`2026-12-22_151158Z_bench_125f885`](../../HistoryTest/runs/2026-12-22_151158Z_bench_125f885/RUN.md) (21 of 22; `nbs_pack_real.sh` broke its own pipe),
+  [`2026-12-22_151529Z_bench_da3b86c`](../../HistoryTest/runs/2026-12-22_151529Z_bench_da3b86c/RUN.md) (6 of 9, `nbs_pack_real.sh` among them),
+  [`2026-12-22_153000Z_bench_da3b86c`](../../HistoryTest/runs/2026-12-22_153000Z_bench_da3b86c/RUN.md) (2 of the 3 left) and
+  [`2026-12-22_153554Z_bench_da3b86c`](../../HistoryTest/runs/2026-12-22_153554Z_bench_da3b86c/RUN.md) (the last one, after p2pbench learned to wait when
+  Hugging Face answers "too many requests"). The notes of the runs say why the others failed at first.
+- Score of a model posted with its licence text (NBS-26 fix): `a_model_with_its_licence_text_shows_its_score` in the
+  crate tests above and `scripts/real/nbs_index_scores_real.sh` with the real model and 833 real scored models in
+  [`2026-12-22_151158Z_bench_125f885`](../../HistoryTest/runs/2026-12-22_151158Z_bench_125f885/RUN.md); the 38 runtime tests that read the index in
+  [`2026-12-22_155527Z_runtime_012e10d`](../../HistoryTest/runs/2026-12-22_155527Z_runtime_012e10d/RUN.md). Both crates again on the merged tree:
+  [`2026-12-22_155948Z_bench_c8d56c6`](../../HistoryTest/runs/2026-12-22_155948Z_bench_c8d56c6/RUN.md).
+
+- Evidence lines (NBS-48, first half): 9 unit tests in `evidence.rs` and 2 tests that pin the shared vector file to
+  the writer and the reader, in [`2026-12-22_131943Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_131943Z_bench_9a88a96/RUN.md) (130 crate tests passed); the gate
+  `scripts/real/nbs_evidence_check.sh` with the real binaries in [`2026-12-22_132000Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_132000Z_bench_9a88a96/RUN.md)
+  (pass); the five real result records of Qwen2.5-0.5B with the real 491 MB model file in
+  [`2026-12-22_132009Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_132009Z_bench_9a88a96/RUN.md) (pass; each line's record hash and the model's SHA-256 equal `sha256sum`).
 
 - Scores per hardware class (NBS-55): 10 unit tests in `hardware.rs` and 2 tests that pin the example file to the
   reader, in [`2026-12-22_124433Z_bench_d1ccc43`](../../HistoryTest/runs/2026-12-22_124433Z_bench_d1ccc43/RUN.md) (119 crate tests passed); the gate

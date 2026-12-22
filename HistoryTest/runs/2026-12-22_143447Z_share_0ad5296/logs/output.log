@@ -1,0 +1,93 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `dev` profile [unoptimized] target(s) in 0.33s
+ok listed fit-nxu
+ok listed fit-peft
+ok listed fit-prompt
+ok fit answers 200
+ok best grade first, then by name
+ok matching layers are a compatible variant
+ok other layer sizes are incompatible, with the reason
+ok an unreadable model is listed as unknown format
+ok the adapter's base is shown
+ok looking at the fit hashes nothing
+ok exact after reading the file once
+ok the hash is remembered
+ok remembered hashes are owner-only
+ok another file's hash does not make it the base
+ok an adapter that names no base file never asks for hashing
+ok a prompt is not an adapter
+ok a bad CID is refused
+ok an unlisted CID is not found
+ok a path as model name is refused
+ok a model that is not installed is not found
+ok unknown body fields are refused
+ok no token refused (GET)
+ok no token refused (POST)
+ok cross-origin POST refused
+ok a second hashing job is told busy while the first one runs
+ok hashing works again after the app left in the middle of a job
+ok the job the app left was finished and its hash kept
+reading 256 MiB took about 3 s
+ok plain search lists all three
+ok fits my models: the adapter made for an installed model
+ok licence filter
+ok licence and kind
+ok smallest first
+ok size cap
+ok a score floor hides unscored listings
+ok publisher filter
+ok another publisher has nothing
+ok refused: sort=random()
+ok refused: licence=MIT%3B%20DROP%20TABLE%20items
+ok refused: min_score=1001
+ok refused: publisher=xyz
+ok refused: fits=all
+ok refused: fits=mine&kind=model
+ok refused: min_type_score=5
+ok refused: nope=1
+ok listed fit-late
+ok a model without the adapter's block says which blocks it has
+ok a part whose first file is missing is described as a part
+ok a picture encoder is described as an encoder
+ok a split model is one row, named by its first file
+ok its size is that of all its files
+ok a layer of its second file counts
+ok no exact match is offered for a split model
+ok asking for it anyway hashes nothing and claims nothing
+ok no hash of a part is remembered
+ok no reason guesses that a file has fewer layers
+ok a link in place of a part does not complete the model
+ok nexus-share profile reads all files of a split model
+ok nexus-share profile names an encoder
+ok fits my models with no models gives nothing
+ok fit with no models is an empty list
+ok listed fit-real
+ok real model: header read (format and family)
+ok real model: an adapter with its layer size fits
+ok real model: a 64x64 adapter does not fit, with the real size in the reason
+real model family: qwen2
+nexus-share 0.1.0
+PASS

@@ -6,7 +6,7 @@ Status: **Experimental, core built 2026-12-21** (crate `crates/nexus-share`, com
 Built 2026-12-21 later the same day: the local listing index with full-text search, filters and signed index
 snapshots (CSH-8), README previews plus the desktop preview card (CSH-9), and the search/index commands (CSH-11 part).
 Also built: block stores, the block request protocol and a resumable multi-peer fetch with per-block checks, the
-`share.community` swarm switch and request routing (CSH-12, runtime wiring to live sessions still open), and signed
+`share.community` swarm switch and request routing (CSH-12; the runtime wiring followed as CSH-12b), and signed
 provider leases with availability counts (CSH-13). Runtime seeding/fetch over live swarm sessions (CSH-12b), the
 gateway hub routes (P2P-AI CSH-14..17) and the model-kind licence checks (CSH-22: registry lookup, licence file for
 attribution licences, pointer-only for unknown or no-redistribute licences, no seeding of pointer-only items, size
@@ -16,6 +16,9 @@ client (CSH-20/21) is built too: off unless `NEXUS_SHARE_IPFS=on`, it finds trus
 Routing V1, fetches CARs and verifies them locally, and pins on the person's own pinning service or local Kubo
 (runtime routes `/v1/nexus/swarm/share/ipfs/*`, section 4a). The desktop Community card (CSH-10) was added
 2026-12-22. The nexus-share crate itself has no network code (its `ipfs` module only builds URLs and parses answers).
+Also 2026-12-22 (plan part 2): fit grades in the desktop (CSH-44: "Check against my models" on every adapter
+listing, runtime route `/v1/nexus/swarm/share/fit`) and the full search filters in the desktop (CSH-45: licence,
+size, score, sort, post-quantum only, older versions and "only adapters that fit my models"); see section 4c.
 
 ## 1. Overview
 
@@ -38,15 +41,15 @@ This core makes those packages and checks them:
 
 ```mermaid
 flowchart LR
-  S[person's folder] -->|stage: copy, redact, kind check| T[staging copy]
-  T -->|hash files, UnixFS DAG| M[unsigned manifest]
-  M -->|sign Ed25519 (+ ML-DSA-65)| SM[manifest.json canonical]
-  T -->|export| C[content.car]
-  SM & C --> P[(any provider: peer, hub, IPFS)]
-  P -->|install: verify signature, re-hash blocks, root CID, file hashes, kind check, compat| I[new folder]
-  A[LoRA compat block] --> F{fit grade}
-  MP[model profile: GGUF / safetensors headers] --> F
-  L[lineage graph] --> F
+  S["person's folder"] -->|"stage: copy, redact, kind check"| T["staging copy"]
+  T -->|"hash files, UnixFS DAG"| M["unsigned manifest"]
+  M -->|"sign Ed25519 (+ ML-DSA-65)"| SM["manifest.json canonical"]
+  T -->|"export"| C["content.car"]
+  SM & C --> P[("any provider: peer, hub, IPFS")]
+  P -->|"install: verify signature, re-hash blocks, root CID, file hashes, kind check, compat"| I["new folder"]
+  A["LoRA compat block"] --> F{"fit grade"}
+  MP["model profile: GGUF / safetensors headers"] --> F
+  L["lineage graph"] --> F
 ```
 
 Modules: `canonical.rs` (signed JSON text), `manifest.rs` (fields, checks, sign/verify), `cid.rs` + `unixfs.rs` +
@@ -61,6 +64,14 @@ adapter's stated base hash → **Exact**; linked by quantised/converted lineage 
 **Same weights**; otherwise → **Compatible variant** ("may be a different fine-tune"). When the model's layers cannot
 be read: at least 3 signed reports with Wilson lower bound ≥ 0.5 → **Reported working**; same family → **Same
 family, untested**; else **Unknown**. Only the first three allow one-click apply.
+
+**What counts as one model (CSH-59, 2026-12-22).** A model saved in several files (`<name>-00001-of-00009.gguf`, or
+the shards of a safetensors model) is read as one model: the layers of all its files count, and any one of the files
+stands for the whole. GGUF files must each state the same number of files and their own place, and no layer may
+appear twice; a link, a missing file or a file of another model means the set is not complete, and then the grade is
+**Unknown** instead of a wrong "does not fit". The picture or sound encoder that comes with a vision model
+(`mmproj-*.gguf`) and an adapter saved as GGUF are recognised by their own header and are named as what they are. In
+a package folder, one GGUF model (one file or a complete set) may have its encoder beside it.
 
 **Search (CSH-8).** `index.rs` keeps every verified manifest in one SQLite file (`items`, `item_cats`,
 `item_tags`, FTS5 table `items_fts`). Filters: kind, category (a top category also matches its sub-categories),
@@ -144,6 +155,17 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | Hostile search text or listing id from the app (T, I) | search words and filters length-capped and allow-listed before the index binds them; the listing CID parsed by its own parser and the install folder named by its canonical text; route errors are fixed codes | CWE-20, CWE-22, CWE-89, CWE-209 |
 | Fetching something unexpected from the desktop (E) | the card shows the signed manifest's kind, licence, size, signature and the scripts/mature labels before the button; seed, fetch and list need the shell's native confirmation; the runtime verifies again | CWE-345, NIST AC-3, AU-2 |
 | Publisher key theft (I) | PKCS#8 key file owner-only (0600 / owner-only DACL), checked private on load | CWE-732, NIST SC-12 |
+| Reading any file through the fit routes (I, E) | a model is named by a plain file name that must be one of the files the runtime itself listed in its models folder; no path is built from the request; links are not listed and the file is opened without following a link; unknown body fields are refused | CWE-22, CWE-59, CWE-20, NIST SI-10 |
+| Wrong "Made for this model" (T) | the adapter's facts come from the signed manifest, verified again on every call; a remembered model hash counts only for the same size and change time; the open file must be the listed one before and after reading; the grade never applies anything | CWE-345, CWE-367, NIST SI-7 |
+| Tying up the disk or the hashing lock (D) | hashing only on request, one file at a time (409 `busy`), streamed off the async threads; the lock is held by the job itself, so a client that disconnects cannot leave it taken; at most 200 models graded, 512 hashes remembered | CWE-400, CWE-667, CWE-770 |
+| Learning which models are installed (I) | the fit routes and `fits=mine` need the management token; the POST refuses other origins; `model-hashes.json` is owner-only | CWE-200, CWE-306, CWE-352, CWE-732, NIST AC-3 |
+| "Fits my models" answering everything (T) | with no installed model, or none with a readable family or hash, the answer is an empty list (an empty filter would mean no filter to the index) | CWE-636 (fail closed) |
+| Signing other bytes than the reviewed ones (T) | a skill's header check reads around Windows line endings and a byte order mark; no file is ever rewritten, so the signed SHA-256, size and CID are those of the file on disk that the person reviewed | CWE-345, CWE-353, NIST SI-7 |
+| A test or portable copy signing as the person (S, R) | NEXUS Desktop started with `--nexus-data-dir` gives its runtime its own key folder (`<data folder>/share-keys`); the usual key is neither read nor written, there is no fallback to it and no key is copied | CWE-668, NIST SC-12, SP 800-57 (one key, one purpose) |
+| A test or portable copy joining the network as the person (S, I) | the same copy gets its own peer swarm folder (`<data folder>/peer-swarm`): its own peer identity, its own packages, listings and hub settings, and the swarm off until someone accepts it in that copy; the folder is made readable by its owner only before anything is written into it, on Windows too, where another drive would let every account in | CWE-668, CWE-732, CWE-276, NIST AC-3, AC-6 |
+| A confirmation that hides what will happen (S, R) | the desktop's own dialog names every value that decides what is read, signed, sent or downloaded, in plain sentences; a listing is named by its address, computed in the shell from the exact text that is sent; a field the dialog does not know, or a value of the wrong type, still shows the whole request | CWE-451, CWE-345, CWE-150, CWE-636 |
+| A file of another model lending its layers (T) | the files of a split GGUF model are read together only when each states the same count and its own place and no layer repeats; names are built from the file's own name and a number, links are not followed, at most 4,096 files | CWE-345, CWE-22, CWE-59, CWE-400 |
+| One stuck pack blocking every later one (D) | the one-pack lock is held by the job itself and freed when it ends or panics, also when the app that asked has gone away | CWE-667, CWE-400 |
 
 ## 4. How to use it
 
@@ -206,7 +228,9 @@ curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11435/v1/nexus/
 | `GET /v1/nexus/swarm/share/status` | none | `running`, `store_bytes`, `store_cap`, `packages`, `installed`, `last` (fetch state and result) |
 | `POST /v1/nexus/swarm/share/seed` | `{"package": "<plain folder name>"}` | `root_cid`, `blocks`; 422 with the refusal code (`not_found`, `is_link`, `no_manifest`, `root_mismatch`, signature codes) |
 | `POST /v1/nexus/swarm/share/fetch` | `{"manifest": "<signed manifest text>"}` (at most 256 KiB) | 202 `manifest_cid`; 409 when community sharing is off, 429 while another fetch runs, 422 for a bad manifest |
-| `GET /v1/nexus/swarm/share/search` | query `q` (≤ 200 chars), `kind`, `category`, `tag` (`[A-Za-z0-9/._-]`, ≤ 80), `mature` (`true` shows mature listings), `limit` 1..100 (default 50), `offset` | `running`, `listings` (newest version per publisher and name) from `swarm/share/index.sqlite`; 422 for a bad value |
+| `GET /v1/nexus/swarm/share/search` | query `q` (≤ 200 chars), `kind`, `category`, `tag` (`[A-Za-z0-9/._-]`, ≤ 80), `mature` (`true` shows mature listings), `limit` 1..100 (default 50), `offset`, and the CSH-45 filters of section 4c | `running`, `listings` (newest version per publisher and name) from `swarm/share/index.sqlite`; 422 for a bad value |
+| `GET /v1/nexus/swarm/share/fit` | query `cid` (a listed `lora` package) | `adapter` (format, rank, changed layers, stated base) and `models`: one row per installed model with its grade and reason, best first (section 4c) |
+| `POST /v1/nexus/swarm/share/fit` | `{"cid": "<listed lora package>", "model": "<file name from the GET answer>"}` | `model`: that row again after the file was read once for its SHA-256; 409 `busy` while another file is read |
 | `GET /v1/nexus/swarm/share/manifest` | query `cid` | `manifest` (signed text, for the fetch button) and `preview` (`markdown`, `generated`, `truncated`: the installed package's README, else a page made from the signed fields); 404 when not listed |
 | `POST /v1/nexus/swarm/share/list` | `{"manifest": "<signed manifest text>"}` | `added` (`new`, `duplicate` or `conflict`); 422 for a bad manifest |
 
@@ -312,8 +336,13 @@ Routes (management token; every POST needs a native confirmation in the desktop)
 | `revocations_url` | text | none | same rule as `url` | the federation master's address |
 | `revocations_key` | text | none | 64 hex characters | the master's Ed25519 public key; both revocation fields are set together |
 
-`NEXUS_SHARE_HUB_KEY` in the runtime's environment gives the access key without saving it to disk and wins over a
-saved one. Keep it in your secrets store. The files are described in
+**Giving the key.** With NEXUS Desktop, type the key into the "Access key" field of the hub form: the runtime saves
+it in `hub.json`, readable by your account only. For a runtime you start yourself (a service, a server),
+`NEXUS_SHARE_HUB_KEY` in its environment gives the key without saving it to disk and wins over a saved one; keep it in
+your secrets store. NEXUS Desktop does not pass that variable on: it drops every inherited `NEXUS_*` variable from the
+programs it starts, so a variable set by something else on the computer cannot change what they do (CWE-15, CWE-454)
+and no key reaches them by accident (CWE-526). `key` in the status says which one is in use; an empty variable counts
+as not set. No key is ever logged. The files are described in
 [files/share-hub-files.md](../files/share-hub-files.md).
 
 Revocations: with both revocation fields set, the runtime fetches the master's signed list at each sync and again
@@ -334,6 +363,145 @@ curl -s -H "$H" -H 'Content-Type: application/json' -d '{"url":"https://hub.exam
 curl -s -H "$H" -H 'Content-Type: application/json' -d '{}' "$B/sync"
 curl -s -H "$H" "$B/status"
 ```
+
+### 4c. Fit grades and the full search in the desktop (CSH-44, CSH-45)
+
+**Which of my models is this adapter for?** Every search result of kind `lora` has a button "Check against my
+models". It asks the runtime to grade the adapter against each model file in the models folder with the same rules
+as `nexus-share fit` (section 2) and lists the models best grade first, each with its badge and plain reason, for
+example "Compatible variant: every changed layer exists with the same sizes" or "Does not fit this model: layer
+blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter".
+
+- Only the models' headers are read for this (layer names and sizes, family). No weight file is read whole.
+- An adapter that names its base file by SHA-256 (`.nxu` adapters do) can only be told "Made for this model" once
+  the model's own SHA-256 is known. Such rows get the button "Check for an exact match (reads the whole file
+  once)". The runtime then reads that one file, remembers the result in `swarm/share/model-hashes.json` (valid
+  while the file's size and change time stay the same) and answers the new grade. One file is read at a time.
+- A model saved in several files is one row, under the name of its first file and with the size of all files. When
+  a file of the set is missing the row says "Cannot tell" and why, and it changes by itself once the file is there.
+  Such a model has no exact-match check: the hash of one file does not name the model.
+- A picture or sound encoder (`mmproj-*.gguf`) is listed as "Does not fit this model" with the reason that it goes
+  with a model and is not the model itself.
+- A model whose layers this reader cannot see (`.nexus`, `.nxm`, `.dbrt`) is listed as "Cannot tell". After its file
+  was read, a matching base file gives "Others report it works" with the reason, never one click: the adapter
+  library's own verifier decides when the adapter is applied.
+- A grade is advice for choosing. Nothing is installed or applied by looking at it.
+
+```mermaid
+flowchart LR
+  C[Community card: Check against my models] -->|shareFit / shareFitHash| R[nexus-runtime share_fit]
+  R -->|signed manifest, verified again| I[(share/index.sqlite)]
+  R -->|headers only| M[models folder]
+  R -->|one file, on request| H[(share/model-hashes.json)]
+  R -->|grades + reasons| C
+```
+
+**More filters.** "More filters" on the Community card opens the rest of the search that was command line only:
+
+| Control | Query key | Allowed | What it does |
+|---|---|---|---|
+| Only adapters that fit my models | `fits=mine` | `mine` | only `lora` listings whose stated base family, or stated base file, is among the models installed here; with no models the answer is empty, never everything |
+| Sort | `sort` | `newest` (default), `score`, `type`, `value`, `smallest` | `smallest` orders by the signed package size (CSH-32); `type` needs `score_type` |
+| Largest size | `max_bytes` | a byte count | hides larger packages (the signed total of the files) |
+| Licence | `licence` | an SPDX expression, `[A-Za-z0-9.+() -]`, at most 64 characters | exact match |
+| Smallest score | `min_score` | 0 to 1000 | only listings with a loaded NEXUS Universal Score at least this high (NBS-26) |
+| Post-quantum signed only | `pq=true` | true/false | only listings that also carry an ML-DSA-65 signature |
+| Also show older versions | `latest=false` | true/false | every version, not only the newest per publisher and name |
+| (API only) | `publisher` | 64 lowercase hex | one publisher key |
+| (API only) | `score_type`, `min_type_score`, `bench_verified` | a type signature such as `t2t`; 0 to 1000; true/false | the per-type benchmark filters of `nexus-share search` |
+
+The closed button says how many filters are set ("More filters (2 set)"), so a narrowed list is not mistaken for
+everything.
+
+```bash
+H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11434/v1/nexus/swarm/share
+# Basic: adapters for the models I have, smallest first.
+curl -s -H "$H" "$B/search?fits=mine&sort=smallest"
+# Common: MIT adapters under 64 MiB.
+curl -s -H "$H" "$B/search?kind=lora&licence=MIT&max_bytes=67108864"
+# Grades of one listed adapter for my models, then an exact check of one model file.
+curl -s -H "$H" "$B/fit?cid=$CID"
+curl -s -H "$H" -H 'Content-Type: application/json' -d "{\"cid\":\"$CID\",\"model\":\"qwen2.5-0.5b-q4.gguf\"}" "$B/fit"
+```
+
+Answer of the fit routes: `adapter` = `format`, `rank`, `targets` (count of changed layers), `base` (`name`,
+`family`, `architecture`, `sha256`, each may be null); each model row = `name`, `file`, `bytes`, `format`, `family`,
+`grade` (`exact`, `same_weights`, `compatible_variant`, `reported_working`, `same_family_untested`, `unknown`,
+`incompatible`), `label`, `reason`, `one_click`, `hashed`, `hash_helps`; `more` is true when more than 200 models
+exist (the 200 smallest are graded). The desktop shows "one click" only when its own grade table agrees.
+
+### 4d. Skill files with Windows line endings
+
+A skill's `SKILL.md` starts with a header between two `---` lines that names the skill (`name:`) and says what it
+does (`description:`). The check reads that header whether the file has Unix line endings (LF), Windows line
+endings (CRLF, which git on Windows writes when `core.autocrlf` is on) or a byte order mark at the start (which
+some Windows editors add). Before 2026-12-22 only LF was accepted, so every skill checked out on Windows was
+refused as `bad_skill` in NEXUS Desktop, in the IDE and in `nexus-share pack` (PC finding CSH-PC-3b).
+
+Nothing is converted. The package holds your files byte for byte, and the signature covers those bytes, so what
+you reviewed is what is signed. Two things follow:
+
+- The same skill saved once with CRLF and once with LF is two different packages with two addresses. To get one
+  address on every computer, pin the line endings in the skill's repository, for example with a `.gitattributes`
+  line `*.md text eol=lf`.
+- Installing runs the same check again, so a build older than 2026-12-22 refuses a CRLF skill on install
+  (`bad_skill`) even though the package is valid. For a skill that everybody should be able to install, publish
+  the LF form until the older builds are gone.
+- The model card reader (`lineage::card_parents`) accepts the same three forms.
+
+The JSON kinds (`quorum`, `router`, `settings`, `mcp`) accept CRLF as well. A byte order mark in a JSON file is
+still refused (`bad_json`), because the programs that later read those files refuse it too: save the file as
+"UTF-8" without the mark.
+
+### 4e. Where the publisher key and the community folder are kept
+
+| Who starts the runtime | Publisher keys | Community and peer swarm folder |
+|---|---|---|
+| You, or NEXUS Desktop with its usual data folder | `~/.nexus/share-keys` (Windows: `%USERPROFILE%\.nexus\share-keys`), the folder `nexus-share` examples and the IDE use, so you have one publisher identity | `swarm/` next to `swarm.json` in `~/.config/nexus` (Windows: `%APPDATA%\nexus`) |
+| You, with `NEXUS_SHARE_KEY_DIR` or `NEXUS_SWARM_SETTINGS` set | that folder; an empty value counts as not set | `swarm/` next to that settings file |
+| NEXUS Desktop started with `--nexus-data-dir=<folder>` (a portable copy or a test copy) | `<folder>/share-keys` | `<folder>/peer-swarm/swarm/`, next to `<folder>/peer-swarm/swarm.json` |
+
+A copy with its own data folder is a separate publisher: the first time it signs, it makes a new key in its own
+folder, and your usual key is neither read nor changed. Before 2026-12-22 such a copy wrote its new key into your
+usual folder (PC finding CSH-PC-3b). If you want a portable copy to sign as you, copy `share-ed25519.pk8` (and the
+ML-DSA key file beside it, when you sign hybrid) into `<folder>/share-keys` yourself and keep both readable by your
+account only; the runtime refuses a key file that others can read.
+
+The same copy is also a separate computer to the community: since 2026-12-22 (plan row SWM-20) it has its own peer
+identity, its own signed packages, listings and hub settings, and its swarm is off until someone accepts it there.
+Your usual folder is not moved, copied or deleted. If you have been using such a copy regularly, it starts with a new
+peer identity after the update; how to keep the old one is in
+[commands/claude-rust.md](../commands/claude-rust.md#a-copy-with-its-own-data-folder).
+
+NEXUS Desktop never passes its own environment on to the runtime: every inherited `NEXUS_*` variable is dropped,
+and the runtime gets only the values of the launch plan (CWE-15, CWE-454). Setting `NEXUS_SHARE_KEY_DIR` or
+`NEXUS_SWARM_SETTINGS` before starting the desktop therefore changes nothing; use `--nexus-data-dir`, or start the
+runtime yourself.
+
+```bash
+# The gate that checks 4d and 4e on a real runtime (docs/commands/csh-keys-check.md).
+bash scripts/real/csh_keys_check.sh target/debug/nexus-runtime target/debug/nexus-share
+```
+
+### 4f. What NEXUS Desktop asks before it acts
+
+Every community action that reads a folder, signs, sends or downloads opens a dialog of the operating system, drawn
+by the desktop itself and not by the page. Since 2026-12-22 these dialogs are plain sentences and labelled lines;
+before, four of them ended with the request as program text (PC finding CSH-PC-3b).
+
+| Action | What the dialog names |
+|---|---|
+| Check a folder | folder, package kind, name and version, title, summary, licence, categories, tags, adult mark, source; and that nothing is written or sent |
+| Sign a folder | the same, plus whether found secrets are removed or stop the signing, and which signatures are made |
+| Offer a package to peers | package name, and that peers can then see and download it |
+| Download from peers, public IPFS or the hub | what the listing says about itself (package, title, licence, size, publisher key, scripts, adult mark), its address, who sees the request, and that it is installed only when the signature and every file match |
+| Add a listing to the search | the same summary; nothing is downloaded |
+| List on the hub | package name, and whether only the listing or also the files are sent |
+| Publish on public IPFS | package name, and that public copies cannot be taken back |
+
+The lines under "What the listing says about itself" are claims of the publisher: the signature is checked by the
+runtime afterwards, before anything is installed. The listing address is computed by the desktop from the text that
+is sent, so it always names the listing that will be used.
 
 ## 5. Dependencies
 
@@ -358,10 +526,9 @@ workspace OSV check of 2026-12-21 applies.
   paths and private addresses; it can miss a password in plain words. Pictures, weights and other binary files are
   not scanned: the review lists them. Read the review before you sign.
 - Seeding, fetching and search work through the runtime routes, `nexus share` and the desktop Community card
-  (CSH-10/11), but the search only covers this node's own index: listings from other nodes arrive by pasted
-  manifests until signed index pages are exchanged through hubs (CSH-14..17). Leases are not yet exchanged through hubs and recruiting is a flag, not an
-  action. The desktop
-  click-through is a PC check (CSH-PC-3).
+  (CSH-10/11). The search only covers this node's own index: listings of others arrive when you sync with a hub you
+  set up, or as a pasted manifest. The hub part of the runtime (`share_hub.rs`) does not exchange leases, and
+  recruiting is a flag, not an action. The desktop click-through is a PC check (CSH-PC-3).
 - Optional IPFS (CSH-20/21): public gateways and routers see which CIDs this node asks for or pins, the same as any
   IPFS client; keep it off if that is too much. Public gateways come and go (the default `trustless-gateway.link`
   answered HTTP 526 on 2026-12-22 while a routing-found gateway served the CAR), so routing is on by default and
@@ -375,6 +542,14 @@ workspace OSV check of 2026-12-21 applies.
   best-effort reading of each licence, not legal advice: a publisher can still mislabel a licence (reports and
   revocations, CSH-19, handle that). Size limits come from the signed sizes; installing from fetched blocks still
   assembles the CAR before unpacking, so very large models need that much free disk twice.
+- "Only adapters that fit my models" (CSH-44) works from what a listing states: its base family or its base file's
+  SHA-256. A PEFT adapter that states neither is not found by this filter even when its layer sizes fit one of your
+  models. Open such a listing and press "Check against my models": that check reads the layer sizes and is the
+  accurate one. The filter also counts a base file only for models you already checked for an exact match.
+- Fit grades compare layer names and sizes, family and file hashes. They do not run the adapter. "Compatible
+  variant" means it will load; whether it helps on a different fine-tune of the same base is not known.
+- Reading a large model for an exact match takes about as long as copying it once (a 40 GB file can take minutes).
+  The result is remembered until the file changes.
 - PEFT adapters usually state only a base *name*, not a hash, so they grade at most "Compatible variant" until the
   lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
   feeding is the desktop/runtime wiring row.
@@ -387,6 +562,20 @@ workspace OSV check of 2026-12-21 applies.
   signed embodied pack checked by the existing verifiers against the pack's own key; importing it into an embodied
   database or NXDB body still needs that key to be trusted there (the share signature does not make it trusted).
 - Redaction is best effort (same rules as logs); the publisher still reviews the staged copy.
+- Line endings are part of the signed bytes (section 4d): a skill checked out with CRLF on Windows and with LF
+  elsewhere gives two packages with two addresses. Pin the line endings in the repository if that matters. A skill
+  packed with CRLF cannot be installed by builds older than 2026-12-22 (they answer `bad_skill`).
+- A NEXUS Desktop copy started with `--nexus-data-dir` has its own publisher key and its own community folder
+  (section 4e). It still shares three things with your usual NEXUS because they are per account, not per data folder:
+  the growth limits and retrieval settings next to the usual `swarm.json`, and the 9router settings in `~/.nexus`.
+- A copy with its own data folder that you used before 2026-12-22 no longer sees the packages, listings and hub
+  settings it shared with your usual NEXUS, and its peers see a new computer. Nothing is lost: everything is still in
+  the usual folder.
+- A split model whose files are not all in one folder is graded "Unknown" even when the adapter would fit, and a
+  split model cannot be checked for an exact match. `nexus-share` builds older than 2026-12-22 refuse a `model`
+  package that holds a split GGUF model or an encoder beside the model (`several_gguf`).
+- The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
+  still be described as a model without the layer.
 
 ## 7. Troubleshooting
 
@@ -402,6 +591,17 @@ workspace OSV check of 2026-12-21 applies.
 - `revoked`: the item or its publisher is on the master's revocation list. `revocations_unreadable`: the stored list
   no longer verifies; run "Get new listings" to fetch a fresh one.
 - `hub_refused:404` on "Get from the hub": the hub does not hold a copy of the files; use peers or IPFS.
+
+- `not_an_adapter` (422) from the fit routes: the listing's kind is not `lora`. `not_listed` (404): the CID is not in
+  this computer's index (search again, or add the listing). `bad_cid`, `bad_model`, `bad_compat` (422): the value is
+  out of shape; a model is named by its file name only, as the GET answer gives it in `file`.
+- `no_such_model` (404): that file is not in the models folder (any more). `changed_while_reading` (409): the model
+  file changed while it was read, or is no longer the listed file; try again when nothing writes to it.
+- `busy` (409): another model file is being read for an exact match; wait for it to finish.
+- `bad_fits`, `bad_licence`, `bad_sort`, `bad_score`, `bad_publisher`, `score_type_required` (422) from search: a
+  filter is out of shape. `fits` only takes `mine` and only with kind `lora` (or no kind).
+- "Fits my models" shows nothing: no model in the models folder has a family the reader knows, or the adapters you
+  expect state no base (see section 6). Use "Check against my models" on the listing instead.
 
 - The preview says "The README is inside the package": the files are not on this computer yet. Get the package, or
   seed it if it is yours; then the real README shows.
@@ -421,6 +621,22 @@ workspace OSV check of 2026-12-21 applies.
 - `dataset_pii:<file>:<line>:<what>`: remove or mask that personal data and pack again; there is no override.
 - `pointer_only` from `seed`: pointer-only listings have no content to seed; the original source serves it.
 
+- `bad_skill` for a skill that looks right: the header must be the first thing in `SKILL.md` (a first line `---`,
+  then `name:` and `description:` each with a value, then a line `---`). Windows line endings and a byte order mark
+  are accepted since 2026-12-22 (section 4d); with an older build, save the file with Unix line endings (LF).
+- `bad_json` for a quorum, router, settings or MCP file saved on Windows: the file starts with a byte order mark.
+  Save it as UTF-8 without the mark ("UTF-8", not "UTF-8 with BOM").
+- A NEXUS Desktop test or portable copy signs with another key than your usual one: intended since 2026-12-22, see
+  section 4e. Its key is in `<data folder>/share-keys`.
+- The peer swarm is off, or your packages and hub settings are gone, in a copy started with `--nexus-data-dir`: that
+  copy has its own folder since 2026-12-22 (section 4e). Turn the swarm on there, or bring the old folder over as
+  described in [commands/claude-rust.md](../commands/claude-rust.md#a-copy-with-its-own-data-folder).
+- You set `NEXUS_SHARE_HUB_KEY` and the hub still says it wants a key: NEXUS Desktop does not pass the variable on
+  (section 4b). Type the key into the hub form.
+- "This model is split into 9 files and they are not all in its folder": a file of the set is missing, was renamed, is
+  a link, or belongs to another model. Put all files of the set next to each other under their original names.
+- The same skill has two addresses on two computers: the line endings differ (section 4d).
+
 | Error | Meaning | Fix |
 |---|---|---|
 | `secrets_found:N:files` | text files hold keys, tokens, emails, home paths or private IPs | remove them, or pack with `--apply-redaction` to publish the cleaned copy |
@@ -432,6 +648,8 @@ workspace OSV check of 2026-12-21 applies.
 | `key-permissions` | the key file is readable by others | restrict it to your account |
 | `bad_category` / `bad_tag` / `bad_digest` / `bad_publisher` | a search filter is out of shape | use `top` or `top/sub` categories, slug tags, 64-hex digests and keys |
 | `no_weights` | the model path is neither a GGUF file (by its `GGUF` magic bytes, any name, e.g. an Ollama `sha256-...` blob) nor safetensors | point at the weights file itself, not a manifest or config |
+| `several_gguf` | the folder holds more than one GGUF model | share one model per package; the files of one split model and one encoder may be together |
+| `split_incomplete` | the folder holds only some files of a split GGUF model | add the missing files under their original names |
 | `incompatible` with "fuses q, k and v" / "latent attention" / "hybrid or recurrent block" | the model's attention is built differently from the adapter's base | use an adapter trained for that model family |
 | `no_peers` | no community seeder could be reached (none advertised, all banned, or the kill switch is on) | turn `share_community` on, check the rendezvous list, wait for seeders |
 | `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
@@ -442,6 +660,44 @@ workspace OSV check of 2026-12-21 applies.
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-PC-3b fixes 3 to 5, CSH-59 and the own swarm folder of a desktop copy, SWM-20 (commit `0ad5296b`, 2026-12-22):
+  - Rust unit tests of the share, redact, swarm, runtime and desktop crates:
+    [2026-12-22_142259Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_142259Z_share_0ad5296/RUN.md)
+    (982 passed, 0 failed; the run is marked **fail** because its last steps did not run: the test script had not
+    built the web page that the app embeds, so the compile check stopped).
+  - Those last steps again, with the page built: compile check of the desktop app, format check and clippy with the
+    pinned compiler:
+    [2026-12-22_143219Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143219Z_share_0ad5296/RUN.md) (pass).
+  - The real runtime with a usual data folder, a copy with its own data folder and two hub keys:
+    [2026-12-22_143439Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143439Z_share_0ad5296/RUN.md) (pass; 59 checks).
+  - The real runtime with split models, picture encoders and a real Qwen2.5-0.5B model header:
+    [2026-12-22_143447Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143447Z_share_0ad5296/RUN.md) (pass; 64 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_143153Z_desktop_0ad5296](../../HistoryTest/runs/2026-12-22_143153Z_desktop_0ad5296/RUN.md) (pass; 663 passed, 0 failed).
+  - Still to be repeated on Windows 11: plan steps CSH-PC-3c.
+
+- CSH-PC-3b fixes 1 and 2, Windows line endings and the publisher key folder (commit `8b4645a`, 2026-12-22):
+  - Rust unit tests of the share, runtime and desktop crates, a compile check of the desktop app, format check and
+    clippy with the compiler version the GitHub checks use:
+    [2026-12-22_133712Z_share_8b4645a](../../HistoryTest/runs/2026-12-22_133712Z_share_8b4645a/RUN.md) (pass; 795 passed, 0 failed).
+  - The real runtime and the real `nexus-share`, three starts with different key folders:
+    [2026-12-22_134540Z_share_8b4645a](../../HistoryTest/runs/2026-12-22_134540Z_share_8b4645a/RUN.md) (pass; 34 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_134558Z_desktop_8b4645a](../../HistoryTest/runs/2026-12-22_134558Z_desktop_8b4645a/RUN.md) (pass; 663 passed, 0 failed).
+  - Still to be repeated on Windows 11: plan steps CSH-PC-3c.
+
+- CSH-44/45 fit grades and the full search in the desktop (commit `a9c3d75`, 2026-12-22):
+  - Rust unit tests, format check and clippy with the compiler version the GitHub checks use:
+    [2026-12-22_125202Z_share_a9c3d75](../../HistoryTest/runs/2026-12-22_125202Z_share_a9c3d75/RUN.md) (pass; 781 passed, 0 failed).
+  - A real runtime with a real Qwen2.5-0.5B model header, including an app that leaves in the middle of a hashing job:
+    [2026-12-22_125827Z_share_a9c3d75](../../HistoryTest/runs/2026-12-22_125827Z_share_a9c3d75/RUN.md) (pass; 50 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_125903Z_desktop_a9c3d75](../../HistoryTest/runs/2026-12-22_125903Z_desktop_a9c3d75/RUN.md) (pass; 662 passed, 0 failed).
+  - Browser check in light and dark:
+    [2026-12-22_130422Z_desktop_a9c3d75](../../HistoryTest/runs/2026-12-22_130422Z_desktop_a9c3d75/RUN.md)
+    (partial; 299 passed, 2 failed. The 2 are one older step of the Develop page that fails on main too; every
+    step of this change passes in both themes).
 
 - CSH-12b two-node lab over real swarm sessions (fetch, re-seed after the publisher leaves, switch off, bad seeder
   struck out): [2026-12-21_092018Z_share_129f267](../../HistoryTest/runs/2026-12-21_092018Z_share_129f267/RUN.md) (pass).

@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -288,7 +288,7 @@ tests already exist).</p>
 </table></div>
 <h2 id="5-cross-repo-notes">5. Cross-repo notes</h2>
 <ul>
-<li><strong>nexus-p2p-network / nexus-p2p-private:</strong> the &quot;free cloud notebook + tunnel + API key&quot; pattern is how many
+<li><strong>nexus-p2p-network / master-service:</strong> the &quot;free cloud notebook + tunnel + API key&quot; pattern is how many
 users will reach big models. A NEXUS node could run in such a session and advertise itself to the swarm for its
 session length. Check each provider's terms first (Kaggle allows one account per person; free tiers are not
 private), and treat such nodes as untrusted compute (existing receipt / verification rules apply).</li>
@@ -304,10 +304,12 @@ has, and attack the two reasons big MoE models are slow or impossible on the own
 inflated to 8.5 bits, and speculative verification of MoE models reads too many experts.</p>
 <h2 id="7-status-2026-12-22">7. Status (2026-12-22)</h2>
 <ul>
-<li><code>BML-1</code> <strong>built, opt-in</strong> (<code>NEXUS_LOWBIT_NATIVE=1</code>): ten low-bit formats stay in place; IQ2/IQ3 have fused AVX2
-kernels. Cloud results: 2.26x less weight RAM, 13x closer to the F16 weights, decode 0.45-0.48x for IQ3_XS and 0.15-0.21x for Q2_K (compute-bound box);
-LiveCodeBench smoke unchanged (IQ3_XS 6/20 and Q2_K 8/20 both ways, same problems; peak RAM 2.4 -&gt; 1.1 GiB), see <a href="../features/native-lowbit-kernels.html">the feature page</a>. Default stays off until the PC
-measures memory-bound decode. Not bit-identical to the transcoded path, by design: the transcode is the lossy one.</li>
+<li><code>BML-1</code> <strong>built; the default for <code>Q2_K</code> files since 2026-12-22</strong>, a switch for the other low-bit files
+(<code>NEXUS_LOWBIT_NATIVE</code>): ten low-bit formats can stay in place. The PC check <code>BML-PC-1</code> below decided the default. First
+cloud results, before <code>BML-1b</code>: 2.26x less weight RAM, 13x closer to the F16 weights, decode 0.45-0.48x for IQ3_XS and
+0.15-0.21x for Q2_K (compute-bound box); LiveCodeBench smoke unchanged (IQ3_XS 6/20 and Q2_K 8/20 both ways, same
+problems; peak RAM 2.4 -&gt; 1.1 GiB), see <a href="../features/native-lowbit-kernels.html">the feature page</a>. Not bit-identical to
+the transcoded path, by design: the transcode is the lossy one.</li>
 <li><code>BML-3</code> <strong>built, opt-in</strong> (<code>NEXUS_BATCHED_VERIFY=1</code>): short verify windows of models larger than RAM/2 take the
 batched pass; bit-identical, 16 -&gt; 5 expert passes for a 4-token window on the synthetic MoE. Wall time needs the PC.</li>
 <li><code>BML-6</code> <strong>built, opt-in</strong> (<code>NEXUS_KV_DTYPE=int8c</code> or <code>f16</code>, now also for MLA models): int8 latents with one scale per
@@ -318,15 +320,230 @@ held 27% of the <code>f32</code> bytes, kept the same top token on 97.7-99.2% of
 same speed within noise. See <a href="../features/kv-store.html">the feature page</a>. Needle test and LiveCodeBench on this model wait on the PC.</li>
 <li><code>BML-1b</code> <strong>built</strong>: AVX2 kernels for all ten kinds, bit-identical to decode-then-dot. One thread, before -&gt; after in
 Gweights/s: Q2_K 0.95 -&gt; 6.58, Q3_K 0.83 -&gt; 6.40, IQ4_XS 1.27 -&gt; 7.17, IQ1_S 0.96 -&gt; 4.79, IQ1_M 0.72 -&gt; 3.89. Real Q2_K
-decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). Still opt-in until the PC run.</li>
-<li><code>BML-2</code> (planar repack) waits on the PC result.</li>
+decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). On the PC it is 2.1x of Q8_0.</li>
+<li><code>BML-2</code> (planar repack) <strong>not started</strong>, and now lower on the list. An estimate from the PC's decode speed and the bytes
+each token reads: the Q8_0 copy moves about 22 GB/s through memory, <code>Q2_K</code> in place already 19 to 20 GB/s, so a faster
+kernel could win about 15 % there at most. <code>IQ3_XS</code> in place moves only 9 to 12 GB/s, so its decoder is still the limit: a
+repack or a faster decoder is worth trying for the <code>IQ3_*</code> kinds.</li>
+<li><code>BML-11</code> <strong>built</strong> (2026-12-22), on by default where a client asks for it. Thinking cap: <code>nexus_max_think_tokens</code>, and
+<code>thinking.budget_tokens</code> on <code>/v1/messages</code>, close the model's thinking block at the cap, so it answers. Keep-alives:
+<code>/v1/chat/completions</code> already sent one every 15 s; <code>/v1/messages</code> and <code>/v1/responses</code> had the code but never sent
+one, which is fixed. Measured on Qwen3-0.6B with a prompt that took 119 s to read: a <code>/v1/messages</code> client got nothing
+in that time before the fix, and seven keep-alives after it. The Ollama-shaped streams have none, because their format
+has no room for it. See <a href="../features/mid-prompt-extensions.html">mid-prompt extensions</a>. The
+<a href="../features/router9.html">9router gateway</a> hands the budget of Claude-style, Gemini and OpenAI-style clients on. Open: a
+check through a real Cloudflare tunnel.</li>
 </ul>
+<h3 id="pc-checks-for-these-rows">PC checks for these rows</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>What</th>
+<th>Steps</th>
+<th>Pass bar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BML-PC-1</code></td>
+<td>In-place low-bit decode on the 5900X</td>
+<td>Qwen2.5-Coder-1.5B <code>IQ3_XS</code> and <code>Q2_K</code>, 128 greedy tokens, two rounds, default vs <code>NEXUS_LOWBIT_NATIVE=1 NEXUS_KQUANT_NATIVE=1</code>; record decode tok/s, peak memory, time to first token</td>
+<td>Native decode at least 1.0x of default on both files (then propose default-on); memory about a third. <strong>Passed 2026-12-22</strong>, see <a href="#bml-pc-1-result">the result</a></td>
+</tr>
+<tr>
+<td><code>BML-PC-2</code></td>
+<td>Batched short verify</td>
+<td>A MoE larger than half the RAM with speculative decoding, <code>NEXUS_BATCHED_VERIFY=1</code> vs off; tok/s and <code>expert_passes</code> (<code>NEXUS_LAYER_PROFILE=1</code>)</td>
+<td>Same tokens; tok/s not below off. Blocked until such a model is on the PC</td>
+</tr>
+<tr>
+<td><code>BML-PC-3</code></td>
+<td>Compressed latent KV on an MLA model: does <code>NEXUS_KV_DTYPE=f16</code> or <code>int8c</code> lose facts or code quality against <code>f32</code>?</td>
+<td>DeepSeek-Coder-V2-Lite-Instruct <code>Q4_K_M</code>, three settings, needle check (9 cases each) and LiveCodeBench v6 smoke set. Exact commands: <a href="#bml-pc-3-steps">BML-PC-3 steps</a></td>
+<td>Needle: <code>f16</code> and <code>int8c</code> find every needle that <code>f32</code> finds. LCB: no more than one problem below <code>f32</code>, and not below it on a rerun. KV bytes about 50 % (<code>f16</code>) and about 27 % (<code>int8c</code>) of <code>f32</code></td>
+</tr>
+<tr>
+<td><code>BML-PC-4</code></td>
+<td>Which other low-bit formats are faster in place on the PC?</td>
+<td>Files <code>Q3_K_M</code>, <code>IQ4_XS</code>, <code>IQ2_M</code> and again <code>IQ3_XS</code> and <code>Q2_K</code> of the model of <code>BML-PC-1</code> (<a href="#bml-pc-4-files">list</a>); the copy (<code>NEXUS_LOWBIT_NATIVE=0</code>) against in place (both switches at <code>1</code>); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output</td>
+<td>A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="bml-pc-1-result">BML-PC-1 result</h3>
+<p>Reported by the PC test pass on 2026-12-22 (Ryzen 5900X, Windows 11, engine <code>089cf17a</code>, quiet, two rounds). Every output
+is byte for byte the output of the first run at <code>9cc0d4cb8</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Decode, copy</th>
+<th>Decode, in place</th>
+<th>Peak memory, copy / in place</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Q2_K</code></td>
+<td>13.5 / 13.8 tok/s</td>
+<td>29.4 / 28.3 tok/s (2.18x / 2.05x)</td>
+<td>2,355 / 728 MiB</td>
+</tr>
+<tr>
+<td><code>IQ3_XS</code></td>
+<td>11.0 / 12.9 tok/s</td>
+<td>12.7 / 16.7 tok/s (1.15x / 1.29x)</td>
+<td>2,407 / 781 MiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both files pass the bar. What follows from it:</p>
+<ul>
+<li><strong><code>Q2_K</code> files run in place by default</strong> on a CPU with AVX2. <code>NEXUS_LOWBIT_NATIVE=0</code> goes back to the copy.</li>
+<li><strong><code>IQ3_XS</code> files are still copied.</strong> Their gain is small and varies between rounds. The bar said nothing about long prompts, so
+those were measured in the cloud afterwards: <code>Q2_K</code> in place reads 1,236 tokens as fast as the copy, <code>IQ3_XS</code> 1.2x to 1.5x
+slower. On the PC in place saves about 12 to 18 ms per written token for <code>IQ3_XS</code>, so several seconds of extra reading
+need an answer of hundreds of tokens to pay off.</li>
+<li><strong>The first token</strong> comes 35 to 92 ms later for <code>Q2_K</code> and 126 to 249 ms later for <code>IQ3_XS</code> after a short prompt.</li>
+</ul>
+<p>All numbers and the reason for the later first token: <a href="../features/native-lowbit-kernels.html#6-measured-results">the feature page</a>.</p>
+<h3 id="bml-pc-4-files">BML-PC-4 files</h3>
+<p>All from <code>bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF</code> (Apache-2.0), revision <code>1af47f78b1f9b0c242fabe43f7a365d5a67f3207</code>. Sizes and
+SHA-256 are from the Hugging Face record, read on 2026-12-22. The first two files are already on the PC; the other three are
+2.3 GB of downloads that need a go-ahead first.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File (<code>Qwen2.5-Coder-1.5B-Instruct-…</code>)</th>
+<th>Bytes</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Q2_K.gguf</code></td>
+<td>676,305,184</td>
+<td><code>f2fb79a783a0ee3fc7175b750c94649cc942bf98e8fd35587812be8b191b5c23</code></td>
+</tr>
+<tr>
+<td><code>IQ3_XS.gguf</code></td>
+<td>731,699,488</td>
+<td><code>5ebc644352f2832e3904b7d6d014fe659d89b98f19a95f83a33ee2a71bcff8b9</code></td>
+</tr>
+<tr>
+<td><code>Q3_K_M.gguf</code></td>
+<td>824,178,976</td>
+<td><code>0136801c84c9bb39f2e028a069f6b02a0a284073363550cea1a2ae5f2900c4d3</code></td>
+</tr>
+<tr>
+<td><code>IQ4_XS.gguf</code></td>
+<td>895,732,000</td>
+<td><code>aef1c721b1624ccce701144d6908f01ac24cd17e33dc70a47ab37a3417458750</code></td>
+</tr>
+<tr>
+<td><code>IQ2_M.gguf</code></td>
+<td>601,055,008</td>
+<td><code>2b00b44724cb877ee442a190bec473eb7c50c5837ecf19fdd9fc3f0f48d94c39</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The long prompt must be a new text in every run, because the server keeps the prefix of earlier prompts.</p>
+<h3 id="bml-pc-3-steps">BML-PC-3 steps</h3>
+<p>CPU only: no step uses the GPU. Everything stays on the A: drive. The commands are PowerShell, one window, from top to
+bottom. <code>needle_check.py</code> is described in <a href="../commands/needle-check.html">its command page</a>, the LiveCodeBench harness in
+<a href="../commands/nexus-lcb.html">nexus-lcb</a>, the settings in <a href="../features/kv-store.html">KV store</a>.</p>
+<p><strong>Fixed choices</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td><code>bartowski/DeepSeek-Coder-V2-Lite-Instruct-GGUF</code>, file <code>DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf</code>, 10,364,416,768 bytes, SHA-256 <code>603bd3f8a0281d16571da7c08bd661ee17ff0d1be6fcbd1b42242da257ef0bb8</code> (file and Hugging Face record compared 2026-12-22)</td>
+</tr>
+<tr>
+<td>Licence</td>
+<td>DeepSeek Model License (the model card says <code>other</code>, <code>deepseek-license</code>): use-based restrictions. Used here for testing only, never bundled</td>
+</tr>
+<tr>
+<td>Settings under test</td>
+<td><code>NEXUS_KV_DTYPE</code> = <code>f32</code> (the default, baseline), <code>f16</code>, <code>int8c</code></td>
+</tr>
+<tr>
+<td>Same for all three</td>
+<td><code>NEXUS_KQUANT_NATIVE=1</code> (Q4_K_M stays in place, so the load is quick and small), nothing else set</td>
+</tr>
+<tr>
+<td>Needle check</td>
+<td>contexts 2,000, 8,000 and 16,000 tokens; depths 10, 50 and 90 %; greedy; 32 tokens: 9 cases per setting</td>
+</tr>
+<tr>
+<td>LiveCodeBench</td>
+<td>release v6 (<code>test6.jsonl</code>, SHA-256 <code>bb4c364f71921c4495a6ad15abe1a927350b720009f4933e2e71f8af0f6fd1f5</code>), 20 easy problems, seed 1, greedy, 768 tokens, one sample each</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>1. Prepare.</strong> Use the worktree of the commit under test. If the model is not on the PC yet, it is a 10.4 GB download
+that needs a go-ahead first; LM Studio may already hold the same file.</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$R</span> = <span class="hljs-string">&quot;A:\nexus-tests\bml\nexus-engine&quot;</span>      <span class="hljs-comment"># worktree of the commit under test, with nexus-database beside it</span>
+<span class="hljs-variable">$W</span> = <span class="hljs-string">&quot;A:\nexus-tests\bml\pc3&quot;</span>               <span class="hljs-comment"># results of this check</span>
+<span class="hljs-variable">$M</span> = <span class="hljs-string">&quot;DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M&quot;</span>
+<span class="hljs-built_in">New-Item</span> <span class="hljs-literal">-ItemType</span> Directory <span class="hljs-literal">-Force</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\models&quot;</span> | <span class="hljs-built_in">Out-Null</span>
+<span class="hljs-comment"># Put $M.gguf into $W\models (copy or hard link), then compare the hash with the table above.</span>
+(<span class="hljs-built_in">Get-FileHash</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\models\<span class="hljs-variable">$M</span>.gguf&quot;</span> <span class="hljs-literal">-Algorithm</span> SHA256).Hash.ToLower()
+
+<span class="hljs-built_in">Set-Location</span> <span class="hljs-variable">$R</span>
+<span class="hljs-variable">$env:RUST_MIN_STACK</span> = <span class="hljs-string">&quot;67108864&quot;</span>             <span class="hljs-comment"># release builds on Windows need a larger compiler stack</span>
+cargo build <span class="hljs-literal">--release</span> <span class="hljs-literal">-p</span> nexus<span class="hljs-literal">-runtime</span> <span class="hljs-literal">--bin</span> nexus<span class="hljs-literal">-runtime</span> <span class="hljs-literal">--example</span> bsl16_kv_fidelity
+python <span class="hljs-literal">-I</span> scripts\lcb\nexus_lcb.py fetch  <span class="hljs-literal">--file</span> test6.jsonl <span class="hljs-literal">--out-dir</span> <span class="hljs-variable">$W</span>
+python <span class="hljs-literal">-I</span> scripts\lcb\nexus_lcb.py <span class="hljs-built_in">select</span> <span class="hljs-literal">--release</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\test6.jsonl&quot;</span> <span class="hljs-literal">--difficulty</span> easy <span class="hljs-literal">--count</span> <span class="hljs-number">20</span> <span class="hljs-literal">--seed</span> <span class="hljs-number">1</span> <span class="hljs-literal">--out</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\smoke.jsonl&quot;</span></code></pre></div>
+<p><strong>2. Run the three settings, one after the other.</strong> Nothing else heavy may run on the PC meanwhile.</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$env:NEXUS_KQUANT_NATIVE</span> = <span class="hljs-string">&quot;1&quot;</span>
+<span class="hljs-keyword">foreach</span> (<span class="hljs-variable">$kv</span> <span class="hljs-keyword">in</span> <span class="hljs-string">&quot;f32&quot;</span>, <span class="hljs-string">&quot;f16&quot;</span>, <span class="hljs-string">&quot;int8c&quot;</span>) {
+  <span class="hljs-variable">$env:NEXUS_KV_DTYPE</span> = <span class="hljs-variable">$kv</span>
+  <span class="hljs-variable">$srv</span> = <span class="hljs-built_in">Start-Process</span> <span class="hljs-literal">-PassThru</span> <span class="hljs-literal">-NoNewWindow</span> <span class="hljs-string">&quot;<span class="hljs-variable">$R</span>\target\release\nexus-runtime.exe&quot;</span> `
+    <span class="hljs-literal">-ArgumentList</span> <span class="hljs-string">&quot;serve&quot;</span>, <span class="hljs-string">&quot;--models-dir&quot;</span>, <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\models&quot;</span>, <span class="hljs-string">&quot;--host&quot;</span>, <span class="hljs-string">&quot;127.0.0.1&quot;</span>, <span class="hljs-string">&quot;--port&quot;</span>, <span class="hljs-string">&quot;11500&quot;</span> `
+    <span class="hljs-literal">-RedirectStandardOutput</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\serve_<span class="hljs-variable">$kv</span>.out.log&quot;</span> <span class="hljs-literal">-RedirectStandardError</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\serve_<span class="hljs-variable">$kv</span>.err.log&quot;</span>
+  <span class="hljs-keyword">for</span> (<span class="hljs-variable">$i</span> = <span class="hljs-number">0</span>; <span class="hljs-variable">$i</span> <span class="hljs-operator">-lt</span> <span class="hljs-number">120</span>; <span class="hljs-variable">$i</span>++) {
+    <span class="hljs-keyword">try</span> { <span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11500</span>/api/tags | <span class="hljs-built_in">Out-Null</span>; <span class="hljs-keyword">break</span> } <span class="hljs-keyword">catch</span> { <span class="hljs-built_in">Start-Sleep</span> <span class="hljs-number">1</span> }
+  }
+  python <span class="hljs-literal">-I</span> scripts\real\needle_check.py run <span class="hljs-literal">--endpoint</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11500</span> <span class="hljs-literal">--model</span> <span class="hljs-variable">$M</span> <span class="hljs-literal">--label</span> <span class="hljs-variable">$kv</span> `
+    <span class="hljs-literal">--out</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\needle_<span class="hljs-variable">$kv</span>.json&quot;</span>
+  python <span class="hljs-literal">-I</span> scripts\lcb\nexus_lcb.py gen <span class="hljs-literal">--problems</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\smoke.jsonl&quot;</span> <span class="hljs-literal">--out</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\lcb_<span class="hljs-variable">$kv</span>.samples.jsonl&quot;</span> `
+    <span class="hljs-literal">--endpoint</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11500</span> <span class="hljs-literal">--model</span> <span class="hljs-variable">$M</span> <span class="hljs-literal">--temperature</span> <span class="hljs-number">0</span> <span class="hljs-literal">--max-tokens</span> <span class="hljs-number">768</span>
+  <span class="hljs-variable">$srv</span>.Refresh(); <span class="hljs-string">&quot;<span class="hljs-variable">$kv</span> peak MiB: <span class="hljs-variable">$</span>([math]::Round(<span class="hljs-variable">$srv</span>.PeakWorkingSet64 / 1MB))&quot;</span> | <span class="hljs-built_in">Add-Content</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\peak.txt&quot;</span>
+  <span class="hljs-built_in">Stop-Process</span> <span class="hljs-literal">-Id</span> <span class="hljs-variable">$srv</span>.Id; <span class="hljs-variable">$srv</span>.WaitForExit()
+}
+<span class="hljs-built_in">Remove-Item</span> Env:NEXUS_KV_DTYPE</code></pre></div>
+<p><strong>3. Verdict of the needle check.</strong> Exit code 0 and <code>PASS</code> is the pass bar; the last column shows the KV size.</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python <span class="hljs-literal">-I</span> scripts\real\needle_check.py <span class="hljs-built_in">compare</span> <span class="hljs-literal">--base</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\needle_f32.json&quot;</span> <span class="hljs-literal">--cand</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\needle_f16.json&quot;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\needle_int8c.json&quot;</span></code></pre></div>
+<p><strong>4. Decode speed and closeness at 8,192 tokens of context</strong> (all formats in one run; the text is the needle document,
+34,415 bytes, SHA-256 <code>7fcde05e3d4d06024e9657ce65e4f2d3636a921fc54b7b289cb4880979e1a312</code>; the first command prints both,
+and they must match):</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python <span class="hljs-literal">-I</span> scripts\real\needle_check.py prompt <span class="hljs-literal">--lines</span> <span class="hljs-number">400</span> <span class="hljs-literal">--depth</span> <span class="hljs-number">50</span> <span class="hljs-literal">--out</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\text.txt&quot;</span>
+&amp; <span class="hljs-string">&quot;<span class="hljs-variable">$R</span>\target\release\examples\bsl16_kv_fidelity.exe&quot;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\models\<span class="hljs-variable">$M</span>.gguf&quot;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\text.txt&quot;</span> <span class="hljs-number">8192</span> <span class="hljs-number">128</span> | <span class="hljs-built_in">Tee-Object</span> <span class="hljs-string">&quot;<span class="hljs-variable">$W</span>\fidelity.txt&quot;</span></code></pre></div>
+<p><strong>5. Grade the LiveCodeBench answers in the cloud, not on the PC.</strong> The answers are model-written programs, and the
+sandbox of the grader (<code>unshare</code>) does not exist on Windows. Add the three <code>lcb_*.samples.jsonl</code> files to the run
+record; the thread that owns this row grades them with <code>nexus_lcb.py eval</code>, <code>score</code> and <code>compare</code> in the cloud sandbox.</p>
+<p><strong>6. Record.</strong> Files to archive: the three <code>needle_*.json</code>, the three <code>lcb_*.samples.jsonl</code>, <code>peak.txt</code>, <code>fidelity.txt</code>,
+the server logs, and the output of step 3. Use
+<code>python -I scripts\history_test.py add --area runtime-bml-pc --kind eval --machine pc</code>; the model file is recorded by
+name, size and SHA-256 only.</p>
+<p><strong>Reading the result.</strong> Both parts pass: <code>f16</code> and <code>int8c</code> stay opt-in but are marked as checked on long contexts, and
+<code>int8c</code> can be proposed for MLA models that do not fit otherwise. A lost needle or two lost problems under <code>int8c</code> only:
+<code>int8c</code> stays a memory-saving option with that loss written into <a href="../features/kv-store.html">KV store</a>, and <code>f16</code> is the
+one to recommend. If <code>f32</code> itself misses a needle, that case says nothing about the other two.</p>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/tpu-big-model-lessons.md"><code>docs/research/tpu-big-model-lessons.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/latency-candidates.html"><span>Previous</span>Latency candidates (round 2 list, LAT-16b)</a><a class="pager-next" href="../../reference/research/lrn-studies.html"><span>Next</span>LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-video-really-shows">1. What the video really shows</a></li><li class="toc-l2"><a href="#2-the-techniques-that-make-it-fast-from-the-engine-source">2. The techniques that make it fast (from the engine source)</a></li><li class="toc-l2"><a href="#3-what-nexus-has-today-checked-on-main-9a996f11">3. What NEXUS has today (checked on main 9a996f11)</a></li><li class="toc-l2"><a href="#4-ranked-ideas-bml-rows">4. Ranked ideas (BML rows)</a></li><li class="toc-l2"><a href="#5-cross-repo-notes">5. Cross-repo notes</a></li><li class="toc-l2"><a href="#6-recommendation">6. Recommendation</a></li><li class="toc-l2"><a href="#7-status-2026-12-22">7. Status (2026-12-22)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-video-really-shows">1. What the video really shows</a></li><li class="toc-l2"><a href="#2-the-techniques-that-make-it-fast-from-the-engine-source">2. The techniques that make it fast (from the engine source)</a></li><li class="toc-l2"><a href="#3-what-nexus-has-today-checked-on-main-9a996f11">3. What NEXUS has today (checked on main 9a996f11)</a></li><li class="toc-l2"><a href="#4-ranked-ideas-bml-rows">4. Ranked ideas (BML rows)</a></li><li class="toc-l2"><a href="#5-cross-repo-notes">5. Cross-repo notes</a></li><li class="toc-l2"><a href="#6-recommendation">6. Recommendation</a></li><li class="toc-l2"><a href="#7-status-2026-12-22">7. Status (2026-12-22)</a></li><li class="toc-l3"><a href="#pc-checks-for-these-rows">PC checks for these rows</a></li><li class="toc-l3"><a href="#bml-pc-1-result">BML-PC-1 result</a></li><li class="toc-l3"><a href="#bml-pc-4-files">BML-PC-4 files</a></li><li class="toc-l3"><a href="#bml-pc-3-steps">BML-PC-3 steps</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

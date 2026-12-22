@@ -10,13 +10,13 @@ only when the machine is idle, and every candidate is checked in a sandboxed pro
 ## 2. How it works
 ```mermaid
 flowchart TD
-  g{authorized? idle >= min_idle? no interactive request?} -->|no| stop[report NotAuthorized / NotIdle / InteractiveBusy]
-  g -->|yes| r[replay: hardest episodes first]
-  r --> c[counterfactual variants: perturbed inputs, same targets]
-  c --> t[ternary step: sign of -gradient where |grad| >= mean, x scale]
-  t --> v[verifier child: --dream-verify-v1, empty env, rlimits, seccomp before parsing]
-  v -->|hard loss down, canaries not worse| k[append to .nxdelta overlay: weights + packed 1.58-bit step]
-  v -->|else next smaller scale| t
+  g{"authorized? idle >= min_idle? no interactive request?"} -->|"no"| stop["report NotAuthorized / NotIdle / InteractiveBusy"]
+  g -->|"yes"| r["replay: hardest episodes first"]
+  r --> c["counterfactual variants: perturbed inputs, same targets"]
+  c --> t["ternary step: sign of -gradient where |grad| >= mean, x scale"]
+  t --> v["verifier child: --dream-verify-v1, empty env, rlimits, seccomp before parsing"]
+  v -->|"hard loss down, canaries not worse"| k["append to .nxdelta overlay: weights + packed 1.58-bit step"]
+  v -->|"else next smaller scale"| t
 ```
 - Runs in the QoS `Dream` lane and calls `layer_boundary()` between phases, so chat preempts it.
 - The step is stored twice in the hash-chained overlay: the updated f32 weights under the cell's tensor name

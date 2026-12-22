@@ -1,0 +1,122 @@
+---
+title: Reading documents and asking your own sources
+description: Turn office files, PDFs, e-books and scans into plain text on your own computer, find who wrote a paper, and ask questions that are answered only from the sources you pick, with citations NEXUS checks itself.
+group: Agents and tools
+order: 50
+status: partial
+status_note: Conversion, scan reading and the notebook were measured on Linux in a cloud container; the isolated helper does not run on Windows or macOS, and nothing on this page has an archived Windows run.
+ref: docs/features/document-conversion.md, docs/features/native-ocr.md, docs/features/notebook.md, docs/features/document-embedding.md
+lab: catdb-and-site-learning, sandbox-os-airlock
+tutorial: sandboxed-conversion-and-desktop-parity
+---
+# Reading documents and asking your own sources
+
+:::plain In plain English
+A model can only read plain text, but most papers and reports are Word files, PDFs, e-books or scans. NEXUS turns them into Markdown, which is plain text with simple marks for headings and tables. A file from a stranger can be built to attack the program that opens it, so office files, PDFs and e-books are read by a separate small program that is locked in. You can then ask questions about the documents you pick. NEXUS, not the model, checks which sentences are really backed by a source.
+:::
+
+## What you can do with it
+
+- Convert Word, PowerPoint, Excel, OpenDocument, RTF, CSV, PDF and EPUB files to Markdown.
+- Read scanned PDFs, and pictures of printed pages, with OCR (software that recognises letters in a picture).
+- Get the front matter of a paper or letter: title, authors, date, type, organisation and language.
+- Search your documents by words or by meaning.
+- Ask a notebook. It answers from the documents and folders you picked, or says "Not in the sources."
+
+## Where it works
+
+| Operating system | Office files, PDF, EPUB | HTML, JSON, Markdown, plain text |
+|---|---|---|
+| Linux on 64-bit Intel or AMD processors | Yes, in the isolated helper | Yes |
+| Windows | Refused | Yes |
+| macOS, and Linux on ARM | Refused | Yes |
+
+HTML and JSON go through NEXUS's own small converter, and Markdown and plain text are used as they are. The helper needs a Linux protection called seccomp. Where that is missing, NEXUS refuses the file instead of opening it without protection. The answer says that the converter is not available, for example `docconv-unavailable:platform`. On Windows, save the document as HTML or text first. The Windows, macOS and ARM rows come from reading the code. No archived run covers them.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| HTML and JSON conversion in the runtime | On by default | Nothing to do |
+| Office, PDF and EPUB helper | Not in the default build | Build `nexus-docconv` with the feature `docconv` and put it next to `nexus-runtime`, or set `NEXUS_DOCCONV_BIN` to its full path |
+| OCR for scanned PDFs | On in the helper when Tesseract 5 is found in `/usr/bin` or `/usr/local/bin` | Install Tesseract, or name it in `NEXUS_TESSERACT_BIN`. `NEXUS_DOCCONV_OCR=off` turns OCR off, `NEXUS_DOCCONV_OCR_LANG` sets languages |
+| Native OCR for page pictures | Off until a model is there | Put a TrOCR model folder, with a name that starts with `trocr`, in the models folder. Then use `POST /v1/nexus/ocr` |
+| Front matter | Off by default | Add `--front-matter MODEL` to `nexus-docconv` |
+| Search by words in the runtime | On by default | `POST /v1/nexus/documents/ingest` adds a document, `GET /v1/nexus/documents/search` finds it |
+| Search by meaning | Off until you ask | `POST /v1/nexus/documents/embed` with an embedding model |
+| Notebook on the command line | Runs only when you call it | `nexus-catdb notebook ask` |
+| Notebook in the desktop app | Off by default, not tested on Windows | Model Workshop, Category database, switch "Category database on" |
+
+## How it works, step by step
+
+```mermaid alt="A document goes to the locked helper, becomes Markdown, is stored as passages, and the notebook checks the model's answer against the passages"
+flowchart LR
+  F["Your file"] --> H["Locked helper process"]
+  H --> M["Markdown text"]
+  M --> P["Passages in your database"]
+  P --> Q["Best passages for the question"]
+  Q --> A["Local model writes an answer"]
+  A --> C["NEXUS checks every sentence"]
+```
+
+1. **Convert.** The file goes to the helper through a pipe. The helper gives back Markdown, or a short refusal code. On the command line a file may be up to 32 MiB (`MAX_INPUT_BYTES`). The runtime takes about 3 MB and the desktop app 2.5 MiB.
+2. **Read scans.** A PDF page without text is read by Tesseract. The page is marked in the text, so you can see which parts came from a picture. A page that cannot be read is named, not silently dropped. All work on one file stops after 120 seconds unless you set `--timeout`, so a long scan may be read only in part. Without Tesseract, a PDF with scanned pages is refused with `docconv-needs-ocr`.
+3. **Find the authors.** A local model lists every person in the document with a role, such as writer, signer, contact or recipient. NEXUS keeps only the people whose role can mean author. A name, title, organisation or date that does not appear in the document is removed, and `dropped:` names the field that lost something.
+4. **Pick sources.** The notebook takes up to 32 documents and folders (`MAX_PICKS`). It ranks their passages by the words of your question and shows the model the best 6 (`SHOWN`).
+5. **Check citations.** Labels the model writes itself are thrown away. NEXUS adds `[S1]` only when one shown passage holds every number, code word and quote of the sentence and at least 60 % of its other new words (`SUPPORT_SHARE`). Other sentences are marked as not found in your sources.
+
+## What was measured
+
+All of these ran in a Linux cloud container.
+
+- **Conversion:** on 11 self-written test files, [the lowest share of words kept was 99.25 %](repo:HistoryTest/runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md). That run was only partly passed because a PDF table lost its shape. [The repeat after the fix passed](repo:HistoryTest/runs/2026-12-12_215601Z_docconv-recall_db12455/RUN.md).
+- **Scanned PDFs:** [128 self-made scans all converted](repo:HistoryTest/runs/2026-12-13_005900Z_docconv-ocr_94726d1/RUN.md). The middle result had about 1.3 to 1.7 % wrong characters. The average was worse, about 6 to 8 %.
+- **Native OCR:** [2 printed pages, all 5 lines found, one wrong letter](repo:HistoryTest/runs/2026-12-08_055800Z_unx-run14-ocr_d3751c1/RUN.md), at 16.6 and 8.9 seconds per page.
+- **Front matter:** with a 7B model on 48 new documents, [authors were right in 89.6 %](repo:HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a/RUN.md). The target was 90 %, so the run failed. The organisation was right in only 75 %. It took 59 seconds per document on 4 processor cores.
+- **Notebook:** four question sets with the same 7B model gave [16 of 20](repo:HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01/RUN.md), [13 of 20](repo:HistoryTest/runs/2026-12-20_133829Z_notebook-nti114_df722ba/RUN.md), [20 of 24](repo:HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083/RUN.md) and, after better ranking, [23 of 24](repo:HistoryTest/runs/2026-12-22_102440Z_notebook-nti148_aab54f9/RUN.md) right answers. The target was 90 %, so the first three sets failed. In the last run all 4 questions without an answer in the sources were refused. One normal question was wrongly blocked by a safety filter, so that run counts as partial.
+
+:::secure How it is kept safe
+- The parser runs in its own process with an empty environment, a memory limit and a time limit. It first receives the document, then blocks the usual system calls for opening files, starting programs and using the network, and only then parses it (CWE-250, NIST `SC-39`).
+- Tesseract runs in a second, weaker lock: it has no network and cannot change files, but it can still read them.
+- A helper that is not locked in is refused, never used anyway (CWE-636).
+- Input and output sizes are capped (CWE-400), and control characters are removed from the text (CWE-150, CWE-117).
+- The helper is never searched for on the program path (CWE-426).
+- The notebook and front matter accept only a model address on this computer. They use no web proxy and follow no redirect, so the text stays here (CWE-918, NIST SC-7).
+:::
+
+:::honest What does not work yet
+- No isolated conversion on Windows or macOS, and the helper is not part of the installers. You build it yourself.
+- A citation means the facts of the sentence stand in the passage. It does not prove the passage is right. Numbers are compared as text, so a `5` also counts as found inside `150`.
+- For front matter NEXUS checks only that a name, title, organisation or date stands in the text. The role can still be wrong, and type and language are not checked. The model sees only the first 3,000 characters; the document rules that fill gaps also read the last 1,500.
+- Native OCR reads one column of printed text, up to 64 lines per page, and writes capitals. It does not read handwriting.
+- The search index in the runtime lives in memory and is gone after a restart. The notebook database is a file and stays.
+- Tables in scanned PDFs come out as lines of words.
+- The notebook can be slow: [the first question set took about 150 seconds per answer](repo:HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01/RUN.md) with a 7B model on 4 processor cores.
+:::
+
+## Try it
+
+On Linux, build the helper and convert a file:
+
+```bash
+cargo build --release -p nexus-runtime --features docconv --bin nexus-docconv
+target/release/nexus-docconv report.pdf -o report.md
+target/release/nexus-docconv paper.pdf --front-matter MODEL -o paper.md
+```
+
+Teach the document to a notebook database, then ask. The database file and the category are created on first use, and the helper must sit next to `nexus-catdb` or be named in `NEXUS_DOCCONV_BIN`. `MODEL` is the name of a model your local runtime serves:
+
+```bash
+nexus-catdb --db notes.catdb teach --category reports --file report.pdf
+nexus-catdb --db notes.catdb notebook ask "What was the total cost?" --doc report.pdf --model MODEL
+```
+
+All options are in the reference for [nexus-docconv](../reference/commands/nexus-docconv.html) and [nexus-catdb](../reference/commands/nexus-catdb.html).
+
+:::code Where it lives in the code
+- Conversion, limits and isolation: [doc_convert.rs](repo:crates/nexus-runtime/src/doc_convert.rs) and [isolation.rs](repo:crates/nexus-runtime/src/isolation.rs)
+- Scanned PDFs: [doc_ocr.rs](repo:crates/nexus-runtime/src/doc_ocr.rs). Page pictures: [ocr.rs](repo:crates/nexus-runtime/src/ocr.rs)
+- Authors and roles: [front_matter.rs](repo:crates/nexus-runtime/src/front_matter.rs)
+- Notebook and citation check: [notebook.rs](repo:crates/nexus-catdb/src/notebook.rs). Desktop card: [NotebookView.tsx](repo:claude-ui/src/components/NotebookView.tsx)
+- More detail: [document conversion](doc:docs/features/document-conversion.md) and [notebook](doc:docs/features/notebook.md)
+:::

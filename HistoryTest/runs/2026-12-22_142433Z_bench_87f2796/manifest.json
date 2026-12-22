@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cdfbc3bd213ca31b22b7bea86e655c48f30752b1ca3d86a32c2c9922ff571fb8",
+   "size": 1789
+  },
+  "command.txt": {
+   "sha256": "3d32b883f9ca9a70a2756c20a4a0e346e1ff9224019aad0050e8b093c5d6da5b",
+   "size": 67
+  },
+  "environment.md": {
+   "sha256": "c6ced352b007b6f57f8bc049616faab66806354897e8f33ae9a8bba17451bfe4",
+   "size": 124
+  },
+  "logs/ci-tests.log": {
+   "sha256": "40609ad3277c52e6d601337069be891179a9d1ffb488ab0fd6ce85d3b4def196",
+   "size": 854
+  },
+  "results/summary.txt": {
+   "sha256": "8619df6ee5b642e63827067fea9471b8603375f4ee4d2fab90a9ac165b60315e",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e113d1891f5c43ec73826ea8b8d938297f56be7fb1bef2bff1fa7315d64efab3",
+  "run_id": "2026-12-22_142431Z_bench_87f2796"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T14:24:33Z",
+  "commit": "87f27965e23042d68b8033306024a608f086f090",
+  "count_unit": "",
+  "date_utc": "2026-12-22T14:24:33Z",
+  "dirty": true,
+  "duration_s": 51.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_142433Z_bench_87f2796",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan decentralized network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "All Python tests as the CI job 'E2E suite validation' runs them, with the line-end tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

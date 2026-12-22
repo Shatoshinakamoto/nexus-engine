@@ -9,45 +9,91 @@ a folder of records, and prints citations. Runs as a normal user; it needs no pr
 connections.
 
 ```
-nexus-bench registry [--axis AXIS] [--signature SIG]
-nexus-bench profiles
-nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
-nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
-nexus-bench verify FILE|DIR... [--require-pq]
-nexus-bench score FILE|DIR... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
-nexus-bench cite FILE [--require-pq]
-nexus-bench block FILE|DIR... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
-                  [--readme FILE --out FILE] [--require-pq]
-nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
-nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
-nexus-bench vendor tables PAGE
-nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
-nexus-bench hf-eval-results FILE|DIR... --model CID --source-url URL --out FILE [--require-pq]
-nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
-nexus-bench pack verify DIR [--require-pq]
-nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
-nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
-nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
-nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
-nexus-bench reviews FILE --reviews-key HEX
-nexus-bench reviews FILE... --reviews-trust TRUST
-nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
-nexus-bench queue verify FILE|DIR... [--require-pq]
-nexus-bench queue order FILE|DIR... [--witnesses K] [--require-pq]
-nexus-bench queue winner FILE|DIR... --job CID --shard N [--role ROLE] [--now TIME] [--exclude KEYS]
-                         [--admitted KEYS] [--result-cid CID --permille N] [--require-pq]
-nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
-nexus-bench queue tally FILE|DIR... [--admitted KEYS] [--tolerance PERMILLE] [--require-pq]
-nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--now TIME] [--pq]
-nexus-bench host verify FILE... [--require-pq]
-nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N] [--confident]
-                       [--confirmed N --admitted KEYS [--tolerance PERMILLE]] [--now TIME] [--require-pq]
-nexus-bench host pick RESULT... (--candidates FILE | --models-dir DIR) --key HEX --benchmark ID --min VALUE
-                       [--hardware TEXT] [--min-items N] [--max-age-days N] [--confident] [--now TIME] [--require-pq]
-nexus-bench host export PATH... --out FILE [--admitted KEYS] [--cards-only] [--min-items N] [--max-age-days N]
-                       [--now TIME] [--require-pq]
-nexus-bench host export-check FILE
+usage:
+  nexus-bench registry [--axis AXIS] [--signature SIG]
+  nexus-bench profiles
+  nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench verify PATH... [--require-pq]
+  nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+  nexus-bench cite FILE [--require-pq]
+  nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
+                    [--readme FILE --out FILE] [--require-pq]
+  nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
+  nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
+  nexus-bench vendor tables PAGE
+  nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
+  nexus-bench hf-eval-results PATH... --model CID --source-url URL --out FILE [--require-pq]
+  nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
+  nexus-bench pack verify DIR [--require-pq]
+  nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
+  nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
+  nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
+  nexus-bench quality PATH... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
+  nexus-bench judge rubrics
+  nexus-bench judge prompt --rubric ID --question FILE --answer FILE [--reference FILE]
+  nexus-bench judge commit --rubric ID --judge-model CID --judge-family F --item ID --answer FILE --reply FILE
+                    --key-dir DIR --out FILE --secret-out FILE [--pq]
+  nexus-bench judge reveal --commit FILE --secret FILE (--candidate CID --candidate-family F | --calibration)
+                    --key-dir DIR --out FILE [--pq]
+  nexus-bench judge verify COMMIT REVEAL [--require-pq]
+  nexus-bench judge calibrate DIR --gold FILE [--require-pq]
+  nexus-bench reviews FILE --reviews-key HEX
+  nexus-bench reviews FILE... --reviews-trust TRUST
+  nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench queue verify PATH... [--require-pq]
+  nexus-bench queue order PATH... [--witnesses K] [--require-pq]
+  nexus-bench queue winner PATH... --job CID --shard N [--role primary|verify|tiebreak] [--now TIME]
+                    [--exclude HEX[,HEX]] [--admitted HEX[,HEX]] [--result-cid CID --permille N] [--require-pq]
+  nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
+  nexus-bench queue tally PATH... [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
+  nexus-bench host sign PATH... --key-dir DIR --out FILE [--days N] [--now TIME] [--pq] [--require-pq]
+  nexus-bench host verify PATH... [--require-pq]
+  nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N]
+                    [--confident] [--confirmed N --admitted HEX[,HEX] [--tolerance PERMILLE]] [--now TIME] [--require-pq]
+  nexus-bench host pick PATH... (--candidates FILE | --models-dir DIR) --key HEX --benchmark ID --min VALUE
+                    [--hardware TEXT] [--min-items N] [--max-age-days N] [--confident] [--now TIME] [--require-pq]
+  nexus-bench host export PATH... --out FILE [--admitted HEX[,HEX]] [--cards-only] [--min-items N] [--max-age-days N]
+                    [--now TIME] [--require-pq]
+  nexus-bench host export-check FILE
+  nexus-bench evidence PATH... [--model-file FILE] [--require-pq]
+  nexus-bench evidence-check FILE
+PATH is a file or a folder (its *.json files, not its sub-folders).
+Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
+take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
+refused, and with --reviewed-only unreviewed imports too; or
+[--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
+reviewer keys and quorums (docs/files/bench-review-trust.md).
+An option that a command does not take, an option without its value or given twice, and a wrong number of arguments
+stop the tool with exit code 2 before any file is read. Write ./-name for a file whose name starts with a dash.
 ```
+
+The tool prints this text when it is started without arguments; a test keeps both equal
+(`crates/nexus-bench/tests/cli_options.rs`).
+
+## The command line is checked first (NBS-56)
+
+Every command has its own list of options (`COMMANDS` in `crates/nexus-bench/src/cli.rs`). Anything outside the list
+stops the tool with exit code 2 before a file is read, a key folder is made or a record is signed. Standard error
+names the mistake and shows the help lines of that command:
+
+```
+$ nexus-bench verify records/ --requir-pq
+error: unknown option "--requir-pq"
+usage:
+  nexus-bench verify PATH... [--require-pq]
+```
+
+| Message | When | Why it is not skipped |
+|---|---|---|
+| `unknown option "..."` | The command does not take this option: a typing mistake (`--requir-pq`), one dash (`-require-pq`), `--out=FILE` (write `--out FILE`), or an option of another command | A mistyped `--require-pq` would drop the post-quantum requirement, and the caller would never know (CWE-636) |
+| `option "..." needs a value` | The next word is missing or is another option | `--out --pq` would write a file named `--pq` without the post-quantum signature. A value may start with one dash (`--min -5`) |
+| `option "..." given more than once` | Two values for one option. Exceptions: `--anchor` (one per axis) and `--reviews` together with `--reviews-trust`. A switch may be repeated | One of the two values would be dropped |
+| `an argument is missing`, `unexpected argument "..."` | Too few or too many files | `cite a.json b.json` would show only the first |
+
+A file whose name starts with a dash is written as `./-name`. Two options that exclude each other
+(`--calibration` with `--candidate`, or two `--anchor` for the same axis) also give exit code 2, with the whole help
+text.
 
 ## Options
 
@@ -58,12 +104,12 @@ nexus-bench host export-check FILE
 | `--key-dir` | folder | required | `sign-*`, `import`, `pack build` | Holds `bench-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` beside it |
 | `--out` | file | required | `sign-*`, `block` with `--readme` | Where the signed record / filled README is written; never overwrites an existing file |
 | `--pq` | switch | off | `sign-*`, `import`, `pack build` | Adds an ML-DSA-65 signature (hybrid, FIPS 204) |
-| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `score`, `cite`, `block`, `pack verify` | Refuse records without the ML-DSA-65 signature |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | every command that reads signed files (see the synopsis) | Refuse records without the ML-DSA-65 signature. Not the same as `--pq`, which signs: each is refused where only the other has a meaning |
 | `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
 | `--compare` | 0..N | 3 | `block` | How many other models with the closest score on the model's strongest type go in the comparison table |
 | `--readme` | file | none | `block` | A Markdown description holding exactly one `<!-- nexus-bench:start -->` ... `<!-- nexus-bench:end -->` pair; the block replaces the text between them, everything else is kept byte for byte |
-| `--base` | model key | none | `block` | Adds a "Versus base model" table (type scores and shared benchmarks, with the difference); the caller picks the base from the catalog lineage | lineage is never taken from a publisher claim here |
-| `--source-url` | https URL ≤ 400 | required | `hf-eval-results` | Where the signed run can be checked (e.g. its HistoryTest folder or the hub listing); written as `source.url` | must pass the shared https check (no credentials, private hosts or ports) |
+| `--base` | model key | none | `block` | Adds a "Versus base model" table (type scores and shared benchmarks, with the difference); the caller picks the base from the catalog lineage, never from a publisher's claim |
+| `--source-url` | https URL ≤ 400 | required | `hf-eval-results` | Where the signed run can be checked (e.g. its HistoryTest folder or the hub listing); written as `source.url`. Must pass the shared https check (no credentials, private hosts or ports) |
 | `--view` | `all` \| `network` | `all` | `score`, `block` | `network` counts only network runs (N1/N2) |
 | `--out-dir` | folder | required | `import`, `pack build` | Where signed import records go, one file per record, named `<source>--<benchmark>--<content hash>.json`; existing files are kept |
 | `--map` | file | required | `import vendor` | A reviewed `nexus-bench-vendor-map-v1` mapping (see [bench-record-formats](../files/bench-record-formats.md)); checked against the registry before the page is read |
@@ -148,16 +194,16 @@ the scale). Gold file: JSON Lines `{"item": ID, "score": N}`. Judge errors: `unk
 `text_too_long`, `not_utf8`, `no_score`, `score_out_of_range`, `bad_commit`, `bad_reveal`, `judge_mismatch`,
 `wrong_commit`, `commitment_mismatch`, `reveal_before_commit`, `same_family`, `secret_for_another_commit`,
 `bad_secret`, `mixed_judges`, `not_calibration`, `bad_gold`, `no_items`.
-`--reviews FILE --reviews-key HEX [--reviewed-only]` (NBS-23, any command that reads records): `FILE` is the master's
+`--reviews FILE --reviews-key HEX [--reviewed-only]` (NBS-23; the commands named in the synopsis): `FILE` is the master's
 signed import review list (`GET /v1/bench/import-reviews` of nexus-p2p-private's master registry) and `HEX` the
 master's Ed25519 public key (64 hex, pin it; never take it from the same download). The list is verified first and a
 bad list stops the run (`reviews_bad_key`, `reviews_too_big`, `reviews_bad_json`, `reviews_bad_signature`,
 `reviews_not_canonical`, `reviews_bad_list`). Then an import record the list rejected is refused as
 `rejected_in_review:<reason>`, and with `--reviewed-only` an import the list does not approve is refused as
 `not_reviewed`. Result records are not affected. `nexus-bench reviews FILE --reviews-key HEX` verifies a list and
-prints `{"ok", "approved", "rejected", "issued_at"}`. If `--reviews` is repeated with `--reviews-key`, only the last
-one is used.
-`--reviews FILE [--reviews FILE]... --reviews-trust TRUST [--reviewed-only]` (NBS-37, any command that reads records):
+prints `{"ok", "approved", "rejected", "issued_at"}`. One key judges one list: a second `--reviews` or a second file
+with `--reviews-key` is refused (exit 2).
+`--reviews FILE [--reviews FILE]... --reviews-trust TRUST [--reviewed-only]` (NBS-37; the same commands):
 several signed lists (1 to 64 files, same format and 4 MiB cap), judged by your own trust file `TRUST` with up to 32
 reviewer keys, `approve_quorum` and `reject_quorum` ([format and rule](../files/bench-review-trust.md)). The refusals per
 import are the same as above. `--reviews-trust` given twice, together with `--reviews-key`, or without a list is a usage
@@ -245,7 +291,7 @@ cards and results from files or folders and lists the peers that meet a minimum 
 | `--max-age-days` | 1..3650 | 30 | `check` | Older results are refused |
 | `--confident` | switch | off | `check` | The lower end of the 95 % interval must reach `--min`; needs 0/1 item scores |
 | `--confirmed` | 0..64 | 0 | `check` | How many admitted peers must agree. **0 accepts the peer's own word** (CWE-345) |
-| `--admitted` | 64-hex keys, comma separated, upper or lower case | required with `--confirmed` | `check` | Whose results may confirm |
+| `--admitted` | 64-hex keys, comma separated, upper or lower case | required with `--confirmed` | `check` | Whose results may confirm. Given without `--confirmed`, this and `--tolerance` would do nothing, so the call is refused (`missing_confirmed`, exit 1). Without `--admitted`, `--confirmed` gives `missing_admitted` |
 | `--tolerance` | 1..1000 | 950 | `check` | Share of equal item scores, in permille, that counts as agreement |
 
 `check` prints `peers`, `refused` (each with a reason) and `skipped_files`, and exits 1 when no peer passes. Reasons:
@@ -267,7 +313,7 @@ card is needed: a computer does not need a card to believe its own records.
 
 | Option | Argument | Default | What it does and its security effect |
 |---|---|---|---|
-| `--key` | 64 hex | required | This computer's result-signing public key (`sign-result` prints it as `public_key`). **Only results signed by it count**, so a record copied from another computer never lifts a model (CWE-345) |
+| `--key` | 64 hex | required | This computer's result-signing public key (`sign-result` prints it as `key`). **Only results signed by it count**, so a record copied from another computer never lifts a model (CWE-345) |
 | `--models-dir` | folder | one of the two is required | Every plain `.gguf` or `.safetensors` file directly in the folder is a candidate. Each file is hashed to its content id (the value `nexus-share cid` and `p2pbench own` give), so a file name alone never stands for a model. Links, folders and other files are skipped (CWE-59); at most 1,000 files. Hashing reads every file once: about 6 seconds per GB |
 | `--candidates` | file | one of the two is required | JSON list `[{"name": "...", "model_cid": "bafy...", "bytes": N}]` from a caller that already knows the content ids. Names of 1..200 characters without control characters; unknown fields, bad ids and more than 10,000 entries are refused (`bad_candidates`, `too_many_candidates`). **The caller vouches for these ids**: use `--models-dir` when in doubt |
 | `--benchmark`, `--min`, `--min-items`, `--max-age-days`, `--confident`, `--now`, `--require-pq` | | as `host check` | Same meaning as in `host check` |
@@ -331,6 +377,68 @@ nexus-bench host export records/ --out hardware.json --admitted KEY1,KEY2,KEY3
 nexus-bench host export-check hardware.json
 # Advanced: only what hosts with a live card measured, 14 days at most, ML-DSA-65 required
 nexus-bench host export records/ cards/ --out serving-now.json --cards-only --max-age-days 14 --require-pq
+```
+
+### Evidence lines for records kept elsewhere (NBS-48)
+
+`evidence` answers "which signed record says what about this model?" for a store that keeps its own records about
+models, such as the lineage record of a merged or grown model in nexus-database (its row NXDB-73). It verifies every
+signed result under the paths (files, or folders one level deep, `*.json`, in name order) with the same verifier as
+`verify`, and prints one `nexus-bench-evidence-v1` line per result on standard output, in the order given, and
+nothing else. Fields: [bench-record-formats](../files/bench-record-formats.md). The store keeps the lines as they are
+and needs no signature code of its own.
+
+What gets a line: a result record that its signer measured, for a benchmark and benchmark version this registry
+scores. An imported (published) number, a host card or a queue record is another kind of record and is refused
+(`bad_json`). A result on another version of the benchmark is refused (`other_version`), because its value can't be
+set beside today's values.
+
+**All or nothing.** When any input is refused, no line is printed; the command stops with exit 1 and
+`error: <code>: "<file>"` on standard error (the file name with control characters escaped), so a caller never
+stores half a list by mistake.
+
+| Option | Argument | Default | What it does and its security effect |
+|---|---|---|---|
+| `--model-file` | file | none | The model the records are about. It is read once, in a stream, for both of its ids, and only after every record verified (a refused record never costs a pass over a large model); **every** record in the call must name this file as its model (`model_cid` equal to the file's content id), or the call stops with `model_mismatch`. Each line then carries `model_sha256`, the file's plain SHA-256, which lets a store that knows its files by SHA-256 bind the entry to a file. A link, a folder or a special file is refused (`not_a_file`, CWE-59); a file whose size changed while it was read is refused (`model_changed`, CWE-367). May be given once. Named `--model-file` because `--model` means a model key in `score` and `block` |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | Refuses records without ML-DSA-65 (`pq_required`) |
+
+Limits: 1,000 result files per call (`too_many_files`), 512 KiB per result (`too_big`), links refused
+(`not_a_file`). The model file has no size limit and is hashed in a stream, so a large model costs time, not memory (a 491 MB
+model took about 20 s in a debug build on a cloud CPU).
+
+Errors of `evidence`: the verifier's codes (`bad_json`, `not_canonical`, `unsigned`, `bad_signature`, `pq_required`,
+shape codes), `unknown_benchmark`, `other_version`, `bad_time` (the record's time is no real date),
+`model_mismatch`, `model_changed`, `not_a_file`, `unreadable`, `too_big`, `too_many_files`.
+
+`evidence-check FILE` is the reference reader. It reads a text file of lines (at most 64 MiB and 100,000 lines;
+blank lines and a Windows line ending are not part of a line), applies every check a consumer must make, and prints
+`ok`, `format`, `lines` and `with_model_sha256` (how many lines are bound to a model file). At the first refused
+line it stops with exit 1 and `error: <code> (line N)`:
+
+| Code | Meaning |
+|---|---|
+| `evidence_line_too_long` | More than 4,096 bytes; checked before anything is parsed |
+| `bad_evidence_line` | Not a JSON object, a field missing or of the wrong type, a fraction where a whole number belongs, or a known field given twice |
+| `bad_evidence_format` | `format` is not `nexus-bench-evidence-v1`. A line of another format is refused, never half-read |
+| `unknown_evidence_kind` | `kind` is not `result` |
+| `bad_evidence_entry` | A value breaks a rule: a hash that is not 64 lower-case hex digits, a record id that does not carry the stated SHA-256, a bad content id, benchmark id or hardware text, a value, item count or time out of range, a direction other than `higher` or `lower` |
+| `no_evidence_lines`, `too_many_lines`, `too_large` | The file holds no line, more than 100,000 lines, or more than 64 MiB |
+
+Unknown fields are ignored, so a later version may add a field. **Passing says a line is well formed, not that it is
+true**: a line is unsigned and derived. Trust a line only when your own `nexus-bench` made it; otherwise fetch the
+signed record it names (`record_sha256`), check its hash and run `evidence` on it again.
+
+Compare two values only when their `benchmark` and `settings_sha256` are equal (same items, same run settings);
+`hardware_class` is the signer's own text, and `time_ms` the signer's own clock.
+
+```bash
+# Basic: one line per signed result in a folder
+nexus-bench evidence my-results/ > evidence.jsonl
+# Common: bind the lines to the model file (adds its plain SHA-256), then read them back the way a store must
+nexus-bench evidence my-results/ --model-file ~/models/merged.gguf > evidence.jsonl
+nexus-bench evidence-check evidence.jsonl
+# Advanced: named records only, ML-DSA-65 required, appended to the lines kept beside a lineage record
+nexus-bench evidence run-gsm8k.json run-mmlu-pro.json --model-file merged.gguf --require-pq >> lineage.evidence.jsonl
 ```
 
 ## Output and exit codes

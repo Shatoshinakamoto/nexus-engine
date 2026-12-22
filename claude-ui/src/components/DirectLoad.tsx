@@ -187,8 +187,8 @@ export function DirectLoadPanel() {
         <p className="small muted">
           The runtime can run GGUF files, installed Ollama and LM Studio models, and Hugging Face safetensors folders as
           they are, with no conversion to .nxm and no Ollama or llama.cpp process. Tensors stored as F32, F16, Q8_0 or
-          Q4_0 are read straight from the file; other types (for example Q4_K_M or BF16) are re-encoded into memory once
-          when the model loads.
+          Q4_0 are read straight from the file, and so is all of a Q2_K file on a processor with AVX2. Other types (for
+          example Q4_K_M or BF16) are re-encoded into memory once when the model loads.
         </p>
         <SettingRow title="Direct loading" description="Off: only converted .nexus and .nxm files are listed and loaded.">
           <Switch label="Direct loading" checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} />
