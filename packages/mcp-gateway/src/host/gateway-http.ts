@@ -35,7 +35,7 @@ export interface GatewayHttpConfig {
   toolPolicies: Record<string, 'readonly' | 'write' | 'destructive'>;
   /** Optional operator-approved v1 SHA-256 input-schema pins for all allowed tools. */
   schemaPins?: Record<string, string>;
-  /** Write or destructive tools that wait for the owner's approval (backend idea 11); empty when off. */
+  /** Allowed tools of any risk level that wait for the owner's approval (backend idea 11); empty when off. */
   approvalTools: string[];
   /** Secret of the owner's app for listing and deciding approvals; set exactly when approvalTools is not empty. */
   approverToken?: string;
@@ -156,13 +156,16 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
     schemaPins = Object.fromEntries(entries) as Record<string, string>;
   }
 
-  // Backend idea 11: tools that wait for the owner's approval instead of running at once.
+  // Backend idea 11: tools that wait for the owner's approval instead of running at once. Any allowed tool may be
+  // listed, a read-only one too: a read can hand out private data, and holding a call never grants anything (it is
+  // the stricter choice). Until 2026-12-22 a read-only entry stopped the Gateway, although NEXUS Desktop offers "Ask
+  // me first" for every tool. SECURITY: an unknown or repeated name is still refused, so a typing mistake cannot
+  // leave a tool without the hold its owner asked for (CWE-20, CWE-636, NIST AC-3, CM-6).
   const approvalTools = (env.NEXUS_MCP_APPROVAL_TOOLS ?? '').split(',').map((t) => t.trim()).filter(Boolean);
   let approverToken: string | undefined;
   if (approvalTools.length > 0) {
-    if (new Set(approvalTools).size !== approvalTools.length ||
-        approvalTools.some((t) => !allowedTools.includes(t) || toolPolicies[t] === 'readonly')) {
-      throw new Error('NEXUS_MCP_APPROVAL_TOOLS must list allowed write or destructive tools, each once');
+    if (new Set(approvalTools).size !== approvalTools.length || approvalTools.some((t) => !allowedTools.includes(t))) {
+      throw new Error('NEXUS_MCP_APPROVAL_TOOLS must list allowed tools, each once');
     }
     approverToken = env.NEXUS_MCP_APPROVER_TOKEN ?? '';
     // SECURITY: a separate secret, so the caller holding the gateway token cannot approve its own calls (NIST AC-5).

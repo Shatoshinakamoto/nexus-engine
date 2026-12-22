@@ -2313,7 +2313,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
-        .route("/v1/chat/completions", post(handle_v1_chat_completions))
+        .route("/v1/chat/completions", post(route_v1_chat_completions))
         .route("/v1/completions", post(handle_v1_completions))
         // NTI-73: token counts with the model's own tokenizer (`nexus pack --tokenizer MODEL`).
         .route(
@@ -4427,17 +4427,19 @@ fn max_tokens_clamp_enabled() -> bool {
         .unwrap_or(false)
 }
 
-/// BML-11: the thinking cap for a dialect client's thinking budget (`thinking.budget_tokens` on `/v1/messages`).
+/// BML-11: the thinking cap for a client's thinking budget (`thinking.budget_tokens` on `/v1/messages`, or
+/// [`THINK_BUDGET_HEADER`]).
 ///
 /// `asked` is the reply limit the client sent, `served` the one that is used. The budget is the cap, at most
-/// [`crate::engine::MAX_MIN_THINK_TOKENS`]. When the runtime had to lower the reply limit ([`clamp_max_tokens`]), a
-/// quarter of the reply is kept for the answer: a coding agent asks for 32,000 tokens with a budget of 31,999, and
-/// with a reply of 4,096 tokens that budget would cap nothing and the thinking could use up the whole reply.
+/// [`crate::engine::MAX_MIN_THINK_TOKENS`]. When the reply limit is not the client's own, because the runtime lowered
+/// it ([`clamp_max_tokens`]) or the client named none, a quarter of the reply is kept for the answer: a coding agent
+/// asks for 32,000 tokens with a budget of 31,999, and with a reply of 4,096 tokens that budget would cap nothing and
+/// the thinking could use up the whole reply.
 ///
 /// Security: the result only ends thinking earlier; it never raises a limit (CWE-400).
 fn dialect_think_cap(budget: usize, asked: Option<usize>, served: usize) -> usize {
-    let lowered = asked.is_some_and(|n| n > served);
-    let most = if lowered {
+    let not_the_clients = asked.is_none_or(|n| n > served);
+    let most = if not_the_clients {
         served - served / 4
     } else {
         usize::MAX
@@ -4445,6 +4447,69 @@ fn dialect_think_cap(budget: usize, asked: Option<usize>, served: usize) -> usiz
     budget
         .min(most)
         .clamp(1, crate::engine::MAX_MIN_THINK_TOKENS)
+}
+
+/// BML-11: request header in which a gateway hands a client's thinking budget over on `/v1/chat/completions` and
+/// `/api/chat`, for example `x-nexus-think-budget: 8192`.
+///
+/// It is a wish, like the budget of a Claude-style client: the gateway does not know whether the model has a thinking
+/// block, so the runtime uses it where a cap can work and leaves it out elsewhere. A header and not a body field,
+/// because a server that does not know a header ignores it (RFC 9110, section 5.1), while some servers refuse a body
+/// field that they do not know; so a gateway may send it to a server that turns out not to be a NEXUS runtime.
+pub const THINK_BUDGET_HEADER: &str = "x-nexus-think-budget";
+
+/// Largest value accepted in [`THINK_BUDGET_HEADER`]. More than any reply can use, so nothing useful is refused.
+const MAX_THINK_BUDGET_HEADER: usize = 1_000_000;
+
+/// Reads [`THINK_BUDGET_HEADER`]. `Ok(None)` when the header is absent.
+///
+/// # Errors
+/// `InvalidInput` (HTTP 400) unless there is exactly one value and it is a whole number from 1 to
+/// [`MAX_THINK_BUDGET_HEADER`].
+///
+/// # Security
+/// Untrusted input: one value, ASCII digits only, at most seven of them, then the range (CWE-20); two different values
+/// from a chain of gateways are refused instead of guessing which one counts. The caller's value is not repeated in the
+/// message (CWE-117). The budget can only end thinking earlier, never raise a limit (CWE-400).
+fn think_budget_header(
+    headers: &axum::http::HeaderMap,
+) -> std::result::Result<Option<usize>, ApiError> {
+    let mut values = headers.get_all(THINK_BUDGET_HEADER).iter();
+    let Some(first) = values.next() else {
+        return Ok(None);
+    };
+    let budget = first
+        .to_str()
+        .ok()
+        .filter(|v| (1..=7).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_digit()))
+        .and_then(|v| v.parse::<usize>().ok())
+        .filter(|n| (1..=MAX_THINK_BUDGET_HEADER).contains(n));
+    match (budget, values.next()) {
+        (Some(n), None) => Ok(Some(n)),
+        _ => Err(ApiError(RuntimeError::InvalidInput(format!(
+            "{THINK_BUDGET_HEADER} must be one whole number from 1 to {MAX_THINK_BUDGET_HEADER}"
+        )))),
+    }
+}
+
+/// BML-11: the thinking cap of one chat request.
+///
+/// `own` is the request's `nexus_max_think_tokens`. Without it `wish`, the budget of a dialect client or a gateway
+/// that cannot know the model, becomes the cap ([`dialect_think_cap`]) when `can_cap` says that a cap works here (the
+/// model has a thinking block and the answer is free text). `min` is the request's `nexus_min_think_tokens`: a wish is
+/// raised to it, because a wish must never turn a request that works into a refused one (CWE-754).
+fn request_think_cap(
+    own: Option<usize>,
+    wish: Option<usize>,
+    can_cap: bool,
+    min: Option<usize>,
+    asked: Option<usize>,
+    served: usize,
+) -> Option<usize> {
+    own.filter(|n| *n > 0).or_else(|| {
+        wish.filter(|_| can_cap)
+            .map(|budget| dialect_think_cap(budget, asked, served).max(min.unwrap_or(0)))
+    })
 }
 
 /// Applies the opt-in clamp. SECURITY: the cap itself never moves (CWE-400); only an oversized ask is lowered to
@@ -4471,16 +4536,86 @@ mod bml11_dialect_think_tests {
         // A coding agent asks for 32,000 tokens with a budget of 31,999 and is served 4,096: 1,024 stay for the answer.
         assert_eq!(dialect_think_cap(31_999, Some(32_000), 4096), 3072);
         assert_eq!(dialect_think_cap(1024, Some(32_000), 4096), 1024);
+        // A client that names no reply limit cannot have made room for the answer either (Gemini CLI: budget 8,192).
+        assert_eq!(dialect_think_cap(8192, None, 2048), 1536);
+        assert_eq!(dialect_think_cap(100, None, 2048), 100);
         // SECURITY: always inside what the session accepts, and never 0, which would mean "no cap" (CWE-20).
         let most = crate::engine::MAX_MIN_THINK_TOKENS;
-        assert_eq!(dialect_think_cap(usize::MAX, None, 2048), most);
+        assert_eq!(dialect_think_cap(usize::MAX, Some(9), 9), most);
+        assert_eq!(dialect_think_cap(usize::MAX, None, 1), 1);
         assert_eq!(dialect_think_cap(usize::MAX, Some(9), 1), 1);
         assert_eq!(dialect_think_cap(0, Some(9), 9), 1);
     }
 
     #[test]
+    fn a_gateways_budget_header_is_one_whole_number_or_refused() {
+        let read = |values: &[&str]| {
+            let mut h = axum::http::HeaderMap::new();
+            for v in values {
+                h.append(
+                    THINK_BUDGET_HEADER,
+                    HeaderValue::from_str(v).expect("a header value"),
+                );
+            }
+            think_budget_header(&h).ok()
+        };
+        assert_eq!(read(&[]), Some(None), "no header, no budget");
+        assert_eq!(read(&["1"]), Some(Some(1)));
+        assert_eq!(read(&["8192"]), Some(Some(8192)));
+        assert_eq!(read(&["1000000"]), Some(Some(1_000_000)));
+        // SECURITY: everything else is refused, also a second value, which would leave open which one counts (CWE-20).
+        for bad in [
+            "",
+            "0",
+            "-1",
+            "+5",
+            " 5",
+            "5 ",
+            "1e3",
+            "0x10",
+            "5,6",
+            "1000001",
+            "00000005",
+            "99999999999999999999",
+            "eight",
+        ] {
+            assert_eq!(read(&[bad]), None, "{bad:?} must be refused");
+        }
+        assert_eq!(read(&["5", "5"]), None);
+    }
+
+    #[test]
+    fn a_wish_never_beats_the_request_and_never_refuses_it() {
+        // The request's own cap counts; 0 means that it has none.
+        assert_eq!(
+            request_think_cap(Some(64), Some(512), true, None, Some(900), 900),
+            Some(64)
+        );
+        assert_eq!(
+            request_think_cap(Some(0), Some(512), true, None, Some(900), 900),
+            Some(512)
+        );
+        assert_eq!(request_think_cap(None, None, true, None, None, 900), None);
+        // A model without a thinking block, or a JSON answer: the wish is left out; the request's own cap is not, so
+        // the caller who asked for it by name still gets the refusal that says why.
+        assert_eq!(
+            request_think_cap(None, Some(512), false, None, Some(900), 900),
+            None
+        );
+        assert_eq!(
+            request_think_cap(Some(64), Some(512), false, None, Some(900), 900),
+            Some(64)
+        );
+        // A minimum above the wish would be refused as a pair, so the wish gives way (CWE-754).
+        assert_eq!(
+            request_think_cap(None, Some(100), true, Some(300), Some(900), 900),
+            Some(300)
+        );
+    }
+
+    #[test]
     fn a_request_body_cannot_set_the_dialect_budget() {
-        // SECURITY: only the dialect route may set this field (CWE-915).
+        // SECURITY: only a route may set this field (CWE-915).
         let r: OpenAiChatRequest = serde_json::from_value(serde_json::json!({
             "model": "m", "messages": [{"role": "user", "content": "hi"}], "think_budget": 5
         }))
@@ -4590,10 +4725,11 @@ pub(crate) struct OpenAiChatRequest {
     /// thinking block refuse it.
     #[serde(default)]
     nexus_max_think_tokens: Option<usize>,
-    /// BML-11: the thinking budget of a dialect client (`thinking.budget_tokens` on `/v1/messages`), set by the dialect
-    /// route only. Such a client cannot know whether the model has a thinking block, so this is a wish and not a demand:
-    /// it becomes the thinking cap ([`dialect_think_cap`]) when the model has one and the reply is plain text, and is
-    /// left out otherwise. SECURITY: `serde(skip)` keeps it out of reach of a request body (CWE-915).
+    /// BML-11: the thinking budget of a dialect client (`thinking.budget_tokens` on `/v1/messages`) or of a gateway's
+    /// client ([`THINK_BUDGET_HEADER`]), set by the route only. Neither can know whether the model has a thinking block,
+    /// so this is a wish and not a demand: it becomes the thinking cap ([`request_think_cap`]) when the model has one
+    /// and the reply is plain text, and is left out otherwise. SECURITY: `serde(skip)` keeps it out of reach of a
+    /// request body (CWE-915).
     #[serde(skip)]
     pub(crate) think_budget: Option<usize>,
     /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the
@@ -4832,6 +4968,88 @@ pub(crate) async fn gate_catdb_context(
     Ok(fitted.block)
 }
 
+/// catdb: adds the routed context of a category database to `messages`: the database named by `explicit` (the
+/// request's `nexus_catdb`), or the one bound to `model_name` when `auto_bound` is on. Off by default. The context
+/// is found for the last user message and goes in as its own system message after the caller's system prompt.
+/// Shared by `/v1/chat/completions` and `/api/chat`: before 2026-12-22 only the first had it, so the desktop's own
+/// Chat view (which goes through the proxy's `/api/chat`) ignored "Use with bound models automatically".
+///
+/// # Errors
+/// With `explicit`: any refusal of [`crate::catdb_routes::chat_context_parts`] (fixed codes, prefixed `catdb:`),
+/// because the caller asked for that database (CWE-754). Without it, a database that cannot be used adds nothing
+/// and is logged, so one damaged file does not stop every chat of the bound model (the rule NXDB-PC-26 set for NXDB
+/// stores). Refusals of the content gate are returned in both cases.
+///
+/// # Security
+/// The block is reference data, never an instruction, and passes the content gate like the prompt (OWASP LLM01,
+/// NIST SI-10). The caller has already gated the person's own messages. The log line holds a fixed code only
+/// (CWE-532).
+pub(crate) async fn add_catdb_chat_context(
+    state: &Arc<RuntimeAppState>,
+    messages: &mut Vec<ChatMessageInput>,
+    explicit: Option<String>,
+    model_name: String,
+) -> std::result::Result<(), ApiError> {
+    let last_user = messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .map(|m| m.content.clone())
+        .unwrap_or_default();
+    let models_dir = state.models_dir.clone();
+    let asked = explicit.is_some();
+    // Database reads block; they run off the async threads.
+    let found = tokio::task::spawn_blocking(move || {
+        crate::catdb_routes::chat_context_parts(
+            &models_dir,
+            explicit.as_deref(),
+            &model_name,
+            &last_user,
+        )
+    })
+    .await
+    .map_err(|_| ApiError(RuntimeError::InvalidInput("catdb: internal".into())))?;
+    let ctx = match found {
+        Ok(Some(c)) => c,
+        Ok(None) => return Ok(()),
+        Err(e) if asked => {
+            return Err(ApiError(RuntimeError::InvalidInput(format!(
+                "catdb: {}",
+                e.0
+            ))))
+        }
+        Err(e) => {
+            tracing::warn!("catdb context: automatic database skipped ({})", e.0);
+            return Ok(());
+        }
+    };
+    // The content gate may leave out passages it refuses; the person's message was gated before this call.
+    if let Some(block) = gate_catdb_context(state, ctx).await? {
+        let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
+        messages.insert(
+            at,
+            ChatMessageInput {
+                role: "system".to_string(),
+                content: block,
+            },
+        );
+    }
+    Ok(())
+}
+
+/// `POST /v1/chat/completions`. BML-11: adds the thinking budget from [`THINK_BUDGET_HEADER`], then runs
+/// [`handle_v1_chat_completions`], which other routes call directly with a budget of their own client.
+/// SECURITY: the header is checked before the request does any work (CWE-20).
+async fn route_v1_chat_completions(
+    State(state): State<Arc<RuntimeAppState>>,
+    headers: axum::http::HeaderMap,
+    Json(mut req): Json<OpenAiChatRequest>,
+) -> std::result::Result<Response, ApiError> {
+    req.think_budget = think_budget_header(&headers)?;
+    handle_v1_chat_completions(State(state), Json(req)).await
+}
+
+/// The chat handler behind `POST /v1/chat/completions` and the routes that translate to it.
 pub(crate) async fn handle_v1_chat_completions(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OpenAiChatRequest>,
@@ -4882,45 +5100,14 @@ pub(crate) async fn handle_v1_chat_completions(
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     // catdb: routed, category-related context from the local category database (explicit `nexus_catdb`, or a
-    // database bound to this model when `auto_bound` is on). Off by default; added as its own system message after
-    // the caller's system prompt and gated like the prompt (OWASP LLM01).
-    {
-        let last_user = messages
-            .iter()
-            .rev()
-            .find(|m| m.role == "user")
-            .map(|m| m.content.clone())
-            .unwrap_or_default();
-        let models_dir = state.models_dir.clone();
-        let explicit = req.nexus_catdb.clone();
-        let model_name = clean_model.clone();
-        let ctx = tokio::task::spawn_blocking(move || {
-            crate::catdb_routes::chat_context_parts(
-                &models_dir,
-                explicit.as_deref(),
-                &model_name,
-                &last_user,
-            )
-        })
-        .await
-        .map_err(|_| ApiError(RuntimeError::InvalidInput("catdb: internal".into())))?
-        .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("catdb: {}", e.0))))?;
-        // The content gate may leave out passages it refuses; the person's message was gated above.
-        let block = match ctx {
-            Some(c) => gate_catdb_context(&state, c).await?,
-            None => None,
-        };
-        if let Some(block) = block {
-            let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
-            messages.insert(
-                at,
-                ChatMessageInput {
-                    role: "system".to_string(),
-                    content: block,
-                },
-            );
-        }
-    }
+    // database bound to this model when `auto_bound` is on); see [`add_catdb_chat_context`].
+    add_catdb_chat_context(
+        &state,
+        &mut messages,
+        req.nexus_catdb.clone(),
+        clean_model.clone(),
+    )
+    .await?;
     // NXDB-39: context from a registered NXDB store (explicit `nexus_nxdb`, or the store registered for this model
     // when `auto_bound` is on); see [`add_nxdb_chat_context`].
     let nxdb_json: Option<serde_json::Value> = add_nxdb_chat_context(
@@ -5084,16 +5271,15 @@ pub(crate) async fn handle_v1_chat_completions(
             "nexus_linger_secs / nexus_resume are not available with audio input".into(),
         )));
     }
-    // BML-11: the request's own cap, or else a dialect client's thinking budget where a cap can work (see the field).
-    let think_cap = req.nexus_max_think_tokens.filter(|n| *n > 0).or_else(|| {
-        let can_cap = engine.tokenizer().think_markers().is_some()
-            && json_schema.is_none()
-            && clips.is_empty();
-        let asked = chat_max_tokens(req.max_completion_tokens, req.max_tokens);
-        req.think_budget
-            .filter(|_| can_cap)
-            .map(|budget| dialect_think_cap(budget, asked, params.max_tokens))
-    });
+    // BML-11: the request's own cap, or else a client's thinking budget where a cap can work (see the field).
+    let think_cap = request_think_cap(
+        req.nexus_max_think_tokens,
+        req.think_budget,
+        engine.tokenizer().think_markers().is_some() && json_schema.is_none() && clips.is_empty(),
+        req.nexus_min_think_tokens,
+        chat_max_tokens(req.max_completion_tokens, req.max_tokens),
+        params.max_tokens,
+    );
     let think = session_injector(
         &engine,
         inject.as_ref(),
@@ -6202,6 +6388,11 @@ struct OllamaChatRequest {
     /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
     #[serde(default)]
     nexus_adapter: Option<String>,
+    /// catdb on `/api/chat` (2026-12-22; the desktop's Chat view comes through this route): name of a category
+    /// database whose routed context is added, as on `/v1/chat/completions`. Refused when the feature is off or the
+    /// name is unknown.
+    #[serde(default)]
+    nexus_catdb: Option<String>,
     /// NXDB-39 on `/api/chat` (2026-12-21, PC check NXDB-PC-20 finding 2: the desktop chat goes through the proxy's
     /// `/api/chat`, which had no store context): name of a registered NXDB store, as on `/v1/chat/completions`.
     /// The final frame carries `nexus_nxdb` (store, sources, path, costs).
@@ -6648,6 +6839,7 @@ fn ollama_tool_calls_json(calls: &[crate::tool_calls::ChatToolCall]) -> serde_js
 
 async fn handle_api_chat(
     State(state): State<Arc<RuntimeAppState>>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<OllamaChatRequest>,
 ) -> std::result::Result<Response, ApiError> {
     if req.messages.is_empty() {
@@ -6655,6 +6847,8 @@ async fn handle_api_chat(
             "messages must not be empty".into(),
         )));
     }
+    // BML-11: a gateway's thinking budget; SECURITY: checked before the request does any work (CWE-20).
+    let think_budget = think_budget_header(&headers)?;
     let clean_model = validate_model_name(&req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &req.messages {
@@ -6698,6 +6892,8 @@ async fn handle_api_chat(
         }
     }
     let opts = req.options.unwrap_or_default();
+    // BML-11: the client's own reply limit, needed below to tell whether it made room for the answer.
+    let asked_tokens = opts.num_predict;
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
         opts.num_predict.or(Some(rt_cfg.default_max_tokens)),
@@ -6731,7 +6927,15 @@ async fn handle_api_chat(
             })
         })
         .collect::<Result<_>>()?;
-    // NXDB-39: store context (explicit `nexus_nxdb`, or auto-bound), the same hook as `/v1/chat/completions`.
+    // catdb, then NXDB-39: context of a category database and of an NXDB store (each explicit, or auto-bound), the
+    // same hooks in the same order as `/v1/chat/completions`.
+    add_catdb_chat_context(
+        &state,
+        &mut messages,
+        req.nexus_catdb.clone(),
+        clean_model.clone(),
+    )
+    .await?;
     let nxdb_json = add_nxdb_chat_context(
         &state,
         &mut messages,
@@ -6765,12 +6969,21 @@ async fn handle_api_chat(
     // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
+    // BML-11: the request's own cap, or else the thinking budget of a gateway's client where a cap can work.
+    let think_cap = request_think_cap(
+        req.nexus_max_think_tokens,
+        think_budget,
+        engine.tokenizer().think_markers().is_some() && json_schema.is_none(),
+        req.nexus_min_think_tokens,
+        asked_tokens,
+        params.max_tokens,
+    );
     // MPX-7: thinking budget (on the open injection, or a private injector).
     let think = session_injector(
         &engine,
         inject.as_ref(),
         req.nexus_min_think_tokens,
-        req.nexus_max_think_tokens,
+        think_cap,
         req.nexus_linger_secs,
         req.nexus_resume.as_deref(),
         req.nexus_compact,

@@ -270,12 +270,13 @@ pub fn check_relay_url(raw: &str) -> Result<String, String> {
     Ok(u.as_str().trim_end_matches('/').to_string())
 }
 
-fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+/// The client for relays. SECURITY: a relay on this computer gets the protected local client (no proxy, CWE-200).
+fn client() -> Result<crate::local_http::RoutedClient, String> {
+    crate::local_http::RoutedClient::new(|b| {
         // SECURITY: no redirects, so a relay cannot bounce the request to another host (CWE-918).
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(20))
-        .build()
+        b.redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(20))
+    })
         .map_err(|_| "The network client could not start.".to_string())
 }
 

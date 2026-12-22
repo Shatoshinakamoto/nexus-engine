@@ -164,6 +164,8 @@ flowchart LR
   RAM (see [Running models bigger than your RAM](../learn/big-models.html)).
 - **Transcoded formats (`Q4_K_M`, K-quants, `IQ4`, `BF16`, `MXFP4`)**: Converted once at load time into owned RAM buffers
   using your `transcode` setting (`q8_0` by default). Nothing is written to disk.
+- **The exception:** a file made mostly of `Q2_K` weights runs without conversion on a processor with AVX2. The `transcode`
+  setting does not matter for it. [Low-bit weights](../learn/low-bit-and-experts.html) explains why, and how to switch it.
 
 :::math Memory footprint of in-RAM transcoding
 For $P$ parameters stored in K-quant tensors that require transcoding, `q8_0` uses 34 bytes per 32 weights and `q4_0`

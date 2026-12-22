@@ -44,10 +44,11 @@ fields do not grant write/destructive permission.
 
 ### Owner approvals ("ask the owner", backend idea 11, since 2026-11-24)
 
-Write and destructive tools can wait for the owner instead of running at once:
+Any allowed tool can wait for the owner instead of running at once (read-only tools too since 2026-12-22, for
+example one that reads private files):
 
 ```bash
-export NEXUS_MCP_APPROVAL_TOOLS='filesystem:write_file'     # allowed write/destructive tools only
+export NEXUS_MCP_APPROVAL_TOOLS='filesystem:write_file'     # allowed tools, any risk level
 export NEXUS_MCP_APPROVER_TOKEN='<another-at-least-32-byte-secret>'  # must differ from NEXUS_MCP_GATEWAY_TOKEN
 ```
 
@@ -59,8 +60,8 @@ call again with `"approval_id"`; it runs once, only if server, tool and argument
 (SHA-256 over canonical JSON). A mismatched, declined, expired (5 minutes) or used id gets **403**. The id is spent
 on its first use even when the arguments do not match, so a corrected resend needs a new approval. At most 16
 approvals wait at once (503 beyond). Pending approvals are in memory and are lost when the Gateway restarts.
-Setting `NEXUS_MCP_APPROVER_TOKEN` without `NEXUS_MCP_APPROVAL_TOOLS`, listing a readonly or unknown tool, or a
-short or reused approver token stops the Gateway at start.
+Setting `NEXUS_MCP_APPROVER_TOKEN` without `NEXUS_MCP_APPROVAL_TOOLS`, listing a tool that is not allowed or
+listing one twice, or a short or reused approver token stops the Gateway at start.
 
 Start the Gateway first, then start the proxy with the same token and policy:
 

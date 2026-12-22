@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (127)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (45)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -152,6 +152,20 @@ release; when Apple removes it, the macOS converter must move to AppContainer-eq
 primitives or the platform's converter is refused with guidance (the S3 gate already
 does this per-backend).</li>
 </ul>
+<h2 id="correction-2026-12-22">Correction, 2026-12-22</h2>
+<p>Finding 2 above says that <code>openat</code> and <code>unlinkat</code> are blocked, &quot;so the converter cannot traverse to arbitrary paths&quot;.
+Two things in that sentence were wrong, and one of them was a real gap:</p>
+<ul>
+<li>The filter named single calls and missed others that do the same. With real calls inside the real sandbox the
+converter could still change times and attributes of files, empty a file (<code>truncate</code>), set up io_uring (which no
+filter can look into), and read another process's memory (<code>process_vm_readv</code>). It is now an allow-list: memory,
+clocks, open descriptors, and opening files for reading. Everything else is refused, also signals to other processes
+(<a href="../files/helper-sandbox-calls.html">helper-sandbox-calls.md</a>).</li>
+<li>The converter opens its input through <code>/proc/self/fd/0</code>, so opening files <strong>for reading</strong> has to work, and with it
+reading the person's other files. It has no network, and its only output is the model file. Holding it to one file
+needs Landlock; that stays open.</li>
+</ul>
+<p>The evidence is in <code>docs/SECURITY-LOG.md</code>, entry of 2026-12-22.</p>
 <h2 id="honest-status">Honest status</h2>
 <p>The <strong>policy gate</strong> and the <strong>safe-format conversion path</strong> are implemented and tested in
 the tree (see the table above). The <strong>sandboxed converter process for S2 formats</strong> — a
@@ -232,7 +246,7 @@ privileges, no persistence, and bounded file access.</p>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/unx-sec03-escape-review.md"><code>docs/qa/unx-sec03-escape-review.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/advisory-scan-log.html"><span>Previous</span>advisory-scan-log</a><a class="pager-next" href="../../reference/qa/livecodebench-method.html"><span>Next</span>LiveCodeBench method</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-is-enforced-today-in-the-tree">What is enforced today (in the tree)</a></li><li class="toc-l2"><a href="#the-reviewed-profile-platform-by-platform">The reviewed profile, platform by platform</a></li><li class="toc-l2"><a href="#escape-surface-findings">Escape-surface findings</a></li><li class="toc-l2"><a href="#residual-risks-recorded-not-resolved">Residual risks (recorded, not resolved)</a></li><li class="toc-l2"><a href="#honest-status">Honest status</a></li><li class="toc-l2"><a href="#addendum-2026-11-26-the-runtime-side-profile-is-built">Addendum (2026-11-26): the runtime-side profile is built</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-is-enforced-today-in-the-tree">What is enforced today (in the tree)</a></li><li class="toc-l2"><a href="#the-reviewed-profile-platform-by-platform">The reviewed profile, platform by platform</a></li><li class="toc-l2"><a href="#escape-surface-findings">Escape-surface findings</a></li><li class="toc-l2"><a href="#residual-risks-recorded-not-resolved">Residual risks (recorded, not resolved)</a></li><li class="toc-l2"><a href="#correction-2026-12-22">Correction, 2026-12-22</a></li><li class="toc-l2"><a href="#honest-status">Honest status</a></li><li class="toc-l2"><a href="#addendum-2026-11-26-the-runtime-side-profile-is-built">Addendum (2026-11-26): the runtime-side profile is built</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

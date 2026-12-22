@@ -132,6 +132,10 @@ and signature checks. SEG 0 is covered by the file's Merkle root and preimage SH
 detects an edited card. `GET /v1/nexus/fit` and `nexus-fit` then use the card's numbers for that `.nxm`
 (`basis: nxm-card`); a `.nxm` without a card, or with a card that fails verification, falls back to the file size.
 
+A model card gives the size as this computer loads the source file. A `.nxm` compiled with `--policy q8_0` from a `Q2_K`
+GGUF holds Q8_0 weights, but the GGUF itself now runs in place, so make the card for such a `.nxm` with
+`NEXUS_LOWBIT_NATIVE=0 nexus-fit --card model ...`. Otherwise it names less than half of the memory the `.nxm` needs.
+
 Run `nexus-fit --card measured` with the same `NEXUS_*` settings as the bench runs, or pass `--setting K=V`.
 
 Cross-machine check (PRC-41, 2026-12-13): a machine card and a model card signed on the owner's Windows PC verify

@@ -36,8 +36,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::canonical::canonical;
-use crate::kinds::Kind;
-use crate::manifest::{slug_ok, verify_bytes, Verified, TOP_CATEGORIES};
+use crate::kinds::{is_doc, Kind};
+use crate::manifest::{slug_ok, verify_bytes, Manifest, Verified, TOP_CATEGORIES};
 use crate::snapshot;
 
 /// Most listings one index keeps.
@@ -106,14 +106,32 @@ CREATE INDEX IF NOT EXISTS item_single_file_cid ON item_single_file(file_cid);
 /// Benchmark score export format the index reads (written by `nexus-bench export`, plan row NBS-26).
 pub const SCORES_FORMAT: &str = "nexus-bench-scores-v1";
 /// Which scores key a listing uses: its listing (manifest) CID, which is what the hub queues benchmark jobs under
-/// (NBS-16); else, for a one-file listing, that file's CID (a model benchmarked as a bare artefact, e.g. one GGUF);
-/// else the CID of its content root. Fixed SQL text, no input.
+/// (NBS-16); else the CID of its one content file ([`scored_file`]: a model benchmarked as a bare artefact, e.g. one
+/// GGUF); else the CID of its content root. Fixed SQL text, no input.
 const SCORE_KEY: &str = "COALESCE((SELECT x.model FROM item_scores x WHERE x.model = items.cid), \
      (SELECT f.file_cid FROM item_single_file f JOIN item_scores y ON y.model = f.file_cid WHERE f.cid = items.cid), \
      items.root_cid)";
 
-/// Schema version kept in `PRAGMA user_version`; 1 = `item_single_file` filled for every listing.
-const SCHEMA_VERSION: i64 = 1;
+/// Schema version kept in `PRAGMA user_version`; 1 = `item_single_file` filled for every one-file listing, 2 = also
+/// for a listing whose other files are only documents.
+const SCHEMA_VERSION: i64 = 2;
+
+/// The content id of the one file that a package is about: its only file, or its only file that is not a document. A
+/// full copy of an Apache-2.0 or MIT model must carry its licence text (CSH-22), so a one-model package normally has
+/// two files.
+///
+/// Security: a second weights file, a config or a tokenizer in the package gives `None`, because a score of one file
+/// would then not be about everything the listing holds (CWE-345).
+fn scored_file(m: &Manifest) -> Option<&str> {
+    let mut content = m
+        .files
+        .iter()
+        .filter(|f| m.files.len() == 1 || !is_doc(&f.path));
+    match (content.next(), content.next()) {
+        (Some(f), None) => Some(&f.cid),
+        _ => None,
+    }
+}
 
 /// Most models one scores file may carry (same cap as listings).
 const MAX_SCORED: usize = 200_000;
@@ -409,16 +427,16 @@ impl Index {
                 .collect::<Result<_, _>>()
                 .map_err(sql_err)?;
             for (cid, bytes) in rows {
-                // The stored bytes passed verify_bytes when added; read only the files list here.
-                let v: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-                if let Some([f]) = v.get("files").and_then(Value::as_array).map(Vec::as_slice) {
-                    if let Some(fc) = f.get("cid").and_then(Value::as_str) {
-                        tx.execute(
-                            "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
-                            params![cid, fc],
-                        )
-                        .map_err(sql_err)?;
-                    }
+                // The stored bytes passed verify_bytes when they were added.
+                let Ok(m) = serde_json::from_slice::<Manifest>(&bytes) else {
+                    continue;
+                };
+                if let Some(fc) = scored_file(&m) {
+                    tx.execute(
+                        "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
+                        params![cid, fc],
+                    )
+                    .map_err(sql_err)?;
                 }
             }
         }
@@ -528,11 +546,11 @@ impl Index {
             ],
         )
         .map_err(sql_err)?;
-        if let [f] = m.files.as_slice() {
-            // A one-file listing can be matched to scores keyed by that file's CID (NBS-26).
+        if let Some(fc) = scored_file(m) {
+            // Scores keyed by that file's CID are this listing's scores (NBS-26).
             tx.execute(
                 "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
-                params![cid, f.cid],
+                params![cid, fc],
             )
             .map_err(sql_err)?;
         }
@@ -1426,6 +1444,58 @@ mod tests {
         assert!(got.contains(&c));
     }
 
+    /// A model listed with its licence text shows the score measured for the model file; a package with more
+    /// content than that one file does not.
+    #[test]
+    fn a_model_with_its_licence_text_shows_its_score() {
+        let k = key();
+        let mut ix = Index::in_memory().unwrap();
+        let cid = |n: u8| crate::cid::Cid::of(crate::cid::CODEC_RAW, &[n]).to_string();
+        let mut list = |name: &str, files: &[(&str, u8)]| {
+            let mut m = sample();
+            (m.name, m.readme) = (name.into(), None);
+            m.files = files
+                .iter()
+                .map(|(path, n)| crate::manifest::FileEntry {
+                    path: (*path).into(),
+                    cid: cid(*n),
+                    ..m.files[0].clone()
+                })
+                .collect();
+            m.root_cid = cid(200 + files.len() as u8);
+            let signed = m.sign(&k, None).unwrap();
+            ix.add(&signed, Policy::default(), T).unwrap();
+        };
+        list(
+            "with-licence",
+            &[("LICENSE", 1), ("README.md", 2), ("m.gguf", 9)],
+        );
+        list("alone", &[("m.gguf", 9)]);
+        // SECURITY: the score of `m.gguf` must not stand for these (CWE-345).
+        list("two-models", &[("a.gguf", 3), ("m.gguf", 9)]);
+        list(
+            "with-config",
+            &[("LICENSE", 1), ("config.json", 4), ("m.gguf", 9)],
+        );
+        list("texts-only", &[("LICENSE", 1), ("README.md", 2)]);
+        let scores = serde_json::json!({"format": SCORES_FORMAT, "scoring_version": "x",
+            "created_at": "2026-12-22T00:00:00Z", "models": [{"model": cid(9), "names": [], "universal": 400,
+            "quality_milli": 400, "breadth_milli": 400, "imported_milli": 0, "benchmarks": 1, "types": []}]});
+        let r = ix.set_scores(scores.to_string().as_bytes()).unwrap();
+        assert_eq!((r.models, r.listed), (1, 1));
+        let mut found: Vec<String> = ix
+            .search(&Query {
+                min_universal: Some(400),
+                ..Query::default()
+            })
+            .unwrap()
+            .into_iter()
+            .map(|l| l.name)
+            .collect();
+        found.sort();
+        assert_eq!(found, ["alone", "with-licence"]);
+    }
+
     #[test]
     fn hostile_search_text_is_inert() {
         let k = key();
@@ -1624,19 +1694,21 @@ mod tests {
                 .unwrap();
         }
         assert_eq!(Index::open(&p).unwrap().len().unwrap(), 1);
-        // An index from a build before NBS-26 (no one-file rows, user_version 0) is upgraded once on open.
-        {
-            let db = Connection::open(&p).unwrap();
-            db.execute_batch("DELETE FROM item_single_file; PRAGMA user_version = 0;")
+        // An index from a build before NBS-26 (no one-file rows, user_version 0), or from before the licence text of a
+        // model was left out of the count (1), is upgraded once on open.
+        for before in [0, 1] {
+            {
+                let db = Connection::open(&p).unwrap();
+                db.execute_batch("DELETE FROM item_single_file;").unwrap();
+                db.pragma_update(None, "user_version", before).unwrap();
+            }
+            let ix = Index::open(&p).unwrap();
+            let n: i64 = ix
+                .db
+                .query_row("SELECT count(*) FROM item_single_file", [], |r| r.get(0))
                 .unwrap();
+            assert_eq!(n, 1);
         }
-        let ix = Index::open(&p).unwrap();
-        let n: i64 = ix
-            .db
-            .query_row("SELECT count(*) FROM item_single_file", [], |r| r.get(0))
-            .unwrap();
-        assert_eq!(n, 1);
-        drop(ix);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

@@ -82,7 +82,9 @@ refused $B pack build "$W/spec-nc.json" --items "$W/items.jsonl" --out-dir "$W/n
   --sealed-permille 100 | grep -q licence_forbids_packing
 $B pack build "$W/spec-nc.json" --items "$W/items.jsonl" --out-dir "$W/nc" --key-dir "$W/key" >/dev/null
 test ! -e "$W/nc/items.jsonl"
-$B pack verify "$W/nc" | grep -q '"mode": *"pointer"'
+# Through a file: `grep -q` closes a pipe at the first match, and the tool then stops with "Broken pipe".
+$B pack verify "$W/nc" > "$W/nc.json"
+grep -q '"mode": *"pointer"' "$W/nc.json"
 head -2 "$W/items.jsonl" > "$W/dup.jsonl"; head -1 "$W/items.jsonl" >> "$W/dup.jsonl"
 refused $B pack build "$W/spec.json" --items "$W/dup.jsonl" --out-dir "$W/d" --key-dir "$W/key" \
   | grep -q duplicate_item_id

@@ -320,7 +320,7 @@ pub mod lora_native;
 pub mod lora_overlay;
 pub mod lora_train;
 pub mod lora_tune;
-/// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS), opt-in `NEXUS_LOWBIT_NATIVE=1`.
+/// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS); the default for `Q2_K` files.
 pub mod lowbit;
 // BML-1b: AVX2 kernels behind `lowbit` (called only after a runtime CPU check).
 #[cfg(target_arch = "x86_64")]
@@ -506,6 +506,8 @@ pub mod sweep_exec;
 pub mod sweep_plus;
 /// SWP-15/16: sweep slices from the document index, the `.nxdataset` ledger and a confined codebase folder.
 pub mod sweep_sources;
+/// Which system calls each helper sandbox refuses, and the seccomp filters made from that.
+pub mod syscall_policy;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;

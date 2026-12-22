@@ -1,0 +1,75 @@
+== bml1_default_q2k
+
+running 1 test
+test q2k_files_run_in_place_by_default_and_one_switch_goes_back ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+exit 0
+== bml1_lowbit_native
+
+running 1 test
+test real_lowbit_model_runs_in_place ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+exit 0
+== direct_load
+
+running 18 tests
+test bml1_split_set_keeps_the_same_types_in_place_as_the_single_file ... ok
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test engine_load_takes_a_gguf_path_directly ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test nti102_incomplete_split_set_is_refused_without_a_path ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test non_model_files_are_not_direct_sources ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test nti102_shard_linked_from_another_folder_is_refused ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test ram_cap_refuses_before_allocating ... ok
+test nti102_split_set_fit_facts_equal_the_single_file ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+exit 0
+== kquant_native
+
+running 2 tests
+test block_decoders_equal_the_load_time_dequantiser ... ok
+test real_kquant_model_runs_in_place ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0
+== mpx_think
+
+running 8 tests
+test think_longer_on_a_real_reasoning_model ... ok
+test thinking_cap_is_validated_and_refused_without_a_thinking_block ... ok
+test thinking_cap_on_a_real_reasoning_model ... ok
+test budget_is_refused_without_a_thinking_block_and_capped ... ok
+test thinking_cap_over_http_on_a_real_reasoning_model ... ok
+test anthropic_thinking_budget_does_not_break_other_models ... ok
+test gateway_budget_header_is_a_wish_and_is_checked ... ok
+test thinking_cap_over_http_is_refused_cleanly ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+exit 0
+== nxdb_direct_load
+
+running 3 tests
+test non_model_folder_is_refused ... ok
+test nxdb_model_folder_loads_bit_identical_to_source_gguf ... ok
+test open_if_direct_accepts_nxdb_model_folder ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+exit 0

@@ -236,8 +236,8 @@ write (they write `.fast/`, build or run). `fast_scan` and `fast_cuda_trace` (ru
 `fast_enable` (changes the app) carry the new `requires_approval` flag: `tools add` turns it into
 `NEXUS_MCP_APPROVAL_TOOLS`, so the gateway answers 202 and waits for the owner's approver token (NIST AC-5). No approver
 token is ever written into the generated settings; the gateway refuses to start until one is set (fail closed).
-`scripts/generate-registry.mjs --check` refuses `requires_approval` on a readonly tool (the gateway would refuse that
-config). The MCP server's `path` argument is not confined by fast-anything itself: start it with `-C <project>` and
+The flag may be set on a tool of any level (until 2026-12-22 the registry and the gateway refused it on a readonly
+tool). The MCP server's `path` argument is not confined by fast-anything itself: start it with `-C <project>` and
 rely on the approval hold for app-changing calls.
 
 ## 11. Shipped in the installers (`NTI-43`)

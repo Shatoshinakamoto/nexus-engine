@@ -1,9 +1,10 @@
 // =============================================================================
 // File: crates/nexus-ternary-kernels/src/kquant.rs
-// Purpose: NFL-2 (opt-in) native matvec kernels for GGML K-quants (Q4_K, Q6_K)
-//          and BF16, so a GGUF loaded with `NEXUS_KQUANT_NATIVE=1` keeps these
-//          tensors in place (no transcode to Q8_0 at load: about half the RAM
-//          for Q4_K) and the engine reads them directly.
+// Purpose: NFL-2 native matvec kernels for GGML K-quants (Q4_K, Q5_K, Q6_K)
+//          and BF16, so a GGUF load can keep these tensors in place (no
+//          transcode to Q8_0 at load: about half the RAM for Q4_K) and the
+//          engine reads them directly. In use with `NEXUS_KQUANT_NATIVE=1` and
+//          by default in a `Q2_K` file (`nexus-ollama` `native_weights.rs`).
 // How:     the block decoders (`dequant_block_q4_k` / `_q6_k`) follow ggml's
 //          `dequantize_row_q4_K` / `dequantize_row_q6_K` exactly (port of the
 //          MIT-licensed reference, bit-identical to `nexus-ollama`'s

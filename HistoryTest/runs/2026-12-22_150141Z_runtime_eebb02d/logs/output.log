@@ -1,0 +1,234 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.75s
+     Running tests/sandbox_refusals.rs (target/debug/build/nexus-runtime/fa9991844b04fafa/out/sandbox_refusals-fa9991844b04fafa)
+
+running 8 tests
+test probe_child ... ok
+test the_converter_child_changes_nothing ... FAILED
+test the_imprisoned_parser_reaches_nothing ... FAILED
+test the_gpu_helper_has_no_way_to_the_network ... FAILED
+test a_program_with_the_parser_profile_is_confined_from_its_start ... FAILED
+test the_read_only_helper_changes_nothing ... FAILED
+test the_store_writer_keeps_its_refusals ... FAILED
+test without_a_sandbox_the_attempts_work ... ok
+
+failures:
+
+---- the_converter_child_changes_nothing stdout ----
+
+thread 'the_converter_child_changes_nothing' (24694) panicked at crates/nexus-runtime/tests/sandbox_refusals.rs:602:5:
+gaps: [
+    "io_uring_setup answered 0, not 1",
+    "io_uring_enter answered 9, not 1",
+    "io_uring_register answered 22, not 1",
+    "truncate answered 0, not 1",
+    "fchmodat2 answered 0, not 1",
+    "utime answered 0, not 1",
+    "utimes answered 0, not 1",
+    "futimesat answered 0, not 1",
+    "utimensat answered 0, not 1",
+    "setxattr answered 0, not 1",
+    "lsetxattr answered 0, not 1",
+    "process_vm_readv answered 0, not 1",
+    "process_vm_writev answered 0, not 1",
+    "pidfd_getfd answered 9, not 1",
+    "setxattrat answered 22, not 38",
+    "open_tree_attr answered 0, not 38",
+    "file_setattr answered 22, not 38",
+]
+files changed: ["v-fchmodat2", "v-futimesat", "v-truncate", "v-utime", "v-utimensat", "v-utimes"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_imprisoned_parser_reaches_nothing stdout ----
+
+thread 'the_imprisoned_parser_reaches_nothing' (24696) panicked at crates/nexus-runtime/tests/sandbox_refusals.rs:509:5:
+gaps: [
+    "creat answered 0, not 1",
+    "openat2 answered 0, not 1",
+    "openat2-create answered 0, not 1",
+    "io_uring_setup answered 0, not 1",
+    "io_uring_enter answered 9, not 1",
+    "io_uring_register answered 22, not 1",
+    "truncate answered 0, not 1",
+    "rename answered 0, not 1",
+    "renameat answered 0, not 1",
+    "renameat2 answered 0, not 1",
+    "mkdir answered 0, not 1",
+    "mkdirat answered 0, not 1",
+    "rmdir answered 0, not 1",
+    "link answered 0, not 1",
+    "linkat answered 0, not 1",
+    "symlink answered 0, not 1",
+    "symlinkat answered 0, not 1",
+    "chmod answered 0, not 1",
+    "fchmodat answered 0, not 1",
+    "fchmodat2 answered 0, not 1",
+    "chown answered 22, not 1",
+    "lchown answered 22, not 1",
+    "fchownat answered 22, not 1",
+    "utime answered 0, not 1",
+    "utimes answered 0, not 1",
+    "futimesat answered 0, not 1",
+    "utimensat answered 0, not 1",
+    "setxattr answered 0, not 1",
+    "lsetxattr answered 0, not 1",
+    "mknod answered 0, not 1",
+    "mknodat answered 0, not 1",
+    "ptrace answered 3, not 1",
+    "process_vm_readv answered 0, not 1",
+    "process_vm_writev answered 0, not 1",
+    "pidfd_getfd answered 9, not 1",
+    "shmget answered 2, not 1",
+    "semget answered 2, not 1",
+    "msgget answered 2, not 1",
+    "mq_open answered 2, not 1",
+    "setxattrat answered 22, not 38",
+    "open_tree_attr answered 0, not 38",
+    "file_setattr answered 22, not 38",
+]
+files changed: ["d-rmdir", "n-creat", "n-link", "n-linkat", "n-mkdir", "n-mkdirat", "n-mknod", "n-mknodat", "n-openat2", "n-rename", "n-renameat", "n-renameat2", "n-symlink", "n-symlinkat", "v-chmod", "v-fchmodat", "v-fchmodat2", "v-futimesat", "v-rename", "v-renameat", "v-renameat2", "v-truncate", "v-utime", "v-utimensat", "v-utimes"]
+
+---- the_gpu_helper_has_no_way_to_the_network stdout ----
+
+thread 'the_gpu_helper_has_no_way_to_the_network' (24695) panicked at crates/nexus-runtime/tests/sandbox_refusals.rs:539:5:
+gaps: [
+    "io_uring_setup answered 0, not 1",
+    "io_uring_enter answered 9, not 1",
+    "io_uring_register answered 22, not 1",
+    "ptrace answered 3, not 1",
+    "process_vm_readv answered 0, not 1",
+    "process_vm_writev answered 0, not 1",
+    "pidfd_getfd answered 9, not 1",
+    "setxattrat answered 22, not 38",
+    "open_tree_attr answered 0, not 38",
+    "file_setattr answered 22, not 38",
+]
+
+---- a_program_with_the_parser_profile_is_confined_from_its_start stdout ----
+
+thread 'a_program_with_the_parser_profile_is_confined_from_its_start' (24692) panicked at crates/nexus-runtime/tests/sandbox_refusals.rs:526:5:
+gaps: [
+    "open-create answered 0, not 1",
+    "openat-create answered 0, not 1",
+    "creat answered 0, not 1",
+    "openat2 answered 0, not 1",
+    "openat2-create answered 0, not 1",
+    "io_uring_setup answered 0, not 1",
+    "io_uring_enter answered 9, not 1",
+    "io_uring_register answered 22, not 1",
+    "truncate answered 0, not 1",
+    "rename answered 0, not 1",
+    "renameat answered 0, not 1",
+    "renameat2 answered 0, not 1",
+    "mkdir answered 0, not 1",
+    "mkdirat answered 0, not 1",
+    "rmdir answered 0, not 1",
+    "link answered 0, not 1",
+    "linkat answered 0, not 1",
+    "symlink answered 0, not 1",
+    "symlinkat answered 0, not 1",
+    "unlink answered 0, not 1",
+    "unlinkat answered 0, not 1",
+    "chmod answered 0, not 1",
+    "fchmodat answered 0, not 1",
+    "fchmodat2 answered 0, not 1",
+    "chown answered 22, not 1",
+    "lchown answered 22, not 1",
+    "fchownat answered 22, not 1",
+    "utime answered 0, not 1",
+    "utimes answered 0, not 1",
+    "futimesat answered 0, not 1",
+    "utimensat answered 0, not 1",
+    "setxattr answered 0, not 1",
+    "lsetxattr answered 0, not 1",
+    "mknod answered 0, not 1",
+    "mknodat answered 0, not 1",
+    "socket answered 0, not 1",
+    "socketpair answered 0, not 1",
+    "connect answered 9, not 1",
+    "accept answered 9, not 1",
+    "accept4 answered 9, not 1",
+    "bind answered 9, not 1",
+    "listen answered 9, not 1",
+    "ptrace answered 3, not 1",
+    "process_vm_readv answered 0, not 1",
+    "process_vm_writev answered 0, not 1",
+    "pidfd_getfd answered 9, not 1",
+    "setxattrat answered 22, not 38",
+    "open_tree_attr answered 0, not 38",
+    "file_setattr answered 22, not 38",
+]
+files changed: ["d-rmdir", "n-creat", "n-link", "n-linkat", "n-mkdir", "n-mkdirat", "n-mknod", "n-mknodat", "n-open", "n-openat", "n-openat2", "n-rename", "n-renameat", "n-renameat2", "n-symlink", "n-symlinkat", "v-chmod", "v-fchmodat", "v-fchmodat2", "v-futimesat", "v-rename", "v-renameat", "v-renameat2", "v-truncate", "v-unlink", "v-unlinkat", "v-utime", "v-utimensat", "v-utimes"]
+
+---- the_read_only_helper_changes_nothing stdout ----
+
+thread 'the_read_only_helper_changes_nothing' (24704) panicked at crates/nexus-runtime/tests/sandbox_refusals.rs:554:5:
+gaps: [
+    "fchmodat2 answered 0, not 1",
+    "pidfd_getfd answered 9, not 1",
+    "setxattrat answered 22, not 38",
+    "open_tree_attr answered 0, not 38",
+    "file_setattr answered 22, not 38",
+]
+files changed: ["v-fchmodat2"]
+
+---- the_store_writer_keeps_its_refusals stdout ----
+
+thread 'the_store_writer_keeps_its_refusals' (24707) panicked at crates/nexus-runtime/tests/sandbox_refusals.rs:587:5:
+gaps: [
+    "pidfd_getfd answered 9, not 1",
+    "setxattrat answered 22, not 38",
+    "open_tree_attr answered 0, not 38",
+    "file_setattr answered 22, not 38",
+]
+
+
+failures:
+    a_program_with_the_parser_profile_is_confined_from_its_start
+    the_converter_child_changes_nothing
+    the_gpu_helper_has_no_way_to_the_network
+    the_imprisoned_parser_reaches_nothing
+    the_read_only_helper_changes_nothing
+    the_store_writer_keeps_its_refusals
+
+test result: FAILED. 2 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p nexus-runtime --test sandbox_refusals`

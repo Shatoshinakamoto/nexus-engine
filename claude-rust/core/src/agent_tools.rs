@@ -223,11 +223,10 @@ impl HttpTools {
         if !url.username().is_empty() || url.password().is_some() {
             return Err("Put no name or password in the tools URL; use NEXUS_TOOLS_KEY.".into());
         }
-        let mut b = reqwest::Client::builder().timeout(Duration::from_secs(120)).connect_timeout(Duration::from_secs(20));
-        if loopback {
-            b = b.no_proxy();
-        }
-        let client = b.build().map_err(|e| e.to_string())?;
+        // SECURITY: a server on this computer: no proxy and no redirects (CWE-200, CWE-601).
+        let client =
+            crate::local_http::client_for(&url, |b| b.timeout(Duration::from_secs(120)).connect_timeout(Duration::from_secs(20)))
+                .map_err(|e| e.to_string())?;
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
         Ok(HttpTools { base: url.as_str().trim_end_matches('/').to_string(), key, client, rt })
     }

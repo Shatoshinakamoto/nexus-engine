@@ -1,0 +1,1 @@
+python -I scripts/research/ltx_e31_sana_step0.py --models MODELS --out OUT; python -I scripts/real/clip_score.py --clip-dir CLIP --pairs OUT/pairs-SET.json --out OUT/clip-SET.json

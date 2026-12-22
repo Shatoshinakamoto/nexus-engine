@@ -79,6 +79,22 @@ listed is denied.
   primitives or the platform's converter is refused with guidance (the S3 gate already
   does this per-backend).
 
+## Correction, 2026-12-22
+
+Finding 2 above says that `openat` and `unlinkat` are blocked, "so the converter cannot traverse to arbitrary paths".
+Two things in that sentence were wrong, and one of them was a real gap:
+
+- The filter named single calls and missed others that do the same. With real calls inside the real sandbox the
+  converter could still change times and attributes of files, empty a file (`truncate`), set up io_uring (which no
+  filter can look into), and read another process's memory (`process_vm_readv`). It is now an allow-list: memory,
+  clocks, open descriptors, and opening files for reading. Everything else is refused, also signals to other processes
+  ([helper-sandbox-calls.md](../files/helper-sandbox-calls.md)).
+- The converter opens its input through `/proc/self/fd/0`, so opening files **for reading** has to work, and with it
+  reading the person's other files. It has no network, and its only output is the model file. Holding it to one file
+  needs Landlock; that stays open.
+
+The evidence is in `docs/SECURITY-LOG.md`, entry of 2026-12-22.
+
 ## Honest status
 
 The **policy gate** and the **safe-format conversion path** are implemented and tested in

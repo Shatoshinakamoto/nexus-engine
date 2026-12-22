@@ -27,7 +27,7 @@
 //     that changed between observe and act is refused.
 //   - CWE-94: page functions are compile-time constants; model values enter them as JSON only.
 //   - CWE-532 / CWE-200: text typed into password fields is never logged, never shown back to the
-//     model, and password values are never read from the page.
+//     model, and password values are never read from the page. The run report leaves the task text out.
 //   - CWE-400: caps on elements, text, typed text, model reply, steps, wall time and failures.
 //   - CWE-918: the planner's HTTP client talks to loopback model servers only, with no proxy and no
 //     redirects.
@@ -915,32 +915,8 @@ pub fn build_prompt(
     }
 }
 
-/// Plain HTTP to a loopback host with an optional port, no path or user info; returns the normalised base.
-pub fn loopback_base(url: &str) -> Option<String> {
-    let rest = url.strip_prefix("http://")?.trim_end_matches('/');
-    let (host, port) = if let Some(r) = rest.strip_prefix("[::1]") {
-        ("[::1]", r)
-    } else {
-        match rest.find(':') {
-            Some(i) => (&rest[..i], &rest[i..]),
-            None => (rest, ""),
-        }
-    };
-    if !matches!(host, "127.0.0.1" | "localhost" | "[::1]") {
-        return None;
-    }
-    if !port.is_empty() {
-        let p = port.strip_prefix(':')?;
-        if p.is_empty()
-            || p.len() > 5
-            || !p.bytes().all(|b| b.is_ascii_digit())
-            || p.parse::<u32>().ok()? > 65_535
-        {
-            return None;
-        }
-    }
-    Some(format!("http://{host}{port}"))
-}
+/// The shared address check for a model on this computer.
+pub use nexus_catdb::local_http::loopback_base;
 
 /// A local OpenAI-compatible chat server (the native `nexus-runtime serve`, or any loopback server).
 pub struct LoopbackPlanner {
@@ -984,14 +960,8 @@ impl LoopbackPlanner {
 
 impl Planner for LoopbackPlanner {
     fn next(&mut self, prompt: &PlannerPrompt) -> Result<String> {
-        // SECURITY: no proxy, no redirects, bounded time and reply (CWE-918, CWE-601, CWE-400).
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .proxy(None)
-            .max_redirects(0)
-            .http_status_as_error(false)
-            .timeout_global(Some(self.timeout))
-            .build()
-            .into();
+        // SECURITY: the shared local client: this computer only, no proxy, no redirects, bounded time (CWE-200, CWE-400).
+        let agent = nexus_catdb::local_http::local_agent(self.timeout);
         let body = json!({
             "model": self.model,
             "messages": [{"role": "system", "content": prompt.system}, {"role": "user", "content": prompt.user}],
@@ -1081,15 +1051,18 @@ pub struct StepLog {
     pub approval: Option<(RiskKind, bool)>,
     /// URL after the step.
     pub url: String,
-    /// Writes the browser refused during the step ("METHOD url").
+    /// Writes refused during the step ("METHOD url", or "WebSocket host:port").
     pub blocked_writes: Vec<String>,
 }
 
 /// One finished run.
+///
+/// # Security
+/// The task text is left out on purpose: people write passwords into it, a report is kept in files and logs, and
+/// whoever started the run has the task (CWE-532). A text typed into a password field is `***` in every other
+/// field too ([`Self::mask`]).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RunReport {
-    /// The task.
-    pub task: String,
     /// The model's answer, when it finished with `done`.
     pub answer: Option<String>,
     /// `done`, `step_budget`, `time_budget`, `failures`, `model_error`, `browser_error`.
@@ -1112,6 +1085,45 @@ pub struct RunReport {
     pub model_calls: usize,
     /// NTI-77: steps replayed from route memory without a model call.
     pub replayed: usize,
+}
+
+/// Shortest typed password that is masked across the report. A shorter one would blank ordinary letters everywhere;
+/// the step that typed it shows `***` in any case.
+const MIN_MASKED: usize = 3;
+
+impl RunReport {
+    /// Replaces `secret` by `***` in the answer and in every step and write line, also in the form it has inside an
+    /// address (a page that sends its form with GET puts the password into the URL) (CWE-532, CWE-598).
+    fn mask(&mut self, secret: &str) {
+        if secret.chars().count() < MIN_MASKED {
+            return;
+        }
+        let encoded = |space: &str| -> String {
+            secret
+                .bytes()
+                .map(|b| match b {
+                    b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'*' => {
+                        char::from(b).to_string()
+                    }
+                    b' ' => space.to_string(),
+                    _ => format!("%{b:02X}"),
+                })
+                .collect()
+        };
+        let forms = [secret.to_string(), encoded("+"), encoded("%20")];
+        let lines = self.steps.iter_mut().flat_map(|s| {
+            [&mut s.action, &mut s.outcome, &mut s.url]
+                .into_iter()
+                .chain(&mut s.blocked_writes)
+        });
+        for text in lines.chain(&mut self.answer).chain(&mut self.writes_passed) {
+            for f in &forms {
+                if text.contains(f.as_str()) {
+                    *text = text.replace(f.as_str(), "***");
+                }
+            }
+        }
+    }
 }
 
 /// NTI-87: resolves a relative link the model wrote (`/contact`, `product/green-mug`, `?page=2`, `../faq`) against
@@ -1898,7 +1910,6 @@ pub fn run_task_with_memory(
         approver,
         cfg,
         report: RunReport {
-            task: task.clone(),
             answer: None,
             stop: "step_budget".into(),
             steps: Vec::new(),
@@ -1919,6 +1930,7 @@ pub fn run_task_with_memory(
     let mut history: Vec<String> = Vec::new();
     let mut extra: Option<String> = None;
     let mut failures = 0usize;
+    let mut typed_secrets: Vec<String> = Vec::new();
     // NTI-87: the last action shown, the page the last `extract` read, and whether an early answer was sent back.
     let mut last_shown: Option<String> = None;
     let mut last_extract_url: Option<String> = None;
@@ -2051,6 +2063,12 @@ pub fn run_task_with_memory(
             }
         };
         let shown = display(&action, &state);
+        if let Action::Type { index, text, .. } = &action {
+            // SECURITY: remembered for the end of the run only, to blank this text in the whole report (CWE-532).
+            if state.element(*index).is_some_and(|e| e.password) && !typed_secrets.contains(text) {
+                typed_secrets.push(text.clone());
+            }
+        }
         if let Action::Done(_) = &action {
             // NTI-132: an answer read on a page that says it does not exist is sent back once, with the start page's
             // links (the 7B guessed /job-postings and answered "not found").
@@ -2238,6 +2256,11 @@ pub fn run_task_with_memory(
         }
     }
     run.report.seconds = started.elapsed().as_secs_f64();
+    // The longest first, so a password that contains another one is blanked as a whole.
+    typed_secrets.sort_by_key(|s| std::cmp::Reverse(s.len()));
+    for s in &typed_secrets {
+        run.report.mask(s);
+    }
     Ok(run.report)
 }
 
@@ -2671,6 +2694,44 @@ mod tests {
         assert_eq!(st.text.chars().count(), MAX_STATE_TEXT);
         assert_eq!(st.elements[1].text, "x y");
         assert!(st.render().contains("[2] link \"x y\" -> /p?q=1"));
+    }
+
+    #[test]
+    fn a_typed_password_is_masked_in_every_field_of_the_report() {
+        let step = |action: &str, outcome: &str, url: &str, blocked: &[&str]| StepLog {
+            n: 1,
+            action: action.into(),
+            outcome: outcome.into(),
+            approval: None,
+            url: url.into(),
+            blocked_writes: blocked.iter().map(|b| b.to_string()).collect(),
+        };
+        let mut r = RunReport {
+            answer: Some("Signed in as demo with p&ss wörd.".into()),
+            stop: "done".into(),
+            steps: vec![step(
+                "type [1] \"p&ss wörd\"",
+                "ok (opened https://a.test/?p=p%26ss%20w%C3%B6rd)",
+                "https://a.test/in?u=demo&p=p%26ss+w%C3%B6rd",
+                &["POST https://a.test/x?p=p%26ss+w%C3%B6rd"],
+            )],
+            seconds: 1.0,
+            approvals_asked: 0,
+            approvals_granted: 0,
+            writes_passed: vec!["POST https://a.test/y?p=p%26ss+w%C3%B6rd".into()],
+            popups_closed: 0,
+            downloads: Vec::new(),
+            model_calls: 1,
+            replayed: 0,
+        };
+        let before = r.clone();
+        r.mask("p");
+        assert_eq!(r, before, "a one-letter password would blank ordinary text");
+        r.mask("p&ss wörd");
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(!json.contains("ss w") && !json.contains("%26ss"), "{json}");
+        assert_eq!(json.matches("***").count(), 6, "{json}");
+        assert!(json.contains("u=demo&p=***"), "{json}");
     }
 
     #[test]

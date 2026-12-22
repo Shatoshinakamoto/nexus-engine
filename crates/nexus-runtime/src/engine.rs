@@ -13734,7 +13734,7 @@ pub fn matvec_tensor_batch(
                     continue;
                 }
             }
-            // BSL-7 (Basalt plan): native Q4_K / Q5_K / Q6_K rows (`NEXUS_KQUANT_NATIVE=1`) are decoded once for up to 8
+            // BSL-7 (Basalt plan): Q4_K / Q5_K / Q6_K rows kept in place (NFL-2) are decoded once for up to 8
             // items; every item gets the bits of the one-item kernel. `None` = no AVX2: per-item loop below.
             if matches!(
                 dtype,

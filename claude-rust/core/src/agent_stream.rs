@@ -180,17 +180,18 @@ impl<'a> StreamModel<'a> {
         }
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
         // No whole-request timeout: a long answer may stream for a while; a 300 s gap between chunks ends it.
-        let mut b = reqwest::Client::builder().read_timeout(Duration::from_secs(300)).connect_timeout(Duration::from_secs(20));
-        if loopback {
-            b = b.no_proxy();
-        }
+        // SECURITY: a server on this computer: no proxy and no redirects (CWE-200, CWE-601).
+        let client = crate::local_http::client_for(&url, |b| {
+            b.read_timeout(Duration::from_secs(300)).connect_timeout(Duration::from_secs(20))
+        })
+        .map_err(|e| e.to_string())?;
         Ok(Self {
             base: base.trim_end_matches('/').to_string(),
             model: model.to_string(),
             key,
             max_tokens: max_tokens.clamp(64, 8192),
             rt,
-            client: b.build().map_err(|e| e.to_string())?,
+            client,
             lines,
             echo: true,
             notes: Vec::new(),

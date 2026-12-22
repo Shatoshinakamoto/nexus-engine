@@ -48,6 +48,7 @@ pub mod feedback;
 pub mod insights;
 pub mod lesson_bundle;
 pub mod lessons;
+pub mod local_http;
 pub mod mcp;
 // NTI-58: agent memory contract (remember / recall / rollback / search) for Agency agents with memory.
 pub mod memory;

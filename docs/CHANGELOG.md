@@ -1,3 +1,268 @@
+## 2026-12-22 - An unfinished autonomous lesson uses up its daily minutes
+
+### Fixed
+- `nexus-runtime distil auto`: **`max_minutes_per_day`** counted only lessons that got a signed result. A lesson that was
+  stopped, failed or killed gave its minutes back, so every new start on the same day could train for the whole limit
+  again. The minutes are now written to the file `.minutes` in the ledger folder while a lesson runs, and the step uses
+  the larger of this file and the signed results of the day. A damaged file means no training.
+
+Page: [distil auto](commands/distil-auto.md#limits). Run: `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
+
+## 2026-12-22 - The category database reaches the desktop's own chat
+
+### Fixed
+- **Model Workshop › Category database › "Use with bound models automatically"** did nothing in the desktop's Chat view.
+  The runtime added the context on `/v1/chat/completions` only, and the Chat view uses `/api/chat`. Both routes now
+  share one function, and `/api/chat` also takes `nexus_catdb`.
+- A category database that is used automatically but cannot be read no longer stops every chat of its model: the chat goes
+  on without the context and the runtime log says why. A database that the request names is still refused.
+- `nexus-proxy` checks `nexus_catdb` like `nexus_nxdb`: a name only, refused for a model that Ollama serves (it was
+  ignored without a word), and the reason for a refusal reaches the person.
+
+Page: [category database](features/catdb-context.md). Run: `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
+
+## 2026-12-22 - `Q2_K` models run from the file itself by default: twice as fast on the PC, a third of the memory (BML-1)
+
+### Changed
+- **New default.** A GGUF whose main type is `Q2_K` is no longer copied to Q8_0 when it is loaded, if the CPU has AVX2. On
+  the PC, Qwen2.5-Coder-1.5B now writes 29.4 / 28.3 tokens per second instead of 13.5 / 13.8 and needs 728 MiB instead of
+  2,355, with the same output. The first token comes 35 to 92 ms later after a short prompt. `NEXUS_LOWBIT_NATIVE=0`
+  goes back to the copy ([native low-bit kernels](features/native-lowbit-kernels.md)).
+- `NEXUS_LOWBIT_NATIVE` and `NEXUS_KQUANT_NATIVE` decide per file when they are unset, empty or `auto`. As before, `1` keeps
+  the blocks in place in every file and any other value copies them in every file.
+- `nexus-fit` and `/v1/nexus/fit` ask the same code as the loader, so a prediction names the memory of the way the file is
+  really loaded. For a `.nxm` compiled from a `Q2_K` file, make the size card with `NEXUS_LOWBIT_NATIVE=0`
+  ([fit cards](files/fit-cards.md)).
+- Not changed: `IQ3_XS` files are still copied. They gain little on the PC (1.15x and 1.29x) and read a prompt of 1,236 tokens
+  1.2x to 1.5x slower in the cloud. Q3_K, IQ1, IQ2, IQ4_XS and Q4_K_M files are copied as before, and conversions write
+  the same files as before.
+
+### Added
+- Long-prompt measurements for both files, and the reason for the later first token.
+- [`BML-PC-1` result and PC check `BML-PC-4`](research/tpu-big-model-lessons.md#pc-checks-for-these-rows): which other
+  low-bit formats are faster in place on the PC.
+- The public pages on low-bit files, big models and direct loading say which files are read in place.
+
+Run: [`2026-12-22_164636Z_runtime-bml_b1e524c`](../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-22 - 9Router hands a client's thinking limit on to the NEXUS runtime (BML-11)
+
+### Added
+- Clients that name a thinking budget (Claude-style `thinking.budget_tokens`, Gemini's `thinkingBudget`, NEXUS's own
+  `nexus_max_think_tokens` on the chat and Responses routes) now get it through the 9Router gateway too. The gateway sends
+  the number to providers without an API key in the header `x-nexus-think-budget`, and a NEXUS runtime closes the
+  thinking block there. Before, the gateway dropped it, so a small model could spend the whole reply on thinking
+  ([9Router](features/router9.md#2-how-it-works)).
+- `/api/chat` and `/v1/chat/completions` of the runtime read that header. It is a wish: a model without a thinking block
+  answers as if it were not there. A value that is not a whole number from 1 to 1,000,000, or a second one, is refused
+  with 400 ([mid-prompt extensions](features/mid-prompt-extensions.md)).
+
+### Changed
+- A budget keeps a quarter of the reply free for the answer also when the request names no reply limit. Before, that
+  happened only when the limit was lowered.
+
+### Known limits
+- `nexus-proxy` does not pass the header on, because it sends a runtime the request body only. Set the gateway up with the
+  runtime itself as the provider, as the one-click setup does.
+
+Run: [`2026-12-22_164636Z_runtime-bml_b1e524c`](../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-22 - Helper sandboxes: one list of system calls for all of them, and only the needed calls for the two file parsers
+
+Every helper sandbox had its own list of refused system calls, and each list missed ways around its own rule. For
+example, the document parser could not use `open` and `openat`, but `openat2`, `creat` and io_uring opened the same
+file. Details and evidence: [SECURITY-LOG.md](SECURITY-LOG.md), entry of the same day.
+
+### Added
+- `crates/nexus-runtime/src/syscall_policy.rs`: every call that Linux 6.10 knows, in exactly one group, and the rules of
+  the six sandboxes. Manual: [files/helper-sandbox-calls.md](files/helper-sandbox-calls.md).
+- `crates/nexus-runtime/tests/sandbox_refusals.rs`: a real process in every sandbox tries 81 calls, with a control run
+  outside of any sandbox.
+- `GET /v1/nexus/isolation`: `allowed_syscalls`, `first_unreviewed_syscall` and the layers `no-file-changes`,
+  `no-other-processes` and `no-kernel-controls`. `denied_syscalls` of `cpu-parser` now holds every call that is not
+  allowed.
+
+### Changed
+- The document parser, the dream verifier and the PyTorch converter may make only the calls that they need once they
+  have started. Before, everything was allowed that was not on a list.
+- A program that is started with the `cpu-parser` profile has a filter from its start: it reads files, changes none and
+  has no network. **A supervised service of your own with `isolation: "cpu-parser"` that writes files stops working**
+  (the write answers "not permitted"). The profile always promised this, but nothing enforced it.
+- No helper can use io_uring, reach into other programs, use namespaces, mounts, kernel keys, bpf or performance
+  events, or type into the terminal that the runtime was started from.
+
+### Fixed
+- `GET /v1/nexus/isolation` said that a speech helper on Linux can write only to its scratch folder. Nothing enforces
+  that, so it says now which layer would.
+
+## 2026-12-22 - `nexus-bench` stops at an option it does not take (NBS-56)
+
+### Changed
+- Every `nexus-bench` command now has a list of the options and the number of files it takes. Anything else stops the
+  tool with exit code 2 before a file is read, a key is made or a record is signed; the error names the mistake and
+  shows the help lines of that command ([commands/nexus-bench.md](commands/nexus-bench.md)). Before, the older
+  commands skipped an unknown option together with the word after it.
+- Also refused now: an option without its value (`--out --pq` wrote a file named `--pq`, without the post-quantum
+  signature), an option given twice (one value was dropped), a word with a single dash (`cite FILE -require-pq`), a
+  second file where a command reads one, a second list with `--reviews-key`, `judge reveal --calibration` with a named
+  candidate, two `irt fit --anchor` for the same axis, and `host check --admitted` or `--tolerance` without
+  `--confirmed` (`missing_confirmed`).
+- A script that passed an option which did nothing now fails; remove that option. None of the 29 check scripts that call
+  the tool (24 here, 5 in nexus-p2p-network) did; only `nbs_evidence_check.sh` changed, because it compares the text of
+  the message.
+- `evidence` and `evidence-check` no longer accept the review list options: they never read import records.
+
+### Added
+- `crates/nexus-bench/src/cli.rs` (table and check, 4 unit tests that try every option on every command) and
+  `crates/nexus-bench/tests/cli_options.rs` (3 tests with the real program).
+  Runs: `HistoryTest/runs/2026-12-22_151130Z_bench_125f885` (234 tests of nexus-bench and nexus-share),
+  `2026-12-22_151158Z_bench_125f885` (22 check scripts, 21 passed), `2026-12-22_151529Z_bench_da3b86c`,
+  `2026-12-22_153000Z_bench_da3b86c` and `2026-12-22_153554Z_bench_da3b86c` (the other ones). Each of the 29 scripts
+  passed; what failed at first, and why, stands in the notes of the runs.
+- `host sign` lists `--now` and `--require-pq` in its help text; both worked before.
+
+### Fixed
+- `docs/commands/nexus-bench.md`: the synopsis is the tool's own help text, kept equal by a test; two rows of the
+  options table had a cell too many; `sign-result` prints the public key as `key`, not `public_key`.
+
+## 2026-12-22 - Public site: the browser guide follows the closed gaps of the write gate
+
+### Changed
+- [Browser guide](../site/content/learn/browser-agent.page): it now says what is on main since pull request 546. Live
+  connections, background workers, nested frames and pop-ups can no longer send around the question, WebRTC stays inside
+  the list of allowed sites, and the report leaves out the task and hides a typed password everywhere. The limits stay on
+  the page: requests that only read are not held, pages that need a live connection show no live data, and the command
+  line holds the task while it runs.
+
+## 2026-12-22 - Fix: a model posted with its licence text shows its benchmark score in the catalog (NBS-26)
+
+### Fixed
+- `nexus-share index-scores` and the score filters of `nexus-share search` found a score measured for a model file only
+  when the package held exactly that one file. Since CSH-22 a full copy of an Apache-2.0 or MIT model must carry its
+  licence text, so such a model showed no score. Documents (`.md`, `.txt`, `LICENSE`, `NOTICE`) are no longer counted.
+  A package with a config, a tokenizer or a second weights file still doesn't show the score of one of its files. An
+  existing index is corrected when it is next opened; manifests and the scores file are unchanged
+  ([commands/nexus-share.md](commands/nexus-share.md)).
+  Runs: `HistoryTest/runs/2026-12-22_151130Z_bench_125f885` (unit test `a_model_with_its_licence_text_shows_its_score`)
+  and `2026-12-22_151158Z_bench_125f885` (`nbs_index_scores_real.sh`: the real model with its licence, 833 real models);
+  on the merged tree `2026-12-22_155527Z_runtime_012e10d` (38 runtime tests) and `2026-12-22_155948Z_bench_c8d56c6`.
+- `scripts/real/nbs_index_scores_real.sh` packs the real model with its licence text, as the catalog requires.
+- `scripts/real/nbs_import_real.sh`, `nbs_pack_real.sh`, `nbs_adapters_real.sh` and `nbs_score_check.sh` could fail by
+  chance with "Broken pipe": `grep -q` closes a pipe at the first match, while the tool still writes.
+
+### Added
+- `NBS_SRC_DIR` in `nbs_export_real.sh`, `nbs_import_real.sh`, `nbs_index_scores_real.sh`, `nbs_model_index_real.sh` and
+  `nbs_quality_real.sh`: reuse an earlier real download of the published scores, as `nbs_alias_real.sh` does. The sites
+  answer 429 when several checks fetch the same files in a row.
+
+## 2026-12-22 - Public site: guides follow the new sandbox questions and "Ask me first" for Read only tools
+
+### Changed
+- Five guide pages describe what is on main since pull requests 542 and 543: the terminal agent and the worker dialog
+  name the protection that the computer really has, `nexus --sandbox on` refuses commands on Windows, and "Ask me first"
+  works for tools of every risk level. The pages say that the new Windows behaviour rests on automated tests only.
+
+### Fixed
+- The site check no longer reports addresses under the reserved name `.example` (RFC 2606) as e-mail addresses. The page
+  about local-only requests shows one on purpose, and the check of main failed on it.
+
+## 2026-12-22 - Requests to servers on this computer ignore proxies and redirects
+
+### Security
+- Chats, embeddings, tool calls and tokens for a local model, runtime, gateway or hub no longer go to a proxy, and a
+  redirect from a local server is not followed. **The published v0.1.0-alpha.4 has this fault**: details and a
+  workaround are in [SECURITY-LOG](SECURITY-LOG.md).
+
+### Added
+- [Local-only HTTP](features/local-only-http.md): one shared client for each HTTP library (`nexus_tls::LocalClient`,
+  `RoutedClient`, `nexus_catdb::local_http`, `claude_rust_core::local_http`, Node `localFetch`).
+- [`scripts/check_local_http.py`](commands/check-local-http.md) with a [reviewed list](files/local-http-reviewed.md):
+  CI fails when shipped code uses a general HTTP client that nobody reviewed.
+
+### Changed
+- A local server that is only reachable through a proxy, or that answers with a redirect, no longer works; give NEXUS its
+  final address. Requests to the internet are unchanged.
+- The network-I/O audit also matches the `nexus_tls` helpers.
+
+## 2026-12-22 - Sana measured against SD-Turbo, and what it says about our own speed (LTX-E31 step 0)
+
+### Added
+- `scripts/research/ltx_e31_sana_step0.py` and its manual: the same prompts and seed through the authors' reference
+  code of Sana-Sprint 0.6B, Sana 0.6B and SD-Turbo on a processor, with time and memory per part. Test tooling only.
+- `scripts/real/fetch_models.py`: entries `sana-sprint-0.6b` and `sana-600m-512` at pinned commits, both only with
+  `--allow-large`, the first also only with `--accept-licence`. New rule `licence_stricter`: when a part of a repository
+  is under stricter terms than its model card, the stricter licence decides. Three new tests.
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md` section 4.5.2 with the result. At 1,024 pixels Sana-Sprint needs 28 s and
+  SD-Turbo 46 s, and SD-Turbo paints copies there; at 512 pixels both need 8.4 s. New row LTX-E32: the same SD-Turbo
+  runs 3 to 5 times faster in PyTorch than in our engine, so it gets the convolution kernel SDXL already has.
+
+### Changed
+- `scripts/real/clip_score.py` also works with transformers 5.x.
+- `docs/commands/mend-conflicts.md` and the plan: the conflict mender passed on Windows (LTX-PC-1).
+
+Runs: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f` (pictures, times, scores) and
+`HistoryTest/runs/2026-12-22_153041Z_tools-mender_e31bc61` (mender on Windows).
+
+## 2026-12-22 - Public site: diagrams keep their < and > signs
+
+### Fixed
+- 51 flowcharts said something else than their document. Mermaid drops a `>` in a label and takes `<id>` for a tag, so
+  "rank >= R" was shown as "rank = R". The build now hands both signs over as text, and it refuses a drawing that lost
+  one ([site tools](commands/site-tools.md)).
+- A long formula inside a sentence, a long address, or a long file name in a heading no longer makes a page wider than a phone.
+
+Run: [`2026-12-22_154009Z_site_6e6f1a6`](../HistoryTest/runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) (22 site tests passed, 0 failed)
+
+## 2026-12-22 - Browser agent: page scripts can no longer send around the write gate, and the report leaves out the task
+
+### Fixed
+- **Write gate.** `nexus-browse` holds back every request that changes something until you say yes, but it looked at
+  normal requests only. A page script could still send data over a WebSocket, from a service worker or a shared worker,
+  from a frame inside a cross-site frame, or from a pop-up (headless shell only). All of these are now stopped, or wait
+  for your yes like any other write. A WebSocket that you allowed is cut when that action ends.
+- **WebRTC** could send network packets straight to any address, past the list of allowed sites. It now has to use the
+  same proxy as everything else.
+- **Run report.** It repeated the task text, with a password if you had written one there. The field `task` is gone from
+  the report, and a password that the agent typed is `***` everywhere in it, also in the answer and in addresses.
+- `nexus-render` (site learning of JavaScript pages) uses the same browser broker and has the same fixes; it counts a
+  refused WebSocket in `writes_refused`.
+
+### Changed
+- Pages that need a live WebSocket or a shared worker show no live data in the browser agent.
+
+Pages: [browser agent](features/browser-agent.md), [nexus-browse](commands/nexus-browse.md),
+[nexus-render](commands/nexus-render.md). Security log: [2026-12-22](SECURITY-LOG.md). Run:
+`HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d`.
+
+## 2026-12-22 - "Ask me first" works for Read only tools too
+
+### Fixed
+- **Tools › MCP gateway.** Switching on "Ask me first" for a Read only tool stopped the MCP gateway from starting. The
+  gateway now holds such a tool like any other: nothing is read before you say yes. `NEXUS_MCP_APPROVAL_TOOLS` accepts
+  every allowed tool; a tool that is not allowed, or is listed twice, still stops the gateway.
+- `scripts/generate-registry.mjs` accepts `requires_approval` on a readonly catalog tool, and `nexus-cli tools add` no
+  longer leaves such a tool out of the approval list. No catalog tool uses that combination today.
+
+Pages: [held tool calls](features/held-tool-calls.md), [MCP gateway](MCP-GATEWAY.md). Security log:
+[2026-12-22](SECURITY-LOG.md). Run: `HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae`.
+
+## 2026-12-22 - Dialogs name the protection that is really there, and `nexus --sandbox on` refuses on Windows
+
+### Fixed
+- **Develop › Hand to a CLI worker.** The "Run worker" dialog said that the approved checks run "sandboxed, no network"
+  on every computer. On Windows, and on Linux without bubblewrap, that was not true: the tool and the checks run with
+  your rights. The dialog, the card, the board note and the activity log now say what limits the run on this computer,
+  and warn when nothing does. The card no longer shows `windows-job` as the sandbox, because worker runs are not in one.
+- **`nexus --sandbox on`.** On Windows it accepted the Job Object as a sandbox and ran commands with your full rights. It
+  now refuses them, before any question, as its help text says. `--sandbox auto` (the default) still runs them there.
+- **The agent's command question** repeated the switch (`Sandbox: auto, no network`) on computers where nothing blocks
+  files or network. It now names the sandbox in use, or says that the command can read and change your files and use the
+  network. `nexus run-code` with `--sandbox auto` or `off` does the same.
+- **Connections › Local connectors.** With the network switched off, the dialog and the list said "off" also where no
+  sandbox can switch it off. They now say that it is not blocked.
+
+Security log: [2026-12-22](SECURITY-LOG.md). Run: `HistoryTest/runs/2026-12-22_153209Z_claude-rust_b2740c8`.
+
 ## 2026-12-22 - Thinking cap for reasoning models, keep-alives on the Claude-style and Codex-style streams (BML-11), and a needle check for long contexts
 
 ### Added

@@ -234,11 +234,10 @@ pub fn make(base: &str, token: Option<&str>, kind: MediaKind, prompt: &str, o: &
             return Err(format!("{}: already exists (not overwritten)", p.display()));
         }
     }
-    let mut b = reqwest::Client::builder().timeout(Duration::from_secs(3600)).connect_timeout(Duration::from_secs(20));
-    if loopback {
-        b = b.no_proxy();
-    }
-    let client = b.build().map_err(|e| e.to_string())?;
+    // SECURITY: a server on this computer: no proxy and no redirects (CWE-200, CWE-601).
+    let client =
+        crate::local_http::client_for(&url, |b| b.timeout(Duration::from_secs(3600)).connect_timeout(Duration::from_secs(20)))
+            .map_err(|e| e.to_string())?;
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
     let auth = |r: reqwest::RequestBuilder| match token {
         Some(t) => r.bearer_auth(t),

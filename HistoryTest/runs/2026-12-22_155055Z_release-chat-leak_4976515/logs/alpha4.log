@@ -1,0 +1,8 @@
+cc26ffa21fcfba9ab5faa5207bc9046f97ef133132c8b7fa2adb060aa4b1b206  l.tar.gz
+4e81e1753ecbb8beefff683d8493805998e88b7066684a68bf8c50cda7d6c616  m.tar.gz
+670cf01c0b1ab5afe0fc586e21e70edeced1032220513529be11fe00f2e6dbbc  w.zip
+4fda5513693653d81c0b046a04a3fcd67c71a0c9396e27ffba484f34c954e152  l/nexus-engine-linux-x86_64/bin/nexus-proxy
+answer 200
+proxy requests outside: 1 CHAT TEXT LEFT: True | reached local model: 0
+answer 200
+redirect requests outside: 1 CHAT TEXT LEFT: True | reached local model: 1

@@ -1,0 +1,4 @@
+answer 200
+proxy requests outside: 0 CHAT TEXT LEFT: False | reached local model: 1
+answer HTTP Error 502: Bad Gateway b'{"error":"Upstream ollama /api/chat returned HTTP 307","status":502}'
+redirect requests outside: 0 CHAT TEXT LEFT: False | reached local model: 1

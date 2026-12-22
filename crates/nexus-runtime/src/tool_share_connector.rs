@@ -247,37 +247,40 @@ fn record(share_id: &str, call_id: &str, tool: &str, args_sha16: &str, outcome: 
 
 /// The client for one P2P-AI gateway: optional pasted CA as the only root, no redirects, bounded timeouts.
 fn gateway_client(base: &str, ca_pem: Option<&str>) -> Result<reqwest::Client, &'static str> {
-    let mut b = nexus_tls::http_client_builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(POLL_WAIT_S + 15));
-    // A loopback gateway (http, or https with its own CA) is reached directly, never through a proxy.
-    let loopback = reqwest::Url::parse(base)
-        .ok()
-        .and_then(|u| u.host_str().map(loopback_host))
-        .unwrap_or(false);
-    if loopback {
-        b = b.no_proxy();
-    }
-    if let Some(pem) = ca_pem.filter(|p| !p.trim().is_empty()) {
-        if pem.len() > 16 * 1024 {
-            return Err("the CA certificate is too large");
+    let url = reqwest::Url::parse(base).map_err(|_| "the gateway address is not a URL")?;
+    let cert = match ca_pem.filter(|p| !p.trim().is_empty()) {
+        Some(pem) if pem.len() > 16 * 1024 => return Err("the CA certificate is too large"),
+        Some(pem) => Some(
+            reqwest::Certificate::from_pem(pem.as_bytes())
+                .map_err(|_| "the CA certificate is not a PEM certificate")?,
+        ),
+        None => None,
+    };
+    // A gateway on this computer (http, or https with its own CA) gets the protected local client: no proxy.
+    nexus_tls::local::client_for(&url, |b| {
+        let b = b
+            .redirect(reqwest::redirect::Policy::none())
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(POLL_WAIT_S + 15));
+        match cert {
+            // SECURITY: a pasted CA (the gateway's own) replaces the public roots for this gateway (CWE-295).
+            Some(c) => b.tls_built_in_root_certs(false).add_root_certificate(c),
+            None => b,
         }
-        let cert = reqwest::Certificate::from_pem(pem.as_bytes())
-            .map_err(|_| "the CA certificate is not a PEM certificate")?;
-        // SECURITY: a pasted CA (the gateway's own) replaces the public roots for this gateway (CWE-295).
-        b = b.tls_built_in_root_certs(false).add_root_certificate(cert);
-    }
-    b.build().map_err(|_| "the HTTP client could not be built")
+    })
+    .map_err(|_| "the HTTP client could not be built")
 }
 
-fn mcp_client() -> reqwest::Client {
-    nexus_tls::http_client_builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(30))
-        .build()
-        .unwrap_or_default()
+/// One request to this computer's own MCP gateway.
+///
+/// # Security
+/// [`nexus_tls::LocalClient`]: this computer only, no proxy, no redirect, 30 s, because it carries the gateway token
+/// and the call's arguments (CWE-200, CWE-601, CWE-918).
+fn mcp_request(
+    method: reqwest::Method,
+    url: String,
+) -> Result<reqwest::RequestBuilder, nexus_tls::LocalHttpError> {
+    nexus_tls::LocalClient::new(|b| b.timeout(Duration::from_secs(30)))?.request(method, url)
 }
 
 async fn read_bounded(r: reqwest::Response, cap: usize) -> Option<Vec<u8>> {
@@ -303,8 +306,14 @@ async fn local_tools() -> Result<Vec<Value>, (StatusCode, &'static str, &'static
         "mcp_not_configured",
         "set NEXUS_MCP_GATEWAY_URL (loopback) and NEXUS_MCP_GATEWAY_TOKEN for the runtime",
     ))?;
-    let r = mcp_client()
-        .get(format!("{url}/v1/tools"))
+    let r = mcp_request(reqwest::Method::GET, format!("{url}/v1/tools"))
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "mcp_client",
+                "the local network client could not start",
+            )
+        })?
         .bearer_auth(token)
         .send()
         .await
@@ -381,13 +390,10 @@ async fn run_local(server: &str, tool: &str, args: &Value) -> (String, bool) {
         return ("the sharer's MCP gateway is not configured".into(), true);
     };
     let body = json!({ "server": server, "tool": tool, "arguments": args });
-    let r = match mcp_client()
-        .post(format!("{url}/v1/tools/call"))
-        .bearer_auth(token)
-        .json(&body)
-        .send()
-        .await
-    {
+    let Ok(req) = mcp_request(reqwest::Method::POST, format!("{url}/v1/tools/call")) else {
+        return ("the sharer's MCP gateway could not be reached".into(), true);
+    };
+    let r = match req.bearer_auth(token).json(&body).send().await {
         Ok(r) => r,
         Err(_) => {
             return (

@@ -2079,6 +2079,136 @@
           "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569"
         }
       ]
+    },
+    "sana-sprint-0.6b": {
+      "repo": "Efficient-Large-Model/Sana_Sprint_0.6B_1024px_diffusers",
+      "revision": "aa76e7f4f4928f378716b6716a2130fba3caf5b1",
+      "licence": "gemma",
+      "licence_note": "Model card Apache-2.0 (transformer and autoencoder); the Gemma-2 2B text encoder in the same repository is under the Gemma Terms of Use (https://ai.google.dev/gemma/terms). The stricter terms decide: fetched only with --accept-licence (owner decision 2026-12-22, test use only)",
+      "role": "Sana-Sprint 0.6B text-to-image, 1 to 4 steps, 1024 px (diffusion transformer, 32x autoencoder, Gemma-2 2B text encoder); reference runs of LTX-E31 only",
+      "files": [
+        {
+          "path": "LICENSE",
+          "size": 11358,
+          "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "path": "model_index.json",
+          "size": 392,
+          "git_blob": "795d41a9eaf524bb0d84fbac6a325609d4f737d1"
+        },
+        {
+          "path": "scheduler/scheduler_config.json",
+          "size": 160,
+          "git_blob": "6d3081b117d2ea1c4db209edf5914a80c9ed754e"
+        },
+        {
+          "path": "text_encoder/config.json",
+          "size": 890,
+          "git_blob": "b9834570dc12b608f336a00e3f81658d17a85b6c"
+        },
+        {
+          "path": "text_encoder/model-00001-of-00002.safetensors",
+          "size": 4988024144,
+          "sha256": "e909230aabafad02d097c7dc02f2ae062b4e6b0593477c1f07679d277e09ce71"
+        },
+        {
+          "path": "text_encoder/model-00002-of-00002.safetensors",
+          "size": 240691624,
+          "sha256": "48e14f6b7a917e54cabc4ff2047ac2bfe0dae663e771eed3a8acf4ea27dcac18"
+        },
+        {
+          "path": "text_encoder/model.safetensors.index.json",
+          "size": 22495,
+          "git_blob": "36d550130eb056ee9c28e438c0e3d1b28fddab84"
+        },
+        {
+          "path": "tokenizer/special_tokens_map.json",
+          "size": 636,
+          "git_blob": "8d6368f7e735fbe4781bf6e956b7c6ad0586df80"
+        },
+        {
+          "path": "tokenizer/tokenizer.json",
+          "size": 34362873,
+          "sha256": "5f7eee611703c5ce5d1eee32d9cdcfe465647b8aff0c1dfb3bed7ad7dbb05060"
+        },
+        {
+          "path": "tokenizer/tokenizer.model",
+          "size": 4241003,
+          "sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+        },
+        {
+          "path": "tokenizer/tokenizer_config.json",
+          "size": 46996,
+          "git_blob": "36ba12877e7efaba5252f7b17ab337a59d953563"
+        },
+        {
+          "path": "transformer/config.json",
+          "size": 648,
+          "git_blob": "e0d55e9165c1992b9c98e16afeb397548e705f57"
+        },
+        {
+          "path": "transformer/diffusion_pytorch_model.safetensors",
+          "size": 1187078584,
+          "sha256": "9069dd697395b96a59d1f74837461f7aeb3d95e55b67fa85c9f31c9106b65e87"
+        },
+        {
+          "path": "vae/config.json",
+          "size": 1280,
+          "git_blob": "e265030c18bc640fa24267beb2a92c3a187cba5b"
+        },
+        {
+          "path": "vae/diffusion_pytorch_model.safetensors",
+          "size": 1249044836,
+          "sha256": "dfd991d1b54ffabf22745c5885589d8f2a7bc59930d95d92bd741c4fc64454bb"
+        }
+      ],
+      "large": true
+    },
+    "sana-600m-512": {
+      "repo": "Efficient-Large-Model/Sana_600M_512px_diffusers",
+      "revision": "83d7a190bfd1fd070570a793d2dab5c7a3231b9d",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Sana 0.6B text-to-image, 20 steps, 512 px: transformer and autoencoder only (text encoder and tokenizer come from sana-sprint-0.6b); reference runs of LTX-E31 only",
+      "files": [
+        {
+          "path": "LICENSE",
+          "size": 11358,
+          "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+        },
+        {
+          "path": "model_index.json",
+          "size": 401,
+          "git_blob": "c0a7688b3b51e22a1a8947b34381c36608a24a56"
+        },
+        {
+          "path": "scheduler/scheduler_config.json",
+          "size": 840,
+          "git_blob": "9c925411315a73f94833297a9a40c2fbb1077354"
+        },
+        {
+          "path": "transformer/config.json",
+          "size": 495,
+          "git_blob": "f7250d98a9aae51c3cd2f764095779d24676240d"
+        },
+        {
+          "path": "transformer/diffusion_pytorch_model.fp16.safetensors",
+          "size": 1183558264,
+          "sha256": "4616f5f26161c4f072083edcd9b771b8a840057602e928dca00c8a05175b22a3"
+        },
+        {
+          "path": "vae/config.json",
+          "size": 1280,
+          "git_blob": "7b2373f087fb618cf228a3ac4367de81e3571b32"
+        },
+        {
+          "path": "vae/diffusion_pytorch_model.safetensors",
+          "size": 1249044836,
+          "sha256": "15a4b09e56d95b768a0ec9da50b702e21d920333fc9b3480d66bb5c7fad9d87f"
+        }
+      ],
+      "large": true
     }
   }
 }

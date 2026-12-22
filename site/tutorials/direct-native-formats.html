@@ -264,6 +264,8 @@ how NEXUS ran a 377.8 GB 9-shard Q4_0 DeepSeek-V3-0324 model on a 96 GB desktop 
 RAM (see <a href="../learn/big-models.html">Running models bigger than your RAM</a>).</li>
 <li><strong>Transcoded formats (<code>Q4_K_M</code>, K-quants, <code>IQ4</code>, <code>BF16</code>, <code>MXFP4</code>)</strong>: Converted once at load time into owned RAM buffers
 using your <code>transcode</code> setting (<code>q8_0</code> by default). Nothing is written to disk.</li>
+<li><strong>The exception:</strong> a file made mostly of <code>Q2_K</code> weights runs without conversion on a processor with AVX2. The <code>transcode</code>
+setting does not matter for it. <a href="../learn/low-bit-and-experts.html">Low-bit weights</a> explains why, and how to switch it.</li>
 </ul>
 <aside class="callout formula"><p class="callout-title">Memory footprint of in-RAM transcoding</p><div class="callout-body">
 <p>For <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span> parameters stored in K-quant tensors that require transcoding, <code>q8_0</code> uses 34 bytes per 32 weights and <code>q4_0</code>
