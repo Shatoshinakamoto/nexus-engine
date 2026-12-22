@@ -282,7 +282,7 @@ pub fn redact_counted(text: &str) -> (String, usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::{redact, redact_counted, scan, MAX_FINDINGS};
+    use super::{redact, redact_counted, redact_keys, scan, MAX_FINDINGS};
 
     /// Made-up tokens, put together at run time so secret scanners do not flag this file.
     fn made_up_tokens() -> Vec<String> {
