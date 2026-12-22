@@ -71,7 +71,12 @@ fn row_bytes(kind: LowBitKind, rows: usize, cols: usize, data: &[u8]) -> Result<
 /// Plain dot product of one decoded block with its slice of `x`, in a fixed lane order.
 #[inline(always)]
 fn dot_block(w: &[f32; LOWBIT_BLOCK], x: &[f32], acc: &mut [f32; LANES]) {
-    for (wc, xc) in w.chunks_exact(LANES).zip(x.chunks_exact(LANES)) {
+    for (wc, xc) in w
+        .as_chunks::<LANES>()
+        .0
+        .iter()
+        .zip(x.as_chunks::<LANES>().0)
+    {
         for l in 0..LANES {
             acc[l] += wc[l] * xc[l];
         }
@@ -117,7 +122,7 @@ fn groups_of(kind: IqQuantKind, blk: &[u8], g: &mut [IqGroup; 32]) -> Result<()>
 /// lane `j`. The same operations in the same order as decode-then-[`dot_block`], so the same bits.
 #[inline(always)]
 fn dot_groups(g: &[IqGroup; 32], x: &[f32], acc: &mut [f32; LANES]) {
-    for (grp, xc) in g.iter().zip(x.chunks_exact(LANES)) {
+    for (grp, xc) in g.iter().zip(x.as_chunks::<LANES>().0) {
         let bytes = grp.grid.to_le_bytes();
         for l in 0..LANES {
             let mut w = grp.scale * bytes[l] as f32;
@@ -137,7 +142,7 @@ fn rows_body(kind: LowBitKind, rb: usize, data: &[u8], x: &[f32], out: &mut [f32
         let mut g = [IqGroup::default(); 32];
         for (row, o) in data.chunks_exact(rb).zip(out.iter_mut()) {
             let mut acc = [0.0f32; LANES];
-            for (blk, xs) in row.chunks_exact(bb).zip(x.chunks_exact(LOWBIT_BLOCK)) {
+            for (blk, xs) in row.chunks_exact(bb).zip(x.as_chunks::<LOWBIT_BLOCK>().0) {
                 groups_of(gk, blk, &mut g)?;
                 dot_groups(&g, xs, &mut acc);
             }
@@ -148,7 +153,7 @@ fn rows_body(kind: LowBitKind, rb: usize, data: &[u8], x: &[f32], out: &mut [f32
     let mut buf = [0.0f32; LOWBIT_BLOCK];
     for (row, o) in data.chunks_exact(rb).zip(out.iter_mut()) {
         let mut acc = [0.0f32; LANES];
-        for (blk, xs) in row.chunks_exact(bb).zip(x.chunks_exact(LOWBIT_BLOCK)) {
+        for (blk, xs) in row.chunks_exact(bb).zip(x.as_chunks::<LOWBIT_BLOCK>().0) {
             decode(kind, blk, &mut buf)?;
             dot_block(&buf, xs, &mut acc);
         }
@@ -216,14 +221,14 @@ mod avx2 {
     unsafe fn dot_groups_avx2(g: &[IqGroup; 32], x: &[f32], acc: &mut __m256) {
         let bits = _mm256_setr_epi32(1, 2, 4, 8, 16, 32, 64, 128);
         let sign = _mm256_set1_epi32(i32::MIN);
-        for (grp, xc) in g.iter().zip(x.chunks_exact(LANES)) {
+        for (grp, xc) in g.iter().zip(x.as_chunks::<LANES>().0) {
             let b = _mm_cvtsi64_si128(grp.grid as i64);
             let gf = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(b));
             let w = _mm256_mul_ps(_mm256_set1_ps(grp.scale), gf);
             let sb = _mm256_set1_epi32(grp.signs as i32);
             let m = _mm256_cmpeq_epi32(_mm256_and_si256(sb, bits), bits);
             let w = _mm256_xor_ps(w, _mm256_castsi256_ps(_mm256_and_si256(m, sign)));
-            // SAFETY: `xc` is exactly 8 floats (chunks_exact).
+            // SAFETY: `xc` is a `&[f32; 8]` (as_chunks), so 8 floats are readable.
             *acc = _mm256_add_ps(*acc, _mm256_mul_ps(w, _mm256_loadu_ps(xc.as_ptr())));
         }
     }
@@ -250,7 +255,7 @@ mod avx2 {
         let mut g = [IqGroup::default(); 32];
         for (row, o) in data.chunks_exact(rb).zip(out.iter_mut()) {
             let mut acc = _mm256_setzero_ps();
-            for (blk, xs) in row.chunks_exact(bb).zip(x.chunks_exact(LOWBIT_BLOCK)) {
+            for (blk, xs) in row.chunks_exact(bb).zip(x.as_chunks::<LOWBIT_BLOCK>().0) {
                 groups_of(gk, blk, &mut g)?;
                 dot_groups_avx2(&g, xs, &mut acc);
             }
@@ -444,7 +449,7 @@ pub fn decode_row(
     let mut buf = [0.0f32; LOWBIT_BLOCK];
     for (blk, dst) in slice
         .chunks_exact(kind.block_bytes())
-        .zip(out.chunks_exact_mut(LOWBIT_BLOCK))
+        .zip(out.as_chunks_mut::<LOWBIT_BLOCK>().0)
     {
         decode(kind, blk, &mut buf)?;
         dst.copy_from_slice(&buf);

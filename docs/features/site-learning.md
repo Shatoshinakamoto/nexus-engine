@@ -245,6 +245,29 @@ Measured (`examples/nxdb53_sink_bench.rs`, 541 Markdown pages of this repo's `do
 **190/541**; writes 2.2 s vs 4.0 s; store 5.9 MB vs 11.6 MB; question p50 3.65 ms vs 1.91 ms (p95 5.56 vs 2.58).
 Raw numbers: nexus-database `docs/research/data/nxdb53/sink-bench.json`.
 
+### 2.7 PC-pass fix (2026-12-21, `SL-PC-6`): a full site must still refresh
+
+Day-two PC testing (record `pc-pass-runs-2026-12-21x.zip`, engine `961fb4a`) found that a site which reached its
+`max_pages` cap on its first crawl **never refreshed**: a refresh tick finished immediately after fetching
+`robots.txt` with `sitemaps_read 0, unchanged 0, learned 0`, leaving every page at generation 1.
+
+Cause: the per-tick page-cap check in `src/learner.rs` compared the site's **cumulative** `pages_learned` (a
+`COUNT(*)` over *all* generations of learned pages) against `max_pages`. A site at `20/20` after day one therefore
+satisfied `pages_learned >= max_pages` on the first tick of every later refresh and dropped the whole re-queued
+frontier as `page_cap` right after `robots.txt`.
+
+Fix: the cap now counts pages processed in the **current generation** only, via
+`Ledger::pages_in_generation(site, generation)` (`SELECT COUNT(*) FROM page WHERE site=? AND generation=? AND
+passage_id IS NOT NULL`). A page row's `generation` is advanced to the site's current generation both when it is
+re-learned (`upsert_page`) and when it is revalidated unchanged (`page_current`), so the count is exactly
+"learned/kept pages this refresh so far". A site at its lifetime cap now revalidates up to `max_pages` pages each
+refresh as intended. Regression tests: `ledger::tests::pages_in_generation_is_per_generation_not_cumulative` (unit)
+and `tests/site_learning_e2e.rs::a_site_at_its_page_cap_still_refreshes` (drives a real refresh of a site pinned at
+its cap and asserts pages reach generation 2).
+
+Note for the day-two re-check: `semver.org`'s sitemap carries no `<lastmod>`, so `skipped_by_lastmod > 0` can never
+occur there — the `<lastmod>`-skip path (SL-3) needs a small public docs site whose sitemap includes `<lastmod>`.
+
 ## 3. How it is secure
 
 Threat model (STRIDE, short): the link and the requester come from the owner or an agent acting for them; **every

@@ -1,3 +1,55 @@
+## 2026-12-22 — Secrets could stay in published community packages (CSH-4)
+- **Type:** patch and hardening
+- **CVE / CWE / advisory:** none (found in our own review). CWE-200 / CWE-532 (secrets in published data), CWE-377 (predictable temporary folder), CWE-862 (management key and native confirmation on the pack route), CWE-88 (file names starting with `-` refused).
+- **Severity:** not scored; not known to have been exploited.
+- **Affected:** `crates/nexus-redact/src/lib.rs`, `crates/nexus-share/src/publish.rs`, `src/bin/nexus-share.rs`, `crates/nexus-runtime/src/{share_routes,share_ipfs,swarm_api}.rs`. No new dependencies.
+- **What changed:** more token types are found; text files with unknown extensions are cleaned; a secret in a title, summary, tag or file name stops the publish; the report and the review name line and kind without showing the secret; `verify` uses a private random folder. New switch `share_ipfs`, off by default.
+- **Why it is secure now:** a person sees every finding before signing and must accept the cleaned copy (NIST SI-12, SC-28 intent). Not covered: secrets without a known shape, and binary files, which the review lists as not scanned. Packages signed before this change keep their old cleaning. Formal compliance needs an assessment.
+- **Verification:** unit, real-runtime and browser checks: [2026-12-22_090906Z_share_feb0ec3](../HistoryTest/runs/2026-12-22_090906Z_share_feb0ec3/RUN.md).
+
+## 2026-12-22 — Peers chosen by benchmark score must prove it (NBS-43/44)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none. CWE-347 (card signed by the node key it names), CWE-345 (newest known result counts, foreign results refused, confirmation only from admitted keys), CWE-613 (cards at most 30 days), CWE-20 / CWE-400 (shape checks and caps), CWE-636 (every doubt refuses the peer).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/host.rs` (new), `bin/nexus-bench.rs`, `decentral.rs` (time helper). No new dependencies.
+- **What changed:** a caller can require a minimum score on a named benchmark, with interval and confirmation rules.
+- **Why it is secure now:** a peer can't use another node's results or hide a known worse run. Not covered: a peer that later serves another model, or an admitted peer that copies published item scores. Formal compliance needs an assessment.
+- **Verification:** 88 crate tests and the gate passed; [unit](../HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/RUN.md), [gate](../HistoryTest/runs/2026-12-22_080516Z_bench_ded80c0/RUN.md).
+
+## 2026-12-22 — No single key decides which imported benchmark scores count (NBS-37)
+- **Type:** hardening (new opt-in feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-347 (lists verified against client-pinned keys only), CWE-345 (one vote per key, newest list only, repeated keys refused), CWE-636 (rejection first, bad lists and unreachable quorums stop the run), CWE-20 / CWE-400 (strict JSON; 64 KiB trust file, 32 reviewers, 64 lists of 4 MiB), CWE-59 (links refused), CWE-117 (printable ASCII names).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/review_trust.rs` (new), `review.rs` (parsing split into steps, same checks and error codes), `bin/nexus-bench.rs`. No new dependencies.
+- **What changed:** `--reviews-trust` judges several reviewers' signed lists by the client's own keys and quorums. Before, one pinned key decided alone; that mode still exists and is unchanged.
+- **Why it is secure now:** with quorums of 2 or more, one stolen or dishonest reviewer key can neither admit nor block a score. Not covered: several keys held by one person; withheld or outdated lists (shown, not provable); key expiry and revocation; a trusted reviewer who signs a malformed list stops the run until that file is left out; without `--reviewed-only`, unreviewed and disputed imports still count. Formal compliance needs an assessment.
+- **Verification:** 79 crate tests, the gate and the NBS-23 gate passed: [unit](../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md), [gate](../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md), [old flags](../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md). `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean.
+
+
+## 2026-12-21 - Site-learning refresh cap counts the current generation (SL-PC-6)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (CWE-670 incorrect control-flow / stale-state logic error)
+- **Severity:** low; a correctness/availability defect (background refresh silently no-ops for a full site), no
+  external input and no data exposure
+- **Affected:** crates/nexus-sitelearn/src/learner.rs, crates/nexus-sitelearn/src/ledger.rs
+- **What changed:** the per-tick page-cap check now counts pages of the current refresh generation
+  (`Ledger::pages_in_generation`) instead of the cumulative lifetime `pages_learned`, so a site at its `max_pages`
+  cap revalidates up to `max_pages` pages per refresh instead of dropping the whole re-queued frontier.
+- **Why it is secure now:** the fix narrows a stale cumulative counter to a per-generation one; robots.txt,
+  SSRF/scope, redaction and quota controls are unchanged, and the cap still bounds work per refresh (no new
+  resource-exhaustion surface).
+- **Verification:** `cargo test -p nexus-sitelearn` — lib 2/2 (incl. `pages_in_generation_is_per_generation_not_cumulative`)
+  and e2e 7/7 (incl. `a_site_at_its_page_cap_still_refreshes`). PC finding record `pc-pass-runs-2026-12-21x.zip`.
+## 2026-12-22 — Benchmark verification draws cannot be predicted by the provider (NBS-32/33)
+- **Type:** hardening (new feature; found in self-review before release)
+- **CVE / CWE / advisory:** none. CWE-330 / CWE-345 (unpredictable, checkable draws; admission list against Sybil keys), CWE-347 (every record verified, claims signed by their own node key), CWE-362 (one winner without a lock), CWE-400 (size, shard and time caps).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/decentral.rs` (new), `bin/nexus-bench.rs`. No new dependencies.
+- **What changed:** the first draft chose results to re-check from the result CID alone, so a provider could re-sign its result until it escaped. Each verifier now draws with its own Ed25519 signature over the result CID, carried in its claim.
+- **Why it is secure now:** a provider cannot compute an honest verifier's signature. Not covered: silent or colluding verifiers, and peers that run without an admission list. Formal compliance needs an assessment.
+- **Verification:** 72 crate tests and the gate passed; [unit](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md), [gate](../HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/RUN.md).
+
+
 ## 2026-12-22 - Store-built models load only when every source and partition is the recorded one (NXDB-47)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-22, CWE-377, CWE-459 considered)

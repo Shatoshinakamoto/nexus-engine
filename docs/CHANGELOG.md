@@ -1,4 +1,94 @@
-<<<<<<< HEAD
+## 2026-12-22 - Community publish wizard and stronger secret cleaning (CSH-4, CSH-10)
+
+### Added
+- Desktop publish wizard on the Swarm page (`CommunityPublish.tsx`): check a folder, see each finding by file, line and
+  kind, accept the cleaned copy, sign. Runtime route `POST /v1/nexus/swarm/share/pack` with a dry run.
+- Desktop switches for community sharing and public IPFS (`share_ipfs` in `swarm.json`, off by default), and IPFS
+  status, fetch and pin buttons on the Community card.
+- Gate `scripts/real/csh_publish_wizard_check.sh`. Run: [2026-12-22_090906Z_share_feb0ec3](../HistoryTest/runs/2026-12-22_090906Z_share_feb0ec3/RUN.md).
+- `nexus-share pack --dry-run` and `nexus-share --version`.
+
+### Changed
+- Package cleaning uses rule set `nxred2`: GitLab, Google, fine-grained GitHub, npm, Stripe, temporary AWS and JWT
+  tokens are found as well, text files with unknown extensions are cleaned too, and the report lists line and kind.
+
+### Fixed
+- A package whose title, summary, tags or file names hold a secret is refused instead of signed.
+- `nexus-share verify` unpacks in a private, randomly named temporary folder.
+
+## 2026-12-22 - Shared test cases for the minimum-score rule (NBS-45)
+
+### Added
+- `crates/nexus-bench/tests/host_vectors.rs` with `tests/data/host-vectors.json`: 28 cases that the Rust rule and its Go
+  twin in nexus-p2p-network must both answer the same way. `NBS_WRITE_HOST_VECTORS=1` rewrites the file after an
+  intended change; copy it to nexus-p2p-network then. Run:
+  [2026-12-22_090639Z_bench_50ddcab](../HistoryTest/runs/2026-12-22_090639Z_bench_50ddcab/RUN.md).
+
+## 2026-12-22 - Sheprd concepts plan: agent locks and fleet signer
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses and build log synced (IDE agent claims locks, automatic
+  checkpoints, `p2pnode --fleet-op`, gateway relay allow-list). Counts stay 40/2/6/32.
+
+## 2026-12-22 - Benchmark adapters run one part of a split job (NBS-4, NBS-16)
+
+### Added
+- `scripts/bench/nbs_adapters.py run --shard N --shards M`: runs one of M parts that never overlap.
+  Docs: [nbs-adapters](commands/nbs-adapters.md). Run:
+  [2026-12-22_082402Z_bench_a3bc8f1](../HistoryTest/runs/2026-12-22_082402Z_bench_a3bc8f1/RUN.md).
+
+### Fixed
+- Jobs split over several shards ran the same items in every shard, because the adapters could not take a part. The
+  provider scripts in nexus-p2p-network now pass the new options.
+
+## 2026-12-22 - Benchmark scores per hardware and minimum-score peer filter (NBS-43, NBS-44)
+
+### Added
+- `crates/nexus-bench/src/host.rs`, `nexus-bench host sign|verify|check` and gate `scripts/real/nbs_host_check.sh`:
+  signed host cards (`nexus-bench-host-v1`) and one rule that decides whether a peer meets a minimum score.
+  Run: [2026-12-22_080507Z_bench_ded80c0](../HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/RUN.md).
+- Plan section 8.9, NBS-D13 and rows NBS-43..54: where scores are used in every repository.
+
+## 2026-12-22 - NBS-37 reviewer trust lists (client side)
+
+### Added
+- `crates/nexus-bench/src/review_trust.rs` and `--reviews-trust FILE`: several signed import review lists (`--reviews`
+  repeated) judged by the client's own reviewer keys and quorums, so no single hub key decides which imported scores
+  count. `nexus-bench reviews FILE... --reviews-trust TRUST` shows the result per reviewer. The single-key flags and the
+  signed list format are unchanged. Gate `scripts/real/nbs_review_trust_check.sh`. Docs:
+  [bench-review-trust](files/bench-review-trust.md). Runs: [tests](../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md),
+  [gate](../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md), [old flags](../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md).
+
+### Changed
+- Plan row NBS-37 partial (a signing tool for reviewers other than the master is open); master row 43 | 19 | 8 | 16.
+
+
+## 2026-12-22 - Sheprd concepts plan: IDE panels, SHP-N1 and SHP-N2
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses and build log synced with nexus-p2p-ide and nexus-p2p-network;
+  MASTER-UNIFIED row now 40/2/6/32.
+- MASTER-UNIFIED links five existing pages the roadmap index check reported as unlinked.
+
+## 2026-12-21 - Site learning: a site at its page cap can refresh again (SL-PC-6)
+
+### Fixed
+- `nexus-sitelearn` refresh was wedged for any site that reached its `max_pages` cap on its first crawl: the per-tick
+  page-cap check in `src/learner.rs` compared the cumulative lifetime `pages_learned` (across all generations)
+  against `max_pages`, so a full site dropped its entire re-queued frontier as `page_cap` on the first refresh tick
+  and never revalidated a page. The cap now counts pages of the current generation via the new
+  `Ledger::pages_in_generation(site, generation)`. Regression tests added: a ledger unit test
+  (`pages_in_generation_is_per_generation_not_cumulative`) and an e2e test
+  (`a_site_at_its_page_cap_still_refreshes`). Found on the 2026-12-21 PC pass (`pc-pass-runs-2026-12-21x.zip`).
+## 2026-12-22 - Decentralized benchmark queue records and rules (NBS-32, NBS-33 part)
+
+### Added
+- `crates/nexus-bench/src/decentral.rs` and `nexus-bench queue sign-job|sign-witness|sign-claim|verify|order|winner|draw`:
+  signed job, witness and claim records, and rules any peer can compute (order, shard winner, signed verification
+  draws, agreement). Gate `scripts/real/nbs_queue_decentral_check.sh`. No network transport yet (NBS-34).
+  Run: [2026-12-22_074215Z_bench_ef0c79f](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md).
+- Plan section 8.8, NBS-D12 and rows NBS-39..42: a developer API for Hugging Face models with JSON answers, and an
+  optional desktop provider bundle. The gateway part is on nexus-p2p-network main (948f2aeb).
+
+
 ## 2026-12-22 - NXDB-47: load store-built (grown / merged) models
 
 ### Added
@@ -9,7 +99,7 @@
   `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
   (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d. Run:
   [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) (2/2 pass).
-=======
+
 ## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
 
 ### Changed
@@ -260,7 +350,6 @@
 ### Changed
 - Docs: nexus-bench and nbs-adapters commands, bench-record-formats, network-benchmark-scoring feature, plan row
   NBS-14 done, master roadmap row 9 done / 6 partial / 17 open.
->>>>>>> origin/main
 
 ## 2026-12-22 - NBS-18 marked done
 

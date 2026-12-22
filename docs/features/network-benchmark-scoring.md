@@ -241,6 +241,45 @@ allow-listed reasons, one decision per digest) and every command that reads reco
 imports nobody approved (`not_reviewed`). A digest is SHA-256 of the import record's canonical bytes, the same on
 both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.
 
+### Reviewer trust lists (NBS-37, client side)
+
+No single hub key has to decide which imports count (plan 8.7). `src/review_trust.rs` takes several signed lists
+(`--reviews FILE`, repeated) and your own trust file (`--reviews-trust FILE`) with the reviewer keys you chose, an
+`approve_quorum` and a `reject_quorum`. Each trusted reviewer has one vote, their newest list. An import is rejected when
+`reject_quorum` reviewers reject it, whatever the approvals; approved when `approve_quorum` approve it and approvals
+outnumber rejections; otherwise it stays unreviewed. An unknown or changed list, or a quorum that the given lists cannot
+reach, stops the run. Format, reasons for the rule and edge cases:
+[bench-review-trust](../files/bench-review-trust.md). `--reviews-key` works as before.
+
+### Decentralized queue records and rules (NBS-32, NBS-33 part)
+
+Owner rule: no part of benchmarking may depend on one gateway (plan 8.7). `crates/nexus-bench/src/decentral.rs` holds
+three signed records and the rules every peer computes for itself. Nothing here sends anything over the network yet;
+the transport is NBS-34.
+
+- `nexus-bench-job-v1`: a submitter asks for a benchmark. The job id is the CID of the signed bytes.
+- `nexus-bench-witness-v1`: a peer states when it first saw a job.
+- `nexus-bench-claim-v1`: a provider takes a shard for at most one hour, as `primary`, `verify` or `tiebreak`.
+
+Rules:
+
+- **Order:** a job's place is the time of its k-th witness (default 2) from different keys, not counting the
+  submitter, never before the job's own `posted_at`. Fewer witnesses means the job still waits. Ties go to the lower CID.
+- **Winner of a shard:** the live claim with the lowest SHA-256 rank over job, shard, role and node key. Only keys on the
+  peer's admission list compete when a list is given.
+- **Verification draw:** for each published result a verifier signs the result CID with its node key. It may re-run
+  the shard when SHA-256 of that signature falls under the job's `verify_permille`. The signature travels in the
+  claim, so anyone can check it. The provider cannot work out an honest verifier's draw in advance.
+- **Agreement:** two runs agree when enough item outcomes match (permille tolerance).
+
+### Scores per hardware and the peer filter (NBS-43/44)
+
+A provider can sign a host card that ties its node key, a model and its hardware class to its own results.
+`host::check_host` then decides whether that peer meets a minimum score on a named benchmark. The newest known result
+counts, a card can't list another node's results, and a caller can ask for the lower end of the 95 % interval or for
+confirmation by admitted peers. Accuracy can be confirmed on any hardware; speed is never judged from a claim. Nothing
+publishes or reads cards on the network yet (NBS-45, NBS-46). Plan: section 8.9.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -253,6 +292,7 @@ both sides; a cross-language vector signed by the master's TypeScript code is in
 | Huge or hostile files | 512 KiB per record, 20,000 items, 10,000 observations, 20,000 files, 2,000 rounds; links refused | CWE-400, CWE-59 |
 | NaN / division by zero | Non-finite values give 0; every denominator checked; registry refuses floor = ceiling | CWE-369, CWE-20 |
 | Terminal / log injection via record text | No control characters, trimmed, length-capped text fields | CWE-117 |
+| One hub or reviewer deciding which imports count | Client-pinned reviewer keys, two quorums, one vote per key (newest list), rejection first, unknown or changed lists and unreachable quorums stop the run | CWE-345, CWE-347, CWE-636, NIST SC-24 |
 | Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
 | Unreproducible scores | Pure functions + seeded bootstrap; anyone can recompute | NIST AU-10 |
 | SSRF | No network code in the crate; source URLs are only checked (`https`) and printed; the fetcher uses fixed URLs | CWE-918 |
@@ -349,7 +389,17 @@ the workspace applies.
   (no symbolic equivalence), which can under-count equivalent forms. A cross-check against lm-eval itself is open, and so is a
   check of the IFEval checkers against Google's reference code (language detection and sentence counting are
   approximations of langdetect and nltk punkt).
-- No queue or network transport yet (NBS-5..19, 26..31).
+- Reviewer trust lists (NBS-37): the quorum counts keys, not people; withheld or outdated lists are only visible
+  (warning, `issued_at`), not provable; no key expiry or revocation. Lists are given as files: finding and fetching
+  other reviewers' lists is not built, and `nexus-bench` has no command to sign one (today the nexus-p2p-private
+  master writes them).
+- Host cards (NBS-43/44): a confirmed score proves the claim, not that the peer later serves the same model. A dishonest
+  admitted peer could copy published item scores instead of running them.
+- Decentralized queue records (NBS-32/33): there is no swarm transport yet (NBS-34), no Go reader or shared vectors
+  (NBS-35), and no local verdict and reputation tally. Order and winner are only as good as the key lists a peer
+  uses: without `--admitted` anyone can generate keys until one ranks low, and unknown witness keys can shift the
+  order. A submitter can still vary its own job until a key it knows ranks low. A verifier that wins a draw can
+  stay silent or collude; the draw only stops the provider from predicting who will check it.
 
 ## 7. Troubleshooting
 
@@ -359,11 +409,19 @@ the workspace applies.
 | `bad_signature` | The record was changed after signing. |
 | `pq_required` | `--require-pq` or `NEXUS_REQUIRE_PQ` is on and the record has no ML-DSA-65 signature; sign with `--pq`. |
 | `version_mismatch` note | The result was run on another benchmark version than the registry's; re-run on the pinned version. |
+| `reviews_not_trusted_or_changed:N` | The N-th list file is not signed by a key in your trust file, or was changed. Fetch it again, add the key if you trust it, or leave the file out. |
+| `reviews_quorum_unreachable` | Fewer trusted reviewers have a list here than a quorum needs; get more lists or lower the quorum. |
 | `out_exists_or_unwritable` | `sign-*` never overwrites; pick a new `--out`. |
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
 
+- Host cards and peer filter (NBS-43/44): `HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/` (88 crate tests passed) and `HistoryTest/runs/2026-12-22_080516Z_bench_ded80c0/` (real binary, four nodes: pass).
+- Reviewer trust lists (NBS-37): crate tests [`2026-12-22_075031Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md) (79 passed, 7 of them new),
+  gate `scripts/real/nbs_review_trust_check.sh` [`2026-12-22_075039Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md) (pass), and the NBS-23 gate
+  against the real master again for the old flags [`2026-12-22_075041Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md) (pass).
+- Decentralized queue records and rules (NBS-32/33): `HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/` (72 crate tests passed) and
+  `HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/` (real binary, five keys, rules recomputed in Python: pass).
 - Import review list (NBS-23): 2 unit tests in `review.rs` (decisions, other key, tampered and non-canonical lists,
   bad reasons, master TypeScript vector) [`HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7`](../../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md); real gate
   `scripts/real/nbs_reviews_real.sh` (real Epoch import records through the real master queue and server, rejected and

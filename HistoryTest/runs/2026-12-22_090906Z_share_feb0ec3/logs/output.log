@@ -1,0 +1,36 @@
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.67s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 120 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 33 passed; 0 failed; 1 ignored; 0 measured; 1503 filtered out; finished in 0.18s
+    Finished `dev` profile [unoptimized] target(s) in 0.51s
+ok review 200 with lines
+ok review finds the GitLab token
+ok review holds no found text
+ok pack without consent refused
+ok pack signed
+ok hybrid
+ok verify with nexus-share
+ok package is clean
+ok second time refused
+ok home refused
+ok root refused
+ok keys refused
+ok unknown field refused
+ok cross-origin refused
+ok no token refused
+ok ipfs off by default
+ok ipfs switch saved
+ok ipfs on after the switch
+nexus-share 0.1.0
+PASS
+test result: ok. 645 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 43.73s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+# tests 634
+# pass 632
+# fail 0
+# skipped 2
+FAIL  [light] sandboxed runs are shown off
+FAIL  [dark] sandboxed runs are shown off
+269 passed, 2 failed · report: /tmp/csh10/smoke/report.json

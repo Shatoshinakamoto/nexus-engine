@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bd1f00df032d809b7bddbca24e8fabe0a1b9aeac528802ff031d670632a10551",
+   "size": 1528
+  },
+  "command.txt": {
+   "sha256": "ddee95c09c46db3cb0313289719ff0d39711d621cba607411712809727ad4e68",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "1a16635280b9cbffb077b656ad95716e0be4ff0b2d1877c5f2a87d77d92f758a",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b49e5b7df61f33ed8a2be620c48448adf43ba3a287bdbfe3190054de1352cc73",
+   "size": 5006
+  },
+  "results/summary.txt": {
+   "sha256": "f54041e15ee3c8119ca243d98a2ca046bf5108edbba43e17c6b248ca95bb3bf1",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d12c7fecd94351855b0b6c2e97231cd34ea5eb5d0d22d3ee093bd2ea38e5435c",
+  "run_id": "2026-12-22_071703Z_share_6e5a198"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ef0c79f8c85e87f6ffc3827d15238f4f052b5f65",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T07:42:15Z",
+  "dirty": true,
+  "duration_s": 8.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_074215Z_bench_ef0c79f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 72,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Decentralized benchmark queue records (NBS-32/33): crate tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

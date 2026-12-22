@@ -92,6 +92,17 @@ class Bookkeeping(unittest.TestCase):
         self.assertEqual(len(a), 10)
         self.assertEqual(A.select(items, 0, 1), items)
 
+    def test_shards_cover_every_item_once(self):
+        items = [{"id": f"i{n:03d}"} for n in range(23)]
+        for shards in (1, 4, 23):
+            parts = [A.shard_items(items, s, shards) for s in range(shards)]
+            self.assertEqual(sorted(i["id"] for p in parts for i in p), [i["id"] for i in items])
+            self.assertLessEqual(max(map(len, parts)) - min(map(len, parts)), 1)
+        # The last part of 24 would be empty; the others are out of range.
+        for shard, shards in ((23, 24), (4, 4), (-1, 4), (0, 0), (0, 257)):
+            with self.assertRaises(SystemExit):
+                A.shard_items(items, shard, shards)
+
     def test_build_items(self):
         gsm = b'{"question": "q1", "answer": "work\\n#### 1,000"}\n{"question": "q2", "answer": "#### 7"}\n'
         items = A.build_items("gsm8k", {"test.jsonl": gsm})

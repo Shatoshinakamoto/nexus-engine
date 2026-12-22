@@ -1,0 +1,11 @@
+id: 2026-12-22_075215Z_bench_2cec4b4
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 4
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 28.9
+commit: 2cec4b4218640da134b97c2448ebefd35e2190a6
+machine: cloud

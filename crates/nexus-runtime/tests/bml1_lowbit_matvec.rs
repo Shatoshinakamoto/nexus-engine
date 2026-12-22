@@ -205,7 +205,7 @@ fn kinds_report_the_ggml_block_geometry() {
 /// plain multiply then add, then the fixed pairwise reduction.
 fn lane_reference(w: &[f32], x: &[f32]) -> f32 {
     let mut acc = [0.0f32; 8];
-    for (wc, xc) in w.chunks_exact(8).zip(x.chunks_exact(8)) {
+    for (wc, xc) in w.as_chunks::<8>().0.iter().zip(x.as_chunks::<8>().0) {
         for l in 0..8 {
             acc[l] += wc[l] * xc[l];
         }

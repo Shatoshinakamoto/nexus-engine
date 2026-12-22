@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/nxdb47_lineage_real.rs
+// Standards: NIST SI-7 / CWE-345 (partitions and lineage roots verified), CWE-532 (counts only); see Security below.
 // Purpose: NXDB-47 on REAL models (nexus-database plan row NXDB-47, "a grown model (depth ...) and a merge
 //          (linear ...) read from the store give the same logits"; PC checks PC-NXDB-47-1 and PC-NXDB-47-2).
 //          The runtime loads the models the STORE built (`nexus_nxdb::lineage::grow_depth` / `merge_linear`, which
@@ -308,7 +309,7 @@ fn linear_merge_from_store_matches_reference_blend() {
         }
         let b = g.tensor_bytes(t).unwrap();
         let mut out = Vec::with_capacity(b.len());
-        for (j, c) in b.chunks_exact(2).enumerate() {
+        for (j, c) in b.as_chunks::<2>().0.iter().enumerate() {
             let x = half::f16::from_bits(u16::from_le_bytes([c[0], c[1]])).to_f32();
             let y = half::f16::from_f32(x * (1.0 + 0.02 * sign(i, j)));
             out.extend_from_slice(&y.to_bits().to_le_bytes());

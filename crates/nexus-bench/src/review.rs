@@ -2,7 +2,8 @@
 // File: crates/nexus-bench/src/review.rs
 // Purpose: reader for the master's signed benchmark import review list (plan row NBS-23; the queue itself lives in
 //          nexus-p2p-private master/registry/src/bench_reviews.ts). Lets `nexus-bench` drop imports a reviewer
-//          rejected, or count only approved imports (`--reviewed-only`).
+//          rejected, or count only approved imports (`--reviewed-only`). Several reviewers with a quorum:
+//          review_trust.rs (NBS-37), which reuses the parsing and signature steps here.
 // Security: CWE-347 / NIST SC-13 (Ed25519 over a domain-separated prefix, key pinned by the caller), CWE-20 /
 //          CWE-400 (strict canonical shape, size caps, allow-listed reasons), fail closed (CWE-636): a list that does
 //          not verify stops the run instead of silently counting everything.
@@ -95,6 +96,77 @@ impl Reviews {
         if !hex_ok(key_hex, 64) {
             return Err("bad_key");
         }
+        let key = hex::decode(key_hex).map_err(|_| "bad_key")?;
+        let signed = SignedList::parse(file)?;
+        if !signed.signed_by(&key) {
+            return Err("bad_signature");
+        }
+        signed.decode()
+    }
+
+    /// The verdict for an import record's canonical bytes.
+    pub fn verdict(&self, record: &[u8]) -> Verdict {
+        self.verdict_digest(&record_digest(record))
+    }
+
+    /// The verdict for a record digest (64 hex, from [`record_digest`]).
+    pub(crate) fn verdict_digest(&self, d: &str) -> Verdict {
+        if self.approved.contains(d) {
+            Verdict::Approved
+        } else if let Some(r) = self.rejected.get(d) {
+            Verdict::Rejected(r.clone())
+        } else {
+            Verdict::NotReviewed
+        }
+    }
+
+    /// Every digest the list decides (approved first, then rejected; no digest twice).
+    pub(crate) fn digests(&self) -> impl Iterator<Item = &String> {
+        self.approved.iter().chain(self.rejected.keys())
+    }
+
+    /// Merges a second list of the SAME reviewer with the SAME `issued_at`: rejected when either list rejects,
+    /// approved only when both approve. The result does not depend on the order of the merges.
+    ///
+    /// Security: a reviewer that signs two different lists for one instant cannot use the difference to approve
+    /// anything (CWE-345); the doubtful digests fall back to rejected or not reviewed (fail closed, CWE-636).
+    pub(crate) fn merge_same_time(&mut self, other: Reviews) {
+        for (d, reason) in other.rejected {
+            // Two reasons for one digest: keep the alphabetically first, so the order of files does not matter.
+            let e = self.rejected.entry(d).or_insert_with(|| reason.clone());
+            if reason < *e {
+                *e = reason;
+            }
+        }
+        let rejected = &self.rejected;
+        self.approved
+            .retain(|d| other.approved.contains(d) && !rejected.contains_key(d));
+    }
+
+    /// Counts (approved, rejected).
+    pub fn counts(&self) -> (usize, usize) {
+        (self.approved.len(), self.rejected.len())
+    }
+}
+
+/// The digest review lists use for an import record: SHA-256 (hex) of its canonical bytes.
+pub(crate) fn record_digest(record: &[u8]) -> String {
+    hex::encode(Sha256::digest(record))
+}
+
+/// A list file whose shape is checked but whose signature is not yet (still UNTRUSTED).
+pub(crate) struct SignedList {
+    /// The domain-separated text the signature covers.
+    msg: Vec<u8>,
+    sig: Vec<u8>,
+}
+
+impl SignedList {
+    /// Reads the envelope of a list file.
+    ///
+    /// # Errors
+    /// `too_big`, `bad_json`, `bad_signature` (not 128 hex).
+    pub(crate) fn parse(file: &[u8]) -> Result<SignedList, &'static str> {
         // SECURITY: size cap before parsing (CWE-400).
         if file.len() > MAX_REVIEWS_FILE {
             return Err("too_big");
@@ -103,17 +175,29 @@ impl Reviews {
         if !hex_ok(&env.sig, 128) {
             return Err("bad_signature");
         }
-        let key = hex::decode(key_hex).map_err(|_| "bad_key")?;
         let sig = hex::decode(&env.sig).map_err(|_| "bad_signature")?;
         let mut msg = Vec::with_capacity(REVIEWS_PREFIX.len() + env.list.len());
         msg.extend_from_slice(REVIEWS_PREFIX.as_bytes());
         msg.extend_from_slice(env.list.as_bytes());
+        Ok(SignedList { msg, sig })
+    }
+
+    /// True when `key` (raw Ed25519 public key) signed this list.
+    pub(crate) fn signed_by(&self, key: &[u8]) -> bool {
         // SECURITY: Ed25519 (RFC 8032) over the domain-separated text, key pinned by the operator (NIST SC-13).
-        UnparsedPublicKey::new(&ED25519, &key)
-            .verify(&msg, &sig)
-            .map_err(|_| "bad_signature")?;
-        let v: serde_json::Value = serde_json::from_str(&env.list).map_err(|_| "bad_json")?;
-        if canonical(&v).map_err(|_| "not_canonical")? != env.list.as_bytes() {
+        UnparsedPublicKey::new(&ED25519, key)
+            .verify(&self.msg, &self.sig)
+            .is_ok()
+    }
+
+    /// Parses the list text. Call only after [`SignedList::signed_by`] returned true.
+    ///
+    /// # Errors
+    /// `bad_json`, `not_canonical`, `bad_list`.
+    pub(crate) fn decode(&self) -> Result<Reviews, &'static str> {
+        let list = &self.msg[REVIEWS_PREFIX.len()..];
+        let v: serde_json::Value = serde_json::from_slice(list).map_err(|_| "bad_json")?;
+        if canonical(&v).map_err(|_| "not_canonical")? != list {
             return Err("not_canonical");
         }
         let l: List = serde_json::from_value(v).map_err(|_| "bad_list")?;
@@ -143,23 +227,6 @@ impl Reviews {
             rejected,
             issued_at: l.issued_at,
         })
-    }
-
-    /// The verdict for an import record's canonical bytes.
-    pub fn verdict(&self, record: &[u8]) -> Verdict {
-        let d = hex::encode(Sha256::digest(record));
-        if self.approved.contains(&d) {
-            Verdict::Approved
-        } else if let Some(r) = self.rejected.get(&d) {
-            Verdict::Rejected(r.clone())
-        } else {
-            Verdict::NotReviewed
-        }
-    }
-
-    /// Counts (approved, rejected).
-    pub fn counts(&self) -> (usize, usize) {
-        (self.approved.len(), self.rejected.len())
     }
 }
 

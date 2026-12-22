@@ -1,0 +1,14 @@
+model Qwen/Qwen3-Coder-Next records ['huggingface--mmlu-pro--3cc25555832270418daa.json', 'huggingface--swe-bench-verified--4becd07b25b26f282e6a.json', 'huggingface--terminal-bench--c7ea64cf84e69062208c.json']
+queue: approved r0, rejected r1, r2 open; master public key 943dbedc0b197597ac1d3d7ef968f17ca90bfb7b2dffcd030a939c0e4f28dbf5
+{
+  "approved": 1,
+  "issued_at": 1797925841983,
+  "ok": true,
+  "rejected": 1
+}
+plain:          0 
+reviews:        1 rejected_in_review:wrong_config
+reviewed-only:  2 not_reviewed,rejected_in_review:wrong_config
+refused as expected: reviews_bad_signature
+refused as expected: reviews_bad_signature
+PASS nbs_reviews_real
