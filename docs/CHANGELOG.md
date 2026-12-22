@@ -1,3 +1,12 @@
+## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
+
+### Added
+- `docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md` section 11a: the gaps found on main (install stops at a folder, fit
+  grades and most search filters are CLI only, proof records cannot travel inside a package), 16 rows that connect
+  the hub to benchmark scores, distillation and LoRA jobs, embodied packs, native low-bit kernels and the IDE
+  (CSH-28..43), 15 rows for the hub itself (CSH-44..58), each with a "worth it" verdict, one owner and a build order.
+  Planning only; no code changed.
+
 ## 2026-12-22 - Desktop card "Score on this computer" (NBS-47)
 
 ### Added

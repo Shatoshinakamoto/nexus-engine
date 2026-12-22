@@ -323,6 +323,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [IQ quant dequant](../features/iq-quant-dequant.md)
 - [mDNS DNS-SD](../features/mdns-dns-sd.md)
 - [Community sharing hub: share packages, LoRA fit grades (CSH)](../features/community-sharing-hub.md)
+- [Autonomous distillation and LoRA jobs (DST, LTS)](../features/autonomous-distillation.md)
 - [A2A client (`nexus a2a`)](../features/a2a-client.md)
 - [A2A protocol support](../features/a2a-protocol-support.md)
 - [LAN discovery wiring](../features/lan-discovery-wiring.md)
@@ -446,6 +447,9 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`nexus-browse`: run the native browser agent from the terminal (NTI-10)](../commands/nexus-browse.md)
 - [`nexus-share`: pack, verify, install share packages and grade LoRA fit (CSH)](../commands/nexus-share.md)
 - [`nexus share`: community packages from the main CLI (CSH-11)](../commands/nexus-share-cli.md)
+- [`nexus-distil`: plans, ledger and LoRA job records (DST)](../commands/nexus-distil.md)
+- [`nexus-runtime distil`: one distillation run (DST)](../commands/distil.md)
+- [`nexus-runtime distil-auto`: choose the pair by proof and run (DST)](../commands/distil-auto.md)
 - [`nexus a2a`: A2A 1.0 client](../commands/nexus-a2a.md)
 - [`nexus-runtime decide`](../commands/decide.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
@@ -502,6 +506,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
 - [Community hub files](../files/share-hub-files.md)
+- [Distillation and LoRA job records](../files/distil-record-formats.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 
 ## Release & signing
