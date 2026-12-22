@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Learn · NEXUS Engine</title>
-<meta name="description" content="Guides to how NEXUS works, written twice over - in plain English for everyone and in full technical detail for engineers.">
+<meta name="description" content="One guide for each part of NEXUS, first in plain words, then in detail, with what is on, what is off, what was measured and what does not work yet.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Learn">
-<meta property="og:description" content="Guides to how NEXUS works, written twice over - in plain English for everyone and in full technical detail for engineers.">
+<meta property="og:description" content="One guide for each part of NEXUS, first in plain words, then in detail, with what is on, what is off, what was measured and what does not work yet.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -47,15 +47,12 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a></p>
 <article class="content prose">
 <h1 id="learn">Learn</h1>
-<p>Each guide explains one part of NEXUS twice: a plain-English version anyone can follow, then the full technical
-detail with the data flow, the math, the security controls and links to the exact source files. Every number on these
-pages comes from a recorded run in the repository's <code>HistoryTest/</code> archive, and each claim says whether it is shipped,
-partial or planned.</p>
+<p>One guide for each part of NEXUS. A guide starts in plain words, then tells what is on and what is off, how the part works,
+what was measured, what does not work yet, and where the code is.</p>
 <aside class="callout plain"><p class="callout-title">What is NEXUS?</p><div class="callout-body">
-<p>NEXUS runs AI models on your own computer. It is made of a few programs that work together: a <strong>runtime</strong> that
-actually runs the models, a <strong>proxy</strong> that sits in front and makes prompts smaller and safer, and a <strong>gateway</strong> that
-lets models use tools under rules you set. Nothing leaves your machine unless you switch on a network feature and
-agree to it.</p>
+<p>NEXUS runs AI models on your own computer. It is made of a few programs that work together: a <strong>runtime</strong> that runs the
+models, a <strong>proxy</strong> that other programs connect to and that can shorten long prompts, and a <strong>gateway</strong> that lets models
+use tools under rules you set. Parts that use the network are described with the switch that turns them on.</p>
 </div></aside>
 <h2 id="start-here">Start here</h2>
 <ul class="page-list"><li><a href="full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a> <span class="muted">End-to-end engineering map of the NEXUS Engine monorepo — Track 1 middleware, Track 2 native model runtime, all 11 Rust crates, TypeScript MCP Gateway and CLI, NEXUS Desktop (claude-ui + claude-rust), Python weight compiler, SQLite schema, and loopback port topology.</span></li><li><a href="engine.html">How NEXUS fits together</a> <span class="muted">The runtime, the proxy, the MCP gateway and the desktop app - what each one does, which port it uses, and how a request flows through them.</span></li><li><a href="glossary.html">Glossary</a> <span class="muted">Plain-English meanings of the words used across the NEXUS site, with links to where each is explained in depth.</span></li></ul><h2 id="the-model-runtime">The model runtime</h2>
@@ -71,10 +68,10 @@ agree to it.</p>
 <ul>
 <li><strong>Try it:</strong> <a href="../tutorials/index.html">Tutorials</a> walk you through real requests, and <a href="../examples/index.html">Examples</a>
 give you working web pages to copy.</li>
-<li><strong>See it:</strong> the <a href="../lab/index.html">Visual Lab</a> animates each mechanism in 3D, step by step, with the real numbers.</li>
+<li><strong>See it:</strong> the <a href="../lab/index.html">Visual Lab</a> shows how the parts work as moving pictures you can change.</li>
 <li><strong>Look it up:</strong> the <a href="../api/index.html">HTTP API</a> lists every route read from the source, and the
-<a href="../reference/index.html">reference</a> holds every document in the repository.</li>
-<li><strong>Track it:</strong> the <a href="../roadmap/index.html">roadmap</a> counts what is shipped, partial and planned.</li>
+<a href="../reference/index.html">reference</a> holds the documents of the repository.</li>
+<li><strong>What comes next:</strong> the <a href="../roadmap/index.html">roadmap</a> shows what is finished, half finished and planned.</li>
 </ul>
 
 </article>

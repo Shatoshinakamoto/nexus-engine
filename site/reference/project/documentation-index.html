@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (134)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (48)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -73,6 +73,22 @@
 <tr>
 <td><a href="../commands/site-check-ecosystem.html"><code>docs/commands/site-check-ecosystem.md</code></a></td>
 <td><code>site/tools/check-ecosystem.mjs</code>: checks the links between the NEXUS sites, offline or with <code>--live</code>.</td>
+</tr>
+<tr>
+<td><a href="../features/site-visual-lab.html"><code>docs/features/site-visual-lab.md</code></a></td>
+<td>The Visual Lab of the public site: labs whose numbers come from a model that follows named code, how they are checked, security controls and limits.</td>
+</tr>
+<tr>
+<td><a href="../files/site-lab-specs.html"><code>docs/files/site-lab-specs.md</code></a></td>
+<td><code>site/assets/lab/specs/&lt;id&gt;.js</code>: the format of a lab, every lab that has one, and how to add, change or remove a lab.</td>
+</tr>
+<tr>
+<td><a href="../commands/site-check-pages.html"><code>docs/commands/site-check-pages.md</code></a></td>
+<td><code>site/tools/check-pages.mjs</code>: refuses a guide, tutorial or example that names a command, option, route or variable the code does not have.</td>
+</tr>
+<tr>
+<td><a href="../commands/site-check-labs.html"><code>docs/commands/site-check-labs.md</code></a></td>
+<td><code>site/tools/check-labs.mjs</code>: checks the labs, with every option and exit code.</td>
 </tr>
 <tr>
 <td><a href="../configuration/site-vercel.html"><code>docs/configuration/site-vercel.md</code></a></td>
@@ -652,7 +668,7 @@
 </tr>
 <tr>
 <td><a href="../commands/decide.html"><code>docs/commands/decide.md</code></a></td>
-<td><code>nexus-runtime decide</code> (2026-12-12, NXDB-27): choice / score / yes-no probabilities from one prefill; every flag, items file, output, exit codes</td>
+<td><code>nexus-runtime decide</code> (2026-12-12, NXDB-27): choice / score / yes-no probabilities from one prefill, and a second, larger model asked once about the unsure answers (NBS-48); every flag, items file, output, exit codes</td>
 </tr>
 <tr>
 <td><a href="../features/decision-primitives.html"><code>docs/features/decision-primitives.md</code></a></td>
@@ -749,6 +765,14 @@
 <tr>
 <td><a href="../commands/nbs-evidence-check.html"><code>docs/commands/nbs-evidence-check.md</code></a></td>
 <td><code>scripts/real/nbs_evidence_check.sh</code>: real check of <code>nexus-bench evidence</code>, one <code>nexus-bench-evidence-v1</code> line per verified result for records kept elsewhere (model lineage in nexus-database), and of its reference reader (NBS-48)</td>
+</tr>
+<tr>
+<td><a href="../commands/nbs-decide-escalate-check.html"><code>docs/commands/nbs-decide-escalate-check.md</code></a></td>
+<td><code>scripts/real/nbs_decide_escalate_check.sh</code>: real check of <code>nexus-runtime decide --escalate-below</code>, a second model for the unsure answers, named or chosen by its signed score (NBS-48)</td>
+</tr>
+<tr>
+<td><a href="../commands/compare-escalation.html"><code>docs/commands/compare-escalation.md</code></a></td>
+<td><code>scripts/decision/compare_escalation.py</code>: small model alone, large model alone, or the small one asking the large one when unsure, on your own questions (NBS-48)</td>
 </tr>
 <tr>
 <td><a href="../commands/nbs-tally-check.html"><code>docs/commands/nbs-tally-check.md</code></a></td>

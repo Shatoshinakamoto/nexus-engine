@@ -1,0 +1,10 @@
+named second model: 7 sure, 4 accepted after asking again, 1 uncertain; as worked out here
+a second model that can't be opened: every answer is printed, 5 marked next_model_failed, exit code 1
+temperatures: 6 sure, 5 accepted, 1 uncertain; a missing or wrong temperature stops the command
+chosen by score: smallest larger model that is good enough, with its proof; another computer's 99 %, a model of the same size, one without a temperature and one with a refused licence are not taken; the newest run decides
+wrong or missing settings, names with terminal escapes and a bad last item stop the command before a model loads
+real models: qwen2.5-0.5b-instruct-q4_k_m (gsm8k 0.51), qwen2.5-1.5b-instruct-q4_k_m (gsm8k 0.72); asked for at least 0.72
+Traceback (most recent call last):
+  File "<stdin>", line 297, in <module>
+  File "<stdin>", line 75, in follow
+AssertionError: ('arc-e:Mercury_SC_406703', {'step': 'accept', 'attempts': 2, 'model': 'qwen2.5-1.5b-instruct-q4_k_m', 'temperature': 2.545258076569755, 'first': {'model': 'qwen2.5-0.5b-instruct-q4_k_m', 'chosen': 2, 'temperature': 1.0955206868380571}, 'proof': {'model_cid': 'bafybeicbs6ngdwv6frigjvsefitvzx74wuenh4tze5czn2zyf56ghidwcm', 'result_cid': 'bafkreie55jwl6a3rzq6yvgtqd4fenngt6sk6wiemlnhju67wk2xvquajhi'}}, {'attempts': 2, 'model': 'qwen2.5-1.5b-instruct-q4_k_m', 'temperature': 2.5452580765697554, 'first': {'model': 'qwen2.5-0.5b-instruct-q4_k_m', 'chosen': 2, 'temperature': 1.0955206868380571}, 'proof': {'model_cid': 'bafybeicbs6ngdwv6frigjvsefitvzx74wuenh4tze5czn2zyf56ghidwcm', 'result_cid': 'bafkreie55jwl6a3rzq6yvgtqd4fenngt6sk6wiemlnhju67wk2xvquajhi'}, 'step': 'accept'}, 0.9838025381812691)

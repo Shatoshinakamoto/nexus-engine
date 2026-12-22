@@ -1,0 +1,1 @@
+cargo test --locked -p claude-rust-core (in claude-rust); npm --prefix claude-ui run typecheck; npm --prefix claude-ui test; npm --prefix claude-ui run check:i18n; npm --prefix claude-rust test

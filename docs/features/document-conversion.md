@@ -448,7 +448,12 @@ on unseen layouts.
    answer is accepted only when it is the same name with whole words removed and at least two words left
    (`front_matter_signers::trimmed_to`); otherwise, or when the request fails, the name stays as it was. A given
    name that is also a title word (Dean, Earl, Prince, Duke, King, Bishop ...) is never cut.
-7. The block ends with `generated: "local-model <id>"`.
+7. The organisation (`NTI-152`). When the first answer has no organisation that the document contains, or the document
+   is a report, an invoice or a letter (they usually name a customer too), the model gets one more question
+   (`front_matter::organisation_prompt`): every organisation in the text with its role. At most 20 are read. The first
+   answer stays unless the document does not contain it, or the list calls it a client and names an issuer. A listed
+   organisation is taken out of the authors. A failed request leaves the first answer as it was.
+8. The block ends with `generated: "local-model <id>"`.
 
 ```yaml
 ---
@@ -471,6 +476,7 @@ dropped: [authors]
 | The model invents a value | every kept name, title, organisation and date must be found in the document; others are dropped and named | OWASP LLM09 |
 | A hostile or wrong role makes someone an author | roles only choose CANDIDATES; each must still be a personal name found in the document, and at most 40 people and 10 authors are read | CWE-20, CWE-400, OWASP LLM09 |
 | The title question lets the model rewrite a name | its answer may only remove whole words from a name that is already grounded; two words must remain; at most 3 questions per document, 64 tokens each; the name enters the question as a JSON string | OWASP LLM09, CWE-20, CWE-400, CWE-116 |
+| The organisation question brings in a name the document does not have | the name must be in the document and is grounded again; at most 20 entries, one question per document | OWASP LLM09, CWE-20, CWE-400 |
 | Hostile model output | serde_json only, allow-listed shapes and lengths, control characters removed; answer body capped (1 MiB) | CWE-20, CWE-400, OWASP LLM05 |
 | A title adds YAML keys or ends the block | every value is a double-quoted, escaped scalar; newlines and tabs become spaces | CWE-116 |
 | A failed model call silently drops the block | the conversion is refused (exit 2) instead of writing a document without the block the person asked for | CWE-754 |
@@ -491,17 +497,25 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 
 ### 11.6 Limitations and known risks
 
-- **Latest gate not met, by one document** (2026-12-22, set 6, `NTI-151`): authors 89.6% (43 of 48; target 90%),
-  overall 92.0%; see 11.8. The earlier gate (set 5, `NTI-149`, target 85% authors) was met with 85.4%.
-- Wrong authors that remain: a company on an invoice, a chair or a quoted president added beside the right person,
-  a second signer missed, and the French title "Me". Follow-up: plan row `NTI-152`.
-- The issuing organisation was wrong or missing in 12 of 48 documents of set 6 (75.0%).
+- **Latest gate not met, by one document** (2026-12-22, set 7, `NTI-152`): authors 89.6% (43 of 48; target 90%).
+  Organisation 91.7% (target 85%) and overall 90.6% (target 90%) are met; see 11.8.
+- Wrong authors that remain: a company named after "Studio Associato", an illustrator beside the writer, minutes with
+  the administrator who only spoke in place of the chair who signed, and the customer on an invoice without a person.
+  Follow-up: plan row `NTI-153`.
+- A date is dropped when it is written with an ordinal ("1° luglio 2025"), as day-month-year with hyphens
+  ("31-10-2025"), and in one more document of set 7 (`NTI-153`).
+- **A harmless document can be refused.** The runtime's broad child-safety word screen, which can be switched off
+  (`docs/features/child-safety-broad-screen.md`), refused a Spanish festival notice that has "menores de 18 años" and
+  "Asociación Cultural Sexta Cuerda": "Sexta" (sixth) begins with "sex". The conversion then stops with
+  `front-matter-model-status:400`. Follow-up: plan row `NTI-154`.
 - A title that is also a usual given name ("Bishop Carter Lane", "Earl Thomas Reed") stays in front of the name.
 - The model reads only the first 3,000 characters. The document rules also read the last 1,500 characters, so they can
   find a signer at the end; anything between those two parts is missed.
 - Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
   but wrong); type and language are not grounded.
-- About 59 s per document on 4 CPU cores with a 7B model (set 6: p50 60 s, p95 79 s; 225 CPU-seconds per document;
+- Set 7 took 93 s per document (p50 88 s, p95 169 s) with the organisation question. The question itself
+  takes about 20 s; why the rest was slower than set 6 was not established.
+- Before that question: about 59 s per document on 4 CPU cores with a 7B model (set 6: p50 60 s, p95 79 s; 225 CPU-seconds per document;
   the runtime holds about 8 GiB, 13 GiB at its peak while loading). Set 5 took 51 s before the title question was
   added; the documents differ, so the difference is only a rough cost of that question. The 1.5B model is faster
   but scored 80% on set 1. The document rules add no measurable time.
@@ -514,6 +528,7 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 | `--fm-endpoint must be a loopback http(s) URL` (exit 64) | the endpoint is not on this machine | use `127.0.0.1`, `[::1]` or `localhost` |
 | `refused: front-matter-model-unreachable` (exit 2) | the runtime is not running, or is offline | start it; `POST /v1/nexus/offline {"offline_mode":false}` |
 | `refused: front-matter-model-status:404` | the runtime does not know the model id | use the id from `GET /v1/models` |
+| `refused: front-matter-model-status:400` | the runtime refused the text, for example by a safety screen | see the runtime's log for the rule; 11.6 has a known false flag |
 | `refused: front-matter-bad-model` | the id has characters outside `[A-Za-z0-9._:-]` | use the id as listed |
 | many `dropped:` fields | the model wrote values the document does not contain | normal for scans and short notes; check the document |
 
@@ -560,6 +575,15 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
   organisation 75.0, language 100; 0 ungrounded values; 4/4 non-loopback endpoints refused. Run once. One title was
   left on a name; no given name was cut. Set 6 (`tests/fixtures/nti105/heldout6.py`, 48 documents, committed in
   60e4f1a8 before any `NTI-151` code or run) is now spent.
+- **Gate** `HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568` (7B, title and organisation
+  questions, set 7, `NTI-152`): authors **89.6%** (43 of 48, target 90%), **FAIL**; organisation 91.7, overall
+  **90.6**, title 85.4, date 91.7, type 87.5, language 97.9; 0 ungrounded values; 4/4 non-loopback endpoints refused.
+  Set 7 (`tests/fixtures/nti105/heldout7.py`, 48 documents) was written by a separate helper that did not see the
+  rules or the earlier sets, and committed in d15f186b before any `NTI-152` rule. The test recorder's one-hour limit
+  stopped the first part after 40 documents (`HistoryTest/runs/2026-12-22_161835Z_front-matter-nti152_8f76568`); their
+  saved answers were kept unread and the last 8 were asked with the same program and rules, so each document was asked
+  once. Set 7 is now spent.
+- `HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e` (unit tests and the privacy test).
 - Set 6 was **not fully blind**: the shape rule accepts "º", "ª" and the article "Le", which its author knew from
   writing set 6. Checked after the run: the title question alone cuts the title in those three documents (f08, f13,
   f17), so the score does not depend on it. A future set should be written by someone who does not write the rules.

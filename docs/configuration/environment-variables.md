@@ -205,7 +205,7 @@ variables in this version.
 
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
-| `NEXUS_LICENCE_ACCEPTED` | nexus-runtime server (`serve`), once at the first model load | unset (gate off) | comma-separated registry licence ids, at most 64 (`registry/unx-license-flags.json`), SPDX spellings accepted | When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). A non-registry id or `unknown` in the list refuses every load (fail closed). ([feature page](../features/licence-detection-and-pools.md) 2.5) |
+| `NEXUS_LICENCE_ACCEPTED` | nexus-runtime server (`serve`), once at the first model load; `nexus-runtime decide --next-models-dir`, for a model that its score chooses (NBS-48) | unset (gate off) | comma-separated registry licence ids, at most 64 (`registry/unx-license-flags.json`), SPDX spellings accepted | When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). A non-registry id or `unknown` in the list refuses every load (fail closed). ([feature page](../features/licence-detection-and-pools.md) 2.5) |
 | `NEXUS_LICENCE_ALLOW_UNKNOWN` | same | off | `1`, `true`, `yes` | Lets models with an unidentified or conflicting licence load while the gate is on. Leave off unless every model in the folder is known to you. |
 
 ## Added 2026-12-01 (image decoding, OGEC-1b)
@@ -248,8 +248,8 @@ variables in this version.
 
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
-| `NEXUS_BENCH_PICK_KEY` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off: the route answers 409 `not_configured`) | 64 hex characters | NBS-47: this computer's result-signing **public** key (`nexus-bench sign-result` prints it as `key`). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs `NEXUS_BENCH_PICK_RESULTS` too, else 409 `half_configured` |
-| `NEXUS_BENCH_PICK_RESULTS` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off) | absolute folder path | NBS-47: folder of this computer's signed result records. Plain files directly in it, up to 2,000, each verified before use; links are not followed (CWE-59). A relative path is refused (`bad_results_dir`, CWE-73). Keep the folder writable by you only: whoever can write there AND holds your signing key decides the pick |
+| `NEXUS_BENCH_PICK_KEY` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request); `nexus-runtime decide --next-models-dir` when `--next-key` is not given (NBS-48) | unset (off: the route answers 409 `not_configured`) | 64 hex characters | NBS-47: this computer's result-signing **public** key (`nexus-bench sign-result` prints it as `key`). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs `NEXUS_BENCH_PICK_RESULTS` too, else 409 `half_configured` |
+| `NEXUS_BENCH_PICK_RESULTS` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request); `nexus-runtime decide --next-models-dir` when `--next-results` is not given (NBS-48) | unset (off) | absolute folder path | NBS-47: folder of this computer's signed result records. Plain files directly in it, up to 2,000, each verified before use; links are not followed (CWE-59). A relative path is refused (`bad_results_dir`, CWE-73). Keep the folder writable by you only: whoever can write there AND holds your signing key decides the pick |
 
 ## Added 2026-12-12 (LM Studio-compatible API, `NTI-14`)
 
@@ -272,7 +272,7 @@ None of them reaches the `nexus-browse` program: it starts with a cleared enviro
 
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
-| `NEXUS_BROWSE_BIN` | NEXUS Desktop, `browse.start` | unset: `nexus-browse` next to the app, in its `bin/` folder, or in absolute `PATH` folders | absolute path of `nexus-browse` | A relative value or a path that is not a file finds nothing (CWE-426); point it only at a build you trust, because the program gets the person's task and sites ([feature page](../features/browser-agent.md#desktop-tools--browser-agent-nti-78)) |
+| `NEXUS_BROWSE_BIN` | NEXUS Desktop, `browse.start` | unset: `nexus-browse` in the installed app's `bin/` folder, next to the app, or in absolute `PATH` folders | absolute path of `nexus-browse` | A relative value or a path that is not a file finds nothing (CWE-426); point it only at a build you trust, because the program gets the person's task and sites ([feature page](../features/browser-agent.md#desktop-tools--browser-agent-nti-78)) |
 | `NEXUS_CHROMIUM` | NEXUS Desktop, `browse.start` (also `nexus-browse`, site learning; see above) | unset: `chromium`, `chromium-browser`, `google-chrome` or `chrome-headless-shell` in absolute `PATH` folders | absolute path of Chromium, Chrome or chrome-headless-shell | Set but unusable = no browser (the desktop does not fall back to `PATH`); use a current build, the browser is the main attack surface |
 | `NEXUS_BROWSE_NO_SANDBOX` | NEXUS Desktop, `browse.start` | unset | `1` = pass `--insecure-no-sandbox` | SECURITY-WARNING: INSECURE — DEV ONLY. Honoured only when the desktop runs as root (a throw-away container, where Chromium will not start otherwise); ignored for any other user |
 

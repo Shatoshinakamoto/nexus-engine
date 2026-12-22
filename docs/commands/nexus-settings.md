@@ -26,7 +26,7 @@ the share folder and the relays you give. Never run it as root.
 | `export` | Writes a plain `nexus-settings/1` JSON file (stdout or `-o`). |
 | `code` | Prints an offline `NXS:` code (compressed bundle; with `--encrypt` a passphrase envelope). Without FILE it exports first. |
 | `share` | Encrypts the bundle under a new random share code, stores it in the share folder and/or relays, and prints JSON with `code`, `revokeToken`, `expiresAt`, `stores`. |
-| `import` | Reads a file, an `NXS:` code or a share code, checks it and prints the plan. Changes nothing unless `--apply`. |
+| `import` | Reads a file, an `NXS:` code or a share code, checks it and prints the plan: one line for every change, long texts in full. Changes nothing unless `--apply`. A file that a store refuses, a store that cannot be read and a wrong passphrase stop before the first change. Desktop settings that cannot be used are left out and named; the rest is imported. |
 | `revoke` | Deletes a share from the folder and relays. Reads the revoke token from stdin (never argv). |
 | `serve` | With `--lan`: offers the share folder on the home network until Ctrl-C (UDP 47731 + a TCP port). Only local addresses are answered. |
 | `bench` | JSON: every codec's size, the best one, offline-code length, byte-exact check, timings, forced-layer sizes. |
@@ -59,7 +59,7 @@ the share folder and the relays you give. Never run it as root.
 | `--lan-target` | ADDRESS:PORT | none | | import | Ask this one computer instead of multicast (networks that block multicast). |
 | `--port` | 1..65535 | 47731 | | serve | UDP port to listen on. Importers use 47731 unless they give `--lan-target`. |
 | `--dict` | file | none | | bench | Also measure a candidate dictionary (`trialDict` in the JSON). Used to decide whether a new dictionary is worth freezing. |
-| `--apply` | switch | off | | import | Make the changes shown in the plan. You are the person approving them. |
+| `--apply` | switch | off | | import | Make the changes shown in the plan. You are the person approving them, and there is no further question: run it without `--apply` first and read the plan. |
 | `--overwrite` | switch | off | | import | Replace memory files that already exist. |
 | `--max` | 1..64 | 16 | | layers | Highest layer count to try. |
 | `--nexus-data-dir=PATH` | path | this user's NEXUS Desktop data folder | | all | Which data folder to read and change. |

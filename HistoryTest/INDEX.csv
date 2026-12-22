@@ -2766,9 +2766,28 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_155948Z_bench_c8d56c6,2026-12-22T15:59:48Z,bench,c8d56c6,,cloud container,pass,234,0,0,"nexus-bench and nexus-share: tests, format, clippy and the F-20 static scans on the merged tree"
 2026-12-22_160033Z_site_4fa9230,2026-12-22T16:00:33Z,site,4fa9230,,cloud container,pass,22,0,0,Engine site: guides after the sandbox and Ask me first fixes
 2026-12-22_160350Z_browser-agent_e504d1d,2026-12-22T16:03:50Z,browser-agent,e504d1d,,cloud container,pass,220,0,10,"Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets"
+2026-12-22_161156Z_bench_9d09f01,2026-12-22T16:11:56Z,bench,9d09f01,,cloud container,fail,,,,"Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing"
+2026-12-22_161330Z_bench_9d09f01,2026-12-22T16:13:30Z,bench,9d09f01,,cloud container,fail,,,,"Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing"
 2026-12-22_161604Z_site_bd93670,2026-12-22T16:16:04Z,site,bd93670,,cloud container,pass,22,0,0,Public site after the browser guide update
+2026-12-22_161724Z_front-matter-nti152_8f76568,2026-12-22T16:17:24Z,front-matter-nti152,8f76568,,cloud container,invalid,,,,"INVALID (The gate script stopped at start because its work folder already existed. No document was rendered, converted or sent to the model, so the held-out set stayed unseen. The real first run follo"
+2026-12-22_161835Z_front-matter-nti152_8f76568,2026-12-22T16:18:35Z,front-matter-nti152,8f76568,,cloud container,invalid,,,,"INVALID (Incomplete: the recorder's default one-hour limit stopped it (exit 124) after 40 of 48 documents, so it has no score. Its saved answers were kept unread and completed by 2026-12-22_171915Z.):"
+2026-12-22_162340Z_bench_1a699c7,2026-12-22T16:23:40Z,bench,1a699c7,,cloud container,pass,,,,"Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing"
 2026-12-22_162529Z_runtime_dd65dea,2026-12-22T16:25:29Z,runtime,dd65dea,claude/engine-sandbox-refusals-179795117910327,cloud container,pass,19,0,0,"Sandbox refusals after the fix: every sandbox refuses what it promises, the helpers still work"
 2026-12-22_162718Z_runtime_dd65dea,2026-12-22T16:27:18Z,runtime,dd65dea,claude/engine-sandbox-refusals-179795117910327,cloud container,pass,12,0,0,"The runtime's isolation, supervisor and converter tests after the sandbox fix"
 2026-12-22_162722Z_runtime_dd65dea,2026-12-22T16:27:22Z,runtime,dd65dea,claude/engine-sandbox-refusals-179795117910327,cloud container,pass,89,0,0,"Library tests of every helper that runs in a sandbox, and of the list of system calls"
+2026-12-22_163135Z_bench_1a699c7,2026-12-22T16:31:35Z,bench,1a699c7,,cloud container,pass,,,,"Escalation measured: Qwen2.5 0.5B alone, 1.5B alone, and 0.5B asking 1.5B when unsure (300 test questions)"
+2026-12-22_164103Z_bench_1a699c7,2026-12-22T16:41:03Z,bench,1a699c7,,cloud container,pass,4,0,0,"Unit tests: escalation in decide, model pick, decision options, the comparison script (NBS-48, NXDB-74)"
 2026-12-22_164448Z_runtime_2b99292,2026-12-22T16:44:48Z,runtime,2b99292,,cloud container,pass,4083,0,140,"Category database on /api/chat, daily minutes of autonomous lessons"
 2026-12-22_164636Z_runtime-bml_b1e524c,2026-12-22T16:46:36Z,runtime-bml,b1e524c,main,cloud container,pass,2974,0,26,"Q2_K files in place by default (BML-1), and a client's thinking budget through the 9router gateway (BML-11)"
+2026-12-22_170404Z_claude-rust_56b7b4d,2026-12-22T17:04:04Z,claude-rust,56b7b4d,,cloud container,pass,1419,0,22,Settings import plan and 9router save question: every change is named
+2026-12-22_171218Z_browser-agent_2e6e6a9,2026-12-22T17:12:18Z,browser-agent,2e6e6a9,,cloud container,pass,2027,0,37,"Browser agent in the installers, and why a browser does not start"
+2026-12-22_171915Z_front-matter-nti152_8f76568,2026-12-22T17:19:15Z,front-matter-nti152,8f76568,,cloud container,fail,,,,front-matter-nti152
+2026-12-22_172609Z_site_312f5a5,2026-12-22T17:26:09Z,site,312f5a5,,cloud container,fail,42,2,0,"Engine site: start pages, five guides and the checked lab format"
+2026-12-22_172703Z_site_312f5a5,2026-12-22T17:27:03Z,site,312f5a5,,cloud container,pass,44,0,0,"Engine site: start pages, five guides and the checked lab format (after the test fix)"
+2026-12-22_173320Z_claude-rust_1b2d705,2026-12-22T17:33:20Z,claude-rust,1b2d705,,cloud container,pass,721,0,19,Settings import: what you allow is what is saved
+2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e,2026-12-22T17:49:35Z,front-matter-nti152-unit,7ba3a3e,,cloud container,pass,50,0,0,front-matter-nti152-unit
+2026-12-22_175010Z_runtime_7aae4f0,2026-12-22T17:50:10Z,runtime,7aae4f0,,cloud container,pass,23,0,0,Streamed /api/chat with tools answers with tool calls (NBS-57)
+2026-12-22_175220Z_child-safety-nti154-before_bddc814,2026-12-22T17:52:20Z,child-safety-nti154-before,bddc814,,cloud container,pass,101,0,1,child-safety-nti154-before
+2026-12-22_175701Z_site_ff01dab,2026-12-22T17:57:01Z,site,ff01dab,,cloud container,pass,53,0,0,"Public site: checker for commands, options, routes and variables on pages"
+2026-12-22_175913Z_child-safety-nti154_bddc814,2026-12-22T17:59:13Z,child-safety-nti154,bddc814,,cloud container,pass,105,0,1,child-safety-nti154
+2026-12-22_180141Z_browser-agent_32df4c1,2026-12-22T18:01:41Z,browser-agent,32df4c1,,cloud container,pass,653,0,25,"Browser agent: repeats reach the person, and the write gate holds in more places"

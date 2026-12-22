@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/nbs51/rec/engine57.sh /home/user/nbs56-engine

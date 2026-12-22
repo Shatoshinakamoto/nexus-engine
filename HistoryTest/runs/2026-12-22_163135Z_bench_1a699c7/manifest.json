@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ecab92ccba6f0257de94c156d3903a9ca70b668c784778cc04606ee4fbf2a298",
+   "size": 3021
+  },
+  "artifacts/compare.sh": {
+   "sha256": "0839996a5f73eceafc1aa182da09baf86c19834a946c0f28e5bc9a1364f19d62",
+   "size": 597
+  },
+  "command.txt": {
+   "sha256": "c43962faf5f8e2ceca6d13beddcf59355652f3069f0b8072fc0376595353d9bb",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "426a67d39dd0d1586618e82b18f607f6df3f7135acafdf31eb015db0fff92f10",
+   "size": 270
+  },
+  "logs/output.log": {
+   "sha256": "74e695de8bc898e79702a7413a071d86dcc7dedd5207b97596307b9db8d7baf2",
+   "size": 4301
+  },
+  "results/practice-rows.csv": {
+   "sha256": "a42866ab77f688261ecf54e1952ac76e3ba0463753ad13e2a0e8ce7358224c6b",
+   "size": 5880
+  },
+  "results/summary.txt": {
+   "sha256": "4588eba2e3d3dd9a3062e97746282c729a71ae63929bf6398aa0c7dd9f9eccfa",
+   "size": 285
+  },
+  "results/test-rows.csv": {
+   "sha256": "a048c8dec5a483ae613805488c7667b9758b2e4e76b52488779db971e9cccba2",
+   "size": 11640
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1620891e44be4be9ac751542fc4a11e70cd393817f731fd4cd5d3cb521c22dd4",
+  "run_id": "2026-12-22_162340Z_bench_1a699c7"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1a699c7ca21aaadd560100f97b87be9ec1d565b4",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:31:35Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_163135Z_bench_1a699c7",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Escalation measured: Qwen2.5 0.5B alone, 1.5B alone, and 0.5B asking 1.5B when unsure (300 test questions)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

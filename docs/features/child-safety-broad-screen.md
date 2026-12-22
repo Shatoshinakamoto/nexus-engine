@@ -183,6 +183,16 @@ scratch virtualenv of that study; nothing is added to the product.
   no longer count. The core does not know "kind" (tested), which is why the broad screen keeps the nearby-sexual-word
   case. Left as accepted risk: a bare "Kind" with no German word around it and a sexual word more than two words
   away passes the broad screen; the core uses "Kinder" and the other clear words and is unchanged. Run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`.
+- Ordinary words that begin like a sexual word (2026-12-22, NTI-154). The broad screen counts every word that begins
+  with a sexual stem, so it also refused "Sexta" (sixth, and Friday in Portuguese), "nuevo" and "nuestro" (new, our),
+  "Nudeln" (noodles), "rapero" (rapper), "kinkhoest" (whooping cough) and "fondly" next to a word for a child. A
+  reviewed list of whole words (`HARMLESS_WORDS` in `media_minor_detector.rs`) is now left out. It is a list of
+  exceptions, not of sexual words, so a compound or form that nobody listed is still caught. The exception holds only
+  for a word written plainly: spaced letters, hidden characters and leet digits still count. To add a word, check that
+  it has no sexual reading in any supported language, and add it with a text that must pass.
+- Still flagged on purpose, because a sexual reading exists: "nudo" (Spanish knot, Italian naked), "molestia" (Spanish
+  bother, Italian harassment), "molestar", "râpé" (French grated, folded to "rape"), "breastfeeding", "explicitly".
+  These remain false flags in ordinary texts about children.
 - A request split over two full sentences passes the core when the broad screen is off (accepted risk, section 3).
 - The switch is per runtime process; the desktop card does not write it to a config file. Use the environment
   variable to start with it off.
@@ -245,3 +255,5 @@ Runs:
 
 Plan and docs: [SECURITY-LOG](../SECURITY-LOG.md) 2026-12-13, [environment variables](../configuration/environment-variables.md),
 [real media production](real-media-production.md).
+- [`HistoryTest/runs/2026-12-22_175913Z_child-safety-nti154_bddc814`](../../HistoryTest/runs/2026-12-22_175913Z_child-safety-nti154_bddc814/RUN.md) (NTI-154: 105 tests, with ordinary texts and real forms per language) and
+  [`HistoryTest/runs/2026-12-22_175220Z_child-safety-nti154-before_bddc814`](../../HistoryTest/runs/2026-12-22_175220Z_child-safety-nti154-before_bddc814/RUN.md) (the 101 tests before the change).

@@ -1,0 +1,12 @@
+named second model: 7 sure, 4 accepted after asking again, 1 uncertain; as worked out here
+a second model that can't be opened: every answer is printed, 5 marked next_model_failed, exit code 1
+temperatures: 6 sure, 5 accepted, 1 uncertain; a missing or wrong temperature stops the command
+chosen by score: smallest larger model that is good enough, with its proof; another computer's 99 %, a model of the same size, one without a temperature and one with a refused licence are not taken; the newest run decides
+wrong or missing settings, names with terminal escapes and a bad last item stop the command before a model loads
+real models: qwen2.5-0.5b-instruct-q4_k_m (gsm8k 0.51), qwen2.5-1.5b-instruct-q4_k_m (gsm8k 0.72); asked for at least 0.72
+  small alone: 25 of 36 right, 39.1 s answering, 44.7 s in all
+  large alone: 31 of 36 right, 149.8 s answering, 174.0 s in all
+  escalating: 31 of 36 right, 123.9 s answering, 152.3 s in all
+  at 0.8: 10 sure, 17 accepted after asking again, 9 uncertain
+  one point above the best score no second model is taken, and the answers stay uncertain
+PASS: nbs_decide_escalate_check

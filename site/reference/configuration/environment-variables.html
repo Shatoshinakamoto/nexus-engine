@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
 <details class="side-group" open><summary>Configuration <span class="count">23</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (134)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (48)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -1100,7 +1100,7 @@ variables in this version.</p>
 <tbody>
 <tr>
 <td><code>NEXUS_LICENCE_ACCEPTED</code></td>
-<td>nexus-runtime server (<code>serve</code>), once at the first model load</td>
+<td>nexus-runtime server (<code>serve</code>), once at the first model load; <code>nexus-runtime decide --next-models-dir</code>, for a model that its score chooses (NBS-48)</td>
 <td>unset (gate off)</td>
 <td>comma-separated registry licence ids, at most 64 (<code>registry/unx-license-flags.json</code>), SPDX spellings accepted</td>
 <td>When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). A non-registry id or <code>unknown</code> in the list refuses every load (fail closed). (<a href="../features/licence-detection-and-pools.html">feature page</a> 2.5)</td>
@@ -1296,14 +1296,14 @@ variables in this version.</p>
 <tbody>
 <tr>
 <td><code>NEXUS_BENCH_PICK_KEY</code></td>
-<td>nexus-runtime <code>GET /v1/nexus/bench/pick</code> (read on every request)</td>
+<td>nexus-runtime <code>GET /v1/nexus/bench/pick</code> (read on every request); <code>nexus-runtime decide --next-models-dir</code> when <code>--next-key</code> is not given (NBS-48)</td>
 <td>unset (off: the route answers 409 <code>not_configured</code>)</td>
 <td>64 hex characters</td>
 <td>NBS-47: this computer's result-signing <strong>public</strong> key (<code>nexus-bench sign-result</code> prints it as <code>key</code>). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs <code>NEXUS_BENCH_PICK_RESULTS</code> too, else 409 <code>half_configured</code></td>
 </tr>
 <tr>
 <td><code>NEXUS_BENCH_PICK_RESULTS</code></td>
-<td>nexus-runtime <code>GET /v1/nexus/bench/pick</code> (read on every request)</td>
+<td>nexus-runtime <code>GET /v1/nexus/bench/pick</code> (read on every request); <code>nexus-runtime decide --next-models-dir</code> when <code>--next-results</code> is not given (NBS-48)</td>
 <td>unset (off)</td>
 <td>absolute folder path</td>
 <td>NBS-47: folder of this computer's signed result records. Plain files directly in it, up to 2,000, each verified before use; links are not followed (CWE-59). A relative path is refused (<code>bad_results_dir</code>, CWE-73). Keep the folder writable by you only: whoever can write there AND holds your signing key decides the pick</td>
@@ -1383,7 +1383,7 @@ None of them reaches the <code>nexus-browse</code> program: it starts with a cle
 <tr>
 <td><code>NEXUS_BROWSE_BIN</code></td>
 <td>NEXUS Desktop, <code>browse.start</code></td>
-<td>unset: <code>nexus-browse</code> next to the app, in its <code>bin/</code> folder, or in absolute <code>PATH</code> folders</td>
+<td>unset: <code>nexus-browse</code> in the installed app's <code>bin/</code> folder, next to the app, or in absolute <code>PATH</code> folders</td>
 <td>absolute path of <code>nexus-browse</code></td>
 <td>A relative value or a path that is not a file finds nothing (CWE-426); point it only at a build you trust, because the program gets the person's task and sites (<a href="../features/browser-agent.html#desktop-tools--browser-agent-nti-78">feature page</a>)</td>
 </tr>

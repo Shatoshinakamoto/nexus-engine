@@ -77,6 +77,8 @@ jobs:
           npm --prefix claude-ui ci --ignore-scripts
           npm --prefix claude-rust ci --ignore-scripts
 
+      # -p nexus-proxy also builds nexus-browse (Tools > Browser agent), which package.mjs adds to the Linux installers
+      # and refuses to do without (claude-rust/scripts/service-programs.mjs).
       - name: Build the service programs
         run: cargo build --release --locked -p nexus-proxy -p nexus-runtime
 

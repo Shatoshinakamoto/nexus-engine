@@ -1,0 +1,101 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 0.43s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/d6d78d3cd4b1d007/out/nexus_runtime-d6d78d3cd4b1d007)
+
+running 47 tests
+test audio_musicgen_candle::tests::sampling_is_greedy_at_zero_temperature_and_stays_in_top_k ... ok
+test api_surface::tests::file_handles_stay_inside_the_media_root ... ok
+test capability_router::tests::apply_records_bookkeeping_only_and_state_stays_display_safe ... ok
+test front_matter::tests::a_missing_or_generic_title_comes_from_the_headline ... ok
+test front_matter::tests::endpoint_and_model_checks ... ok
+test front_matter::tests::dates_in_many_forms ... ok
+test aggregate::tests::every_method_stays_near_the_honest_mean_with_30_percent_bad_updates ... ok
+test front_matter::tests::nti113_more_honorifics_and_trailing_roles ... ok
+test front_matter::tests::grounding_drops_what_the_document_does_not_say ... ok
+test front_matter::tests::nti151_the_title_answer_can_only_shorten_a_name ... ok
+test front_matter::tests::parse_is_strict_and_never_fails ... ok
+test front_matter::tests::nti113_authors_strip_honorifics_keep_companies_out_and_read_signers ... ok
+test front_matter::tests::yaml_cannot_be_broken_by_a_value ... ok
+test front_matter::tests::nti152_the_issuer_is_found_and_a_company_is_not_an_author ... ok
+test front_matter_signers::tests::addressed_people_and_the_labelled_line ... ok
+test front_matter_signers::tests::a_name_ends_at_the_line_break ... ok
+test front_matter_signers::tests::headline_skips_a_generic_heading ... ok
+test front_matter_signers::tests::nti151_title_marks_by_shape_and_trimming ... ok
+test front_matter_signers::tests::nti152_organisation_article ... ok
+test front_matter_signers::tests::mailboxes_departments_and_prose_are_not_signers ... ok
+test front_matter_signers::tests::nti152_quoted_people_and_lower_case_offices ... ok
+test front_matter_signers::tests::organisation_tail_and_initials ... ok
+test front_matter_signers::tests::roles_and_quoted_people_are_removed ... ok
+test guard_override_ttl::tests::zero_ttl_is_rejected_and_guard_stays_on ... ok
+test lora_train::media_tests::row_media_stays_inside_the_data_folder ... ok
+test media_plan::tests::the_frontier_stays_small ... ok
+test media_provenance::tests::a_wav_is_marked_in_the_file_and_the_riff_size_stays_correct ... ok
+test front_matter_signers::tests::signers_from_contact_lines_in_several_languages ... ok
+test merge_backend::run31_tests::merge_recipes_use_absolute_local_paths_for_the_offline_run ... ok
+test merge_backend::run31_tests::the_backend_env_blocks_the_network_and_forces_absolute_local_paths ... ok
+test metadata_hygiene::tests::real_producer_keys_case_and_local_values_do_not_leak ... ok
+test metadata_hygiene::tests::the_acceptance_corpus_leaves_no_local_detail ... ok
+test neuro_elastic::tests::requant_matches_the_reference_rounding_and_stays_close ... ok
+test ogec_vits::tests::sentences_split_and_stay_bounded ... ok
+test p2p_node_setup::tests::config_is_loopback_only_never_pulls_and_never_serves_master ... ok
+test paged_attention_kernel::tests::forked_parent_tail_stays_out_through_the_kernel ... ok
+test produced_component::cmp12_tests::cmp12_component_has_own_digest_local_provenance_and_no_inherited_trust ... ok
+test produced_component::cmp12_tests::cmp12_non_commercial_base_stays_non_commercial ... ok
+test bandwidth_vs_capacity_physics::tests::higher_bandwidth_less_ram_beats_lower_bandwidth_more_ram_and_local_probe_works ... ok
+test server::desktop_routes::tests::model_references_stay_in_the_models_folder_or_are_real_nexus_files ... ok
+test remote_records::tests::insert_refuses_local_and_upstream_local_records ... ok
+test server::tests::test_localhost_cors_allow_list ... ok
+test tool_share_connector::tests::gateway_urls_are_https_or_loopback_http_only ... ok
+test voice_cascade_run::tests::defaults_are_the_small_local_models ... ok
+test training_consent_link::tests::a_job_without_a_folder_is_stamped_so_a_late_output_stays_quarantined ... ok
+test ogec_decode::tests::tiled_equals_full_for_a_local_decoder ... ok
+test front_matter_signers::tests::a_contact_line_deep_inside_a_long_document_is_ignored ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 1578 filtered out; finished in 0.09s
+
+     Running tests/front_matter_stays_local.rs (target/debug/build/nexus-runtime/2431d95f3c236afd/out/front_matter_stays_local-2431d95f3c236afd)
+
+running 3 tests
+test a_proxy_setting_never_receives_the_document ... ok
+test an_address_that_is_not_local_is_refused ... ok
+test a_redirect_never_receives_the_document ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
