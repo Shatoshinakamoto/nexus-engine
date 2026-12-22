@@ -210,10 +210,12 @@ Remove-Item Env:NEXUS_KV_DTYPE
 python -I scripts\real\needle_check.py compare --base "$W\needle_f32.json" --cand "$W\needle_f16.json" "$W\needle_int8c.json"
 ```
 
-**4. Decode speed and closeness at 8,192 tokens of context** (all formats in one run; the text is the needle document):
+**4. Decode speed and closeness at 8,192 tokens of context** (all formats in one run; the text is the needle document,
+34,415 bytes, SHA-256 `7fcde05e3d4d06024e9657ce65e4f2d3636a921fc54b7b289cb4880979e1a312`; the first command prints both,
+and they must match):
 
 ```powershell
-python -I scripts\real\needle_check.py prompt --lines 400 --depth 50 | Set-Content -Encoding utf8 "$W\text.txt"
+python -I scripts\real\needle_check.py prompt --lines 400 --depth 50 --out "$W\text.txt"
 & "$R\target\release\examples\bsl16_kv_fidelity.exe" "$W\models\$M.gguf" "$W\text.txt" 8192 128 | Tee-Object "$W\fidelity.txt"
 ```
 

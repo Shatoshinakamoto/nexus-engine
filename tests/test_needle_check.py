@@ -9,11 +9,13 @@ Inputs: temporary folders; a stub server bound to an ephemeral loopback port; ho
 Outputs: unittest results.
 Security: test-only code, never shipped (NIST SP 800-218 PW.8). The hostile inputs check the loopback allow-list
     (CWE-918), refused redirects (CWE-601), the reply size cap (CWE-400), field type checks (CWE-20) and printable
-    output (CWE-150, CWE-117). The stub binds 127.0.0.1 only and serves no file (NIST SP 800-53 SC-7).
+    output (CWE-150, CWE-117). The stub binds 127.0.0.1 only and serves no file (NIST SP 800-53 SC-7). Written files
+    must have the same bytes on Windows and Linux, so that a SHA-256 names the text (NIST SP 800-53 SI-7).
 Dependencies: Python 3.9+ standard library.
 Run: python3 -I -m unittest discover -s tests -p "test_needle_check.py"
 """
 import contextlib
+import hashlib
 import http.server
 import importlib.util
 import io
@@ -25,6 +27,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # The script is loaded by path, as the other script tests in this folder do, so `scripts/` needs no package file.
@@ -51,6 +54,16 @@ def run_cli(*argv: str) -> tuple[int, str, str]:
         except SystemExit as exc:
             code = exc.code if isinstance(exc.code, int) else 2
     return code, out.getvalue(), err.getvalue()
+
+
+REAL_OPEN = io.open
+
+
+def open_like_windows(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, *rest):
+    """`open` with Python's defaults on Windows: a text file opened without `newline` writes CRLF."""
+    if "b" not in mode and newline is None and "w" in mode:
+        newline = "\r\n"
+    return REAL_OPEN(file, mode, buffering, encoding, errors, newline, *rest)
 
 
 class StubServer:
@@ -545,6 +558,41 @@ class PromptCommand(unittest.TestCase):
         self.assertIn("needle after line 2", err)
         code, _, _ = run_cli("prompt", "--lines", "0", "--depth", "50")
         self.assertEqual(code, 2)
+
+
+class WrittenFiles(TemporaryFolderCase):
+    def test_the_prompt_file_has_the_same_bytes_on_every_system(self):
+        linux, windows = self.folder / "linux.txt", self.folder / "windows.txt"
+        code, stdout, err = run_cli("prompt", "--lines", "40", "--depth", "50", "--out", str(linux))
+        self.assertEqual((code, stdout), (0, ""))
+        # `os.fdopen` and `open` both end in `io.open`, so this switches the Windows default on for the script.
+        with mock.patch("io.open", open_like_windows), mock.patch("builtins.open", open_like_windows):
+            code, _, _ = run_cli("prompt", "--lines", "40", "--depth", "50", "--out", str(windows))
+        self.assertEqual(code, 0)
+        data = linux.read_bytes()
+        self.assertEqual(windows.read_bytes(), data)
+        self.assertEqual(data, (needle_check.build_prompt(40, 50)[0] + "\n").encode("utf-8"))
+        self.assertNotIn(b"\r", data)
+        # The digest on stderr is the one of the file, so the PC and the cloud can compare their texts.
+        self.assertIn(f"{len(data)} bytes, SHA-256 {hashlib.sha256(data).hexdigest()}", err)
+
+    def test_a_result_file_has_the_same_bytes_on_every_system(self):
+        data = {"label": "f32", "cases": [{"found": True, "reply": "48213"}]}
+        linux, windows = self.folder / "linux.json", self.folder / "windows.json"
+        needle_check.write_json_atomic(str(linux), data)
+        with mock.patch("io.open", open_like_windows), mock.patch("builtins.open", open_like_windows):
+            needle_check.write_json_atomic(str(windows), data)
+        self.assertEqual(windows.read_bytes(), linux.read_bytes())
+        self.assertNotIn(b"\r", linux.read_bytes())
+        self.assertEqual(json.loads(linux.read_bytes()), data)
+
+    def test_a_prompt_file_that_cannot_be_written_is_a_usage_error(self):
+        for bad in (str(self.folder), str(self.folder / "missing" / "p.txt")):
+            code, stdout, err = run_cli("prompt", "--lines", "4", "--depth", "50", "--out", bad)
+            self.assertEqual((code, stdout), (2, ""), bad)
+            self.assertIn("ERROR", err)
+        # Nothing is left behind, not even a temporary file.
+        self.assertEqual(list(self.folder.iterdir()), [])
 
 
 if __name__ == "__main__":

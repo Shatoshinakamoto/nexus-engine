@@ -15,7 +15,7 @@ Purpose
 Subcommands
     run      calibrate the prompt size on the endpoint, send every case (context length x depth), write a result file
     compare  compare result files of the same model: a candidate must find every needle the baseline found
-    prompt   print the exact prompt of one case (no network), to read what the model is given
+    prompt   print or write the exact prompt of one case (no network), to read it or to give it to another tool
 
 Inputs (trust boundaries)
     * Command line: operator input, checked against allow-lists (type, range, format) before any use (CWE-20).
@@ -27,6 +27,8 @@ Outputs
     * ``run``: a JSON result file (schema ``nexus-needle-check-v1``) and a table on stdout.
     * ``compare``: a table on stdout. Exit code 0 pass, 1 a needle was lost, 2 usage or files not comparable, 3 the
       endpoint failed or answered in a form this tool cannot read.
+    * ``prompt``: the text on stdout or in the file named by ``--out``, and its size and SHA-256 on stderr.
+    Files are UTF-8 with LF line ends on every system, so one text has one SHA-256 (NIST SP 800-53 SI-7).
     Archive result files with ``scripts/history_test.py`` (kind ``eval``).
 
 Security controls
@@ -452,8 +454,14 @@ def check_out_path(path: str) -> str:
     return folder
 
 
-def write_json_atomic(path: str, data: dict) -> None:
-    """Write ``data`` as JSON to ``path`` through a temporary file in the same folder.
+def write_text_atomic(path: str, text: str) -> None:
+    """Write ``text`` as UTF-8 with LF line ends to ``path`` through a temporary file in the same folder.
+
+    The line end is named because Python would write CRLF on Windows: the same text would then have another SHA-256
+    there, and another tool would read other tokens.
+
+    Raises:
+        UsageError: when ``path`` cannot take the file (see ``check_out_path``).
 
     Security:
         The temporary file is made by ``tempfile`` with an unpredictable name and owner-only access, then moved into
@@ -463,9 +471,8 @@ def write_json_atomic(path: str, data: dict) -> None:
     folder = check_out_path(path)
     handle, temp_path = tempfile.mkstemp(prefix=".needle-", suffix=".tmp", dir=folder)
     try:
-        with os.fdopen(handle, "w", encoding="utf-8") as stream:
-            json.dump(data, stream, indent=2, sort_keys=True)
-            stream.write("\n")
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
         os.replace(temp_path, path)
     except BaseException:
         # Leave no temporary file behind on any failure.
@@ -474,6 +481,11 @@ def write_json_atomic(path: str, data: dict) -> None:
         except OSError:
             pass
         raise
+
+
+def write_json_atomic(path: str, data: dict) -> None:
+    """Write ``data`` as JSON to ``path`` (see ``write_text_atomic``)."""
+    write_text_atomic(path, json.dumps(data, indent=2, sort_keys=True) + "\n")
 
 
 def cmd_run(args) -> int:
@@ -642,10 +654,23 @@ def cmd_compare(args) -> int:
 
 
 def cmd_prompt(args) -> int:
-    """``prompt``: print the exact prompt of one case. Returns the exit code."""
+    """``prompt``: print the exact prompt of one case, or write it to ``--out``. Returns the exit code.
+
+    The size and SHA-256 on stderr are those of the text with LF line ends. A file written with ``--out`` has exactly
+    these bytes on every system; what a shell makes of the printed text (CRLF, a byte order mark) is not under the
+    control of this script.
+    """
     prompt, before = build_prompt(args.lines, args.depth)
-    print(prompt)
-    print(f"[{args.lines} filler lines, needle after line {before}]", file=sys.stderr)
+    data = (prompt + "\n").encode("utf-8")
+    if args.out is None:
+        print(prompt)
+    else:
+        write_text_atomic(args.out, prompt + "\n")
+    print(
+        f"[{args.lines} filler lines, needle after line {before}, {len(data)} bytes, "
+        f"SHA-256 {hashlib.sha256(data).hexdigest()}]",
+        file=sys.stderr,
+    )
     return 0
 
 
@@ -723,9 +748,10 @@ def build_parser() -> argparse.ArgumentParser:
     compare.add_argument("--base", required=True, help="result file of the baseline setting")
     compare.add_argument("--cand", required=True, nargs="+", help="result files of the settings under test")
 
-    prompt = commands.add_parser("prompt", help="print the prompt of one case (no network)")
+    prompt = commands.add_parser("prompt", help="print or write the prompt of one case (no network)")
     prompt.add_argument("--lines", required=True, type=_int_in(1, MAX_LINES, "--lines"), help="filler lines")
     prompt.add_argument("--depth", required=True, type=_int_in(0, 100, "--depth"), help="needle position in percent")
+    prompt.add_argument("--out", help="write the text to this file (UTF-8, LF line ends) instead of printing it")
     return parser
 
 

@@ -20,7 +20,7 @@ python3 -I scripts/real/needle_check.py run     --endpoint http://127.0.0.1:PORT
                                                 [--context-tokens N [N ...]] [--depths P [P ...]]
                                                 [--max-tokens N] [--request-timeout SEC]
 python3 -I scripts/real/needle_check.py compare --base FILE --cand FILE [FILE ...]
-python3 -I scripts/real/needle_check.py prompt  --lines N --depth P
+python3 -I scripts/real/needle_check.py prompt  --lines N --depth P [--out FILE]
 ```
 
 **Privileges.** An ordinary user. No root. `run` talks to a model server on the same machine and writes one result
@@ -32,7 +32,7 @@ file; `compare` and `prompt` use no network.
 |---|---|---|
 | `run` | Measures on the endpoint how many tokens one filler line costs (two short requests with a one-token answer, using the endpoint's own `usage.prompt_tokens`). Then, for every context length and every depth, it builds the document, sends it with the question to `/v1/chat/completions` (greedy: `temperature` 0, no streaming) and records whether the reply holds the answer. Prints a table and writes the result file. | loopback only |
 | `compare` | Reads a baseline result file and one or more candidate files of the same model. A candidate fails when it did not find a needle that the baseline found. Files from another model, with other cases or with other prompts are refused. It also shows the candidate's KV store size in percent of the baseline, when both files hold it; that number is information and does not change the verdict. | no |
-| `prompt` | Prints the exact prompt of one case, so you can read what the model is given. | no |
+| `prompt` | Prints the exact prompt of one case, so you can read what the model is given, or writes it to a file for another tool. Its size and SHA-256 go to stderr. | no |
 
 The document is a made-up station log, one line per entry:
 
@@ -62,13 +62,14 @@ and no filler line can hold the answer (readings have three digits; the builder 
 | compare | `--cand` | paths | required | 1 to 8 result files | The settings under test. |
 | prompt | `--lines` | whole number | required | 1 to 20000 | Filler lines. |
 | prompt | `--depth` | whole number | required | 0 to 100 | Needle position in percent. |
+| prompt | `--out` | path | none (print) | a file in an existing folder | Write the text to this file instead of printing it. An existing file is replaced. Use it when another program reads the text: a shell may change line ends or add a byte order mark on the way. |
 
 There are no short forms.
 
 **Security implications of the options.** `--endpoint` is the only option that reaches the network, and it accepts
 loopback addresses only: the script cannot be pointed at another machine. There is no option that turns this off, that
-follows redirects, that sends a key or that changes TLS behaviour. `--out` writes exactly the file you name; keep it
-inside a folder of your own.
+follows redirects, that sends a key or that changes TLS behaviour. `--out` replaces exactly the file you name without
+asking; keep it inside a folder of your own.
 
 ## Environment, exit codes, output
 
@@ -94,6 +95,8 @@ request to the loopback endpoint never goes through a proxy.
 | `cases[]` | Per case: `context_tokens` (target), `depth_percent`, `lines`, `needle_after_line`, `prompt_sha256`, `prompt_tokens` and `completion_tokens` (as the endpoint reported them), `seconds` (wall time of the request), `found`, `reply` (at most 200 printable characters), `telemetry`. |
 | `cases[].telemetry` | Numbers that `nexus-runtime serve` reports for the request, when it sends them: `kv_cache_bytes` (size of the key/value store after the request), `tokens_per_sec` (decode speed; rough here, because the answer is only a few tokens long), `ttft_ms` (time to the first token, which is the prefill) and `total_ms`. Empty for other servers. |
 | `found`, `total` | Needles found and cases sent. |
+
+Every file is UTF-8 with LF line ends, on Windows too, so the same prompt has the same SHA-256 on every machine.
 
 Errors are one line on stderr, starting with `ERROR` (exit code 2) or `UNKNOWN` (exit code 3).
 
@@ -123,6 +126,9 @@ python3 -I scripts/real/needle_check.py compare --base needle_f32.json --cand ne
 #      16000    90%       yes         no     27.1%  LOST
 #   baseline found 9, candidate found 8, lost 1
 #   FAILED  a candidate lost a needle that the baseline found
+
+# Common: a long text for another tool. The SHA-256 on stderr is the same on every machine.
+python3 -I scripts/real/needle_check.py prompt --lines 400 --depth 50 --out text.txt
 
 # Advanced: a quick look with short contexts and more depths.
 python3 -I scripts/real/needle_check.py run --endpoint http://127.0.0.1:11500 --model my-model --label quick \
@@ -183,7 +189,7 @@ are refused instead of being allowed with a warning.
 
 ## Tests
 
-`tests/test_needle_check.py`, 26 tests, run by the CI job "E2E suite validation":
+`tests/test_needle_check.py`, 29 tests, run by the CI job "E2E suite validation":
 
 ```
 python3 -I -m unittest discover -s tests -p "test_needle_check.py"
@@ -193,5 +199,6 @@ They use a small HTTP server on `127.0.0.1` in place of the runtime, and cover: 
 needle once and at the asked depth, no filler line with the answer), the size planning, the loopback allow-list
 (20 refused URLs), a full run (greedy requests, calibration, result file), a proxy in the environment that must be
 ignored, hostile replies (not JSON, too large, wrong types, a redirect, control characters), the runtime's numbers
-(copied when they are plain numbers, dropped otherwise), and `compare` (lost needle, files that do not match, a
-hostile label).
+(copied when they are plain numbers, dropped otherwise), `compare` (lost needle, files that do not match, a
+hostile label), and written files (the same bytes with Python's Windows defaults switched on, nothing left behind when
+a file cannot be written).
