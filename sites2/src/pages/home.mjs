@@ -244,12 +244,12 @@ export function home(h, facts) {
   ${synapse({ w: 1600, h: 520, count: 90, seed: 77, inner: 0.55, outer: 1.0, cls: 'closing-synapse' })}
   <div class="wrap closing-in">
     <h2 id="closing-title">Run it yourself.<br>Check it yourself.</h2>
-    <p class="lead">The alpha is a pre-release: unsigned engine binaries for Windows and Linux PCs with an Intel or AMD processor and for Macs with an Apple chip, and the source to build everything else.</p>
+    <p class="lead">The alpha is a pre-release: unsigned engine binaries for Windows and Linux on Intel or AMD, and for Macs with an Apple chip. The source builds everything else.</p>
     <div class="actions">
       <a class="btn btn-lg" href="${links.release}" aria-describedby="alpha-4" ${EXT}>Download from GitHub</a>
       <a class="btn btn-ghost btn-lg" href="${gh('HistoryTest')}" ${EXT}>Read the test history</a>
     </div>
-    <p class="notice" id="alpha-4" role="note"><span class="announce-tag">Alpha 4</span><span>Two things to know first. If a proxy server is set on your computer, this download can send your chats to it; the source is already fixed (<a class="link" href="${feat('local-only-http')}" ${EXT}>how to avoid it</a>). On Linux, its model runtime needs glibc 2.43 or newer. Ubuntu 26.04 has that version, Ubuntu 24.04 does not, so there it does not start (<a class="link" href="${root}desktop/#start">one you build yourself</a> does).</span></p>
+    <p class="notice" id="alpha-4" role="note"><span class="announce-tag">Alpha 4</span><span>Two things to know first. If a proxy server is set on your computer, this download can send your chats to it; the source is already fixed (<a class="link" href="${feat('local-only-http')}" ${EXT}>how to avoid it</a>). On Linux, its model runtime needs glibc 2.43, which Ubuntu 26.04 has. On 24.04 it does not start, but <a class="link" href="${root}desktop/#start">one you build yourself</a> does.</span></p>
   </div>
 </section>
 `;

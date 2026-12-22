@@ -8,7 +8,8 @@
  *          the pages still work with scripts switched off and with reduced motion, and that
  *          the browser reports no error and no content-security-policy violation. It also
  *          clicks every download button and checks that the visitor sees the note on what to
- *          know first together with the link to the release.
+ *          know first together with the link to the release, and it jumps to every section of
+ *          every page and checks that the section starts just below the header bar.
  *          With --shots it also saves screenshots at several screen sizes.
  *          Checks that only look at one freshly opened page run side by side (up to four at
  *          a time, never more than the computer has cores); the checks that press keys and
@@ -480,8 +481,8 @@ function findFaintText() {
 
     // ---- 5b. Every download button leads to what to know first (CWE-345)
     // The release has a known privacy fault, so its link and the whole note about it must be on the screen together,
-    // on a laptop and on a phone, whichever button was used.
-    await sideBySide(PAGES.flatMap((p) => [{ w: 1440, h: 900 }, { w: 390, h: 844 }].map((size) => async (report) => {
+    // on two laptop and two phone screens, whichever button was used.
+    await sideBySide(PAGES.flatMap((p) => [{ w: 1440, h: 900 }, { w: 1280, h: 720 }, { w: 390, h: 844 }, { w: 360, h: 800 }].map((size) => async (report) => {
       const wrong = [];
       let count = 1;
       for (let i = 0; i < count; i += 1) {
@@ -505,6 +506,30 @@ function findFaintText() {
         await context.close();
       }
       report(`${p.key} at ${size.w} px: every download button shows the release link together with the whole note on what to know first`, count >= 3 && wrong.length === 0, wrong.join(' | ') || `only ${count} buttons found`);
+    })));
+
+    // ---- 5c. A jump inside a page shows the beginning of the section
+    // The header bar covers the top of the screen. After a jump the section's content must start below the bar and
+    // close to it, and the section before it must be out of sight behind the bar.
+    await sideBySide(PAGES.flatMap((p) => [{ w: 1440, h: 900 }, { w: 390, h: 844 }].map((size) => async (report) => {
+      const { context, page } = await open(browser, base + p.path, { viewport: { width: size.w, height: size.h }, colorScheme: 'dark', reducedMotion: 'reduce' });
+      const seen = await page.evaluate(async () => {
+        const wrong = [];
+        // A tab panel is a section with an id as well, but nothing links to it.
+        const sections = [...document.querySelectorAll('main section[id]')].filter((s) => s.getAttribute('role') !== 'tabpanel');
+        for (const s of sections) {
+          window.location.hash = '';
+          window.location.hash = s.id;
+          await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+          const bar = document.querySelector('[data-top]').getBoundingClientRect().bottom;
+          const top = s.getBoundingClientRect().top;
+          const content = top + parseFloat(getComputedStyle(s).paddingTop);
+          if (top > bar || content < bar + 8 || content > bar + 64) wrong.push(`#${s.id}: the section starts at ${Math.round(top)}, its content at ${Math.round(content)}, the bar ends at ${Math.round(bar)}`);
+        }
+        return { count: sections.length, wrong };
+      });
+      report(`${p.key} at ${size.w} px: a jump to any of its ${seen.count} sections shows the section from its beginning, just below the header bar`, seen.count >= 3 && seen.wrong.length === 0, seen.wrong.join(' | ') || `only ${seen.count} sections found`);
+      await context.close();
     })));
 
     // ---- 6. Scripts switched off: everything is still there

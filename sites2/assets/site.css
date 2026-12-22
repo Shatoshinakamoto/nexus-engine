@@ -248,7 +248,9 @@ svg.arrow { width: 1.1em; height: 1.1em; flex: none; transition: translate .25s 
 /* ---------- Sections ---------- */
 .section { padding-block: var(--section); }
 .section-alt { border-block: 1px solid var(--line); background: var(--bg-2); }
-.section[id], .closing[id] { scroll-margin-top: 4rem; }
+/* A jump to a section puts its first line just under the header bar. html has a scroll padding of 5.5rem for that bar;
+   the section's own top padding is taken off again here, or a third of the screen above the heading stays empty. */
+.section[id] { scroll-margin-top: calc(1rem - var(--section)); }
 .section-head { max-width: 46rem; margin-bottom: clamp(2.5rem, 5vw, 4.5rem); }
 .section-head-center { margin-inline: auto; text-align: center; }
 .section-head-center .section-lead { margin-inline: auto; }
@@ -354,8 +356,9 @@ html.js .term.is-armed [data-step].is-on { opacity: 1; translate: 0; transition:
 @media (max-width: 61.99rem) { .paths { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Closing call ---------- */
-.closing { position: relative; overflow: clip; padding-block: clamp(5rem, 12vw, 12rem); border-top: 1px solid var(--line); text-align: center;
+.closing { --closing: clamp(5rem, 12vw, 12rem); position: relative; overflow: clip; padding-block: var(--closing); border-top: 1px solid var(--line); text-align: center;
   background: radial-gradient(50rem 24rem at 50% 100%, color-mix(in srgb, var(--c3) calc(var(--glow) * 120%), transparent), transparent 70%), var(--bg); }
+.closing[id] { scroll-margin-top: calc(1rem - var(--closing)); }
 .closing-in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
 .closing h2 { font-size: clamp(2.4rem, 5.4vw + .6rem, 5.5rem); line-height: .98; letter-spacing: -.04em; }
 .closing-synapse { position: absolute; left: 50%; top: 50%; width: max(70rem, 100%); translate: -50% -50%; opacity: .6; -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, transparent 45%, #000 85%); mask-image: radial-gradient(ellipse 50% 50% at center, transparent 45%, #000 85%); }
