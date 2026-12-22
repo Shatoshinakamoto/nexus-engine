@@ -1,0 +1,27 @@
+    Checking serde v1.0.230
+    Checking rustls-webpki v0.103.17
+    Checking once_cell v1.21.4
+    Checking clap v4.6.8
+    Checking nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+    Checking nexus-codescan v0.1.0 (/home/user/nexus-engine/crates/nexus-codescan)
+    Checking rustls v0.23.46
+    Checking nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+    Checking nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+    Checking nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Finished `dev` profile [unoptimized] target(s) in 26.80s
+test kinds::tests::quorum_package ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test packs::tests::real_vectors_verify_with_both_verifiers ... ok
+test packs::tests::tampered_pack_refused ... ok
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.57s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  "kind": "embodied-pack",
+  "ok": true,
+  "ok": true,
+error: pack_bad_pack
+PASS cli pack kinds
