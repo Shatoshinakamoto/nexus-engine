@@ -1,3 +1,13 @@
+## 2026-12-22 — Runtime model pick: opt-in, management only, own results only (NBS-47)
+- **Type:** hardening (new opt-in route)
+- **CVE / CWE / advisory:** none. CWE-345, CWE-636, CWE-59, CWE-73, CWE-367, CWE-400, CWE-770, CWE-20, CWE-200, CWE-209.
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/bench_pick.rs` (new), `src/server.rs` (route and management list), `src/lib.rs`. No new dependencies.
+- **What changed:** new route `GET /v1/nexus/bench/pick`. It is on the management list, answers 409 and reads nothing until `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` are both set, and refuses a relative results folder. Result files are verified before use; only those signed by the configured key count. A model is identified by the hash of its bytes; a file whose size changed while it was read is dropped.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7); a foreign record, a renamed file or a query with NaN, out-of-range limits or unknown fields cannot produce a pick (NIST SI-7, SI-10); work is bounded: at most 2,000 result files and 1,000 models, hashing stops at the first passing model, ids are remembered in a bounded map, one pick at a time on a blocking thread; only fixed error codes are returned.
+- **Accepted risk:** a file changed without a new size or change time keeps its remembered id until the runtime restarts; the pick is advice to the caller and the model loader still checks what it loads. Whoever can write to the results folder and holds the signing key decides the pick: keep both owner-only.
+- **Verification:** `cargo test --locked -p nexus-runtime --lib bench_` (2 passed, `HistoryTest/runs/2026-12-22_104837Z_bench_13c75d5`); `scripts/real/nbs_runtime_pick_routes.sh` with a real model (`HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5`, pass).
+
 ## 2026-12-22 — Compressed latent KV cache for MLA models (BML-6)
 - **Type:** hardening (extends an opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-125 / CWE-787 (row length checked before a page is written; page, group, centre, head and output sizes checked before the kernel reads), CWE-754 (a NaN or infinite latent is refused instead of becoming int8 zeros; non-finite scores still fail closed), CWE-20 (`NEXUS_KV_DTYPE` keeps its exact allow-list), NIST SI-7 (a disk prefix whose two copies of a latent row differ is refused).

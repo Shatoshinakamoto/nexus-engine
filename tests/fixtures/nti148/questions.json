@@ -1,0 +1,195 @@
+[
+ {
+  "q": "How many bytes is one IQ1_S block?",
+  "key": [
+   "50"
+  ],
+  "file": "iq-quant-dequant.md"
+ },
+ {
+  "q": "How many bytes is one IQ4_XS block?",
+  "key": [
+   "136"
+  ],
+  "file": "iq-quant-dequant.md"
+ },
+ {
+  "q": "How many bytes is one IQ3_S block?",
+  "key": [
+   "110"
+  ],
+  "file": "iq-quant-dequant.md"
+ },
+ {
+  "q": "How many weights does one IQ4_NL block hold?",
+  "key": [
+   "32"
+  ],
+  "file": "iq-quant-dequant.md"
+ },
+ {
+  "q": "How many entries does the IQ2_XS grid have?",
+  "key": [
+   "512"
+  ],
+  "file": "iq-quant-dequant.md"
+ },
+ {
+  "q": "What does the IQ decoder do with a NaN or infinite scale?",
+  "key": [
+   "0.0"
+  ],
+  "file": "iq-quant-dequant.md"
+ },
+ {
+  "q": "In which file do the IQ grid codebooks live?",
+  "key": [
+   "iq_grids.rs"
+  ],
+  "file": "iq-quant-dequant.md"
+ },
+ {
+  "q": "How many IQ formats does the dequantizer decode?",
+  "key": [
+   "nine",
+   "9"
+  ],
+  "file": "iq-quant-dequant.md"
+ },
+ {
+  "q": "About how many random cases does the drift-bound test generate?",
+  "key": [
+   "300"
+  ],
+  "file": "quantization-drift-bounds.md"
+ },
+ {
+  "q": "Which random number generator does the drift-bound test use?",
+  "key": [
+   "xorshift64"
+  ],
+  "file": "quantization-drift-bounds.md"
+ },
+ {
+  "q": "What is the per-element rounding error bound in units of alpha?",
+  "key": [
+   "0.5"
+  ],
+  "file": "quantization-drift-bounds.md"
+ },
+ {
+  "q": "Which roadmap item calls for property-based quantization drift bounds?",
+  "key": [
+   "D12"
+  ],
+  "file": "quantization-drift-bounds.md"
+ },
+ {
+  "q": "What is alpha in the ternary quantizer?",
+  "key": [
+   "absmean",
+   "mean"
+  ],
+  "file": "quantization-drift-bounds.md"
+ },
+ {
+  "q": "Which command runs the drift-bound test?",
+  "key": [
+   "quant_drift_bounds"
+  ],
+  "file": "quantization-drift-bounds.md"
+ },
+ {
+  "q": "How many outbound text paths does the mesh egress check list in its table?",
+  "key": [
+   "three",
+   "3"
+  ],
+  "file": "mesh-egress.md"
+ },
+ {
+  "q": "What does the ledger export path do with a row that holds a likely secret?",
+  "key": [
+   "refuse"
+  ],
+  "file": "mesh-egress.md"
+ },
+ {
+  "q": "What does the mesh delta path do with a likely secret?",
+  "key": [
+   "scrub",
+   "redact"
+  ],
+  "file": "mesh-egress.md"
+ },
+ {
+  "q": "Which file holds the single wire-side secret check?",
+  "key": [
+   "mesh_egress.rs"
+  ],
+  "file": "mesh-egress.md"
+ },
+ {
+  "q": "What marker prefix is listed for GitHub tokens that start with ghp?",
+  "key": [
+   "ghp_"
+  ],
+  "file": "mesh-egress.md"
+ },
+ {
+  "q": "How long can an inference swarm grant window be at most?",
+  "key": [
+   "1 h"
+  ],
+  "file": "swarm-grants.md"
+ },
+ {
+  "q": "How long can a training grant window be at most?",
+  "key": [
+   "24 h"
+  ],
+  "file": "swarm-grants.md"
+ },
+ {
+  "q": "How many live grants can the grant store hold?",
+  "key": [
+   "64"
+  ],
+  "file": "swarm-grants.md"
+ },
+ {
+  "q": "How many members can a grant have?",
+  "key": [
+   "2-16",
+   "16"
+  ],
+  "file": "swarm-grants.md"
+ },
+ {
+  "q": "What string is placed before the grant text when it is signed?",
+  "key": [
+   "P2P-AI-NEXUS-GRANT-V1"
+  ],
+  "file": "swarm-grants.md"
+ },
+ {
+  "q": "Who invented the IQ quantization formats first?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "How many users run the swarm grants every day?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "Which GPU model was used to benchmark the drift bounds?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "What colour is the mesh egress warning banner?",
+  "key": [],
+  "file": ""
+ }
+]

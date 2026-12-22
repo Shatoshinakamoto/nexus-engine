@@ -339,6 +339,23 @@ pub fn attribute(answer: &str, shown: &[ShownPassage], question: &str) -> Vec<An
     out
 }
 
+/// Words for ranking (NTI-148): [`words`] plus the parts of hyphen and underscore words, so a question about "section"
+/// matches "per-section" and "records" matches "MAX_RECORDS". The joined word is kept too.
+fn rank_words(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for w in words(text) {
+        if w.contains(['-', '_']) {
+            out.extend(
+                w.split(['-', '_'])
+                    .filter(|p| p.chars().count() > 1 && !STOP.contains(p))
+                    .map(str::to_string),
+            );
+        }
+        out.push(w);
+    }
+    out
+}
+
 /// BM25 ranking of candidate passages for a query (k1 1.2, b 0.75; NTI-114: heading words count 3x more).
 fn bm25_top(cands: &[(i64, String, String, String)], query: &str, k: usize) -> Vec<usize> {
     let tfs: Vec<HashMap<String, usize>> = cands
@@ -348,7 +365,7 @@ fn bm25_top(cands: &[(i64, String, String, String)], query: &str, k: usize) -> V
             for line in text.lines() {
                 let t = line.trim_start();
                 let weight = if t.starts_with('#') { 3 } else { 1 };
-                for w in words(t) {
+                for w in rank_words(t) {
                     *m.entry(w).or_insert(0) += weight;
                 }
             }
@@ -367,7 +384,7 @@ fn bm25_top(cands: &[(i64, String, String, String)], query: &str, k: usize) -> V
             *df.entry(w.as_str()).or_insert(0) += 1;
         }
     }
-    let q: Vec<String> = words(query);
+    let q: Vec<String> = rank_words(query);
     let mut scored: Vec<(f64, usize)> = tfs
         .iter()
         .enumerate()
@@ -1010,5 +1027,34 @@ mod tests {
         assert_eq!(window("short text", "anything", 1000), "short text");
         let w2 = window(&text, "zebra", 1000);
         assert_eq!(w2, text.chars().take(1000).collect::<String>());
+    }
+
+    #[test]
+    fn nti148_hyphen_and_underscore_words_match_their_parts() {
+        let cands = vec![
+            (
+                1,
+                "docs".into(),
+                "a.md".into(),
+                "General notes about parsing and caches and widgets.".into(),
+            ),
+            (
+                2,
+                "docs".into(),
+                "b.md".into(),
+                "Bounded: per-section record counts (`MAX_RECORDS = 256`) before any allocation."
+                    .into(),
+            ),
+        ];
+        let top = bm25_top(
+            &cands,
+            "How many records per section does the parser allow?",
+            2,
+        );
+        assert_eq!(top[0], 1); // index 1 = the passage holding per-section / MAX_RECORDS
+        assert_eq!(
+            rank_words("per-section MAX_RECORDS"),
+            ["section", "per-section", "max", "records", "max_records"]
+        );
     }
 }

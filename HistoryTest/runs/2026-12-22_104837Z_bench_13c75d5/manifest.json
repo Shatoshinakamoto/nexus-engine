@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dcd3bf047d822aca4e4a2785ea24463751ecf25eaf04f09ca90f1ead9ca5bdfe",
+   "size": 1685
+  },
+  "command.txt": {
+   "sha256": "34b8eb75c3b22d6d2721819a632c2ef41c272d02a14323640d934d33a611735b",
+   "size": 190
+  },
+  "environment.md": {
+   "sha256": "91b7e55942f9ac7b2e682903cead017a064c7cc07d464872f436f1b99d72f157",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "3a6253823c20d23731d93a508e575af253e406d8d2ae0920fa803c7eb66071ed",
+   "size": 554
+  },
+  "results/summary.txt": {
+   "sha256": "65e449b4c0f1082ad648774cebec0a144fc0b9949d10848117c046a102f329ac",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "48df2ae56c03e875a7500233a3fcea94fbb3ec6715be3841df8deaf4db63a5cc",
+  "run_id": "2026-12-22_103103Z_bench_c570d5e"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "13c75d519708cf571d6b4fff020b203734b3cddc",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T10:48:37Z",
+  "dirty": true,
+  "duration_s": 187.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_104837Z_bench_13c75d5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-47 runtime pick route: nexus-runtime library tests for bench_pick and bench_swarm",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

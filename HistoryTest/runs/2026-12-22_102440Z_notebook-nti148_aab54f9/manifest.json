@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51d3c46c7dd636da8a0cae34f115fd312b2b8ad86cf04a3fb779de64f435c76b",
+   "size": 2787
+  },
+  "artifacts/report.json": {
+   "sha256": "4ef6e9cb0a859d5aab0004cf065f7a3220b304a103ff668a83b15e1405699a28",
+   "size": 28877
+  },
+  "artifacts/rows.jsonl": {
+   "sha256": "4aab6cbe55c869ebb6266bf5ad27a4cef9a97b26778b4d7cb2417503807adf71",
+   "size": 25906
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f2ea228704c9adcbb2e5d31c24d1e653ec30f393f74f797538a80af2ce0166bb",
+   "size": 134
+  },
+  "results/summary.txt": {
+   "sha256": "7c50b197dd0486df410da1fd364e0e3421f8cf39dfcd6ec30998638d316c2ede",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e7899d3a1854cf7fe8ea1d25430c07ca1dee607bdd6e281122509837e2d6ffa",
+  "run_id": "2026-12-22_042800Z_bench_134ee9b"
+ },
+ "run": {
+  "area": "notebook-nti148",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T10:24:40Z",
+  "commit": "aab54f926f32fcd9dee3dec6ed138bc0ae82aedd",
+  "count_unit": "",
+  "date_utc": "2026-12-22T10:24:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_102440Z_notebook-nti148_aab54f9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Notebook ranking gate on new 28-question set 148, Qwen2.5-7B",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
