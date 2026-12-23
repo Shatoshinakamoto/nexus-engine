@@ -34,3 +34,10 @@ The existing `/nexus/workflows/execute` route is a separate sequential tool exec
 ## Next gate
 
 Follow [WFR-1 through WFR-9](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md). The next safe milestone is authenticated principal mapping and transactional attempt/lease operations, not dispatching tasks from a client-supplied contract.
+
+
+### Submission conflict semantics
+
+The submit endpoint returns HTTP 409 when the globally unique `job_id` already exists. This is enforced by the SQLite uniqueness constraint inside the creation transaction, not only by the preliminary lookup, so concurrent submissions cannot both create the same job. The response does not reveal the tenant or owner associated with the existing ID. Validation failures return 400; unexpected persistence failures remain 500.
+
+The store also exposes `transition_workflow_run_with_event`, which atomically couples a state/version CAS with its matching audit event. Existing lifecycle callers have not yet migrated to it; do not treat this primitive as evidence that the full state machine is already audited atomically.
