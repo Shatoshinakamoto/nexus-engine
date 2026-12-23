@@ -653,6 +653,31 @@ mod tests {
     }
 
     #[test]
+    fn accepts_shared_read_only_workflow_fixture() {
+        let raw = include_str!("../../../registry/examples/workflow-v1/job.read-only.example.json");
+        let parsed = parse_job_strict(raw).unwrap();
+        assert!(validate_job(&parsed).is_ok());
+    }
+
+    #[test]
+    fn rejects_shared_invalid_workflow_fixtures() {
+        let fixtures = [
+            include_str!("../../../registry/examples/workflow-v1/invalid/job.duplicate-key.json"),
+            include_str!("../../../registry/examples/workflow-v1/invalid/job.unknown-field.json"),
+            include_str!("../../../registry/examples/workflow-v1/invalid/job.null-task-array.json"),
+            include_str!("../../../registry/examples/workflow-v1/invalid/job.invalid-timestamp.json"),
+            include_str!("../../../registry/examples/workflow-v1/invalid/job.invalid-digest.json"),
+            include_str!("../../../registry/examples/workflow-v1/invalid/job.cyclic-dag.json"),
+        ];
+        for raw in fixtures {
+            match parse_job_strict(raw) {
+                Ok(parsed) => assert!(validate_job(&parsed).is_err(), "invalid fixture accepted"),
+                Err(_) => {}
+            }
+        }
+    }
+
+    #[test]
     fn accepts_valid_dag() {
         assert!(validate_job(&job(vec![
             task("a", vec![]),
