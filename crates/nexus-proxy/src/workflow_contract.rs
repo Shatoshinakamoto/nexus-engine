@@ -17,15 +17,25 @@ pub const MAX_WALL_TIME_MS: u64 = 86_400_000;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceBudget {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deadline_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_wall_time_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_cpu_millis: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_memory_bytes: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_vram_bytes: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_network_bytes: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_artifact_bytes: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_input_tokens: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_output_tokens: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_cost_microunits: Option<u64>,
 }
 
@@ -37,8 +47,11 @@ pub struct ArtifactRef {
     pub media_type: String,
     pub size_bytes: u64,
     pub classification: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub filename: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provenance_id: Option<String>,
 }
 
@@ -47,14 +60,19 @@ pub struct ArtifactRef {
 pub struct WorkflowTask {
     pub task_id: String,
     pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     pub input_artifacts: Vec<ArtifactRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_artifacts: Option<Vec<ArtifactRef>>,
     pub required_capabilities: Vec<String>,
     pub depends_on: Vec<String>,
     pub budget: ResourceBudget,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retry_policy: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub side_effect_class: Option<String>,
 }
 
@@ -67,12 +85,15 @@ pub struct WorkflowJob {
     pub owner_id: String,
     pub project_id: String,
     pub created_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub correlation_id: Option<String>,
     pub policy_snapshot_id: String,
     pub requested_egress: String,
     pub budget: ResourceBudget,
     pub tasks: Vec<WorkflowTask>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub input_artifacts: Option<Vec<ArtifactRef>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub metadata: Option<BTreeMap<String, serde_json::Value>>,
 }
 
