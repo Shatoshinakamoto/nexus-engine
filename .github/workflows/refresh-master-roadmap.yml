@@ -36,4 +36,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt docs/roadmap/MASTER-ROADMAP-TOTALS.txt
           git commit -m "docs(roadmap): regenerate master inventory"
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
