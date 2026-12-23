@@ -97,3 +97,10 @@ The workflow-v1 contract is now reachable through a separate operator-only API; 
 - Run creation, task DAG rows and the initial `job.queued` event now share one IMMEDIATE SQLite transaction. The event is append-only and starts at sequence 1.
 
 **Security limitation:** the management token is global operator authority, not an end-user or tenant credential. The contract's tenant and owner fields are operator-selected until a verified principal mapper exists. These routes must not be exposed to untrusted clients. Lease/attempt operations, scheduling, artifact transfer and worker execution remain unimplemented. The current Go and Rust test runs are pending; do not mark WFR-1..WFR-3 complete until CI passes.
+
+
+## Atomic transition primitive — 2026-12-23
+
+Added `NexusStore::transition_workflow_run_with_event` in commit [b075786](https://github.com/Shatoshinakamoto/nexus-engine/commit/b075786965672b7dfcf89851b30140f7615b13bb). It performs the run compare-and-swap and appends the matching `job.<status>` audit event in one SQLite IMMEDIATE transaction. A stale CAS returns no transition and emits no event; invalid event IDs/actors, unsupported transitions, non-object payloads and oversized payloads are rejected before mutation. A unit test covers the successful sequence and stale-CAS no-event behavior.
+
+**Verification boundary:** the commit is present on `main`, but no GitHub Actions run or local Cargo test result was available at the time of this update. Existing callers still use the legacy transition and append APIs separately; dispatch must not use them as a substitute for the atomic primitive. The next change must migrate lifecycle callers, then add rollback/duplicate-event and concurrent-CAS tests before the runtime is considered dispatch-safe.
