@@ -228,7 +228,7 @@ impl NexusStore {
         &self, job_id: &str, expected_version: i64, expected_status: &str,
         next_status: &str, now_ms: i64,
     ) -> Result<Option<WorkflowRunVersion>, StoreError> {
-        if !valid_id(job_id) || !valid_status(expected_status) || !valid_status(next_status)
+        if !valid_id(tenant_id) || !valid_id(job_id) || !valid_status(expected_status) || !valid_status(next_status)
             || expected_version < 1 || !allowed_transition(expected_status, next_status)
         {
             return Err(invalid("invalid workflow state transition"));
@@ -238,8 +238,8 @@ impl NexusStore {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let changed = tx.execute(
             "UPDATE workflow_runs SET status=?1, updated_at_ms=?2, version=version+1
-             WHERE job_id=?3 AND status=?4 AND version=?5",
-            params![next_status, now_ms, job_id, expected_status, expected_version],
+             WHERE tenant_id=?3 AND job_id=?4 AND status=?5 AND version=?6",
+            params![next_status, now_ms, tenant_id, job_id, expected_status, expected_version],
         )?;
         let result = if changed == 1 {
             Some(WorkflowRunVersion { status: next_status.to_string(), version: expected_version + 1 })
@@ -253,7 +253,7 @@ impl NexusStore {
         &self, job_id: &str, event_id: &str, event_type: &str, actor_id: &str,
         occurred_at_ms: i64, payload_json: &str,
     ) -> Result<i64, StoreError> {
-        if !valid_id(job_id) || !valid_id(event_id) || !valid_id(actor_id)
+        if !valid_id(tenant_id) || !valid_id(job_id) || !valid_id(event_id) || !valid_id(actor_id)
             || event_type.is_empty() || event_type.len() > 128
             || payload_json.len() > MAX_EVENT_PAYLOAD_BYTES
             || serde_json::from_str::<serde_json::Value>(payload_json).is_err()
@@ -264,7 +264,7 @@ impl NexusStore {
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let exists: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM workflow_runs WHERE job_id=?1)", params![job_id], |r| r.get(0)
+            "SELECT EXISTS(SELECT 1 FROM workflow_runs WHERE job_id=?1 AND tenant_id=?2)", params![job_id, tenant_id], |r| r.get(0)
         )?;
         if !exists { return Err(invalid("workflow job not found")); }
         let sequence: i64 = tx.query_row(
@@ -284,16 +284,17 @@ impl NexusStore {
     pub fn list_workflow_events(
         &self, job_id: &str, after_sequence: i64, limit: usize,
     ) -> Result<Vec<WorkflowEvent>, StoreError> {
-        if !valid_id(job_id) || after_sequence < 0 || limit == 0 || limit > MAX_EVENT_PAGE {
+        if !valid_id(tenant_id) || !valid_id(job_id) || after_sequence < 0 || limit == 0 || limit > MAX_EVENT_PAGE {
             return Err(invalid("invalid workflow event replay cursor"));
         }
         let conn = self.lock_conn();
         ensure_schema(&conn)?;
         let mut stmt = conn.prepare(
             "SELECT job_id,sequence,event_id,event_type,actor_id,occurred_at_ms,payload_json
-             FROM workflow_events WHERE job_id=?1 AND sequence>?2 ORDER BY sequence ASC LIMIT ?3"
+             FROM workflow_events e JOIN workflow_runs r ON r.job_id=e.job_id
+             WHERE r.tenant_id=?1 AND e.job_id=?2 AND e.sequence>?3 ORDER BY e.sequence ASC LIMIT ?4"
         )?;
-        let rows = stmt.query_map(params![job_id, after_sequence, limit as i64], |row| {
+        let rows = stmt.query_map(params![tenant_id, job_id, after_sequence, limit as i64], |row| {
             Ok(WorkflowEvent { job_id: row.get(0)?, sequence: row.get(1)?, event_id: row.get(2)?,
                 event_type: row.get(3)?, actor_id: row.get(4)?, occurred_at_ms: row.get(5)?,
                 payload_json: row.get(6)? })
@@ -301,13 +302,13 @@ impl NexusStore {
         rows.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
     }
 
-    pub fn get_workflow_run_version(&self, job_id: &str) -> Result<Option<WorkflowRunVersion>, StoreError> {
-        if !valid_id(job_id) { return Err(invalid("invalid job_id")); }
+    pub fn get_workflow_run_version(&self, tenant_id: &str, job_id: &str) -> Result<Option<WorkflowRunVersion>, StoreError> {
+        if !valid_id(tenant_id) || !valid_id(job_id) { return Err(invalid("invalid tenant_id or job_id")); }
         let conn = self.lock_conn();
         ensure_schema(&conn)?;
         conn.query_row(
-            "SELECT status,version FROM workflow_runs WHERE job_id=?1",
-            params![job_id], |r| Ok(WorkflowRunVersion { status: r.get(0)?, version: r.get(1)? })
+            "SELECT status,version FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+            params![tenant_id, job_id], |r| Ok(WorkflowRunVersion { status: r.get(0)?, version: r.get(1)? })
         ).optional().map_err(StoreError::from)
     }
 }
@@ -348,26 +349,26 @@ mod tests {
         let run = sample_run();
         store.create_workflow_run(&run).unwrap();
         assert!(store.create_workflow_run(&run).is_err());
-        assert_eq!(store.get_workflow_run_version("job-1").unwrap().unwrap().status, "queued");
+        assert_eq!(store.get_workflow_run_version("tenant-1", "job-1").unwrap().unwrap().status, "queued");
     }
 
     #[test]
     fn state_transitions_are_cas_and_terminal_states_cannot_reopen() {
         let store = NexusStore::open_in_memory().unwrap();
         store.create_workflow_run(&sample_run()).unwrap();
-        let changed = store.transition_workflow_run("job-1", 1, "queued", "validating", 101).unwrap();
+        let changed = store.transition_workflow_run("tenant-1", "job-1", 1, "queued", "validating", 101).unwrap();
         assert_eq!(changed.unwrap().version, 2);
-        assert!(store.transition_workflow_run("job-1", 1, "queued", "running", 102).unwrap().is_none());
-        assert!(store.transition_workflow_run("job-1", 2, "validating", "succeeded", 103).is_err());
+        assert!(store.transition_workflow_run("tenant-1", "job-1", 1, "queued", "running", 102).unwrap().is_none());
+        assert!(store.transition_workflow_run("tenant-1", "job-1", 2, "validating", "succeeded", 103).is_err());
     }
 
     #[test]
     fn events_are_sequenced_and_replayable() {
         let store = NexusStore::open_in_memory().unwrap();
         store.create_workflow_run(&sample_run()).unwrap();
-        assert_eq!(store.append_workflow_event("job-1","evt-1","job.queued","system",100,r#"{"status":"queued"}"#).unwrap(),1);
-        assert_eq!(store.append_workflow_event("job-1","evt-2","job.validating","system",101,r#"{"status":"validating"}"#).unwrap(),2);
-        let page = store.list_workflow_events("job-1",1,10).unwrap();
+        assert_eq!(store.append_workflow_event("tenant-1","job-1","evt-1","job.queued","system",100,r#"{"status":"queued"}"#).unwrap(),1);
+        assert_eq!(store.append_workflow_event("tenant-1","job-1","evt-2","job.validating","system",101,r#"{"status":"validating"}"#).unwrap(),2);
+        let page = store.list_workflow_events("tenant-1","job-1",1,10).unwrap();
         assert_eq!(page.len(),1);
         assert_eq!(page[0].sequence,2);
     }
@@ -383,6 +384,6 @@ mod tests {
         cycle.tasks[0].depends_on_json = r#"["b"]"#.into();
         assert!(store.create_workflow_run(&cycle).unwrap_err().to_string().contains("cycle"));
         store.create_workflow_run(&sample_run()).unwrap();
-        assert!(store.append_workflow_event("job-1","evt-1","job.queued","system",100,&"x".repeat(MAX_EVENT_PAYLOAD_BYTES+1)).is_err());
+        assert!(store.append_workflow_event("tenant-1","job-1","evt-1","job.queued","system",100,&"x".repeat(MAX_EVENT_PAYLOAD_BYTES+1)).is_err());
     }
 }
