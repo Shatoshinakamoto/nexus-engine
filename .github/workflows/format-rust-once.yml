@@ -18,9 +18,15 @@ jobs:
         with:
           ref: main
           persist-credentials: true
+      - name: Checkout sibling nexus-database (required by nexus-nxdb)
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
+      - name: Refresh lockfile and generated roadmap inventory
+        run: |
+          cargo metadata --format-version 1 > /dev/null
+          python3 -I scripts/master-roadmap-inventory.py
       - name: Format workspace
         run: cargo fmt --all
       - name: Commit only the reviewed formatting targets
@@ -30,7 +36,10 @@ jobs:
             crates/nexus-embodb/src/skills.rs \
             crates/nexus-proxy/src/lib.rs \
             crates/nexus-proxy/src/workflow_contract.rs \
-            crates/nexus-store/src/workflow.rs
+            crates/nexus-store/src/workflow.rs \
+            Cargo.lock \
+            docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt \
+            docs/roadmap/MASTER-ROADMAP-TOTALS.txt
           if git diff --cached --quiet; then
             echo "Formatting targets already match rustfmt."
             exit 0
