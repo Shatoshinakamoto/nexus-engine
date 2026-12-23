@@ -70,3 +70,15 @@ The package's existing `tests/*.test.ts` command discovers this test, and the ro
 A first Rust contract-validation layer now exists in `crates/nexus-proxy/src/workflow_contract.rs`, exported from the crate as `workflow_contract`. It defines typed job, task, resource-budget and artifact records; rejects unknown/duplicate struct fields through strict Serde structs; validates tenant/owner/project/policy identifiers, timestamps, digests, egress, scalar metadata, artifact bounds, capability syntax and task retry/side-effect classes; and performs bounded O(V+E) DAG validation for duplicate IDs, missing dependencies, self-edges and cycles. Unit tests cover valid DAGs and the principal malformed graph/JSON cases.
 
 **Important boundary:** this is validation code only. It is not yet wired into the HTTP dispatch route, durable job tables, worker leases, gateway-to-node transport or worker executor. The existing sequential tool workflow remains unchanged. No end-to-end DAG execution capability is claimed. Next implementation must add transactional durable job/task/attempt/event persistence and crash-safe state transitions before exposing dispatch.
+
+
+## Durable persistence update — 2026-12-23
+
+The workflow-v1 contract validator is now exported by nexus-proxy and has a validated-job persistence bridge. nexus-store adds a separate durable workflow ledger with:
+- atomic IMMEDIATE-transaction creation of a run and its bounded task DAG;
+- DAG validation at persistence time (missing/self/duplicate dependencies, readiness mismatch and cycles refused);
+- tenant-scoped compare-and-swap run-state transitions;
+- tenant-scoped, append-only event insertion with gap-free per-job sequence allocation and bounded replay pages;
+- bounded JSON payloads, fixed event/state allow-lists, foreign keys and immutable event triggers.
+
+The store creates the ledger schema lazily and does not replace the existing task_nodes/task_edges system. The new APIs are not yet wired to HTTP routes or the Go gateway/node. The workflow_attempts table is provisioned but lease/claim/renew/expiry operations are not yet implemented. State transitions and event appends are currently separate calls; the next hardening step must make each lifecycle transition and its audit event atomic before dispatch is exposed.
