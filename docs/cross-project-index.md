@@ -359,3 +359,5 @@ The shared proposal is [Cross-Project Agent Workflows, World Models, and Researc
 | AI-Agent-Bootstrapper-v1 | Optional workstation bootstrap and secure client configuration | [NEXUS workflow integration](https://github.com/Shatoshinakamoto/AI-Agent-Bootstrapper-v1/blob/main/Docs/NEXUS-WORKFLOW-INTEGRATION.md) |
 
 These are documentation-level proposals. No direct changes were made to Kairos-IDE, Hermes LanceDB, Hermes PM Autopilot, or the 9router-nexus reference fork.
+
+| nexus-p2p-private | Private signed federation registry and discovery service; not workflow execution authority | [NEXUS federation boundary](https://github.com/Shatoshinakamoto/nexus-p2p-private/blob/main/docs/nexus-workflow-federation-boundary.md) |
