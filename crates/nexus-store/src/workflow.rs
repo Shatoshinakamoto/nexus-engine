@@ -290,7 +290,7 @@ impl NexusStore {
         let conn = self.lock_conn();
         ensure_schema(&conn)?;
         let mut stmt = conn.prepare(
-            "SELECT job_id,sequence,event_id,event_type,actor_id,occurred_at_ms,payload_json
+            "SELECT e.job_id,e.sequence,e.event_id,e.event_type,e.actor_id,e.occurred_at_ms,e.payload_json
              FROM workflow_events e JOIN workflow_runs r ON r.job_id=e.job_id
              WHERE r.tenant_id=?1 AND e.job_id=?2 AND e.sequence>?3 ORDER BY e.sequence ASC LIMIT ?4"
         )?;
