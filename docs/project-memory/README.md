@@ -61,3 +61,6 @@ See `docs/commands/sync-project-memory.md` for every option.
 ## Latest cross-project context
 
 See [cross-project-agent-workflows](memory/cross-project-agent-workflows.md) for the 2026-12-23 workflow contract, repository ownership, security boundaries, and RSCode, connectome, and JEPA research directions. Existing topic files are retained.
+
+
+Workflow-v1 runtime status (2026-12-23): typed Rust/Go validation and a durable run/task/event ledger are in progress; NEXUS exposes an operator-only persisted-ingress/status/replay API, not worker dispatch. See the WFR-1..WFR-9 plan in the NEXUS Engine repository.
