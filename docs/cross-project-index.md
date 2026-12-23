@@ -347,7 +347,7 @@ The index above predates several repositories now in the active source set. Repo
 | hermes-ollama-pm-autopilot | Optional automation design reference | No dependency introduced |
 | Kairos-IDE | Excluded from direct changes | Nexus Engine may expose stable APIs for future consumption only |
 
-The shared proposal is [Cross-Project Agent Workflows, World Models, and Research Directions](research/cross-project-agent-workflows-and-world-models.md). Its first machine-readable contract is [workflow-v1.schema.json](../registry/schemas/workflow-v1.schema.json), with a [read-only fixture](../registry/examples/workflow-v1/job.read-only.example.json). These documents describe proposed contracts; only repository-specific code and recorded tests establish implementation status.
+The shared proposal is [Cross-Project Agent Workflows, World Models, and Research Directions](research/cross-project-agent-workflows-and-world-models.md), with a [2026-12-23 runtime audit](research/cross-project-workflow-runtime-audit-2026-12-23.md). Its first machine-readable contract is [workflow-v1.schema.json](../registry/schemas/workflow-v1.schema.json), with a [read-only fixture](../registry/examples/workflow-v1/job.read-only.example.json) and Ajv 2020 contract tests in `packages/mcp-gateway/tests/workflow-contract.test.ts`. The tests are committed but their CI run is still pending; these documents do not imply a completed scheduler or live integration.
 
 
 ### Additional repository adapters added 2026-12-23
