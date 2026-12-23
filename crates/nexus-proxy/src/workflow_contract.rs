@@ -8,7 +8,9 @@ use nexus_store::{
     workflow::{NewWorkflowRun, NewWorkflowTask},
     NexusStore,
 };
-use serde::{Deserialize, Serialize};
+use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
+use std::fmt;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub const MAX_TASKS: usize = 1024;
@@ -145,13 +147,117 @@ fn reject_contract_nulls(value: &serde_json::Value, path: &str) -> Result<(), St
     }
 }
 
-/// Parses a workflow job while rejecting JSON nulls outside scalar metadata values.
+const MAX_JSON_DEPTH: usize = 64;
+
+struct ContractValueSeed {
+    depth: usize,
+}
+
+impl<'de> DeserializeSeed<'de> for ContractValueSeed {
+    type Value = serde_json::Value;
+
+    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        if self.depth > MAX_JSON_DEPTH {
+            return Err(de::Error::custom("workflow JSON nesting exceeds contract limit"));
+        }
+        deserializer.deserialize_any(ContractValueVisitor { depth: self.depth })
+    }
+}
+
+struct ContractValueVisitor {
+    depth: usize,
+}
+
+impl<'de> Visitor<'de> for ContractValueVisitor {
+    type Value = serde_json::Value;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a JSON value with unique object keys")
+    }
+
+    fn visit_bool<E>(self, value: bool) -> Result<Self::Value, E> {
+        Ok(serde_json::Value::Bool(value))
+    }
+
+    fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E> {
+        Ok(serde_json::Value::Number(value.into()))
+    }
+
+    fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E> {
+        Ok(serde_json::Value::Number(value.into()))
+    }
+
+    fn visit_f64<E>(self, value: f64) -> Result<Self::Value, E>
+    where
+        E: de::Error,
+    {
+        serde_json::Number::from_f64(value)
+            .map(serde_json::Value::Number)
+            .ok_or_else(|| E::custom("non-finite JSON number"))
+    }
+
+    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E> {
+        Ok(serde_json::Value::String(value.to_owned()))
+    }
+
+    fn visit_string<E>(self, value: String) -> Result<Self::Value, E> {
+        Ok(serde_json::Value::String(value))
+    }
+
+    fn visit_unit<E>(self) -> Result<Self::Value, E> {
+        Ok(serde_json::Value::Null)
+    }
+
+    fn visit_none<E>(self) -> Result<Self::Value, E> {
+        Ok(serde_json::Value::Null)
+    }
+
+    fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
+    where
+        A: SeqAccess<'de>,
+    {
+        let mut values = Vec::new();
+        while let Some(value) = seq.next_element_seed(ContractValueSeed {
+            depth: self.depth + 1,
+        })? {
+            values.push(value);
+        }
+        Ok(serde_json::Value::Array(values))
+    }
+
+    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+    where
+        A: MapAccess<'de>,
+    {
+        let mut values = serde_json::Map::new();
+        while let Some(key) = map.next_key::<String>()? {
+            if values.contains_key(&key) {
+                return Err(de::Error::custom(format!("duplicate JSON object key {key:?}")));
+            }
+            let value = map.next_value_seed(ContractValueSeed {
+                depth: self.depth + 1,
+            })?;
+            values.insert(key, value);
+        }
+        Ok(serde_json::Value::Object(values))
+    }
+}
+
+/// Parses a workflow job while rejecting duplicate keys, excessive nesting and JSON nulls outside scalar metadata.
 pub fn parse_job_strict(raw: &str) -> Result<WorkflowJob, String> {
     if raw.len() > 16 * 1024 * 1024 {
         return Err(invalid("workflow contract exceeds byte limit"));
     }
-    let value: serde_json::Value =
-        serde_json::from_str(raw).map_err(|_| invalid("invalid workflow JSON"))?;
+    let mut deserializer = serde_json::Deserializer::from_str(raw);
+    let value = ContractValueSeed { depth: 0 }
+        .deserialize(&mut deserializer)
+        .map_err(|_| invalid("invalid workflow JSON"))?;
+    deserializer
+        .end()
+        .map_err(|_| invalid("workflow JSON has trailing data"))?;
     if !value.is_object() {
         return Err(invalid("workflow contract must be an object"));
     }
@@ -638,6 +744,20 @@ mod tests {
         assert!(valid_timestamp("2026-12-23T12:34:56.123456789+05:30"));
         assert!(!valid_timestamp("2026-13-23T12:34:56Z"));
         assert!(!valid_timestamp("2026-12-23T12:34:56+99:99"));
+    }
+
+    #[test]
+    fn strict_parser_rejects_duplicate_keys_at_every_depth() {
+        let duplicate_top = r#"{"schema_version":"1.0","schema_version":"1.0"}"#;
+        let duplicate_nested = r#"{"metadata":{"source":"safe","source":"hostile"}}"#;
+        assert!(parse_job_strict(duplicate_top).is_err());
+        assert!(parse_job_strict(duplicate_nested).is_err());
+    }
+
+    #[test]
+    fn strict_parser_rejects_excessive_nesting() {
+        let nested = format!("{{\"x\":{}null{}}}", "{".repeat(MAX_JSON_DEPTH + 1), "}".repeat(MAX_JSON_DEPTH + 1));
+        assert!(parse_job_strict(&nested).is_err());
     }
 
     #[test]
