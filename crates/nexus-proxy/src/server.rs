@@ -534,6 +534,14 @@ pub fn build_router(state: AppState) -> Router {
             post(crate::routes::workflows::workflow_contract_submit_handler)
                 .layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
         )
+        .route(
+            "/v1/nexus/workflows/:job_id",
+            get(crate::routes::workflows::workflow_status_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/events",
+            get(crate::routes::workflows::workflow_events_handler),
+        )
         // Ollama & OpenAI compatibility endpoints
         // SECURITY: chat routes carry pictures for vision models (base64 PNG), so they get a larger but still bounded
         // body cap than axum's 2 MB default; everything else keeps the default (CWE-400, 2026-11-30 desktop vision).
