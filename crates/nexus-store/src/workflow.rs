@@ -571,6 +571,15 @@ mod tests {
     fn events_are_sequenced_and_replayable() {
         let store = NexusStore::open_in_memory().unwrap();
         store.create_workflow_run(&sample_run()).unwrap();
+        let queued = store
+            .list_workflow_events("tenant-1", "job-1", 0, 10)
+            .unwrap();
+        assert_eq!(queued.len(), 1);
+        assert_eq!(queued[0].sequence, 1);
+        assert_eq!(queued[0].event_id, "job-1");
+        assert_eq!(queued[0].event_type, "job.queued");
+        assert_eq!(queued[0].actor_id, "system:workflow-ingress");
+        assert_eq!(queued[0].payload_json, r#"{"status":"queued"}"#);
         assert_eq!(
             store
                 .append_workflow_event(
