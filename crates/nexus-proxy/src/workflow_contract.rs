@@ -106,7 +106,7 @@ fn valid_timestamp(value: &str) -> bool {
 }
 
 fn validate_budget(b: &ResourceBudget) -> Result<(), String> {
-    if b.deadline_at.as_deref().is_none_or(valid_timestamp) == false {
+    if !b.deadline_at.as_deref().map_or(true, valid_timestamp) {
         return Err(invalid("invalid budget deadline_at"));
     }
     if b.deadline_at.is_none() && b.max_wall_time_ms.is_none() {
@@ -217,7 +217,7 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
             return Err(invalid("duplicate required capability"));
         }
         let deps: BTreeSet<_> = task.depends_on.iter().collect();
-        if deps.len() != task.depends_on.len() || deps.contains(&&task.task_id) {
+        if deps.len() != task.depends_on.len() || task.depends_on.iter().any(|d| d == &task.task_id) {
             return Err(invalid("duplicate or self task dependency"));
         }
         if task.timeout_ms.is_some_and(|v| v == 0 || v > MAX_WALL_TIME_MS) {
@@ -321,5 +321,19 @@ mod tests {
     fn rejects_unknown_fields() {
         let raw = r#"{"schema_version":"1.0","surprise":true}"#;
         assert!(serde_json::from_str::<WorkflowJob>(raw).is_err());
+    }
+
+    #[test]
+    fn rejects_invalid_metadata_and_unbounded_values() {
+        let mut value = job(vec![task("a", vec![])]);
+        value.metadata = Some(BTreeMap::from([("bad key".to_string(), serde_json::json!({"nested":true}))]));
+        assert!(validate_job(&value).unwrap_err().contains("metadata"));
+    }
+
+    #[test]
+    fn rejects_invalid_deadline() {
+        let mut value = job(vec![task("a", vec![])]);
+        value.budget.deadline_at = Some("tomorrow".into());
+        assert!(validate_job(&value).unwrap_err().contains("deadline"));
     }
 }
