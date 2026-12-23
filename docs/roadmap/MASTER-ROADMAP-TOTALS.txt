@@ -117,7 +117,7 @@ docs/track2/unified-nxm-format-consolidation-plan.md: total=13; checked-or-claim
 docs/track2/universal-model-design.md: total=7; checked-or-claimed=0; partial-unchecked-or-unmarked=7
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.
