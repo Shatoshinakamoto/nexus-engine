@@ -756,7 +756,7 @@ mod tests {
 
     #[test]
     fn strict_parser_rejects_excessive_nesting() {
-        let nested = format!("{{\"x\":{}null{}}}", "{".repeat(MAX_JSON_DEPTH + 1), "}".repeat(MAX_JSON_DEPTH + 1));
+        let nested = format!("{}null{}", r#"{"x":"#.repeat(MAX_JSON_DEPTH + 1), "}".repeat(MAX_JSON_DEPTH + 1));
         assert!(parse_job_strict(&nested).is_err());
     }
 
