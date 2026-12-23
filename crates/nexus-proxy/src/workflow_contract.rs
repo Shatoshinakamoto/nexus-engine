@@ -712,7 +712,17 @@ mod tests {
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].event_type, "job.queued");
         assert_eq!(events[0].sequence, 1);
-        assert!(persist_validated_job(&value, &store, 101).is_err());
+        assert_eq!(
+            persist_validated_job(&value, &store, 101),
+            Err(WorkflowPersistError::Conflict)
+        );
+        // The primary key is globally unique, so a duplicate cannot be inserted under another tenant either.
+        let mut cross_tenant = value.clone();
+        cross_tenant.tenant_id = "tenant-2".into();
+        assert_eq!(
+            persist_validated_job(&cross_tenant, &store, 102),
+            Err(WorkflowPersistError::Conflict)
+        );
     }
 
     #[test]
