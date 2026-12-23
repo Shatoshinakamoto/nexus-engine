@@ -225,7 +225,7 @@ impl NexusStore {
 
     /// Compare-and-swap state transition. Only the server-side state machine may call this.
     pub fn transition_workflow_run(
-        &self, job_id: &str, expected_version: i64, expected_status: &str,
+        &self, tenant_id: &str, job_id: &str, expected_version: i64, expected_status: &str,
         next_status: &str, now_ms: i64,
     ) -> Result<Option<WorkflowRunVersion>, StoreError> {
         if !valid_id(tenant_id) || !valid_id(job_id) || !valid_status(expected_status) || !valid_status(next_status)
@@ -250,7 +250,7 @@ impl NexusStore {
 
     /// Appends a bounded event and allocates a gap-free per-job sequence under one write transaction.
     pub fn append_workflow_event(
-        &self, job_id: &str, event_id: &str, event_type: &str, actor_id: &str,
+        &self, tenant_id: &str, job_id: &str, event_id: &str, event_type: &str, actor_id: &str,
         occurred_at_ms: i64, payload_json: &str,
     ) -> Result<i64, StoreError> {
         if !valid_id(tenant_id) || !valid_id(job_id) || !valid_id(event_id) || !valid_id(actor_id)
@@ -282,7 +282,7 @@ impl NexusStore {
 
     /// Replays events strictly after a sequence cursor; pages are bounded.
     pub fn list_workflow_events(
-        &self, job_id: &str, after_sequence: i64, limit: usize,
+        &self, tenant_id: &str, job_id: &str, after_sequence: i64, limit: usize,
     ) -> Result<Vec<WorkflowEvent>, StoreError> {
         if !valid_id(tenant_id) || !valid_id(job_id) || after_sequence < 0 || limit == 0 || limit > MAX_EVENT_PAGE {
             return Err(invalid("invalid workflow event replay cursor"));
