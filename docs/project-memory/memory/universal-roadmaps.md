@@ -39,6 +39,11 @@ Extend existing NEXUS subsystems rather than create parallel ones:
 New implementation evidence (2026-12-23): nexus-engine now has a declarative world-model profile JSON Schema and a non-deployable JEPA fixture, plus a Rust workflow-v1 typed contract validator with DAG validation tests. Neither is yet wired to model loading, P2P dispatch, or durable orchestration. The next workflow milestone remains transactional durable job/task/attempt/event state and crash recovery before enabling dispatch.
 
 
-Workflow implementation update (2026-12-23): nexus-proxy now exports a typed workflow-v1 validator and persist_validated_job bridge; nexus-store adds a tenant-scoped SQLite workflow ledger with atomic run/task creation, bounded DAG validation, CAS state transitions and append-only sequenced event replay. Not yet wired to HTTP dispatch; lease/attempt APIs and atomic status+event commits remain open. See docs/research/cross-project-workflow-runtime-audit-2026-12-23.md.
+Workflow implementation update (2026-12-23): typed Rust validation, a durable SQLite job/task/event ledger, and an operator-only persisted-ingress/status/replay API now exist. P2P Go parity tests remain in progress; no dispatch, leases or worker execution are complete. See NEXUS docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md.
 
 Connectome/JEPA implementation track: docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md (CWM-01..10), indexed by MASTER-UNIFIED-ROADMAP.md. Initial profile schema and a non-deployable JEPA fixture are committed; adapter loading, NXM/NXDB integration, P2P inference and federated training remain unimplemented.
+
+
+## Workflow-v1 runtime status (2026-12-23)
+
+NEXUS now has typed Rust validation, a durable job/task/event ledger, and operator-only persisted ingress/status/event replay. The P2P Go contract validator and shared fixture tests are in progress; no worker dispatch, leases, scheduler or artifact transfer is complete. The current management token is global operator authority, not tenant authentication. Follow [WFR-1..WFR-9](https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md) and keep the API unavailable to untrusted clients until principal-to-tenant binding exists.
