@@ -189,3 +189,16 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 | `GET` | `/v1/nexus/layer/openapi.json` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/ws` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/api-shape/stats` | Mounted in `crates/nexus-proxy/src/server.rs` |
+
+
+### Workflow-v1 control-plane endpoints
+
+The workflow-v1 contract API is separate from the legacy in-process `/nexus/workflows/execute` pipeline.
+
+| Endpoint | Method | Purpose | Access control |
+|---|---|---|---|
+| `/v1/nexus/workflows` | `POST` | Validate a strict workflow-v1 job contract, then atomically persist the immutable job, task DAG, and initial `job.queued` event. | Operator-only; requires the server-side `NEXUS_MANAGEMENT_TOKEN`. Caller-supplied tenant/owner fields are not authentication. |
+| `/v1/nexus/workflows/:job_id` | `GET` | Read the persisted workflow status and contract summary for a job. | Requires operator authorization and an explicit tenant scope. |
+| `/v1/nexus/workflows/:job_id/events` | `GET` | Read durable, sequence-ordered workflow events after an optional cursor. | Requires operator authorization and an explicit tenant scope. |
+
+The management token is a cluster-wide operator credential, not a tenant credential. Do not expose it to browsers, workers, models, or tool outputs. A production multi-tenant deployment still needs a first-class authenticated principal-to-tenant mapping before these endpoints can be exposed to tenant clients. Events are read from the durable ledger; clients should persist their last sequence and resume with `after_sequence` rather than polling full job state.
