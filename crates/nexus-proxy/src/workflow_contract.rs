@@ -559,13 +559,21 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
 
 /// Validates a workflow-v1 job and atomically persists its immutable contract and task DAG.
 /// The function does not authorize, lease, dispatch, or execute tasks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WorkflowPersistError {
+    Validation(String),
+    Conflict,
+    Storage,
+}
+
 pub fn persist_validated_job(
     job: &WorkflowJob,
     store: &NexusStore,
     now_ms: i64,
-) -> Result<(), String> {
-    validate_job(job)?;
-    let contract_json = serde_json::to_string(job).map_err(|_| "workflow serialization failed")?;
+) -> Result<(), WorkflowPersistError> {
+    validate_job(job).map_err(WorkflowPersistError::Validation)?;
+    let contract_json = serde_json::to_string(job)
+        .map_err(|_| WorkflowPersistError::Validation("workflow serialization failed".into()))?;
     let tasks = job
         .tasks
         .iter()
@@ -573,30 +581,28 @@ pub fn persist_validated_job(
             Ok(NewWorkflowTask {
                 task_id: task.task_id.clone(),
                 kind: task.kind.clone(),
-                initial_status: if task.depends_on.is_empty() {
-                    "ready"
-                } else {
-                    "blocked"
-                }
-                .to_string(),
+                initial_status: if task.depends_on.is_empty() { "ready" } else { "blocked" }.to_string(),
                 depends_on_json: serde_json::to_string(&task.depends_on)
-                    .map_err(|_| "dependency serialization failed")?,
-                task_json: serde_json::to_string(task).map_err(|_| "task serialization failed")?,
+                    .map_err(|_| WorkflowPersistError::Validation("dependency serialization failed".into()))?,
+                task_json: serde_json::to_string(task)
+                    .map_err(|_| WorkflowPersistError::Validation("task serialization failed".into()))?,
             })
         })
-        .collect::<Result<Vec<_>, String>>()?;
-    store
-        .create_workflow_run(&NewWorkflowRun {
-            job_id: job.job_id.clone(),
-            tenant_id: job.tenant_id.clone(),
-            owner_id: job.owner_id.clone(),
-            project_id: job.project_id.clone(),
-            policy_snapshot_id: job.policy_snapshot_id.clone(),
-            contract_json,
-            created_at_ms: now_ms,
-            tasks,
-        })
-        .map_err(|_| "workflow persistence failed".to_string())
+        .collect::<Result<Vec<_>, WorkflowPersistError>>()?;
+    store.create_workflow_run(&NewWorkflowRun {
+        job_id: job.job_id.clone(),
+        tenant_id: job.tenant_id.clone(),
+        owner_id: job.owner_id.clone(),
+        project_id: job.project_id.clone(),
+        policy_snapshot_id: job.policy_snapshot_id.clone(),
+        contract_json,
+        created_at_ms: now_ms,
+        tasks,
+    }).map_err(|error| match error {
+        nexus_store::StoreError::Sqlite(rusqlite::Error::SqliteFailure(code, _))
+            if code.code == rusqlite::ErrorCode::ConstraintViolation => WorkflowPersistError::Conflict,
+        _ => WorkflowPersistError::Storage,
+    })
 }
 
 #[cfg(test)]
