@@ -654,6 +654,27 @@ mod tests {
     }
 
     #[test]
+    fn audit_insert_failure_rolls_back_state_transition() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let mut second = sample_run();
+        second.job_id = "job-2".into();
+        store.create_workflow_run(&second).unwrap();
+
+        // The first run already owns event ID job-1; reusing it must abort the whole transaction.
+        assert!(store.transition_workflow_run_with_event(
+            "tenant-1", "job-2", 1, "queued", "validating", 102,
+            "job-1", "system:validator", r#"{"status":"validating"}"#,
+        ).is_err());
+        let run = store.get_workflow_run_version("tenant-1", "job-2").unwrap().unwrap();
+        assert_eq!(run.status, "queued");
+        assert_eq!(run.version, 1);
+        let events = store.list_workflow_events("tenant-1", "job-2", 0, 10).unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].event_type, "job.queued");
+    }
+
+    #[test]
     fn events_are_sequenced_and_replayable() {
         let store = NexusStore::open_in_memory().unwrap();
         store.create_workflow_run(&sample_run()).unwrap();
