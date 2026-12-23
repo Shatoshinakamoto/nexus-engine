@@ -1,0 +1,359 @@
+// =============================================================================
+// Durable workflow ledger: atomic job/task creation and append-only event replay.
+// This is persistence only; authorization, worker dispatch and leases are separate.
+// =============================================================================
+
+use rusqlite::{params, OptionalExtension, TransactionBehavior};
+use serde::{Deserialize, Serialize};
+
+use crate::{NexusStore, StoreError};
+
+pub const MAX_WORKFLOW_TASKS: usize = 1024;
+pub const MAX_WORKFLOW_JSON_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_EVENT_PAYLOAD_BYTES: usize = 64 * 1024;
+pub const MAX_EVENT_PAGE: usize = 1000;
+
+fn invalid(message: impl Into<String>) -> StoreError {
+    StoreError::Validation(message.into())
+}
+
+fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
+    conn.execute_batch(
+        "
+        CREATE TABLE IF NOT EXISTS workflow_runs (
+            job_id TEXT PRIMARY KEY,
+            tenant_id TEXT NOT NULL,
+            owner_id TEXT NOT NULL,
+            project_id TEXT NOT NULL,
+            policy_snapshot_id TEXT NOT NULL,
+            status TEXT NOT NULL CHECK(status IN
+              ('queued','validating','planning','waiting_for_approval','running','verifying',
+               'succeeded','failed','rejected','cancelled','expired')),
+            contract_json TEXT NOT NULL,
+            created_at_ms INTEGER NOT NULL,
+            updated_at_ms INTEGER NOT NULL,
+            version INTEGER NOT NULL DEFAULT 1 CHECK(version >= 1)
+        );
+        CREATE INDEX IF NOT EXISTS idx_workflow_runs_tenant_status
+          ON workflow_runs(tenant_id, status, updated_at_ms);
+        CREATE TABLE IF NOT EXISTS workflow_tasks (
+            job_id TEXT NOT NULL REFERENCES workflow_runs(job_id) ON DELETE CASCADE,
+            task_id TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL CHECK(status IN ('blocked','ready','claimed','running','completed','failed','cancelled')),
+            depends_on_json TEXT NOT NULL,
+            task_json TEXT NOT NULL,
+            attempt_count INTEGER NOT NULL DEFAULT 0 CHECK(attempt_count >= 0),
+            version INTEGER NOT NULL DEFAULT 1 CHECK(version >= 1),
+            PRIMARY KEY(job_id, task_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_workflow_tasks_ready
+          ON workflow_tasks(status, job_id, task_id);
+        CREATE TABLE IF NOT EXISTS workflow_attempts (
+            job_id TEXT NOT NULL,
+            task_id TEXT NOT NULL,
+            attempt_id TEXT NOT NULL,
+            worker_id TEXT NOT NULL,
+            lease_id TEXT NOT NULL,
+            lease_expires_at_ms INTEGER NOT NULL,
+            status TEXT NOT NULL CHECK(status IN ('leased','running','completed','failed','expired','cancelled')),
+            started_at_ms INTEGER,
+            finished_at_ms INTEGER,
+            error_code TEXT,
+            PRIMARY KEY(job_id, task_id, attempt_id),
+            FOREIGN KEY(job_id, task_id) REFERENCES workflow_tasks(job_id, task_id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_workflow_attempts_lease
+          ON workflow_attempts(worker_id, status, lease_expires_at_ms);
+        CREATE TABLE IF NOT EXISTS workflow_events (
+            job_id TEXT NOT NULL REFERENCES workflow_runs(job_id) ON DELETE CASCADE,
+            sequence INTEGER NOT NULL CHECK(sequence >= 1),
+            event_id TEXT NOT NULL UNIQUE,
+            event_type TEXT NOT NULL,
+            actor_id TEXT NOT NULL,
+            occurred_at_ms INTEGER NOT NULL,
+            payload_json TEXT NOT NULL,
+            PRIMARY KEY(job_id, sequence)
+        );
+        CREATE INDEX IF NOT EXISTS idx_workflow_events_replay
+          ON workflow_events(job_id, sequence);
+        CREATE TRIGGER IF NOT EXISTS workflow_events_no_update
+          BEFORE UPDATE ON workflow_events BEGIN SELECT RAISE(ABORT, 'workflow events are append-only'); END;
+        CREATE TRIGGER IF NOT EXISTS workflow_events_no_delete
+          BEFORE DELETE ON workflow_events BEGIN SELECT RAISE(ABORT, 'workflow events are append-only'); END;
+        ",
+    )?;
+    Ok(())
+}
+
+fn valid_id(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 128 && s.as_bytes()[0].is_ascii_alphanumeric()
+        && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+}
+
+fn valid_status(s: &str) -> bool {
+    matches!(s, "queued" | "validating" | "planning" | "waiting_for_approval" |
+        "running" | "verifying" | "succeeded" | "failed" | "rejected" | "cancelled" | "expired")
+}
+
+#[derive(Debug, Clone)]
+pub struct NewWorkflowTask {
+    pub task_id: String,
+    pub kind: String,
+    /// "ready" for a task with no dependencies, otherwise "blocked".
+    pub initial_status: String,
+    pub depends_on_json: String,
+    pub task_json: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct NewWorkflowRun {
+    pub job_id: String,
+    pub tenant_id: String,
+    pub owner_id: String,
+    pub project_id: String,
+    pub policy_snapshot_id: String,
+    pub contract_json: String,
+    pub created_at_ms: i64,
+    pub tasks: Vec<NewWorkflowTask>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct WorkflowEvent {
+    pub job_id: String,
+    pub sequence: i64,
+    pub event_id: String,
+    pub event_type: String,
+    pub actor_id: String,
+    pub occurred_at_ms: i64,
+    pub payload_json: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkflowRunVersion {
+    pub status: String,
+    pub version: i64,
+}
+
+/// Creates one workflow run and its task DAG in a single IMMEDIATE transaction.
+/// Repeated job IDs are rejected; this method never silently overwrites a job.
+impl NexusStore {
+    pub fn create_workflow_run(&self, run: &NewWorkflowRun) -> Result<(), StoreError> {
+        for (field, value) in [
+            ("job_id", run.job_id.as_str()), ("tenant_id", run.tenant_id.as_str()),
+            ("owner_id", run.owner_id.as_str()), ("project_id", run.project_id.as_str()),
+            ("policy_snapshot_id", run.policy_snapshot_id.as_str()),
+        ] {
+            if !valid_id(value) { return Err(invalid(format!("invalid {field}"))); }
+        }
+        if run.contract_json.len() > MAX_WORKFLOW_JSON_BYTES
+            || serde_json::from_str::<serde_json::Value>(&run.contract_json).is_err()
+        {
+            return Err(invalid("invalid or oversized workflow contract JSON"));
+        }
+        if run.tasks.is_empty() || run.tasks.len() > MAX_WORKFLOW_TASKS {
+            return Err(invalid("workflow task count outside bounds"));
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for task in &run.tasks {
+            if !valid_id(&task.task_id) || task.kind.is_empty() || task.kind.len() > 128
+                || !matches!(task.initial_status.as_str(), "ready" | "blocked")
+                || task.task_json.len() > MAX_WORKFLOW_JSON_BYTES
+                || task.depends_on_json.len() > 64 * 1024
+                || serde_json::from_str::<serde_json::Value>(&task.task_json).is_err()
+                || serde_json::from_str::<Vec<String>>(&task.depends_on_json).is_err()
+            {
+                return Err(invalid("invalid workflow task record"));
+            }
+            if !ids.insert(task.task_id.as_str()) {
+                return Err(invalid("duplicate workflow task id"));
+            }
+        }
+        for task in &run.tasks {
+            let deps: Vec<String> = serde_json::from_str(&task.depends_on_json)?;
+            if deps.iter().any(|d| !ids.contains(d.as_str()) || d == &task.task_id) {
+                return Err(invalid("workflow task has missing or self dependency"));
+            }
+        }
+
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute(
+            "INSERT INTO workflow_runs
+             (job_id,tenant_id,owner_id,project_id,policy_snapshot_id,status,contract_json,created_at_ms,updated_at_ms)
+             VALUES (?1,?2,?3,?4,?5,'queued',?6,?7,?7)",
+            params![run.job_id, run.tenant_id, run.owner_id, run.project_id,
+                run.policy_snapshot_id, run.contract_json, run.created_at_ms],
+        )?;
+        for task in &run.tasks {
+            tx.execute(
+                "INSERT INTO workflow_tasks (job_id,task_id,kind,status,depends_on_json,task_json)
+                 VALUES (?1,?2,?3,?4,?5,?6)",
+                params![run.job_id, task.task_id, task.kind, task.initial_status,
+                    task.depends_on_json, task.task_json],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Compare-and-swap state transition. Only the server-side state machine may call this.
+    pub fn transition_workflow_run(
+        &self, job_id: &str, expected_version: i64, expected_status: &str,
+        next_status: &str, now_ms: i64,
+    ) -> Result<Option<WorkflowRunVersion>, StoreError> {
+        if !valid_id(job_id) || !valid_status(expected_status) || !valid_status(next_status)
+            || expected_version < 1 || !allowed_transition(expected_status, next_status)
+        {
+            return Err(invalid("invalid workflow state transition"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let changed = tx.execute(
+            "UPDATE workflow_runs SET status=?1, updated_at_ms=?2, version=version+1
+             WHERE job_id=?3 AND status=?4 AND version=?5",
+            params![next_status, now_ms, job_id, expected_status, expected_version],
+        )?;
+        let result = if changed == 1 {
+            Some(WorkflowRunVersion { status: next_status.to_string(), version: expected_version + 1 })
+        } else { None };
+        tx.commit()?;
+        Ok(result)
+    }
+
+    /// Appends a bounded event and allocates a gap-free per-job sequence under one write transaction.
+    pub fn append_workflow_event(
+        &self, job_id: &str, event_id: &str, event_type: &str, actor_id: &str,
+        occurred_at_ms: i64, payload_json: &str,
+    ) -> Result<i64, StoreError> {
+        if !valid_id(job_id) || !valid_id(event_id) || !valid_id(actor_id)
+            || event_type.is_empty() || event_type.len() > 128
+            || payload_json.len() > MAX_EVENT_PAYLOAD_BYTES
+            || serde_json::from_str::<serde_json::Value>(payload_json).is_err()
+        {
+            return Err(invalid("invalid or oversized workflow event"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let exists: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM workflow_runs WHERE job_id=?1)", params![job_id], |r| r.get(0)
+        )?;
+        if !exists { return Err(invalid("workflow job not found")); }
+        let sequence: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id], |r| r.get(0)
+        )?;
+        tx.execute(
+            "INSERT INTO workflow_events (job_id,sequence,event_id,event_type,actor_id,occurred_at_ms,payload_json)
+             VALUES (?1,?2,?3,?4,?5,?6,?7)",
+            params![job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json],
+        )?;
+        tx.commit()?;
+        Ok(sequence)
+    }
+
+    /// Replays events strictly after a sequence cursor; pages are bounded.
+    pub fn list_workflow_events(
+        &self, job_id: &str, after_sequence: i64, limit: usize,
+    ) -> Result<Vec<WorkflowEvent>, StoreError> {
+        if !valid_id(job_id) || after_sequence < 0 || limit == 0 || limit > MAX_EVENT_PAGE {
+            return Err(invalid("invalid workflow event replay cursor"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let mut stmt = conn.prepare(
+            "SELECT job_id,sequence,event_id,event_type,actor_id,occurred_at_ms,payload_json
+             FROM workflow_events WHERE job_id=?1 AND sequence>?2 ORDER BY sequence ASC LIMIT ?3"
+        )?;
+        let rows = stmt.query_map(params![job_id, after_sequence, limit as i64], |row| {
+            Ok(WorkflowEvent { job_id: row.get(0)?, sequence: row.get(1)?, event_id: row.get(2)?,
+                event_type: row.get(3)?, actor_id: row.get(4)?, occurred_at_ms: row.get(5)?,
+                payload_json: row.get(6)? })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+    }
+
+    pub fn get_workflow_run_version(&self, job_id: &str) -> Result<Option<WorkflowRunVersion>, StoreError> {
+        if !valid_id(job_id) { return Err(invalid("invalid job_id")); }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        conn.query_row(
+            "SELECT status,version FROM workflow_runs WHERE job_id=?1",
+            params![job_id], |r| Ok(WorkflowRunVersion { status: r.get(0)?, version: r.get(1)? })
+        ).optional().map_err(StoreError::from)
+    }
+}
+
+fn allowed_transition(from: &str, to: &str) -> bool {
+    match from {
+        "queued" => matches!(to, "validating" | "rejected" | "cancelled" | "expired"),
+        "validating" => matches!(to, "planning" | "rejected" | "failed" | "cancelled" | "expired"),
+        "planning" => matches!(to, "waiting_for_approval" | "running" | "failed" | "cancelled" | "expired"),
+        "waiting_for_approval" => matches!(to, "running" | "rejected" | "cancelled" | "expired"),
+        "running" => matches!(to, "verifying" | "failed" | "cancelled" | "expired"),
+        "verifying" => matches!(to, "succeeded" | "failed" | "cancelled" | "expired"),
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_run() -> NewWorkflowRun {
+        NewWorkflowRun {
+            job_id: "job-1".into(), tenant_id: "tenant-1".into(), owner_id: "owner-1".into(),
+            project_id: "project-1".into(), policy_snapshot_id: "policy-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(), created_at_ms: 100,
+            tasks: vec![
+                NewWorkflowTask { task_id:"a".into(), kind:"read".into(), initial_status:"ready".into(),
+                    depends_on_json:"[]".into(), task_json:r#"{"task_id":"a"}"#.into() },
+                NewWorkflowTask { task_id:"b".into(), kind:"read".into(), initial_status:"blocked".into(),
+                    depends_on_json:r#"["a"]"#.into(), task_json:r#"{"task_id":"b"}"#.into() },
+            ],
+        }
+    }
+
+    #[test]
+    fn creates_run_and_tasks_atomically_and_rejects_duplicate() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let run = sample_run();
+        store.create_workflow_run(&run).unwrap();
+        assert!(store.create_workflow_run(&run).is_err());
+        assert_eq!(store.get_workflow_run_version("job-1").unwrap().unwrap().status, "queued");
+    }
+
+    #[test]
+    fn state_transitions_are_cas_and_terminal_states_cannot_reopen() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let changed = store.transition_workflow_run("job-1", 1, "queued", "validating", 101).unwrap();
+        assert_eq!(changed.unwrap().version, 2);
+        assert!(store.transition_workflow_run("job-1", 1, "queued", "running", 102).unwrap().is_none());
+        assert!(store.transition_workflow_run("job-1", 2, "validating", "succeeded", 103).is_err());
+    }
+
+    #[test]
+    fn events_are_sequenced_and_replayable() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        assert_eq!(store.append_workflow_event("job-1","evt-1","job.queued","system",100,r#"{"status":"queued"}"#).unwrap(),1);
+        assert_eq!(store.append_workflow_event("job-1","evt-2","job.validating","system",101,r#"{"status":"validating"}"#).unwrap(),2);
+        let page = store.list_workflow_events("job-1",1,10).unwrap();
+        assert_eq!(page.len(),1);
+        assert_eq!(page[0].sequence,2);
+    }
+
+    #[test]
+    fn refuses_oversized_event_and_invalid_dependencies() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let mut run = sample_run();
+        run.tasks[1].depends_on_json = r#"["missing"]"#.into();
+        assert!(store.create_workflow_run(&run).is_err());
+        store.create_workflow_run(&sample_run()).unwrap();
+        assert!(store.append_workflow_event("job-1","evt-1","job.queued","system",100,&"x".repeat(MAX_EVENT_PAYLOAD_BYTES+1)).is_err());
+    }
+}
