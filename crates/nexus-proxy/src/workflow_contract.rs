@@ -5,6 +5,7 @@
 // =============================================================================
 
 use serde::{Deserialize, Serialize};
+use nexus_store::{workflow::{NewWorkflowRun, NewWorkflowTask}, NexusStore};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub const MAX_TASKS: usize = 1024;
@@ -266,6 +267,33 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
     Ok(())
 }
 
+
+/// Validates a workflow-v1 job and atomically persists its immutable contract and task DAG.
+/// The function does not authorize, lease, dispatch, or execute tasks.
+pub fn persist_validated_job(job: &WorkflowJob, store: &NexusStore, now_ms: i64) -> Result<(), String> {
+    validate_job(job)?;
+    let contract_json = serde_json::to_string(job).map_err(|_| "workflow serialization failed")?;
+    let tasks = job.tasks.iter().map(|task| {
+        Ok(NewWorkflowTask {
+            task_id: task.task_id.clone(),
+            kind: task.kind.clone(),
+            initial_status: if task.depends_on.is_empty() { "ready" } else { "blocked" }.to_string(),
+            depends_on_json: serde_json::to_string(&task.depends_on).map_err(|_| "dependency serialization failed")?,
+            task_json: serde_json::to_string(task).map_err(|_| "task serialization failed")?,
+        })
+    }).collect::<Result<Vec<_>, String>>()?;
+    store.create_workflow_run(&NewWorkflowRun {
+        job_id: job.job_id.clone(),
+        tenant_id: job.tenant_id.clone(),
+        owner_id: job.owner_id.clone(),
+        project_id: job.project_id.clone(),
+        policy_snapshot_id: job.policy_snapshot_id.clone(),
+        contract_json,
+        created_at_ms: now_ms,
+        tasks,
+    }).map_err(|_| "workflow persistence failed".to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -294,6 +322,15 @@ mod tests {
     #[test]
     fn accepts_valid_dag() {
         assert!(validate_job(&job(vec![task("a", vec![]), task("b", vec!["a"]), task("c", vec!["a"])] )).is_ok());
+    }
+
+    #[test]
+    fn persists_only_validated_jobs_and_initial_readiness() {
+        let store = NexusStore::open_in_memory().unwrap();
+        let value = job(vec![task("a", vec![]), task("b", vec!["a"])]);
+        persist_validated_job(&value, &store, 100).unwrap();
+        assert_eq!(store.get_workflow_run_version("tenant-1", "job-1").unwrap().unwrap().status, "queued");
+        assert!(persist_validated_job(&value, &store, 101).is_err());
     }
 
     #[test]
