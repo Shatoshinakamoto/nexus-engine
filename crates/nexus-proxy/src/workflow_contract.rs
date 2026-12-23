@@ -477,6 +477,14 @@ mod tests {
     }
 
     #[test]
+    fn validates_rfc3339_timestamp_offsets_and_fraction() {
+        assert!(valid_timestamp("2026-12-23T12:34:56Z"));
+        assert!(valid_timestamp("2026-12-23T12:34:56.123456789+05:30"));
+        assert!(!valid_timestamp("2026-13-23T12:34:56Z"));
+        assert!(!valid_timestamp("2026-12-23T12:34:56+99:99"));
+    }
+
+    #[test]
     fn strict_parser_rejects_null_outside_metadata() {
         let mut value = serde_json::to_value(job(vec![task("a", vec![])])).unwrap();
         value["budget"]["max_wall_time_ms"] = serde_json::Value::Null;
