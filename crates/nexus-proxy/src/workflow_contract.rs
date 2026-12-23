@@ -243,7 +243,7 @@ fn valid_timestamp(value: &str) -> bool {
 }
 
 fn validate_budget(b: &ResourceBudget) -> Result<(), String> {
-    if !b.deadline_at.as_deref().map_or(true, valid_timestamp) {
+    if !b.deadline_at.as_deref().is_none_or(valid_timestamp) {
         return Err(invalid("invalid budget deadline_at"));
     }
     if b.deadline_at.is_none() && b.max_wall_time_ms.is_none() {
