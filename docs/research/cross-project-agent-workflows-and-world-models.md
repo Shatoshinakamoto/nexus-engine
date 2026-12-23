@@ -47,9 +47,9 @@ Potential applications include sparse graph benchmarks, experimental recurrent a
 
 ### 2.4 JEPA and world models
 
-References: [V-JEPA 2 paper](https://arxiv.org/abs/2506.09985), [Meta overview](https://ai.meta.com/blog/v-jepa-2-world-model-benchmarks/), [official code](https://github.com/facebookresearch/jepa), [video](https://youtu.be/Kk25mhGvTsU).
+References: [V-JEPA 2 paper](https://arxiv.org/abs/2506.09985), [Meta overview](https://ai.meta.com/blog/v-jepa-2-world-model-benchmarks/), [V-JEPA 2 / 2.1 official code](https://github.com/facebookresearch/vjepa2), [original V-JEPA code](https://github.com/facebookresearch/jepa), [video](https://youtu.be/Kk25mhGvTsU).
 
-JEPA predicts representations in latent space rather than reconstructing every input pixel. V-JEPA 2 extends this toward video understanding, future-state prediction, and action-conditioned planning. Learned predictions are not deterministic truth or a substitute for safety controllers.
+JEPA predicts representations in latent space rather than reconstructing every input pixel. V-JEPA 2 extends this toward video understanding, future-state prediction, and action-conditioned planning; V-JEPA 2.1 further targets dense, temporally consistent visual features. Evaluate the current model family rather than assuming one checkpoint is the final target. Learned predictions are not deterministic truth or a substitute for safety controllers.
 
 NEXUS opportunities: optional video/image embedding and temporal retrieval, latent-state prediction for simulation/game agents, predictive monitoring, and multimodal context compression. Evaluate uncertainty and calibration.
 
@@ -167,4 +167,4 @@ A feature is complete only when implementation, automated tests, and recorded ru
 - [Claude Code dynamic workflows](https://claude.com/resources/articles/introducing-dynamic-workflows-in-claude-code)
 - [Male CNS connectome](https://male-cns.janelia.org/) and [Google Research](https://research.google/blog/a-connectomics-milestone-mapping-the-complete-male-fruit-fly-brain/)
 - [I-JEPA paper](https://arxiv.org/abs/2301.08243)
-- [V-JEPA 2 paper](https://arxiv.org/abs/2506.09985) and [official code](https://github.com/facebookresearch/jepa)
+- [V-JEPA 2 paper](https://arxiv.org/abs/2506.09985), [V-JEPA 2.1 paper](https://arxiv.org/abs/2603.14482), [V-JEPA 2 / 2.1 code](https://github.com/facebookresearch/vjepa2), and [original V-JEPA code](https://github.com/facebookresearch/jepa)
