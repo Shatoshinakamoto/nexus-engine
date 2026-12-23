@@ -338,6 +338,69 @@ impl NexusStore {
         Ok(result)
     }
 
+    /// Atomically compare-and-swaps a run state and appends its audit event.
+    /// A failed/stale CAS produces no event; a successful transition cannot commit without its event.
+    pub fn transition_workflow_run_with_event(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        expected_version: i64,
+        expected_status: &str,
+        next_status: &str,
+        now_ms: i64,
+        event_id: &str,
+        actor_id: &str,
+        payload_json: &str,
+    ) -> Result<Option<WorkflowRunVersion>, StoreError> {
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_status(expected_status)
+            || !valid_status(next_status)
+            || expected_version < 1
+            || now_ms < 0
+            || !allowed_transition(expected_status, next_status)
+            || !valid_id(event_id)
+            || !valid_id(actor_id)
+            || payload_json.len() > MAX_EVENT_PAYLOAD_BYTES
+            || !serde_json::from_str::<serde_json::Value>(payload_json)
+                .map(|value| value.is_object())
+                .unwrap_or(false)
+        {
+            return Err(invalid("invalid workflow transition or audit event"));
+        }
+        let event_type = format!("job.{next_status}");
+        if !valid_event_type(&event_type) {
+            return Err(invalid("unsupported workflow transition event"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let changed = tx.execute(
+            "UPDATE workflow_runs SET status=?1, updated_at_ms=?2, version=version+1
+             WHERE tenant_id=?3 AND job_id=?4 AND status=?5 AND version=?6",
+            params![next_status, now_ms, tenant_id, job_id, expected_status, expected_version],
+        )?;
+        if changed == 0 {
+            tx.commit()?;
+            return Ok(None);
+        }
+        let sequence: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |row| row.get(0),
+        )?;
+        tx.execute(
+            "INSERT INTO workflow_events (job_id,sequence,event_id,event_type,actor_id,occurred_at_ms,payload_json)
+             VALUES (?1,?2,?3,?4,?5,?6,?7)",
+            params![job_id, sequence, event_id, event_type, actor_id, now_ms, payload_json],
+        )?;
+        tx.commit()?;
+        Ok(Some(WorkflowRunVersion {
+            status: next_status.to_string(),
+            version: expected_version + 1,
+        }))
+    }
+
     /// Appends a bounded event and allocates a gap-free per-job sequence under one write transaction.
     pub fn append_workflow_event(
         &self,
@@ -565,6 +628,29 @@ mod tests {
         assert!(store
             .transition_workflow_run("tenant-1", "job-1", 2, "validating", "succeeded", 103)
             .is_err());
+    }
+
+    #[test]
+    fn state_transition_and_audit_event_commit_atomically() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let changed = store.transition_workflow_run_with_event(
+            "tenant-1", "job-1", 1, "queued", "validating", 101,
+            "evt-transition-1", "system:validator", r#"{"status":"validating"}"#,
+        ).unwrap();
+        assert_eq!(changed.unwrap().version, 2);
+        let events = store.list_workflow_events("tenant-1", "job-1", 0, 10).unwrap();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[1].sequence, 2);
+        assert_eq!(events[1].event_type, "job.validating");
+        assert_eq!(events[1].actor_id, "system:validator");
+
+        // A stale CAS must not append a misleading audit event.
+        assert!(store.transition_workflow_run_with_event(
+            "tenant-1", "job-1", 1, "queued", "validating", 102,
+            "evt-transition-stale", "system:validator", r#"{"status":"validating"}"#,
+        ).unwrap().is_none());
+        assert_eq!(store.list_workflow_events("tenant-1", "job-1", 0, 10).unwrap().len(), 2);
     }
 
     #[test]
