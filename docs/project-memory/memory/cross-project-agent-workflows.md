@@ -101,3 +101,8 @@ Track the work in NEXUS `docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md` (WFR-1..WFR-9
 - Private federation boundary: `nexus-p2p-private/docs/nexus-workflow-federation-boundary.md`
 - JEPA/connectome chapter: `arena-nexus-engine/nexus-engine/54-jepa-world-models-and-connectome-experiments.md`
 - Optional references: Hermes LanceDB, Hermes Ollama PM Autopilot, 9router, ARTEX, NXDB, AI-Agent Bootstrapper.
+
+
+### Atomic audit transition follow-up (2026-12-23)
+
+NexusStore now exposes `transition_workflow_run_with_event` (commit `b075786`): the run CAS and matching job-state audit event are committed in one SQLite IMMEDIATE transaction. A stale CAS emits no event, and a duplicate event ID causes the transition to roll back. Tests cover both cases (commits `4684521`). This is a persistence primitive only: the current route/state-machine callers have not been migrated to it, no dispatch is enabled, and Cargo/CI verification remains outstanding. Keep the global management token operator-only; do not infer tenant identity from request fields.
