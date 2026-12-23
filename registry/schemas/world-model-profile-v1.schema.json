@@ -10,6 +10,8 @@
     "model",
     "modality",
     "components",
+    "input_contract",
+    "output_contract",
     "inference",
     "provenance",
     "safety"
