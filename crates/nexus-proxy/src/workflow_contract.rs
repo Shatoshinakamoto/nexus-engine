@@ -350,14 +350,14 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_json_struct_fields() {
-        let raw = r#"{"schema_version":"1.0","schema_version":"1.0"}"#;
-        assert!(serde_json::from_str::<WorkflowJob>(raw).is_err());
+        let raw = r#"{"max_wall_time_ms":10,"max_wall_time_ms":20}"#;
+        assert!(serde_json::from_str::<ResourceBudget>(raw).is_err());
     }
 
     #[test]
     fn rejects_unknown_fields() {
-        let raw = r#"{"schema_version":"1.0","surprise":true}"#;
-        assert!(serde_json::from_str::<WorkflowJob>(raw).is_err());
+        let raw = r#"{"max_wall_time_ms":10,"surprise":true}"#;
+        assert!(serde_json::from_str::<ResourceBudget>(raw).is_err());
     }
 
     #[test]
