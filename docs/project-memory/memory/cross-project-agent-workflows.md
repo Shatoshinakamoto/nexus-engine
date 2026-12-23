@@ -106,3 +106,7 @@ Track the work in NEXUS `docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md` (WFR-1..WFR-9
 ### Atomic audit transition follow-up (2026-12-23)
 
 NexusStore now exposes `transition_workflow_run_with_event` (commit `b075786`): the run CAS and matching job-state audit event are committed in one SQLite IMMEDIATE transaction. A stale CAS emits no event, and a duplicate event ID causes the transition to roll back. Tests cover both cases (commits `4684521`). This is a persistence primitive only: the current route/state-machine callers have not been migrated to it, no dispatch is enabled, and Cargo/CI verification remains outstanding. Keep the global management token operator-only; do not infer tenant identity from request fields.
+
+### Ingress uniqueness race follow-up (2026-12-23)
+
+Workflow persistence now returns a typed conflict for SQLite constraint violations; the operator-only ingress returns HTTP 409 for duplicate job IDs even when concurrent submissions race past the preflight read. Storage errors remain 500 and validation failures remain 400. The database constraint is authoritative and no colliding tenant identity is disclosed. Commits `774fa5e`, `d1fdfb7`, `5007fb2`. Cargo/CI verification is still pending; WFR-3 remains partial. WFR-4 principal-to-tenant authentication remains a hard boundary before untrusted tenant access.
