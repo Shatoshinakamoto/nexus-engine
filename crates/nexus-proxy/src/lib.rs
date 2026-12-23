@@ -41,9 +41,9 @@ pub mod session_roots;
 pub mod stagnation;
 pub mod upstream;
 pub mod verifier;
-pub mod workflows;
 /// Shared workflow-v1 job/task contract validation; validation only, no dispatch authority.
 pub mod workflow_contract;
+pub mod workflows;
 
 pub use cache::{
     canonicalize_json_str, canonicalize_json_value, compute_canonical_args_hash, now_epoch_ms,

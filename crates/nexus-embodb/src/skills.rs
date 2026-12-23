@@ -105,7 +105,10 @@ struct SkillExportBody {
 
 fn parse_skill_body(body: &serde_json::Value) -> Result<SkillExportBody, EmbError> {
     let object = body.as_object().ok_or(EmbError("bad_export"))?;
-    let steps = object.get("steps").and_then(serde_json::Value::as_array).ok_or(EmbError("bad_export"))?;
+    let steps = object
+        .get("steps")
+        .and_then(serde_json::Value::as_array)
+        .ok_or(EmbError("bad_export"))?;
     for step in steps {
         let step = step.as_object().ok_or(EmbError("bad_export"))?;
         if !step.get("action").is_some_and(serde_json::Value::is_object) {
@@ -674,7 +677,10 @@ mod cross_language_vectors {
 
     #[test]
     fn skill_body_shape_matches_shared_cross_language_vectors() {
-        let doc: Value = serde_json::from_str(include_str!("../tests/data/embodied-pack-cross-language-vectors.json")).unwrap();
+        let doc: Value = serde_json::from_str(include_str!(
+            "../tests/data/embodied-pack-cross-language-vectors.json"
+        ))
+        .unwrap();
         for case in doc["skill_body_cases"].as_array().unwrap() {
             let name = case["name"].as_str().unwrap();
             let raw = case["body"].as_str().unwrap();

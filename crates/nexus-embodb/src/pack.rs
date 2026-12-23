@@ -599,7 +599,10 @@ mod cross_language_vectors {
 
     #[test]
     fn signed_head_text_matches_shared_cross_language_vectors() {
-        let doc: Value = serde_json::from_str(include_str!("../tests/data/embodied-pack-cross-language-vectors.json")).unwrap();
+        let doc: Value = serde_json::from_str(include_str!(
+            "../tests/data/embodied-pack-cross-language-vectors.json"
+        ))
+        .unwrap();
         for case in doc["head_cases"].as_array().unwrap() {
             let name = case["name"].as_str().unwrap();
             let text = case["head"].as_str().unwrap();

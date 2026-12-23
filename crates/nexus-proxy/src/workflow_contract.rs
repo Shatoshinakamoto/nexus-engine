@@ -4,8 +4,11 @@
 // Policy, leases and worker authorization remain separate runtime authorities.
 // =============================================================================
 
+use nexus_store::{
+    workflow::{NewWorkflowRun, NewWorkflowTask},
+    NexusStore,
+};
 use serde::{Deserialize, Serialize};
-use nexus_store::{workflow::{NewWorkflowRun, NewWorkflowTask}, NexusStore};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub const MAX_TASKS: usize = 1024;
@@ -101,18 +104,29 @@ fn invalid(message: impl Into<String>) -> String {
     message.into()
 }
 
-
 fn reject_contract_nulls(value: &serde_json::Value, path: &str) -> Result<(), String> {
     match value {
         serde_json::Value::Null => Err(invalid(format!("null is not allowed at {path}"))),
         serde_json::Value::Object(map) => {
             for (key, child) in map {
-                let child_path = if path.is_empty() { key.clone() } else { format!("{path}.{key}") };
+                let child_path = if path.is_empty() {
+                    key.clone()
+                } else {
+                    format!("{path}.{key}")
+                };
                 if key == "metadata" {
-                    let metadata = child.as_object().ok_or_else(|| invalid("metadata must be an object"))?;
+                    let metadata = child
+                        .as_object()
+                        .ok_or_else(|| invalid("metadata must be an object"))?;
                     for (meta_key, meta_value) in metadata {
-                        if !(meta_value.is_null() || meta_value.is_string() || meta_value.is_boolean() || meta_value.is_number()) {
-                            return Err(invalid(format!("metadata value must be scalar: {meta_key}")));
+                        if !(meta_value.is_null()
+                            || meta_value.is_string()
+                            || meta_value.is_boolean()
+                            || meta_value.is_number())
+                        {
+                            return Err(invalid(format!(
+                                "metadata value must be scalar: {meta_key}"
+                            )));
                         }
                     }
                 } else {
@@ -136,7 +150,8 @@ pub fn parse_job_strict(raw: &str) -> Result<WorkflowJob, String> {
     if raw.len() > 16 * 1024 * 1024 {
         return Err(invalid("workflow contract exceeds byte limit"));
     }
-    let value: serde_json::Value = serde_json::from_str(raw).map_err(|_| invalid("invalid workflow JSON"))?;
+    let value: serde_json::Value =
+        serde_json::from_str(raw).map_err(|_| invalid("invalid workflow JSON"))?;
     if !value.is_object() {
         return Err(invalid("workflow contract must be an object"));
     }
@@ -148,38 +163,57 @@ fn valid_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 128
         && value.as_bytes()[0].is_ascii_alphanumeric()
-        && value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
 }
 
 fn valid_digest(value: &str) -> bool {
     value.len() == 71
         && value.starts_with("sha256:")
-        && value[7..].bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && value[7..]
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn valid_timestamp(value: &str) -> bool {
     let b = value.as_bytes();
-    if b.len() < 20 || b.len() > 35 || b.get(4) != Some(&b'-') || b.get(7) != Some(&b'-')
-        || b.get(10) != Some(&b'T') || b.get(13) != Some(&b':') || b.get(16) != Some(&b':')
+    if b.len() < 20
+        || b.len() > 35
+        || b.get(4) != Some(&b'-')
+        || b.get(7) != Some(&b'-')
+        || b.get(10) != Some(&b'T')
+        || b.get(13) != Some(&b':')
+        || b.get(16) != Some(&b':')
     {
         return false;
     }
-    let digits = |range: std::ops::Range<usize>| range.into_iter().all(|i| b.get(i).is_some_and(u8::is_ascii_digit));
-    if !digits(0..4) || !digits(5..7) || !digits(8..10)
-        || !digits(11..13) || !digits(14..16) || !digits(17..19)
-    {
-        return false;
-    }
-    let number = |range: std::ops::Range<usize>| -> u32 {
-        value[range].parse::<u32>().unwrap_or(u32::MAX)
+    let digits = |range: std::ops::Range<usize>| {
+        range
+            .into_iter()
+            .all(|i| b.get(i).is_some_and(u8::is_ascii_digit))
     };
+    if !digits(0..4)
+        || !digits(5..7)
+        || !digits(8..10)
+        || !digits(11..13)
+        || !digits(14..16)
+        || !digits(17..19)
+    {
+        return false;
+    }
+    let number =
+        |range: std::ops::Range<usize>| -> u32 { value[range].parse::<u32>().unwrap_or(u32::MAX) };
     let month = number(5..7);
     let day = number(8..10);
     let hour = number(11..13);
     let minute = number(14..16);
     let second = number(17..19);
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day)
-        || hour > 23 || minute > 59 || second > 60
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 23
+        || minute > 59
+        || second > 60
     {
         return false;
     }
@@ -187,8 +221,12 @@ fn valid_timestamp(value: &str) -> bool {
     if b.get(pos) == Some(&b'.') {
         pos += 1;
         let start_fraction = pos;
-        while b.get(pos).is_some_and(u8::is_ascii_digit) { pos += 1; }
-        if pos == start_fraction || pos - start_fraction > 9 { return false; }
+        while b.get(pos).is_some_and(u8::is_ascii_digit) {
+            pos += 1;
+        }
+        if pos == start_fraction || pos - start_fraction > 9 {
+            return false;
+        }
     }
     match b.get(pos) {
         Some(b'Z') => pos + 1 == b.len(),
@@ -211,8 +249,10 @@ fn validate_budget(b: &ResourceBudget) -> Result<(), String> {
     if b.deadline_at.is_none() && b.max_wall_time_ms.is_none() {
         return Err(invalid("budget requires deadline_at or max_wall_time_ms"));
     }
-    if b.max_wall_time_ms.is_some_and(|v| v == 0 || v > MAX_WALL_TIME_MS)
-        || b.max_cpu_millis == Some(0) || b.max_memory_bytes == Some(0)
+    if b.max_wall_time_ms
+        .is_some_and(|v| v == 0 || v > MAX_WALL_TIME_MS)
+        || b.max_cpu_millis == Some(0)
+        || b.max_memory_bytes == Some(0)
     {
         return Err(invalid("resource budget value outside contract bounds"));
     }
@@ -226,7 +266,10 @@ fn validate_artifact(a: &ArtifactRef) -> Result<(), String> {
     if a.media_type.is_empty() || a.media_type.len() > 128 {
         return Err(invalid("invalid artifact media_type"));
     }
-    if !matches!(a.classification.as_str(), "public" | "internal" | "confidential" | "restricted") {
+    if !matches!(
+        a.classification.as_str(),
+        "public" | "internal" | "confidential" | "restricted"
+    ) {
         return Err(invalid("invalid artifact classification"));
     }
     if a.filename.as_ref().is_some_and(|v| v.len() > 255) {
@@ -264,7 +307,10 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
     if !valid_timestamp(&job.created_at) {
         return Err(invalid("invalid created_at"));
     }
-    if !matches!(job.requested_egress.as_str(), "none" | "local_network" | "approved_hosts" | "internet") {
+    if !matches!(
+        job.requested_egress.as_str(),
+        "none" | "local_network" | "approved_hosts" | "internet"
+    ) {
         return Err(invalid("invalid requested_egress"));
     }
     validate_budget(&job.budget)?;
@@ -276,12 +322,20 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
             return Err(invalid("too many metadata properties"));
         }
         for (key, value) in metadata {
-            if key.is_empty() || key.len() > 64
+            if key.is_empty()
+                || key.len() > 64
                 || !key.as_bytes()[0].is_ascii_lowercase()
-                || !key.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-'))
-                || !(value.is_null() || value.is_string() || value.is_boolean() || value.is_number())
+                || !key.bytes().all(|b| {
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-')
+                })
+                || !(value.is_null()
+                    || value.is_string()
+                    || value.is_boolean()
+                    || value.is_number())
             {
-                return Err(invalid("metadata keys and values must be bounded scalar values"));
+                return Err(invalid(
+                    "metadata keys and values must be bounded scalar values",
+                ));
             }
         }
     }
@@ -289,7 +343,9 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
         if artifacts.len() > MAX_ARTIFACTS {
             return Err(invalid("too many job input artifacts"));
         }
-        for artifact in artifacts { validate_artifact(artifact)?; }
+        for artifact in artifacts {
+            validate_artifact(artifact)?;
+        }
     }
 
     let mut by_id = BTreeMap::new();
@@ -304,15 +360,22 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
             return Err(invalid("task description too long"));
         }
         if task.input_artifacts.len() > MAX_ARTIFACTS
-            || task.output_artifacts.as_ref().is_some_and(|v| v.len() > MAX_ARTIFACTS)
+            || task
+                .output_artifacts
+                .as_ref()
+                .is_some_and(|v| v.len() > MAX_ARTIFACTS)
             || task.required_capabilities.len() > MAX_CAPABILITIES
         {
             return Err(invalid("task collection exceeds contract bounds"));
         }
-        if task.required_capabilities.iter().any(|v| v.is_empty() || v.len() > 64
-            || !v.as_bytes()[0].is_ascii_lowercase()
-            || !v.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')))
-        {
+        if task.required_capabilities.iter().any(|v| {
+            v.is_empty()
+                || v.len() > 64
+                || !v.as_bytes()[0].is_ascii_lowercase()
+                || !v.bytes().all(|b| {
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+                })
+        }) {
             return Err(invalid("invalid required capability"));
         }
         let caps: BTreeSet<_> = task.required_capabilities.iter().collect();
@@ -320,20 +383,34 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
             return Err(invalid("duplicate required capability"));
         }
         let deps: BTreeSet<_> = task.depends_on.iter().collect();
-        if deps.len() != task.depends_on.len() || task.depends_on.iter().any(|d| d == &task.task_id) {
+        if deps.len() != task.depends_on.len() || task.depends_on.iter().any(|d| d == &task.task_id)
+        {
             return Err(invalid("duplicate or self task dependency"));
         }
-        if task.timeout_ms.is_some_and(|v| v == 0 || v > MAX_WALL_TIME_MS) {
+        if task
+            .timeout_ms
+            .is_some_and(|v| v == 0 || v > MAX_WALL_TIME_MS)
+        {
             return Err(invalid("task timeout outside contract bounds"));
         }
-        if task.retry_policy.as_deref().is_some_and(|v| !matches!(v, "never" | "idempotent_only" | "explicit_retry")) {
+        if task
+            .retry_policy
+            .as_deref()
+            .is_some_and(|v| !matches!(v, "never" | "idempotent_only" | "explicit_retry"))
+        {
             return Err(invalid("invalid task retry_policy"));
         }
-        if task.side_effect_class.as_deref().is_some_and(|v| !matches!(v, "read_only" | "write" | "destructive" | "external_action")) {
+        if task.side_effect_class.as_deref().is_some_and(|v| {
+            !matches!(v, "read_only" | "write" | "destructive" | "external_action")
+        }) {
             return Err(invalid("invalid task side_effect_class"));
         }
         validate_budget(&task.budget)?;
-        for artifact in task.input_artifacts.iter().chain(task.output_artifacts.iter().flatten()) {
+        for artifact in task
+            .input_artifacts
+            .iter()
+            .chain(task.output_artifacts.iter().flatten())
+        {
             validate_artifact(artifact)?;
         }
     }
@@ -353,14 +430,19 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
             dependents[parent].push(index);
         }
     }
-    let mut ready: VecDeque<usize> = indegree.iter().enumerate()
-        .filter_map(|(i, d)| (*d == 0).then_some(i)).collect();
+    let mut ready: VecDeque<usize> = indegree
+        .iter()
+        .enumerate()
+        .filter_map(|(i, d)| (*d == 0).then_some(i))
+        .collect();
     let mut visited = 0usize;
     while let Some(node) = ready.pop_front() {
         visited += 1;
         for child in &dependents[node] {
             indegree[*child] -= 1;
-            if indegree[*child] == 0 { ready.push_back(*child); }
+            if indegree[*child] == 0 {
+                ready.push_back(*child);
+            }
         }
     }
     if visited != job.tasks.len() {
@@ -369,31 +451,46 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
     Ok(())
 }
 
-
 /// Validates a workflow-v1 job and atomically persists its immutable contract and task DAG.
 /// The function does not authorize, lease, dispatch, or execute tasks.
-pub fn persist_validated_job(job: &WorkflowJob, store: &NexusStore, now_ms: i64) -> Result<(), String> {
+pub fn persist_validated_job(
+    job: &WorkflowJob,
+    store: &NexusStore,
+    now_ms: i64,
+) -> Result<(), String> {
     validate_job(job)?;
     let contract_json = serde_json::to_string(job).map_err(|_| "workflow serialization failed")?;
-    let tasks = job.tasks.iter().map(|task| {
-        Ok(NewWorkflowTask {
-            task_id: task.task_id.clone(),
-            kind: task.kind.clone(),
-            initial_status: if task.depends_on.is_empty() { "ready" } else { "blocked" }.to_string(),
-            depends_on_json: serde_json::to_string(&task.depends_on).map_err(|_| "dependency serialization failed")?,
-            task_json: serde_json::to_string(task).map_err(|_| "task serialization failed")?,
+    let tasks = job
+        .tasks
+        .iter()
+        .map(|task| {
+            Ok(NewWorkflowTask {
+                task_id: task.task_id.clone(),
+                kind: task.kind.clone(),
+                initial_status: if task.depends_on.is_empty() {
+                    "ready"
+                } else {
+                    "blocked"
+                }
+                .to_string(),
+                depends_on_json: serde_json::to_string(&task.depends_on)
+                    .map_err(|_| "dependency serialization failed")?,
+                task_json: serde_json::to_string(task).map_err(|_| "task serialization failed")?,
+            })
         })
-    }).collect::<Result<Vec<_>, String>>()?;
-    store.create_workflow_run(&NewWorkflowRun {
-        job_id: job.job_id.clone(),
-        tenant_id: job.tenant_id.clone(),
-        owner_id: job.owner_id.clone(),
-        project_id: job.project_id.clone(),
-        policy_snapshot_id: job.policy_snapshot_id.clone(),
-        contract_json,
-        created_at_ms: now_ms,
-        tasks,
-    }).map_err(|_| "workflow persistence failed".to_string())
+        .collect::<Result<Vec<_>, String>>()?;
+    store
+        .create_workflow_run(&NewWorkflowRun {
+            job_id: job.job_id.clone(),
+            tenant_id: job.tenant_id.clone(),
+            owner_id: job.owner_id.clone(),
+            project_id: job.project_id.clone(),
+            policy_snapshot_id: job.policy_snapshot_id.clone(),
+            contract_json,
+            created_at_ms: now_ms,
+            tasks,
+        })
+        .map_err(|_| "workflow persistence failed".to_string())
 }
 
 #[cfg(test)]
@@ -401,29 +498,62 @@ mod tests {
     use super::*;
 
     fn budget() -> ResourceBudget {
-        ResourceBudget { deadline_at: None, max_wall_time_ms: Some(60_000), max_cpu_millis: None,
-            max_memory_bytes: None, max_vram_bytes: None, max_network_bytes: None,
-            max_artifact_bytes: None, max_input_tokens: None, max_output_tokens: None,
-            max_cost_microunits: None }
+        ResourceBudget {
+            deadline_at: None,
+            max_wall_time_ms: Some(60_000),
+            max_cpu_millis: None,
+            max_memory_bytes: None,
+            max_vram_bytes: None,
+            max_network_bytes: None,
+            max_artifact_bytes: None,
+            max_input_tokens: None,
+            max_output_tokens: None,
+            max_cost_microunits: None,
+        }
     }
 
     fn task(id: &str, deps: Vec<&str>) -> WorkflowTask {
-        WorkflowTask { task_id: id.into(), kind: "read_only".into(), description: None,
-            input_artifacts: vec![], output_artifacts: None, required_capabilities: vec![],
-            depends_on: deps.into_iter().map(str::to_string).collect(), budget: budget(),
-            timeout_ms: None, retry_policy: Some("never".into()), side_effect_class: Some("read_only".into()) }
+        WorkflowTask {
+            task_id: id.into(),
+            kind: "read_only".into(),
+            description: None,
+            input_artifacts: vec![],
+            output_artifacts: None,
+            required_capabilities: vec![],
+            depends_on: deps.into_iter().map(str::to_string).collect(),
+            budget: budget(),
+            timeout_ms: None,
+            retry_policy: Some("never".into()),
+            side_effect_class: Some("read_only".into()),
+        }
     }
 
     fn job(tasks: Vec<WorkflowTask>) -> WorkflowJob {
-        WorkflowJob { schema_version: "1.0".into(), job_id: "job-1".into(), tenant_id: "tenant-1".into(),
-            owner_id: "owner-1".into(), project_id: "project-1".into(), created_at: "2026-12-23T00:00:00Z".into(),
-            correlation_id: None, policy_snapshot_id: "policy-1".into(), requested_egress: "none".into(),
-            budget: budget(), tasks, input_artifacts: None, metadata: None }
+        WorkflowJob {
+            schema_version: "1.0".into(),
+            job_id: "job-1".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "project-1".into(),
+            created_at: "2026-12-23T00:00:00Z".into(),
+            correlation_id: None,
+            policy_snapshot_id: "policy-1".into(),
+            requested_egress: "none".into(),
+            budget: budget(),
+            tasks,
+            input_artifacts: None,
+            metadata: None,
+        }
     }
 
     #[test]
     fn accepts_valid_dag() {
-        assert!(validate_job(&job(vec![task("a", vec![]), task("b", vec!["a"]), task("c", vec!["a"])] )).is_ok());
+        assert!(validate_job(&job(vec![
+            task("a", vec![]),
+            task("b", vec!["a"]),
+            task("c", vec!["a"])
+        ]))
+        .is_ok());
     }
 
     #[test]
@@ -431,23 +561,40 @@ mod tests {
         let store = NexusStore::open_in_memory().unwrap();
         let value = job(vec![task("a", vec![]), task("b", vec!["a"])]);
         persist_validated_job(&value, &store, 100).unwrap();
-        assert_eq!(store.get_workflow_run_version("tenant-1", "job-1").unwrap().unwrap().status, "queued");
+        assert_eq!(
+            store
+                .get_workflow_run_version("tenant-1", "job-1")
+                .unwrap()
+                .unwrap()
+                .status,
+            "queued"
+        );
         assert!(persist_validated_job(&value, &store, 101).is_err());
     }
 
     #[test]
     fn rejects_duplicate_task_ids() {
-        assert!(validate_job(&job(vec![task("a", vec![]), task("a", vec![])] )).unwrap_err().contains("duplicate task_id"));
+        assert!(
+            validate_job(&job(vec![task("a", vec![]), task("a", vec![])]))
+                .unwrap_err()
+                .contains("duplicate task_id")
+        );
     }
 
     #[test]
     fn rejects_missing_dependencies() {
-        assert!(validate_job(&job(vec![task("a", vec!["missing"])] )).unwrap_err().contains("missing task dependency"));
+        assert!(validate_job(&job(vec![task("a", vec!["missing"])]))
+            .unwrap_err()
+            .contains("missing task dependency"));
     }
 
     #[test]
     fn rejects_cycles() {
-        assert!(validate_job(&job(vec![task("a", vec!["b"]), task("b", vec!["a"])] )).unwrap_err().contains("cycle"));
+        assert!(
+            validate_job(&job(vec![task("a", vec!["b"]), task("b", vec!["a"])]))
+                .unwrap_err()
+                .contains("cycle")
+        );
     }
 
     #[test]
@@ -465,7 +612,10 @@ mod tests {
     #[test]
     fn rejects_invalid_metadata_and_unbounded_values() {
         let mut value = job(vec![task("a", vec![])]);
-        value.metadata = Some(BTreeMap::from([("bad key".to_string(), serde_json::json!({"nested":true}))]));
+        value.metadata = Some(BTreeMap::from([(
+            "bad key".to_string(),
+            serde_json::json!({"nested":true}),
+        )]));
         assert!(validate_job(&value).unwrap_err().contains("metadata"));
     }
 
@@ -488,7 +638,9 @@ mod tests {
     fn strict_parser_rejects_null_outside_metadata() {
         let mut value = serde_json::to_value(job(vec![task("a", vec![])])).unwrap();
         value["budget"]["max_wall_time_ms"] = serde_json::Value::Null;
-        assert!(parse_job_strict(&value.to_string()).unwrap_err().contains("null"));
+        assert!(parse_job_strict(&value.to_string())
+            .unwrap_err()
+            .contains("null"));
     }
 
     #[test]

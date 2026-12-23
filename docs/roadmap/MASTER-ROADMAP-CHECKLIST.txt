@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-757 reachable local Markdown documents traced recursively from
+762 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 140767. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 140785. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140091.
+      field: only 3 item(s) are marked independently verified, not 140092.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -538,6 +538,7 @@ docs/project-memory/memory/auto-tuning.md | checkbox-only | total=0 | source-cla
 docs/project-memory/memory/benchmarks-and-drive-safeguards.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/code-signing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/credits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/project-memory/memory/cross-project-agent-workflows.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/desktop-features.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/desktop-parity-2.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/project-memory/memory/desktop-redesign.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -613,6 +614,9 @@ docs/research/accuracy-retest-dropped-items.md | checkbox-only | total=0 | sourc
 docs/research/arena-ideas-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/arena-suggestions-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/benchmark-catalog-2026-12.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/connectome-and-jepa-world-models.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/research/cross-project-agent-workflows-and-world-models.md | checkbox-only | total=18 | source-claimed complete=1 | needs review=17 | independently verified=0 | not independently verified=18
+docs/research/cross-project-workflow-runtime-audit-2026-12-23.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/data/nti53-outline-nti84.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/dba12-server-runtime-study.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/dba3-rust-hot-path-benchmark.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -683,6 +687,7 @@ docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md | checkbox-only | total=500
 docs/roadmap/BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md | checkbox-only | total=5000 | source-claimed complete=5000 | needs review=0 | independently verified=0 | not independently verified=5000
 docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/DB-SELF-LEARNING-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=12 | needs review=1 | independently verified=0 | not independently verified=13
 docs/roadmap/DBRT-ARCHITECTURE-PLAN.md | checkboxes + feature-plan task rows | total=17 | source-claimed complete=16 | needs review=1 | independently verified=0 | not independently verified=17
@@ -3047,7 +3052,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 
-===== Other linked document checkboxes | total=122661 | source-claimed complete=122519 | needs review=142 | independently verified=0 | not independently verified=122661 =====
+===== Other linked document checkboxes | total=122679 | source-claimed complete=122520 | needs review=159 | independently verified=0 | not independently verified=122679 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -3344,6 +3349,42 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/reports/20261120-comprehensive-remediation-plan.md:96 | source-unchecked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [ ] docs/reports/20261120-comprehensive-remediation-plan.md:97 | 6. **Agent foundation (A14; D1):** implement calculator as a trusted bounded service, structured model-to-tool coordinator, least-privilege file workspaces and persistent chats, then sandboxed execution, browser/search, MCP and version-specific OpenClaw/Hermes adapters. Benchmark tool call precision, task completion, provenance, injection resistance and real end-to-end latency. Detailed interface, sandbox, experiment and database options are in the [roadmap](../track2/agent-capability-roadmap.md). *(2026-12-07: partial: the calculator is a trusted local AST service (`executor.rs`), MCP gateway, persistent chats, confined workspaces and sandboxes exist; OpenClaw/Hermes adapters and the tool-call benchmark do not.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:97 | source-unchecked | independently-verified=no | section=Resolution sequence and acceptance evidence
+[x] docs/research/cross-project-agent-workflows-and-world-models.md:134 | Define the initial versioned schemas for job, task, worker lease, event, artifact, approval, and verification result in [workflow-v1.schema.json](../../registry/schemas/workflow-v1.schema.json).
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:134 | source-checked | independently-verified=no | section=Stage A — contracts and evidence
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:136 | Label routes production, experimental, mock-only, or planned.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:136 | source-unchecked | independently-verified=no | section=Stage A — contracts and evidence
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:137 | Review threat model and resource budgets.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:137 | source-unchecked | independently-verified=no | section=Stage A — contracts and evidence
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:140 | Durable job/event persistence and replay.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:140 | source-unchecked | independently-verified=no | section=Stage B — deterministic execution
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:141 | Lease-based worker claims, heartbeat, expiry, duplicate-attempt handling.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:141 | source-unchecked | independently-verified=no | section=Stage B — deterministic execution
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:142 | Cancellation/deadline propagation.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:142 | source-unchecked | independently-verified=no | section=Stage B — deterministic execution
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:143 | Per-tenant quotas and fair scheduling.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:143 | source-unchecked | independently-verified=no | section=Stage B — deterministic execution
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:144 | Artifact integrity/provenance and retention.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:144 | source-unchecked | independently-verified=no | section=Stage B — deterministic execution
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:145 | Verification gates with skipped/not-run semantics.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:145 | source-unchecked | independently-verified=no | section=Stage B — deterministic execution
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:148 | P2P Go gateway/node adapter.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:148 | source-unchecked | independently-verified=no | section=Stage C — integrations
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:149 | 9router provider adapter with capability and cost metadata.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:149 | source-unchecked | independently-verified=no | section=Stage C — integrations
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:150 | TandemForge UI adapter with diff-bound approval.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:150 | source-unchecked | independently-verified=no | section=Stage C — integrations
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:151 | ARTEX evidence adapter with strict target-scope boundaries.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:151 | source-unchecked | independently-verified=no | section=Stage C — integrations
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:152 | Optional Nexus Database adapter after contract tests.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:152 | source-unchecked | independently-verified=no | section=Stage C — integrations
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:155 | RSCode-inspired workspace watcher/indexer benchmarks.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:155 | source-unchecked | independently-verified=no | section=Stage D — research
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:156 | JEPA feasibility benchmark on available hardware.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:156 | source-unchecked | independently-verified=no | section=Stage D — research
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:157 | Connectome Lab graph import and selected-circuit prototype.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:157 | source-unchecked | independently-verified=no | section=Stage D — research
+[ ] docs/research/cross-project-agent-workflows-and-world-models.md:158 | Publish negative results and resource requirements.
+    source=docs/research/cross-project-agent-workflows-and-world-models.md:158 | source-unchecked | independently-verified=no | section=Stage D — research
 [x] docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md:7 | `R2BW-ENG-0001` [R2W01] `L2-Pinned-Router-Gates` · Math-Model · `8GB-Entry`
     source=docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md:7 | source-checked | independently-verified=no | section=R2W01 · L1/L2/L3 Cache-Line Tiling & Software Prefetching (NorthPole-in-Software) (500 capabilities)
 [x] docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md:8 | `R2BW-ENG-0002` [R2W01] `L2-Pinned-Router-Gates` · Math-Model · `12GB-192bit-360GBs`
