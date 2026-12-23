@@ -18,3 +18,8 @@ Thread "Finish open roadmap goals across repos", 2026-12-05. Owner asked for dir
 - IDE clone at /home/user/P2P-AI-IDE stays dirty from CRLF; work in a fresh clone (fixed upstream by 76391f0 .gitattributes).
 - Thread ownership 2026-12-05: restructure thread owns P2P-AI gateway routing NR-*; licence thread owns D29-D31; a
   NEXUS Develop tab/CLI thread owns G-18..G-22. I8a needs the gateway to report which engine served (restructure thread).
+
+
+## Cross-project agent workflows and world models (2026-12-23)
+
+The shared architecture and repository-specific adoption plans are indexed in [Cross-Project Agent Workflows, World Models, and Research Directions](../../research/cross-project-agent-workflows-and-world-models.md). The initial transport-neutral contract is [workflow-v1.schema.json](../../../registry/schemas/workflow-v1.schema.json), with a read-only example at [job.read-only.example.json](../../../registry/examples/workflow-v1/job.read-only.example.json). This is a design contract and initial schema, not a completed runtime. Rust typed contracts, durable orchestration, P2P execution, and live adversarial integration tests remain open.
