@@ -274,10 +274,20 @@ fn signed_with(seg: &str, apps: &[&str], k: &Ed25519KeyPair) -> Pack {
     let digest = nexus_embodb::store::sha256_hex(seg.as_bytes());
     let mut d = [0u8; 32];
     d.copy_from_slice(&hex::decode(&digest).unwrap());
-    let head = serde_json::json!({"format": pack::FORMAT, "created_at": 1, "apps": apps,
-        "segments": [{"name": "atlas", "bytes": seg.len(), "sha256": digest}], "merkle_scheme": pack::MERKLE_SCHEME,
-        "merkle_root": hex::encode(pack::merkle_root(&[("atlas".into(), d)]))})
-    .to_string();
+    let head = pack::Head {
+        format: pack::FORMAT.to_string(),
+        created_at: 1,
+        apps: apps.iter().map(|app| (*app).to_string()).collect(),
+        segments: vec![pack::SegmentRef {
+            name: "atlas".to_string(),
+            bytes: seg.len() as u64,
+            sha256: digest,
+        }],
+        merkle_scheme: pack::MERKLE_SCHEME.to_string(),
+        merkle_root: hex::encode(pack::merkle_root(&[("atlas".into(), d)])),
+        app_fps: Vec::new(),
+    };
+    let head = serde_json::to_string(&head).unwrap();
     Pack {
         signature: hex::encode(k.sign(head.as_bytes()).as_ref()),
         public_key: pack::public_key_hex(k),
