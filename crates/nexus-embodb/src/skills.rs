@@ -610,7 +610,7 @@ impl SkillLibrary {
             .and_then(|d| d.as_str())
             .ok_or(EmbError("bad_export"))?;
         // Re-serialise through a typed struct so key order and fields are canonical before hashing.
-        let b = parse_skill_body(body)?;;
+        let b = parse_skill_body(body)?;
         let mut canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
             "goal_state": b.goal_state, "steps": b.steps, "params": b.params});
         // SECURITY: the tag is covered by the digest when present (CWE-345).
