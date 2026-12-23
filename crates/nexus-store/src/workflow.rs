@@ -169,11 +169,36 @@ impl NexusStore {
                 return Err(invalid("duplicate workflow task id"));
             }
         }
+        let mut indegree = std::collections::BTreeMap::<String, usize>::new();
+        let mut dependents = std::collections::BTreeMap::<String, Vec<String>>::new();
         for task in &run.tasks {
             let deps: Vec<String> = serde_json::from_str(&task.depends_on_json)?;
             if deps.iter().any(|d| !ids.contains(d.as_str()) || d == &task.task_id) {
                 return Err(invalid("workflow task has missing or self dependency"));
             }
+            if deps.len() > 256 || (deps.is_empty() && task.initial_status != "ready")
+                || (!deps.is_empty() && task.initial_status != "blocked")
+            {
+                return Err(invalid("workflow task readiness does not match dependencies"));
+            }
+            indegree.insert(task.task_id.clone(), deps.len());
+            for dep in deps { dependents.entry(dep).or_default().push(task.task_id.clone()); }
+        }
+        let mut ready: std::collections::VecDeque<String> = indegree.iter()
+            .filter_map(|(id, degree)| (*degree == 0).then_some(id.clone())).collect();
+        let mut visited = 0usize;
+        while let Some(id) = ready.pop_front() {
+            visited += 1;
+            if let Some(children) = dependents.get(&id) {
+                for child in children {
+                    let degree = indegree.get_mut(child).expect("validated task id");
+                    *degree -= 1;
+                    if *degree == 0 { ready.push_back(child.clone()); }
+                }
+            }
+        }
+        if visited != run.tasks.len() {
+            return Err(invalid("workflow task dependency graph contains a cycle"));
         }
 
         let mut conn = self.lock_conn();
@@ -353,6 +378,10 @@ mod tests {
         let mut run = sample_run();
         run.tasks[1].depends_on_json = r#"["missing"]"#.into();
         assert!(store.create_workflow_run(&run).is_err());
+        let mut cycle = sample_run();
+        cycle.tasks[0].initial_status = "blocked".into();
+        cycle.tasks[0].depends_on_json = r#"["b"]"#.into();
+        assert!(store.create_workflow_run(&cycle).unwrap_err().to_string().contains("cycle"));
         store.create_workflow_run(&sample_run()).unwrap();
         assert!(store.append_workflow_event("job-1","evt-1","job.queued","system",100,&"x".repeat(MAX_EVENT_PAYLOAD_BYTES+1)).is_err());
     }
