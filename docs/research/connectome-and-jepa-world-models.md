@@ -1,0 +1,126 @@
+# Connectome-Inspired Models and JEPA World Models in NEXUS
+
+**Status:** research and integration specification; adapter/runtime implementation is not complete.
+**Date:** 2026-12-23
+**Owner:** NEXUS Engine model/runtime; cross-repository execution via NEXUS P2P.
+**Related:** [shared workflow/world-model contract](./cross-project-agent-workflows-and-world-models.md), [NXM v2.1 composite format](../specs/unx-composite-container-v2-1.md), [NEXUS model format](../specs/nexus-format.md), [Fourth Mode world state](../features/fourth-mode-world-state-and-software-agents.md).
+
+## Executive decision
+
+Treat connectome-inspired language models and JEPA/world models as **specialist model families**, not as replacements for the existing NEXUS transformer runtime or the policy/orchestration plane.
+
+- Connectome track: reproduce small research models and compare learned structural priors against random/no-connectome baselines. Use biological connectomes for graph topology and circuit research, not as directly executable brain-model weights.
+- JEPA track: begin with frozen pretrained image/video encoders and world-model predictors. Add action-conditioned planning only in deterministic, bounded simulation environments.
+- Local-first: every adapter must support offline loading/inference when model files and dependencies are already present. Network discovery, federated training and remote inference are optional transports, never runtime requirements.
+- Decentralized: distribute independent inference tasks and bounded training jobs through authenticated NEXUS P2P workers. Keep raw private data local by default; only explicitly approved, signed, bounded update artifacts may leave a node.
+- NEXUS remains the trust boundary: predictions, latent states, graph outputs and model-generated actions are untrusted data. They never grant permissions or directly execute device actions.
+
+## Research landscape and adoption candidates
+
+### Connectome-inspired language and graph models
+
+| Candidate | What exists | NEXUS use | Limits / gate |
+|---|---|---|---|
+| [Generational Connectome GPT](https://github.com/TuKoResearch/GenerationalConnectomes) and [ConnectomeGPT100M](https://huggingface.co/TuKoResearch/ConnectomeGPT100M) | Research implementation and pretrained ~100M GPT variants with learned, random and no-connectome conditions. | Reproduction baseline for learned structural priors, sparse/generative topology and low-data adaptation. | Small research model, not a capable general-purpose assistant. Audit remote-code loading and license before use. |
+| [FlyWire/Codex](https://codex.flywire.ai/) and [Male CNS](https://male-cns.janelia.org/) | Large biological connectome datasets and graph exploration. | Dataset adapters, graph topology statistics, selected circuit extraction and small-subgraph simulation. | Structural wiring diagrams are not executable brain simulations or language-model checkpoints. Validate dataset license, version and provenance. |
+| [BrainGFM](https://proceedings.iclr.cc/paper_files/paper/2026/hash/fdf5965c14708e90eba7f8f77d24ff4c-Abstract-Conference.html) | Brain graph foundation model using graph pretraining and language/graph prompts across neuroimaging datasets. | Optional brain-graph representation provider and cross-atlas transfer benchmark. | Neuroimaging/brain-graph task, not a general LLM or connectome simulator. Verify released code/checkpoints and terms. |
+| [ConnectomeBench](https://github.com/jffbrwn2/ConnectomeBench) | Benchmark for LLM-assisted connectome proofreading. | Evaluation task for multimodal agents and provenance-aware scientific workflows. | Benchmark, not a model architecture. |
+
+The first experiment should reproduce the learned-connectome, random-connectome and no-connectome controls on the same tokenization, data split, parameter budget and compute budget. Report language quality, data efficiency, sparsity, memory, throughput and neural/behavioral alignment separately. Do not infer biological fidelity from a graph resemblance score.
+
+### JEPA and predictive world models
+
+| Candidate | What exists | NEXUS use | Limits / gate |
+|---|---|---|---|
+| [I-JEPA](https://github.com/facebookresearch/ijepa) | Image representation/prediction research code and pretrained checkpoints. | Offline image embedding baseline and small-scale local adapter. | Original repo is archived; check checkpoint/code terms and dependency pinning. |
+| [V-JEPA / V-JEPA 2 / 2.1](https://github.com/facebookresearch/vjepa2) | Video encoders, predictors, checkpoints and action-conditioned research. | Temporal observation encoding, motion understanding and predictive latent state. | Large checkpoints; action-conditioned control claims are limited to evaluated setups. Major repo license is MIT with separately licensed components. |
+| [JEPA-WMs](https://github.com/facebookresearch/jepa-wms) | Pretrained world models and baselines for DROID/RoboCasa, MetaWorld, Push-T and PointMaze. | First physical-planning benchmark provider. | Environment-specific observation/action spaces and dependencies must be preserved. |
+| [RoboJEPA](https://arxiv.org/abs/2610.10515) | Multi-embodiment robotic latent world-model research with released code/checkpoints. | Later multi-robot model comparison and scaling experiments. | Inspect code, data and checkpoint licenses and reproduce claims before integration. |
+| [Lensemble](https://github.com/AbdelStark/Lensemble) | Early federated action-conditioned JEPA research stack that keeps raw trajectories local and exchanges update artifacts. | Reference implementation for privacy-preserving distributed experiments. | Research code; independently audit update validation, aggregation, poisoning resistance, identity and reproducibility. |
+
+JEPA predicts target representations in latent space rather than requiring pixel-perfect reconstruction. A JEPA encoder or predictor is not automatically a language model, planner, simulator or safe controller. A language model may consume grounded summaries or typed predictions, but must not treat a predicted latent state as verified reality.
+
+## NEXUS architecture mapping
+
+| Existing NEXUS component | Integration responsibility |
+|---|---|
+| .nexus model format | Preserve existing architecture/tensor semantics. Add a model-family descriptor only through a versioned, backward-compatible manifest extension after schema review. |
+| .nxm v2.1 composite | Package model weights, encoder/predictor components, tokenizer/metadata, datasets or adapters as content-addressed components with provenance and license records. Prefer linked storage for large artifacts; preserve identity roots and signature coverage. |
+| nxm / NXM runtime loading | Route a profile to a registered specialist backend. Unknown component formats or unsupported model kinds must fail closed, not be silently ignored. |
+| dbrt | Reuse its tested container, integrity, conversion lineage and supported MoE storage/execution where architecture-compatible. Do not claim DBRT natively executes arbitrary JEPA or graph networks. |
+| NXDB (nexus-database) | Store versioned observations, temporal episodes, graph snapshots, embeddings, model lineage, local training manifests and verified evaluation results. Keep raw private sensor/video data local unless explicitly shared. |
+| Fourth Mode / embodied-ai | Supply multimodal observation primitives, timestamps, privacy masking, state grounding and bounded action interfaces. Existing world-state primitives are not proof that a neural JEPA backend or robot controller exists. |
+| NEXUS P2P | Advertise backend/device capabilities, schedule bounded inference/training jobs, transfer signed content-addressed artifacts, enforce local resource and egress policy. |
+| NEXUS workflow runtime | Own job DAGs, budgets, leases, retries, event replay, approval, provenance and final verification. Model outputs do not alter these controls. |
+| Desktop / model workshop | Discover, import, inspect licenses, verify artifacts, select backends, show local/remote residency and compare benchmark results truthfully. |
+
+## Model profile and container contract
+
+The proposed world-model-profile-v1 schema and example live beside this document:
+
+- registry/schemas/world-model-profile-v1.schema.json
+- registry/examples/world-model-profile-v1/jepa-video-profile.example.json
+
+The profile describes a model; it does not execute it. It includes model family, modality, encoder/predictor roles, input/output tensor contracts, action-space metadata (when applicable), runtime requirements, artifact digests, license/provenance, and safety classification.
+
+For NXM v2.1, package the profile as a declared component whose bytes are content-addressed and covered by the composite identity/signature policy. Do not add an unreviewed legacy header flag or reinterpret existing NXM segments. The exact component registration and loader path require a compatibility review against the current NXM directory schema and all existing readers.
+
+## Execution profiles
+
+### Offline single-machine
+
+- Load only locally present model/code artifacts; no network calls, auto-downloads or remote-code execution by default.
+- Verify file digests and signatures where available; pin adapter/runtime versions and record the complete environment.
+- Expose a local inference interface for embeddings, latent prediction and (only in a validated environment) candidate action scoring.
+- Bound video dimensions, frame count, decoded bytes, batch size, inference time, memory and output sizes.
+- Keep raw observations, embeddings and training data inside the user's configured local store.
+
+### Decentralized inference
+
+- Each peer advertises explicit model digest, backend, modality, precision, VRAM/RAM requirements, maximum input dimensions, supported operations and policy class.
+- Gateway schedules whole bounded requests or independent DAG tasks. Do not shard a single model's tensor/KV state across peers in v1.
+- Worker validates tenant, job, attempt, lease, model digest, capability grant, artifact size, input scope, resource budget and local egress policy before execution.
+- Use persistent authenticated channels, chunked content-addressed artifacts, checksums, deadlines, bounded retries and idempotency keys.
+- Results carry model/profile digest, input digest, worker identity, timestamps, runtime/backend and evaluation/provenance metadata. Verification remains separate from execution.
+
+### Decentralized training / federated adaptation
+
+- Start with independent local fine-tuning or adapter training. Raw videos, images, robot trajectories and connectome source data stay local by default.
+- A coordinator distributes a signed experiment specification (model digest, code digest, dataset policy, seed, hyperparameters, resource/time budget and evaluation contract).
+- Workers return bounded, signed update artifacts plus metrics and provenance. Aggregators verify schema, shapes, tensor counts, finite values, norm/range limits, base-model digest, worker identity, duplicate submissions and declared license/consent.
+- Treat update poisoning, sybil identities, collusion, backdoors, data leakage, gradient inversion and model extraction as explicit threats. Reputation is not a substitute for cryptographic identity or robust aggregation.
+- Begin with deterministic, reproducible adapter aggregation. Full parameter federated averaging, secure aggregation, differential privacy and Byzantine-robust aggregation require separate threat models and benchmark gates.
+- Never merge an update into a trusted release automatically. Require held-out evaluation, regression checks, artifact signing and an auditable promotion decision.
+
+## Safety and backdoor resistance
+
+- Models and checkpoints are untrusted input. Never enable arbitrary trust_remote_code in production import paths.
+- Use a backend allow-list, pinned dependencies, sandboxed conversion, bounded tensor dimensions/counts, finite-value checks and no-clobber atomic publication.
+- Verify the complete model/component digest before loading. A checksum proves integrity against a known digest, not publisher identity; verify signatures and trust roots separately.
+- Keep model-generated actions advisory. A deterministic host-side controller enforces allow-listed actions, target scope, rate/force/velocity/region limits, interlocks, watchdog, emergency stop and independent observation.
+- Reject stale, out-of-order, replayed or out-of-distribution actions. Fail closed on missing sensors, clock drift, model mismatch, invalid confidence metadata or expired authorization.
+- No model may access host shell, arbitrary filesystem paths, secrets, network egress or P2P identity keys.
+
+## Performance plan
+
+Measure on CPU-only, consumer GPU and multi-GPU hosts before advertising capabilities:
+- load time, cold/warm latency, p50/p95 inference, frames/sec, embeddings/sec and batch throughput;
+- peak RAM/VRAM, model/artifact size, disk read amplification and CPU utilization;
+- video decode/preprocessing time separately from model compute;
+- network bytes, transfer time, retry rate and remote-vs-local latency;
+- predictive error in latent space plus task-level success and calibration on held-out/OOD environments;
+- decentralized training wall time, bytes transferred, update variance, aggregation cost and quality vs local-only baselines.
+
+Use asynchronous bounded queues, backpressure, persistent peer connections, pinned/quantized encoders where fidelity permits, batch compatible requests and cache immutable model artifacts by digest. Do not optimize latency by weakening verification or policy checks.
+
+## Phased implementation and acceptance
+
+1. **Research reproducibility:** pin repositories, commits, model cards, dataset versions, licenses and hashes; reproduce ConnectomeGPT controls and one frozen I-JEPA/V-JEPA inference baseline.
+2. **Profile contract:** validate the JSON Schema and example in CI; add Rust typed profile parsing, unknown-field rejection, digest and bounds checks.
+3. **Offline adapter:** one JEPA encoder adapter and one connectome model adapter, with no network or remote code path; run CPU smoke tests and optional GPU tests.
+4. **NXM/NXDB integration:** package profiles/weights as NXM components; index observations/episodes/lineage in NXDB; add round-trip and tamper tests.
+5. **P2P inference:** capability advertisement, whole-request dispatch, worker-local policy and artifact verification; Docker and multi-host tests.
+6. **Federated experiments:** local-only data, signed experiment manifests, bounded adapter updates, poison/replay tests and independent held-out evaluation.
+7. **Embodied control:** only after simulator benchmarks pass; deterministic safety controller and hardware interlocks remain outside the model.
+
+A phase is complete only with reproducible test output, exact code/model/data digests, hardware description and failure cases. Research proposals and mock integrations remain explicitly marked as such.
