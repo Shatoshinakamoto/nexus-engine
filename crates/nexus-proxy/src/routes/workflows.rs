@@ -179,12 +179,22 @@ pub async fn workflow_contract_submit_handler(
     let task_count = job.tasks.len();
     let job_id = job.job_id.clone();
     let tenant_id = job.tenant_id.clone();
-    if crate::workflow_contract::persist_validated_job(&job, &state.store, now_ms).is_err() {
-        return (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(serde_json::json!({"error": "workflow persistence failed"})),
-        )
-            .into_response();
+    if let Err(error) = crate::workflow_contract::persist_validated_job(&job, &state.store, now_ms) {
+        let (status, message) = match error {
+            crate::workflow_contract::WorkflowPersistError::Conflict => (
+                StatusCode::CONFLICT,
+                "workflow job_id already exists",
+            ),
+            crate::workflow_contract::WorkflowPersistError::Validation(_) => (
+                StatusCode::BAD_REQUEST,
+                "workflow contract validation failed",
+            ),
+            crate::workflow_contract::WorkflowPersistError::Storage => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "workflow persistence failed",
+            ),
+        };
+        return (status, Json(serde_json::json!({"error": message}))).into_response();
     }
     (
         StatusCode::ACCEPTED,
