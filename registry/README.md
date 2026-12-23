@@ -51,3 +51,8 @@ Pull directly from NexusEngineLLM Studio (`Tab 03 MCP Toolkit` / `Tab 05 Quorum 
 1. Export your validated JSON snippet from Desktop Studio **Generate Public List** / **Export Community PR JSON** or test locally with `nexus-cli tools add`.
 2. Merge into `registry/mcp-toolkits.json` or `registry/community-quorums.json` via `node scripts/generate-registry.mjs --merge your-pack.json`.
 3. Verify zero secret leakage or shell metacharacters using `node scripts/generate-registry.mjs --check`.
+
+
+## Workflow contract schema
+
+The versioned cross-project job, task, event, worker lease, approval, artifact, and verification envelope is defined in [workflow-v1.schema.json](schemas/workflow-v1.schema.json). A read-only example is available at [job.read-only.example.json](examples/workflow-v1/job.read-only.example.json). This is a transport contract; it does not itself implement scheduling, authorization, persistence, or worker execution. Validate the schema and fixture in CI before consumers rely on them.
