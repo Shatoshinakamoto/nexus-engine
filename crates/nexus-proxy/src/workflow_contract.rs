@@ -164,10 +164,44 @@ fn valid_timestamp(value: &str) -> bool {
     {
         return false;
     }
-    if !b[..4].iter().chain(&b[5..7]).chain(&b[8..10]).chain(&b[11..13]).chain(&b[14..16]).chain(&b[17..19]).all(u8::is_ascii_digit) {
+    let digits = |range: std::ops::Range<usize>| range.into_iter().all(|i| b.get(i).is_some_and(u8::is_ascii_digit));
+    if !digits(0..4) || !digits(5..7) || !digits(8..10)
+        || !digits(11..13) || !digits(14..16) || !digits(17..19)
+    {
         return false;
     }
-    value.ends_with('Z') || value.rfind('+').is_some() || value[10..].rfind('-').is_some()
+    let number = |range: std::ops::Range<usize>| -> u32 {
+        value[range].parse::<u32>().unwrap_or(u32::MAX)
+    };
+    let month = number(5..7);
+    let day = number(8..10);
+    let hour = number(11..13);
+    let minute = number(14..16);
+    let second = number(17..19);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day)
+        || hour > 23 || minute > 59 || second > 60
+    {
+        return false;
+    }
+    let mut pos = 19;
+    if b.get(pos) == Some(&b'.') {
+        pos += 1;
+        let start_fraction = pos;
+        while b.get(pos).is_some_and(u8::is_ascii_digit) { pos += 1; }
+        if pos == start_fraction || pos - start_fraction > 9 { return false; }
+    }
+    match b.get(pos) {
+        Some(b'Z') => pos + 1 == b.len(),
+        Some(b'+') | Some(b'-') => {
+            pos + 6 == b.len()
+                && b.get(pos + 3) == Some(&b':')
+                && digits(pos + 1..pos + 3)
+                && digits(pos + 4..pos + 6)
+                && number(pos + 1..pos + 3) <= 23
+                && number(pos + 4..pos + 6) <= 59
+        }
+        _ => false,
+    }
 }
 
 fn validate_budget(b: &ResourceBudget) -> Result<(), String> {
@@ -177,8 +211,10 @@ fn validate_budget(b: &ResourceBudget) -> Result<(), String> {
     if b.deadline_at.is_none() && b.max_wall_time_ms.is_none() {
         return Err(invalid("budget requires deadline_at or max_wall_time_ms"));
     }
-    if b.max_wall_time_ms.is_some_and(|v| v == 0 || v > MAX_WALL_TIME_MS) {
-        return Err(invalid("max_wall_time_ms outside contract bounds"));
+    if b.max_wall_time_ms.is_some_and(|v| v == 0 || v > MAX_WALL_TIME_MS)
+        || b.max_cpu_millis == Some(0) || b.max_memory_bytes == Some(0)
+    {
+        return Err(invalid("resource budget value outside contract bounds"));
     }
     Ok(())
 }
@@ -241,6 +277,7 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
         }
         for (key, value) in metadata {
             if key.is_empty() || key.len() > 64
+                || !key.as_bytes()[0].is_ascii_lowercase()
                 || !key.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-'))
                 || !(value.is_null() || value.is_string() || value.is_boolean() || value.is_number())
             {
@@ -273,6 +310,7 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
             return Err(invalid("task collection exceeds contract bounds"));
         }
         if task.required_capabilities.iter().any(|v| v.is_empty() || v.len() > 64
+            || !v.as_bytes()[0].is_ascii_lowercase()
             || !v.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')))
         {
             return Err(invalid("invalid required capability"));
