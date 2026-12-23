@@ -1,0 +1,32 @@
+name: Workflow-v1 focused validation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-v1-focused-validation
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout sibling nexus-database
+        run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Verify workspace lock and formatting
+        run: |
+          cargo metadata --locked --format-version 1 > /dev/null
+          cargo fmt --all -- --check
+      - name: Test workflow ledger, API and pack CLI crates
+        run: cargo test --locked -p nexus-store -p nexus-proxy -p nexus-embodb --no-fail-fast
