@@ -18,8 +18,15 @@ function compile() {
   ajv.addFormat('date-time', {
     type: 'string',
     validate(value: string) {
-      const rfc3339 = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/;
-      return rfc3339.test(value) && Number.isFinite(Date.parse(value));
+      const rfc3339 = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/;
+      const match = rfc3339.exec(value);
+      if (!match || !Number.isFinite(Date.parse(value))) return false;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const calendar = new Date(Date.UTC(year, month - 1, day));
+      return year > 0 && calendar.getUTCFullYear() === year &&
+        calendar.getUTCMonth() === month - 1 && calendar.getUTCDate() === day;
     },
   });
   return ajv.compile(schema);
