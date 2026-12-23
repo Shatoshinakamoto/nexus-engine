@@ -529,6 +529,11 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/tools/route", get(tools_route_handler))
         .route("/nexus/tools/execute", post(tools_execute_handler))
         .route("/nexus/workflows/execute", post(workflows_execute_handler))
+        .route(
+            "/v1/nexus/workflows",
+            post(crate::routes::workflows::workflow_contract_submit_handler)
+                .layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
+        )
         // Ollama & OpenAI compatibility endpoints
         // SECURITY: chat routes carry pictures for vision models (base64 PNG), so they get a larger but still bounded
         // body cap than axum's 2 MB default; everything else keeps the default (CWE-400, 2026-11-30 desktop vision).
@@ -928,7 +933,7 @@ pub fn request_shutdown() {
 }
 
 /// Constant-time byte comparison for the management token (CWE-208).
-fn token_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn token_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
