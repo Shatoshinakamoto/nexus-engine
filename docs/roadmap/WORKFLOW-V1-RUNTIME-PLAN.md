@@ -24,7 +24,8 @@ Make one versioned workflow contract portable across NEXUS Engine, P2P gateway/n
 
 - `registry/schemas/workflow-v1.schema.json` is the shared wire schema.
 - `crates/nexus-proxy/src/workflow_contract.rs` parses strict JSON, validates identifiers, timestamps, digests, budgets, artifacts, capabilities and the dependency DAG.
-- `crates/nexus-store/src/workflow.rs` stores the immutable contract and DAG transactionally, adds the initial queued event in that same transaction, supports compare-and-swap state transitions and bounded event replay.
+- `crates/nexus-store/src/workflow.rs` stores the immutable contract and DAG transactionally, adds the initial queued event in that same transaction, supports compare-and-swap state transitions and bounded event replay. The `transition_workflow_run_with_event` primitive also couples a run CAS with its audit event in one IMMEDIATE transaction; stale CAS emits no event and audit insert failure rolls back the state update. Lifecycle callers have not yet been migrated to this primitive.
+- Workflow persistence now distinguishes unique/constraint conflicts from storage failures. Concurrent duplicate submissions return HTTP 409 rather than incorrectly reporting HTTP 500; the database unique constraint remains the final race-safe authority, including cross-tenant job-ID collisions.
 - `POST /v1/nexus/workflows` is an operator-only, bounded ingress endpoint. The status and event routes are operator-only too. The current response explicitly says `execution: persisted_only`.
 - The shared Go contract validator now lives in `nexus-p2p-network/P2P-AI-Nodes/Go/workflowcontract`; the gateway's `internal/nexusworkflow` package delegates to it. Both Rust and Go consume mirrored positive/negative fixtures from this repository's `registry/examples/workflow-v1`. The validator is not yet connected to a live lease scheduler or node executor.
 
