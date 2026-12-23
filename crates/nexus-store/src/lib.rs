@@ -54,6 +54,8 @@ pub mod failure_memory;
 pub mod sqlite_nx;
 /// Database telemetry bus (CAP-1286..1293): off by default, streamed by the proxy over SSE.
 pub mod telemetry;
+/// Durable job/task/event ledger for the workflow-v1 runtime (persistence only).
+pub mod workflow;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
