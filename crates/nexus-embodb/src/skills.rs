@@ -78,6 +78,7 @@ CREATE TABLE skills(name TEXT PRIMARY KEY, app TEXT NOT NULL, start_state TEXT N
 
 /// One step of a skill.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct SkillStep {
     /// Screen the step starts on.
     pub expect_from: String,
@@ -86,6 +87,32 @@ pub struct SkillStep {
     pub expect_to: String,
     /// For `type` steps: the parameter whose value is typed (never a literal).
     pub param: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SkillExportBody {
+    kind: String,
+    name: String,
+    app: String,
+    start_state: String,
+    goal_state: String,
+    steps: Vec<SkillStep>,
+    params: Vec<String>,
+    #[serde(default)]
+    intent: Option<String>,
+}
+
+fn parse_skill_body(body: &serde_json::Value) -> Result<SkillExportBody, EmbError> {
+    let object = body.as_object().ok_or(EmbError("bad_export"))?;
+    let steps = object.get("steps").and_then(serde_json::Value::as_array).ok_or(EmbError("bad_export"))?;
+    for step in steps {
+        let step = step.as_object().ok_or(EmbError("bad_export"))?;
+        if !step.get("action").is_some_and(serde_json::Value::is_object) {
+            return Err(EmbError("bad_export"));
+        }
+    }
+    serde_json::from_value(body.clone()).map_err(|_| EmbError("bad_export"))
 }
 
 /// A compiled skill.
@@ -583,20 +610,7 @@ impl SkillLibrary {
             .and_then(|d| d.as_str())
             .ok_or(EmbError("bad_export"))?;
         // Re-serialise through a typed struct so key order and fields are canonical before hashing.
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Body {
-            kind: String,
-            name: String,
-            app: String,
-            start_state: String,
-            goal_state: String,
-            steps: Vec<SkillStep>,
-            params: Vec<String>,
-            #[serde(default)]
-            intent: Option<String>,
-        }
-        let b: Body = serde_json::from_value(body.clone()).map_err(|_| EmbError("bad_export"))?;
+        let b = parse_skill_body(body)?;;
         let mut canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
             "goal_state": b.goal_state, "steps": b.steps, "params": b.params});
         // SECURITY: the tag is covered by the digest when present (CWE-345).
