@@ -80,6 +80,49 @@ fn invalid(message: impl Into<String>) -> String {
     message.into()
 }
 
+
+fn reject_contract_nulls(value: &serde_json::Value, path: &str) -> Result<(), String> {
+    match value {
+        serde_json::Value::Null => Err(invalid(format!("null is not allowed at {path}"))),
+        serde_json::Value::Object(map) => {
+            for (key, child) in map {
+                let child_path = if path.is_empty() { key.clone() } else { format!("{path}.{key}") };
+                if key == "metadata" {
+                    let metadata = child.as_object().ok_or_else(|| invalid("metadata must be an object"))?;
+                    for (meta_key, meta_value) in metadata {
+                        if !(meta_value.is_null() || meta_value.is_string() || meta_value.is_boolean() || meta_value.is_number()) {
+                            return Err(invalid(format!("metadata value must be scalar: {meta_key}")));
+                        }
+                    }
+                } else {
+                    reject_contract_nulls(child, &child_path)?;
+                }
+            }
+            Ok(())
+        }
+        serde_json::Value::Array(items) => {
+            for (index, child) in items.iter().enumerate() {
+                reject_contract_nulls(child, &format!("{path}[{index}]"))?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Parses a workflow job while rejecting JSON nulls outside scalar metadata values.
+pub fn parse_job_strict(raw: &str) -> Result<WorkflowJob, String> {
+    if raw.len() > 16 * 1024 * 1024 {
+        return Err(invalid("workflow contract exceeds byte limit"));
+    }
+    let value: serde_json::Value = serde_json::from_str(raw).map_err(|_| invalid("invalid workflow JSON"))?;
+    if !value.is_object() {
+        return Err(invalid("workflow contract must be an object"));
+    }
+    reject_contract_nulls(&value, "")?;
+    serde_json::from_value(value).map_err(|_| invalid("workflow contract shape is invalid"))
+}
+
 fn valid_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 128
@@ -372,5 +415,19 @@ mod tests {
         let mut value = job(vec![task("a", vec![])]);
         value.budget.deadline_at = Some("tomorrow".into());
         assert!(validate_job(&value).unwrap_err().contains("deadline"));
+    }
+
+    #[test]
+    fn strict_parser_rejects_null_outside_metadata() {
+        let mut value = serde_json::to_value(job(vec![task("a", vec![])])).unwrap();
+        value["budget"]["max_wall_time_ms"] = serde_json::Value::Null;
+        assert!(parse_job_strict(&value.to_string()).unwrap_err().contains("null"));
+    }
+
+    #[test]
+    fn strict_parser_allows_scalar_metadata_null() {
+        let mut value = serde_json::to_value(job(vec![task("a", vec![])])).unwrap();
+        value["metadata"] = serde_json::json!({"optional":null});
+        assert!(parse_job_strict(&value.to_string()).is_ok());
     }
 }
