@@ -279,6 +279,14 @@ impl NexusStore {
                 ],
             )?;
         }
+        // The queued event is part of the same IMMEDIATE transaction as the run and DAG.
+        // Using the globally unique job ID as the first event ID keeps it bounded and deterministic.
+        tx.execute(
+            "INSERT INTO workflow_events
+             (job_id,sequence,event_id,event_type,actor_id,occurred_at_ms,payload_json)
+             VALUES (?1,1,?2,'job.queued','system:workflow-ingress',?3,'{"status":"queued"}')",
+            params![run.job_id, run.job_id, run.created_at_ms],
+        )?;
         tx.commit()?;
         Ok(())
     }
@@ -569,13 +577,13 @@ mod tests {
                     "tenant-1",
                     "job-1",
                     "evt-1",
-                    "job.queued",
+                    "job.validating",
                     "system",
                     100,
-                    r#"{"status":"queued"}"#
+                    r#"{"status":"validating"}"#
                 )
                 .unwrap(),
-            1
+            2
         );
         assert_eq!(
             store
@@ -583,19 +591,19 @@ mod tests {
                     "tenant-1",
                     "job-1",
                     "evt-2",
-                    "job.validating",
+                    "job.planning",
                     "system",
                     101,
-                    r#"{"status":"validating"}"#
+                    r#"{"status":"planning"}"#
                 )
                 .unwrap(),
-            2
+            3
         );
         let page = store
-            .list_workflow_events("tenant-1", "job-1", 1, 10)
+            .list_workflow_events("tenant-1", "job-1", 2, 10)
             .unwrap();
         assert_eq!(page.len(), 1);
-        assert_eq!(page[0].sequence, 2);
+        assert_eq!(page[0].sequence, 3);
     }
 
     #[test]
