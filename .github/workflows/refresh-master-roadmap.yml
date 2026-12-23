@@ -1,0 +1,39 @@
+name: One-time master roadmap inventory refresh
+
+on:
+  push:
+    paths:
+      - ".github/workflows/refresh-master-roadmap.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-master-roadmap
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Regenerate the deterministic roadmap census
+        run: python3 -I scripts/master-roadmap-inventory.py
+      - name: Commit only generated inventory outputs
+        run: |
+          if git diff --quiet -- docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt docs/roadmap/MASTER-ROADMAP-TOTALS.txt; then
+            echo "Roadmap inventory is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt docs/roadmap/MASTER-ROADMAP-TOTALS.txt
+          git commit -m "docs(roadmap): regenerate master inventory"
+          git push origin HEAD:main
