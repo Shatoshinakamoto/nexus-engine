@@ -50,3 +50,5 @@ NEXUS now has typed Rust validation, a durable job/task/event ledger, and operat
 
 
 Atomic workflow audit follow-up (2026-12-23): added a transactional compare-and-swap plus audit-event persistence primitive to nexus-store. Stale CAS produces no event; event insert failure rolls back the state mutation. Tests added for both invariants. Not yet adopted by lifecycle callers and not yet verified by Cargo/CI. WFR dispatch remains blocked on principal-to-tenant binding, lease/attempt operations, worker enforcement and completed cross-language tests.
+
+Workflow ingress hardening (2026-12-23): typed persistence errors now distinguish duplicate-key/constraint conflicts from storage failures; the operator-only submit endpoint returns 409 on duplicate job IDs, including concurrent submission races. Tests cover same-tenant and cross-tenant global ID collisions. Not Cargo/CI verified yet; WFR-3 remains partial and WFR-4 identity mapping remains outstanding.
