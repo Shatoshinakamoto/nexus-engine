@@ -241,7 +241,7 @@ impl NexusStore {
         next_status: &str, now_ms: i64,
     ) -> Result<Option<WorkflowRunVersion>, StoreError> {
         if !valid_id(tenant_id) || !valid_id(job_id) || !valid_status(expected_status) || !valid_status(next_status)
-            || expected_version < 1 || !allowed_transition(expected_status, next_status)
+            || expected_version < 1 || now_ms < 0 || !allowed_transition(expected_status, next_status)
         {
             return Err(invalid("invalid workflow state transition"));
         }
