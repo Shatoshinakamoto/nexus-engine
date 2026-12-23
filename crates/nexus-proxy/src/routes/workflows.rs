@@ -69,12 +69,12 @@ fn operator_auth_failure(status: StatusCode) -> Response {
 }
 
 #[derive(Debug, Deserialize)]
-struct WorkflowTenantQuery {
+pub struct WorkflowTenantQuery {
     tenant_id: String,
 }
 
 #[derive(Debug, Deserialize)]
-struct WorkflowEventsQuery {
+pub struct WorkflowEventsQuery {
     tenant_id: String,
     after_sequence: Option<i64>,
     limit: Option<usize>,
