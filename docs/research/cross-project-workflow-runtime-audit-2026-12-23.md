@@ -10,6 +10,8 @@
 - `registry/schemas/workflow-v1.schema.json`
 - `registry/examples/workflow-v1/job.read-only.example.json`
 - `packages/mcp-gateway/package.json`
+- `crates/nexus-store/src/workflow.rs`
+- `P2P-AI-Gateways/Go/internal/nexusworkflow/contract.go` (sibling repository)
 
 ## What exists today
 
@@ -37,23 +39,24 @@ The package's existing `tests/*.test.ts` command discovers this test, and the ro
 
 ## Gaps that remain
 
-1. **Typed Rust contract:** no shared Rust types currently model the complete cross-project job/task/event/lease/approval/artifact/verification contract.
-2. **Semantic DAG validation:** duplicate task IDs, missing dependencies, self-dependencies and cycles need deterministic validation before scheduling.
-3. **Immutable authorization context:** tenant, owner, project, scope and policy snapshot must be checked against authenticated server identity, never accepted as authority from a client payload.
-4. **Durable orchestration:** job state, task attempts, ordered events, lease claims/renewals/expiry, cancellation and recovery need a durable store and replay semantics.
+1. **Cross-language parity evidence:** typed Rust and Go validators now exist, but their shared positive/negative fixture suites still need a completed passing CI run and explicit parity confirmation.
+2. **Authenticated tenant principal:** the new HTTP ingress uses a cluster-wide operator token. Tenant/owner fields are operator-selected; a verified principal-to-tenant mapper is still required before untrusted clients can submit or read jobs.
+3. **Durable attempts and leases:** run/task/event persistence exists, but task attempts, claim/renew/expiry, replay prevention and lease recovery are not implemented.
+4. **Atomic lifecycle audit:** state transitions and event appends are separate store calls. Each lifecycle transition and its audit event must become one transaction before dispatch is enabled.
 5. **Approval binding:** approval must be checked against the exact operation, canonical arguments, target/diff digest, actor and expiry at the execution boundary; changed inputs invalidate it.
 6. **Worker execution:** P2P gateway/node integration must authenticate peers and enforce the lease's task scope, capability grants, budget, egress and local policy on the worker.
-7. **Artifact handling:** tenant-isolated storage, digest verification, provenance, retention and bounded transfer are not supplied by the schema.
+7. **Artifact handling:** tenant-isolated storage, digest verification, provenance, retention and bounded transfer are not supplied by the current API.
 8. **Independent verification:** acceptance must distinguish passed, failed, skipped and not-run checks and must not equate model completion with verified completion.
 
 ## Next implementation order
 
-1. Obtain a completed run of the new schema tests; fix any failures before expanding consumers.
-2. Add shared Rust contract types and semantic validation, with parity fixtures against the JSON Schema.
-3. Add a durable orchestration store and replayable event sequence without replacing the existing local runtime job registry.
-4. Add a P2P Go gateway/node adapter with lease-bound, worker-local enforcement.
-5. Add external adapters one at a time (9router, TandemForge, ARTEX, optional database) behind their existing trust boundaries.
-6. Run adversarial cross-repository tests and record named-environment evidence before closing roadmap items.
+1. Complete the pending Rust/Go/schema test runs and fix every parity failure before adding consumers.
+2. Add authenticated tenant principal mapping; keep the current ingress operator-only until then.
+3. Implement task attempts and atomic lease claim/renew/expire plus state-transition-and-event transactions.
+4. Add capability-aware scheduling and worker-local lease enforcement in the Go gateway/node.
+5. Add tenant-isolated artifact transfer and approval/verification binding.
+6. Add external adapters one at a time (9router, TandemForge, ARTEX, optional database) behind their existing trust boundaries.
+7. Run adversarial cross-repository Docker tests on Windows and Linux and record named-environment evidence before closing roadmap items.
 
 ## Security invariants for the next stages
 
@@ -82,3 +85,15 @@ The workflow-v1 contract validator is now exported by nexus-proxy and has a vali
 - bounded JSON payloads, fixed event/state allow-lists, foreign keys and immutable event triggers.
 
 The store creates the ledger schema lazily and does not replace the existing task_nodes/task_edges system. The new APIs are not yet wired to HTTP routes or the Go gateway/node. The workflow_attempts table is provisioned but lease/claim/renew/expiry operations are not yet implemented. State transitions and event appends are currently separate calls; the next hardening step must make each lifecycle transition and its audit event atomic before dispatch is exposed.
+
+
+## Operator ingress update — 2026-12-23
+
+The workflow-v1 contract is now reachable through a separate operator-only API; the existing sequential `/nexus/workflows/execute` route remains unchanged.
+
+- `POST /v1/nexus/workflows` requires `NEXUS_MANAGEMENT_TOKEN`, rejects foreign browser origins, requires JSON, caps the body at 16 MiB, validates the strict workflow-v1 contract and persists it. The response is HTTP 202 with `execution: persisted_only`; it does not claim dispatch.
+- `GET /v1/nexus/workflows/:job_id` returns the tenant-scoped run status and version.
+- `GET /v1/nexus/workflows/:job_id/events` returns a bounded replay page after a sequence cursor.
+- Run creation, task DAG rows and the initial `job.queued` event now share one IMMEDIATE SQLite transaction. The event is append-only and starts at sequence 1.
+
+**Security limitation:** the management token is global operator authority, not an end-user or tenant credential. The contract's tenant and owner fields are operator-selected until a verified principal mapper exists. These routes must not be exposed to untrusted clients. Lease/attempt operations, scheduling, artifact transfer and worker execution remain unimplemented. The current Go and Rust test runs are pending; do not mark WFR-1..WFR-3 complete until CI passes.
