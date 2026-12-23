@@ -125,7 +125,7 @@ Keep ingestion and simulation in an optional research package. Preserve source, 
 | nexus-p2p-ide | Existing P2P client may consume stable Nexus contracts; no additional authority in the IDE |
 | Kairos-IDE | Explicitly excluded from direct changes; Nexus Engine may expose stable APIs for future use |
 
-Hermes LanceDB is optional retrieval-pattern context, not a Nexus dependency. Hermes PM Autopilot is an optional design reference, not a runtime dependency. The 9router-nexus source is a reference; do not silently alter upstream-compatible behavior.
+[Hermes LanceDB](https://github.com/Shatoshinakamoto/hermes-lancedb) is optional retrieval-pattern context, not a Nexus dependency. [Hermes Ollama PM Autopilot](https://github.com/Shatoshinakamoto/hermes-ollama-pm-autopilot) is an optional design reference for planning/automation, not a runtime dependency. [9router-nexus](https://github.com/Shatoshinakamoto/9router-nexus) is a separate fork/reference; do not silently alter upstream-compatible behavior.
 
 ## 9. Staged backlog
 
