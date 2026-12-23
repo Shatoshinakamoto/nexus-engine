@@ -657,4 +657,57 @@ mod tests {
             .unwrap()
             .is_empty());
     }
+    #[test]
+    fn workflow_run_and_event_ledger_survive_store_reopen() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "nexus-workflow-ledger-{}-{nonce}.sqlite",
+            std::process::id()
+        ));
+
+        {
+            let store = NexusStore::open(&path).unwrap();
+            store.create_workflow_run(&sample_run()).unwrap();
+            store
+                .append_workflow_event(
+                    "tenant-1",
+                    "job-1",
+                    "evt-after-reopen",
+                    "job.validating",
+                    "system",
+                    101,
+                    r#"{"status":"validating"}"#,
+                )
+                .unwrap();
+        }
+
+        {
+            let store = NexusStore::open(&path).unwrap();
+            let run = store
+                .get_workflow_run_version("tenant-1", "job-1")
+                .unwrap()
+                .unwrap();
+            assert_eq!(run.status, "queued");
+            assert_eq!(run.version, 1);
+
+            let events = store
+                .list_workflow_events("tenant-1", "job-1", 0, 10)
+                .unwrap();
+            assert_eq!(events.len(), 2);
+            assert_eq!(events[0].sequence, 1);
+            assert_eq!(events[0].event_type, "job.queued");
+            assert_eq!(events[1].sequence, 2);
+            assert_eq!(events[1].event_id, "evt-after-reopen");
+        }
+
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(path.with_extension("sqlite-wal"));
+        let _ = std::fs::remove_file(path.with_extension("sqlite-shm"));
+    }
+
 }
