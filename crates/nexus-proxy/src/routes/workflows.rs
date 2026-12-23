@@ -9,11 +9,12 @@
 // =============================================================================
 
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_store::TaskNode;
+use serde::Deserialize;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::tools::{execute_gateway_tool, is_virtual_tool, APPROVAL_REQUIRED};
@@ -43,6 +44,41 @@ fn has_management_token(headers: &HeaderMap, expected: &str) -> bool {
     crate::server::token_eq(expected.as_bytes(), supplied.as_bytes())
 }
 
+fn operator_auth_error(headers: &HeaderMap, expected: &str) -> Option<StatusCode> {
+    if !has_management_token(headers, expected) {
+        return Some(StatusCode::UNAUTHORIZED);
+    }
+    if headers
+        .get(header::ORIGIN)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|origin| !crate::server::is_allowed_localhost_origin(origin))
+    {
+        return Some(StatusCode::FORBIDDEN);
+    }
+    None
+}
+
+fn operator_auth_failure(status: StatusCode) -> Response {
+    let message = if status == StatusCode::FORBIDDEN {
+        "cross-origin workflow ingress refused"
+    } else {
+        "management token required"
+    };
+    (status, Json(serde_json::json!({"error": message}))).into_response()
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkflowTenantQuery {
+    tenant_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct WorkflowEventsQuery {
+    tenant_id: String,
+    after_sequence: Option<i64>,
+    limit: Option<usize>,
+}
+
 /// `POST /v1/nexus/workflows`: validates and durably queues a workflow-v1 contract.
 ///
 /// This is an operator-only ingress endpoint, not a worker dispatch endpoint. The cluster-wide
@@ -55,23 +91,8 @@ pub async fn workflow_contract_submit_handler(
     body: Bytes,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if !has_management_token(&headers, &expected) {
-        return (
-            StatusCode::UNAUTHORIZED,
-            Json(serde_json::json!({"error": "management token required"})),
-        )
-            .into_response();
-    }
-    if headers
-        .get(header::ORIGIN)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|origin| !crate::server::is_allowed_localhost_origin(origin))
-    {
-        return (
-            StatusCode::FORBIDDEN,
-            Json(serde_json::json!({"error": "cross-origin workflow ingress refused"})),
-        )
-            .into_response();
+    if let Some(status) = operator_auth_error(&headers, &expected) {
+        return operator_auth_failure(status);
     }
     let content_type = headers
         .get(header::CONTENT_TYPE)
@@ -193,6 +214,78 @@ mod workflow_ingress_auth_tests {
         headers.insert("x-nexus-management-token", "secret".parse().unwrap());
         headers.remove(header::AUTHORIZATION);
         assert!(has_management_token(&headers, "secret"));
+    }
+}
+
+/// `GET /v1/nexus/workflows/:job_id`: operator-only durable run status.
+pub async fn workflow_status_handler(
+    State(state): State<AppState>,
+    Path(job_id): Path<String>,
+    Query(query): Query<WorkflowTenantQuery>,
+    headers: HeaderMap,
+) -> Response {
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+    if let Some(status) = operator_auth_error(&headers, &expected) {
+        return operator_auth_failure(status);
+    }
+    match state.store.get_workflow_run_version(&query.tenant_id, &job_id) {
+        Ok(Some(run)) => Json(serde_json::json!({
+            "job_id": job_id,
+            "tenant_id": query.tenant_id,
+            "status": run.status,
+            "version": run.version
+        }))
+        .into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({"error": "workflow job not found"})),
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid workflow identity"})),
+        )
+            .into_response(),
+    }
+}
+
+/// `GET /v1/nexus/workflows/:job_id/events`: bounded replay after a sequence cursor.
+pub async fn workflow_events_handler(
+    State(state): State<AppState>,
+    Path(job_id): Path<String>,
+    Query(query): Query<WorkflowEventsQuery>,
+    headers: HeaderMap,
+) -> Response {
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+    if let Some(status) = operator_auth_error(&headers, &expected) {
+        return operator_auth_failure(status);
+    }
+    let after_sequence = query.after_sequence.unwrap_or(0);
+    let limit = query.limit.unwrap_or(100);
+    match state.store.list_workflow_events(
+        &query.tenant_id,
+        &job_id,
+        after_sequence,
+        limit,
+    ) {
+        Ok(events) => {
+            let next_after_sequence = events
+                .last()
+                .map(|event| event.sequence)
+                .unwrap_or(after_sequence);
+            Json(serde_json::json!({
+                "job_id": job_id,
+                "tenant_id": query.tenant_id,
+                "events": events,
+                "next_after_sequence": next_after_sequence
+            }))
+            .into_response()
+        }
+        Err(_) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid workflow event replay request"})),
+        )
+            .into_response(),
     }
 }
 
