@@ -130,9 +130,9 @@ Keep ingestion and simulation in an optional research package. Preserve source, 
 ## 9. Staged backlog
 
 ### Stage A — contracts and evidence
-- [ ] Audit existing NEXUS task graph, workflow routes, proxy, and policy enforcement against this document.
-- [ ] Define versioned schemas for job, task, worker lease, event, artifact, approval, and verification result.
-- [ ] Add compatibility fixtures and negative/adversarial schema tests.
+- [~] Audit existing NEXUS task graph, workflow routes, proxy, and local job registry against this document. The current source-level findings and remaining boundaries are recorded in [the 2026-12-23 runtime audit](cross-project-workflow-runtime-audit-2026-12-23.md); a full route/policy inventory remains open.
+- [x] Define the initial versioned schemas for job, task, worker lease, event, artifact, approval, and verification result in [workflow-v1.schema.json](../../registry/schemas/workflow-v1.schema.json).
+- [~] Add compatibility fixtures and negative/adversarial schema tests. The read-only fixture and Ajv 2020 test suite are committed; the latest CI run is pending, so test execution is not yet verified.
 - [ ] Label routes production, experimental, mock-only, or planned.
 - [ ] Review threat model and resource budgets.
 
