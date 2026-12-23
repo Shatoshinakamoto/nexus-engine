@@ -26,7 +26,7 @@ Make one versioned workflow contract portable across NEXUS Engine, P2P gateway/n
 - `crates/nexus-proxy/src/workflow_contract.rs` parses strict JSON, validates identifiers, timestamps, digests, budgets, artifacts, capabilities and the dependency DAG.
 - `crates/nexus-store/src/workflow.rs` stores the immutable contract and DAG transactionally, adds the initial queued event in that same transaction, supports compare-and-swap state transitions and bounded event replay.
 - `POST /v1/nexus/workflows` is an operator-only, bounded ingress endpoint. The status and event routes are operator-only too. The current response explicitly says `execution: persisted_only`.
-- P2P Go contract validation and cross-language fixtures live in `nexus-p2p-network`. They are not yet connected to a live lease scheduler or node executor.
+- The shared Go contract validator now lives in `nexus-p2p-network/P2P-AI-Nodes/Go/workflowcontract`; the gateway's `internal/nexusworkflow` package delegates to it. Both Rust and Go consume mirrored positive/negative fixtures from this repository's `registry/examples/workflow-v1`. The validator is not yet connected to a live lease scheduler or node executor.
 
 The existing `POST /nexus/workflows/execute` route remains a separate sequential tool workflow. Do not silently route it through this DAG API or claim that the DAG is executing.
 
@@ -45,4 +45,4 @@ The existing `POST /nexus/workflows/execute` route remains a separate sequential
 - [Read-only job fixture](../../registry/examples/workflow-v1/job.read-only.example.json)
 - [Runtime feature/API notes](../features/workflow-v1-runtime.md)
 - [Cross-project workflow runtime audit](../research/cross-project-workflow-runtime-audit-2026-12-23.md)
-- [P2P workflow client and worker boundary](https://github.com/Shatoshinakamoto/nexus-p2p-network/blob/main/P2P-AI-Gateways/Go/internal/nexusworkflow/contract.go)
+- [P2P shared worker contract validator](https://github.com/Shatoshinakamoto/nexus-p2p-network/blob/main/P2P-AI-Nodes/Go/workflowcontract/contract.go)
