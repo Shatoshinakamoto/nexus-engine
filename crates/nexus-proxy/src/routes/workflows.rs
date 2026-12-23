@@ -48,12 +48,13 @@ fn operator_auth_error(headers: &HeaderMap, expected: &str) -> Option<StatusCode
     if !has_management_token(headers, expected) {
         return Some(StatusCode::UNAUTHORIZED);
     }
-    if headers
-        .get(header::ORIGIN)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|origin| !crate::server::is_allowed_localhost_origin(origin))
-    {
-        return Some(StatusCode::FORBIDDEN);
+    if let Some(origin) = headers.get(header::ORIGIN) {
+        if !origin
+            .to_str()
+            .is_ok_and(crate::server::is_allowed_localhost_origin)
+        {
+            return Some(StatusCode::FORBIDDEN);
+        }
     }
     None
 }
@@ -214,6 +215,18 @@ mod workflow_ingress_auth_tests {
         headers.insert("x-nexus-management-token", "secret".parse().unwrap());
         headers.remove(header::AUTHORIZATION);
         assert!(has_management_token(&headers, "secret"));
+        assert_eq!(
+            operator_auth_error(&headers, "secret"),
+            None
+        );
+        headers.insert(
+            header::ORIGIN,
+            axum::http::HeaderValue::from_bytes(&[0xff]).unwrap(),
+        );
+        assert_eq!(
+            operator_auth_error(&headers, "secret"),
+            Some(StatusCode::FORBIDDEN)
+        );
     }
 }
 
