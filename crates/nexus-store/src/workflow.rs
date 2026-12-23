@@ -282,9 +282,9 @@ impl NexusStore {
         // The queued event is part of the same IMMEDIATE transaction as the run and DAG.
         // Using the globally unique job ID as the first event ID keeps it bounded and deterministic.
         tx.execute(
-            "INSERT INTO workflow_events
+            r#"INSERT INTO workflow_events
              (job_id,sequence,event_id,event_type,actor_id,occurred_at_ms,payload_json)
-             VALUES (?1,1,?2,'job.queued','system:workflow-ingress',?3,'{"status":"queued"}')",
+             VALUES (?1,1,?2,'job.queued','system:workflow-ingress',?3,'{"status":"queued"}')"#,
             params![run.job_id, run.job_id, run.created_at_ms],
         )?;
         tx.commit()?;
