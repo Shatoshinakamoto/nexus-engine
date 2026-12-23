@@ -348,3 +348,14 @@ The index above predates several repositories now in the active source set. Repo
 | Kairos-IDE | Excluded from direct changes | Nexus Engine may expose stable APIs for future consumption only |
 
 The shared proposal is [Cross-Project Agent Workflows, World Models, and Research Directions](research/cross-project-agent-workflows-and-world-models.md). Its first machine-readable contract is [workflow-v1.schema.json](../registry/schemas/workflow-v1.schema.json), with a [read-only fixture](../registry/examples/workflow-v1/job.read-only.example.json). These documents describe proposed contracts; only repository-specific code and recorded tests establish implementation status.
+
+
+### Additional repository adapters added 2026-12-23
+
+| Repository | Role | New reference |
+|---|---|---|
+| arena-nexus-engine | Research companion; experimental world-model and connectome chapter | [Chapter 54](https://github.com/Shatoshinakamoto/arena-nexus-engine/blob/main/nexus-engine/54-jepa-world-models-and-connectome-experiments.md) |
+| nexus-p2p-ide | P2P developer client; read-only workflow discovery before remote execution | [Shared workflow client plan](https://github.com/Shatoshinakamoto/nexus-p2p-ide/blob/main/docs/features/nexus-shared-workflow-client.md) |
+| AI-Agent-Bootstrapper-v1 | Optional workstation bootstrap and secure client configuration | [NEXUS workflow integration](https://github.com/Shatoshinakamoto/AI-Agent-Bootstrapper-v1/blob/main/Docs/NEXUS-WORKFLOW-INTEGRATION.md) |
+
+These are documentation-level proposals. No direct changes were made to Kairos-IDE, Hermes LanceDB, Hermes PM Autopilot, or the 9router-nexus reference fork.
