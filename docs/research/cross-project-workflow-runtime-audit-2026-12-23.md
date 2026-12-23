@@ -63,3 +63,10 @@ The package's existing `tests/*.test.ts` command discovers this test, and the ro
 - Reject cross-tenant artifact references and replayed/stale leases.
 - Keep secrets out of events, artifacts, prompts and test logs.
 - Keep local application authorization authoritative: ARTEX target scope and TandemForge patch approval cannot be widened by a NEXUS lease.
+
+
+## Implementation update — 2026-12-23
+
+A first Rust contract-validation layer now exists in `crates/nexus-proxy/src/workflow_contract.rs`, exported from the crate as `workflow_contract`. It defines typed job, task, resource-budget and artifact records; rejects unknown/duplicate struct fields through strict Serde structs; validates tenant/owner/project/policy identifiers, timestamps, digests, egress, scalar metadata, artifact bounds, capability syntax and task retry/side-effect classes; and performs bounded O(V+E) DAG validation for duplicate IDs, missing dependencies, self-edges and cycles. Unit tests cover valid DAGs and the principal malformed graph/JSON cases.
+
+**Important boundary:** this is validation code only. It is not yet wired into the HTTP dispatch route, durable job tables, worker leases, gateway-to-node transport or worker executor. The existing sequential tool workflow remains unchanged. No end-to-end DAG execution capability is claimed. Next implementation must add transactional durable job/task/attempt/event persistence and crash-safe state transitions before exposing dispatch.
