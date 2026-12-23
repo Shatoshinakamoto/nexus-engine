@@ -399,7 +399,7 @@ pub fn parse_canonical_head(text: &str) -> Result<Head, EmbError> {
     Ok(head)
 }
 
-fn verify_head(p: &Pack, trusted: &[String], own_key: Option<&str>) -> Result<Head, EmbError> {
+pub fn verify_head(p: &Pack, trusted: &[String], own_key: Option<&str>) -> Result<Head, EmbError> {
     verify_head_with(p, trusted, own_key, Policy::from_env())
 }
 
