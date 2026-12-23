@@ -22,7 +22,7 @@ Thread "Finish open roadmap goals across repos", 2026-12-05. Owner asked for dir
 
 ## Cross-project agent workflows and world models (2026-12-23)
 
-The shared architecture and repository-specific adoption plans are indexed in [Cross-Project Agent Workflows, World Models, and Research Directions](../../research/cross-project-agent-workflows-and-world-models.md). The initial transport-neutral contract is [workflow-v1.schema.json](../../../registry/schemas/workflow-v1.schema.json), with a read-only example at [job.read-only.example.json](../../../registry/examples/workflow-v1/job.read-only.example.json). This is a design contract and initial schema, not a completed runtime. Rust typed contracts, durable orchestration, P2P execution, and live adversarial integration tests remain open.
+The shared architecture and repository-specific adoption plans are indexed in [Cross-Project Agent Workflows, World Models, and Research Directions](../../research/cross-project-agent-workflows-and-world-models.md). The initial transport-neutral contract is [workflow-v1.schema.json](../../../registry/schemas/workflow-v1.schema.json), with a read-only example at [job.read-only.example.json](../../../registry/examples/workflow-v1/job.read-only.example.json). This is a design contract and initial schema, not a completed runtime. Rust typed contracts and initial durable run/task/event ledger primitives now exist; authenticated HTTP dispatch, atomic transition+event writes, worker leases/attempt lifecycle, P2P execution, and live adversarial integration tests remain open.
 
 
 ## Connectome, JEPA, world models, and embodied research (2026-12-23)
@@ -37,3 +37,8 @@ Extend existing NEXUS subsystems rather than create parallel ones:
 - NEXUS P2P supplies authenticated whole-task inference and bounded training workers; raw data stays local by default.
 
 New implementation evidence (2026-12-23): nexus-engine now has a declarative world-model profile JSON Schema and a non-deployable JEPA fixture, plus a Rust workflow-v1 typed contract validator with DAG validation tests. Neither is yet wired to model loading, P2P dispatch, or durable orchestration. The next workflow milestone remains transactional durable job/task/attempt/event state and crash recovery before enabling dispatch.
+
+
+Workflow implementation update (2026-12-23): nexus-proxy now exports a typed workflow-v1 validator and persist_validated_job bridge; nexus-store adds a tenant-scoped SQLite workflow ledger with atomic run/task creation, bounded DAG validation, CAS state transitions and append-only sequenced event replay. Not yet wired to HTTP dispatch; lease/attempt APIs and atomic status+event commits remain open. See docs/research/cross-project-workflow-runtime-audit-2026-12-23.md.
+
+Connectome/JEPA implementation track: docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md (CWM-01..10), indexed by MASTER-UNIFIED-ROADMAP.md. Initial profile schema and a non-deployable JEPA fixture are committed; adapter loading, NXM/NXDB integration, P2P inference and federated training remain unimplemented.
