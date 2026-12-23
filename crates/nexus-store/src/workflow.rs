@@ -12,6 +12,8 @@ pub const MAX_WORKFLOW_TASKS: usize = 1024;
 pub const MAX_WORKFLOW_JSON_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_EVENT_PAYLOAD_BYTES: usize = 64 * 1024;
 pub const MAX_EVENT_PAGE: usize = 1000;
+pub const MAX_TASK_JSON_BYTES: usize = 1024 * 1024;
+pub const MAX_TOTAL_TASK_JSON_BYTES: usize = 16 * 1024 * 1024;
 
 fn invalid(message: impl Into<String>) -> StoreError {
     StoreError::Validation(message.into())
@@ -146,8 +148,9 @@ impl NexusStore {
         ] {
             if !valid_id(value) { return Err(invalid(format!("invalid {field}"))); }
         }
-        if run.contract_json.len() > MAX_WORKFLOW_JSON_BYTES
-            || serde_json::from_str::<serde_json::Value>(&run.contract_json).is_err()
+        if run.created_at_ms < 0 || run.contract_json.len() > MAX_WORKFLOW_JSON_BYTES
+            || !serde_json::from_str::<serde_json::Value>(&run.contract_json)
+                .map(|v| v.is_object()).unwrap_or(false)
         {
             return Err(invalid("invalid or oversized workflow contract JSON"));
         }
@@ -155,15 +158,20 @@ impl NexusStore {
             return Err(invalid("workflow task count outside bounds"));
         }
         let mut ids = std::collections::BTreeSet::new();
+        let mut total_task_bytes = 0usize;
         for task in &run.tasks {
             if !valid_id(&task.task_id) || task.kind.is_empty() || task.kind.len() > 128
                 || !matches!(task.initial_status.as_str(), "ready" | "blocked")
-                || task.task_json.len() > MAX_WORKFLOW_JSON_BYTES
+                || task.task_json.len() > MAX_TASK_JSON_BYTES
                 || task.depends_on_json.len() > 64 * 1024
-                || serde_json::from_str::<serde_json::Value>(&task.task_json).is_err()
+                || !serde_json::from_str::<serde_json::Value>(&task.task_json).map(|v| v.is_object()).unwrap_or(false)
                 || serde_json::from_str::<Vec<String>>(&task.depends_on_json).is_err()
             {
                 return Err(invalid("invalid workflow task record"));
+            }
+            total_task_bytes = total_task_bytes.saturating_add(task.task_json.len()).saturating_add(task.depends_on_json.len());
+            if total_task_bytes > MAX_TOTAL_TASK_JSON_BYTES {
+                return Err(invalid("total workflow task payload exceeds bounds"));
             }
             if !ids.insert(task.task_id.as_str()) {
                 return Err(invalid("duplicate workflow task id"));
@@ -175,6 +183,10 @@ impl NexusStore {
             let deps: Vec<String> = serde_json::from_str(&task.depends_on_json)?;
             if deps.iter().any(|d| !ids.contains(d.as_str()) || d == &task.task_id) {
                 return Err(invalid("workflow task has missing or self dependency"));
+            }
+            let unique_deps: std::collections::BTreeSet<_> = deps.iter().collect();
+            if unique_deps.len() != deps.len() {
+                return Err(invalid("duplicate workflow dependency"));
             }
             if deps.len() > 256 || (deps.is_empty() && task.initial_status != "ready")
                 || (!deps.is_empty() && task.initial_status != "blocked")
@@ -254,9 +266,9 @@ impl NexusStore {
         occurred_at_ms: i64, payload_json: &str,
     ) -> Result<i64, StoreError> {
         if !valid_id(tenant_id) || !valid_id(job_id) || !valid_id(event_id) || !valid_id(actor_id)
-            || event_type.is_empty() || event_type.len() > 128
+            || occurred_at_ms < 0 || !valid_event_type(event_type)
             || payload_json.len() > MAX_EVENT_PAYLOAD_BYTES
-            || serde_json::from_str::<serde_json::Value>(payload_json).is_err()
+            || !serde_json::from_str::<serde_json::Value>(payload_json).map(|v| v.is_object()).unwrap_or(false)
         {
             return Err(invalid("invalid or oversized workflow event"));
         }
@@ -311,6 +323,16 @@ impl NexusStore {
             params![tenant_id, job_id], |r| Ok(WorkflowRunVersion { status: r.get(0)?, version: r.get(1)? })
         ).optional().map_err(StoreError::from)
     }
+}
+
+fn valid_event_type(value: &str) -> bool {
+    matches!(value,
+        "job.queued" | "job.validating" | "job.planning" | "job.waiting_for_approval" |
+        "job.running" | "job.verifying" | "job.succeeded" | "job.failed" | "job.rejected" |
+        "job.cancelled" | "job.expired" | "task.ready" | "task.claimed" | "task.started" |
+        "task.progress" | "task.completed" | "task.failed" | "task.cancelled" |
+        "lease.renewed" | "lease.expired" | "artifact.created" | "approval.requested" |
+        "approval.granted" | "approval.denied" | "verification.completed")
 }
 
 fn allowed_transition(from: &str, to: &str) -> bool {
@@ -385,5 +407,7 @@ mod tests {
         assert!(store.create_workflow_run(&cycle).unwrap_err().to_string().contains("cycle"));
         store.create_workflow_run(&sample_run()).unwrap();
         assert!(store.append_workflow_event("tenant-1","job-1","evt-1","job.queued","system",100,&"x".repeat(MAX_EVENT_PAYLOAD_BYTES+1)).is_err());
+        assert!(store.append_workflow_event("wrong-tenant","job-1","evt-x","job.queued","system",100,r#"{"status":"queued"}"#).is_err());
+        assert!(store.list_workflow_events("wrong-tenant","job-1",0,10).unwrap().is_empty());
     }
 }
