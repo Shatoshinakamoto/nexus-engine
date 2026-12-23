@@ -106,3 +106,10 @@ Added `NexusStore::transition_workflow_run_with_event` in commit [b075786](https
 **Verification boundary:** the commit is present on `main`, but no GitHub Actions run or local Cargo test result was available at the time of this update. Existing callers still use the legacy transition and append APIs separately; dispatch must not use them as a substitute for the atomic primitive. The next change must migrate lifecycle callers, then add rollback/duplicate-event and concurrent-CAS tests before the runtime is considered dispatch-safe.
 
 Follow-up test coverage was added in commit [4684521](https://github.com/Shatoshinakamoto/nexus-engine/commit/4684521407b30cd0b710f35aad0620227b522578): a duplicate globally unique event ID forces the audit insert to fail, and the test asserts the preceding state update rolls back (status/version remain unchanged and no transition event appears). GitHub Actions status/workflow-run lookup returned no run for the earlier atomic-primitive commit; these tests remain unverified until a real Cargo run completes.
+
+
+## Duplicate ingress race hardening — 2026-12-23
+
+The workflow contract persistence function now classifies SQLite constraint violations as a typed conflict rather than collapsing every database error into a generic string. The HTTP ingress maps a job-ID uniqueness collision to 409 Conflict, including the race where two authorized operator submissions pass the preliminary existence check concurrently. Other storage errors remain generic 500 responses; validation errors remain 400. The database uniqueness constraint is still authoritative, and the response does not disclose the tenant or owner of a colliding job ID. Commits: `774fa5e`, `d1fdfb7`, `5007fb2`.
+
+The persisted-only API still does not have tenant principal authentication. Operator-selected tenant/owner values remain untrusted scope selectors, not proof of identity. WFR-4 remains a release blocker. No Cargo/CI run was returned for these commits, so tests are committed but not verified.
