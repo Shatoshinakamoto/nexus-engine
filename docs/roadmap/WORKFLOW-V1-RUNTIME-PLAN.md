@@ -45,4 +45,4 @@ The existing `POST /nexus/workflows/execute` route remains a separate sequential
 - [Read-only job fixture](../../registry/examples/workflow-v1/job.read-only.example.json)
 - [Runtime feature/API notes](../features/workflow-v1-runtime.md)
 - [Cross-project workflow runtime audit](../research/cross-project-workflow-runtime-audit-2026-12-23.md)
-- [P2P workflow client and worker boundary](../../../../nexus-p2p-network/docs/architecture/workflow-v1.md)
+- [P2P workflow client and worker boundary](https://github.com/Shatoshinakamoto/nexus-p2p-network/blob/main/P2P-AI-Gateways/Go/internal/nexusworkflow/contract.go)
