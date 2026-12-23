@@ -876,5 +876,5 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 
 
 ## Cross-project agent workflows and world-model research
-
+- [Connectome and JEPA Model Integration Plan (CWM-01..CWM-10)](CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md): connectome-inspired LLMs, JEPA/world models, offline adapters, NXM/NXDB/DBRT/NNSR/OGEC integration and decentralized inference/training.\n
 The shared architecture and staged integration plan for deterministic multi-agent workflows, secure P2P execution, model routing, RSCode-inspired performance research, connectome experiments, and JEPA world models is documented in [Cross-Project Agent Workflows, World Models, and Research Directions](../research/cross-project-agent-workflows-and-world-models.md). This is an architecture proposal until each implementation gate has code, tests, and recorded run evidence. Repository-specific adoption plans are linked from the cross-project index and each repository's own roadmap.
