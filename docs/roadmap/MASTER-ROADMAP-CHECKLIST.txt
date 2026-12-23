@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-762 reachable local Markdown documents traced recursively from
+764 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 140785. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 140794. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -478,6 +478,7 @@ docs/features/unx-tag-routes.md | checkbox-only | total=0 | source-claimed compl
 docs/features/user-interrupt.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/video-input.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/weightpack.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/workflow-v1-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/zk-audit-disclosure.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/adapter-generations-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/basalt-upstream-pin.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -736,6 +737,7 @@ docs/roadmap/UNIVERSAL-500K-WAVE3-POLYGLOT-TANDEM-INDEX.md | checkbox-only | tot
 docs/roadmap/UNIVERSAL-ECOSYSTEM-AND-GUI-EXPANSION-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/UNIVERSAL-SOURCE-TRACEABILITY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
+docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=9 | source-claimed complete=0 | needs review=9 | independently verified=0 | not independently verified=9
 docs/roadmap/universal-100k/D01.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500
 docs/roadmap/universal-100k/D02.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500
 docs/roadmap/universal-100k/D03.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500
@@ -1190,7 +1192,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=632 | source-claimed complete=512 | needs review=120 | independently verified=0 | not independently verified=632 =====
+===== Feature-plan task rows | total=641 | source-claimed complete=512 | needs review=129 | independently verified=0 | not independently verified=641 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -2455,6 +2457,24 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:105 | source-claims-done | independently-verified=no | status=Done (PC click-through 4/4 incl. "Try a sweep" on Gemma 4 E2B, `HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a`; cloud HTTP route runs in the featu
 [x] SWP-B6 | Windows: pre-existing `voice_clone_worker::tests::the_arguments_hold_only_runtime_made_paths` fails on a path separator (`/s\\reference.wav`)
     source=docs/roadmap/SWEEP-MODES-ROADMAP.md:106 | source-claims-done | independently-verified=no | status=Done (2026-12-02: fixed `crates/nexus-runtime/src/voice_clone_worker.rs:272` + `#[cfg(unix)]`/`#[cfg(windows)]` symlink guard in `crates/nexus-runtime/src/image
+[ ] WFR-1 | Canonical workflow-v1 JSON Schema, typed Rust/Go validators and shared positive/negative fixtures.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:13 | source-partial | independently-verified=no | status=partial
+[ ] WFR-2 | Durable job/task/event ledger in `nexus-store`.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:14 | source-partial | independently-verified=no | status=partial
+[ ] WFR-3 | Operator-only workflow ingress, status and event replay API.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:15 | source-partial | independently-verified=no | status=partial
+[ ] WFR-4 | Authenticated principal and tenant authorization.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:16 | source-unchecked | independently-verified=no | status=todo
+[ ] WFR-5 | Durable task attempts and signed worker leases.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:17 | source-unchecked | independently-verified=no | status=todo
+[ ] WFR-6 | Gateway scheduler and dispatch lifecycle.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:18 | source-unchecked | independently-verified=no | status=todo
+[ ] WFR-7 | Tenant-isolated artifact service.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:19 | source-unchecked | independently-verified=no | status=todo
+[ ] WFR-8 | Worker-local execution enforcement and P2P adapter.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:20 | source-unchecked | independently-verified=no | status=todo
+[ ] WFR-9 | Approval binding, independent verification and adversarial end-to-end coverage.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:21 | source-unchecked | independently-verified=no | status=todo
 
 ===== Unmarked plan actions and milestones | total=115 | source-claimed complete=28 | needs review=87 | independently verified=0 | not independently verified=115 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:944 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`

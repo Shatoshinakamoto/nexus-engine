@@ -215,10 +215,7 @@ mod workflow_ingress_auth_tests {
         headers.insert("x-nexus-management-token", "secret".parse().unwrap());
         headers.remove(header::AUTHORIZATION);
         assert!(has_management_token(&headers, "secret"));
-        assert_eq!(
-            operator_auth_error(&headers, "secret"),
-            None
-        );
+        assert_eq!(operator_auth_error(&headers, "secret"), None);
         headers.insert(
             header::ORIGIN,
             axum::http::HeaderValue::from_bytes(&[0xff]).unwrap(),
@@ -241,7 +238,10 @@ pub async fn workflow_status_handler(
     if let Some(status) = operator_auth_error(&headers, &expected) {
         return operator_auth_failure(status);
     }
-    match state.store.get_workflow_run_version(&query.tenant_id, &job_id) {
+    match state
+        .store
+        .get_workflow_run_version(&query.tenant_id, &job_id)
+    {
         Ok(Some(run)) => Json(serde_json::json!({
             "job_id": job_id,
             "tenant_id": query.tenant_id,
@@ -275,12 +275,10 @@ pub async fn workflow_events_handler(
     }
     let after_sequence = query.after_sequence.unwrap_or(0);
     let limit = query.limit.unwrap_or(100);
-    match state.store.list_workflow_events(
-        &query.tenant_id,
-        &job_id,
-        after_sequence,
-        limit,
-    ) {
+    match state
+        .store
+        .list_workflow_events(&query.tenant_id, &job_id, after_sequence, limit)
+    {
         Ok(events) => {
             let next_after_sequence = events
                 .last()
