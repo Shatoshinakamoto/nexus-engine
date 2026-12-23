@@ -8,10 +8,13 @@
 // Security references: CWE-862 (missing authorization), CWE-20 (input validation).
 // =============================================================================
 
+use axum::body::Bytes;
 use axum::extract::State;
-use axum::response::IntoResponse;
+use axum::http::{header, HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_store::TaskNode;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::tools::{execute_gateway_tool, is_virtual_tool, APPROVAL_REQUIRED};
 use crate::error::ProxyError;
@@ -21,6 +24,177 @@ use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
 use crate::workflows::{
     execute_workflow_pipeline_tuned, next_workflow_run_id, WorkflowRequest, WorkflowResponse,
 };
+
+/// Checks an operator token without accepting caller-supplied tenant identity as authentication.
+fn has_management_token(headers: &HeaderMap, expected: &str) -> bool {
+    if expected.is_empty() {
+        return false;
+    }
+    let supplied = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .or_else(|| {
+            headers
+                .get("x-nexus-management-token")
+                .and_then(|value| value.to_str().ok())
+        })
+        .unwrap_or("");
+    crate::server::token_eq(expected.as_bytes(), supplied.as_bytes())
+}
+
+/// `POST /v1/nexus/workflows`: validates and durably queues a workflow-v1 contract.
+///
+/// This is an operator-only ingress endpoint, not a worker dispatch endpoint. The cluster-wide
+/// management token is required and must not be exposed to untrusted clients. Tenant/owner fields
+/// are operator-selected until a first-class authenticated tenant principal mapper is available.
+/// The transaction stores the immutable contract, DAG, and initial `job.queued` event together.
+pub async fn workflow_contract_submit_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+    if !has_management_token(&headers, &expected) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({"error": "management token required"})),
+        )
+            .into_response();
+    }
+    if headers
+        .get(header::ORIGIN)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|origin| !crate::server::is_allowed_localhost_origin(origin))
+    {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(serde_json::json!({"error": "cross-origin workflow ingress refused"})),
+        )
+            .into_response();
+    }
+    let content_type = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("");
+    if !content_type
+        .split(';')
+        .next()
+        .is_some_and(|value| value.trim().eq_ignore_ascii_case("application/json"))
+    {
+        return (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Json(serde_json::json!({"error": "application/json required"})),
+        )
+            .into_response();
+    }
+    let raw = match std::str::from_utf8(&body) {
+        Ok(raw) => raw,
+        Err(_) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({"error": "workflow contract must be UTF-8 JSON"})),
+            )
+                .into_response();
+        }
+    };
+    let job = match crate::workflow_contract::parse_job_strict(raw) {
+        Ok(job) => job,
+        Err(error) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({"error": error})),
+            )
+                .into_response();
+        }
+    };
+    if let Err(error) = crate::workflow_contract::validate_job(&job) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": error})),
+        )
+            .into_response();
+    }
+    match state
+        .store
+        .get_workflow_run_version(&job.tenant_id, &job.job_id)
+    {
+        Ok(Some(_)) => {
+            return (
+                StatusCode::CONFLICT,
+                Json(serde_json::json!({"error": "workflow job_id already exists"})),
+            )
+                .into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"error": "workflow store unavailable"})),
+            )
+                .into_response();
+        }
+        Ok(None) => {}
+    }
+    let now_ms = match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(value) => match i64::try_from(value.as_millis()) {
+            Ok(value) => value,
+            Err(_) => {
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(serde_json::json!({"error": "system clock outside supported range"})),
+                )
+                    .into_response();
+            }
+        },
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(serde_json::json!({"error": "system clock unavailable"})),
+            )
+                .into_response();
+        }
+    };
+    let task_count = job.tasks.len();
+    let job_id = job.job_id.clone();
+    let tenant_id = job.tenant_id.clone();
+    if crate::workflow_contract::persist_validated_job(&job, &state.store, now_ms).is_err() {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({"error": "workflow persistence failed"})),
+        )
+            .into_response();
+    }
+    (
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({
+            "job_id": job_id,
+            "tenant_id": tenant_id,
+            "status": "queued",
+            "event_sequence": 1,
+            "task_count": task_count,
+            "execution": "persisted_only"
+        })),
+    )
+        .into_response()
+}
+
+#[cfg(test)]
+mod workflow_ingress_auth_tests {
+    use super::*;
+
+    #[test]
+    fn management_token_is_required_and_compared_exactly() {
+        let mut headers = HeaderMap::new();
+        assert!(!has_management_token(&headers, "secret"));
+        assert!(!has_management_token(&headers, ""));
+        headers.insert(header::AUTHORIZATION, "Bearer secret".parse().unwrap());
+        assert!(has_management_token(&headers, "secret"));
+        assert!(!has_management_token(&headers, "Secret"));
+        headers.insert("x-nexus-management-token", "secret".parse().unwrap());
+        headers.remove(header::AUTHORIZATION);
+        assert!(has_management_token(&headers, "secret"));
+    }
+}
 
 /// `POST /nexus/workflows/execute` handler.
 pub async fn workflows_execute_handler(
