@@ -873,3 +873,8 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Kali Pentest Bundle Plan](KALI-PENTEST-BUNDLE-PLAN.md)
 - [Implementation & Verification Status — 2026-12-18](../STATUS-2026-12-18.md)
 - [RustyFiles MCP, Loop Engineering, Crypto Network & P2P Sync Plan (`RLC-*`)](RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md)
+
+
+## Cross-project agent workflows and world-model research
+
+The shared architecture and staged integration plan for deterministic multi-agent workflows, secure P2P execution, model routing, RSCode-inspired performance research, connectome experiments, and JEPA world models is documented in [Cross-Project Agent Workflows, World Models, and Research Directions](../research/cross-project-agent-workflows-and-world-models.md). This is an architecture proposal until each implementation gate has code, tests, and recorded run evidence. Repository-specific adoption plans are linked from the cross-project index and each repository's own roadmap.
