@@ -170,8 +170,18 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
     if job.tasks.is_empty() || job.tasks.len() > MAX_TASKS {
         return Err(invalid("task count outside contract bounds"));
     }
-    if job.metadata.as_ref().is_some_and(|m| m.len() > MAX_METADATA) {
-        return Err(invalid("too many metadata properties"));
+    if let Some(metadata) = &job.metadata {
+        if metadata.len() > MAX_METADATA {
+            return Err(invalid("too many metadata properties"));
+        }
+        for (key, value) in metadata {
+            if key.is_empty() || key.len() > 64
+                || !key.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-'))
+                || !(value.is_null() || value.is_string() || value.is_boolean() || value.is_number())
+            {
+                return Err(invalid("metadata keys and values must be bounded scalar values"));
+            }
+        }
     }
     if let Some(artifacts) = &job.input_artifacts {
         if artifacts.len() > MAX_ARTIFACTS {
@@ -229,7 +239,7 @@ pub fn validate_job(job: &WorkflowJob) -> Result<(), String> {
     let mut indegree = vec![0usize; job.tasks.len()];
     let mut dependents = vec![Vec::<usize>::new(); job.tasks.len()];
     for (index, task) in job.tasks.iter().enumerate() {
-        if task.depends_on.len() > MAX_TASKS {
+        if task.depends_on.len() > 256 {
             return Err(invalid("too many task dependencies"));
         }
         for dep in &task.depends_on {
