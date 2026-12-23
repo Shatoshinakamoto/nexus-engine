@@ -47,3 +47,6 @@ Connectome/JEPA implementation track: docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATIO
 ## Workflow-v1 runtime status (2026-12-23)
 
 NEXUS now has typed Rust validation, a durable job/task/event ledger, and operator-only persisted ingress/status/event replay. The P2P Go contract validator and shared fixture tests are in progress; no worker dispatch, leases, scheduler or artifact transfer is complete. The current management token is global operator authority, not tenant authentication. Follow [WFR-1..WFR-9](https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md) and keep the API unavailable to untrusted clients until principal-to-tenant binding exists.
+
+
+Atomic workflow audit follow-up (2026-12-23): added a transactional compare-and-swap plus audit-event persistence primitive to nexus-store. Stale CAS produces no event; event insert failure rolls back the state mutation. Tests added for both invariants. Not yet adopted by lifecycle callers and not yet verified by Cargo/CI. WFR dispatch remains blocked on principal-to-tenant binding, lease/attempt operations, worker enforcement and completed cross-language tests.
