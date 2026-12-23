@@ -1,0 +1,41 @@
+name: One-time Rust formatting repair
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/format-rust-once.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format workspace
+        run: cargo fmt --all
+      - name: Commit only the reviewed formatting targets
+        run: |
+          git add \
+            crates/nexus-embodb/src/pack.rs \
+            crates/nexus-embodb/src/skills.rs \
+            crates/nexus-proxy/src/lib.rs \
+            crates/nexus-proxy/src/workflow_contract.rs \
+            crates/nexus-store/src/workflow.rs
+          if git diff --cached --quiet; then
+            echo "Formatting targets already match rustfmt."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "style: format workflow contract implementation"
+          git push origin HEAD:main
