@@ -569,6 +569,12 @@ mod tests {
                 .status,
             "queued"
         );
+        let events = store
+            .list_workflow_events("tenant-1", "job-1", 0, 10)
+            .unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].event_type, "job.queued");
+        assert_eq!(events[0].sequence, 1);
         assert!(persist_validated_job(&value, &store, 101).is_err());
     }
 
