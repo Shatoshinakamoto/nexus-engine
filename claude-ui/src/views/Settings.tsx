@@ -48,7 +48,28 @@ import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, chec
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
-import { EPHEMERAL_FLAG, P2P_CONTROL_FLAG, hasRuntimeFlag, maxSessionsFromArgs, parseMaxSessions, parseRamBudget, ramBudgetFromArgs, withMaxSessions, withRamBudget, withRuntimeFlag } from "../lib/runtimeLoad";
+import {
+  EPHEMERAL_FLAG,
+  P2P_CONTROL_FLAG,
+  computeResourceMeter,
+  cpuThreadsFromArgs,
+  gpuShareFromArgs,
+  hasRuntimeFlag,
+  maxConcurrentModelsFromArgs,
+  maxSessionsFromArgs,
+  parseCpuThreads,
+  parseGpuShare,
+  parseMaxConcurrentModels,
+  parseMaxSessions,
+  parseRamBudget,
+  ramBudgetFromArgs,
+  withCpuThreads,
+  withGpuShare,
+  withMaxConcurrentModels,
+  withMaxSessions,
+  withRamBudget,
+  withRuntimeFlag,
+} from "../lib/runtimeLoad";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -176,6 +197,92 @@ function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (nex
   );
 }
 
+function RuntimeResourceCapsAndMeter({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const [threadsText, setThreadsText] = useState(() => {
+    const v = cpuThreadsFromArgs(args);
+    return v === null ? "" : String(v);
+  });
+  const [gpuText, setGpuText] = useState(() => {
+    const v = gpuShareFromArgs(args);
+    return v === null ? "" : String(v);
+  });
+  const [modelsText, setModelsText] = useState(() => {
+    const v = maxConcurrentModelsFromArgs(args);
+    return v === null ? "" : String(v);
+  });
+  const parsedThreads = parseCpuThreads(threadsText);
+  const parsedGpu = parseGpuShare(gpuText);
+  const parsedModels = parseMaxConcurrentModels(modelsText);
+  const meter = computeResourceMeter({
+    ramUsedMb: 0,
+    ramBudgetMb: ramBudgetFromArgs(args),
+    ramTotalMb: 32768,
+    vramUsedMb: 0,
+    vramTotalMb: 12288,
+    gpuSharePct: gpuShareFromArgs(args),
+    cpuThreadsCap: cpuThreadsFromArgs(args),
+    loadedModels: 0,
+    maxConcurrentModels: maxConcurrentModelsFromArgs(args),
+  });
+  return (
+    <div className="stack">
+      <div className="grid cols-3">
+        <Field label="CPU threads cap" htmlFor="runtime-cpu-threads" hint="1 to 256 threads. Empty: auto.">
+          <Input
+            id="runtime-cpu-threads"
+            inputMode="numeric"
+            placeholder="auto"
+            value={threadsText}
+            onChange={(e) => {
+              setThreadsText(e.target.value);
+              const p = parseCpuThreads(e.target.value);
+              if (p.ok) onChange(withCpuThreads(args, p.value));
+            }}
+          />
+          {!parsedThreads.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedThreads.error}</span> : null}
+        </Field>
+        <Field label="GPU share (%)" htmlFor="runtime-gpu-share" hint="0 to 100%. Empty: full available VRAM.">
+          <Input
+            id="runtime-gpu-share"
+            inputMode="numeric"
+            placeholder="100"
+            value={gpuText}
+            onChange={(e) => {
+              setGpuText(e.target.value);
+              const p = parseGpuShare(e.target.value);
+              if (p.ok) onChange(withGpuShare(args, p.value));
+            }}
+          />
+          {!parsedGpu.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedGpu.error}</span> : null}
+        </Field>
+        <Field label="Concurrent models cap" htmlFor="runtime-concurrent-models" hint="1 to 16 models resident. Empty: 1.">
+          <Input
+            id="runtime-concurrent-models"
+            inputMode="numeric"
+            placeholder="1"
+            value={modelsText}
+            onChange={(e) => {
+              setModelsText(e.target.value);
+              const p = parseMaxConcurrentModels(e.target.value);
+              if (p.ok) onChange(withMaxConcurrentModels(args, p.value));
+            }}
+          />
+          {!parsedModels.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedModels.error}</span> : null}
+        </Field>
+      </div>
+      <div className="panel" data-testid="runtime-resource-meter">
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <strong className="small">Resource meter (NED-10)</strong>
+          <Badge tone={meter.status === "over_cap" ? "danger" : meter.status === "near_cap" ? "warn" : "ok"}>{meter.status}</Badge>
+        </div>
+        <div className="small muted" style={{ marginTop: 4 }}>
+          RAM: {meter.ramPercent}% of cap · GPU: {meter.gpuPercent}% of share · {meter.modelsRatioLabel} · {meter.threadsLabel}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<ServiceId, "ollama"> }) {
   const svc = config.services[id];
   const [argsText, setArgsText] = useState(svc.args.join("\n"));
@@ -201,6 +308,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
         </div>
         {id === "runtime" ? <RuntimeMemoryBudget args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         {id === "runtime" ? <RuntimeSessionsCap args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
+        {id === "runtime" ? <RuntimeResourceCapsAndMeter args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         {id === "runtime" ? (
           <>
             <SettingRow
