@@ -4,6 +4,7 @@
 //          (SBX-05 / EXECUTION-BOUNDARY-SPEC.md, CCR-6).
 // Security: Deny-by-default network, filesystem write confinement to workspace_root,
 //           path traversal / NUL-byte rejection (CWE-22), and privilege-escape rejection.
+// Security references: NIST SP 800-53 AC-3 / SC-7, OWASP ASVS V4, CWE-22, CWE-78.
 // =============================================================================
 
 use std::path::{Component, Path, PathBuf};
@@ -11,6 +12,9 @@ use std::path::{Component, Path, PathBuf};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoundaryBackend {
     Bubblewrap,
+    Podman,
+    DockerCompose,
+    QemuMicroVM,
     WindowsJobObject,
     Container,
 }
@@ -206,5 +210,70 @@ pub fn build_bwrap_args(
     out.push("--".to_string());
     out.push(req.program.clone());
     out.extend(req.args.iter().cloned());
+    Ok(out)
+}
+
+/// Builds rootless Podman run arguments enforcing dropped caps, RO rootfs, and network isolation (MCP-ROUTE-02).
+pub fn build_podman_args(
+    policy: &BoundaryPolicy,
+    req: &BoundaryExecRequest,
+    image: &str,
+) -> Result<Vec<String>, BoundaryError> {
+    validate_exec_request(policy, req)?;
+    if image.trim().is_empty() || image.contains('\0') {
+        return Err(BoundaryError::InvalidPolicy(
+            "container image is required".into(),
+        ));
+    }
+    let ws = policy.workspace_root.to_string_lossy().to_string();
+    let mut out = vec![
+        "run".to_string(),
+        "--rm".to_string(),
+        "--read-only".to_string(),
+        "--cap-drop=ALL".to_string(),
+        "--security-opt=no-new-privileges".to_string(),
+        format!("--memory={}m", policy.memory_mb),
+    ];
+    if !policy.allow_network {
+        out.push("--network=none".to_string());
+    }
+    out.push("-v".to_string());
+    out.push(format!("{ws}:{ws}:rw"));
+    out.push(image.to_string());
+    out.push(req.program.clone());
+    out.extend(req.args.iter().cloned());
+    Ok(out)
+}
+
+/// Builds ephemeral QEMU microVM arguments for Linux kernel patch / OS audit labs (AUDIT-SEC-02).
+pub fn build_qemu_microvm_args(
+    policy: &BoundaryPolicy,
+    kernel_image: &Path,
+    rootfs_image: &Path,
+) -> Result<Vec<String>, BoundaryError> {
+    if policy.backend != BoundaryBackend::QemuMicroVM {
+        return Err(BoundaryError::PrivilegeEscape(
+            "kernel audit requires QemuMicroVM boundary backend".into(),
+        ));
+    }
+    if has_traversal_or_nul(kernel_image) || has_traversal_or_nul(rootfs_image) {
+        return Err(BoundaryError::FilesystemEscape(
+            "traversal or NUL in VM image path refused".into(),
+        ));
+    }
+    let mut out = vec![
+        "-nographic".to_string(),
+        "-snapshot".to_string(),
+        "-m".to_string(),
+        format!("{}M", policy.memory_mb),
+        "-kernel".to_string(),
+        kernel_image.to_string_lossy().to_string(),
+        "-drive".to_string(),
+        format!("file={},format=raw,readonly=on", rootfs_image.display()),
+    ];
+    if !policy.allow_network {
+        out.push("-net".to_string());
+        out.push("none".to_string());
+    }
     Ok(out)
 }

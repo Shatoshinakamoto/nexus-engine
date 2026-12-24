@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use nexus_airlock::execution_boundary::{
-    build_bwrap_args, validate_exec_request, BoundaryBackend, BoundaryError, BoundaryExecRequest,
-    BoundaryPolicy,
+    build_bwrap_args, build_podman_args, build_qemu_microvm_args, validate_exec_request,
+    BoundaryBackend, BoundaryError, BoundaryExecRequest, BoundaryPolicy,
 };
 
 fn strict_policy() -> BoundaryPolicy {
@@ -91,4 +91,41 @@ fn sbx05_refuses_filesystem_escape_and_builds_bwrap_argv() {
     assert!(argv.contains(&"--die-with-parent".to_string()));
     assert!(argv.contains(&"--ro-bind".to_string()));
     assert!(argv.contains(&"--bind".to_string()));
+}
+
+#[test]
+fn audit_sec02_builds_podman_and_ephemeral_microvm_argv() {
+    let policy = strict_policy();
+    let valid = BoundaryExecRequest {
+        program: "pytest".into(),
+        args: vec!["-q".into()],
+        read_paths: vec![],
+        write_paths: vec![PathBuf::from("report.json")],
+    };
+    let podman = build_podman_args(&policy, &valid, "ghcr.io/nexus/sandbox:latest").unwrap();
+    assert!(podman.contains(&"--cap-drop=ALL".to_string()));
+    assert!(podman.contains(&"--network=none".to_string()));
+
+    // Refuses kernel VM launch without QemuMicroVM backend.
+    assert!(matches!(
+        build_qemu_microvm_args(
+            &policy,
+            &PathBuf::from("/vm/bzImage"),
+            &PathBuf::from("/vm/rootfs.img")
+        ),
+        Err(BoundaryError::PrivilegeEscape(_))
+    ));
+
+    let vm_policy = BoundaryPolicy::strict(
+        PathBuf::from("/workspace/kernel"),
+        BoundaryBackend::QemuMicroVM,
+    );
+    let vm = build_qemu_microvm_args(
+        &vm_policy,
+        &PathBuf::from("/vm/bzImage"),
+        &PathBuf::from("/vm/rootfs.img"),
+    )
+    .unwrap();
+    assert!(vm.contains(&"-snapshot".to_string()));
+    assert!(vm.contains(&"none".to_string()));
 }
