@@ -376,4 +376,105 @@ mod tests {
         assert!(!VerificationOutcome::Skipped("no gpu".into()).is_passed());
         assert!(!VerificationOutcome::NotRun.is_passed());
     }
+
+    #[test]
+    fn u26_stage_model_routing_and_cost_ledger_budget_guard() {
+        assert_eq!(
+            select_stage_model_tier(WorkflowStage::ExtractClassify),
+            ModelTier::FastCheap
+        );
+        assert_eq!(
+            select_stage_model_tier(WorkflowStage::ImplementIsolated),
+            ModelTier::BalancedWorker
+        );
+        assert_eq!(
+            select_stage_model_tier(WorkflowStage::ReviewSynthesize),
+            ModelTier::OrchestratorStrong
+        );
+
+        let mut ledger = WorkflowCostLedger::new(10_000);
+        ledger.record_usage(120, 40, 250, 2048, 4_000).unwrap();
+        ledger.record_usage(100, 50, 300, 1024, 5_000).unwrap();
+        assert_eq!(ledger.total_cost_micro_usd, 9_000);
+        assert!(matches!(
+            ledger.record_usage(50, 50, 100, 512, 2_000),
+            Err(WorkflowGuardError::Forbidden(_))
+        ));
+        assert_eq!(ledger.total_cost_micro_usd, 9_000);
+    }
+}
+
+/// U26: Dynamic workflow stages for cost-aware deterministic model tier routing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorkflowStage {
+    ExtractClassify,
+    PlanArchitecture,
+    ImplementIsolated,
+    AuditSecurity,
+    ReviewSynthesize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModelTier {
+    FastCheap,
+    BalancedWorker,
+    OrchestratorStrong,
+}
+
+/// Selects the appropriate model tier per workflow stage (inexpensive for extraction/classification,
+/// stronger orchestrator models for planning, difficult debugging/audits, and synthesis).
+pub fn select_stage_model_tier(stage: WorkflowStage) -> ModelTier {
+    match stage {
+        WorkflowStage::ExtractClassify => ModelTier::FastCheap,
+        WorkflowStage::ImplementIsolated => ModelTier::BalancedWorker,
+        WorkflowStage::PlanArchitecture
+        | WorkflowStage::AuditSecurity
+        | WorkflowStage::ReviewSynthesize => ModelTier::OrchestratorStrong,
+    }
+}
+
+/// U26: Fail-closed per-workflow cost & resource accounting ledger (micro-USD precision).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkflowCostLedger {
+    pub prompt_tokens: u64,
+    pub completion_tokens: u64,
+    pub inference_ms: u64,
+    pub network_bytes: u64,
+    pub total_cost_micro_usd: u64,
+    pub budget_limit_micro_usd: u64,
+}
+
+impl WorkflowCostLedger {
+    pub fn new(budget_limit_micro_usd: u64) -> Self {
+        Self {
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            inference_ms: 0,
+            network_bytes: 0,
+            total_cost_micro_usd: 0,
+            budget_limit_micro_usd,
+        }
+    }
+
+    pub fn record_usage(
+        &mut self,
+        prompt_tokens: u64,
+        completion_tokens: u64,
+        inference_ms: u64,
+        network_bytes: u64,
+        cost_micro_usd: u64,
+    ) -> Result<(), WorkflowGuardError> {
+        let next_cost = self.total_cost_micro_usd.saturating_add(cost_micro_usd);
+        if next_cost > self.budget_limit_micro_usd {
+            return Err(WorkflowGuardError::Forbidden(
+                "workflow cost budget exceeded; aborting before overspend".into(),
+            ));
+        }
+        self.prompt_tokens = self.prompt_tokens.saturating_add(prompt_tokens);
+        self.completion_tokens = self.completion_tokens.saturating_add(completion_tokens);
+        self.inference_ms = self.inference_ms.saturating_add(inference_ms);
+        self.network_bytes = self.network_bytes.saturating_add(network_bytes);
+        self.total_cost_micro_usd = next_cost;
+        Ok(())
+    }
 }

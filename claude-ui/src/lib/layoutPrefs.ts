@@ -42,7 +42,7 @@ const APPEARANCE_KEY = "nexus.appearanceExtras.v1";
 const LOCKED_VIEWS: ReadonlySet<ViewId> = new Set(["home", "settings"]);
 export const SIMPLE_MODE_VIEWS: ReadonlySet<ViewId> = new Set(["home", "chat", "models", "tools", "help", "settings"]);
 /** Views hidden at the Power level (developer and experimental engine tools; NTI-36). */
-export const DEVELOPER_ONLY_VIEWS: ReadonlySet<ViewId> = new Set(["api", "router", "router9", "swarm", "fourth", "artex", "research", "ide"]);
+export const DEVELOPER_ONLY_VIEWS: ReadonlySet<ViewId> = new Set(["api", "router", "router9", "omniroute", "swarm", "fourth", "artex", "research", "ide"]);
 
 const DEFAULT_ORDER: ViewId[] = NAV.map((n) => n.id);
 
@@ -65,7 +65,7 @@ export const PRESET_DEFINITIONS: Record<LayoutPreset, { label: string; descripti
     label: "Model Lab",
     description: "Prioritizes Models, Router, Fourth Mode, Research, and Runtime near the top.",
     displayMode: "advanced",
-    order: ["home", "models", "studio", "router", "router9", "fourth", "research", "runtime", "chat", "tools", "workflows", "memory", "swarm", "api", "connections", "activity", "help", "settings"],
+    order: ["home", "models", "studio", "router", "router9", "omniroute", "fourth", "research", "runtime", "chat", "tools", "workflows", "memory", "swarm", "api", "connections", "activity", "help", "settings"],
     hidden: [],
   },
   merged: {
@@ -79,7 +79,7 @@ export const PRESET_DEFINITIONS: Record<LayoutPreset, { label: string; descripti
     label: "Full Engineering",
     description: "Brings Tools, Workflows, API, Swarm, and Activity forward for deep debugging.",
     displayMode: "advanced",
-    order: ["home", "chat", "tools", "workflows", "memory", "api", "runtime", "swarm", "fourth", "research", "router", "router9", "models", "studio", "connections", "activity", "help", "settings"],
+    order: ["home", "chat", "tools", "workflows", "memory", "api", "runtime", "swarm", "fourth", "research", "router", "router9", "omniroute", "models", "studio", "connections", "activity", "help", "settings"],
     hidden: [],
   },
 };

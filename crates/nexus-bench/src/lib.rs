@@ -15,6 +15,7 @@
 
 pub mod aliases;
 pub mod cli;
+pub mod connectome_jepa;
 pub mod csv;
 pub mod decentral;
 pub mod evidence;
@@ -34,6 +35,7 @@ pub mod record;
 pub mod registry;
 pub mod review;
 pub mod review_trust;
+pub mod router_comparison;
 pub mod score;
 pub mod swarm;
 pub mod tally;
