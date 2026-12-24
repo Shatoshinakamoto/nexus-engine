@@ -629,7 +629,7 @@ mod tests {
             .unwrap();
         assert_eq!(changed.unwrap().version, 2);
         assert!(store
-            .transition_workflow_run("tenant-1", "job-1", 1, "queued", "running", 102)
+            .transition_workflow_run("tenant-1", "job-1", 1, "queued", "validating", 102)
             .unwrap()
             .is_none());
         assert!(store
