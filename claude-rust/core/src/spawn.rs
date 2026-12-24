@@ -110,11 +110,9 @@ const EVENT_QUEUE: usize = 1024;
 const DRAIN_AFTER_EXIT: Duration = Duration::from_millis(500);
 /// `CREATE_NEW_PROCESS_GROUP`: the service leads its own process group on Windows, so `CTRL_BREAK_EVENT` reaches it
 /// (and its children) and nothing else, and a Ctrl+C in the app's console cannot hit it.
-#[cfg(windows)]
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 
 /// `CREATE_NO_WINDOW`: no console window for service processes on Windows.
-#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// `BELOW_NORMAL_PRIORITY_CLASS`: background service processes (runtime, proxy, gateway) yield CPU to the
@@ -123,7 +121,7 @@ const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
 
 /// Creation flags for supervised Windows background service processes (CCR-1, NED-11).
 pub const fn background_service_creation_flags() -> u32 {
-    0x0800_0000 | 0x0000_0200 | BELOW_NORMAL_PRIORITY_CLASS
+    CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | BELOW_NORMAL_PRIORITY_CLASS
 }
 
 /// The environment of a service process (see the header): the app's variables minus the dropped ones, the plan's
@@ -1407,7 +1405,7 @@ mod tests {
     fn background_service_flags_lower_priority_and_hide_window() {
         let flags = background_service_creation_flags();
         assert_ne!(flags & BELOW_NORMAL_PRIORITY_CLASS, 0);
-        assert_ne!(flags & 0x0800_0000, 0); // CREATE_NO_WINDOW
-        assert_ne!(flags & 0x0000_0200, 0); // CREATE_NEW_PROCESS_GROUP
+        assert_ne!(flags & CREATE_NO_WINDOW, 0);
+        assert_ne!(flags & CREATE_NEW_PROCESS_GROUP, 0);
     }
 }
