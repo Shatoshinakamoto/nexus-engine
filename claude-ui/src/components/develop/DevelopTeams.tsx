@@ -11,6 +11,12 @@ import type { CoordRoleRec, CoordStatus } from "../../bridge/coord-types";
 import { Badge, Button, Callout, Card, EmptyState, Select } from "../ui";
 import { useBridge } from "../../lib/bridge-context";
 import {
+  dynamicPeerScalingEnabled,
+  dynamicPeerTier,
+  setDynamicPeerScalingEnabled,
+  setDynamicPeerTier,
+} from "../../lib/layoutPrefs";
+import {
   buildMissionControlSnapshot,
   buildSyncMergeStage,
   EXECUTION_MODE_HINT,
@@ -54,8 +60,8 @@ export default function DevelopTeams(props: DevPanelProps) {
   const [roles, setRoles] = useState<CoordRoleRec[]>([]);
   const [loadError, setLoadError] = useState("");
   const [mode, setMode] = useState<ExecutionMode>("sequential");
-  const [allowDynamicPeerScale, setAllowDynamicPeerScale] = useState(false);
-  const [peerTier, setPeerTier] = useState<PeerTier>("free");
+  const [allowDynamicPeerScale, setAllowDynamicPeerScale] = useState(() => dynamicPeerScalingEnabled());
+  const [peerTier, setPeerTier] = useState<PeerTier>(() => dynamicPeerTier());
   const [peerCap, setPeerCap] = useState(4);
   const [manualPeerId, setManualPeerId] = useState("");
   const [approvedIds, setApprovedIds] = useState<Record<string, boolean>>({});
@@ -174,7 +180,10 @@ export default function DevelopTeams(props: DevPanelProps) {
               <input
                 type="checkbox"
                 checked={allowDynamicPeerScale}
-                onChange={(e) => setAllowDynamicPeerScale(e.target.checked)}
+                onChange={(e) => {
+                  setAllowDynamicPeerScale(e.target.checked);
+                  setDynamicPeerScalingEnabled(e.target.checked);
+                }}
               />
               <span>Allow dynamic P2P peer scaling (default off)</span>
             </label>
@@ -185,7 +194,11 @@ export default function DevelopTeams(props: DevPanelProps) {
                   <Select
                     aria-label="Peer tier"
                     value={peerTier}
-                    onChange={(e) => setPeerTier(e.target.value as PeerTier)}
+                    onChange={(e) => {
+                      const next = e.target.value as PeerTier;
+                      setPeerTier(next);
+                      setDynamicPeerTier(next);
+                    }}
                     options={TIER_OPTIONS}
                   />
                 </label>

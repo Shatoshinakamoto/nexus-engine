@@ -25,7 +25,18 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as UpdateCheckResult } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
-import { keepWarmEnabled, setAppearanceExtras, setKeepWarmEnabled, useAppearanceExtras, type AccentId, type UiScale } from "../lib/layoutPrefs";
+import {
+  dynamicPeerScalingEnabled,
+  dynamicPeerTier,
+  keepWarmEnabled,
+  setAppearanceExtras,
+  setDynamicPeerScalingEnabled,
+  setDynamicPeerTier,
+  setKeepWarmEnabled,
+  useAppearanceExtras,
+  type AccentId,
+  type UiScale,
+} from "../lib/layoutPrefs";
 import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
 import { SettingsShare } from "../components/SettingsShare";
@@ -425,6 +436,8 @@ function Chat({ config, update }: SectionProps) {
   const set = (patch: Partial<typeof chat>) => update((c) => ({ ...c, chat: { ...c.chat, ...patch } }));
   const [clearing, setClearing] = useState(false);
   const [keepWarm, setKeepWarm] = useState(() => keepWarmEnabled());
+  const [peerScale, setPeerScale] = useState(() => dynamicPeerScalingEnabled());
+  const [peerTier, setPeerTier] = useState(() => dynamicPeerTier());
   return (
     <div className="stack">
       <Card title="Chat">
@@ -455,6 +468,34 @@ function Chat({ config, update }: SectionProps) {
               }}
             />
           </SettingRow>
+          <SettingRow title="Dynamic P2P subthread peer scaling (DEV-ORCH-04)" description="Off by default. Allows Develop Teams orchestrators to request additional free or budget-capped paid peers from nexus-p2p-network.">
+            <Switch
+              label="Dynamic P2P subthread peer scaling"
+              checked={peerScale}
+              onChange={(v) => {
+                setPeerScale(v);
+                setDynamicPeerScalingEnabled(v);
+              }}
+            />
+          </SettingRow>
+          {peerScale ? (
+            <Field label="Default P2P peer tier" htmlFor="develop-peer-tier" hint="Choose whether extra subthreads prefer free volunteer peers, paid peers, or auto.">
+              <Select
+                id="develop-peer-tier"
+                value={peerTier}
+                onChange={(e) => {
+                  const next = e.target.value as "free" | "paid" | "auto";
+                  setPeerTier(next);
+                  setDynamicPeerTier(next);
+                }}
+                options={[
+                  { value: "free", label: "Free volunteer peers" },
+                  { value: "paid", label: "Paid peers (budget-capped)" },
+                  { value: "auto", label: "Auto (free first, paid within cap)" },
+                ]}
+              />
+            </Field>
+          ) : null}
           <div>
             <Button
               size="sm"

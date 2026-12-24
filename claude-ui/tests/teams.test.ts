@@ -8,6 +8,12 @@ import { describe, it } from "node:test";
 import type { CoordRoleRec } from "../src/bridge/coord-types";
 import type { DevBoard } from "../src/bridge/develop-types";
 import { buildMissionControlSnapshot, buildSyncMergeStage, MAX_DYNAMIC_PEER_CAP } from "../src/lib/teams";
+import {
+  dynamicPeerScalingEnabled,
+  dynamicPeerTier,
+  setDynamicPeerScalingEnabled,
+  setDynamicPeerTier,
+} from "../src/lib/layoutPrefs";
 import { railThreads } from "../src/lib/develop";
 
 const sampleBoard: DevBoard = {
@@ -93,5 +99,36 @@ describe("buildSyncMergeStage (DEV-ORCH-03)", () => {
     ]);
     assert.equal(ready.canApply, true);
     assert.equal(ready.conflicts.length, 0);
+  });
+
+  it("persists DEV-ORCH-04 dynamic peer scaling off by default and tier free by default", () => {
+    assert.equal(dynamicPeerScalingEnabled(), false);
+    assert.equal(dynamicPeerTier(), "free");
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    (globalThis as Record<string, unknown>).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+      },
+    };
+    try {
+      assert.equal(dynamicPeerScalingEnabled(), false);
+      assert.equal(dynamicPeerTier(), "free");
+      setDynamicPeerScalingEnabled(true);
+      setDynamicPeerTier("auto");
+      assert.equal(dynamicPeerScalingEnabled(), true);
+      assert.equal(dynamicPeerTier(), "auto");
+      setDynamicPeerScalingEnabled(false);
+      setDynamicPeerTier("free");
+      assert.equal(dynamicPeerScalingEnabled(), false);
+      assert.equal(dynamicPeerTier(), "free");
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as Record<string, unknown>).window;
+      } else {
+        (globalThis as Record<string, unknown>).window = prevWindow;
+      }
+    }
   });
 });
