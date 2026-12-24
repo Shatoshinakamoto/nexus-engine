@@ -1,3 +1,4 @@
+// Security references: NIST SP 800-53 AC-3 / SC-7, OWASP ASVS V4, CWE-22, CWE-78.
 use std::path::PathBuf;
 
 use nexus_airlock::execution_boundary::{
