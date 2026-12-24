@@ -10,8 +10,8 @@ use nexus_store::{
 };
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
-use std::fmt;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::fmt;
 
 pub const MAX_TASKS: usize = 1024;
 pub const MAX_ARTIFACTS: usize = 256;
@@ -161,7 +161,9 @@ impl<'de> DeserializeSeed<'de> for ContractValueSeed {
         D: Deserializer<'de>,
     {
         if self.depth > MAX_JSON_DEPTH {
-            return Err(de::Error::custom("workflow JSON nesting exceeds contract limit"));
+            return Err(de::Error::custom(
+                "workflow JSON nesting exceeds contract limit",
+            ));
         }
         deserializer.deserialize_any(ContractValueVisitor { depth: self.depth })
     }
@@ -235,7 +237,9 @@ impl<'de> Visitor<'de> for ContractValueVisitor {
         let mut values = serde_json::Map::new();
         while let Some(key) = map.next_key::<String>()? {
             if values.contains_key(&key) {
-                return Err(de::Error::custom(format!("duplicate JSON object key {key:?}")));
+                return Err(de::Error::custom(format!(
+                    "duplicate JSON object key {key:?}"
+                )));
             }
             let value = map.next_value_seed(ContractValueSeed {
                 depth: self.depth + 1,
@@ -581,28 +585,40 @@ pub fn persist_validated_job(
             Ok(NewWorkflowTask {
                 task_id: task.task_id.clone(),
                 kind: task.kind.clone(),
-                initial_status: if task.depends_on.is_empty() { "ready" } else { "blocked" }.to_string(),
-                depends_on_json: serde_json::to_string(&task.depends_on)
-                    .map_err(|_| WorkflowPersistError::Validation("dependency serialization failed".into()))?,
-                task_json: serde_json::to_string(task)
-                    .map_err(|_| WorkflowPersistError::Validation("task serialization failed".into()))?,
+                initial_status: if task.depends_on.is_empty() {
+                    "ready"
+                } else {
+                    "blocked"
+                }
+                .to_string(),
+                depends_on_json: serde_json::to_string(&task.depends_on).map_err(|_| {
+                    WorkflowPersistError::Validation("dependency serialization failed".into())
+                })?,
+                task_json: serde_json::to_string(task).map_err(|_| {
+                    WorkflowPersistError::Validation("task serialization failed".into())
+                })?,
             })
         })
         .collect::<Result<Vec<_>, WorkflowPersistError>>()?;
-    store.create_workflow_run(&NewWorkflowRun {
-        job_id: job.job_id.clone(),
-        tenant_id: job.tenant_id.clone(),
-        owner_id: job.owner_id.clone(),
-        project_id: job.project_id.clone(),
-        policy_snapshot_id: job.policy_snapshot_id.clone(),
-        contract_json,
-        created_at_ms: now_ms,
-        tasks,
-    }).map_err(|error| match error {
-        nexus_store::StoreError::Sqlite(rusqlite::Error::SqliteFailure(code, _))
-            if code.code == rusqlite::ErrorCode::ConstraintViolation => WorkflowPersistError::Conflict,
-        _ => WorkflowPersistError::Storage,
-    })
+    store
+        .create_workflow_run(&NewWorkflowRun {
+            job_id: job.job_id.clone(),
+            tenant_id: job.tenant_id.clone(),
+            owner_id: job.owner_id.clone(),
+            project_id: job.project_id.clone(),
+            policy_snapshot_id: job.policy_snapshot_id.clone(),
+            contract_json,
+            created_at_ms: now_ms,
+            tasks,
+        })
+        .map_err(|error| match error {
+            nexus_store::StoreError::Sqlite(rusqlite::Error::SqliteFailure(code, _))
+                if code.code == rusqlite::ErrorCode::ConstraintViolation =>
+            {
+                WorkflowPersistError::Conflict
+            }
+            _ => WorkflowPersistError::Storage,
+        })
 }
 
 #[cfg(test)]
@@ -671,14 +687,15 @@ mod tests {
             include_str!("../../../registry/examples/workflow-v1/invalid/job.duplicate-key.json"),
             include_str!("../../../registry/examples/workflow-v1/invalid/job.unknown-field.json"),
             include_str!("../../../registry/examples/workflow-v1/invalid/job.null-task-array.json"),
-            include_str!("../../../registry/examples/workflow-v1/invalid/job.invalid-timestamp.json"),
+            include_str!(
+                "../../../registry/examples/workflow-v1/invalid/job.invalid-timestamp.json"
+            ),
             include_str!("../../../registry/examples/workflow-v1/invalid/job.invalid-digest.json"),
             include_str!("../../../registry/examples/workflow-v1/invalid/job.cyclic-dag.json"),
         ];
         for raw in fixtures {
-            match parse_job_strict(raw) {
-                Ok(parsed) => assert!(validate_job(&parsed).is_err(), "invalid fixture accepted"),
-                Err(_) => {}
+            if let Ok(parsed) = parse_job_strict(raw) {
+                assert!(validate_job(&parsed).is_err(), "invalid fixture accepted");
             }
         }
     }
@@ -797,7 +814,11 @@ mod tests {
 
     #[test]
     fn strict_parser_rejects_excessive_nesting() {
-        let nested = format!("{}null{}", r#"{"x":"#.repeat(MAX_JSON_DEPTH + 1), "}".repeat(MAX_JSON_DEPTH + 1));
+        let nested = format!(
+            "{}null{}",
+            r#"{"x":"#.repeat(MAX_JSON_DEPTH + 1),
+            "}".repeat(MAX_JSON_DEPTH + 1)
+        );
         assert!(parse_job_strict(&nested).is_err());
     }
 

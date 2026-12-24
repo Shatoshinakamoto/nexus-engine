@@ -540,7 +540,7 @@ pub async fn handle_tool(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
