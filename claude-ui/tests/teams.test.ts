@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 
 import type { CoordRoleRec } from "../src/bridge/coord-types";
 import type { DevBoard } from "../src/bridge/develop-types";
-import { buildMissionControlSnapshot, MAX_DYNAMIC_PEER_CAP } from "../src/lib/teams";
+import { buildMissionControlSnapshot, buildSyncMergeStage, MAX_DYNAMIC_PEER_CAP } from "../src/lib/teams";
 import { railThreads } from "../src/lib/develop";
 
 const sampleBoard: DevBoard = {
@@ -68,5 +68,30 @@ describe("buildMissionControlSnapshot (DEV-ORCH-01/02/04)", () => {
       listed.map((t) => t.id),
       ["th_orch", "th_w1", "th_w2"],
     );
+  });
+});
+
+describe("buildSyncMergeStage (DEV-ORCH-03)", () => {
+  it("blocks apply when unapproved or conflicting, and allows apply only when clean and approved", () => {
+    const unapproved = buildSyncMergeStage([
+      { subthreadId: "s1", title: "Sub 1", patch: "diff --git a/a.ts b/a.ts", approved: false },
+      { subthreadId: "s2", title: "Sub 2", patch: "diff --git a/b.ts b/b.ts", approved: true },
+    ]);
+    assert.equal(unapproved.canApply, false);
+
+    const conflicting = buildSyncMergeStage([
+      { subthreadId: "s1", title: "Sub 1", patch: "diff --git a/shared.ts b/shared.ts", approved: true },
+      { subthreadId: "s2", title: "Sub 2", patch: "diff --git a/shared.ts b/shared.ts", approved: true },
+    ]);
+    assert.equal(conflicting.canApply, false);
+    assert.equal(conflicting.conflicts.length, 1);
+    assert.equal(conflicting.conflicts[0]?.path, "shared.ts");
+
+    const ready = buildSyncMergeStage([
+      { subthreadId: "s1", title: "Sub 1", patch: "diff --git a/a.ts b/a.ts", approved: true },
+      { subthreadId: "s2", title: "Sub 2", patch: "diff --git a/b.ts b/b.ts", approved: true },
+    ]);
+    assert.equal(ready.canApply, true);
+    assert.equal(ready.conflicts.length, 0);
   });
 });

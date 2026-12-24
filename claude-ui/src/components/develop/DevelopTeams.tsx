@@ -12,11 +12,13 @@ import { Badge, Button, Callout, Card, EmptyState, Select } from "../ui";
 import { useBridge } from "../../lib/bridge-context";
 import {
   buildMissionControlSnapshot,
+  buildSyncMergeStage,
   EXECUTION_MODE_HINT,
   EXECUTION_MODE_LABEL,
   PEER_TIER_LABEL,
   type ExecutionMode,
   type PeerTier,
+  type StagedSubthreadDiff,
 } from "../../lib/teams";
 import type { DevPanelProps } from "../../views/Develop";
 
@@ -56,6 +58,7 @@ export default function DevelopTeams(props: DevPanelProps) {
   const [peerTier, setPeerTier] = useState<PeerTier>("free");
   const [peerCap, setPeerCap] = useState(4);
   const [manualPeerId, setManualPeerId] = useState("");
+  const [approvedIds, setApprovedIds] = useState<Record<string, boolean>>({});
 
   const refreshRoles = useCallback(async () => {
     const r = await bridge.coord.get(props.projectId);
@@ -94,6 +97,18 @@ export default function DevelopTeams(props: DevPanelProps) {
       }),
     [props.board, roles, props.projectId, mode, allowDynamicPeerScale, peerTier, peerCap, manualPeerId],
   );
+
+  const syncStage = useMemo(() => {
+    const staged: StagedSubthreadDiff[] = snapshot.subthreads
+      .filter((s) => s.isMergeReady)
+      .map((s) => ({
+        subthreadId: s.threadId,
+        title: s.title,
+        patch: "",
+        approved: Boolean(approvedIds[s.threadId]),
+      }));
+    return buildSyncMergeStage(staged);
+  }, [snapshot.subthreads, approvedIds]);
 
   return (
     <div className="stack" aria-label="Teams Mission Control">
@@ -252,6 +267,56 @@ export default function DevelopTeams(props: DevPanelProps) {
           ))}
         </div>
       )}
+
+      {(mode !== "sequential" || syncStage.staged.length > 0) ? (
+        <Card
+          title="Sync & Merge Finalizer"
+          subtitle={syncStage.summary}
+          actions={
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={!syncStage.canApply}
+              onClick={() =>
+                void props.startThread(
+                  "subagent",
+                  "Sync & Merge Finalizer",
+                  snapshot.orchestrator?.threadId ?? null,
+                  `Apply ${syncStage.staged.length} approved subthread diff(s) and run verification.`,
+                  { insertOnly: true },
+                )
+              }
+            >
+              Apply approved diffs
+            </Button>
+          }
+        >
+          <div className="stack">
+            {syncStage.conflicts.map((c) => (
+              <Callout key={c.path} tone="danger" title={`Conflict: ${c.path}`}>
+                Modified by: {c.subthreadIds.join(", ")}
+              </Callout>
+            ))}
+            {syncStage.staged.map((s) => (
+              <div key={s.subthreadId} className="row" style={{ justifyContent: "space-between" }}>
+                <span className="small">
+                  <strong>{s.title}</strong> ({s.files.length} file(s))
+                </span>
+                <label className="row small" style={{ gap: "0.35rem" }}>
+                  <input
+                    type="checkbox"
+                    checked={s.approved}
+                    onChange={(e) =>
+                      setApprovedIds((cur) => ({ ...cur, [s.subthreadId]: e.target.checked }))
+                    }
+                  />
+                  <span>Approve for apply</span>
+                </label>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
     </div>
   );
 }

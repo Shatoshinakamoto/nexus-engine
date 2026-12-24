@@ -181,3 +181,81 @@ export function buildMissionControlSnapshot(
     modeSummary,
   };
 }
+
+export interface StagedSubthreadDiff {
+  subthreadId: string;
+  title: string;
+  files?: string[];
+  patch: string;
+  approved: boolean;
+}
+
+export interface SyncConflictEntry {
+  path: string;
+  subthreadIds: string[];
+}
+
+export interface SyncMergeStage {
+  staged: (StagedSubthreadDiff & { files: string[] })[];
+  conflicts: SyncConflictEntry[];
+  canApply: boolean;
+  summary: string;
+}
+
+export function extractPatchFiles(patch: string): string[] {
+  const seen = new Set<string>();
+  for (const rawLine of patch.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (line.startsWith("diff --git ")) {
+      const parts = line.split(/\s+/);
+      const p = (parts[2] ?? "").replace(/^a\//, "");
+      if (p) seen.add(p);
+    } else if (line.startsWith("+++ b/")) {
+      const p = line.slice("+++ b/".length).trim();
+      if (p && p !== "/dev/null") seen.add(p);
+    }
+  }
+  return Array.from(seen).sort();
+}
+
+/**
+ * Stages parallel subthread diffs for Sync & Merge review. Nothing can be applied until
+ * all staged diffs are conflict-free and explicitly approved by the user (DEV-ORCH-03).
+ */
+export function buildSyncMergeStage(diffs: readonly StagedSubthreadDiff[]): SyncMergeStage {
+  const staged = diffs.map((d) => ({
+    ...d,
+    files: d.files && d.files.length > 0 ? Array.from(new Set(d.files)).sort() : extractPatchFiles(d.patch),
+  }));
+
+  const byFile = new Map<string, string[]>();
+  for (const d of staged) {
+    for (const f of d.files) {
+      const list = byFile.get(f) ?? [];
+      list.push(d.subthreadId);
+      byFile.set(f, list);
+    }
+  }
+
+  const conflicts: SyncConflictEntry[] = [];
+  for (const [path, ids] of byFile.entries()) {
+    const unique = Array.from(new Set(ids)).sort();
+    if (unique.length > 1) {
+      conflicts.push({ path, subthreadIds: unique });
+    }
+  }
+  conflicts.sort((a, b) => a.path.localeCompare(b.path));
+
+  const allApproved = staged.length > 0 && staged.every((s) => s.approved);
+  const canApply = conflicts.length === 0 && allApproved;
+  const summary =
+    staged.length === 0
+      ? "No staged subthread diffs yet."
+      : conflicts.length > 0
+        ? `${conflicts.length} file conflict(s) must be resolved before apply.`
+        : allApproved
+          ? `${staged.length} staged diff(s) approved and ready to apply.`
+          : `${staged.filter((s) => s.approved).length}/${staged.length} staged diff(s) approved; approval required before apply.`;
+
+  return { staged, conflicts, canApply, summary };
+}
