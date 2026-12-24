@@ -83,6 +83,10 @@ on.</p>
 <li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows"><code>/v1/nexus/workflows</code></a> — validate and durably queue a workflow-v1 contract.</li>
 <li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-workflows-job-id"><code>/v1/nexus/workflows/:job_id</code></a> — read workflow status within the explicit tenant scope.</li>
 <li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-workflows-job-id-events"><code>/v1/nexus/workflows/:job_id/events</code></a> — resume durable events with an event-sequence cursor.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-tasks-task-id-claim"><code>/v1/nexus/workflows/:job_id/tasks/:task_id/claim</code></a> — claim a queued workflow task with a durable lease.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-tasks-task-id-renew"><code>/v1/nexus/workflows/:job_id/tasks/:task_id/renew</code></a> — renew an active workflow task lease.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-tasks-task-id-complete"><code>/v1/nexus/workflows/:job_id/tasks/:task_id/complete</code></a> — complete a claimed workflow task attempt.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-leases-expire"><code>/v1/nexus/workflows/leases/expire</code></a> — expire stale workflow task leases.</li>
 </ul>
 </section>
 <h2 id="what-it-can-do">What it can do</h2>

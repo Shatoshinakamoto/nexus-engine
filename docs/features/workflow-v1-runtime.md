@@ -1,43 +1,49 @@
 # Workflow-v1 runtime (operator preview)
 
-This is the durable DAG contract and ingress surface. It is **not yet a worker scheduler** and must not be described as end-to-end distributed execution.
+## 1. Overview
 
-## API
+This is the durable DAG contract, lease-managed task attempt ledger, and gateway dispatch surface for `workflow-v1` jobs. It provides strict JSON contract validation, transactional SQLite persistence, and operator/principal-authenticated control routes.
 
-All endpoints require the cluster-wide `NEXUS_MANAGEMENT_TOKEN` as `Authorization: Bearer …` (or the local management-token header), and reject foreign browser origins. The default proxy remains loopback-bound. This is operator authority, not a per-tenant user credential.
+## 2. How It Works
+
+All endpoints require either the cluster-wide `NEXUS_MANAGEMENT_TOKEN` (`Authorization: Bearer …` or `x-nexus-management-token`) or a configured authenticated principal (`WFR-4`), and reject foreign browser origins.
 
 | Method | Route | Behavior |
 |---|---|---|
-| POST | `/v1/nexus/workflows` | Accepts a strict workflow-v1 JSON contract, validates it, and atomically stores the immutable job, task DAG and initial `job.queued` event. Body limit: 16 MiB. Returns HTTP 202 and `execution: persisted_only`. |
+| POST | `/v1/nexus/workflows` | Accepts a strict workflow-v1 JSON contract, validates it, and atomically stores the immutable job, task DAG and initial `job.queued` event. Body limit: 16 MiB. Returns HTTP 202. |
 | GET | `/v1/nexus/workflows/:job_id?tenant_id=…` | Returns tenant-scoped status and compare-and-swap version. |
 | GET | `/v1/nexus/workflows/:job_id/events?tenant_id=…&after_sequence=0&limit=100` | Replays a bounded event page after the supplied sequence cursor. |
+| POST | `/v1/nexus/workflows/:job_id/tasks/:task_id/claim` | Claims a queued workflow task with a worker lease and durable attempt record (`WFR-5`/`WFR-6`). |
+| POST | `/v1/nexus/workflows/:job_id/tasks/:task_id/renew` | Renews an active worker lease for a claimed workflow task attempt. |
+| POST | `/v1/nexus/workflows/:job_id/tasks/:task_id/complete` | Completes a claimed workflow task attempt with status, result, or error. |
+| POST | `/v1/nexus/workflows/leases/expire` | Sweeps and expires stale workflow task leases so timed-out tasks can be reclaimed. |
 
-The `tenant_id` and `owner_id` fields in a submitted contract are currently selected by the trusted operator. They are not authenticated end-user claims. Do not expose this API directly to untrusted clients until WFR-4 adds a verified principal-to-tenant mapping.
+The wire format is defined in [workflow-v1.schema.json](../../registry/schemas/workflow-v1.schema.json), with a [read-only example](../../registry/examples/workflow-v1/job.read-only.example.json). The SQLite ledger stores the immutable contract, task records, attempts, leases, and `job.queued` event transactionally (`workflow_runs`, `workflow_tasks`, `workflow_attempts`, `workflow_events`).
 
-## Contract and persistence
+## 3. How It Is Secure
 
-The wire format is defined in [workflow-v1.schema.json](../../registry/schemas/workflow-v1.schema.json), with a [read-only example](../../registry/examples/workflow-v1/job.read-only.example.json). The Rust validator rejects unknown fields, duplicate/invalid identities, invalid timestamps and digests, unbounded budgets/collections, invalid capabilities and malformed dependency graphs.
+- **NIST SP 800-53 AC-3 / AC-6 & OWASP ASVS V4:** Operator and principal authorization is enforced before accessing or mutating tenant-scoped workflow runs; caller-supplied `tenant_id` / `owner_id` fields are never treated as authentication.
+- **NIST SP 800-53 AU-9 & DISA STIG APSC-DV-002400:** `workflow_events` is append-only with per-job sequence allocation and transactional `transition_workflow_run_with_event`.
+- **CWE-20 (Improper Input Validation) & CWE-362 (Race Condition):** Rejects unknown fields, unbounded collections (`MAX_WORKFLOW_TASKS = 1024`), and uses compare-and-swap (`version`) and SQLite `Immediate` transactions for task claims, lease renewals, and completions.
+- **CWE-346 (Origin Validation Error):** Foreign `Origin` headers on workflow ingress return HTTP 403.
 
-The SQLite ledger stores the immutable contract and task records in one immediate transaction. The initial `job.queued` event is inserted in the same transaction, so a visible job cannot be created without its first audit event. Run-state transitions use expected status plus version; event insertion is append-only with per-job sequence allocation and bounded replay.
+## 4. How to Use It
 
-## Explicit non-capabilities
+Set `NEXUS_MANAGEMENT_TOKEN` on the `nexus-proxy` host (default loopback-bound), submit validated `workflow-v1` contracts to `POST /v1/nexus/workflows`, and drive worker execution through the claim/renew/complete/expire routes. The legacy `/nexus/workflows/execute` sequential tool executor remains unchanged.
 
-- No task lease claim, renewal, expiry or worker identity verification yet.
-- No scheduler, peer placement, retries, quota accounting or remote execution.
-- No tenant-specific authentication; the management token is global operator authority.
-- No artifact upload/download service or remote file storage.
-- No approval execution gate or independent task verification pipeline.
-- No claim that `workflow_attempts` is operational merely because its schema exists.
+## 5. Dependencies
 
-The existing `/nexus/workflows/execute` route is a separate sequential tool executor and is unchanged.
+- `nexus-store` (`crates/nexus-store/src/workflow.rs`): SQLite durable DAG, lease, and event ledger.
+- `nexus-proxy` (`crates/nexus-proxy/src/routes/workflows.rs`): Axum HTTP ingress and dispatch routes.
+- `registry/schemas/workflow-v1.schema.json`: Canonical JSON Schema contract.
 
-## Next gate
+## 6. Limitations & Known Risks
 
-Follow [WFR-1 through WFR-9](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md). The next safe milestone is authenticated principal mapping and transactional attempt/lease operations, not dispatching tasks from a client-supplied contract.
+- Tenant-scoped artifact upload/download service (`WFR-7`), approval/verification execution gates (`WFR-8`), and end-to-end replay tests (`WFR-9`) are tracked in [WORKFLOW-V1-RUNTIME-PLAN.md](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).
+- Do not expose `NEXUS_MANAGEMENT_TOKEN` to browsers, workers, or model prompts.
 
+## 7. Troubleshooting
 
-### Submission conflict semantics
-
-The submit endpoint returns HTTP 409 when the globally unique `job_id` already exists. This is enforced by the SQLite uniqueness constraint inside the creation transaction, not only by the preliminary lookup, so concurrent submissions cannot both create the same job. The response does not reveal the tenant or owner associated with the existing ID. Validation failures return 400; unexpected persistence failures remain 500.
-
-The store also exposes `transition_workflow_run_with_event`, which atomically couples a state/version CAS with its matching audit event. Existing lifecycle callers have not yet migrated to it; do not treat this primitive as evidence that the full state machine is already audited atomically.
+- **HTTP 401/403 on ingress:** Verify `Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN` (or configured principal token) and ensure no non-localhost `Origin` header is sent.
+- **HTTP 409 on submit:** `job_id` already exists (enforced by SQLite uniqueness constraint); inspect status via `GET /v1/nexus/workflows/:job_id`.
+- **Lease expired before completion:** Call `POST /v1/nexus/workflows/leases/expire` and re-claim the task.

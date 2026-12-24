@@ -1,6 +1,7 @@
 // =============================================================================
-// Durable workflow ledger: atomic job/task creation and append-only event replay.
-// This is persistence only; authorization, worker dispatch and leases are separate.
+// Durable workflow ledger: atomic job/task creation, CAS transitions, leases,
+// and append-only event replay.
+// Security references: NIST SP 800-53 AU-9 / AC-3, OWASP ASVS V4, CWE-20, CWE-362.
 // =============================================================================
 
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
@@ -521,6 +522,294 @@ impl NexusStore {
         .optional()
         .map_err(StoreError::from)
     }
+
+    /// WFR-5: Atomically claims a `ready` task for `worker_id`, creates a `leased` attempt,
+    /// increments `attempt_count`, and appends a `task.claimed` event. Returns `Ok(None)` if
+    /// the job is not owned by `tenant_id` or the task is not `ready`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn claim_workflow_task(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        worker_id: &str,
+        lease_id: &str,
+        now_ms: i64,
+        lease_expires_at_ms: i64,
+        event_id: &str,
+    ) -> Result<Option<WorkflowAttempt>, StoreError> {
+        for (k, v) in [
+            ("tenant_id", tenant_id),
+            ("job_id", job_id),
+            ("task_id", task_id),
+            ("attempt_id", attempt_id),
+            ("worker_id", worker_id),
+            ("lease_id", lease_id),
+            ("event_id", event_id),
+        ] {
+            if !valid_id(v) {
+                return Err(invalid(format!("invalid {k}")));
+            }
+        }
+        if now_ms < 0 || lease_expires_at_ms <= now_ms {
+            return Err(invalid("invalid lease timestamps"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let owns_job: Option<i64> = tx
+            .query_row(
+                "SELECT 1 FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                params![tenant_id, job_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if owns_job.is_none() {
+            tx.commit()?;
+            return Ok(None);
+        }
+        let changed = tx.execute(
+            "UPDATE workflow_tasks SET status='claimed', attempt_count=attempt_count+1, version=version+1
+             WHERE job_id=?1 AND task_id=?2 AND status='ready'",
+            params![job_id, task_id],
+        )?;
+        if changed == 0 {
+            tx.commit()?;
+            return Ok(None);
+        }
+        tx.execute(
+            "INSERT INTO workflow_attempts
+             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms)
+             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7)",
+            params![job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, now_ms],
+        )?;
+        let seq: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let payload = serde_json::json!({
+            "task_id": task_id,
+            "attempt_id": attempt_id,
+            "worker_id": worker_id,
+            "lease_id": lease_id,
+            "lease_expires_at_ms": lease_expires_at_ms,
+        })
+        .to_string();
+        tx.execute(
+            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
+             VALUES (?1,?2,?3,'task.claimed',?4,?5,?6)",
+            params![job_id, seq, event_id, worker_id, now_ms, payload],
+        )?;
+        tx.commit()?;
+        Ok(Some(WorkflowAttempt {
+            job_id: job_id.to_string(),
+            task_id: task_id.to_string(),
+            attempt_id: attempt_id.to_string(),
+            worker_id: worker_id.to_string(),
+            lease_id: lease_id.to_string(),
+            lease_expires_at_ms,
+            status: "leased".to_string(),
+        }))
+    }
+
+    /// WFR-5: Renews an active `leased`/`running` lease if `worker_id` and `lease_id` match and
+    /// the lease has not expired.
+    #[allow(clippy::too_many_arguments)]
+    pub fn renew_workflow_lease(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        worker_id: &str,
+        lease_id: &str,
+        now_ms: i64,
+        new_expires_at_ms: i64,
+        event_id: &str,
+    ) -> Result<bool, StoreError> {
+        for v in [
+            tenant_id, job_id, task_id, attempt_id, worker_id, lease_id, event_id,
+        ] {
+            if !valid_id(v) {
+                return Err(invalid("invalid workflow lease identifier"));
+            }
+        }
+        if now_ms < 0 || new_expires_at_ms <= now_ms {
+            return Err(invalid("invalid lease timestamps"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let changed = tx.execute(
+            "UPDATE workflow_attempts
+             SET lease_expires_at_ms=?1
+             WHERE job_id=?2 AND task_id=?3 AND attempt_id=?4
+               AND worker_id=?5 AND lease_id=?6
+               AND status IN ('leased','running')
+               AND lease_expires_at_ms > ?7
+               AND EXISTS (SELECT 1 FROM workflow_runs r WHERE r.job_id=?2 AND r.tenant_id=?8)",
+            params![
+                new_expires_at_ms,
+                job_id,
+                task_id,
+                attempt_id,
+                worker_id,
+                lease_id,
+                now_ms,
+                tenant_id
+            ],
+        )?;
+        if changed == 0 {
+            tx.commit()?;
+            return Ok(false);
+        }
+        let seq: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let payload = serde_json::json!({
+            "task_id": task_id,
+            "attempt_id": attempt_id,
+            "lease_id": lease_id,
+            "lease_expires_at_ms": new_expires_at_ms,
+        })
+        .to_string();
+        tx.execute(
+            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
+             VALUES (?1,?2,?3,'lease.renewed',?4,?5,?6)",
+            params![job_id, seq, event_id, worker_id, now_ms, payload],
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
+    /// WFR-5: Finishes an active attempt (`completed` or `failed`) and updates the task row atomically.
+    #[allow(clippy::too_many_arguments)]
+    pub fn complete_workflow_attempt(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        worker_id: &str,
+        lease_id: &str,
+        succeeded: bool,
+        error_code: Option<&str>,
+        now_ms: i64,
+        event_id: &str,
+    ) -> Result<bool, StoreError> {
+        for v in [
+            tenant_id, job_id, task_id, attempt_id, worker_id, lease_id, event_id,
+        ] {
+            if !valid_id(v) {
+                return Err(invalid("invalid workflow attempt identifier"));
+            }
+        }
+        if now_ms < 0 {
+            return Err(invalid("invalid timestamp"));
+        }
+        let (next_status, event_type) = if succeeded {
+            ("completed", "task.completed")
+        } else {
+            ("failed", "task.failed")
+        };
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let changed = tx.execute(
+            "UPDATE workflow_attempts
+             SET status=?1, finished_at_ms=?2, error_code=?3
+             WHERE job_id=?4 AND task_id=?5 AND attempt_id=?6
+               AND worker_id=?7 AND lease_id=?8
+               AND status IN ('leased','running')
+               AND EXISTS (SELECT 1 FROM workflow_runs r WHERE r.job_id=?4 AND r.tenant_id=?9)",
+            params![
+                next_status,
+                now_ms,
+                error_code,
+                job_id,
+                task_id,
+                attempt_id,
+                worker_id,
+                lease_id,
+                tenant_id
+            ],
+        )?;
+        if changed == 0 {
+            tx.commit()?;
+            return Ok(false);
+        }
+        tx.execute(
+            "UPDATE workflow_tasks SET status=?1, version=version+1 WHERE job_id=?2 AND task_id=?3",
+            params![next_status, job_id, task_id],
+        )?;
+        let seq: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let payload = serde_json::json!({
+            "task_id": task_id,
+            "attempt_id": attempt_id,
+            "status": next_status,
+            "error_code": error_code,
+        })
+        .to_string();
+        tx.execute(
+            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
+             VALUES (?1,?2,?3,?4,?5,?6,?7)",
+            params![job_id, seq, event_id, event_type, worker_id, now_ms, payload],
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
+    /// WFR-5: Expires stale `leased`/`running` attempts whose `lease_expires_at_ms <= now_ms` and
+    /// returns their `claimed`/`running` tasks to `ready` for retry.
+    pub fn expire_stale_workflow_leases(&self, now_ms: i64) -> Result<usize, StoreError> {
+        if now_ms < 0 {
+            return Err(invalid("invalid timestamp"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let mut stmt = tx.prepare(
+            "SELECT job_id, task_id, attempt_id FROM workflow_attempts
+             WHERE status IN ('leased','running') AND lease_expires_at_ms <= ?1",
+        )?;
+        let stale: Vec<(String, String, String)> = stmt
+            .query_map(params![now_ms], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        drop(stmt);
+        for (job_id, task_id, attempt_id) in &stale {
+            tx.execute(
+                "UPDATE workflow_attempts SET status='expired', finished_at_ms=?1
+                 WHERE job_id=?2 AND task_id=?3 AND attempt_id=?4",
+                params![now_ms, job_id, task_id, attempt_id],
+            )?;
+            tx.execute(
+                "UPDATE workflow_tasks SET status='ready', version=version+1
+                 WHERE job_id=?1 AND task_id=?2 AND status IN ('claimed','running')",
+                params![job_id, task_id],
+            )?;
+        }
+        tx.commit()?;
+        Ok(stale.len())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkflowAttempt {
+    pub job_id: String,
+    pub task_id: String,
+    pub attempt_id: String,
+    pub worker_id: String,
+    pub lease_id: String,
+    pub lease_expires_at_ms: i64,
+    pub status: String,
 }
 
 fn valid_event_type(value: &str) -> bool {
@@ -629,7 +918,7 @@ mod tests {
             .unwrap();
         assert_eq!(changed.unwrap().version, 2);
         assert!(store
-            .transition_workflow_run("tenant-1", "job-1", 1, "queued", "running", 102)
+            .transition_workflow_run("tenant-1", "job-1", 1, "queued", "validating", 102)
             .unwrap()
             .is_none());
         assert!(store
@@ -863,5 +1152,73 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_file(path.with_extension("sqlite-wal"));
         let _ = std::fs::remove_file(path.with_extension("sqlite-shm"));
+    }
+
+    #[test]
+    fn wfr5_claim_renew_expire_and_complete_lifecycle() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+
+        // Cross-tenant claim is refused.
+        assert!(store
+            .claim_workflow_task(
+                "other-tenant",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                100,
+                200,
+                "evt-c0"
+            )
+            .unwrap()
+            .is_none());
+
+        // Claim ready task a.
+        let att = store
+            .claim_workflow_task(
+                "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", 100, 200, "evt-c1",
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(att.status, "leased");
+
+        // Second claim while leased returns None.
+        assert!(store
+            .claim_workflow_task(
+                "tenant-1", "job-1", "a", "att-2", "w-2", "lease-2", 110, 210, "evt-c2"
+            )
+            .unwrap()
+            .is_none());
+
+        // Wrong worker cannot renew; right worker can.
+        assert!(!store
+            .renew_workflow_lease(
+                "tenant-1", "job-1", "a", "att-1", "w-2", "lease-1", 150, 300, "evt-r0"
+            )
+            .unwrap());
+        assert!(store
+            .renew_workflow_lease(
+                "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", 150, 300, "evt-r1"
+            )
+            .unwrap());
+
+        // Expiring past 300 returns a to ready so w-2 can claim att-2.
+        assert_eq!(store.expire_stale_workflow_leases(300).unwrap(), 1);
+        let att2 = store
+            .claim_workflow_task(
+                "tenant-1", "job-1", "a", "att-2", "w-2", "lease-2", 310, 500, "evt-c3",
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(att2.attempt_id, "att-2");
+
+        // Complete att-2.
+        assert!(store
+            .complete_workflow_attempt(
+                "tenant-1", "job-1", "a", "att-2", "w-2", "lease-2", true, None, 350, "evt-done"
+            )
+            .unwrap());
     }
 }

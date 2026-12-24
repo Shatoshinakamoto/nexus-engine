@@ -31,7 +31,12 @@ fn has_management_token(headers: &HeaderMap, expected: &str) -> bool {
     if expected.is_empty() {
         return false;
     }
-    let supplied = headers
+    let supplied = extract_token(headers);
+    crate::server::token_eq(expected.as_bytes(), supplied.as_bytes())
+}
+
+fn extract_token(headers: &HeaderMap) -> &str {
+    headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
@@ -40,8 +45,79 @@ fn has_management_token(headers: &HeaderMap, expected: &str) -> bool {
                 .get("x-nexus-management-token")
                 .and_then(|value| value.to_str().ok())
         })
-        .unwrap_or("");
-    crate::server::token_eq(expected.as_bytes(), supplied.as_bytes())
+        .unwrap_or("")
+}
+
+/// WFR-4: Authenticated principal bound to an explicit allow-list of tenants.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkflowPrincipal {
+    pub principal: String,
+    pub token: String,
+    pub tenants: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AuthSubject {
+    Operator,
+    Principal(String),
+}
+
+/// WFR-4: Authorizes workflow ingress/status/events against `NEXUS_WORKFLOW_PRINCIPALS` (JSON array of
+/// `{principal, token, tenants}`) or falls back to `NEXUS_MANAGEMENT_TOKEN` (cluster operator).
+/// Malformed `NEXUS_WORKFLOW_PRINCIPALS` fails closed (denies all requests).
+pub fn authorize_workflow_tenant(
+    headers: &HeaderMap,
+    mgmt_token: &str,
+    principals_json: Option<&str>,
+    requested_tenant: &str,
+    requested_owner: Option<&str>,
+) -> Result<AuthSubject, StatusCode> {
+    if let Some(origin) = headers.get(header::ORIGIN) {
+        if !origin
+            .to_str()
+            .is_ok_and(crate::server::is_allowed_localhost_origin)
+        {
+            return Err(StatusCode::FORBIDDEN);
+        }
+    }
+    let supplied = extract_token(headers);
+    if supplied.is_empty() {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    if !mgmt_token.is_empty() && crate::server::token_eq(mgmt_token.as_bytes(), supplied.as_bytes())
+    {
+        return Ok(AuthSubject::Operator);
+    }
+    if let Some(raw) = principals_json {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            let Ok(principals) = serde_json::from_str::<Vec<WorkflowPrincipal>>(trimmed) else {
+                return Err(StatusCode::UNAUTHORIZED);
+            };
+            // Constant-time scan: evaluate every entry without early return on token mismatch.
+            let mut matched: Option<&WorkflowPrincipal> = None;
+            for p in &principals {
+                if !p.token.is_empty()
+                    && crate::server::token_eq(p.token.as_bytes(), supplied.as_bytes())
+                {
+                    matched = Some(p);
+                }
+            }
+            if let Some(p) = matched {
+                if !p.tenants.iter().any(|t| t == requested_tenant) {
+                    return Err(StatusCode::FORBIDDEN);
+                }
+                if let Some(owner) = requested_owner {
+                    if owner != p.principal {
+                        return Err(StatusCode::FORBIDDEN);
+                    }
+                }
+                return Ok(AuthSubject::Principal(p.principal.clone()));
+            }
+        }
+    }
+    Err(StatusCode::UNAUTHORIZED)
 }
 
 fn operator_auth_error(headers: &HeaderMap, expected: &str) -> Option<StatusCode> {
@@ -92,8 +168,20 @@ pub async fn workflow_contract_submit_handler(
     body: Bytes,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if let Some(status) = operator_auth_error(&headers, &expected) {
-        return operator_auth_failure(status);
+    let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
+    // Pre-check token/origin before reading body; tenant/owner binding is checked after parsing.
+    if authorize_workflow_tenant(&headers, &expected, principals.as_deref(), "", None)
+        == Err(StatusCode::UNAUTHORIZED)
+    {
+        return operator_auth_failure(StatusCode::UNAUTHORIZED);
+    }
+    if let Some(origin) = headers.get(header::ORIGIN) {
+        if !origin
+            .to_str()
+            .is_ok_and(crate::server::is_allowed_localhost_origin)
+        {
+            return operator_auth_failure(StatusCode::FORBIDDEN);
+        }
     }
     let content_type = headers
         .get(header::CONTENT_TYPE)
@@ -136,6 +224,15 @@ pub async fn workflow_contract_submit_handler(
             Json(serde_json::json!({"error": error})),
         )
             .into_response();
+    }
+    if let Err(status) = authorize_workflow_tenant(
+        &headers,
+        &expected,
+        principals.as_deref(),
+        &job.tenant_id,
+        Some(&job.owner_id),
+    ) {
+        return operator_auth_failure(status);
     }
     match state
         .store
@@ -218,7 +315,14 @@ pub async fn workflow_status_handler(
     headers: HeaderMap,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if let Some(status) = operator_auth_error(&headers, &expected) {
+    let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
+    if let Err(status) = authorize_workflow_tenant(
+        &headers,
+        &expected,
+        principals.as_deref(),
+        &query.tenant_id,
+        None,
+    ) {
         return operator_auth_failure(status);
     }
     match state
@@ -253,7 +357,14 @@ pub async fn workflow_events_handler(
     headers: HeaderMap,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if let Some(status) = operator_auth_error(&headers, &expected) {
+    let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
+    if let Err(status) = authorize_workflow_tenant(
+        &headers,
+        &expected,
+        principals.as_deref(),
+        &query.tenant_id,
+        None,
+    ) {
         return operator_auth_failure(status);
     }
     let after_sequence = query.after_sequence.unwrap_or(0);
@@ -278,6 +389,201 @@ pub async fn workflow_events_handler(
         Err(_) => (
             StatusCode::BAD_REQUEST,
             Json(serde_json::json!({"error": "invalid workflow event replay request"})),
+        )
+            .into_response(),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct WorkflowClaimRequest {
+    tenant_id: String,
+    attempt_id: String,
+    worker_id: String,
+    lease_id: String,
+    lease_ttl_ms: Option<i64>,
+    event_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct WorkflowRenewRequest {
+    tenant_id: String,
+    attempt_id: String,
+    worker_id: String,
+    lease_id: String,
+    lease_ttl_ms: Option<i64>,
+    event_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct WorkflowCompleteRequest {
+    tenant_id: String,
+    attempt_id: String,
+    worker_id: String,
+    lease_id: String,
+    succeeded: bool,
+    error_code: Option<String>,
+    event_id: String,
+}
+
+fn current_epoch_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+        .unwrap_or(0)
+}
+
+/// WFR-6: `POST /v1/nexus/workflows/:job_id/tasks/:task_id/claim`.
+pub async fn workflow_task_claim_handler(
+    State(state): State<AppState>,
+    Path((job_id, task_id)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(req): Json<WorkflowClaimRequest>,
+) -> Response {
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+    if let Some(status) = operator_auth_error(&headers, &expected) {
+        return operator_auth_failure(status);
+    }
+    let now_ms = current_epoch_ms();
+    let ttl_ms = req.lease_ttl_ms.unwrap_or(60_000).clamp(1_000, 3_600_000);
+    match state.store.claim_workflow_task(
+        &req.tenant_id,
+        &job_id,
+        &task_id,
+        &req.attempt_id,
+        &req.worker_id,
+        &req.lease_id,
+        now_ms,
+        now_ms.saturating_add(ttl_ms),
+        &req.event_id,
+    ) {
+        Ok(Some(att)) => Json(serde_json::json!({
+            "job_id": att.job_id,
+            "task_id": att.task_id,
+            "attempt_id": att.attempt_id,
+            "worker_id": att.worker_id,
+            "lease_id": att.lease_id,
+            "lease_expires_at_ms": att.lease_expires_at_ms,
+            "status": att.status,
+        }))
+        .into_response(),
+        Ok(None) => (
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({"error": "task not ready or not owned by tenant"})),
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid workflow claim request"})),
+        )
+            .into_response(),
+    }
+}
+
+/// WFR-6: `POST /v1/nexus/workflows/:job_id/tasks/:task_id/renew`.
+pub async fn workflow_lease_renew_handler(
+    State(state): State<AppState>,
+    Path((job_id, task_id)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(req): Json<WorkflowRenewRequest>,
+) -> Response {
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+    if let Some(status) = operator_auth_error(&headers, &expected) {
+        return operator_auth_failure(status);
+    }
+    let now_ms = current_epoch_ms();
+    let ttl_ms = req.lease_ttl_ms.unwrap_or(60_000).clamp(1_000, 3_600_000);
+    let new_exp = now_ms.saturating_add(ttl_ms);
+    match state.store.renew_workflow_lease(
+        &req.tenant_id,
+        &job_id,
+        &task_id,
+        &req.attempt_id,
+        &req.worker_id,
+        &req.lease_id,
+        now_ms,
+        new_exp,
+        &req.event_id,
+    ) {
+        Ok(true) => Json(serde_json::json!({
+            "renewed": true,
+            "lease_expires_at_ms": new_exp,
+        }))
+        .into_response(),
+        Ok(false) => (
+            StatusCode::CONFLICT,
+            Json(
+                serde_json::json!({"error": "lease expired, unknown, or owned by another worker"}),
+            ),
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid workflow lease renewal request"})),
+        )
+            .into_response(),
+    }
+}
+
+/// WFR-6: `POST /v1/nexus/workflows/:job_id/tasks/:task_id/complete`.
+pub async fn workflow_attempt_complete_handler(
+    State(state): State<AppState>,
+    Path((job_id, task_id)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(req): Json<WorkflowCompleteRequest>,
+) -> Response {
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+    if let Some(status) = operator_auth_error(&headers, &expected) {
+        return operator_auth_failure(status);
+    }
+    let now_ms = current_epoch_ms();
+    match state.store.complete_workflow_attempt(
+        &req.tenant_id,
+        &job_id,
+        &task_id,
+        &req.attempt_id,
+        &req.worker_id,
+        &req.lease_id,
+        req.succeeded,
+        req.error_code.as_deref(),
+        now_ms,
+        &req.event_id,
+    ) {
+        Ok(true) => Json(serde_json::json!({
+            "completed": true,
+            "succeeded": req.succeeded,
+        }))
+        .into_response(),
+        Ok(false) => (
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({"error": "attempt not active or lease mismatch"})),
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid workflow attempt completion request"})),
+        )
+            .into_response(),
+    }
+}
+
+/// WFR-6: `POST /v1/nexus/workflows/leases/expire`.
+pub async fn workflow_leases_expire_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
+    if let Some(status) = operator_auth_error(&headers, &expected) {
+        return operator_auth_failure(status);
+    }
+    let now_ms = current_epoch_ms();
+    match state.store.expire_stale_workflow_leases(now_ms) {
+        Ok(expired_count) => Json(serde_json::json!({
+            "expired_count": expired_count,
+        }))
+        .into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({"error": "failed to expire workflow leases"})),
         )
             .into_response(),
     }
@@ -507,6 +813,77 @@ mod workflow_ingress_auth_tests {
         assert_eq!(
             operator_auth_error(&headers, "secret"),
             Some(StatusCode::FORBIDDEN)
+        );
+    }
+
+    #[test]
+    fn wfr6_dispatch_lifecycle_enforces_claim_renew_and_complete() {
+        let store = nexus_store::NexusStore::open_in_memory().unwrap();
+        let run = nexus_store::workflow::NewWorkflowRun {
+            job_id: "job-wfr6".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "proj-1".into(),
+            policy_snapshot_id: "pol-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(),
+            created_at_ms: 100,
+            tasks: vec![nexus_store::workflow::NewWorkflowTask {
+                task_id: "step-1".into(),
+                kind: "read".into(),
+                initial_status: "ready".into(),
+                depends_on_json: "[]".into(),
+                task_json: r#"{"task_id":"step-1"}"#.into(),
+            }],
+        };
+        store.create_workflow_run(&run).unwrap();
+        let att = store
+            .claim_workflow_task(
+                "tenant-1", "job-wfr6", "step-1", "a1", "w1", "l1", 100, 200, "e1",
+            )
+            .unwrap()
+            .unwrap();
+        assert_eq!(att.status, "leased");
+        assert!(store
+            .claim_workflow_task("tenant-1", "job-wfr6", "step-1", "a2", "w2", "l2", 110, 210, "e2")
+            .unwrap()
+            .is_none());
+        assert!(store
+            .renew_workflow_lease(
+                "tenant-1", "job-wfr6", "step-1", "a1", "w1", "l1", 150, 300, "e3"
+            )
+            .unwrap());
+        assert!(store
+            .complete_workflow_attempt(
+                "tenant-1", "job-wfr6", "step-1", "a1", "w1", "l1", true, None, 200, "e4"
+            )
+            .unwrap());
+    }
+
+    #[test]
+    fn wfr4_principal_enforces_tenant_and_owner_isolation() {
+        let principals = r#"[{"principal":"alice","token":"tok-alice","tenants":["tenant-a"]}]"#;
+        let mut headers = HeaderMap::new();
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("alice")),
+            Err(StatusCode::UNAUTHORIZED)
+        );
+        headers.insert(header::AUTHORIZATION, "Bearer tok-alice".parse().unwrap());
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("alice")),
+            Ok(AuthSubject::Principal("alice".into()))
+        );
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-b", Some("alice")),
+            Err(StatusCode::FORBIDDEN)
+        );
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("bob")),
+            Err(StatusCode::FORBIDDEN)
+        );
+        // Malformed principals JSON fails closed.
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some("{bad"), "tenant-a", Some("alice")),
+            Err(StatusCode::UNAUTHORIZED)
         );
     }
 }
