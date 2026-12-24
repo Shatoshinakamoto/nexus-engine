@@ -21,6 +21,7 @@ import {
   setMcpRouteMode,
 } from "../../lib/layoutPrefs";
 import {
+  authorizePeerLocalMcpCall,
   CONTAINMENT_LABEL,
   formatMcpRouteBadge,
   MCP_ROUTE_LABEL,
@@ -105,6 +106,25 @@ export default function DevelopTeams(props: DevPanelProps) {
   const [routeMode, setRouteMode] = useState<McpRouteMode>(() => mcpRouteMode());
   const [containment, setContainment] = useState<ContainmentBackend>(() => mcpContainmentBackend());
   const [sandboxTemplate, setSandboxTemplate] = useState<SandboxTemplateKind>("language-runtime");
+  const [approvedToolsText, setApprovedToolsText] = useState("");
+  const approvedLocalTools = useMemo(
+    () => approvedToolsText.split(",").map((s) => s.trim()).filter(Boolean),
+    [approvedToolsText],
+  );
+  const localMcpGuard = useMemo(
+    () =>
+      authorizePeerLocalMcpCall(
+        {
+          routeMode,
+          containment,
+          sandboxTemplate,
+          allowUncontainedDirect: false,
+          approvedLocalTools,
+        },
+        approvedLocalTools[0] ?? "mcp.tool",
+      ),
+    [routeMode, containment, sandboxTemplate, approvedLocalTools],
+  );
 
   const refreshRoles = useCallback(async () => {
     const r = await bridge.coord.get(props.projectId);
@@ -309,6 +329,20 @@ export default function DevelopTeams(props: DevPanelProps) {
                 options={SANDBOX_TEMPLATE_OPTIONS}
               />
             </label>
+            {routeMode !== "peer-sandbox" ? (
+              <label className="stack" style={{ minWidth: "16rem" }}>
+                <span className="small muted">
+                  Approved local MCP tools (MCP-ROUTE-04 · {localMcpGuard.ok ? "ready" : localMcpGuard.reason})
+                </span>
+                <input
+                  className="input"
+                  type="text"
+                  value={approvedToolsText}
+                  placeholder="e.g. filesystem.read, git.status"
+                  onChange={(e) => setApprovedToolsText(e.target.value)}
+                />
+              </label>
+            ) : null}
           </div>
           <p className="small muted">{EXECUTION_MODE_HINT[mode]}</p>
         </div>
