@@ -7,7 +7,13 @@ import { describe, it } from "node:test";
 
 import type { CoordRoleRec } from "../src/bridge/coord-types";
 import type { DevBoard } from "../src/bridge/develop-types";
-import { buildMissionControlSnapshot, buildSyncMergeStage, MAX_DYNAMIC_PEER_CAP } from "../src/lib/teams";
+import {
+  applyPeerDropEvents,
+  buildMissionControlSnapshot,
+  buildSyncMergeStage,
+  createBoundedPoller,
+  MAX_DYNAMIC_PEER_CAP,
+} from "../src/lib/teams";
 import {
   dynamicPeerScalingEnabled,
   dynamicPeerTier,
@@ -130,5 +136,37 @@ describe("buildSyncMergeStage (DEV-ORCH-03)", () => {
         (globalThis as Record<string, unknown>).window = prevWindow;
       }
     }
+  });
+});
+
+describe("DEV-ORCH-06 non-blocking peer drop and bounded poller", () => {
+  it("marks dropped-peer subthreads blocked and enforces bounded poll backpressure", async () => {
+    const snap = buildMissionControlSnapshot(sampleBoard, sampleRoles, "pj_1", {
+      allowDynamicPeerScale: true,
+      peerTier: "paid",
+    });
+    const afterDrop = applyPeerDropEvents(snap, new Set(["th_w1"]));
+    assert.equal(afterDrop.blockedCount, 1);
+    assert.equal(afterDrop.activeCount, 0);
+    assert.match(afterDrop.subthreads[0]?.waitingOn ?? "", /Peer dropped/);
+
+    let release!: () => void;
+    let calls = 0;
+    const poller = createBoundedPoller(
+      () =>
+        new Promise<void>((resolve) => {
+          calls += 1;
+          release = resolve;
+        }),
+    );
+    const first = poller.tick();
+    const overlapping = await poller.tick();
+    assert.equal(overlapping, false);
+    assert.equal(poller.stats().skippedTicks, 1);
+    release();
+    assert.equal(await first, true);
+    assert.equal(calls, 1);
+    poller.dispose();
+    assert.equal(await poller.tick(), false);
   });
 });

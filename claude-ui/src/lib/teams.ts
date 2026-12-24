@@ -259,3 +259,70 @@ export function buildSyncMergeStage(diffs: readonly StagedSubthreadDiff[]): Sync
 
   return { staged, conflicts, canApply, summary };
 }
+
+/**
+ * DEV-ORCH-06: Non-blocking peer-drop handler. Marks subthreads assigned to dropped peers
+ * as blocked so the UI updates deterministically without freezing.
+ */
+export function applyPeerDropEvents(
+  snapshot: MissionControlSnapshot,
+  droppedPeerIds: ReadonlySet<string>,
+): MissionControlSnapshot {
+  if (droppedPeerIds.size === 0) return snapshot;
+  const subthreads = snapshot.subthreads.map((card) => {
+    const peerKey = card.peerLabel.replace(/^Peer · /, "");
+    if (!droppedPeerIds.has(card.peerLabel) && !droppedPeerIds.has(peerKey) && !droppedPeerIds.has(card.threadId)) {
+      return card;
+    }
+    return {
+      ...card,
+      status: "blocked" as const,
+      waitingOn: "Peer dropped — ready for reassign",
+      isMergeReady: false,
+    };
+  });
+  const activeCount = subthreads.filter((s) => s.status === "working").length;
+  const blockedCount = subthreads.filter((s) => s.status === "blocked").length;
+  const mergeReadyCount = subthreads.filter((s) => s.isMergeReady).length;
+  return {
+    ...snapshot,
+    subthreads,
+    activeCount,
+    blockedCount,
+    mergeReadyCount,
+    pendingSync: snapshot.mode !== "sequential" && mergeReadyCount > 0,
+  };
+}
+
+/**
+ * DEV-ORCH-06: Bounded-backpressure async poller (never overlaps in-flight polls; safe on rejection).
+ */
+export function createBoundedPoller(fn: () => Promise<void>) {
+  let inFlight = false;
+  let disposed = false;
+  let skippedTicks = 0;
+
+  return {
+    async tick(): Promise<boolean> {
+      if (disposed || inFlight) {
+        if (!disposed && inFlight) skippedTicks += 1;
+        return false;
+      }
+      inFlight = true;
+      try {
+        await fn();
+      } catch {
+        // Non-blocking: UI stays responsive on transient peer/gateway errors.
+      } finally {
+        inFlight = false;
+      }
+      return true;
+    },
+    stats() {
+      return { inFlight, disposed, skippedTicks };
+    },
+    dispose() {
+      disposed = true;
+    },
+  };
+}

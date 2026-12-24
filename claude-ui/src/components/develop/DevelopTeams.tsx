@@ -17,8 +17,10 @@ import {
   setDynamicPeerTier,
 } from "../../lib/layoutPrefs";
 import {
+  applyPeerDropEvents,
   buildMissionControlSnapshot,
   buildSyncMergeStage,
+  createBoundedPoller,
   EXECUTION_MODE_HINT,
   EXECUTION_MODE_LABEL,
   PEER_TIER_LABEL,
@@ -65,6 +67,7 @@ export default function DevelopTeams(props: DevPanelProps) {
   const [peerCap, setPeerCap] = useState(4);
   const [manualPeerId, setManualPeerId] = useState("");
   const [approvedIds, setApprovedIds] = useState<Record<string, boolean>>({});
+  const [droppedPeers] = useState<ReadonlySet<string>>(() => new Set());
 
   const refreshRoles = useCallback(async () => {
     const r = await bridge.coord.get(props.projectId);
@@ -78,7 +81,8 @@ export default function DevelopTeams(props: DevPanelProps) {
 
   useEffect(() => {
     let cancelled = false;
-    void bridge.coord.get(props.projectId).then((r) => {
+    const poller = createBoundedPoller(async () => {
+      const r = await bridge.coord.get(props.projectId);
       if (cancelled) return;
       if (r.ok) {
         setRoles(r.coord.roles);
@@ -87,21 +91,26 @@ export default function DevelopTeams(props: DevPanelProps) {
         setLoadError(r.error);
       }
     });
+    void poller.tick();
     return () => {
       cancelled = true;
+      poller.dispose();
     };
   }, [bridge, props.projectId]);
 
   const snapshot = useMemo(
     () =>
-      buildMissionControlSnapshot(props.board, roles, props.projectId, {
-        mode,
-        allowDynamicPeerScale,
-        peerTier,
-        peerCap,
-        manualPeerId,
-      }),
-    [props.board, roles, props.projectId, mode, allowDynamicPeerScale, peerTier, peerCap, manualPeerId],
+      applyPeerDropEvents(
+        buildMissionControlSnapshot(props.board, roles, props.projectId, {
+          mode,
+          allowDynamicPeerScale,
+          peerTier,
+          peerCap,
+          manualPeerId,
+        }),
+        droppedPeers,
+      ),
+    [props.board, roles, props.projectId, mode, allowDynamicPeerScale, peerTier, peerCap, manualPeerId, droppedPeers],
   );
 
   const syncStage = useMemo(() => {
