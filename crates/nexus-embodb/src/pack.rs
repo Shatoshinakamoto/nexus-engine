@@ -321,7 +321,10 @@ pub fn export(
     key: &Ed25519KeyPair,
     pq: Option<&PqSigningKey>,
 ) -> Result<Pack, EmbError> {
-    if apps.is_empty() || apps.len() > 64 {
+    if apps.is_empty()
+        || apps.len() > 64
+        || apps.iter().any(|a| crate::atlas::check_app(a).is_err())
+    {
         return Err(EmbError("bad_app"));
     }
     let mut segs: BTreeMap<String, String> = BTreeMap::new();
@@ -448,7 +451,10 @@ pub fn verify_head_with(
         return Err(BAD);
     }
     crate::pack_v2::check_app_fps(&h.apps, &h.app_fps)?;
-    if h.apps.is_empty() || h.apps.len() > 64 {
+    if h.apps.is_empty()
+        || h.apps.len() > 64
+        || h.apps.iter().any(|a| crate::atlas::check_app(a).is_err())
+    {
         return Err(BAD);
     }
     // Segments: known names, strictly in Merkle order, no duplicates, sane sizes.

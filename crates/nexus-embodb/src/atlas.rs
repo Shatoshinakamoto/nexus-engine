@@ -178,7 +178,7 @@ pub struct Atlas {
     pub radius: u32,
 }
 
-fn check_app(app: &str) -> Result<(), EmbError> {
+pub(crate) fn check_app(app: &str) -> Result<(), EmbError> {
     // SECURITY: allow-listed app ids (CWE-20); they appear in ids and outputs.
     let ok = !app.is_empty()
         && app.len() <= 64
@@ -674,6 +674,29 @@ impl Atlas {
             .con
             .query_row(
                 "SELECT ok, fail FROM edges WHERE from_id=?1 AND action=?2 AND to_id=?3",
+                params![from, key, to],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(sq)?
+            .unwrap_or((0, 0)))
+    }
+
+    /// Success and failure counts observed locally on this machine, `(0, 0)` for peer-imported edges (NXDB-101).
+    pub fn local_edge_counts(
+        &self,
+        from: &str,
+        action: &Action,
+        to: &str,
+    ) -> Result<(i64, i64), EmbError> {
+        let key = action.key()?;
+        Ok(self
+            .con
+            .query_row(
+                "SELECT e.ok, e.fail FROM edges e
+                 WHERE e.from_id=?1 AND e.action=?2 AND e.to_id=?3
+                   AND NOT EXISTS(SELECT 1 FROM peer_edges p
+                                  WHERE p.from_id=e.from_id AND p.action=e.action AND p.to_id=e.to_id)",
                 params![from, key, to],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )

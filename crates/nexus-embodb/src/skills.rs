@@ -301,8 +301,8 @@ impl SkillLibrary {
         let mut steps = Vec::new();
         let mut params_v = Vec::new();
         for s in &route.steps {
-            // SECURITY/quality: chunk only what has been seen to work repeatedly.
-            let (ok, _) = atlas.edge_counts(&s.from, &s.action, &s.to)?;
+            // SECURITY/quality: chunk only what has been seen to work locally on this machine (NXDB-101).
+            let (ok, _) = atlas.local_edge_counts(&s.from, &s.action, &s.to)?;
             if ok < min_successes {
                 return Err(EmbError("not_proven"));
             }
@@ -470,7 +470,7 @@ impl SkillLibrary {
                 if let Some(r) = atlas.plan(fid, tid, 0.5)? {
                     let mut proven = !r.steps.is_empty() && r.steps.len() > 1;
                     for s in &r.steps {
-                        if atlas.edge_counts(&s.from, &s.action, &s.to)?.0 < min_successes {
+                        if atlas.local_edge_counts(&s.from, &s.action, &s.to)?.0 < min_successes {
                             proven = false;
                         }
                     }

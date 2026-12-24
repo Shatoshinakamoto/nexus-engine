@@ -1373,29 +1373,44 @@ fn int_flag(a: &Args, flag: &str, def: i64, lo: i64, hi: i64) -> i64 {
     v
 }
 
-/// The weight files directly in `dir` as pick candidates: name = file name, CID = the file's content id (the same
-/// value `ipfs add --cid-version=1` and `p2pbench own` give), bytes = file size.
+/// The weight files and NXDB model folders directly in `dir` as pick candidates:
+/// - plain `.gguf` / `.safetensors` files: name = file name, CID = UnixFS content id (`ipfs add --cid-version=1`),
+///   bytes = file size;
+/// - verified NXDB model folders (`<dir>/<sub >/model.nxdbp`): name = folder name, CID = raw CIDv1 derived from the
+///   verified `model.root` catalog digest (`nexus_bench::host::nxdb_root_cid`), bytes = `schema.source.bytes`. Nothing
+///   in the NXDB folder's layers is hashed again (NXDB-75 / NBS-47).
 ///
-/// Only plain `.gguf` and `.safetensors` files count; sub-folders are not entered.
-///
-/// Security: links and special files are skipped (lstat, CWE-59); at most 1,000 files are read (CWE-400); every
-/// file is hashed here, so a name alone never stands for a model (CWE-345). Reading is streamed: a large model
-/// costs time, not memory.
+/// Security: links and special files are skipped (`symlink_metadata`, CWE-59); at most 1,000 candidates are read
+/// (CWE-400); every flat file is streamed and every NXDB folder verifies `model.nxdbp` via `Model::open` (CWE-345).
 fn installed_models(dir: &Path) -> Vec<nexus_bench::host::Candidate> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+    let entries: Vec<PathBuf> = std::fs::read_dir(dir)
         .unwrap_or_else(|_| fail("unreadable"))
         .filter_map(|e| Some(e.ok()?.path()))
+        .collect();
+    let mut files: Vec<PathBuf> = entries
+        .iter()
         .filter(|p| {
             let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
             matches!(ext, "gguf" | "safetensors")
                 && std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
         })
+        .cloned()
+        .collect();
+    let mut folders: Vec<PathBuf> = entries
+        .iter()
+        .filter(|p| {
+            std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir())
+                && std::fs::symlink_metadata(p.join(nexus_nxdb::model::MODEL_FILE))
+                    .is_ok_and(|m| m.is_file())
+        })
+        .cloned()
         .collect();
     files.sort();
-    if files.len() > 1000 {
+    folders.sort();
+    if files.len() + folders.len() > 1000 {
         fail("too_many_candidates");
     }
-    files
+    let mut out: Vec<nexus_bench::host::Candidate> = files
         .iter()
         .filter_map(|p| {
             let name = p.file_name()?.to_str()?.to_string();
@@ -1410,7 +1425,21 @@ fn installed_models(dir: &Path) -> Vec<nexus_bench::host::Candidate> {
                 bytes: built.filesize,
             })
         })
-        .collect()
+        .collect();
+    for p in &folders {
+        let Some(name) = p.file_name().and_then(|n| n.to_str()).map(str::to_string) else {
+            continue;
+        };
+        let opened = nexus_nxdb::model::Model::open(p).unwrap_or_else(|_| fail("unreadable"));
+        let model_cid =
+            nexus_bench::host::nxdb_root_cid(&opened.root).unwrap_or_else(|_| fail("unreadable"));
+        out.push(nexus_bench::host::Candidate {
+            name,
+            model_cid,
+            bytes: opened.schema.source.bytes,
+        });
+    }
+    out
 }
 
 /// `nexus-bench host ...` (plan section 8.9, rows NBS-43/44): sign a card from this node's own results, verify
@@ -2115,5 +2144,55 @@ fn cmd_queue(a: &Args) {
             );
         }
         _ => usage(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nxdb75_installed_models_reads_nxdb_folder_catalog_without_hashing_weights() {
+        let base = std::env::temp_dir().join(format!("nxdb75-cli-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let src_dir = base.join("src");
+        let models_dir = base.join("models");
+        std::fs::create_dir_all(&src_dir).unwrap();
+        std::fs::create_dir_all(&models_dir).unwrap();
+
+        // Build a minimal 1-tensor GGUF v3 file and import it into NXDB (`Model::open` requires >=1 tensor).
+        let src = src_dir.join("tiny.gguf");
+        let name = b"output.weight";
+        let mut gguf = Vec::new();
+        gguf.extend_from_slice(b"GGUF");
+        gguf.extend_from_slice(&3u32.to_le_bytes());
+        gguf.extend_from_slice(&1u64.to_le_bytes()); // tensor_count
+        gguf.extend_from_slice(&0u64.to_le_bytes()); // kv_count
+        gguf.extend_from_slice(&(name.len() as u64).to_le_bytes());
+        gguf.extend_from_slice(name);
+        gguf.extend_from_slice(&1u32.to_le_bytes()); // n_dims
+        gguf.extend_from_slice(&1u64.to_le_bytes()); // dim0
+        gguf.extend_from_slice(&0u32.to_le_bytes()); // GGML_TYPE_F32
+        gguf.extend_from_slice(&0u64.to_le_bytes()); // offset
+        let aligned_hdr = (gguf.len() + 31) & !31;
+        gguf.resize(aligned_hdr + 4, 0); // 1 f32 tensor element
+        let expected_len = gguf.len() as u64;
+        std::fs::write(&src, &gguf).unwrap();
+
+        let nxdb_dir = models_dir.join("tiny-nxdb");
+        let report = nexus_nxdb::model::import_gguf(&src, &nxdb_dir).unwrap();
+
+        // Plain empty folder must be ignored (no model.nxdbp).
+        std::fs::create_dir_all(models_dir.join("not-a-model.gguf")).unwrap();
+
+        let cands = installed_models(&models_dir);
+        assert_eq!(cands.len(), 1);
+        assert_eq!(cands[0].name, "tiny-nxdb");
+        assert_eq!(cands[0].bytes, expected_len);
+        assert_eq!(
+            cands[0].model_cid,
+            nexus_bench::host::nxdb_root_cid(&report.model_root).unwrap()
+        );
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
