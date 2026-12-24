@@ -117,6 +117,15 @@ const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+/// `BELOW_NORMAL_PRIORITY_CLASS`: background service processes (runtime, proxy, gateway) yield CPU to the
+/// foreground desktop window (CCR-1, NED-11).
+const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
+
+/// Creation flags for supervised Windows background service processes (CCR-1, NED-11).
+pub const fn background_service_creation_flags() -> u32 {
+    0x0800_0000 | 0x0000_0200 | BELOW_NORMAL_PRIORITY_CLASS
+}
+
 /// The environment of a service process (see the header): the app's variables minus the dropped ones, the plan's
 /// variables and the merged `NO_PROXY`. Variables whose name or value is not Unicode are passed through
 /// unchanged unless their name is dropped.
@@ -286,7 +295,8 @@ pub fn kill_tree(pid: u32, signal: Signal, group: bool) -> bool {
 mod windows_ctrl {
     use std::sync::Mutex;
     use windows_sys::Win32::System::Console::{
-        AttachConsole, FreeConsole, GenerateConsoleCtrlEvent, SetConsoleCtrlHandler, CTRL_BREAK_EVENT,
+        AttachConsole, FreeConsole, GenerateConsoleCtrlEvent, SetConsoleCtrlHandler,
+        CTRL_BREAK_EVENT,
     };
 
     /// Attach/detach is per process, so two stops at once must not interleave.
@@ -321,12 +331,14 @@ mod windows_proc {
     use std::sync::OnceLock;
     use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, WAIT_TIMEOUT};
     use windows_sys::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
     use windows_sys::Win32::System::Threading::{
-        GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION,
-        PROCESS_SET_QUOTA, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+        GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA, PROCESS_SYNCHRONIZE,
+        PROCESS_TERMINATE,
     };
 
     /// The app's one Job Object, created on first use and never closed by the app: Windows closes the handle when
@@ -385,7 +397,11 @@ mod windows_proc {
         }
         // SAFETY: plain Win32 calls; the handle is closed on every path.
         unsafe {
-            let p = OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            let p = OpenProcess(
+                PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION,
+                0,
+                pid,
+            );
             if p.is_null() {
                 return false;
             }
@@ -410,7 +426,10 @@ mod windows_proc {
             let mut buf = [0u16; 1024];
             let mut len = buf.len() as u32;
             let named = QueryFullProcessImageNameW(p, 0, buf.as_mut_ptr(), &mut len) != 0;
-            let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+            let zero = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
             let (mut created, mut a, mut b, mut c) = (zero, zero, zero, zero);
             let timed = GetProcessTimes(p, &mut created, &mut a, &mut b, &mut c) != 0;
             CloseHandle(p);
@@ -418,7 +437,8 @@ mod windows_proc {
                 return None;
             }
             let exe = String::from_utf16_lossy(&buf[..len as usize]);
-            let ticks = (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime);
+            let ticks =
+                (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime);
             Some((exe, ticks.to_string()))
         }
     }
@@ -459,11 +479,21 @@ impl Spawner for OsSpawner {
         for (k, v) in scrub_env(std::env::vars_os(), &plan.env, cfg!(windows)) {
             cmd.env(k, v);
         }
-        // Own process group on POSIX, so a stop reaches the whole tree; no console window on Windows.
+        // Own process group and lowered scheduling priority on POSIX (CCR-1, NED-11); below-normal priority and
+        // no console window on Windows.
         #[cfg(unix)]
-        cmd.process_group(0);
+        {
+            cmd.process_group(0);
+            // SAFETY: `libc::nice` is async-signal-safe in pre_exec; best-effort priority lowering.
+            unsafe {
+                cmd.pre_exec(|| {
+                    libc::nice(10);
+                    Ok(())
+                });
+            }
+        }
         #[cfg(windows)]
-        cmd.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+        cmd.creation_flags(background_service_creation_flags());
         let mut child = cmd.spawn()?;
         let pid = child.id();
         // SECURITY: on Windows the child joins the app's Job Object (kill-on-close), so a crashed or killed app
@@ -842,10 +872,18 @@ pub fn open_in_browser(url: &str) -> std::io::Result<()> {
 pub fn open_sign_in_page(url: &str) -> std::io::Result<()> {
     // SECURITY: https only, no credentials, cannot be read as an option by the helper (CWE-88, CWE-319).
     let ok = url::Url::parse(url)
-        .map(|u| u.scheme() == "https" && u.username().is_empty() && u.password().is_none() && u.host_str().is_some())
+        .map(|u| {
+            u.scheme() == "https"
+                && u.username().is_empty()
+                && u.password().is_none()
+                && u.host_str().is_some()
+        })
         .unwrap_or(false);
     if !ok || url.starts_with('-') || url.chars().any(char::is_control) {
-        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "refused link"));
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "refused link",
+        ));
     }
     launch_browser(url)
 }
@@ -1363,5 +1401,13 @@ mod tests {
             "stopped after about 3 seconds"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn background_service_flags_lower_priority_and_hide_window() {
+        let flags = background_service_creation_flags();
+        assert_ne!(flags & BELOW_NORMAL_PRIORITY_CLASS, 0);
+        assert_ne!(flags & 0x0800_0000, 0); // CREATE_NO_WINDOW
+        assert_ne!(flags & 0x0000_0200, 0); // CREATE_NEW_PROCESS_GROUP
     }
 }
