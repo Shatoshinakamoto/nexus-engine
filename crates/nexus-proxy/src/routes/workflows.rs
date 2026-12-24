@@ -27,11 +27,17 @@ use crate::workflows::{
 };
 
 /// Checks an operator token without accepting caller-supplied tenant identity as authentication.
+#[cfg(test)]
 fn has_management_token(headers: &HeaderMap, expected: &str) -> bool {
     if expected.is_empty() {
         return false;
     }
-    let supplied = headers
+    let supplied = extract_token(headers);
+    crate::server::token_eq(expected.as_bytes(), supplied.as_bytes())
+}
+
+fn extract_token(headers: &HeaderMap) -> &str {
+    headers
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "))
@@ -40,10 +46,82 @@ fn has_management_token(headers: &HeaderMap, expected: &str) -> bool {
                 .get("x-nexus-management-token")
                 .and_then(|value| value.to_str().ok())
         })
-        .unwrap_or("");
-    crate::server::token_eq(expected.as_bytes(), supplied.as_bytes())
+        .unwrap_or("")
 }
 
+/// WFR-4: Authenticated principal bound to an explicit allow-list of tenants.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkflowPrincipal {
+    pub principal: String,
+    pub token: String,
+    pub tenants: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AuthSubject {
+    Operator,
+    Principal(String),
+}
+
+/// WFR-4: Authorizes workflow ingress/status/events against `NEXUS_WORKFLOW_PRINCIPALS` (JSON array of
+/// `{principal, token, tenants}`) or falls back to `NEXUS_MANAGEMENT_TOKEN` (cluster operator).
+/// Malformed `NEXUS_WORKFLOW_PRINCIPALS` fails closed (denies all requests).
+pub fn authorize_workflow_tenant(
+    headers: &HeaderMap,
+    mgmt_token: &str,
+    principals_json: Option<&str>,
+    requested_tenant: &str,
+    requested_owner: Option<&str>,
+) -> Result<AuthSubject, StatusCode> {
+    if let Some(origin) = headers.get(header::ORIGIN) {
+        if !origin
+            .to_str()
+            .is_ok_and(crate::server::is_allowed_localhost_origin)
+        {
+            return Err(StatusCode::FORBIDDEN);
+        }
+    }
+    let supplied = extract_token(headers);
+    if supplied.is_empty() {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    if !mgmt_token.is_empty() && crate::server::token_eq(mgmt_token.as_bytes(), supplied.as_bytes())
+    {
+        return Ok(AuthSubject::Operator);
+    }
+    if let Some(raw) = principals_json {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            let Ok(principals) = serde_json::from_str::<Vec<WorkflowPrincipal>>(trimmed) else {
+                return Err(StatusCode::UNAUTHORIZED);
+            };
+            // Constant-time scan: evaluate every entry without early return on token mismatch.
+            let mut matched: Option<&WorkflowPrincipal> = None;
+            for p in &principals {
+                if !p.token.is_empty()
+                    && crate::server::token_eq(p.token.as_bytes(), supplied.as_bytes())
+                {
+                    matched = Some(p);
+                }
+            }
+            if let Some(p) = matched {
+                if !p.tenants.iter().any(|t| t == requested_tenant) {
+                    return Err(StatusCode::FORBIDDEN);
+                }
+                if let Some(owner) = requested_owner {
+                    if owner != p.principal {
+                        return Err(StatusCode::FORBIDDEN);
+                    }
+                }
+                return Ok(AuthSubject::Principal(p.principal.clone()));
+            }
+        }
+    }
+    Err(StatusCode::UNAUTHORIZED)
+}
+
+#[cfg(test)]
 fn operator_auth_error(headers: &HeaderMap, expected: &str) -> Option<StatusCode> {
     if !has_management_token(headers, expected) {
         return Some(StatusCode::UNAUTHORIZED);
@@ -92,8 +170,20 @@ pub async fn workflow_contract_submit_handler(
     body: Bytes,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if let Some(status) = operator_auth_error(&headers, &expected) {
-        return operator_auth_failure(status);
+    let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
+    // Pre-check token/origin before reading body; tenant/owner binding is checked after parsing.
+    if authorize_workflow_tenant(&headers, &expected, principals.as_deref(), "", None)
+        == Err(StatusCode::UNAUTHORIZED)
+    {
+        return operator_auth_failure(StatusCode::UNAUTHORIZED);
+    }
+    if let Some(origin) = headers.get(header::ORIGIN) {
+        if !origin
+            .to_str()
+            .is_ok_and(crate::server::is_allowed_localhost_origin)
+        {
+            return operator_auth_failure(StatusCode::FORBIDDEN);
+        }
     }
     let content_type = headers
         .get(header::CONTENT_TYPE)
@@ -136,6 +226,15 @@ pub async fn workflow_contract_submit_handler(
             Json(serde_json::json!({"error": error})),
         )
             .into_response();
+    }
+    if let Err(status) = authorize_workflow_tenant(
+        &headers,
+        &expected,
+        principals.as_deref(),
+        &job.tenant_id,
+        Some(&job.owner_id),
+    ) {
+        return operator_auth_failure(status);
     }
     match state
         .store
@@ -218,7 +317,14 @@ pub async fn workflow_status_handler(
     headers: HeaderMap,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if let Some(status) = operator_auth_error(&headers, &expected) {
+    let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
+    if let Err(status) = authorize_workflow_tenant(
+        &headers,
+        &expected,
+        principals.as_deref(),
+        &query.tenant_id,
+        None,
+    ) {
         return operator_auth_failure(status);
     }
     match state
@@ -253,7 +359,14 @@ pub async fn workflow_events_handler(
     headers: HeaderMap,
 ) -> Response {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    if let Some(status) = operator_auth_error(&headers, &expected) {
+    let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
+    if let Err(status) = authorize_workflow_tenant(
+        &headers,
+        &expected,
+        principals.as_deref(),
+        &query.tenant_id,
+        None,
+    ) {
         return operator_auth_failure(status);
     }
     let after_sequence = query.after_sequence.unwrap_or(0);
@@ -746,5 +859,33 @@ mod workflow_ingress_auth_tests {
                 "tenant-1", "job-wfr6", "step-1", "a1", "w1", "l1", true, None, 200, "e4"
             )
             .unwrap());
+    }
+
+    #[test]
+    fn wfr4_principal_enforces_tenant_and_owner_isolation() {
+        let principals = r#"[{"principal":"alice","token":"tok-alice","tenants":["tenant-a"]}]"#;
+        let mut headers = HeaderMap::new();
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("alice")),
+            Err(StatusCode::UNAUTHORIZED)
+        );
+        headers.insert(header::AUTHORIZATION, "Bearer tok-alice".parse().unwrap());
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("alice")),
+            Ok(AuthSubject::Principal("alice".into()))
+        );
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-b", Some("alice")),
+            Err(StatusCode::FORBIDDEN)
+        );
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("bob")),
+            Err(StatusCode::FORBIDDEN)
+        );
+        // Malformed principals JSON fails closed.
+        assert_eq!(
+            authorize_workflow_tenant(&headers, "", Some("{bad"), "tenant-a", Some("alice")),
+            Err(StatusCode::UNAUTHORIZED)
+        );
     }
 }
