@@ -1,0 +1,257 @@
+/**
+ * File: claude-ui/src/components/develop/DevelopTeams.tsx
+ * Purpose: Antigravity-style Teams / Mission Control view inside the Develop tab (DEV-ORCH-01, DEV-ORCH-02,
+ *          DEV-ORCH-04, DEV-ORCH-06). Displays the main orchestrator, live subthread cards, execution mode picker
+ *          (Sequential / Parallel Rapid-Fire / Sync-Merge), and opt-in dynamic peer scaling (CCR-2, CCR-3).
+ * Security: All values render as React text (CWE-79). Coordinator reads run asynchronously off the UI thread (CCR-1).
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CoordRoleRec, CoordStatus } from "../../bridge/coord-types";
+import { Badge, Button, Callout, Card, EmptyState, Select } from "../ui";
+import { useBridge } from "../../lib/bridge-context";
+import {
+  buildMissionControlSnapshot,
+  EXECUTION_MODE_HINT,
+  EXECUTION_MODE_LABEL,
+  PEER_TIER_LABEL,
+  type ExecutionMode,
+  type PeerTier,
+} from "../../lib/teams";
+import type { DevPanelProps } from "../../views/Develop";
+
+const STATUS_TONE: Record<CoordStatus, "ok" | "info" | "warn" | "danger" | "neutral"> = {
+  working: "info",
+  waiting: "neutral",
+  blocked: "danger",
+  review: "warn",
+  done: "ok",
+};
+
+const MODE_OPTIONS: { value: ExecutionMode; label: string }[] = [
+  { value: "sequential", label: EXECUTION_MODE_LABEL.sequential },
+  { value: "parallel", label: EXECUTION_MODE_LABEL.parallel },
+  { value: "sync-merge", label: EXECUTION_MODE_LABEL["sync-merge"] },
+];
+
+const TIER_OPTIONS: { value: PeerTier; label: string }[] = [
+  { value: "free", label: PEER_TIER_LABEL.free },
+  { value: "paid", label: PEER_TIER_LABEL.paid },
+  { value: "auto", label: PEER_TIER_LABEL.auto },
+];
+
+const CAP_OPTIONS = [
+  { value: "2", label: "2 peers" },
+  { value: "4", label: "4 peers" },
+  { value: "8", label: "8 peers" },
+  { value: "16", label: "16 peers" },
+];
+
+export default function DevelopTeams(props: DevPanelProps) {
+  const bridge = useBridge();
+  const [roles, setRoles] = useState<CoordRoleRec[]>([]);
+  const [loadError, setLoadError] = useState("");
+  const [mode, setMode] = useState<ExecutionMode>("sequential");
+  const [allowDynamicPeerScale, setAllowDynamicPeerScale] = useState(false);
+  const [peerTier, setPeerTier] = useState<PeerTier>("free");
+  const [peerCap, setPeerCap] = useState(4);
+  const [manualPeerId, setManualPeerId] = useState("");
+
+  const refreshRoles = useCallback(async () => {
+    const r = await bridge.coord.get(props.projectId);
+    if (r.ok) {
+      setRoles(r.coord.roles);
+      setLoadError("");
+    } else {
+      setLoadError(r.error);
+    }
+  }, [bridge, props.projectId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void bridge.coord.get(props.projectId).then((r) => {
+      if (cancelled) return;
+      if (r.ok) {
+        setRoles(r.coord.roles);
+        setLoadError("");
+      } else {
+        setLoadError(r.error);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [bridge, props.projectId]);
+
+  const snapshot = useMemo(
+    () =>
+      buildMissionControlSnapshot(props.board, roles, props.projectId, {
+        mode,
+        allowDynamicPeerScale,
+        peerTier,
+        peerCap,
+        manualPeerId,
+      }),
+    [props.board, roles, props.projectId, mode, allowDynamicPeerScale, peerTier, peerCap, manualPeerId],
+  );
+
+  return (
+    <div className="stack" aria-label="Teams Mission Control">
+      {loadError ? (
+        <Callout tone="warn" title="Coordinator sync">
+          {loadError}
+        </Callout>
+      ) : null}
+
+      <Card
+        title="Teams · Mission Control"
+        subtitle={snapshot.modeSummary}
+        actions={
+          <div className="row wrap">
+            {snapshot.pendingSync ? <Badge tone="warn">Pending Sync &amp; Merge</Badge> : null}
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() =>
+                void props.startThread(
+                  "subagent",
+                  `Subthread ${snapshot.subthreads.length + 1}`,
+                  snapshot.orchestrator?.threadId ?? null,
+                )
+              }
+            >
+              Spawn subthread
+            </Button>
+            {snapshot.pendingSync ? (
+              <Button
+                size="sm"
+                onClick={() =>
+                  void props.startThread(
+                    "subagent",
+                    "Sync & Merge Finalizer",
+                    snapshot.orchestrator?.threadId ?? null,
+                    "Reconcile and verify all completed subthread diffs before applying to the workspace.",
+                    { insertOnly: true },
+                  )
+                }
+              >
+                Open Sync &amp; Merge
+              </Button>
+            ) : null}
+            <Button size="sm" variant="ghost" onClick={() => void refreshRoles()}>
+              Refresh
+            </Button>
+          </div>
+        }
+      >
+        <div className="stack">
+          <div className="row wrap" style={{ gap: "0.75rem", alignItems: "flex-end" }}>
+            <label className="stack" style={{ minWidth: "15rem" }}>
+              <span className="small muted">Execution mode</span>
+              <Select
+                aria-label="Execution mode"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as ExecutionMode)}
+                options={MODE_OPTIONS}
+              />
+            </label>
+            <label className="row small" style={{ gap: "0.4rem", paddingBottom: "0.4rem" }}>
+              <input
+                type="checkbox"
+                checked={allowDynamicPeerScale}
+                onChange={(e) => setAllowDynamicPeerScale(e.target.checked)}
+              />
+              <span>Allow dynamic P2P peer scaling (default off)</span>
+            </label>
+            {allowDynamicPeerScale ? (
+              <>
+                <label className="stack" style={{ minWidth: "13rem" }}>
+                  <span className="small muted">Peer tier</span>
+                  <Select
+                    aria-label="Peer tier"
+                    value={peerTier}
+                    onChange={(e) => setPeerTier(e.target.value as PeerTier)}
+                    options={TIER_OPTIONS}
+                  />
+                </label>
+                <label className="stack" style={{ minWidth: "8rem" }}>
+                  <span className="small muted">Peer cap</span>
+                  <Select
+                    aria-label="Peer cap"
+                    value={String(peerCap)}
+                    onChange={(e) => setPeerCap(Number(e.target.value))}
+                    options={CAP_OPTIONS}
+                  />
+                </label>
+                <label className="stack" style={{ minWidth: "12rem" }}>
+                  <span className="small muted">Manual peer ID (optional)</span>
+                  <input
+                    className="input"
+                    type="text"
+                    value={manualPeerId}
+                    placeholder="Auto-routed by P2P gateway"
+                    onChange={(e) => setManualPeerId(e.target.value)}
+                  />
+                </label>
+              </>
+            ) : null}
+          </div>
+          <p className="small muted">{EXECUTION_MODE_HINT[mode]}</p>
+        </div>
+      </Card>
+
+      {snapshot.orchestrator ? (
+        <Card
+          title={`Orchestrator: ${snapshot.orchestrator.title}`}
+          subtitle={`Model: ${snapshot.orchestrator.model} · ${snapshot.orchestrator.peerLabel}`}
+          actions={
+            <div className="row">
+              <Badge tone={STATUS_TONE[snapshot.orchestrator.status]}>{snapshot.orchestrator.status}</Badge>
+              <Button size="sm" onClick={() => props.openThread(snapshot.orchestrator!.threadId)}>
+                Open orchestrator
+              </Button>
+            </div>
+          }
+        >
+          <p className="small muted">
+            Progress: {snapshot.orchestrator.progressPct}% · Active subthreads: {snapshot.activeCount} · Ready to merge: {snapshot.mergeReadyCount}
+          </p>
+        </Card>
+      ) : null}
+
+      {snapshot.subthreads.length === 0 ? (
+        <EmptyState icon="layers" title="No active subthreads">
+          Spawn a subthread from the orchestrator to run work sequentially or in parallel.
+        </EmptyState>
+      ) : (
+        <div
+          className="grid"
+          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "0.75rem" }}
+        >
+          {snapshot.subthreads.map((sub) => (
+            <Card
+              key={sub.threadId}
+              title={sub.title}
+              subtitle={`${sub.model} · ${sub.peerLabel}`}
+              actions={<Badge tone={STATUS_TONE[sub.status]}>{sub.status}</Badge>}
+            >
+              <div className="stack">
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <span className="small muted">Role: {sub.role}</span>
+                  <span className="small muted">{sub.progressPct}%</span>
+                </div>
+                {sub.waitingOn ? <p className="small muted">Waiting on: {sub.waitingOn}</p> : null}
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  {sub.isMergeReady ? <Badge tone="ok">Merge ready</Badge> : <span />}
+                  <Button size="sm" onClick={() => props.openThread(sub.threadId)}>
+                    Steer thread
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

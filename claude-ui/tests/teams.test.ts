@@ -1,0 +1,72 @@
+/**
+ * File: claude-ui/tests/teams.test.ts
+ * Purpose: Unit tests for Develop Teams / Mission Control helpers (DEV-ORCH-01, DEV-ORCH-02, DEV-ORCH-04).
+ */
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import type { CoordRoleRec } from "../src/bridge/coord-types";
+import type { DevBoard } from "../src/bridge/develop-types";
+import { buildMissionControlSnapshot, MAX_DYNAMIC_PEER_CAP } from "../src/lib/teams";
+import { railThreads } from "../src/lib/develop";
+
+const sampleBoard: DevBoard = {
+  projects: [{ id: "pj_1", name: "Engine", goal: "Ship", status: "active", archived: false, workspaceId: null, instructions: "", starred: false, createdAt: 1, updatedAt: 1 }],
+  threads: [
+    { id: "th_orch", projectId: "pj_1", parentId: null, title: "Main Orchestrator", kind: "chat", status: "open", model: "opus", conversationId: "c1", starred: false, notes: "", createdAt: 1, updatedAt: 1 },
+    { id: "th_w1", projectId: "pj_1", parentId: "th_orch", title: "Subthread A", kind: "subagent", status: "open", model: "sonnet", conversationId: "c2", starred: false, notes: "", createdAt: 2, updatedAt: 2 },
+    { id: "th_w2", projectId: "pj_1", parentId: "th_orch", title: "Subthread B", kind: "swarm", status: "done", model: "haiku", conversationId: "c3", starred: false, notes: "", createdAt: 3, updatedAt: 3 },
+  ],
+  items: [],
+  notes: [],
+  checks: [],
+  credits: [],
+  routing: [],
+  activity: [],
+  snapshots: [],
+};
+
+const sampleRoles: CoordRoleRec[] = [
+  { threadId: "th_orch", projectId: "pj_1", role: "coordinator", title: "Main Orchestrator", status: "working", waitingOn: "", progress: [{ text: "Plan", state: "done" }, { text: "Merge", state: "todo" }], updatedAt: 1 },
+  { threadId: "th_w1", projectId: "pj_1", role: "worker", title: "Subthread A", status: "working", waitingOn: "", progress: [{ text: "Build", state: "doing" }], updatedAt: 2 },
+  { threadId: "th_w2", projectId: "pj_1", role: "worker", title: "Subthread B", status: "done", waitingOn: "", progress: [{ text: "Tests", state: "done" }], updatedAt: 3 },
+];
+
+describe("buildMissionControlSnapshot (DEV-ORCH-01/02/04)", () => {
+  it("projects orchestrator + subthreads with default sequential mode and dynamic scaling off", () => {
+    const snap = buildMissionControlSnapshot(sampleBoard, sampleRoles, "pj_1");
+    assert.equal(snap.orchestrator?.threadId, "th_orch");
+    assert.equal(snap.orchestrator?.role, "orchestrator");
+    assert.equal(snap.subthreads.length, 2);
+    assert.equal(snap.activeCount, 1);
+    assert.equal(snap.mergeReadyCount, 1);
+    assert.equal(snap.mode, "sequential");
+    assert.equal(snap.pendingSync, false);
+    assert.equal(snap.allowDynamicPeerScale, false);
+    assert.equal(snap.subthreads[0]?.peerLabel, "Local");
+  });
+
+  it("marks pendingSync in parallel and sync-merge modes when subthreads are ready", () => {
+    const parallel = buildMissionControlSnapshot(sampleBoard, sampleRoles, "pj_1", {
+      mode: "parallel",
+      allowDynamicPeerScale: true,
+      peerTier: "paid",
+      peerCap: 99,
+    });
+    assert.equal(parallel.pendingSync, true);
+    assert.equal(parallel.peerCap, MAX_DYNAMIC_PEER_CAP);
+    assert.equal(parallel.subthreads[0]?.peerLabel, "P2P · paid");
+
+    const syncMerge = buildMissionControlSnapshot(sampleBoard, sampleRoles, "pj_1", { mode: "sync-merge" });
+    assert.equal(syncMerge.pendingSync, true);
+    assert.match(syncMerge.modeSummary, /Sync & Merge finalizer/);
+  });
+
+  it("filters subagent/swarm threads and keeps their parent orchestrator in railThreads for the teams section", () => {
+    const listed = railThreads(sampleBoard, "pj_1", "teams", "", false);
+    assert.deepEqual(
+      listed.map((t) => t.id),
+      ["th_orch", "th_w1", "th_w2"],
+    );
+  });
+});
