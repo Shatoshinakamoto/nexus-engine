@@ -5,6 +5,14 @@ fn main() {
     let git_head = repo_root.join(".git/HEAD");
     if git_head.exists() {
         println!("cargo:rerun-if-changed={}", git_head.display());
+        if let Ok(head) = std::fs::read_to_string(&git_head) {
+            if let Some(r) = head.trim().strip_prefix("ref: ") {
+                let ref_path = repo_root.join(".git").join(r);
+                if ref_path.exists() {
+                    println!("cargo:rerun-if-changed={}", ref_path.display());
+                }
+            }
+        }
     }
     let build_id = std::process::Command::new("git")
         .args(["rev-parse", "--short=12", "HEAD"])
