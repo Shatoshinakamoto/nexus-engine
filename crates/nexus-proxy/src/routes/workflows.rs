@@ -27,7 +27,6 @@ use crate::workflows::{
 };
 
 /// Checks an operator token without accepting caller-supplied tenant identity as authentication.
-#[cfg(test)]
 fn has_management_token(headers: &HeaderMap, expected: &str) -> bool {
     if expected.is_empty() {
         return false;
@@ -121,7 +120,6 @@ pub fn authorize_workflow_tenant(
     Err(StatusCode::UNAUTHORIZED)
 }
 
-#[cfg(test)]
 fn operator_auth_error(headers: &HeaderMap, expected: &str) -> Option<StatusCode> {
     if !has_management_token(headers, expected) {
         return Some(StatusCode::UNAUTHORIZED);

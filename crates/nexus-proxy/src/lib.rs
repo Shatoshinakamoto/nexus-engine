@@ -43,6 +43,7 @@ pub mod upstream;
 pub mod verifier;
 /// Shared workflow-v1 job/task contract validation; validation only, no dispatch authority.
 pub mod workflow_contract;
+pub mod workflow_guard;
 pub mod workflows;
 
 pub use cache::{
