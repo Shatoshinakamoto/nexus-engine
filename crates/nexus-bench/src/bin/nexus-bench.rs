@@ -31,6 +31,10 @@ use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair};
 
 use nexus_bench::cli::{self, USAGE};
+use nexus_bench::connectome_jepa::{
+    benchmark_sparse_connectome_graph, import_malecns_subgraph, MaleCNSNeuronRecord, SynapseEdge,
+    MAX_CONNECTOME_NEURONS, MAX_SIMULATION_TICKS,
+};
 use nexus_bench::decentral;
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
 use nexus_bench::irt::{self, Anchors, FitOptions, IrtFile, ItemSet, Selection};
@@ -48,6 +52,7 @@ use nexus_bench::record::{
 use nexus_bench::registry::Registry;
 use nexus_bench::review::{Reviews, Verdict, MAX_REVIEWS_FILE};
 use nexus_bench::review_trust::{TrustSet, TrustedReviews, MAX_LISTS, MAX_TRUST_FILE};
+use nexus_bench::router_comparison::{balanced_randomized_schedule, RouterCandidate};
 use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
 use nexus_bench::tally;
 use nexus_pq_sign::hybrid::Policy;
@@ -382,6 +387,8 @@ fn main() {
         "host" => cmd_host(&a), // NBS-43/44: per-hardware host cards, minimum-score peer filter (host.rs)
         "evidence" => cmd_evidence(&a), // NBS-48: one line per verified result for records kept elsewhere
         "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
+        "connectome" => cmd_connectome(&a),
+        "router-compare" => cmd_router_compare(&a),
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
@@ -1835,6 +1842,80 @@ fn cmd_evidence_check(a: &Args) {
     print_json(
         &serde_json::json!({"ok": true, "format": EVIDENCE_FORMAT, "lines": lines, "with_model_sha256": bound}),
     );
+}
+
+fn cmd_connectome(a: &Args) {
+    let neurons: usize = a
+        .one("--neurons")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(64);
+    let ticks: usize = a
+        .one("--ticks")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(32);
+    if neurons == 0
+        || neurons > MAX_CONNECTOME_NEURONS
+        || ticks == 0
+        || ticks > MAX_SIMULATION_TICKS
+    {
+        fail("connectome_bounds");
+    }
+    let records: Vec<MaleCNSNeuronRecord> = (0..neurons)
+        .map(|i| MaleCNSNeuronRecord {
+            body_id: 10_000 + i as u64,
+            cell_type: format!("DN{:02}", i % 16),
+            neuropil: "GNG".into(),
+            pre_synapses: 4,
+            post_synapses: 4,
+            attribution: "MaleCNS (HHMI Janelia / Google Research, CC-BY-4.0)".into(),
+        })
+        .collect();
+    let edges: Vec<SynapseEdge> = (0..neurons)
+        .map(|i| SynapseEdge {
+            pre: i,
+            post: (i + 1) % neurons,
+            weight: 1.25,
+        })
+        .collect();
+    let mut net =
+        import_malecns_subgraph(&records, edges, 0.5, 1.0).unwrap_or_else(|_| fail("bad_subgraph"));
+    let mut drive = vec![0.0f32; neurons];
+    drive[0] = 1.5;
+    let res = benchmark_sparse_connectome_graph(&mut net, &drive, ticks)
+        .unwrap_or_else(|_| fail("sim_failed"));
+    print_json(&res);
+}
+
+fn cmd_router_compare(a: &Args) {
+    let repetitions: usize = a
+        .one("--repetitions")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(30);
+    let seed: u64 = a
+        .one("--seed")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(42);
+    let schedule =
+        balanced_randomized_schedule(repetitions, seed).unwrap_or_else(|_| fail("bad_repetitions"));
+    let names: Vec<Vec<&'static str>> = schedule
+        .iter()
+        .map(|row| {
+            row.iter()
+                .map(|c| match c {
+                    RouterCandidate::NexusNative => "nexus_native",
+                    RouterCandidate::NineRouter => "nine_router",
+                    RouterCandidate::OmniRoute => "omni_route",
+                })
+                .collect()
+        })
+        .collect();
+    print_json(&serde_json::json!({
+        "ok": true,
+        "repetitions": repetitions,
+        "seed": seed,
+        "schedule_sample": names.iter().take(6).collect::<Vec<_>>(),
+        "total_trials": names.len()
+    }));
 }
 
 /// `nexus-bench queue ...` (plan section 8.7, rows NBS-32/33): sign and verify decentralized queue records and
