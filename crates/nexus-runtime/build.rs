@@ -10,6 +10,26 @@
 
 include!("../../scripts/build/windows_version_resource.rs");
 
+fn emit_build_id() {
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
+    let repo_root = std::path::Path::new(&manifest_dir).join("../..");
+    let git_head = repo_root.join(".git/HEAD");
+    if git_head.exists() {
+        println!("cargo:rerun-if-changed={}", git_head.display());
+    }
+    let build_id = std::process::Command::new("git")
+        .args(["rev-parse", "--short=12", "HEAD"])
+        .current_dir(&repo_root)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "unknown".to_string());
+    println!("cargo:rustc-env=NEXUS_BUILD_ID={build_id}");
+}
+
 fn main() {
+    emit_build_id();
     nexus_version_resource::embed("nexus-runtime", "NEXUS runtime service");
 }
