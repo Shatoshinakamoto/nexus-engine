@@ -542,6 +542,22 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/nexus/workflows/:job_id/events",
             get(crate::routes::workflows::workflow_events_handler),
         )
+        .route(
+            "/v1/nexus/workflows/:job_id/tasks/:task_id/claim",
+            post(crate::routes::workflows::workflow_task_claim_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/tasks/:task_id/renew",
+            post(crate::routes::workflows::workflow_lease_renew_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/tasks/:task_id/complete",
+            post(crate::routes::workflows::workflow_attempt_complete_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/leases/expire",
+            post(crate::routes::workflows::workflow_leases_expire_handler),
+        )
         // Ollama & OpenAI compatibility endpoints
         // SECURITY: chat routes carry pictures for vision models (base64 PNG), so they get a larger but still bounded
         // body cap than axum's 2 MB default; everything else keeps the default (CWE-400, 2026-11-30 desktop vision).
