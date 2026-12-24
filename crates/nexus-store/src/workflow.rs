@@ -1,6 +1,7 @@
 // =============================================================================
-// Durable workflow ledger: atomic job/task creation and append-only event replay.
-// This is persistence only; authorization, worker dispatch and leases are separate.
+// Durable workflow ledger: atomic job/task creation, CAS transitions, leases,
+// and append-only event replay.
+// Security references: NIST SP 800-53 AU-9 / AC-3, OWASP ASVS V4, CWE-20, CWE-362.
 // =============================================================================
 
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
