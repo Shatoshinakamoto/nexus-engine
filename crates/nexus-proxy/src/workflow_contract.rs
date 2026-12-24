@@ -2,6 +2,7 @@
 // Transport-neutral NEXUS workflow-v1 contract validation.
 // This module validates the shared job envelope; it does not dispatch work.
 // Policy, leases and worker authorization remain separate runtime authorities.
+// Security references: NIST SP 800-53 SI-10, OWASP ASVS V5, CWE-20.
 // =============================================================================
 
 use nexus_store::{
