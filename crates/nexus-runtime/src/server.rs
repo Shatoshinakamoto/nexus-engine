@@ -5112,7 +5112,7 @@ pub(crate) async fn handle_v1_chat_completions(
     let (mut messages, vision, data_urls, audio_parts, video_parts) =
         crate::embed_rerank::flatten_chat_messages_with_media(req.messages)?;
     let mut vision_json = vision.response_json();
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
@@ -5786,7 +5786,7 @@ async fn handle_v1_embeddings(
             ))))
         }
     };
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let space = crate::embed_rerank::embedding_space(&engine, variant);
     let owned: Vec<String> = texts;
@@ -5843,7 +5843,7 @@ async fn handle_api_embed(
             "input must not be empty".into(),
         )));
     }
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let load_started = std::time::Instant::now();
     let engine = state.get_or_load_engine(&clean_model).await?;
     let load_ns = load_started.elapsed().as_nanos() as u64;
@@ -5932,7 +5932,7 @@ async fn handle_v1_rerank(
             crate::embed_rerank::MAX_BATCH_TEXTS - 1
         ))));
     }
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     // PRC-14 (2026-12-12): a cross-encoder reranker scores each query/document pair natively; every other
     // embedding model keeps the bi-encoder cosine path below.
@@ -6062,7 +6062,7 @@ async fn handle_v1_completions(
     crate::generation_schema::validate_openai_extras(&req.extras)
         .map_err(RuntimeError::InvalidInput)
         .map_err(ApiError)?;
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     gate_chat_text(
         &state,
@@ -6895,7 +6895,7 @@ async fn handle_api_chat(
     }
     // BML-11: a gateway's thinking budget; SECURITY: checked before the request does any work (CWE-20).
     let think_budget = think_budget_header(&headers)?;
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &req.messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
@@ -7404,7 +7404,7 @@ async fn handle_api_generate(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OllamaGenerateRequest>,
 ) -> std::result::Result<Response, ApiError> {
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // Ollama load / unload requests: no prompt (or an empty one) means "load the model" and, with `keep_alive: 0`,
     // "unload it". Nothing is generated, matching Ollama, so clients that pre-load models do not start a generation.
     if req.prompt.is_empty() {
@@ -21355,7 +21355,7 @@ async fn prepare_sweep(
     state: &RuntimeAppState,
     req: SweepRunRequest,
 ) -> std::result::Result<PreparedSweep, ApiError> {
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     req.extras.validate()?;
     let mut folder_report = None;
     let slices = match (req.slices, req.text, req.source) {

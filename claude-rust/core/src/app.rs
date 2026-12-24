@@ -160,7 +160,7 @@ impl AppOptions {
         AppOptions {
             data_root,
             separate_data_dir: false,
-            version: env!("CARGO_PKG_VERSION").to_string(),
+            version: format!("{} ({})", env!("CARGO_PKG_VERSION"), env!("NEXUS_BUILD_ID")),
             shell_version: String::new(),
             versions: json!({}),
             extra_program_dirs: Vec::new(),
@@ -907,7 +907,11 @@ impl App {
     /// Security: the page never chooses these paths; they come from the operating system's drop event and pass
     /// the same checks as the native file dialogs (CWE-22, CWE-59, CWE-434, CWE-400).
     pub fn models_dropped(&self, paths: Vec<PathBuf>) {
-        let result = crate::model_intake::intake_paths(&paths, &self.home, crate::models::ScanLimits::default());
+        let result = crate::model_intake::intake_paths(
+            &paths,
+            &self.home,
+            crate::models::ScanLimits::default(),
+        );
         (self.emit)(json!({ "type": "drop", "result": result }));
     }
 

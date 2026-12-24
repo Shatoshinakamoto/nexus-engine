@@ -61,6 +61,9 @@ pub struct DirectLoadSettings {
     /// mtime, recorded as the source digest) or `verify` (re-read on every load and compared with `<file>.sha256`).
     #[serde(default)]
     pub identity: crate::direct_identity::IdentityMode,
+    /// NED-03: user-configured allow-listed model directories (at most 8, each absolute without `..`).
+    #[serde(default)]
+    pub extra_dirs: Vec<String>,
 }
 
 fn default_true() -> bool {
@@ -80,16 +83,36 @@ impl Default for DirectLoadSettings {
             lmstudio: true,
             verify_ollama_digest: false,
             identity: crate::direct_identity::IdentityMode::Off,
+            extra_dirs: Vec::new(),
         }
     }
 }
 
 impl DirectLoadSettings {
-    /// Checks the values (CWE-20): transcode must be `q8_0`, `q4_0` or `f16`; the cap, when set, at least 1 MiB.
+    /// Checks the values (CWE-20, CWE-22): transcode must be `q8_0`, `q4_0` or `f16`; cap >= 1 MiB;
+    /// `extra_dirs` has at most 8 absolute paths without `..` or NUL bytes.
     pub fn validate(&self) -> std::result::Result<(), String> {
         self.policy()?;
         if self.max_transcoded_mb == Some(0) {
             return Err("max_transcoded_mb must be at least 1 (or null for no cap)".into());
+        }
+        if self.extra_dirs.len() > 8 {
+            return Err("extra_dirs may contain at most 8 folders".into());
+        }
+        for d in &self.extra_dirs {
+            let trimmed = d.trim();
+            let p = Path::new(trimmed);
+            if trimmed.is_empty()
+                || trimmed.contains('\0')
+                || trimmed.contains("..")
+                || !p.is_absolute()
+                || p.components()
+                    .any(|c| matches!(c, std::path::Component::ParentDir))
+            {
+                return Err(format!(
+                    "extra_dirs entry '{trimmed}' must be an absolute path without '..'"
+                ));
+            }
         }
         Ok(())
     }
@@ -531,16 +554,89 @@ pub fn llamafile_enabled() -> bool {
     )
 }
 
-/// Extra model folders from `NEXUS_DIRECT_DIRS` (platform path-list syntax). At most 8, each an existing directory.
+/// Extra model folders from `NEXUS_DIRECT_DIRS` (platform path-list syntax) and `DirectLoadSettings::extra_dirs`.
+/// At most 8, each an existing directory.
 /// Security: opt-in only; listed entries must resolve inside their own root (CWE-22, CWE-59).
 pub fn extra_roots() -> Vec<PathBuf> {
-    let Some(v) = std::env::var_os("NEXUS_DIRECT_DIRS") else {
-        return Vec::new();
-    };
-    std::env::split_paths(&v)
-        .filter(|p| !p.as_os_str().is_empty() && p.is_dir())
-        .take(8)
-        .collect()
+    let mut out: Vec<PathBuf> = Vec::new();
+    if let Some(v) = std::env::var_os("NEXUS_DIRECT_DIRS") {
+        for p in std::env::split_paths(&v) {
+            if !p.as_os_str().is_empty() && p.is_dir() && !out.contains(&p) {
+                out.push(p);
+                if out.len() >= 8 {
+                    return out;
+                }
+            }
+        }
+    }
+    for d in &settings().extra_dirs {
+        let p = PathBuf::from(d.trim());
+        if p.is_absolute() && p.is_dir() && !out.contains(&p) {
+            out.push(p);
+            if out.len() >= 8 {
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Resolves an incoming HTTP model identifier (which may be a safe server name, an Ollama/HF label like
+/// `granite4:3b`, or a path inside an allow-listed model folder) to a validated server model name (NED-02, NED-03).
+///
+/// Security (CWE-22, CWE-59): NUL bytes and `..` traversal are always rejected; file paths are accepted only
+/// when they canonicalize inside `models_dir`, `extra_roots()`, `library_roots()`, or `hf_cache_root()` and
+/// match a discovered model entry.
+pub fn resolve_model_request(models_dir: &Path, raw: &str) -> Result<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(RuntimeError::Security(
+            "model name must not be empty".into(),
+        ));
+    }
+    if trimmed.contains('\0')
+        || trimmed.contains("..")
+        || Path::new(trimmed)
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(RuntimeError::Security(format!(
+            "rejected unsafe model name '{trimmed}' (path traversal forbidden)"
+        )));
+    }
+    if crate::server::validate_model_name(trimmed).is_ok() {
+        return Ok(trimmed.to_string());
+    }
+    let listed = list_direct_models(models_dir);
+    if let Some(m) = listed.iter().find(|m| m.label == trimmed) {
+        return Ok(m.name.clone());
+    }
+    let req_path = Path::new(trimmed);
+    if req_path.is_file() {
+        let canon = std::fs::canonicalize(req_path).map_err(|_| {
+            RuntimeError::Security(format!("rejected unreadable model path '{trimmed}'"))
+        })?;
+        let mut roots = vec![models_dir.to_path_buf()];
+        roots.extend(extra_roots());
+        roots.extend(library_roots());
+        roots.extend(hf_cache_root());
+        let inside_allowed = roots
+            .iter()
+            .filter_map(|r| std::fs::canonicalize(r).ok())
+            .any(|r| canon.starts_with(&r));
+        if !inside_allowed {
+            return Err(RuntimeError::Security(format!(
+                "rejected model path '{trimmed}': outside allow-listed model folders (models_dir or Settings > Direct Load extra folders)"
+            )));
+        }
+        if let Some(m) = listed
+            .iter()
+            .find(|m| std::fs::canonicalize(&m.path).ok().as_ref() == Some(&canon))
+        {
+            return Ok(m.name.clone());
+        }
+    }
+    crate::server::validate_model_name(trimmed)
 }
 
 /// Areas of the NEXUS library the desktop writes: `imported` (NTI-128 `models.import`) and one folder per Discover
@@ -1665,5 +1761,33 @@ mod tests {
         assert!(
             serde_json::from_str::<DirectLoadSettings>(r#"{"enabled":true,"evil":1}"#).is_err()
         );
+        s.extra_dirs = vec!["relative/dir".into()];
+        assert!(s.validate().is_err());
+        s.extra_dirs = vec!["C:\\models\\..\\escape".into()];
+        assert!(s.validate().is_err());
+    }
+
+    #[test]
+    fn resolve_model_request_allows_listed_path_and_rejects_traversal() {
+        let base = std::env::temp_dir().join(format!("nexus_ned02_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let models_dir = base.join("models");
+        let outside_dir = base.join("outside");
+        std::fs::create_dir_all(&models_dir).unwrap();
+        std::fs::create_dir_all(&outside_dir).unwrap();
+        let good = models_dir.join("tiny-model.gguf");
+        let outside = outside_dir.join("secret.gguf");
+        std::fs::write(&good, b"GGUF\x03\x00\x00\x00").unwrap();
+        std::fs::write(&outside, b"GGUF\x03\x00\x00\x00").unwrap();
+
+        let resolved = resolve_model_request(&models_dir, &good.to_string_lossy()).unwrap();
+        assert_eq!(resolved, "tiny-model");
+
+        assert!(resolve_model_request(&models_dir, "../outside/secret.gguf").is_err());
+        let outside_err = resolve_model_request(&models_dir, &outside.to_string_lossy())
+            .unwrap_err()
+            .to_string();
+        assert!(outside_err.contains("outside allow-listed model folders"));
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

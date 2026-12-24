@@ -37,7 +37,7 @@ use std::process::ExitCode;
 #[derive(Debug, Parser)]
 #[command(
     name = "nexus-runtime",
-    version,
+    version = concat!(env!("CARGO_PKG_VERSION"), " (", env!("NEXUS_BUILD_ID"), ")"),
     about = "NEXUS Engine native zero-copy .nexus v1 inference runtime and OpenAI/Ollama HTTP/SSE server"
 )]
 struct Cli {
