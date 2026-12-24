@@ -179,12 +179,12 @@ pub async fn workflow_contract_submit_handler(
     let task_count = job.tasks.len();
     let job_id = job.job_id.clone();
     let tenant_id = job.tenant_id.clone();
-    if let Err(error) = crate::workflow_contract::persist_validated_job(&job, &state.store, now_ms) {
+    if let Err(error) = crate::workflow_contract::persist_validated_job(&job, &state.store, now_ms)
+    {
         let (status, message) = match error {
-            crate::workflow_contract::WorkflowPersistError::Conflict => (
-                StatusCode::CONFLICT,
-                "workflow job_id already exists",
-            ),
+            crate::workflow_contract::WorkflowPersistError::Conflict => {
+                (StatusCode::CONFLICT, "workflow job_id already exists")
+            }
             crate::workflow_contract::WorkflowPersistError::Validation(_) => (
                 StatusCode::BAD_REQUEST,
                 "workflow contract validation failed",
@@ -208,33 +208,6 @@ pub async fn workflow_contract_submit_handler(
         })),
     )
         .into_response()
-}
-
-#[cfg(test)]
-mod workflow_ingress_auth_tests {
-    use super::*;
-
-    #[test]
-    fn management_token_is_required_and_compared_exactly() {
-        let mut headers = HeaderMap::new();
-        assert!(!has_management_token(&headers, "secret"));
-        assert!(!has_management_token(&headers, ""));
-        headers.insert(header::AUTHORIZATION, "Bearer secret".parse().unwrap());
-        assert!(has_management_token(&headers, "secret"));
-        assert!(!has_management_token(&headers, "Secret"));
-        headers.insert("x-nexus-management-token", "secret".parse().unwrap());
-        headers.remove(header::AUTHORIZATION);
-        assert!(has_management_token(&headers, "secret"));
-        assert_eq!(operator_auth_error(&headers, "secret"), None);
-        headers.insert(
-            header::ORIGIN,
-            axum::http::HeaderValue::from_bytes(&[0xff]).unwrap(),
-        );
-        assert_eq!(
-            operator_auth_error(&headers, "secret"),
-            Some(StatusCode::FORBIDDEN)
-        );
-    }
 }
 
 /// `GET /v1/nexus/workflows/:job_id`: operator-only durable run status.
@@ -508,5 +481,32 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
         error: None,
         persistence_warnings,
         sandboxed,
+    }
+}
+
+#[cfg(test)]
+mod workflow_ingress_auth_tests {
+    use super::*;
+
+    #[test]
+    fn management_token_is_required_and_compared_exactly() {
+        let mut headers = HeaderMap::new();
+        assert!(!has_management_token(&headers, "secret"));
+        assert!(!has_management_token(&headers, ""));
+        headers.insert(header::AUTHORIZATION, "Bearer secret".parse().unwrap());
+        assert!(has_management_token(&headers, "secret"));
+        assert!(!has_management_token(&headers, "Secret"));
+        headers.insert("x-nexus-management-token", "secret".parse().unwrap());
+        headers.remove(header::AUTHORIZATION);
+        assert!(has_management_token(&headers, "secret"));
+        assert_eq!(operator_auth_error(&headers, "secret"), None);
+        headers.insert(
+            header::ORIGIN,
+            axum::http::HeaderValue::from_bytes(&[0xff]).unwrap(),
+        );
+        assert_eq!(
+            operator_auth_error(&headers, "secret"),
+            Some(StatusCode::FORBIDDEN)
+        );
     }
 }

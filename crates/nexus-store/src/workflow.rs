@@ -378,7 +378,14 @@ impl NexusStore {
         let changed = tx.execute(
             "UPDATE workflow_runs SET status=?1, updated_at_ms=?2, version=version+1
              WHERE tenant_id=?3 AND job_id=?4 AND status=?5 AND version=?6",
-            params![next_status, now_ms, tenant_id, job_id, expected_status, expected_version],
+            params![
+                next_status,
+                now_ms,
+                tenant_id,
+                job_id,
+                expected_status,
+                expected_version
+            ],
         )?;
         if changed == 0 {
             tx.commit()?;
@@ -634,23 +641,50 @@ mod tests {
     fn state_transition_and_audit_event_commit_atomically() {
         let store = NexusStore::open_in_memory().unwrap();
         store.create_workflow_run(&sample_run()).unwrap();
-        let changed = store.transition_workflow_run_with_event(
-            "tenant-1", "job-1", 1, "queued", "validating", 101,
-            "evt-transition-1", "system:validator", r#"{"status":"validating"}"#,
-        ).unwrap();
+        let changed = store
+            .transition_workflow_run_with_event(
+                "tenant-1",
+                "job-1",
+                1,
+                "queued",
+                "validating",
+                101,
+                "evt-transition-1",
+                "system:validator",
+                r#"{"status":"validating"}"#,
+            )
+            .unwrap();
         assert_eq!(changed.unwrap().version, 2);
-        let events = store.list_workflow_events("tenant-1", "job-1", 0, 10).unwrap();
+        let events = store
+            .list_workflow_events("tenant-1", "job-1", 0, 10)
+            .unwrap();
         assert_eq!(events.len(), 2);
         assert_eq!(events[1].sequence, 2);
         assert_eq!(events[1].event_type, "job.validating");
         assert_eq!(events[1].actor_id, "system:validator");
 
         // A stale CAS must not append a misleading audit event.
-        assert!(store.transition_workflow_run_with_event(
-            "tenant-1", "job-1", 1, "queued", "validating", 102,
-            "evt-transition-stale", "system:validator", r#"{"status":"validating"}"#,
-        ).unwrap().is_none());
-        assert_eq!(store.list_workflow_events("tenant-1", "job-1", 0, 10).unwrap().len(), 2);
+        assert!(store
+            .transition_workflow_run_with_event(
+                "tenant-1",
+                "job-1",
+                1,
+                "queued",
+                "validating",
+                102,
+                "evt-transition-stale",
+                "system:validator",
+                r#"{"status":"validating"}"#,
+            )
+            .unwrap()
+            .is_none());
+        assert_eq!(
+            store
+                .list_workflow_events("tenant-1", "job-1", 0, 10)
+                .unwrap()
+                .len(),
+            2
+        );
     }
 
     #[test]
@@ -662,14 +696,28 @@ mod tests {
         store.create_workflow_run(&second).unwrap();
 
         // The first run already owns event ID job-1; reusing it must abort the whole transaction.
-        assert!(store.transition_workflow_run_with_event(
-            "tenant-1", "job-2", 1, "queued", "validating", 102,
-            "job-1", "system:validator", r#"{"status":"validating"}"#,
-        ).is_err());
-        let run = store.get_workflow_run_version("tenant-1", "job-2").unwrap().unwrap();
+        assert!(store
+            .transition_workflow_run_with_event(
+                "tenant-1",
+                "job-2",
+                1,
+                "queued",
+                "validating",
+                102,
+                "job-1",
+                "system:validator",
+                r#"{"status":"validating"}"#,
+            )
+            .is_err());
+        let run = store
+            .get_workflow_run_version("tenant-1", "job-2")
+            .unwrap()
+            .unwrap();
         assert_eq!(run.status, "queued");
         assert_eq!(run.version, 1);
-        let events = store.list_workflow_events("tenant-1", "job-2", 0, 10).unwrap();
+        let events = store
+            .list_workflow_events("tenant-1", "job-2", 0, 10)
+            .unwrap();
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].event_type, "job.queued");
     }
@@ -816,5 +864,4 @@ mod tests {
         let _ = std::fs::remove_file(path.with_extension("sqlite-wal"));
         let _ = std::fs::remove_file(path.with_extension("sqlite-shm"));
     }
-
 }
