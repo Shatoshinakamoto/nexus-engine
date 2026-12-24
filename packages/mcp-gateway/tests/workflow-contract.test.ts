@@ -1,6 +1,7 @@
 // Contract-level validation for the transport-neutral NEXUS workflow schema.
 // This validates structure only; DAG cycles, ownership, policy, lease expiry and
 // state transitions remain runtime invariants and must be enforced by trusted code.
+// Security references: NIST SP 800-53 SI-10, OWASP ASVS V5, CWE-20.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
