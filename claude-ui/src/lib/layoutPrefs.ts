@@ -276,3 +276,24 @@ export function showsAdvanced(mode: DisplayMode): boolean {
 export function showsDeveloper(mode: DisplayMode): boolean {
   return mode === "advanced";
 }
+
+const KEEP_WARM_KEY = "nexus.chat.keepWarm";
+
+/** NED-09: false by default so opening Chat never preloads models into RAM/CPU until opted in. */
+export function keepWarmEnabled(): boolean {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(KEEP_WARM_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setKeepWarmEnabled(enabled: boolean): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(KEEP_WARM_KEY, enabled ? "1" : "0");
+    }
+  } catch {
+    // ignore storage failures
+  }
+}

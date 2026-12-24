@@ -25,7 +25,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as UpdateCheckResult } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
-import { setAppearanceExtras, useAppearanceExtras, type AccentId, type UiScale } from "../lib/layoutPrefs";
+import { keepWarmEnabled, setAppearanceExtras, setKeepWarmEnabled, useAppearanceExtras, type AccentId, type UiScale } from "../lib/layoutPrefs";
 import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
 import { SettingsShare } from "../components/SettingsShare";
@@ -33,7 +33,7 @@ import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, chec
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
-import { maxSessionsFromArgs, parseMaxSessions, parseRamBudget, ramBudgetFromArgs, withMaxSessions, withRamBudget } from "../lib/runtimeLoad";
+import { EPHEMERAL_FLAG, P2P_CONTROL_FLAG, hasRuntimeFlag, maxSessionsFromArgs, parseMaxSessions, parseRamBudget, ramBudgetFromArgs, withMaxSessions, withRamBudget, withRuntimeFlag } from "../lib/runtimeLoad";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -186,6 +186,38 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
         </div>
         {id === "runtime" ? <RuntimeMemoryBudget args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         {id === "runtime" ? <RuntimeSessionsCap args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
+        {id === "runtime" ? (
+          <>
+            <SettingRow
+              title="P2P-AI control routes (--enable-p2p-control)"
+              description="Off by default. Exposes owner-local /v1/nexus/p2p/control/* routes on loopback (never combined with --profile p2p-ai). Precedence: CLI flag > Settings > Default. Applies at the next start."
+            >
+              <Switch
+                label="P2P-AI control routes"
+                checked={hasRuntimeFlag(linesToArgs(argsText), P2P_CONTROL_FLAG)}
+                onChange={(v) => {
+                  const next = withRuntimeFlag(linesToArgs(argsText), P2P_CONTROL_FLAG, v);
+                  setArgsText(next.join("\n"));
+                  set({ args: next });
+                }}
+              />
+            </SettingRow>
+            <SettingRow
+              title="Zero-retention ephemeral mode (--ephemeral-zero-retention)"
+              description="Off by default. Restricts the runtime to inference and status routes (all others return 403) and marks responses X-Nexus-Ephemeral: zero-retention. Applies at the next start."
+            >
+              <Switch
+                label="Zero-retention ephemeral mode"
+                checked={hasRuntimeFlag(linesToArgs(argsText), EPHEMERAL_FLAG)}
+                onChange={(v) => {
+                  const next = withRuntimeFlag(linesToArgs(argsText), EPHEMERAL_FLAG, v);
+                  setArgsText(next.join("\n"));
+                  set({ args: next });
+                }}
+              />
+            </SettingRow>
+          </>
+        ) : null}
         <Field label="Extra arguments" htmlFor={`${id}-args`} hint="One per line, passed exactly as written (no shell). Changing them asks you to confirm.">
           <TextArea
             id={`${id}-args`}
@@ -392,6 +424,7 @@ function Chat({ config, update }: SectionProps) {
   const chat = config.chat;
   const set = (patch: Partial<typeof chat>) => update((c) => ({ ...c, chat: { ...c.chat, ...patch } }));
   const [clearing, setClearing] = useState(false);
+  const [keepWarm, setKeepWarm] = useState(() => keepWarmEnabled());
   return (
     <div className="stack">
       <Card title="Chat">
@@ -411,6 +444,16 @@ function Chat({ config, update }: SectionProps) {
           </SettingRow>
           <SettingRow title="Keep chat history" description="Saved encrypted on this computer. When off, chats are forgotten when you close the app.">
             <Switch label="Keep chat history" checked={chat.keepHistory} onChange={(v) => set({ keepHistory: v })} />
+          </SettingRow>
+          <SettingRow title="Keep selected model warm in memory (NED-09)" description="Off by default. When on, opening Chat preloads the selected model into RAM while you type; when off, models load only when you send a message.">
+            <Switch
+              label="Keep selected model warm in memory"
+              checked={keepWarm}
+              onChange={(v) => {
+                setKeepWarm(v);
+                setKeepWarmEnabled(v);
+              }}
+            />
           </SettingRow>
           <div>
             <Button

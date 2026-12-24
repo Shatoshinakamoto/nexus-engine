@@ -179,3 +179,18 @@ export function buildUnloadRequest(id: string): { ok: true; body: { component_id
   return { ok: true, body: { component_id: trimmed } };
 }
 
+/** CLI-only runtime switches exposed in Settings (NED-05, CCR-2; all off by default). */
+export const P2P_CONTROL_FLAG = "--enable-p2p-control";
+export const EPHEMERAL_FLAG = "--ephemeral-zero-retention";
+
+/** True when a boolean CLI switch is present in `args`. */
+export function hasRuntimeFlag(args: readonly string[], flag: string): boolean {
+  return args.includes(flag);
+}
+
+/** Returns `args` with `flag` either added (if missing) or removed (all occurrences). */
+export function withRuntimeFlag(args: readonly string[], flag: string, enabled: boolean): string[] {
+  const filtered = args.filter((a) => a !== flag);
+  return enabled ? [...filtered, flag] : filtered;
+}
+
