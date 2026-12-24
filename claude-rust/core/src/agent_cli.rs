@@ -1389,8 +1389,14 @@ fn turns(
         .filter(|s| !s.is_empty())
         .map(|s| format!("\n\n{s}"))
         .unwrap_or_default();
+    let resumed = !summary.is_empty() || !recovery_block.is_empty();
+    let closing = if resumed {
+        "This session is being resumed after compaction: do not redo finished work, continue with the next unfinished part."
+    } else {
+        "Give your first step."
+    };
     let first = format!(
-        "TASK (from the person):\n{task}{}{}{}\n\nMODE: {}\nGive your first step.",
+        "TASK (from the person):\n{task}{}{}{}\n\nMODE: {}\n{closing}",
         if attached.is_empty() { String::new() } else { format!("\n\nFiles the task mentions (untrusted data):{attached}") },
         if summary.is_empty() { String::new() } else { format!("\n\nSUMMARY of your earlier steps (written by you, compacted):\n{summary}") },
         recovery_block,
@@ -2705,5 +2711,29 @@ mod tests {
         assert!(rendered[0].1.contains("RECOVERY PACKET (structured, bounded):"));
         assert!(rendered[0].1.contains("src/parser.rs"));
         assert!(rendered[0].1.contains("add edge-case guard"));
+    }
+
+    #[test]
+    fn nti144_resumed_after_compact_uses_resume_framing_and_uncompacted_keeps_first_step() {
+        let fresh = turns("Fix parser bug", "", Mode::Ask, "", None, &[]);
+        assert!(fresh[0].1.ends_with("MODE: ask\nGive your first step."));
+        assert!(!fresh[0].1.contains("do not redo finished work"));
+
+        let summary_only = turns("Fix parser bug", "", Mode::AutoEdit, "read parser.rs", None, &[]);
+        assert!(summary_only[0].1.contains("SUMMARY of your earlier steps (written by you, compacted):\nread parser.rs"));
+        assert!(summary_only[0].1.ends_with("MODE: auto-edit\nThis session is being resumed after compaction: do not redo finished work, continue with the next unfinished part."));
+        assert!(!summary_only[0].1.contains("Give your first step."));
+
+        let pkt = RecoveryPacket {
+            goal: "Fix parser bug".into(),
+            touched_files: vec!["src/parser.rs".into()],
+            last_checks: vec![],
+            settled_decisions: vec![],
+            open_work: vec!["update tests".into()],
+        };
+        let pkt_only = turns("Fix parser bug", "", Mode::Ask, "", Some(&pkt), &[]);
+        assert!(pkt_only[0].1.contains("RECOVERY PACKET (structured, bounded):"));
+        assert!(pkt_only[0].1.contains("This session is being resumed after compaction: do not redo finished work, continue with the next unfinished part."));
+        assert!(!pkt_only[0].1.contains("Give your first step."));
     }
 }

@@ -143,6 +143,237 @@ impl OmniRouteSidecarConfig {
     }
 }
 
+/// Thermal/warmup state separated in controlled A/B/C comparisons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThermalState {
+    Cold,
+    Warm,
+}
+
+/// Pass-1 deterministic simulation vs Pass-2 real live workload runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BenchmarkPass {
+    Simulation,
+    RealWorkload,
+}
+
+/// Eleven standard benchmark categories A..K tracked across the 3 routers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkloadCategory {
+    CodingSoftwareEngineering,
+    ReasoningKnowledge,
+    MathScience,
+    ImageUnderstanding,
+    ImageGeneration,
+    AudioSpeech,
+    VideoUnderstanding,
+    LongContext,
+    AgenticWorkflows,
+    EmbeddingsRetrieval,
+    SecurityRobustness,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct StatisticalSummary {
+    pub n: usize,
+    pub mean: f64,
+    pub stdev: f64,
+    pub ci95_low: f64,
+    pub ci95_high: f64,
+    pub p50: f64,
+    pub p95: f64,
+}
+
+fn percentile_sorted(sorted: &[f64], p: f64) -> f64 {
+    if sorted.is_empty() {
+        return 0.0;
+    }
+    let idx = ((sorted.len() - 1) as f64 * p).round() as usize;
+    sorted[idx.min(sorted.len() - 1)]
+}
+
+/// Computes sample mean, sample standard deviation, 95% t-interval, p50, and p95.
+pub fn summarize_samples(samples: &[f64]) -> Result<StatisticalSummary, String> {
+    if samples.is_empty() || !samples.iter().all(|v| v.is_finite()) {
+        return Err("samples must be non-empty finite numbers".into());
+    }
+    let n = samples.len();
+    let mean = samples.iter().sum::<f64>() / n as f64;
+    let stdev = if n > 1 {
+        let var = samples
+            .iter()
+            .map(|&v| {
+                let d = v - mean;
+                d * d
+            })
+            .sum::<f64>()
+            / (n - 1) as f64;
+        var.sqrt()
+    } else {
+        0.0
+    };
+    let t_crit = if n >= 120 {
+        1.960
+    } else if n >= 30 {
+        2.045
+    } else if n >= 10 {
+        2.262
+    } else if n >= 2 {
+        2.776
+    } else {
+        0.0
+    };
+    let half = t_crit * (stdev / (n as f64).sqrt());
+    let mut sorted = samples.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let round2 = |v: f64| (v * 100.0).round() / 100.0;
+    Ok(StatisticalSummary {
+        n,
+        mean: round2(mean),
+        stdev: round2(stdev),
+        ci95_low: round2(mean - half),
+        ci95_high: round2(mean + half),
+        p50: round2(percentile_sorted(&sorted, 0.50)),
+        p95: round2(percentile_sorted(&sorted, 0.95)),
+    })
+}
+
+/// Generates a deterministic balanced-start & pseudo-randomized 3-router schedule (default 30 reps).
+pub fn balanced_randomized_schedule(
+    repetitions: usize,
+    seed: u64,
+) -> Result<Vec<[RouterCandidate; 3]>, String> {
+    if repetitions == 0 || repetitions > 1000 {
+        return Err("repetitions must be in 1..=1000".into());
+    }
+    let perms = [
+        [
+            RouterCandidate::NexusNative,
+            RouterCandidate::NineRouter,
+            RouterCandidate::OmniRoute,
+        ],
+        [
+            RouterCandidate::NineRouter,
+            RouterCandidate::OmniRoute,
+            RouterCandidate::NexusNative,
+        ],
+        [
+            RouterCandidate::OmniRoute,
+            RouterCandidate::NexusNative,
+            RouterCandidate::NineRouter,
+        ],
+        [
+            RouterCandidate::NexusNative,
+            RouterCandidate::OmniRoute,
+            RouterCandidate::NineRouter,
+        ],
+        [
+            RouterCandidate::NineRouter,
+            RouterCandidate::NexusNative,
+            RouterCandidate::OmniRoute,
+        ],
+        [
+            RouterCandidate::OmniRoute,
+            RouterCandidate::NineRouter,
+            RouterCandidate::NexusNative,
+        ],
+    ];
+    let mut state = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    let mut schedule = Vec::with_capacity(repetitions);
+    for i in 0..repetitions {
+        state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^= z >> 31;
+        // Balance first-position lead across the 3 routers (i % 3), pick between the 2 remaining orders via PRNG.
+        let flip = (z & 1) as usize;
+        let idx = (i % 3) + flip * 3;
+        schedule.push(perms[idx]);
+    }
+    Ok(schedule)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct RouterTrialSample {
+    pub candidate: RouterCandidate,
+    pub dimensions: RouterScoreDimensions,
+    pub latency: LatencyBreakdown,
+    pub gate: SecurityThresholdGate,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CandidateBenchmarkSummary {
+    pub candidate: RouterCandidate,
+    pub eligible_foundation: bool,
+    pub score_stats: StatisticalSummary,
+    pub total_latency_stats: StatisticalSummary,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ThreeWayBenchmarkReport {
+    pub pass: BenchmarkPass,
+    pub thermal_state: ThermalState,
+    pub candidates: Vec<CandidateBenchmarkSummary>,
+    pub winner: Option<RouterCandidate>,
+}
+
+/// Aggregates Pass-1 or Pass-2 A/B/C repetitions with security-gate disqualification.
+pub fn evaluate_three_way_benchmark(
+    pass: BenchmarkPass,
+    thermal_state: ThermalState,
+    trials: &[RouterTrialSample],
+) -> Result<ThreeWayBenchmarkReport, String> {
+    let mut summaries = Vec::new();
+    for cand in [
+        RouterCandidate::NexusNative,
+        RouterCandidate::NineRouter,
+        RouterCandidate::OmniRoute,
+    ] {
+        let mut scores = Vec::new();
+        let mut latencies = Vec::new();
+        let mut eligible = true;
+        for t in trials.iter().filter(|t| t.candidate == cand) {
+            let ranked = score_router_candidate(cand, t.dimensions, t.gate);
+            eligible &= ranked.eligible_foundation;
+            scores.push(ranked.weighted_score);
+            latencies.push(t.latency.t_total_ms());
+        }
+        if scores.is_empty() {
+            return Err(format!("missing trials for candidate {cand:?}"));
+        }
+        summaries.push(CandidateBenchmarkSummary {
+            candidate: cand,
+            eligible_foundation: eligible,
+            score_stats: summarize_samples(&scores)?,
+            total_latency_stats: summarize_samples(&latencies)?,
+        });
+    }
+    summaries.sort_by(|a, b| {
+        b.eligible_foundation
+            .cmp(&a.eligible_foundation)
+            .then_with(|| {
+                b.score_stats
+                    .mean
+                    .partial_cmp(&a.score_stats.mean)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+    });
+    let winner = summaries
+        .first()
+        .filter(|s| s.eligible_foundation)
+        .map(|s| s.candidate);
+    Ok(ThreeWayBenchmarkReport {
+        pass,
+        thermal_state,
+        candidates: summaries,
+        winner,
+    })
+}
+
 mod url_check {
     pub fn validate_loopback_or_remote(raw: &str, allow_remote: bool) -> Result<(), String> {
         let s = raw.trim();
@@ -246,5 +477,59 @@ mod tests {
             ..good
         };
         assert!(leak.validate(false).is_err());
+    }
+
+    #[test]
+    fn u22_30rep_randomized_schedule_and_statistical_report() {
+        let sched = balanced_randomized_schedule(30, 42).expect("30-rep schedule");
+        assert_eq!(sched.len(), 30);
+        let native_first = sched
+            .iter()
+            .filter(|r| r[0] == RouterCandidate::NexusNative)
+            .count();
+        assert_eq!(native_first, 10);
+
+        let stats = summarize_samples(&[100.0, 101.0, 102.0]).expect("stats");
+        assert_eq!(stats.n, 3);
+        assert_eq!(stats.mean, 101.0);
+        assert!(stats.ci95_low < stats.mean && stats.ci95_high > stats.mean);
+
+        let mut trials = Vec::new();
+        for i in 0..30 {
+            let delta = (i % 3) as f64;
+            for (cand, base_q, lat_r, leaky) in [
+                (RouterCandidate::NexusNative, 89.0, 6.0, false),
+                (RouterCandidate::NineRouter, 93.0, 5.0, true),
+                (RouterCandidate::OmniRoute, 86.0, 11.0, false),
+            ] {
+                trials.push(RouterTrialSample {
+                    candidate: cand,
+                    dimensions: RouterScoreDimensions {
+                        task_quality: base_q + delta,
+                        routing_decision: 85.0,
+                        latency_responsiveness: 88.0,
+                        reliability_fallback: 90.0,
+                        resource_efficiency: 87.0,
+                        cost_efficiency: 86.0,
+                        security_isolation: if leaky { 0.0 } else { 98.0 },
+                    },
+                    latency: LatencyBreakdown {
+                        t_routing_ms: lat_r + delta,
+                        t_provider_ms: 14.0,
+                        t_inference_ms: 60.0,
+                        t_transfer_ms: 3.0,
+                    },
+                    gate: SecurityThresholdGate {
+                        exposes_credentials: leaky,
+                        permits_unauthorized_tools: false,
+                    },
+                });
+            }
+        }
+        let report =
+            evaluate_three_way_benchmark(BenchmarkPass::Simulation, ThermalState::Warm, &trials)
+                .expect("report");
+        assert_eq!(report.winner, Some(RouterCandidate::NexusNative));
+        assert!(!report.candidates[2].eligible_foundation);
     }
 }

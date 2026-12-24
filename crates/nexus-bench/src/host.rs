@@ -371,6 +371,25 @@ pub fn local_score(
     )
 }
 
+/// Converts a verified NXDB `model.root` (64 lowercase hex chars = SHA-256 catalog root) into a
+/// raw CIDv1 (`bafkrei...`) so an NXDB model folder has a stable content id without re-hashing its
+/// layer partitions (NXDB-75).
+///
+/// # Errors
+/// `bad_nxdb_root` when `root_hex` is not 64 hex characters.
+pub fn nxdb_root_cid(root_hex: &str) -> Result<String, &'static str> {
+    if root_hex.len() != 64 || !root_hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("bad_nxdb_root");
+    }
+    let bytes = hex::decode(root_hex).map_err(|_| "bad_nxdb_root")?;
+    let digest: [u8; 32] = bytes.try_into().map_err(|_| "bad_nxdb_root")?;
+    Ok(Cid {
+        codec: CODEC_RAW,
+        digest,
+    }
+    .to_string())
+}
+
 /// An installed model that could serve a task.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

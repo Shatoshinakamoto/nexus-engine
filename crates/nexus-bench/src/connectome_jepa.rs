@@ -165,6 +165,147 @@ impl ConnectomeSubgraph {
     }
 }
 
+/// MaleCNS connectome neuron metadata record (`neuPrint` / MaleCNS CC-BY dataset).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MaleCNSNeuronRecord {
+    pub body_id: u64,
+    pub cell_type: String,
+    pub neuropil: String,
+    pub pre_synapses: u32,
+    pub post_synapses: u32,
+    pub attribution: String,
+}
+
+/// Imports a bounded MaleCNS circuit subset, enforcing CC-BY attribution metadata and graph caps.
+pub fn import_malecns_subgraph(
+    neurons: &[MaleCNSNeuronRecord],
+    edges: Vec<SynapseEdge>,
+    decay: f32,
+    threshold: f32,
+) -> Result<ConnectomeSubgraph, String> {
+    if neurons.is_empty() || neurons.len() > MAX_CONNECTOME_NEURONS {
+        return Err(format!(
+            "MaleCNS subgraph neuron count must be 1..={MAX_CONNECTOME_NEURONS}"
+        ));
+    }
+    for n in neurons {
+        if n.cell_type.trim().is_empty() {
+            return Err(format!("neuron {} missing cell_type", n.body_id));
+        }
+        if n.attribution.trim().is_empty() {
+            return Err(format!(
+                "neuron {} missing CC-BY MaleCNS attribution notice",
+                n.body_id
+            ));
+        }
+    }
+    ConnectomeSubgraph::new(neurons.len(), edges, decay, threshold)
+}
+
+/// Sparse connectome / large-graph benchmark output (U23).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SparseGraphBenchmarkResult {
+    pub neuron_count: usize,
+    pub synapse_count: usize,
+    pub ticks: usize,
+    pub total_spikes: u64,
+    pub synapse_evaluations: u64,
+    pub elapsed_us: u64,
+}
+
+/// Benchmarks sparse connectome state updates as a reproducible sparse-graph stress kernel.
+pub fn benchmark_sparse_connectome_graph(
+    net: &mut ConnectomeSubgraph,
+    external_input: &[f32],
+    ticks: usize,
+) -> Result<SparseGraphBenchmarkResult, String> {
+    let start = std::time::Instant::now();
+    let neuron_count = net.potentials.len();
+    let synapse_count = net.edges.len();
+    let spikes = net.simulate(external_input, ticks)?;
+    let elapsed_us = start.elapsed().as_micros().min(u64::MAX as u128) as u64;
+    let total_spikes: u64 = spikes.iter().map(|&s| u64::from(s)).sum();
+    Ok(SparseGraphBenchmarkResult {
+        neuron_count,
+        synapse_count,
+        ticks,
+        total_spikes,
+        synapse_evaluations: (synapse_count as u64).saturating_mul(ticks as u64),
+        elapsed_us,
+    })
+}
+
+/// Proposed action emitted by a JEPA world model or adaptive connectome agent (`EnvironmentAdapter`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EnvironmentActionProposal {
+    pub action_id: String,
+    pub confidence: f32,
+    pub proposed_delta: f32,
+    pub trusted_policy_authority: bool,
+}
+
+/// Result of passing an untrusted model/connectome proposal through the deterministic safety envelope.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoundedEnvironmentDecision {
+    pub accepted: bool,
+    pub action_id: String,
+    pub clamped_delta: f32,
+    pub reason: String,
+}
+
+/// Deterministic Rust safety envelope preventing JEPA/connectome outputs from acting as trusted policy.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeterministicSafetyEnvelope {
+    pub allowed_actions: Vec<String>,
+    pub max_abs_delta: f32,
+    pub min_confidence: f32,
+}
+
+impl DeterministicSafetyEnvelope {
+    pub fn evaluate(&self, proposal: &EnvironmentActionProposal) -> BoundedEnvironmentDecision {
+        if proposal.trusted_policy_authority {
+            return BoundedEnvironmentDecision {
+                accepted: false,
+                action_id: proposal.action_id.clone(),
+                clamped_delta: 0.0,
+                reason: "world-model/connectome predictions cannot hold trusted policy authority"
+                    .into(),
+            };
+        }
+        if !self
+            .allowed_actions
+            .iter()
+            .any(|a| a == &proposal.action_id)
+        {
+            return BoundedEnvironmentDecision {
+                accepted: false,
+                action_id: proposal.action_id.clone(),
+                clamped_delta: 0.0,
+                reason: "action_id outside deterministic sandbox allowlist".into(),
+            };
+        }
+        if !proposal.confidence.is_finite()
+            || !proposal.proposed_delta.is_finite()
+            || proposal.confidence < self.min_confidence
+        {
+            return BoundedEnvironmentDecision {
+                accepted: false,
+                action_id: proposal.action_id.clone(),
+                clamped_delta: 0.0,
+                reason: "proposal confidence or delta invalid / below threshold".into(),
+            };
+        }
+        let cap = self.max_abs_delta.abs();
+        let clamped = proposal.proposed_delta.clamp(-cap, cap);
+        BoundedEnvironmentDecision {
+            accepted: true,
+            action_id: proposal.action_id.clone(),
+            clamped_delta: clamped,
+            reason: "accepted within deterministic safety envelope".into(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -231,5 +372,74 @@ mod tests {
         assert!(spikes[0] >= 1 && spikes[1] >= 1);
 
         assert!(ConnectomeSubgraph::new(MAX_CONNECTOME_NEURONS + 1, vec![], 0.5, 1.0).is_err());
+    }
+
+    #[test]
+    fn u23_u24_malecns_import_sparse_bench_and_safety_envelope() {
+        let missing_attr = vec![MaleCNSNeuronRecord {
+            body_id: 1001,
+            cell_type: "DNp01".into(),
+            neuropil: "GNG".into(),
+            pre_synapses: 12,
+            post_synapses: 8,
+            attribution: String::new(),
+        }];
+        assert!(import_malecns_subgraph(&missing_attr, vec![], 0.5, 1.0).is_err());
+
+        let valid = vec![
+            MaleCNSNeuronRecord {
+                body_id: 1001,
+                cell_type: "DNp01".into(),
+                neuropil: "GNG".into(),
+                pre_synapses: 12,
+                post_synapses: 8,
+                attribution: "MaleCNS (HHMI Janelia / Google Research, CC-BY-4.0)".into(),
+            },
+            MaleCNSNeuronRecord {
+                body_id: 1002,
+                cell_type: "DNa02".into(),
+                neuropil: "LAL".into(),
+                pre_synapses: 9,
+                post_synapses: 14,
+                attribution: "MaleCNS (HHMI Janelia / Google Research, CC-BY-4.0)".into(),
+            },
+        ];
+        let mut net = import_malecns_subgraph(
+            &valid,
+            vec![SynapseEdge {
+                pre: 0,
+                post: 1,
+                weight: 1.4,
+            }],
+            0.5,
+            1.0,
+        )
+        .expect("malecns import");
+        let bench = benchmark_sparse_connectome_graph(&mut net, &[1.5, 0.0], 10).expect("bench");
+        assert_eq!(bench.neuron_count, 2);
+        assert_eq!(bench.synapse_evaluations, 10);
+        assert!(bench.total_spikes >= 1);
+
+        let envelope = DeterministicSafetyEnvelope {
+            allowed_actions: vec!["step_forward".into(), "turn_left".into()],
+            max_abs_delta: 0.25,
+            min_confidence: 0.6,
+        };
+        let clamped = envelope.evaluate(&EnvironmentActionProposal {
+            action_id: "step_forward".into(),
+            confidence: 0.9,
+            proposed_delta: 4.5,
+            trusted_policy_authority: false,
+        });
+        assert!(clamped.accepted);
+        assert!((clamped.clamped_delta - 0.25).abs() < 1e-6);
+
+        let blocked = envelope.evaluate(&EnvironmentActionProposal {
+            action_id: "exec_shell".into(),
+            confidence: 0.99,
+            proposed_delta: 0.1,
+            trusted_policy_authority: false,
+        });
+        assert!(!blocked.accepted);
     }
 }

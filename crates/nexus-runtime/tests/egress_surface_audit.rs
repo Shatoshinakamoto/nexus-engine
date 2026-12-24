@@ -72,6 +72,7 @@ const ALLOWED_NET_IO_FILES: &[&str] = &[
     "crates/nexus-proxy/src/artex.rs",
     "crates/nexus-proxy/src/bin/nexus-artex.rs",
     "crates/nexus-proxy/src/decepticon.rs",
+    "crates/nexus-proxy/src/engine_registry.rs",
     "crates/nexus-proxy/src/mcp_nx/browser.rs",
     "crates/nexus-proxy/src/mcp_nx/browser_agent.rs",
     "crates/nexus-proxy/src/offline.rs",

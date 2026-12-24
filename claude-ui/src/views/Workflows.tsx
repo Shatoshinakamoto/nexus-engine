@@ -459,6 +459,15 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
       </Card>
       <Card title="Result" subtitle="Output of the last run in this window.">
         {last ? <RunResult run={last} /> : <EmptyState icon="play" title="Not run yet">Run the workflow to see each step's output here.</EmptyState>}
+        <div className="card flat" style={{ marginTop: 12, padding: 10 }}>
+          <div className="row" style={{ marginBottom: 6 }}>
+            <strong>Stage Model Routing & Budget Policy (workflow-v1)</strong>
+            <Badge tone="info">Fail-closed</Badge>
+          </div>
+          <div className="small muted">
+            Extract / Classify → Fast / Cheap · Implement (Isolated Worktree) → Balanced Worker · Plan Architecture, Security Audit & Final Verify → Strong Orchestrator.
+          </div>
+        </div>
       </Card>
     </div>
   );

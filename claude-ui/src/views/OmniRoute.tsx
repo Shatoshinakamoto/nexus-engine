@@ -5,12 +5,16 @@
  * Security references: CWE-918 (loopback validation), CWE-522 (no UI secret exposure), CWE-79.
  */
 import { useMemo, useState } from "react";
-import { Badge, Button, Callout, Card, Field, Input, Page, TableWrap, Tabs } from "../components/ui";
+import { Badge, Button, Callout, Card, Field, Input, Page, Select, TableWrap, Tabs } from "../components/ui";
 import {
   BENCHMARK_CATEGORIES,
+  generateBalancedTrialSchedule,
   scoreAndRankRouters,
+  summarizeTrials,
   validateOmniRouteUrl,
+  type BenchmarkPass,
   type RouterComparisonEntry,
+  type ThermalState,
 } from "../lib/routerComparison";
 
 const BASELINE_PENDING: RouterComparisonEntry[] = [
@@ -75,21 +79,27 @@ const BASELINE_PENDING: RouterComparisonEntry[] = [
 
 export function OmniRouteView() {
   const [tab, setTab] = useState("compare");
+  const [thermal, setThermal] = useState<ThermalState>("cold");
+  const [passMode, setPassMode] = useState<BenchmarkPass>("pass1_simulation");
   const [sidecarUrl, setSidecarUrl] = useState("http://127.0.0.1:20128");
   const urlCheck = useMemo(() => validateOmniRouteUrl(sidecarUrl, false), [sidecarUrl]);
   const ranked = useMemo(() => scoreAndRankRouters(BASELINE_PENDING), []);
+  const schedule = useMemo(() => generateBalancedTrialSchedule(30, 42), []);
+  const baselineSummary = useMemo(() => summarizeTrials(ranked.map((r) => r.tTotalMs)), [ranked]);
 
   return (
     <Page
       title="OmniRoute & Router Comparison"
-      description="Controlled 3-way evaluation across Nexus Native Router, 9Router-Nexus, and OmniRoute-Nexus (U22)"
+      description="Controlled 3-way evaluation across Native Router, 9Router, and OmniRoute (30-rep Cold/Warm, Pass 1 Simulation vs Pass 2 Real)"
       actions={
         <Tabs
           label="OmniRoute and comparison sections"
           tabs={[
-            { value: "compare", label: "3-Way Scorecard" },
-            { value: "categories", label: "Benchmark Categories" },
-            { value: "sidecar", label: "OmniRoute Sidecar" },
+            { value: "compare", label: "Router Comparison" },
+            { value: "results", label: "Benchmark Results" },
+            { value: "native", label: "Native Router" },
+            { value: "router9", label: "9Router" },
+            { value: "sidecar", label: "OmniRoute" },
           ]}
           value={tab}
           onChange={setTab}
@@ -98,6 +108,33 @@ export function OmniRouteView() {
     >
       {tab === "compare" ? (
         <div className="stack">
+          <div className="row" style={{ gap: 12 }}>
+            <Field label="Thermal Run Mode" htmlFor="cmp-thermal">
+              <Select
+                id="cmp-thermal"
+                value={thermal}
+                onChange={(e) => setThermal(e.target.value as ThermalState)}
+                options={[
+                  { value: "cold", label: "Cold Start (fresh process / cleared KV cache)" },
+                  { value: "warm", label: "Warm Run (steady-state pool)" },
+                ]}
+              />
+            </Field>
+            <Field label="Evaluation Pass" htmlFor="cmp-pass">
+              <Select
+                id="cmp-pass"
+                value={passMode}
+                onChange={(e) => setPassMode(e.target.value as BenchmarkPass)}
+                options={[
+                  { value: "pass1_simulation", label: "Pass 1: Deterministic Simulation" },
+                  { value: "pass2_real", label: "Pass 2: Real Workload Matrix" },
+                ]}
+              />
+            </Field>
+          </div>
+          <Callout tone="info" title={`Balanced 30-Repetition Randomized Schedule (${thermal}, ${passMode})`}>
+            {`30 balanced ABC/BCA/CAB permutations prepared · Sample count: n=${baselineSummary.n}, 95% CI=[${baselineSummary.ci95Low}, ${baselineSummary.ci95High}] ms. First trial order: ${schedule[0]?.join(" -> ")}.`}
+          </Callout>
           <Callout tone="info" title="Empirical comparison policy">
             Weighting: 30% Task Quality · 20% Routing Decision · 15% Latency · 10% Reliability · 10% Efficiency · 10% Cost · 5% Security.
             Any candidate exposing provider secrets or permitting unapproved tools is automatically disqualified from becoming the production foundation.
@@ -137,25 +174,43 @@ export function OmniRouteView() {
         </div>
       ) : null}
 
-      {tab === "categories" ? (
-        <Card title="11-Category Evaluation Matrix (A–K)" subtitle="Deliberately marked Pending until measured runs with 30+ repetitions finish">
-          <TableWrap label="Benchmark categories">
-            <table className="table">
-              <thead>
-                <tr><th>Category</th><th>9Router-Nexus</th><th>OmniRoute-Nexus</th><th>Nexus Native</th></tr>
-              </thead>
-              <tbody>
-                {BENCHMARK_CATEGORIES.map((cat) => (
-                  <tr key={cat}>
-                    <td>{cat}</td>
-                    <td><Badge tone="neutral">Pending</Badge></td>
-                    <td><Badge tone="neutral">Pending</Badge></td>
-                    <td><Badge tone="neutral">Pending</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
+      {tab === "results" ? (
+        <div className="stack">
+          <Card title="11-Category Evaluation Matrix (A-K)" subtitle={`Deliberately marked Pending until measured ${thermal} / ${passMode} 30-rep runs complete`}>
+            <TableWrap label="Benchmark categories">
+              <table className="table">
+                <thead>
+                  <tr><th>Category</th><th>9Router-Nexus</th><th>OmniRoute-Nexus</th><th>Nexus Native</th></tr>
+                </thead>
+                <tbody>
+                  {BENCHMARK_CATEGORIES.map((cat) => (
+                    <tr key={cat}>
+                      <td>{cat}</td>
+                      <td><Badge tone="neutral">Pending</Badge></td>
+                      <td><Badge tone="neutral">Pending</Badge></td>
+                      <td><Badge tone="neutral">Pending</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          </Card>
+        </div>
+      ) : null}
+
+      {tab === "native" ? (
+        <Card title="Nexus Native Router (nexus-proxy)" subtitle="Default in-process Rust router with fail-closed policy enforcement">
+          <Callout tone="ok" title="Active Baseline Foundation">
+            Handles /nexus/route, budget caps, workflow-v1 guardrails, and hardware-aware model tiering without exposing credentials to the UI.
+          </Callout>
+        </Card>
+      ) : null}
+
+      {tab === "router9" ? (
+        <Card title="9Router-Nexus Adapter" subtitle="Maintained independently for controlled 3-way evaluation and fallback validation">
+          <Callout tone="info" title="Isolated Comparator">
+            Evaluated side-by-side in Pass 1 Simulation and Pass 2 Real Workloads under redacted telemetry rules (no API key exposure in stats).
+          </Callout>
         </Card>
       ) : null}
 
