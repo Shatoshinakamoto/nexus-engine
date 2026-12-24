@@ -339,3 +339,46 @@ export function setDynamicPeerTier(tier: "free" | "paid" | "auto"): void {
     // ignore storage failures
   }
 }
+
+const MCP_ROUTE_KEY = "nexus.mcp.routeMode";
+const MCP_CONTAINMENT_KEY = "nexus.mcp.containment";
+
+export function mcpRouteMode(): "peer-sandbox" | "local-host" | "hybrid" {
+  try {
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem(MCP_ROUTE_KEY) : null;
+    if (raw === "local-host" || raw === "hybrid") return raw;
+  } catch {
+    // ignore
+  }
+  return "peer-sandbox";
+}
+
+export function setMcpRouteMode(mode: "peer-sandbox" | "local-host" | "hybrid"): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(MCP_ROUTE_KEY, mode);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function mcpContainmentBackend(): "bubblewrap" | "podman" | "docker" | "vm" | "direct" {
+  try {
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem(MCP_CONTAINMENT_KEY) : null;
+    if (raw === "podman" || raw === "docker" || raw === "vm" || raw === "direct") return raw;
+  } catch {
+    // ignore
+  }
+  return "bubblewrap";
+}
+
+export function setMcpContainmentBackend(backend: "bubblewrap" | "podman" | "docker" | "vm" | "direct"): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(MCP_CONTAINMENT_KEY, backend);
+    }
+  } catch {
+    // ignore
+  }
+}

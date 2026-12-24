@@ -13,9 +13,22 @@ import { useBridge } from "../../lib/bridge-context";
 import {
   dynamicPeerScalingEnabled,
   dynamicPeerTier,
+  mcpContainmentBackend,
+  mcpRouteMode,
   setDynamicPeerScalingEnabled,
   setDynamicPeerTier,
+  setMcpContainmentBackend,
+  setMcpRouteMode,
 } from "../../lib/layoutPrefs";
+import {
+  CONTAINMENT_LABEL,
+  formatMcpRouteBadge,
+  MCP_ROUTE_LABEL,
+  SANDBOX_TEMPLATE_LABEL,
+  type ContainmentBackend,
+  type McpRouteMode,
+  type SandboxTemplateKind,
+} from "../../lib/mcpRouting";
 import {
   applyPeerDropEvents,
   buildMissionControlSnapshot,
@@ -57,6 +70,27 @@ const CAP_OPTIONS = [
   { value: "16", label: "16 peers" },
 ];
 
+const MCP_ROUTE_OPTIONS: { value: McpRouteMode; label: string }[] = [
+  { value: "peer-sandbox", label: MCP_ROUTE_LABEL["peer-sandbox"] },
+  { value: "local-host", label: MCP_ROUTE_LABEL["local-host"] },
+  { value: "hybrid", label: MCP_ROUTE_LABEL.hybrid },
+];
+
+const CONTAINMENT_OPTIONS: { value: ContainmentBackend; label: string }[] = [
+  { value: "bubblewrap", label: CONTAINMENT_LABEL.bubblewrap },
+  { value: "podman", label: CONTAINMENT_LABEL.podman },
+  { value: "docker", label: CONTAINMENT_LABEL.docker },
+  { value: "vm", label: CONTAINMENT_LABEL.vm },
+  { value: "direct", label: CONTAINMENT_LABEL.direct },
+];
+
+const SANDBOX_TEMPLATE_OPTIONS: { value: SandboxTemplateKind; label: string }[] = [
+  { value: "language-runtime", label: SANDBOX_TEMPLATE_LABEL["language-runtime"] },
+  { value: "docker-compose", label: SANDBOX_TEMPLATE_LABEL["docker-compose"] },
+  { value: "podman-compose", label: SANDBOX_TEMPLATE_LABEL["podman-compose"] },
+  { value: "kernel-microvm", label: SANDBOX_TEMPLATE_LABEL["kernel-microvm"] },
+];
+
 export default function DevelopTeams(props: DevPanelProps) {
   const bridge = useBridge();
   const [roles, setRoles] = useState<CoordRoleRec[]>([]);
@@ -68,6 +102,9 @@ export default function DevelopTeams(props: DevPanelProps) {
   const [manualPeerId, setManualPeerId] = useState("");
   const [approvedIds, setApprovedIds] = useState<Record<string, boolean>>({});
   const [droppedPeers] = useState<ReadonlySet<string>>(() => new Set());
+  const [routeMode, setRouteMode] = useState<McpRouteMode>(() => mcpRouteMode());
+  const [containment, setContainment] = useState<ContainmentBackend>(() => mcpContainmentBackend());
+  const [sandboxTemplate, setSandboxTemplate] = useState<SandboxTemplateKind>("language-runtime");
 
   const refreshRoles = useCallback(async () => {
     const r = await bridge.coord.get(props.projectId);
@@ -138,6 +175,9 @@ export default function DevelopTeams(props: DevPanelProps) {
         subtitle={snapshot.modeSummary}
         actions={
           <div className="row wrap">
+            <Badge tone={routeMode === "peer-sandbox" ? "ok" : "info"}>
+              {formatMcpRouteBadge({ routeMode, containment, sandboxTemplate })}
+            </Badge>
             {snapshot.pendingSync ? <Badge tone="warn">Pending Sync &amp; Merge</Badge> : null}
             <Button
               size="sm"
@@ -232,6 +272,43 @@ export default function DevelopTeams(props: DevPanelProps) {
                 </label>
               </>
             ) : null}
+          </div>
+          <div className="row wrap" style={{ gap: "0.75rem", alignItems: "flex-end" }}>
+            <label className="stack" style={{ minWidth: "17rem" }}>
+              <span className="small muted">MCP tool routing (MCP-ROUTE-01)</span>
+              <Select
+                aria-label="MCP tool routing"
+                value={routeMode}
+                onChange={(e) => {
+                  const next = e.target.value as McpRouteMode;
+                  setRouteMode(next);
+                  setMcpRouteMode(next);
+                }}
+                options={MCP_ROUTE_OPTIONS}
+              />
+            </label>
+            <label className="stack" style={{ minWidth: "15rem" }}>
+              <span className="small muted">Local containment backend (MCP-ROUTE-02)</span>
+              <Select
+                aria-label="Local containment backend"
+                value={containment}
+                onChange={(e) => {
+                  const next = e.target.value as ContainmentBackend;
+                  setContainment(next);
+                  setMcpContainmentBackend(next);
+                }}
+                options={CONTAINMENT_OPTIONS}
+              />
+            </label>
+            <label className="stack" style={{ minWidth: "15rem" }}>
+              <span className="small muted">Peer sandbox environment (SBX-CLOUD-01)</span>
+              <Select
+                aria-label="Peer sandbox environment"
+                value={sandboxTemplate}
+                onChange={(e) => setSandboxTemplate(e.target.value as SandboxTemplateKind)}
+                options={SANDBOX_TEMPLATE_OPTIONS}
+              />
+            </label>
           </div>
           <p className="small muted">{EXECUTION_MODE_HINT[mode]}</p>
         </div>

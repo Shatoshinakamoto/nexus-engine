@@ -29,10 +29,14 @@ import {
   dynamicPeerScalingEnabled,
   dynamicPeerTier,
   keepWarmEnabled,
+  mcpContainmentBackend,
+  mcpRouteMode,
   setAppearanceExtras,
   setDynamicPeerScalingEnabled,
   setDynamicPeerTier,
   setKeepWarmEnabled,
+  setMcpContainmentBackend,
+  setMcpRouteMode,
   useAppearanceExtras,
   type AccentId,
   type UiScale,
@@ -438,6 +442,8 @@ function Chat({ config, update }: SectionProps) {
   const [keepWarm, setKeepWarm] = useState(() => keepWarmEnabled());
   const [peerScale, setPeerScale] = useState(() => dynamicPeerScalingEnabled());
   const [peerTier, setPeerTier] = useState(() => dynamicPeerTier());
+  const [mcpRoute, setMcpRoute] = useState(() => mcpRouteMode());
+  const [mcpContainment, setMcpContainment] = useState(() => mcpContainmentBackend());
   return (
     <div className="stack">
       <Card title="Chat">
@@ -496,6 +502,40 @@ function Chat({ config, update }: SectionProps) {
               />
             </Field>
           ) : null}
+          <Field label="Default MCP tool routing (MCP-ROUTE-01)" htmlFor="mcp-route-mode" hint="Choose whether models use Peer Sandbox Only, Local Host MCP Only, or Hybrid.">
+            <Select
+              id="mcp-route-mode"
+              value={mcpRoute}
+              onChange={(e) => {
+                const next = e.target.value as "peer-sandbox" | "local-host" | "hybrid";
+                setMcpRoute(next);
+                setMcpRouteMode(next);
+              }}
+              options={[
+                { value: "peer-sandbox", label: "Peer Sandbox Only (remote, zero local access)" },
+                { value: "local-host", label: "Local Host MCP Only (your installed tools)" },
+                { value: "hybrid", label: "Hybrid (Peer Sandbox + Approved Local MCP)" },
+              ]}
+            />
+          </Field>
+          <Field label="Local MCP containment backend (MCP-ROUTE-02)" htmlFor="mcp-containment" hint="Containment boundary used when a peer or model invokes local MCP tools.">
+            <Select
+              id="mcp-containment"
+              value={mcpContainment}
+              onChange={(e) => {
+                const next = e.target.value as "bubblewrap" | "podman" | "docker" | "vm" | "direct";
+                setMcpContainment(next);
+                setMcpContainmentBackend(next);
+              }}
+              options={[
+                { value: "bubblewrap", label: "Bubblewrap (bwrap namespace)" },
+                { value: "podman", label: "Podman (rootless container)" },
+                { value: "docker", label: "Docker (isolated container)" },
+                { value: "vm", label: "VM / microVM (kernel & OS audit lab)" },
+                { value: "direct", label: "Direct host (uncontained, opt-in only)" },
+              ]}
+            />
+          </Field>
           <div>
             <Button
               size="sm"
