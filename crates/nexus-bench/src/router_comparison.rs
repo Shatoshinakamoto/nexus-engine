@@ -489,7 +489,7 @@ mod tests {
             .count();
         assert_eq!(native_first, 10);
 
-        let stats = summarize_samples(&vec![100.0, 101.0, 102.0]).expect("stats");
+        let stats = summarize_samples(&[100.0, 101.0, 102.0]).expect("stats");
         assert_eq!(stats.n, 3);
         assert_eq!(stats.mean, 101.0);
         assert!(stats.ci95_low < stats.mean && stats.ci95_high > stats.mean);
