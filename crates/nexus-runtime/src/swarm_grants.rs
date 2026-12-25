@@ -19,7 +19,7 @@
 //!   else.
 //! - CWE-347 / CWE-294 / CWE-613: `nexus_swarm::grant::verify` (pinned issuer, Ed25519, canonical form, window) and
 //!   the store's replay list; this node must be a member, and must hold the granted model (CWE-863).
-//! - CWE-400: 16 KiB body cap for grants; the profile gate caps every body and concurrent request.
+//! - CWE-400: 24 KiB body cap for grants (`grant::MAX_ENVELOPE_BYTES`); the profile gate caps every body and concurrent request.
 //! - CWE-200 / CWE-209: status shows member counts, never other members' keys; errors are fixed codes.
 //! - NIST AU-2 / CWE-117: accepted, refused and revoked grants are fixed-text security events.
 //!
