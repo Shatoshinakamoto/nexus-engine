@@ -4,6 +4,10 @@
 //          (`NEXUS_REGISTERED_ENGINES`), model routing with bearer token auth,
 //          Ollama/runtime fallback preservation, SSRF rejection, and bounded
 //          502 handling when a registered engine misbehaves.
+// Security controls:
+//   - SSRF host/scheme rejection (CWE-918, OWASP A10).
+//   - Bearer token scoping per registered engine (CWE-287, NIST IA-2).
+//   - Bounded upstream error bodies on 502 responses (CWE-400, CWE-209).
 // =============================================================================
 
 use axum::body::Body;

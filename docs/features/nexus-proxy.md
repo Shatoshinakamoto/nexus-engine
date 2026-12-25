@@ -51,6 +51,9 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/nexus/tools/execute` | `POST` | Verifier-gated tool execution pipeline; local archival failures return `success: false`, Gateway archival failures return HTTP 500 |
 | `/nexus/workflows/execute`| `POST` | Declarative multi-step workflow execution |
 | `/v1/nexus/engines` | `GET` | Redacted summary of operator-registered external engines (`ALR-2`: label, URL, models, `has_token`; tokens never returned) |
+| `/v1/nexus/mcp/approvals` | `GET` | Shell-only list of pending MCP-NX confirmation cards (`NTI-103`, gated by `NEXUS_MCP_NX_EXEC=1` and separate `NEXUS_MCP_NX_APPROVER_TOKEN`, fail closed) |
+| `/v1/nexus/mcp/approvals/decide` | `POST` | Shell-only decline or release of one pending MCP-NX card (`NTI-103`, gated by `NEXUS_MCP_NX_EXEC=1` and `NEXUS_MCP_NX_APPROVER_TOKEN`, single-use) |
+| `/v1/nexus/browser-agent/run` | `POST` | Opt-in browser-agent request route (`NTI-110`, gated by `NEXUS_BROWSER_AGENT=1`); rejects caller-supplied approval arguments and returns `202 approval_required` for the `NTI-78` approval pipe |
 | `/nexus/memories` | `GET` / `POST` | Lists session/global episodic memories (`GET`) or inserts/updates an episodic memory record (`POST`) |
 | `/nexus/memories/delete` | `POST` | Deletes an episodic memory record by `id` (and optional `session_id` scope) |
 | `/nexus/failures` | `GET` | Lists active Failure Memory loop blocks (optionally filtered by `session_id`) |

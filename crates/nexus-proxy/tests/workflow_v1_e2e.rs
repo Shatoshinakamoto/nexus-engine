@@ -7,6 +7,10 @@
 //          artifacts, digest/traversal/cross-tenant checks & purge), and WFR-9
 //          (strictly bound single-use approvals & passed/failed/skipped/not_run
 //          verification verdicts).
+// Security controls:
+//   - Authenticated principal tokens stored as SHA-256 digests (CWE-287, NIST IA-2).
+//   - Cross-tenant isolation and revocation/expiry enforcement (CWE-639, CWE-284, OWASP A01).
+//   - Artifact digest checks, path traversal rejection, and bounded storage (CWE-22, CWE-345, CWE-400).
 // =============================================================================
 
 use axum::body::Body;
