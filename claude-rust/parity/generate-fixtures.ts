@@ -650,6 +650,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "sliceFuseStart",
   "gpuCheckStart",
   "gpuAdapters",
+  "gpuInventory",
+  "gpuPlacement",
   "gpuTensors",
   "gpuBenchStart",
   "nxuSignStart",

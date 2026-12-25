@@ -879,6 +879,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "gpuCheckStart" => EndpointCall::post("/v1/nexus/tasks/gpu-check", Value::Object(pick_keys(&o, &["confirmed"]))),
         // Lists adapters only; nothing runs on any GPU (GPU safety).
         "gpuAdapters" => EndpointCall::get("/v1/nexus/gpu/adapters"),
+        // MDC-6 / MDC-16: read-only multi-backend device inventory and advisory MDC-9 placement plan (no device created).
+        "gpuInventory" => EndpointCall::get("/v1/nexus/gpu/inventory"),
+        "gpuPlacement" => EndpointCall::get("/v1/nexus/gpu/placement"),
         "gpuTensors" => EndpointCall::post("/v1/nexus/gpu/tensors", Value::Object(pick_keys(&o, &["model"]))),
         "gpuBenchStart" => EndpointCall::post(
             "/v1/nexus/tasks/gpu-bench",

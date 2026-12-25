@@ -321,6 +321,8 @@ export const RUNTIME_ACTIONS = [
   "sliceFuseStart",
   "gpuCheckStart",
   "gpuAdapters",
+  "gpuInventory",
+  "gpuPlacement",
   "gpuTensors",
   "gpuBenchStart",
   "nxuSignStart",

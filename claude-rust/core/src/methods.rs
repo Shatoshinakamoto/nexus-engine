@@ -232,7 +232,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 190] = [
+pub const RUNTIME_ACTIONS: [&str; 192] = [
     "health",
     "models",
     "safeguardsGet",
@@ -403,6 +403,8 @@ pub const RUNTIME_ACTIONS: [&str; 190] = [
     "sliceFuseStart",
     "gpuCheckStart",
     "gpuAdapters",
+    "gpuInventory",
+    "gpuPlacement",
     "gpuTensors",
     "gpuBenchStart",
     "nxuSignStart",
