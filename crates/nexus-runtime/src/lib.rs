@@ -63,6 +63,8 @@ pub mod fullstack_ecosystem_routes;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
 pub mod northpole_colibri_v2;
+/// MDC-3 / CCR-1: opt-in NUMA-aware worker-pool planner and P/E-core foreground isolation policy.
+pub mod numa_pools;
 /// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
 pub mod ocr;
 pub(crate) mod ocr_trocr_model;
@@ -71,6 +73,8 @@ pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
 pub mod speculative_branch;
+/// RTM-13: opt-in superposed drafts cost gate and KV-budget planner (gated by RTM-6 width cost).
+pub mod superposed_drafts;
 pub mod uacl_opt_in;
 /// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
 pub mod universal_matrix;
@@ -78,6 +82,10 @@ pub mod universal_matrix;
 pub mod video_frames;
 pub mod video_produce;
 pub mod video_zero;
+/// RCR-9 (opt-in): draft-only width sub-model head/FFN mask planner with dynamic promotion.
+pub mod width_submodel;
+/// RTM-15: opt-in assembly-line workflow stations with Little's Law WIP sizing.
+pub mod workflow_stations;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).

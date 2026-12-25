@@ -72,6 +72,11 @@ pub struct GrantSettings {
     pub accept: bool,
     /// Pinned issuer keys (64 lowercase hex Ed25519 public keys, at most [`crate::grant::MAX_ISSUERS`]).
     pub issuers: Vec<String>,
+    /// Pinned ML-DSA-65 issuer key ids (16 lowercase hex SHA-256 prefixes, matching `nxu::trusted_pq_keys`;
+    /// at most [`crate::grant::MAX_ISSUERS`]). When non-empty, only v2 hybrid grants from one of these keys pass.
+    pub pq_issuers: Vec<String>,
+    /// Refuse classical-only (v1) grants even when `NEXUS_REQUIRE_PQ` is unset (`CCR-2`, `NTI-106` part 2).
+    pub require_pq: bool,
     /// "Head only" runs (P2P-AI ADR-039 M6 option B): a staged generation through the p2p profile may run without a
     /// grant, with this node as head and its stage peers found by NEXUS's own peering (the peers' own scopes decide,
     /// as on the management route). Off by default; counts only while `accept` is on and an issuer is pinned
@@ -231,6 +236,13 @@ fn valid_node_id(s: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+/// 16 lowercase hex characters (ML-DSA-65 key id, SHA-256 prefix of the raw public key).
+fn valid_pq_key_id(s: &str) -> bool {
+    s.len() == 16
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 impl SwarmSettings {
     /// Check every rule; see the module header.
     pub fn validate(&self) -> Result<(), String> {
@@ -293,6 +305,14 @@ impl SwarmSettings {
                 "swarm settings: a grant issuer is not a 64-character lowercase hex key".into(),
             );
         }
+        if self.grants.pq_issuers.len() > crate::grant::MAX_ISSUERS
+            || !self.grants.pq_issuers.iter().all(|p| valid_pq_key_id(p))
+        {
+            return Err(format!(
+                "swarm settings: pq_issuers takes at most {} 16-character lowercase hex key ids",
+                crate::grant::MAX_ISSUERS
+            ));
+        }
         // SECURITY: bounded so start-up minting and the requirement stay finite (CWE-400).
         if self.advert_work_bits > crate::work::MAX_WORK_BITS
             || self.min_peer_work_bits > crate::work::MAX_WORK_BITS
@@ -349,6 +369,21 @@ impl SwarmSettings {
             .iter()
             .filter_map(|h| hex::decode(h).ok()?.try_into().ok())
             .collect()
+    }
+
+    /// Pinned ML-DSA-65 grant issuer key ids; empty while `grants.accept` is off (deny by default).
+    pub fn grant_pq_issuers(&self) -> Vec<String> {
+        if !self.grants.accept {
+            return Vec::new();
+        }
+        self.grants.pq_issuers.clone()
+    }
+
+    /// Effective post-quantum requirement for grants: desktop setting OR `NEXUS_REQUIRE_PQ` (`CCR-2`).
+    pub fn grant_require_pq(&self) -> bool {
+        self.grants.require_pq
+            || !self.grants.pq_issuers.is_empty()
+            || nexus_pq_sign::Policy::from_env().require_pq
     }
 
     /// Whether grantless "head only" runs are allowed through the p2p profile: `grants.own_peering` **and** grants
@@ -503,6 +538,17 @@ mod tests {
         let old: SwarmSettings =
             serde_json::from_str(r#"{"grants":{"accept":true,"issuers":[]}}"#).unwrap();
         assert!(!old.grants.own_peering);
+        assert!(old.grants.pq_issuers.is_empty());
+        assert!(!old.grants.require_pq);
+        // Valid 16-hex ML-DSA key id accepted; denied while grants.accept is off, returned when on.
+        s.grants.pq_issuers.push("0123456789abcdef".into());
+        assert!(s.validate().is_ok());
+        assert!(s.grant_pq_issuers().is_empty());
+        s.grants.accept = true;
+        assert_eq!(s.grant_pq_issuers(), vec!["0123456789abcdef".to_string()]);
+        assert!(s.grant_require_pq());
+        s.grants.pq_issuers = vec!["0123456789ABCDEF".into()];
+        assert!(s.validate().is_err());
     }
 
     fn tmpfile(tag: &str) -> std::path::PathBuf {
