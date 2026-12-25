@@ -99,6 +99,13 @@ function taskId(b: unknown): string {
   return id;
 }
 
+function wfJobId(b: unknown): string {
+  const id = param(obj(b).job_id, "");
+  // SECURITY: workflow-v1 job id must be one safe path segment without dots or slashes (CWE-22).
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)) throw new Error("Invalid job_id");
+  return id;
+}
+
 /** Copies only the allow-listed keys of `o` (prototype keys can never be listed, so they never pass; CWE-1321). */
 function pick(o: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -215,6 +222,42 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   artexHealth: () => ({ method: "POST", path: "/v1/nexus/artex/health", body: {} }),
   artexCreateEngagement: (b) => ({ method: "POST", path: "/v1/nexus/artex/engagements", body: pick(obj(b), ["name", "goal", "scope_targets"]) }),
   artexFindings: () => ({ method: "GET", path: "/v1/nexus/artex/findings" }),
+  // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+  registeredEnginesList: () => ({ method: "GET", path: "/v1/nexus/engines" }),
+  workflowV1Submit: (b) => ({ method: "POST", path: "/v1/nexus/workflows", body: obj(b) }),
+  workflowV1Status: (b) => {
+    const o = obj(b);
+    return { method: "GET", path: `/v1/nexus/workflows/${wfJobId(o)}?tenant_id=${enc(param(o.tenant_id, ""))}` };
+  },
+  workflowV1Events: (b) => {
+    const o = obj(b);
+    const a = o.after_sequence;
+    const after = typeof a === "number" && Number.isSafeInteger(a) && a >= 0 ? a : 0;
+    return {
+      method: "GET",
+      path: `/v1/nexus/workflows/${wfJobId(o)}/events?tenant_id=${enc(param(o.tenant_id, ""))}&after_sequence=${after}&limit=${intParam(o.limit, 50, 500)}`,
+    };
+  },
+  workflowV1Cancel: (b) => {
+    const o = obj(b);
+    return { method: "POST", path: `/v1/nexus/workflows/${wfJobId(o)}/cancel`, body: pick(o, ["tenant_id"]) };
+  },
+  workflowV1Approve: (b) => {
+    const o = obj(b);
+    return {
+      method: "POST",
+      path: `/v1/nexus/workflows/${wfJobId(o)}/approvals`,
+      body: pick(o, ["tenant_id", "task_id", "approval_id", "approver_id", "decision", "approved_digest", "expires_at_ms"]),
+    };
+  },
+  workflowV1Verify: (b) => {
+    const o = obj(b);
+    return {
+      method: "POST",
+      path: `/v1/nexus/workflows/${wfJobId(o)}/verify`,
+      body: pick(o, ["tenant_id", "task_id", "verdict", "evidence_digest", "checks_passed"]),
+    };
+  },
 };
 
 /** catdb operations the window may run (the same list as CATDB_OPS in claude-rust core/src/endpoints.rs). */

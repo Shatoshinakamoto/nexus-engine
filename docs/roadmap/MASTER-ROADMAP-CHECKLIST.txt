@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140093.
+      field: only 3 item(s) are marked independently verified, not 140095.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -681,7 +681,7 @@ docs/research/qat-ternary-study.md | checkbox-only | total=0 | source-claimed co
 docs/research/runtime-methods-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/tpu-big-model-lessons.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=1 | needs review=12 | independently verified=0 | not independently verified=13
+docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=2 | needs review=11 | independently verified=0 | not independently verified=13
 docs/roadmap/ARTEX-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
 docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md | checkbox-only | total=5000 | source-claimed complete=5000 | needs review=0 | independently verified=0 | not independently verified=5000
@@ -737,7 +737,7 @@ docs/roadmap/UNIVERSAL-500K-WAVE3-POLYGLOT-TANDEM-INDEX.md | checkbox-only | tot
 docs/roadmap/UNIVERSAL-ECOSYSTEM-AND-GUI-EXPANSION-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/UNIVERSAL-SOURCE-TRACEABILITY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
-docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=9 | source-claimed complete=0 | needs review=9 | independently verified=0 | not independently verified=9
+docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=9 | source-claimed complete=1 | needs review=8 | independently verified=0 | not independently verified=9
 docs/roadmap/universal-100k/D01.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500
 docs/roadmap/universal-100k/D02.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500
 docs/roadmap/universal-100k/D03.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500
@@ -1192,13 +1192,13 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=641 | source-claimed complete=513 | needs review=128 | independently verified=0 | not independently verified=641 =====
+===== Feature-plan task rows | total=641 | source-claimed complete=515 | needs review=126 | independently verified=0 | not independently verified=641 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:130 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
-[ ] ALR-2 | **Proxy: N registered engines** instead of two upstreams, from config (`ALR-D8`), each with label, URL (loopback only), token and model list; routing by model name keeps today's behaviour for Ollama and the native runtime.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:131 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
+[x] ALR-2 | **Proxy: N registered engines** instead of two upstreams, from config (`ALR-D8`), each with label, URL (loopback only), token and model list; routing by model name keeps today's behaviour for Ollama and the native runtime.
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:131 | source-claims-done | independently-verified=no | status=`[x]` done (`engine_registry.rs`, `upstream.rs` `--registered-engines` / `NEXUS_REGISTERED_ENGINES`, `GET /v1/nexus/engines`, `tests/alr2_registered_engines.rs`
 [ ] ALR-3 | **Supervisor starts engines**: command allow-list in config, sandbox, port and token hand-off, health probe, restart limits, identity-checked sweep.
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:132 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-4 | **Conformance suite** (Python, in `tests/engines/`): runs against any engine URL; checks protocol, streaming, cancellation, limits, error shapes and parity of greedy output with a reference within tolerance.
@@ -1355,8 +1355,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:64 | source-claims-done | independently-verified=no | status=done 2026-12-07: a scan of this repository (16.8K files) lists `crates/nexus-ternary-kernels/src/kquant.rs:8` "port of the" ggml reference (the real run found t
 [x] DEV-8 | Routing sub-tab (P2P-AI gateway or dev-orchestrator): modes auto, single, tier ladder, repeating ladder, till solved, fan-out, prompt tiers to the Tier 4 apex cluster; backends Ollama, NEXUS, NEXUS sliced, NEXUS proxy; tier ladder editor with escalation thresholds; light-work share; licence filter (SPDX). Stored on the board, exported as JSON.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:65 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): desktop routing sub-tab, board storage and JSON export are built and tested. remaining work: PRC-01 in the [closure
-[x] DEV-9 | IDE / ADE placeholder tab ("Soon") for the P2P-AI-IDE, which will reuse the Develop board, chat, workspaces and runtime.
-    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:66 | source-claims-done | independently-verified=no | status=done
+[x] DEV-9 | IDE / ADE companion tab (`Way A`) for P2P-AI-IDE / Kairos / TandemForge, reusing workspaces, Connections, Develop board, Workflows and runtime.
+    source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:66 | source-claims-done | independently-verified=no | status=done (`IdePlaceholderView` upgraded in `Develop.tsx` with `CCR-3` workspace & gateway pickers and bridge status)
 [x] DEV-10 | Small models and big projects: a "work loop" that splits a project too big for one prompt into queue items, runs one item per fresh context with the board summary as memory, uses mid-prompt injection (MPI/MPX) to feed test failures back mid-answer, and re-runs checks until they pass.
     source=docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:67 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): work loop, project map, warm resume and delta repair are built and measured; a 1.5B model passes a two-file task. re
 [x] DEV-11 | Real-app click-through of DEV-2..DEV-7 in the Tauri window (cloud harness and the owner's Windows PC on A:).
@@ -2463,18 +2463,18 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:14 | source-partial | independently-verified=no | status=partial
 [ ] WFR-3 | Operator-only workflow ingress, status and event replay API.
     source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:15 | source-partial | independently-verified=no | status=partial
-[ ] WFR-4 | Authenticated principal and tenant authorization.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:16 | source-unchecked | independently-verified=no | status=todo
+[x] WFR-4 | Authenticated principal and tenant authorization.
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:16 | source-claims-done | independently-verified=no | status=done (control plane: `NEXUS_WORKFLOW_PRINCIPALS` + `authorize_workflow_scope_extended` across ingress/status/events/lease/artifact/approval/verify routes; teste
 [ ] WFR-5 | Durable task attempts and signed worker leases.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:17 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:17 | source-partial | independently-verified=no | status=partial (gateway store + `/claim`, `/renew`, `/revoke`, `/leases/expire` routes tested in `workflow_v1_e2e`; worker-signed mTLS/peer lease verification stays wi
 [ ] WFR-6 | Gateway scheduler and dispatch lifecycle.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:18 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:18 | source-partial | independently-verified=no | status=partial (`MAX_ACTIVE_RUNS_PER_TENANT` quota, atomic `/cancel` with `409` on terminal state, and `/claim`/`/renew`/`/complete` lifecycle tested in `workflow_v1_e
 [ ] WFR-7 | Tenant-isolated artifact service.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:19 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:19 | source-partial | independently-verified=no | status=partial (gateway `/artifacts` upload/download, SHA-256 verification, traversal guard, size/quota caps, `/artifacts/purge` & tenant isolation tested in `workflow
 [ ] WFR-8 | Worker-local execution enforcement and P2P adapter.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:20 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:20 | source-unchecked | independently-verified=no | status=todo (worker policy helper landed in `nexus-p2p-network`; full P2P node dispatch ongoing)
 [ ] WFR-9 | Approval binding, independent verification and adversarial end-to-end coverage.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:21 | source-unchecked | independently-verified=no | status=todo
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:21 | source-partial | independently-verified=no | status=partial (`workflow_v1_e2e` router E2E done; cross-node Docker E2E waits on `WFR-8`)
 
 ===== Unmarked plan actions and milestones | total=115 | source-claimed complete=28 | needs review=87 | independently verified=0 | not independently verified=115 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:944 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`

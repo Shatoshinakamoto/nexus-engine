@@ -107,6 +107,10 @@ pub struct CliArgs {
     #[arg(long, env = "NEXUS_P2P_MAX_CONCURRENT", default_value_t = 8,
           value_parser = clap::value_parser!(u64).range(1..=256))]
     pub p2p_max_concurrent: u64,
+
+    /// Optional ALR-2 external engines JSON array (`[{label,url,models,token?}]`, loopback only unless remote allowed).
+    #[arg(long, env = "NEXUS_REGISTERED_ENGINES")]
+    pub registered_engines: Option<String>,
 }
 
 impl From<CliArgs> for ProxyConfig {
@@ -132,6 +136,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
     nexus_tls::install_default_provider();
     let args = CliArgs::parse();
+    if let Some(raw_engines) = &args.registered_engines {
+        let allow_remote = nexus_proxy::engine_registry::allow_remote_from_env();
+        nexus_proxy::engine_registry::EngineRegistry::from_raw(raw_engines, allow_remote)
+            .map_err(|e| format!("invalid --registered-engines: {e}"))?;
+        nexus_proxy::engine_registry::EngineRegistry::install_cli_override(
+            args.registered_engines.clone(),
+        );
+    }
     // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
     let profile = match args.profile.as_deref() {
         Some(nexus_proxy::p2p_profile::PROFILE_NAME) => {

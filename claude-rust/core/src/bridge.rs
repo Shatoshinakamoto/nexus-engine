@@ -1027,6 +1027,15 @@ impl Bridge {
             }
         };
         let mut req = HttpRequest::new(svc.port, call.method, call.path.clone(), call.body.clone());
+        if table == Table::Proxy && action.starts_with("workflowV1") {
+            if let Ok(Some(tok)) = self.deps.secrets.get("nexus_workflow_token") {
+                let trimmed = tok.trim();
+                if !trimmed.is_empty() {
+                    req.headers
+                        .push(("Authorization".into(), format!("Bearer {trimmed}")));
+                }
+            }
+        }
         req.timeout = Duration::from_millis(if LONG_ACTIONS.contains(&full.as_str()) {
             LONG_CALL_TIMEOUT_MS
         } else {
@@ -2886,6 +2895,9 @@ mod tests {
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
                 "generationsSet" => json!({"model": "tiny", "action": "disable"}),
                 "mediaSafeguardsToggle" => json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false}),
+                "workflowV1Cancel" | "workflowV1Approve" | "workflowV1Verify" => {
+                    json!({"job_id": "wf-1"})
+                }
                 _ => json!({}),
             };
             let r = s.ok(method, json!({"action": action, "body": body})).await;
@@ -2997,10 +3009,14 @@ mod tests {
         );
         s.answers(Some(true));
         for action in PROXY_ACTIONS {
-            let body = if action == "toolsExecute" {
-                json!({"tool_name": "t"})
-            } else {
-                json!({})
+            let body = match action {
+                "toolsExecute" => json!({"tool_name": "t"}),
+                "workflowV1Status"
+                | "workflowV1Events"
+                | "workflowV1Cancel"
+                | "workflowV1Approve"
+                | "workflowV1Verify" => json!({"job_id": "wf-1"}),
+                _ => json!({}),
             };
             assert_eq!(
                 s.ok("proxy.call", json!({"action": action, "body": body}))

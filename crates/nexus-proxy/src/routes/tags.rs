@@ -13,6 +13,16 @@ use serde_json::{json, Value};
 use crate::error::ProxyError;
 use crate::server::AppState;
 
+/// `GET /v1/nexus/engines`: redacted summary of operator-registered ALR-2 engines (`token` never serialized).
+pub async fn registered_engines_handler() -> Result<impl IntoResponse, ProxyError> {
+    let engines = match crate::engine_registry::EngineRegistry::from_env() {
+        Ok(Some(reg)) => reg.summaries(),
+        Ok(None) => Vec::new(),
+        Err(e) => return Err(ProxyError::BadRequest(e)),
+    };
+    Ok(Json(json!({ "engines": engines })))
+}
+
 /// `GET /api/tags` handler.
 pub async fn tags_handler(State(state): State<AppState>) -> Result<impl IntoResponse, ProxyError> {
     if !state.config.mock_ollama {

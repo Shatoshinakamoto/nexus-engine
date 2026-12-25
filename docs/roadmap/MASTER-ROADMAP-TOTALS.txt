@@ -4,16 +4,16 @@ Reachable Markdown documents: 764
 
 SOURCE_ENTRIES_TOTAL = 140794
 SOURCE_CHECKED_CHECKBOXES = 139196
-SOURCE_CLAIMS_DONE_ROWS = 897
-SOURCE_PARTIAL_ROWS = 47
-SOURCE_UNCHECKED_CHECKBOXES = 524
+SOURCE_CLAIMS_DONE_ROWS = 899
+SOURCE_PARTIAL_ROWS = 51
+SOURCE_UNCHECKED_CHECKBOXES = 518
 SOURCE_UNMARKED_ENTRIES = 130
-SOURCE_CHECKED_OR_CLAIMED_DONE = 140093
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 701
+SOURCE_CHECKED_OR_CLAIMED_DONE = 140095
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 699
 FEATURE_PLAN_TASK_ROWS = 641
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 513
-FEATURE_PLAN_ROWS_PARTIAL = 36
-FEATURE_PLAN_ROWS_NOT_STARTED = 92
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 515
+FEATURE_PLAN_ROWS_PARTIAL = 40
+FEATURE_PLAN_ROWS_NOT_STARTED = 86
 INDEPENDENTLY_VERIFIED = 3
 NOT_INDEPENDENTLY_VERIFIED = 140791
 
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=641; checked=0; claims-done=513; partial=36; unchecked=54; unmarked=38; independently-verified=0
+Feature-plan task rows: total=641; checked=0; claims-done=515; partial=40; unchecked=48; unmarked=38; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=16577; claims-done=0; partial=0; unchecked=283; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=122679; checked=122520; claims-done=0; partial=0; unchecked=159; unmarked=0; independently-verified=0
@@ -52,7 +52,7 @@ docs/qa/single-pc-pass-2026-12.md: total=85; checked-or-claimed=9; partial-unche
 docs/reports/20261120-comprehensive-remediation-plan.md: total=6; checked-or-claimed=2; partial-unchecked-or-unmarked=4
 docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checked-or-claimed=8; partial-unchecked-or-unmarked=2
 docs/research/cross-project-agent-workflows-and-world-models.md: total=18; checked-or-claimed=1; partial-unchecked-or-unmarked=17
-docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=1; partial-unchecked-or-unmarked=12
+docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=2; partial-unchecked-or-unmarked=11
 docs/roadmap/ARTEX-INTEGRATION-PLAN.md: total=11; checked-or-claimed=11; partial-unchecked-or-unmarked=0
 docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md: total=5000; checked-or-claimed=5000; partial-unchecked-or-unmarked=0
 docs/roadmap/BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md: total=5000; checked-or-claimed=5000; partial-unchecked-or-unmarked=0
@@ -83,7 +83,7 @@ docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md: total=30; checked-or-claimed=29; p
 docs/roadmap/SWEEP-MODES-ROADMAP.md: total=46; checked-or-claimed=32; partial-unchecked-or-unmarked=14
 docs/roadmap/UNIVERSAL-10K-EXPANSION-MATRIX.md: total=10200; checked-or-claimed=10200; partial-unchecked-or-unmarked=0
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
-docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md: total=9; checked-or-claimed=0; partial-unchecked-or-unmarked=9
+docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md: total=9; checked-or-claimed=1; partial-unchecked-or-unmarked=8
 docs/roadmap/universal-100k/D01.md: total=8500; checked-or-claimed=8500; partial-unchecked-or-unmarked=0
 docs/roadmap/universal-100k/D02.md: total=8500; checked-or-claimed=8500; partial-unchecked-or-unmarked=0
 docs/roadmap/universal-100k/D03.md: total=8500; checked-or-claimed=8500; partial-unchecked-or-unmarked=0

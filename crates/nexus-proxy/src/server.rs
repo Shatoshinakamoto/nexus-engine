@@ -530,6 +530,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/nexus/tools/execute", post(tools_execute_handler))
         .route("/nexus/workflows/execute", post(workflows_execute_handler))
         .route(
+            "/v1/nexus/engines",
+            get(crate::routes::tags::registered_engines_handler),
+        )
+        .route(
             "/v1/nexus/workflows",
             post(crate::routes::workflows::workflow_contract_submit_handler)
                 .layer(DefaultBodyLimit::max(16 * 1024 * 1024)),

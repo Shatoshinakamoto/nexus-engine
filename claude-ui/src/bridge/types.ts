@@ -139,6 +139,14 @@ export const PROXY_ACTIONS = [
   "artexHealth",
   "artexCreateEngagement",
   "artexFindings",
+  // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+  "registeredEnginesList",
+  "workflowV1Submit",
+  "workflowV1Status",
+  "workflowV1Events",
+  "workflowV1Cancel",
+  "workflowV1Approve",
+  "workflowV1Verify",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -392,6 +400,10 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "r9PoolApply",
   "r9PoolRelease",
   "r9BenchStart",
+  "workflowV1Submit",
+  "workflowV1Cancel",
+  "workflowV1Approve",
+  "workflowV1Verify",
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",

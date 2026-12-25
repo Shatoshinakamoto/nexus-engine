@@ -549,6 +549,20 @@ export function createMockBridge(): Bridge {
         return ok({ created: false, demo: true, note: "Demo data: connect a real ARTEX to create engagements." });
       case "artexFindings":
         return ok({ findings: [], demo: true });
+      case "registeredEnginesList":
+        return ok({ engines: [] });
+      case "workflowV1Submit":
+        return ok({ accepted: true, persisted_only: true, job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued" });
+      case "workflowV1Status":
+        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", tasks: [], leases: [], artifacts: [], approvals: [], verifications: [] });
+      case "workflowV1Events":
+        return ok({ events: [] });
+      case "workflowV1Cancel":
+        return ok({ cancelled: true, job_id: String(b.job_id ?? "wf_demo_job") });
+      case "workflowV1Approve":
+        return ok({ recorded: true, decision: String(b.decision ?? "approved") });
+      case "workflowV1Verify":
+        return ok({ recorded: true, verdict: String(b.verdict ?? "passed") });
       case "r9BenchGet":
         return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
           models: [
