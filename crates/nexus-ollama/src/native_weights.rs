@@ -95,6 +95,31 @@ pub struct CopyPlan {
     pub limit: Option<u64>,
 }
 
+/// Pure decision helper for `NXDB-80`: repacking an NXDB model folder follows the runtime's
+/// native low-bit switch so K-quant tensors (`Q4_K`/`Q5_K`/`Q6_K`/`BF16`) stay in place when
+/// `NEXUS_LOWBIT_NATIVE=1` is active (unless `NEXUS_KQUANT_NATIVE=0` explicitly turns K-quants
+/// off), while preserving the default (`Switch::Auto` -> transcode to the chosen policy) unchanged.
+fn decide_nxdb_repack(lowbit: Switch, kquant: Switch) -> NativeWeights {
+    let lowbit_on = lowbit == Switch::On;
+    let kquant_on = if lowbit_on {
+        kquant != Switch::Off
+    } else {
+        kquant == Switch::On
+    };
+    NativeWeights {
+        lowbit: lowbit_on,
+        kquant: kquant_on,
+        oversized_copy: None,
+    }
+}
+
+/// `NXDB-80`: Native weight policy used when repacking an NXDB model folder to `.nexus`/`.nxm`/`.dbrt`.
+/// Follows `NEXUS_LOWBIT_NATIVE=1` (keeping K-quant tensors without Q8_0 transcoding) and
+/// `NEXUS_KQUANT_NATIVE`, leaving default behavior unchanged when unset.
+pub fn for_nxdb_repack() -> NativeWeights {
+    decide_nxdb_repack(Switch::read(LOWBIT_SWITCH), Switch::read(KQUANT_SWITCH))
+}
+
 impl CopyPlan {
     /// The plan for this computer: what its installed memory can hold ([`crate::paging_guard::idle_room`]).
     /// `cap` is the user's own limit (`max_transcoded_mb`); it can lower the limit, never raise it.
@@ -364,6 +389,47 @@ mod tests {
         let rule = |l, k| NativeWeights::rule(&weights, None, true, l, k);
         assert_eq!(rule(Switch::Auto, Switch::Auto), NativeWeights::default());
         assert!(rule(Switch::On, Switch::Auto).lowbit && !rule(Switch::On, Switch::Auto).kquant);
+    }
+
+    /// NXDB-80: repacking an NXDB model folder keeps K-quants when `NEXUS_LOWBIT_NATIVE=1` is on,
+    /// unless `NEXUS_KQUANT_NATIVE=0` explicitly turns K-quants off; default stays unchanged.
+    #[test]
+    fn repack_follows_lowbit_switch_for_kquants_and_keeps_default_unchanged() {
+        use Switch::{Auto, Off, On};
+        assert_eq!(decide_nxdb_repack(Auto, Auto), NativeWeights::default());
+        assert_eq!(
+            decide_nxdb_repack(Auto, On),
+            NativeWeights {
+                lowbit: false,
+                kquant: true,
+                oversized_copy: None,
+            }
+        );
+        assert_eq!(
+            decide_nxdb_repack(On, Auto),
+            NativeWeights {
+                lowbit: true,
+                kquant: true,
+                oversized_copy: None,
+            }
+        );
+        assert_eq!(
+            decide_nxdb_repack(On, On),
+            NativeWeights {
+                lowbit: true,
+                kquant: true,
+                oversized_copy: None,
+            }
+        );
+        assert_eq!(
+            decide_nxdb_repack(On, Off),
+            NativeWeights {
+                lowbit: true,
+                kquant: false,
+                oversized_copy: None,
+            }
+        );
+        assert_eq!(decide_nxdb_repack(Off, Auto), NativeWeights::default());
     }
 
     /// The copy is sized by the policy, and the user's cap can only lower the limit of the computer.

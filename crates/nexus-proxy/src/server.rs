@@ -525,10 +525,26 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/nexus/mcp/wasi/synthesize",
             post(crate::routes::mcp_nx_grid::synthesize_handler),
         )
+        .route(
+            "/v1/nexus/mcp/approvals",
+            get(crate::routes::mcp_nx::approvals_list_handler),
+        )
+        .route(
+            "/v1/nexus/mcp/approvals/decide",
+            post(crate::routes::mcp_nx::approvals_decide_handler),
+        )
+        .route(
+            "/v1/nexus/browser-agent/run",
+            post(crate::routes::mcp_nx::browser_agent_run_handler),
+        )
         .route("/nexus/tools", get(tools_list_handler))
         .route("/nexus/tools/route", get(tools_route_handler))
         .route("/nexus/tools/execute", post(tools_execute_handler))
         .route("/nexus/workflows/execute", post(workflows_execute_handler))
+        .route(
+            "/v1/nexus/engines",
+            get(crate::routes::tags::registered_engines_handler),
+        )
         .route(
             "/v1/nexus/workflows",
             post(crate::routes::workflows::workflow_contract_submit_handler)
@@ -557,6 +573,35 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             "/v1/nexus/workflows/leases/expire",
             post(crate::routes::workflows::workflow_leases_expire_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/cancel",
+            post(crate::routes::workflows::workflow_cancel_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/tasks/:task_id/revoke",
+            post(crate::routes::workflows::workflow_lease_revoke_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/artifacts",
+            post(crate::routes::workflows::workflow_artifact_upload_handler)
+                .layer(DefaultBodyLimit::max(32 * 1024 * 1024)),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/artifacts/:artifact_id",
+            get(crate::routes::workflows::workflow_artifact_download_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/artifacts/purge",
+            post(crate::routes::workflows::workflow_artifacts_purge_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/approvals",
+            post(crate::routes::workflows::workflow_approval_grant_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/verify",
+            post(crate::routes::workflows::workflow_verify_handler),
         )
         // Ollama & OpenAI compatibility endpoints
         // SECURITY: chat routes carry pictures for vision models (base64 PNG), so they get a larger but still bounded
@@ -736,7 +781,12 @@ async fn db_outer_guard(
     if req.uri().path().starts_with("/v1/nexus/db/") && crate::routes::db::sqlite_nx_enabled() {
         return crate::routes::db::db_guard(req, next).await;
     }
-    if req.uri().path().starts_with("/v1/nexus/mcp/") && crate::routes::mcp_nx::mcp_nx_enabled() {
+    let path = req.uri().path();
+    // /v1/nexus/mcp/approvals* enforces its own separate approver token (NTI-103, NIST AC-5).
+    if path.starts_with("/v1/nexus/mcp/")
+        && !path.starts_with("/v1/nexus/mcp/approvals")
+        && crate::routes::mcp_nx::mcp_nx_enabled()
+    {
         if let Some(refusal) = crate::routes::mcp_nx::guard(req.headers()) {
             return refusal;
         }

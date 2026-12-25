@@ -9,6 +9,24 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use std::sync::OnceLock;
+
+static CLI_REGISTERED_ENGINES: OnceLock<String> = OnceLock::new();
+
+pub fn allow_remote_from_env() -> bool {
+    std::env::var("NEXUS_ALLOW_REMOTE_OLLAMA")
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+        .unwrap_or(false)
+}
+
+/// Redacted public view of one registered engine (`token` never serialized).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RegisteredEngineSummary {
+    pub label: String,
+    pub url: String,
+    pub models: Vec<String>,
+    pub has_token: bool,
+}
 
 /// One registered inference engine endpoint (`ALR-2`).
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -82,6 +100,58 @@ impl EngineRegistry {
         &self.engines
     }
 
+    /// Installs an explicit CLI `--registered-engines` override (`CCR-2`: CLI flag > env > default).
+    pub fn install_cli_override(raw: Option<String>) {
+        if let Some(val) = raw {
+            let trimmed = val.trim().to_string();
+            if !trimmed.is_empty() {
+                let _ = CLI_REGISTERED_ENGINES.set(trimmed);
+            }
+        }
+    }
+
+    /// Parses and validates raw JSON into an `EngineRegistry` (fail closed on malformed JSON, duplicate labels, or SSRF).
+    pub fn from_raw(raw: &str, allow_remote: bool) -> Result<Option<Self>, String> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return Ok(None);
+        }
+        let engines: Vec<RegisteredEngine> = serde_json::from_str(trimmed)
+            .map_err(|e| format!("invalid NEXUS_REGISTERED_ENGINES JSON: {e}"))?;
+        if engines.len() > 64 {
+            return Err("NEXUS_REGISTERED_ENGINES exceeds 64-engine cap".into());
+        }
+        Self::new(engines, allow_remote).map(Some)
+    }
+
+    /// Loads and validates `--registered-engines` CLI override or `NEXUS_REGISTERED_ENGINES` env JSON array.
+    /// Returns `Ok(None)` when unset or blank; fails closed on invalid JSON, duplicate labels, or SSRF URLs.
+    pub fn from_env() -> Result<Option<Self>, String> {
+        let raw_owned;
+        let raw = if let Some(cli) = CLI_REGISTERED_ENGINES.get() {
+            cli.as_str()
+        } else if let Ok(env_val) = std::env::var("NEXUS_REGISTERED_ENGINES") {
+            raw_owned = env_val;
+            raw_owned.as_str()
+        } else {
+            return Ok(None);
+        };
+        Self::from_raw(raw, allow_remote_from_env())
+    }
+
+    /// Returns a redacted list of engines (safe for Desktop Settings UI; tokens never returned).
+    pub fn summaries(&self) -> Vec<RegisteredEngineSummary> {
+        self.engines
+            .iter()
+            .map(|e| RegisteredEngineSummary {
+                label: e.label.clone(),
+                url: e.url.clone(),
+                models: e.models.clone(),
+                has_token: e.token.as_ref().is_some_and(|t| !t.trim().is_empty()),
+            })
+            .collect()
+    }
+
     /// Routes a requested model name to the first registered engine advertising it.
     pub fn route_model(&self, model: &str) -> Option<&RegisteredEngine> {
         let target = model.trim();
@@ -130,5 +200,13 @@ mod tests {
             models: vec![],
         };
         assert!(EngineRegistry::new(vec![remote], false).is_err());
+
+        // Summaries redact bearer tokens (has_token only).
+        let summaries = reg.summaries();
+        assert_eq!(summaries.len(), 2);
+        assert!(summaries[0].has_token);
+        assert!(!summaries[1].has_token);
+        let json_out = serde_json::to_string(&summaries).unwrap();
+        assert!(!json_out.contains("secret-tok-1"));
     }
 }

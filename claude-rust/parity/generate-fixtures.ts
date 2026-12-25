@@ -692,6 +692,13 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   // wording of the sensitive mediaSafeguardsToggle.
   "mediaSafeguardsGet",
   "mediaSafeguardsToggle",
+  "registeredEnginesList",
+  "workflowV1Submit",
+  "workflowV1Status",
+  "workflowV1Events",
+  "workflowV1Cancel",
+  "workflowV1Approve",
+  "workflowV1Verify",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -742,6 +749,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   // Community item bodies (CSH-46/48): every route keeps its own keys only (use: manifest and model, stop: cid and
   // model, remove: cid); values of the wrong type pass here and are refused by the runtime.
   { manifest: "{}", cid: `bafkrei${"a".repeat(52)}`, model: "a.gguf", path: "/etc/passwd" }, { manifest: ["x"], cid: 5, model: null },
+  // WFR-4..9 workflow-v1 control-plane bodies: valid job_id & tenant_id, traversal rejection, extra keys dropped on approvals/verify.
+  { job_id: "job_demo_01", tenant_id: "tenant_a", after_sequence: 4, limit: 25, path: "/etc/passwd" },
+  { job_id: "../escape", tenant_id: "tenant_a" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", approval_id: "a1", approver_id: "owner", decision: "approved", approved_digest: "deadbeef", expires_at_ms: 9999999, extra: "drop" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", verdict: "passed", evidence_digest: "deadbeef", checks_passed: true, extra: "drop" },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

@@ -493,13 +493,32 @@ pub fn run_helper_main_opts(label: &str, page_images: bool) -> i32 {
         return EXIT_IO;
     }
     let too_large = buf.len() > MAX_INPUT_BYTES;
-    // SECURITY: from here on only memory, threads, clocks and the open pipes work; every other syscall fails
-    // (CWE-250, NIST SC-39, syscall_policy.rs). Every failure to install the filter aborts the process, so no byte
-    // is parsed unimprisoned.
+    // SECURITY: from here on only memory, threads, clocks and the open pipes work on Linux x86_64; on Windows
+    // the parent must launch the helper inside a zero-capability AppContainer (NTI-70, CWE-250, NIST SC-39).
+    // Every failure aborts or fails closed so no byte is parsed unimprisoned.
+    #[cfg(not(windows))]
     crate::isolation::self_imprison(crate::isolation::IsolationTarget::CpuParser);
-    // Observed, not assumed: the parent refuses an answer from a helper that could still open files.
+    // Observed, not assumed: the parent refuses an answer from a helper that could still open files / leave jail.
+    #[cfg(not(windows))]
     let imprisoned = std::fs::File::open("/proc/self/status").is_err();
-    let answer = if too_large || buf.is_empty() {
+    #[cfg(windows)]
+    let imprisoned = crate::sandbox_windows::is_in_app_container();
+    let answer = if cfg!(windows) && !imprisoned {
+        // SECURITY: on Windows, refuse to parse untrusted bytes outside an AppContainer (NTI-70, CWE-250, CWE-636).
+        HelperAnswer {
+            v: PROTOCOL_VERSION,
+            imprisoned: false,
+            label: label.to_string(),
+            converter: CONVERTER_ID.to_string(),
+            markdown: None,
+            refused: Some("not-imprisoned".into()),
+            ocr_pages: Vec::new(),
+            page_count: None,
+            page_texts: Vec::new(),
+            ocr_images: Vec::new(),
+            ocr_skipped: Vec::new(),
+        }
+    } else if too_large || buf.is_empty() {
         HelperAnswer {
             v: PROTOCOL_VERSION,
             imprisoned,
@@ -594,78 +613,141 @@ pub fn convert_isolated_with(
             MAX_INPUT_BYTES
         ));
     }
-    // SECURITY: fail closed where the profile cannot be enforced (CWE-636, NIST SC-39).
-    crate::isolation::require_spawn_hardening(Some(crate::isolation::IsolationTarget::CpuParser))
-        .map_err(|_| "docconv-unavailable:platform".to_string())?;
-    let mut cmd = std::process::Command::new(helper);
-    // SECURITY: fixed argv, empty environment, stderr discarded (CWE-78, CWE-214, CWE-209).
     let want_pages = ocr.is_some() && label == "pdf";
-    cmd.arg(HELPER_FLAG).arg(label);
-    if want_pages {
-        cmd.arg(PAGE_IMAGES_FLAG);
-    }
-    cmd.env_clear()
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null());
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        let plan = crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::CpuParser);
-        // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.
-        unsafe {
-            cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
-        }
-    }
-    let mut child = cmd
-        .spawn()
-        .map_err(|_| "docconv-unavailable:spawn".to_string())?;
     let input_sha256 = sha256_hex(bytes);
-    let mut stdin = child
-        .stdin
-        .take()
-        .ok_or_else(|| "docconv-unavailable:stdin".to_string())?;
-    let body = bytes.to_vec();
-    let writer = std::thread::spawn(move || {
-        // A helper that refuses early closes its stdin; the broken pipe is expected and ignored.
-        let _ = stdin.write_all(&body);
-    });
-    let mut stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| "docconv-unavailable:stdout".to_string())?;
-    let reader = std::thread::spawn(move || {
-        let mut out = Vec::new();
-        // SECURITY: bounded read of the answer (CWE-400).
-        let _ = (&mut stdout)
-            .take(MAX_ANSWER_BYTES as u64 + 1)
-            .read_to_end(&mut out);
-        out
-    });
     let start = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(s)) => break s,
-            Ok(None) if start.elapsed() > timeout => {
-                // SECURITY: a hung parser is killed, never waited on forever (CWE-400).
-                let _ = child.kill();
-                let _ = child.wait();
-                let _ = writer.join();
-                let _ = reader.join();
-                return Err("docconv-timeout".into());
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(5)),
-            Err(_) => return Err("docconv-unavailable:wait".into()),
+    #[cfg(windows)]
+    let (code, out) = {
+        let mut raw_args: Vec<&std::ffi::OsStr> = vec![
+            std::ffi::OsStr::new(HELPER_FLAG),
+            std::ffi::OsStr::new(label),
+        ];
+        if want_pages {
+            raw_args.push(std::ffi::OsStr::new(PAGE_IMAGES_FLAG));
         }
+        // SECURITY: zero-capability AppContainer + Job Object (NTI-70, CWE-250, NIST SC-39, CWE-400).
+        const MAX_HELPER_MEM: u64 = 512 * 1024 * 1024;
+        let cpu_secs = timeout.as_secs().max(1).saturating_add(5);
+        let mut child =
+            crate::sandbox_windows::spawn_docconv(helper, &raw_args, MAX_HELPER_MEM, cpu_secs)
+                .map_err(|_| "docconv-unavailable:spawn".to_string())?;
+        let mut stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| "docconv-unavailable:stdin".to_string())?;
+        let body = bytes.to_vec();
+        let writer = std::thread::spawn(move || {
+            // A helper that refuses early closes its stdin; the broken pipe is expected and ignored.
+            let _ = stdin.write_all(&body);
+        });
+        let mut stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| "docconv-unavailable:stdout".to_string())?;
+        let reader = std::thread::spawn(move || {
+            let mut out = Vec::new();
+            // SECURITY: bounded read of the answer (CWE-400).
+            let _ = (&mut stdout)
+                .take(MAX_ANSWER_BYTES as u64 + 1)
+                .read_to_end(&mut out);
+            out
+        });
+        let code = loop {
+            match child.try_wait() {
+                Ok(Some(c)) => break c,
+                Ok(None) if start.elapsed() > timeout => {
+                    // SECURITY: a hung parser is killed, never waited on forever (CWE-400).
+                    child.kill();
+                    let _ = writer.join();
+                    let _ = reader.join();
+                    return Err("docconv-timeout".into());
+                }
+                Ok(None) => std::thread::sleep(Duration::from_millis(5)),
+                Err(_) => return Err("docconv-unavailable:wait".into()),
+            }
+        };
+        let _ = writer.join();
+        let out = reader
+            .join()
+            .map_err(|_| "docconv-bad-answer".to_string())?;
+        (code, out)
     };
-    let _ = writer.join();
-    let out = reader
-        .join()
-        .map_err(|_| "docconv-bad-answer".to_string())?;
-    let code = match status.code() {
-        Some(c) => c,
-        // Killed by a signal: a crash (contained by the sandbox) or a CPU/memory rlimit.
-        None => return Err("docconv-helper-crashed".into()),
+    #[cfg(not(windows))]
+    let (code, out) = {
+        // SECURITY: fail closed where the profile cannot be enforced (CWE-636, NIST SC-39).
+        crate::isolation::require_spawn_hardening(Some(
+            crate::isolation::IsolationTarget::CpuParser,
+        ))
+        .map_err(|_| "docconv-unavailable:platform".to_string())?;
+        let mut cmd = std::process::Command::new(helper);
+        // SECURITY: fixed argv, empty environment, stderr discarded (CWE-78, CWE-214, CWE-209).
+        cmd.arg(HELPER_FLAG).arg(label);
+        if want_pages {
+            cmd.arg(PAGE_IMAGES_FLAG);
+        }
+        cmd.env_clear()
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null());
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            let plan =
+                crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::CpuParser);
+            // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.
+            unsafe {
+                cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
+            }
+        }
+        let mut child = cmd
+            .spawn()
+            .map_err(|_| "docconv-unavailable:spawn".to_string())?;
+        let mut stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| "docconv-unavailable:stdin".to_string())?;
+        let body = bytes.to_vec();
+        let writer = std::thread::spawn(move || {
+            // A helper that refuses early closes its stdin; the broken pipe is expected and ignored.
+            let _ = stdin.write_all(&body);
+        });
+        let mut stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| "docconv-unavailable:stdout".to_string())?;
+        let reader = std::thread::spawn(move || {
+            let mut out = Vec::new();
+            // SECURITY: bounded read of the answer (CWE-400).
+            let _ = (&mut stdout)
+                .take(MAX_ANSWER_BYTES as u64 + 1)
+                .read_to_end(&mut out);
+            out
+        });
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(s)) => break s,
+                Ok(None) if start.elapsed() > timeout => {
+                    // SECURITY: a hung parser is killed, never waited on forever (CWE-400).
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = writer.join();
+                    let _ = reader.join();
+                    return Err("docconv-timeout".into());
+                }
+                Ok(None) => std::thread::sleep(Duration::from_millis(5)),
+                Err(_) => return Err("docconv-unavailable:wait".into()),
+            }
+        };
+        let _ = writer.join();
+        let out = reader
+            .join()
+            .map_err(|_| "docconv-bad-answer".to_string())?;
+        let code = match status.code() {
+            Some(c) => c,
+            // Killed by a signal: a crash (contained by the sandbox) or a CPU/memory rlimit.
+            None => return Err("docconv-helper-crashed".into()),
+        };
+        (code, out)
     };
     if out.len() > MAX_ANSWER_BYTES {
         return Err("docconv-output-too-large".into());

@@ -21,14 +21,19 @@
 use super::approval::{ApprovalCard, ApprovalGate, Decision};
 use super::catalog::{ToolSource, ToolSpec};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 /// Env flag that turns the execute-path approval on.
 pub const ENABLE_ENV: &str = "NEXUS_MCP_NX_EXEC";
 /// Env flag that lets destructive tools be approved at all (otherwise refused).
 pub const ALLOW_DESTRUCTIVE_ENV: &str = "NEXUS_MCP_NX_ALLOW_DESTRUCTIVE";
+/// Separate shell-only secret required to list/approve/decline pending MCP-NX cards (NIST AC-5, CWE-306).
+pub const APPROVER_TOKEN_ENV: &str = "NEXUS_MCP_NX_APPROVER_TOKEN";
 /// Approval card lifetime.
 pub const CARD_TTL_MS: u64 = 5 * 60 * 1000;
+/// Most pending approval cards retained at once (matches gateway MAX_PENDING, CWE-400).
+pub const MAX_PENDING: usize = 16;
 /// Most audit entries kept (oldest dropped; the chain head keeps verifying the rest).
 pub const MAX_AUDIT: usize = 10_000;
 
@@ -42,6 +47,15 @@ fn flag(name: &str) -> bool {
 /// True when the operator switched the gate on.
 pub fn enabled() -> bool {
     flag(ENABLE_ENV)
+}
+
+/// True when a separate shell-only approver token is configured (NTI-103, NIST AC-5).
+/// When set, `NeedsApproval` omits the HMAC signature and execution requires prior shell release.
+pub fn approver_token_configured() -> bool {
+    std::env::var(APPROVER_TOKEN_ENV)
+        .ok()
+        .map(|t| !t.trim().is_empty())
+        .unwrap_or(false)
 }
 
 /// What the route must do.
@@ -67,8 +81,44 @@ pub struct AuditEntry {
     pub hash: String,
 }
 
+/// One pending approval card awaiting the person's decision in the shell (NTI-103).
+#[derive(Debug, Clone)]
+struct PendingCard {
+    id: String,
+    server: String,
+    name: String,
+    tool: String,
+    level: String,
+    arguments: Value,
+    args_sha256: String,
+    card_json: Value,
+    created_ms: u64,
+    expires_ms: u64,
+}
+
+impl PendingCard {
+    /// Public view shown to the shell only; omits the HMAC card signature until explicit approve.
+    fn shell_view(&self) -> Value {
+        json!({
+            "id": self.id,
+            "server": self.server,
+            "tool": self.name,
+            "tool_id": self.tool,
+            "side_effect_level": self.level,
+            "arguments": self.arguments,
+            "args_sha256": self.args_sha256,
+            "created_at": self.created_ms,
+            "expires_at": self.expires_ms,
+            "status": "pending",
+        })
+    }
+}
+
 struct State {
     gate: Option<ApprovalGate>,
+    pending: Vec<PendingCard>,
+    /// Signed cards explicitly released by the native shell (single-use, bounded by MAX_PENDING).
+    released_cards: HashMap<String, (Value, u64)>,
     audit: Vec<AuditEntry>,
 }
 
@@ -82,9 +132,80 @@ fn state() -> &'static Mutex<State> {
             .and_then(|_| ApprovalGate::new(&key, true, CARD_TTL_MS).ok());
         Mutex::new(State {
             gate,
+            pending: Vec::new(),
+            released_cards: HashMap::new(),
             audit: Vec::new(),
         })
     })
+}
+
+fn prune_pending(st: &mut State, now_ms: u64) {
+    st.pending.retain(|p| p.expires_ms > now_ms);
+    st.released_cards.retain(|_, (_, exp)| *exp > now_ms);
+}
+
+/// Lists pending approval cards oldest first for the shell-only approvals route (NTI-103).
+/// Omits the HMAC signature so listing alone can never authorize execution (NIST AC-5).
+pub fn list_pending(now_ms: u64) -> Vec<Value> {
+    let Ok(mut st) = state().lock() else {
+        return Vec::new();
+    };
+    prune_pending(&mut st, now_ms);
+    st.pending.iter().map(PendingCard::shell_view).collect()
+}
+
+/// Declines and removes a pending card by id, recording the decision in the hash-chained audit log.
+pub fn decline_pending(id: &str, now_ms: u64) -> bool {
+    let Ok(mut st) = state().lock() else {
+        return false;
+    };
+    prune_pending(&mut st, now_ms);
+    let Some(pos) = st.pending.iter().position(|p| p.id == id) else {
+        return false;
+    };
+    let card = st.pending.remove(pos);
+    record(
+        &mut st,
+        now_ms,
+        "shell",
+        &card.tool,
+        &card.level,
+        "approval_declined",
+    );
+    true
+}
+
+/// Releases the signed one-shot card for a pending approval after native shell confirmation (NTI-103).
+/// Removes the pending entry so it cannot be released twice (CWE-294).
+pub fn release_pending(id: &str, now_ms: u64) -> Option<Value> {
+    let Ok(mut st) = state().lock() else {
+        return None;
+    };
+    prune_pending(&mut st, now_ms);
+    let pos = st.pending.iter().position(|p| p.id == id)?;
+    let card = st.pending.remove(pos);
+    // Bound released_cards to MAX_PENDING by evicting the soonest-expiring entry (CWE-400).
+    if st.released_cards.len() >= MAX_PENDING {
+        if let Some(oldest) = st
+            .released_cards
+            .iter()
+            .min_by_key(|(_, (_, exp))| *exp)
+            .map(|(k, _)| k.clone())
+        {
+            st.released_cards.remove(&oldest);
+        }
+    }
+    st.released_cards
+        .insert(card.id.clone(), (card.card_json.clone(), card.expires_ms));
+    record(
+        &mut st,
+        now_ms,
+        "shell",
+        &card.tool,
+        &card.level,
+        "approval_released",
+    );
+    Some(card.card_json)
 }
 
 fn sha_hex(s: &str) -> String {
@@ -160,6 +281,26 @@ pub fn decide(
     card: Option<&Value>,
     now_ms: u64,
 ) -> ExecDecision {
+    decide_inner(
+        session,
+        tool,
+        level,
+        args,
+        card,
+        now_ms,
+        approver_token_configured(),
+    )
+}
+
+fn decide_inner(
+    session: &str,
+    tool: &str,
+    level: &str,
+    args: &Value,
+    card: Option<&Value>,
+    now_ms: u64,
+    shell_approver: bool,
+) -> ExecDecision {
     let mut guard = match state().lock() {
         Ok(g) => g,
         Err(_) => {
@@ -191,46 +332,106 @@ pub fn decide(
                     },
                     "refused_destructive",
                 )
-            } else if let Some(gate) = st.gate.as_mut() {
-                match card {
-                    None => match gate.check(&spec, args, now_ms) {
-                        Ok(Decision::NeedsApproval(c)) => (
-                            ExecDecision::NeedsApproval(c.to_json()),
-                            "approval_requested",
-                        ),
-                        Ok(Decision::Run { .. }) => (ExecDecision::Proceed, "allowed"),
-                        Err(_) => (
-                            ExecDecision::Deny {
-                                code: "gate_error",
-                                message: "approval gate error".into(),
-                            },
-                            "gate_error",
-                        ),
-                    },
-                    Some(cj) => match ApprovalCard::from_json(cj)
-                        .and_then(|c| gate.approve(&c, &spec, args, now_ms))
-                    {
-                        Ok(()) => (ExecDecision::Proceed, "approved"),
-                        // SECURITY: fixed message; never echo the card or args (CWE-209).
-                        Err(_) => (
-                            ExecDecision::Deny {
-                                code: "approval_invalid",
-                                message:
-                                    "approval card invalid, expired, used or for a different call"
-                                        .into(),
-                            },
-                            "approval_rejected",
-                        ),
-                    },
-                }
             } else {
-                (
-                    ExecDecision::Deny {
-                        code: "gate_unavailable",
-                        message: "approval gate unavailable".into(),
-                    },
-                    "gate_unavailable",
-                )
+                prune_pending(st, now_ms);
+                let released_for_card = if shell_approver {
+                    card.and_then(|cj| cj.get("id").and_then(Value::as_str))
+                        .and_then(|k| st.released_cards.get(k).map(|(v, _)| v.clone()))
+                } else {
+                    None
+                };
+                if let Some(gate) = st.gate.as_mut() {
+                    match card {
+                        None => match gate.check(&spec, args, now_ms) {
+                            Ok(Decision::NeedsApproval(c)) => {
+                                let card_json = c.to_json();
+                                if st.pending.len() >= MAX_PENDING {
+                                    st.pending.remove(0);
+                                }
+                                let entry = PendingCard {
+                                    id: c.id,
+                                    server: spec.server.clone(),
+                                    name: spec.name.clone(),
+                                    tool: tool.to_string(),
+                                    level: level.to_string(),
+                                    arguments: args.clone(),
+                                    args_sha256: c.args_sha256,
+                                    card_json: card_json.clone(),
+                                    created_ms: now_ms,
+                                    expires_ms: c.expires_ms,
+                                };
+                                // SECURITY (NTI-103, NIST AC-5): when a shell approver token is set, never
+                                // hand the HMAC signature to the caller; only the shell dialog can release it.
+                                let visible = if shell_approver {
+                                    entry.shell_view()
+                                } else {
+                                    card_json
+                                };
+                                st.pending.push(entry);
+                                (ExecDecision::NeedsApproval(visible), "approval_requested")
+                            }
+                            Ok(Decision::Run { .. }) => (ExecDecision::Proceed, "allowed"),
+                            Err(_) => (
+                                ExecDecision::Deny {
+                                    code: "gate_error",
+                                    message: "approval gate error".into(),
+                                },
+                                "gate_error",
+                            ),
+                        },
+                        Some(cj) => {
+                            let check_res = if shell_approver {
+                                match released_for_card.as_ref() {
+                                    Some(released) => {
+                                        // Id-only retries never need the HMAC signature to travel through the agent.
+                                        let candidate = if cj.get("signature").is_none() {
+                                            released
+                                        } else {
+                                            cj
+                                        };
+                                        ApprovalCard::from_json(candidate)
+                                            .and_then(|c| {
+                                                gate.approve(&c, &spec, args, now_ms).map(|()| c.id)
+                                            })
+                                            .ok()
+                                    }
+                                    None => None,
+                                }
+                            } else {
+                                ApprovalCard::from_json(cj)
+                                    .and_then(|c| {
+                                        gate.approve(&c, &spec, args, now_ms).map(|()| c.id)
+                                    })
+                                    .ok()
+                            };
+                            match check_res {
+                                Some(id) => {
+                                    st.pending.retain(|p| p.id != id);
+                                    st.released_cards.remove(&id);
+                                    (ExecDecision::Proceed, "approved")
+                                }
+                                // SECURITY: fixed message; never echo the card or args (CWE-209).
+                                None => (
+                                    ExecDecision::Deny {
+                                        code: "approval_invalid",
+                                        message:
+                                            "approval card invalid, expired, used or for a different call"
+                                                .into(),
+                                    },
+                                    "approval_rejected",
+                                ),
+                            }
+                        }
+                    }
+                } else {
+                    (
+                        ExecDecision::Deny {
+                            code: "gate_unavailable",
+                            message: "approval gate unavailable".into(),
+                        },
+                        "gate_unavailable",
+                    )
+                }
             }
         }
         // Unknown level fails closed (NIST AC-3).
@@ -332,5 +533,131 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn pending_cards_list_decline_release_and_expire() {
+        let now = 5_000u64;
+        let args = json!({"path": "/tmp/a"});
+        let c1 = match decide("sess", "ex_p:del", "write", &args, None, now) {
+            ExecDecision::NeedsApproval(c) => c,
+            o => panic!("{o:?}"),
+        };
+        let id1 = c1["id"].as_str().unwrap().to_string();
+        let listed = list_pending(now + 1);
+        let found = listed.iter().find(|v| v["id"] == id1).expect("card listed");
+        assert!(
+            found.get("signature").is_none(),
+            "signature must not leak in list"
+        );
+        assert_eq!(found["arguments"], args);
+        assert_eq!(found["status"], "pending");
+
+        assert!(decline_pending(&id1, now + 2));
+        assert!(!decline_pending(&id1, now + 3));
+        assert!(list_pending(now + 3).iter().all(|v| v["id"] != id1));
+
+        let c2 = match decide("sess", "ex_p:put", "write", &args, None, now) {
+            ExecDecision::NeedsApproval(c) => c,
+            o => panic!("{o:?}"),
+        };
+        let id2 = c2["id"].as_str().unwrap().to_string();
+        let released = release_pending(&id2, now + 5).expect("release returns signed card");
+        assert_eq!(released["id"], id2);
+        assert!(
+            release_pending(&id2, now + 6).is_none(),
+            "single release only"
+        );
+
+        let c3 = match decide("sess", "ex_p:exp", "write", &args, None, now) {
+            ExecDecision::NeedsApproval(c) => c,
+            o => panic!("{o:?}"),
+        };
+        let id3 = c3["id"].as_str().unwrap().to_string();
+        assert!(list_pending(now + CARD_TTL_MS + 1)
+            .iter()
+            .all(|v| v["id"] != id3));
+        assert!(release_pending(&id3, now + CARD_TTL_MS + 2).is_none());
+        assert!(audit_chain_ok());
+    }
+
+    #[test]
+    fn shell_approver_mode_blocks_self_approval_until_release() {
+        let now = 10_000u64;
+        let args = json!({"target": "notes.txt"});
+        let view = match decide_inner("sess", "ex_s:rm", "write", &args, None, now, true) {
+            ExecDecision::NeedsApproval(v) => v,
+            o => panic!("{o:?}"),
+        };
+        let id = view["id"].as_str().unwrap().to_string();
+        assert!(
+            view.get("signature").is_none(),
+            "shell mode must omit signature from caller response"
+        );
+        // Caller retrying before shell release is refused.
+        assert!(matches!(
+            decide_inner(
+                "sess",
+                "ex_s:rm",
+                "write",
+                &args,
+                Some(&json!({"id": id})),
+                now + 1,
+                true
+            ),
+            ExecDecision::Deny {
+                code: "approval_invalid",
+                ..
+            }
+        ));
+        // Native shell approves and releases the card.
+        let released = release_pending(&id, now + 2).expect("released");
+        assert!(released.get("signature").is_some());
+        // Mismatched args fail without consuming? Note: gate.approve does not burn on arg mismatch.
+        assert!(matches!(
+            decide_inner(
+                "sess",
+                "ex_s:rm",
+                "write",
+                &json!({"target": "other.txt"}),
+                Some(&json!({"id": id})),
+                now + 3,
+                true
+            ),
+            ExecDecision::Deny {
+                code: "approval_invalid",
+                ..
+            }
+        ));
+        // Exact id-only retry succeeds once without ever handing the signature to the caller.
+        assert_eq!(
+            decide_inner(
+                "sess",
+                "ex_s:rm",
+                "write",
+                &args,
+                Some(&json!({"id": id})),
+                now + 4,
+                true
+            ),
+            ExecDecision::Proceed
+        );
+        // Replay refused.
+        assert!(matches!(
+            decide_inner(
+                "sess",
+                "ex_s:rm",
+                "write",
+                &args,
+                Some(&json!({"id": id})),
+                now + 5,
+                true
+            ),
+            ExecDecision::Deny {
+                code: "approval_invalid",
+                ..
+            }
+        ));
+        assert!(audit_chain_ok());
     }
 }

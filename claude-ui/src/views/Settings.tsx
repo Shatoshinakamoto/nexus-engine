@@ -70,6 +70,7 @@ import {
   withRamBudget,
   withRuntimeFlag,
 } from "../lib/runtimeLoad";
+import { registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -283,6 +284,77 @@ function RuntimeResourceCapsAndMeter({ args, onChange }: { args: string[]; onCha
   );
 }
 
+function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const bridge = useBridge();
+  const proxyUp = useApp((s) => s.services.some((x) => x.id === "proxy" && (x.state === "running" || x.state === "external")));
+  const live = useAsync(() => asLoad(bridge.proxy.call<{ engines: { label: string; url: string; models: string[]; has_token: boolean }[] }>("registeredEnginesList")), [proxyUp]);
+  const parsed = registeredEnginesFromArgs(args);
+  const [label, setLabel] = useState("");
+  const [url, setUrl] = useState("http://127.0.0.1:8080");
+  const [modelsText, setModelsText] = useState("");
+  const [err, setErr] = useState("");
+
+  const addEngine = () => {
+    const models = modelsText.split(",").map((s) => s.trim()).filter(Boolean);
+    const nextRes = withRegisteredEngines(args, [...parsed.entries, { label, url, models }]);
+    if (!nextRes.ok) {
+      setErr(nextRes.error);
+      return;
+    }
+    setErr("");
+    setLabel("");
+    setModelsText("");
+    onChange(nextRes.args);
+  };
+
+  const removeEngine = (targetLabel: string) => {
+    const nextRes = withRegisteredEngines(args, parsed.entries.filter((e) => e.label !== targetLabel));
+    if (!nextRes.ok) {
+      setErr(nextRes.error);
+      return;
+    }
+    setErr("");
+    onChange(nextRes.args);
+  };
+
+  return (
+    <div className="panel stack" data-testid="proxy-registered-engines">
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+        <strong className="small">External engines (--registered-engines, ALR-2)</strong>
+        <Badge tone={parsed.entries.length > 0 ? "info" : "neutral"}>{parsed.entries.length} configured</Badge>
+      </div>
+      <div className="small muted">Loopback HTTP(S) only (`127.0.0.1`, `localhost`, `[::1]`). Precedence: CLI flag &gt; `NEXUS_REGISTERED_ENGINES` &gt; none. Applies at next proxy start.</div>
+      {parsed.error ? <Callout tone="warn">{parsed.error}</Callout> : null}
+      {err ? <Callout tone="danger">{err}</Callout> : null}
+      {parsed.entries.length > 0 ? (
+        <ul className="checklist">
+          {parsed.entries.map((e) => (
+            <li key={e.label} className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <span className="small mono">{e.label} → {e.url} ({e.models.length ? e.models.join(", ") : "no models"})</span>
+              <Button size="sm" variant="ghost" onClick={() => removeEngine(e.label)}>Remove</Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="grid cols-3">
+        <Field label="Engine label" htmlFor="alr2-label">
+          <Input id="alr2-label" placeholder="llama-cpp" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} />
+        </Field>
+        <Field label="Loopback URL" htmlFor="alr2-url">
+          <Input id="alr2-url" placeholder="http://127.0.0.1:8080" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} />
+        </Field>
+        <Field label="Models (comma-separated)" htmlFor="alr2-models">
+          <Input id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} />
+        </Field>
+      </div>
+      <div className="row" style={{ gap: 8, alignItems: "center" }}>
+        <Button size="sm" icon="plus" onClick={addEngine}>Add engine</Button>
+        {live.data?.engines.length ? <Badge tone="ok">{live.data.engines.length} live on running proxy</Badge> : null}
+      </div>
+    </div>
+  );
+}
+
 function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<ServiceId, "ollama"> }) {
   const svc = config.services[id];
   const [argsText, setArgsText] = useState(svc.args.join("\n"));
@@ -341,6 +413,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
             </SettingRow>
           </>
         ) : null}
+        {id === "proxy" ? <ProxyRegisteredEngines args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         <Field label="Extra arguments" htmlFor={`${id}-args`} hint="One per line, passed exactly as written (no shell). Changing them asks you to confirm.">
           <TextArea
             id={`${id}-args`}

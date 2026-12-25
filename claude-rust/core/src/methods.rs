@@ -162,7 +162,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 54] = [
+pub const PROXY_ACTIONS: [&str; 61] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -221,6 +221,14 @@ pub const PROXY_ACTIONS: [&str; 54] = [
     "artexHealth",
     "artexCreateEngagement",
     "artexFindings",
+    // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+    "registeredEnginesList",
+    "workflowV1Submit",
+    "workflowV1Status",
+    "workflowV1Events",
+    "workflowV1Cancel",
+    "workflowV1Approve",
+    "workflowV1Verify",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
@@ -447,7 +455,7 @@ pub const RUNTIME_ACTIONS: [&str; 190] = [
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
-pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
+pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
     "statePrune",
     "memoriesDelete",
     "failuresClear",
@@ -463,6 +471,10 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
     "r9PoolApply",
     "r9PoolRelease",
     "r9BenchStart",
+    "workflowV1Submit",
+    "workflowV1Cancel",
+    "workflowV1Approve",
+    "workflowV1Verify",
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.

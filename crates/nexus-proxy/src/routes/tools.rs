@@ -67,6 +67,41 @@ pub async fn tools_execute_handler(
     let mut req: ToolExecuteRequest = serde_json::from_value(raw_body)
         .map_err(|e| ProxyError::BadRequest(format!("Failed to parse ToolExecuteRequest: {e}")))?;
 
+    // NTI-110: browser_agent:run never bypasses the NTI-78 native approval pipe or accepts approve arguments.
+    if req.tool_name.trim() == crate::routes::mcp_nx::BROWSER_AGENT_TOOL {
+        if !crate::routes::mcp_nx::browser_agent_enabled() {
+            return Ok((
+                axum::http::StatusCode::NOT_FOUND,
+                Json(json!({"error": "browser agent tool is off; start with NEXUS_BROWSER_AGENT=1", "code": "browser_agent_off"})),
+            )
+                .into_response());
+        }
+        let (task, start_url) =
+            match crate::routes::mcp_nx::validate_browser_agent_request(&req.args) {
+                Ok(pair) => pair,
+                Err((code, msg)) => {
+                    return Ok((
+                        axum::http::StatusCode::BAD_REQUEST,
+                        Json(json!({"error": msg, "code": code})),
+                    )
+                        .into_response());
+                }
+            };
+        return Ok((
+            axum::http::StatusCode::ACCEPTED,
+            Json(json!({
+                "status": "approval_required",
+                "protocol": "nti-78-approval-pipe-v1",
+                "started": false,
+                "tool": crate::routes::mcp_nx::BROWSER_AGENT_TOOL,
+                "task": task,
+                "start_url": start_url,
+                "how": "press Start in NEXUS Desktop; approvals arrive only via nexus-browse --approval-pipe",
+            })),
+        )
+            .into_response());
+    }
+
     if exec_gate_on {
         // SECURITY: the level is the TRUSTED one (registry/policy), never the request's; the caller's own
         // approved/allow_* flags are discarded and set only from the server's decision (CWE-863).
