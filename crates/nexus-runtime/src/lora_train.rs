@@ -564,6 +564,8 @@ struct Geometry {
     ple_dim: Option<usize>,
     rope_factors_global_only: bool,
     explicit_attn_scale: bool,
+    /// PRC-22c: first layer that reuses an earlier same-kind layer's post-norm/post-RoPE KV tensors.
+    kv_shared_from: Option<usize>,
 }
 
 impl Geometry {
@@ -574,6 +576,14 @@ impl Geometry {
             None => false,
             Some((_, None)) => true,
             Some((_, Some(n))) => n > 0 && i % n < n - 1,
+        }
+    }
+
+    /// The layer whose KV cache layer `index` reads, matching `ArchVariant::kv_source_layer`.
+    fn kv_source_layer(&self, index: usize) -> Option<usize> {
+        match self.kv_shared_from {
+            Some(n) if index >= n => n.checked_sub(if self.sliding(index) { 2 } else { 1 }),
+            _ => Some(index),
         }
     }
 
@@ -611,6 +621,8 @@ struct SeqCtx {
     global_rope: Option<(Tensor, Tensor)>,
     /// PRC-22c: Gemma 4 per-layer inputs `[T, n_layers, ple_dim]`, computed by `NexusEngine::prepare_ple`.
     ple: Option<Tensor>,
+    /// PRC-22c: per-layer post-norm, post-RoPE `(K, V)` tensors retained across one forward pass for KV-shared layers.
+    kv_cache: std::cell::RefCell<Vec<Option<(Tensor, Tensor)>>>,
 }
 
 /// Bytes of f32 a fully resident base would take (all tensors the trainer dequantises and keeps; routed experts are
@@ -850,8 +862,30 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     if v.altup.is_some() {
         return refuse("AltUp layers");
     }
-    if v.kv_shared_from.is_some() {
-        return refuse("KV-shared layers");
+    if let Some(first) = v.kv_shared_from {
+        if first < 2 || first >= m.layers.len() {
+            return Err(RuntimeError::Format(
+                "invalid first KV-shared layer in the manifest".into(),
+            ));
+        }
+        for (pos, layer) in m.layers.iter().enumerate() {
+            let own = layer.tensors.contains_key("k_proj");
+            let src_ok = match v.kv_source_layer(layer.index) {
+                Some(src) if src == layer.index => own,
+                Some(src) => {
+                    !own && src < pos
+                        && m.layers[src].tensors.contains_key("k_proj")
+                        && v.is_sliding_layer(src) == v.is_sliding_layer(layer.index)
+                }
+                None => false,
+            };
+            if layer.index != pos || !src_ok {
+                return Err(RuntimeError::Format(format!(
+                    "layer {} has an invalid shared-KV layout",
+                    layer.index
+                )));
+            }
+        }
     }
     if v.ffn_activation
         .as_deref()
@@ -1164,7 +1198,13 @@ impl<'e> LoraTrainer<'e> {
             ple_dim: a.variant.ple_dim,
             rope_factors_global_only: a.variant.rope_factors_global_only,
             explicit_attn_scale: a.variant.attn_scale.is_some(),
+            kv_shared_from: a.variant.kv_shared_from,
         };
+        if geo.kv_shared_from.is_some() && mode == TrainMode::Swept {
+            return Err(RuntimeError::Format(
+                "KV-shared layers require Resident training mode (checkpoint recomputation is not supported)".into(),
+            ));
+        }
         if geo.n_q == 0
             || geo.n_kv == 0
             || !geo.n_q.is_multiple_of(geo.n_kv)
@@ -1590,8 +1630,11 @@ impl<'e> LoraTrainer<'e> {
             }
             None => {
                 shapes.push(("q_proj", [q_dim, h]));
-                shapes.push(("k_proj", [kv_dim, h]));
-                shapes.push(("v_proj", [kv_dim, h]));
+                let owns_kv = g.kv_source_layer(index) == Some(index);
+                if owns_kv {
+                    shapes.push(("k_proj", [kv_dim, h]));
+                    shapes.push(("v_proj", [kv_dim, h]));
+                }
                 shapes.push(("o_proj", [h, q_dim]));
             }
         }
@@ -2109,6 +2152,7 @@ impl<'e> LoraTrainer<'e> {
             local,
             global_rope,
             ple: None,
+            kv_cache: std::cell::RefCell::new(vec![None; self.engine.manifest().layers.len()]),
         })
     }
 
@@ -3019,8 +3063,6 @@ impl<'e> LoraTrainer<'e> {
             }
         };
         let q = add_bias(self.proj(lw, "q_proj", &n)?, &lw.q_bias)?;
-        let k = add_bias(self.proj(lw, "k_proj", &n)?, &lw.k_bias)?;
-        let v = add_bias(self.proj(lw, "v_proj", &n)?, &lw.v_bias)?;
         let heads = |y: Tensor, nh: usize| -> Result<Tensor> {
             y.reshape((t, nh, l_hd))
                 .and_then(|y| y.transpose(0, 1))
@@ -3028,16 +3070,8 @@ impl<'e> LoraTrainer<'e> {
                 .map_err(ce)
         };
         let mut q = heads(q, g.n_q)?;
-        let mut k = heads(k, l_kv)?;
-        let mut v = heads(v, l_kv)?;
         if let Some(w) = &lw.q_norm {
             q = self.head_norm(&q, w)?;
-        }
-        if let Some(w) = &lw.k_norm {
-            k = self.head_norm(&k, w)?;
-        }
-        if g.v_norm {
-            v = self.rmsnorm_unit(&v)?;
         }
         // Sliding-window layers use the local tables and the windowed mask (Gemma 2 / 3 / 4); global layers pick
         // `global_rope` when `global_head_dim` differs or factors are global-only.
@@ -3053,7 +3087,41 @@ impl<'e> LoraTrainer<'e> {
             }
         };
         let q = self.rope(&q, cos, sin)?;
-        let k = self.rope(&k, cos, sin)?;
+        let src = g
+            .kv_source_layer(lw.index)
+            .ok_or_else(|| RuntimeError::Format(format!("no KV source for layer {}", lw.index)))?;
+        let (k, v) = if src == lw.index {
+            let k = add_bias(self.proj(lw, "k_proj", &n)?, &lw.k_bias)?;
+            let v = add_bias(self.proj(lw, "v_proj", &n)?, &lw.v_bias)?;
+            let mut k = heads(k, l_kv)?;
+            let mut v = heads(v, l_kv)?;
+            if let Some(w) = &lw.k_norm {
+                k = self.head_norm(&k, w)?;
+            }
+            if g.v_norm {
+                v = self.rmsnorm_unit(&v)?;
+            }
+            let k = self.rope(&k, cos, sin)?;
+            if g.kv_shared_from.is_some() {
+                if let Some(slot) = ctx.kv_cache.borrow_mut().get_mut(lw.index) {
+                    *slot = Some((k.clone(), v.clone()));
+                }
+            }
+            (k, v)
+        } else {
+            // PRC-22c: KV-shared layer reuses its source layer's autograd-tracked `(K, V)` tensors,
+            // so backward propagates gradients from every consumer back into the source projections.
+            ctx.kv_cache
+                .borrow()
+                .get(src)
+                .and_then(|s| s.clone())
+                .ok_or_else(|| {
+                    RuntimeError::Format(format!(
+                        "KV-shared layer {} ran before source layer {src}",
+                        lw.index
+                    ))
+                })?
+        };
         // GQA: query head h reads KV head h / groups.
         let expand = |y: Tensor| -> Result<Tensor> {
             if groups == 1 {
@@ -4194,6 +4262,11 @@ impl<'e> LoraTrainer<'e> {
     }
 
     fn check_range(&self, layers: &std::ops::Range<usize>) -> Result<()> {
+        if self.geo.kv_shared_from.is_some() {
+            return Err(RuntimeError::Format(
+                "KV-shared layers require single-host Resident training (split training is not supported)".into(),
+            ));
+        }
         // SECURITY: a range inside the model, non-empty (CWE-20).
         if layers.start >= layers.end || layers.end > self.engine.manifest().layers.len() {
             return Err(RuntimeError::InvalidInput(
@@ -5076,11 +5149,16 @@ mod media_tests {
             ple_dim: Some(4),
             rope_factors_global_only: true,
             explicit_attn_scale: false,
+            kv_shared_from: Some(2),
         };
         assert_eq!(geo.attn_geo(0), (2, 2)); // sliding layer
         assert_eq!(geo.attn_geo(2), (2, 2)); // sliding layer
         assert_eq!(geo.attn_geo(3), (1, 4)); // global layer (every 4th)
-                                             // Verify weightless RMS norm (used by Gemma 4 V norm and router input).
+        assert_eq!(geo.kv_source_layer(0), Some(0));
+        assert_eq!(geo.kv_source_layer(1), Some(1));
+        assert_eq!(geo.kv_source_layer(2), Some(0)); // sliding consumer -> n - 2
+        assert_eq!(geo.kv_source_layer(3), Some(1)); // global consumer -> n - 1
+                                                     // Verify weightless RMS norm (used by Gemma 4 V norm and router input).
         let x = Tensor::from_vec(vec![3.0f32, 4.0], (1, 2), &Device::Cpu).unwrap();
         let ms = x.sqr().unwrap().mean_keepdim(D::Minus1).unwrap();
         let inv = (ms + 1e-6f64).unwrap().sqrt().unwrap().recip().unwrap();
@@ -5088,5 +5166,36 @@ mod media_tests {
         let rms = ((9.0f32 + 16.0) / 2.0 + 1e-6).sqrt();
         assert!((normed[0][0] - 3.0 / rms).abs() < 1e-5);
         assert!((normed[0][1] - 4.0 / rms).abs() < 1e-5);
+    }
+
+    #[test]
+    fn prc22c_kv_shared_autograd_reaches_source_kv() {
+        // Verify that sharing post-RoPE/post-norm (K, V) tensors across layers backpropagates
+        // non-zero gradients from consumer attention loss into the source K/V variables.
+        let dev = Device::Cpu;
+        let k_src = Var::from_slice(&[0.2f32, -0.3, 0.4, 0.1], (1, 2, 2), &dev).unwrap();
+        let v_src = Var::from_slice(&[0.5f32, -0.1, 0.3, 0.6], (1, 2, 2), &dev).unwrap();
+        let q_consumer = Tensor::from_slice(&[0.7f32, -0.2, 0.1, 0.8], (1, 2, 2), &dev).unwrap();
+        let cache = std::cell::RefCell::new(vec![None, None]);
+        *cache.borrow_mut().get_mut(0).unwrap() =
+            Some((k_src.as_tensor().clone(), v_src.as_tensor().clone()));
+        let (k, v) = cache.borrow()[0].clone().unwrap();
+        let scores = q_consumer.matmul(&k.t().unwrap()).unwrap();
+        let probs = candle_nn::ops::softmax(&scores, D::Minus1).unwrap();
+        let out = probs.matmul(&v).unwrap();
+        let loss = out.sqr().unwrap().sum_all().unwrap();
+        let grads = loss.backward().unwrap();
+        let gk = grads
+            .get(k_src.as_tensor())
+            .unwrap()
+            .to_vec3::<f32>()
+            .unwrap();
+        let gv = grads
+            .get(v_src.as_tensor())
+            .unwrap()
+            .to_vec3::<f32>()
+            .unwrap();
+        assert!(gk.iter().flatten().flatten().any(|x| x.abs() > 1e-6));
+        assert!(gv.iter().flatten().flatten().any(|x| x.abs() > 1e-6));
     }
 }
