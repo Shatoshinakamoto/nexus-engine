@@ -107,16 +107,24 @@ export function ModelSpecBadges({ modelId, specs }: { modelId: string; specs: Lo
 
 export function ModelPicker({
   id,
+  ariaLabel,
   value,
   onChange,
   specs,
   allowManual = true,
+  allowEmpty = false,
+  emptyLabel = "Default model",
+  placeholder = "Model name (e.g. granite4:3b) or allow-listed file path",
 }: {
   id?: string;
+  ariaLabel?: string;
   value: string;
   onChange: (modelId: string) => void;
   specs: LocalModelSpec[];
   allowManual?: boolean;
+  allowEmpty?: boolean;
+  emptyLabel?: string;
+  placeholder?: string;
 }) {
   const [filter, setFilter] = useState("");
   const [manual, setManual] = useState(false);
@@ -134,11 +142,14 @@ export function ModelPicker({
 
   const options = useMemo(() => {
     const opts = filtered.map((s) => ({ value: s.id, label: formatModelOptionLabel(s) }));
+    if (allowEmpty) {
+      opts.unshift({ value: "", label: emptyLabel });
+    }
     if (value && !opts.some((o) => o.value === value)) {
       opts.unshift({ value, label: value });
     }
     return opts;
-  }, [filtered, value]);
+  }, [filtered, value, allowEmpty, emptyLabel]);
 
   return (
     <div className="stack" style={{ gap: 6 }}>
@@ -154,6 +165,7 @@ export function ModelPicker({
           ) : null}
           <Select
             id={id}
+            aria-label={ariaLabel}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             options={options.length ? options : [{ value: "", label: "No local models discovered" }]}
@@ -167,7 +179,8 @@ export function ModelPicker({
       ) : (
         <Input
           id={id}
-          placeholder="Model name (e.g. granite4:3b) or allow-listed file path"
+          aria-label={ariaLabel}
+          placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />

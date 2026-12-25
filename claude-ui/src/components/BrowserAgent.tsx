@@ -24,12 +24,14 @@ import { toast } from "../lib/store";
 import { notHere, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
 import type { BrowseRun } from "../bridge/browse-types";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Switch, TableWrap, TextArea } from "./ui";
+import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 const EMPTY: BrowseForm = { task: "", sites: "", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15 };
 
 /** The Browser agent section of the Tools page. */
 export function BrowserAgent() {
   const bridge = useBridge();
+  const { specs: modelSpecs } = useLocalModelSpecs();
   const [form, setForm] = useState<BrowseForm>(EMPTY);
   const [run, setRun] = useState<BrowseRun | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,7 +101,16 @@ export function BrowserAgent() {
           </Field>
           <div className="row">
             <Field label="Model (optional)" hint="Empty = your default chat model, on the NEXUS runtime." htmlFor="browse-model">
-              <Input id="browse-model" value={form.model} maxLength={128} onChange={(e) => set("model", e.target.value)} placeholder="qwen2.5-7b-instruct-q4_k_m" />
+              <ModelPicker
+                id="browse-model"
+                ariaLabel="Browser agent model"
+                value={form.model}
+                onChange={(model) => set("model", model.slice(0, 128))}
+                specs={modelSpecs}
+                allowEmpty
+                emptyLabel="Default chat model"
+                placeholder="qwen2.5-7b-instruct-q4_k_m"
+              />
             </Field>
             <Field label="Most steps" htmlFor="browse-steps">
               <Input id="browse-steps" type="number" min={1} max={50} value={form.maxSteps} onChange={(e) => set("maxSteps", Number(e.target.value))} />

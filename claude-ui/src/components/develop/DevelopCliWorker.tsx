@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CliWorkerPresets, CliWorkerRun } from "../../bridge/develop-types";
 import { toast } from "../../lib/store";
 import { Badge, Button, Card, Input } from "../ui";
+import { ModelPicker, useLocalModelSpecs } from "../ModelPicker";
 import { WorkspacePicker } from "./DevelopChecks";
 import type { DevPanelProps } from "../../views/Develop";
 
@@ -54,6 +55,7 @@ export function sandboxText(sandbox: string | undefined): { confined: boolean; t
 }
 
 export default function DevelopCliWorker(props: DevPanelProps) {
+  const { specs: modelSpecs } = useLocalModelSpecs();
   const [ws, setWs] = useState(props.workspaces[0]?.id ?? "");
   const wsId = ws || props.workspaces[0]?.id || "";
   const [presets, setPresets] = useState<CliWorkerPresets | null>(null);
@@ -161,7 +163,15 @@ export default function DevelopCliWorker(props: DevPanelProps) {
               ))}
             </select>
           </label>
-          <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder="Local model" aria-label="Local model for the worker" />
+          <ModelPicker
+            ariaLabel="Local model for the worker"
+            value={model}
+            onChange={setModel}
+            specs={modelSpecs}
+            allowEmpty
+            emptyLabel="Default local model"
+            placeholder="Local model"
+          />
         </div>
         <div className="row small">
           <label className="row">

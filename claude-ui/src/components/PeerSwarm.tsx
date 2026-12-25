@@ -38,6 +38,7 @@ import {
 } from "../lib/desktopTasks";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Skeleton, Switch, TextArea, fmtBytes } from "./ui";
+import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 interface SwarmStatus {
   state: "on" | "off" | "killed";
@@ -99,6 +100,7 @@ export function PeerSwarm() {
   const status = useAsync(() => asLoad(bridge.runtime.call<SwarmStatus>("swarmStatus")), []);
   const settings = useAsync(() => asLoad(bridge.runtime.call<SettingsAnswer>("swarmSettingsGet")), []);
   const peers = useAsync(() => asLoad(bridge.runtime.call<unknown>("swarmPeers")), []);
+  const { specs: modelSpecs } = useLocalModelSpecs();
   const [busy, setBusy] = useState<string | null>(null);
   const [swarmId, setSwarmId] = useState("");
   const [names, setNames] = useState("");
@@ -345,8 +347,17 @@ export function PeerSwarm() {
                 does inside the model, so only use it with peers you would show the message to.
               </span>
               <div className="grid cols-2">
-                <Field label="Shared model file" hint="A .gguf in your models folder that this computer seeds">
-                  <Input aria-label="Split model file" placeholder="model.gguf" value={gen.model} onChange={(e) => setGen({ ...gen, model: e.target.value })} />
+                <Field label="Shared model file" hint="A .gguf in your models folder that this computer seeds" htmlFor="swarm-gen-model">
+                  <ModelPicker
+                    id="swarm-gen-model"
+                    ariaLabel="Split model file"
+                    value={gen.model}
+                    onChange={(model) => setGen({ ...gen, model })}
+                    specs={modelSpecs}
+                    allowEmpty
+                    emptyLabel="Choose a shared model…"
+                    placeholder="model.gguf"
+                  />
                 </Field>
                 <Field label="Peer stages" htmlFor="swarm-gen-stages">
                   <Select

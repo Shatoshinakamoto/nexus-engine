@@ -101,7 +101,7 @@ pub const LORA_ROLES: [&str; 22] = [
 
 /// Layer roles the trainer knows how to compute. A layer with any other tensor is refused (CWE-754); routed expert
 /// projections `expert.N.{gate,up,down}_proj` are recognised separately ([`is_expert_role`]).
-const KNOWN_ROLES: [&str; 44] = [
+const KNOWN_ROLES: [&str; 53] = [
     "attn_norm",
     "q_proj",
     "k_proj",
@@ -149,10 +149,20 @@ const KNOWN_ROLES: [&str; 44] = [
     "d_skip",
     "dt_proj_bias",
     "conv1d_bias",
+    // PRC-22c (2026-12-25): Gemma 4 per-layer embeddings, layer output scale, and dual-branch MoE roles.
+    "ple_gate",
+    "ple_proj",
+    "ple_post_norm",
+    "out_scale",
+    "pre_ffn_norm_2",
+    "post_ffn_norm_1",
+    "post_ffn_norm_2",
+    "router_scale",
+    "expert_scale",
 ];
 
 /// Families whose layers this trainer computes exactly.
-pub const TRAINABLE_FAMILIES: [&str; 18] = [
+pub const TRAINABLE_FAMILIES: [&str; 19] = [
     "llama",
     "mistral",
     "qwen2",
@@ -167,6 +177,8 @@ pub const TRAINABLE_FAMILIES: [&str; 18] = [
     "gemma",
     "gemma2",
     "gemma3",
+    // PRC-22c (2026-12-25): Gemma 4 per-layer embeddings, per-layer head geometry, V norm, and dual-branch MoE.
+    "gemma4",
     // PRC-22b (2026-12-18): SSM / gated-delta / short-conv families. "mamba" and "mamba2" are the Mamba-1 and
     // Mamba-2 block layouts, "lfm2" the gated short convolution, and "qwen35"/"qwen35moe" Gated DeltaNet.
     "mamba",
@@ -380,6 +392,18 @@ struct LayerWeights {
     post_ffn_norm: Option<Tensor>,
     /// Qwen2-MoE shared-expert gate vector `[hidden]`: shared output times `sigmoid(n . w)`.
     shared_gate: Option<Tensor>,
+    /// PRC-22c: this layer's `(n_kv, head_dim)` (differs on Gemma 4 global layers).
+    n_kv: usize,
+    head_dim: usize,
+    /// PRC-22c: Gemma 4 per-layer embedding post-norm `[hidden]` and optional layer output scale `[1]`.
+    ple_post_norm: Option<Tensor>,
+    out_scale: Option<Tensor>,
+    /// PRC-22c: Gemma 4 26B-A4B dual-branch MoE norms and scales.
+    pre_ffn_norm_2: Option<Tensor>,
+    post_ffn_norm_1: Option<Tensor>,
+    post_ffn_norm_2: Option<Tensor>,
+    router_scale: Option<Tensor>,
+    expert_scale: Option<Vec<f32>>,
     /// PRC-22b (2026-12-18): frozen SSM mixer/selective tensors for Mamba-1, Mamba-2, Gated DeltaNet and LFM2
     /// short-conv layers; `None` for attention/MLP layers. Every buffer's length is recomputed from the validated
     /// geometry and must match the tensor at load, and the trainable projections stay in `proj` (LoRA targets).
@@ -533,6 +557,13 @@ struct Geometry {
     residual_scale: f64,
     /// Granite: logits divided by this.
     logit_scale: f64,
+    /// PRC-22c: Gemma 4 global-layer attention geometry, weightless V norm, PLE width, and factor scope.
+    global_head_dim: usize,
+    global_kv_heads: usize,
+    v_norm: bool,
+    ple_dim: Option<usize>,
+    rope_factors_global_only: bool,
+    explicit_attn_scale: bool,
 }
 
 impl Geometry {
@@ -543,6 +574,15 @@ impl Geometry {
             None => false,
             Some((_, None)) => true,
             Some((_, Some(n))) => n > 0 && i % n < n - 1,
+        }
+    }
+
+    /// `(n_kv, head_dim)` of layer `i`, matching `NexusEngine::attn_geometry` (Gemma 4 global layers).
+    fn attn_geo(&self, i: usize) -> (usize, usize) {
+        if self.window.is_some() && !self.sliding(i) {
+            (self.global_kv_heads, self.global_head_dim)
+        } else {
+            (self.n_kv, self.head_dim)
         }
     }
 }
@@ -567,6 +607,10 @@ struct SeqCtx {
     mask: Tensor,
     /// Sliding-window layers' `(cos, sin, mask)`: local RoPE base and the causal mask cut to the window.
     local: Option<(Tensor, Tensor, Tensor)>,
+    /// PRC-22c: global-layer RoPE tables when `global_head_dim != head_dim` or factors are global-only.
+    global_rope: Option<(Tensor, Tensor)>,
+    /// PRC-22c: Gemma 4 per-layer inputs `[T, n_layers, ple_dim]`, computed by `NexusEngine::prepare_ple`.
+    ple: Option<Tensor>,
 }
 
 /// Bytes of f32 a fully resident base would take (all tensors the trainer dequantises and keeps; routed experts are
@@ -789,8 +833,25 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     if v.expert_activation.is_some() {
         return refuse("this expert activation");
     }
-    if v.global_head_dim.is_some() || v.global_kv_heads.is_some() || v.v_norm {
-        return refuse("per-layer head geometry");
+    if v.global_head_dim
+        .is_some_and(|d| d == 0 || d > 4096 || !d.is_multiple_of(2))
+        || v.global_kv_heads
+            .is_some_and(|k| k == 0 || !a.num_attention_heads.is_multiple_of(k))
+    {
+        return Err(RuntimeError::Format(
+            "invalid global attention geometry in the manifest".into(),
+        ));
+    }
+    if v.ple_dim.is_some_and(|p| p == 0 || p > 4096) {
+        return Err(RuntimeError::Format(
+            "invalid per-layer embedding width in the manifest".into(),
+        ));
+    }
+    if v.altup.is_some() {
+        return refuse("AltUp layers");
+    }
+    if v.kv_shared_from.is_some() {
+        return refuse("KV-shared layers");
     }
     if v.ffn_activation
         .as_deref()
@@ -1097,6 +1158,12 @@ impl<'e> LoraTrainer<'e> {
             final_softcap: a.variant.final_softcap.map(|x| x as f64),
             residual_scale: a.variant.residual_scale.unwrap_or(1.0) as f64,
             logit_scale: a.variant.logit_scale.unwrap_or(1.0) as f64,
+            global_head_dim: a.variant.global_head_dim.unwrap_or(a.head_dim),
+            global_kv_heads: a.variant.global_kv_heads.unwrap_or(a.num_kv_heads),
+            v_norm: a.variant.v_norm,
+            ple_dim: a.variant.ple_dim,
+            rope_factors_global_only: a.variant.rope_factors_global_only,
+            explicit_attn_scale: a.variant.attn_scale.is_some(),
         };
         if geo.n_q == 0
             || geo.n_kv == 0
@@ -1499,8 +1566,9 @@ impl<'e> LoraTrainer<'e> {
             Ok(n)
         };
         let h = g.hidden;
+        let (l_kv, l_hd) = g.attn_geo(index);
         let mut shapes: Vec<(&'static str, [usize; 2])> = Vec::new();
-        let (q_dim, kv_dim) = (g.n_q * g.head_dim, g.n_kv * g.head_dim);
+        let (q_dim, kv_dim) = (g.n_q * l_hd, l_kv * l_hd);
         match &g.mla {
             Some(mla) => {
                 let (r, dr, dn, dv) = (
@@ -1535,11 +1603,24 @@ impl<'e> LoraTrainer<'e> {
                 shapes.push(("shared.up_proj", [si, h]));
                 shapes.push(("shared.down_proj", [h, si]));
             }
+            // PRC-22c: Gemma 4 26B-A4B runs a dense GeGLU branch alongside the routed experts.
+            if role("pre_ffn_norm_2").is_some() {
+                let inter = rows_of("gate_proj")?;
+                shapes.push(("gate_proj", [inter, h]));
+                shapes.push(("up_proj", [inter, h]));
+                shapes.push(("down_proj", [h, inter]));
+            }
         } else {
             let inter = rows_of("gate_proj")?;
             shapes.push(("gate_proj", [inter, h]));
             shapes.push(("up_proj", [inter, h]));
             shapes.push(("down_proj", [h, inter]));
+        }
+        if let Some(p) = g.ple_dim {
+            if role("ple_gate").is_some() {
+                shapes.push(("ple_gate", [p, h]));
+                shapes.push(("ple_proj", [h, p]));
+            }
         }
         let mut proj = BTreeMap::new();
         for (r, shape) in shapes {
@@ -1573,11 +1654,18 @@ impl<'e> LoraTrainer<'e> {
         } else {
             None
         };
+        let expert_scale = match (&moe, role("expert_scale")) {
+            (Some(mw), Some(n)) => {
+                let s = load_tensor(self.engine, DType::F32, &n, &[mw.names.len()])?;
+                Some(s.to_vec1::<f32>().map_err(ce)?)
+            }
+            _ => None,
+        };
         Ok(LayerWeights {
             attn_norm: load_tensor(self.engine, dt, &need("attn_norm")?, &[h])?,
             ffn_norm: load_tensor(self.engine, dt, &need("ffn_norm")?, &[h])?,
-            q_norm: opt_vec("q_norm", g.head_dim)?,
-            k_norm: opt_vec("k_norm", g.head_dim)?,
+            q_norm: opt_vec("q_norm", l_hd)?,
+            k_norm: opt_vec("k_norm", l_hd)?,
             q_bias: opt_vec("q_bias", q_dim)?,
             k_bias: opt_vec("k_bias", kv_dim)?,
             v_bias: opt_vec("v_bias", kv_dim)?,
@@ -1591,6 +1679,15 @@ impl<'e> LoraTrainer<'e> {
             post_attn_norm: opt_vec("post_attn_norm", h)?,
             post_ffn_norm: opt_vec("post_ffn_norm", h)?,
             shared_gate: opt_vec("shared.gate_inp", h)?,
+            n_kv: l_kv,
+            head_dim: l_hd,
+            ple_post_norm: opt_vec("ple_post_norm", h)?,
+            out_scale: opt_vec("out_scale", 1)?,
+            pre_ffn_norm_2: opt_vec("pre_ffn_norm_2", h)?,
+            post_ffn_norm_1: opt_vec("post_ffn_norm_1", h)?,
+            post_ffn_norm_2: opt_vec("post_ffn_norm_2", h)?,
+            router_scale: opt_vec("router_scale", h)?,
+            expert_scale,
         })
     }
 
@@ -1753,7 +1850,7 @@ impl<'e> LoraTrainer<'e> {
             .sum()
     }
 
-    fn rmsnorm(&self, x: &Tensor, w: &Tensor) -> Result<Tensor> {
+    fn rmsnorm_unit(&self, x: &Tensor) -> Result<Tensor> {
         let ms = x
             .sqr()
             .and_then(|s| s.mean_keepdim(D::Minus1))
@@ -1762,9 +1859,11 @@ impl<'e> LoraTrainer<'e> {
             .and_then(|t| t.sqrt())
             .and_then(|t| t.recip())
             .map_err(ce)?;
-        x.broadcast_mul(&inv)
-            .and_then(|t| t.broadcast_mul(w))
-            .map_err(ce)
+        x.broadcast_mul(&inv).map_err(ce)
+    }
+
+    fn rmsnorm(&self, x: &Tensor, w: &Tensor) -> Result<Tensor> {
+        self.rmsnorm_unit(x)?.broadcast_mul(w).map_err(ce)
     }
 
     /// `x Wᵀ (+ scale · x Aᵀ Bᵀ)` for one projection of one layer.
@@ -1807,20 +1906,30 @@ impl<'e> LoraTrainer<'e> {
         self.rope_tables_with(t, self.geo.theta, self.geo.freq_scale)
     }
 
-    /// [`Self::rope_tables`] with an explicit base and linear position scale (the engine's `rope_table`: the scale
-    /// multiplies the position, and is ignored under YaRN).
+    /// [`Self::rope_tables`] with an explicit base, linear position scale, rotary width, and factor flag.
     fn rope_tables_with(&self, t: usize, theta: f64, freq_scale: f64) -> Result<(Tensor, Tensor)> {
+        self.rope_tables_with_dim(t, theta, freq_scale, self.geo.rope_dim, true)
+    }
+
+    fn rope_tables_with_dim(
+        &self,
+        t: usize,
+        theta: f64,
+        freq_scale: f64,
+        rope_dim: usize,
+        use_factors: bool,
+    ) -> Result<(Tensor, Tensor)> {
         let g = &self.geo;
-        let half = g.rope_dim / 2;
+        let half = rope_dim / 2;
         // llama.cpp `ggml_rope_yarn_corr_dims`: the dimension range over which interpolation and extrapolation blend.
         let corr = g.yarn.map(|(_, orig, bf, bs)| {
             let c = |n_rot: f64| {
-                g.rope_dim as f64 * (orig as f64 / (n_rot * 2.0 * std::f64::consts::PI)).ln()
+                rope_dim as f64 * (orig as f64 / (n_rot * 2.0 * std::f64::consts::PI)).ln()
                     / (2.0 * theta.ln())
             };
             (
                 c(bf).floor().max(0.0),
-                c(bs).ceil().min(g.rope_dim as f64 - 1.0),
+                c(bs).ceil().min(rope_dim as f64 - 1.0),
             )
         });
         let m = g.rope_mscale * g.yarn.map_or(1.0, |(f, ..)| 1.0 + 0.1 * f.ln());
@@ -1828,8 +1937,15 @@ impl<'e> LoraTrainer<'e> {
         let mut sin = Vec::with_capacity(t * half);
         for pos in 0..t {
             for i in 0..half {
-                let freq = theta.powf(-((2 * i) as f64) / g.rope_dim as f64);
-                let div = self.rope_factors.as_ref().map_or(1.0, |f| f[i]);
+                let freq = theta.powf(-((2 * i) as f64) / rope_dim as f64);
+                let div = if use_factors {
+                    self.rope_factors
+                        .as_ref()
+                        .and_then(|f| f.get(i).copied())
+                        .unwrap_or(1.0)
+                } else {
+                    1.0
+                };
                 let pos_f = pos as f64 * if g.yarn.is_some() { 1.0 } else { freq_scale };
                 let mut angle = pos_f * freq / div;
                 if let (Some((factor, ..)), Some((low, high))) = (g.yarn, corr) {
@@ -1854,7 +1970,8 @@ impl<'e> LoraTrainer<'e> {
     /// Applies RoPE to `x` shaped `[heads, T, rope_dim]` (the whole head, or MLA's rotary part).
     fn rope(&self, x: &Tensor, cos: &Tensor, sin: &Tensor) -> Result<Tensor> {
         let (h, t, d) = x.dims3().map_err(ce)?;
-        if d != self.geo.rope_dim {
+        let (_, half_cos) = cos.dims2().map_err(ce)?;
+        if d != half_cos * 2 {
             return Err(RuntimeError::Format(
                 "RoPE input width does not match the rotary size".into(),
             ));
@@ -1886,13 +2003,58 @@ impl<'e> LoraTrainer<'e> {
         self.rmsnorm(x, w)
     }
 
+    /// Builds Gemma 4 per-layer inputs `[T, n_layers, ple_dim]` using the engine's exact `prepare_ple` arithmetic
+    /// (all PLE table/projection/norm weights are frozen, so no gradient flows into them).
+    fn prepare_ple_seq(&self, ids: &[u32], emb: &Tensor) -> Result<Option<Tensor>> {
+        let Some(p) = self.geo.ple_dim else {
+            return Ok(None);
+        };
+        let n_layers = self.engine.manifest().layers.len();
+        let rows = emb
+            .to_dtype(DType::F32)
+            .and_then(|e| e.to_vec2::<f32>())
+            .map_err(ce)?;
+        let mut st = self.engine.new_state()?;
+        let mut flat = Vec::with_capacity(ids.len() * n_layers * p);
+        for (pos, (&tok, row)) in ids.iter().zip(&rows).enumerate() {
+            self.engine.prepare_ple(tok, pos, row, &mut st)?;
+            match &st.ple {
+                Some((at, v)) if *at == pos && v.len() == n_layers * p => {
+                    flat.extend_from_slice(v);
+                }
+                _ => {
+                    return Err(RuntimeError::Format(
+                        "per-layer inputs returned by engine have unexpected shape".into(),
+                    ));
+                }
+            }
+        }
+        let t = Tensor::from_vec(flat, (ids.len(), n_layers, p), &Device::Cpu)
+            .and_then(|t| t.to_dtype(self.cfg.dtype))
+            .map_err(ce)?;
+        Ok(Some(t))
+    }
+
+    fn seq_ctx_for(&self, ids: &[u32], emb: &Tensor) -> Result<SeqCtx> {
+        let mut ctx = self.seq_ctx(ids.len())?;
+        ctx.ple = self.prepare_ple_seq(ids, emb)?;
+        Ok(ctx)
+    }
+
     fn seq_ctx(&self, t: usize) -> Result<SeqCtx> {
         if t == 0 || t > MAX_TRAIN_SEQ {
             return Err(RuntimeError::InvalidInput(format!(
                 "training sequences must hold 1..={MAX_TRAIN_SEQ} tokens"
             )));
         }
-        let (cos, sin) = self.rope_tables(t)?;
+        let use_local_factors = !self.geo.rope_factors_global_only;
+        let (cos, sin) = self.rope_tables_with_dim(
+            t,
+            self.geo.theta,
+            self.geo.freq_scale,
+            self.geo.rope_dim,
+            use_local_factors,
+        )?;
         // Causal mask: 0 on and below the diagonal, a large negative number above (no -inf, so no NaN gradients).
         let mut mask = vec![0f64; t * t];
         for i in 0..t {
@@ -1916,14 +2078,28 @@ impl<'e> LoraTrainer<'e> {
                         }
                     }
                 }
-                // Gemma 3: local layers use their own base and no linear scale (engine `attn_prepare`).
+                // Gemma 3/4: local layers use their own base and no linear scale (engine `attn_prepare`).
                 let (lc, ls) = match self.geo.theta_local {
-                    Some(th) => self.rope_tables_with(t, th, 1.0)?,
+                    Some(th) => {
+                        self.rope_tables_with_dim(t, th, 1.0, self.geo.rope_dim, use_local_factors)?
+                    }
                     None => (cos.clone(), sin.clone()),
                 };
                 Some((lc, ls, mask_of(lm)?))
             }
             None => None,
+        };
+        let global_rope = if self.geo.global_head_dim != self.geo.head_dim
+            || self.geo.rope_factors_global_only
+        {
+            let grd = if self.geo.mla.is_some() {
+                self.geo.rope_dim
+            } else {
+                self.geo.global_head_dim
+            };
+            Some(self.rope_tables_with_dim(t, self.geo.theta, self.geo.freq_scale, grd, true)?)
+        } else {
+            None
         };
         Ok(SeqCtx {
             t,
@@ -1931,6 +2107,8 @@ impl<'e> LoraTrainer<'e> {
             sin,
             mask: mask_of(mask)?,
             local,
+            global_rope,
+            ple: None,
         })
     }
 
@@ -2416,9 +2594,10 @@ impl<'e> LoraTrainer<'e> {
         }
         let x = (x + o).map_err(ce)?;
         let n = self.rmsnorm(&x, &lw.ffn_norm)?;
-        let mut ffn = match &lw.moe {
-            Some(moe) => self.moe_ffn(lw, moe, &n)?,
-            None => self.swiglu(lw, "", &n, self.geo.gelu)?,
+        let mut ffn = match (&lw.moe, &lw.pre_ffn_norm_2) {
+            (Some(moe), Some(pre2)) => self.gemma4_moe_ffn(lw, moe, &x, &n, pre2)?,
+            (Some(moe), None) => self.moe_ffn(lw, moe, &n)?,
+            (None, _) => self.swiglu(lw, "", &n, self.geo.gelu)?,
         };
         if let Some(w) = &lw.post_ffn_norm {
             ffn = self.rmsnorm(&ffn, w)?;
@@ -2426,7 +2605,149 @@ impl<'e> LoraTrainer<'e> {
         if rs != 1.0 {
             ffn = (ffn * rs).map_err(ce)?;
         }
-        (x + ffn).map_err(ce)
+        let mut x = (x + ffn).map_err(ce)?;
+        // PRC-22c: Gemma 4 per-layer embedding gate/projection and optional residual output scale (engine.rs).
+        if let (Some(ple_seq), Some(gate), Some(proj), Some(post_norm)) = (
+            &ctx.ple,
+            lw.proj.get("ple_gate"),
+            lw.proj.get("ple_proj"),
+            &lw.ple_post_norm,
+        ) {
+            let l_pos = self.cur_layer.get();
+            let ple_l = ple_seq
+                .narrow(1, l_pos, 1)
+                .and_then(|t| t.squeeze(1))
+                .map_err(ce)?;
+            let g = x
+                .contiguous()
+                .and_then(|xc| xc.apply_op1(gate.1.clone()))
+                .map_err(ce)?;
+            let gated = (g.gelu().map_err(ce)? * ple_l).map_err(ce)?;
+            let out = gated
+                .contiguous()
+                .and_then(|gc| gc.apply_op1(proj.1.clone()))
+                .map_err(ce)?;
+            let normed = self.rmsnorm(&out, post_norm)?;
+            x = (x + normed).map_err(ce)?;
+        }
+        if let Some(scale) = &lw.out_scale {
+            x = x.broadcast_mul(scale).map_err(ce)?;
+        }
+        Ok(x)
+    }
+
+    /// PRC-22c: Gemma 4 26B-A4B dual-branch FFN (`engine.rs::run_gemma4_moe_ffn`), returning `m1 + m2` before
+    /// `post_ffn_norm`.
+    fn gemma4_moe_ffn(
+        &self,
+        lw: &LayerWeights,
+        moe: &MoeWeights,
+        x: &Tensor,
+        ffn_normed: &Tensor,
+        pre_ffn_norm_2: &Tensor,
+    ) -> Result<Tensor> {
+        let (t, h) = x.dims2().map_err(ce)?;
+        let mut m1 = self.swiglu(lw, "", ffn_normed, true)?;
+        if let Some(w1) = &lw.post_ffn_norm_1 {
+            m1 = self.rmsnorm(&m1, w1)?;
+        }
+        let rscale = lw
+            .router_scale
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("Gemma 4 MoE layer missing router_scale".into()))?;
+        let rx = (self.rmsnorm_unit(x)?.broadcast_mul(rscale).map_err(ce)? / (h as f64).sqrt())
+            .map_err(ce)?;
+        let logits = rx
+            .contiguous()
+            .and_then(|r| r.apply_op1(moe.router.clone()))
+            .map_err(ce)?;
+        let n_exp = moe.names.len();
+        let rows = logits
+            .to_dtype(DType::F32)
+            .and_then(|l| l.to_vec2::<f32>())
+            .map_err(ce)?;
+        let routing = MoeRouting {
+            gating: "softmax".into(),
+            norm_topk: true,
+            scale: 1.0,
+            groups: None,
+        };
+        let mut picks: Vec<(usize, usize)> = Vec::with_capacity(t * moe.top_k);
+        for (tok, row) in rows.iter().enumerate() {
+            for (e, _) in crate::engine::route_experts_with(&routing, row, None, moe.top_k)? {
+                if e >= n_exp {
+                    return Err(RuntimeError::Format("expert index out of range".into()));
+                }
+                picks.push((tok, e));
+            }
+        }
+        let probs = candle_nn::ops::softmax(&logits, D::Minus1).map_err(ce)?;
+        let np = picks.len();
+        let idx = |v: Vec<u32>| Tensor::from_vec(v, np, &Device::Cpu).map_err(ce);
+        let flat_t = idx(picks
+            .iter()
+            .map(|&(tok, e)| (tok * n_exp + e) as u32)
+            .collect())?;
+        let tok_t = idx(picks.iter().map(|&(tok, _)| tok as u32).collect())?;
+        let mut w = probs
+            .flatten_all()
+            .and_then(|p| p.index_select(&flat_t, 0))
+            .map_err(ce)?;
+        let sums = Tensor::zeros(t, w.dtype(), &Device::Cpu)
+            .and_then(|z| z.index_add(&tok_t, &w, 0))
+            .and_then(|s| s.index_select(&tok_t, 0))
+            .map_err(ce)?;
+        w = (w / sums).map_err(ce)?;
+        let x2 = self.rmsnorm(x, pre_ffn_norm_2)?;
+        let escale = lw
+            .expert_scale
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("Gemma 4 MoE layer missing expert_scale".into()))?;
+        let mut m2 = Tensor::zeros((t, h), x.dtype(), &Device::Cpu).map_err(ce)?;
+        let mut by_expert: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for (j, &(_, e)) in picks.iter().enumerate() {
+            by_expert.entry(e).or_default().push(j);
+        }
+        for (e, js) in by_expert {
+            let ex = self.expert(moe, e)?;
+            let es = *escale
+                .get(e)
+                .ok_or_else(|| RuntimeError::Format("expert scale index out of range".into()))?
+                as f64;
+            let k = js.len();
+            let toks = Tensor::from_vec(
+                js.iter().map(|&j| picks[j].0 as u32).collect::<Vec<_>>(),
+                k,
+                &Device::Cpu,
+            )
+            .map_err(ce)?;
+            let slots = Tensor::from_vec(
+                js.iter().map(|&j| j as u32).collect::<Vec<_>>(),
+                k,
+                &Device::Cpu,
+            )
+            .map_err(ce)?;
+            let xe = x2
+                .index_select(&toks, 0)
+                .and_then(|v| v.contiguous())
+                .map_err(ce)?;
+            let gate = xe.apply_op1(ex.gate.clone()).map_err(ce)?;
+            let up = xe.apply_op1(ex.up.clone()).map_err(ce)?;
+            let hmid = (gate.gelu().map_err(ce)? * up)
+                .and_then(|m| m.contiguous())
+                .map_err(ce)?;
+            let ye = hmid.apply_op1(ex.down.clone()).map_err(ce)?;
+            let we = w
+                .index_select(&slots, 0)
+                .and_then(|v| v.unsqueeze(1))
+                .map_err(ce)?;
+            let ye = ye.broadcast_mul(&(we * es).map_err(ce)?).map_err(ce)?;
+            m2 = m2.index_add(&toks, &ye, 0).map_err(ce)?;
+        }
+        if let Some(w2) = &lw.post_ffn_norm_2 {
+            m2 = self.rmsnorm(&m2, w2)?;
+        }
+        (m1 + m2).map_err(ce)
     }
 
     /// `act(x Wg) * (x Wu)` then `Wd`, for the dense MLP (`prefix` "") or the shared experts (`prefix` "shared.").
@@ -2688,7 +3009,8 @@ impl<'e> LoraTrainer<'e> {
     fn gqa_attention(&self, lw: &LayerWeights, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
         let g = &self.geo;
         let t = ctx.t;
-        let groups = g.n_q / g.n_kv;
+        let (l_kv, l_hd) = (lw.n_kv, lw.head_dim);
+        let groups = g.n_q / l_kv;
         let n = self.rmsnorm(x, &lw.attn_norm)?;
         let add_bias = |y: Tensor, b: &Option<Tensor>| -> Result<Tensor> {
             match b {
@@ -2700,24 +3022,35 @@ impl<'e> LoraTrainer<'e> {
         let k = add_bias(self.proj(lw, "k_proj", &n)?, &lw.k_bias)?;
         let v = add_bias(self.proj(lw, "v_proj", &n)?, &lw.v_bias)?;
         let heads = |y: Tensor, nh: usize| -> Result<Tensor> {
-            y.reshape((t, nh, g.head_dim))
+            y.reshape((t, nh, l_hd))
                 .and_then(|y| y.transpose(0, 1))
                 .and_then(|y| y.contiguous())
                 .map_err(ce)
         };
         let mut q = heads(q, g.n_q)?;
-        let mut k = heads(k, g.n_kv)?;
-        let v = heads(v, g.n_kv)?;
+        let mut k = heads(k, l_kv)?;
+        let mut v = heads(v, l_kv)?;
         if let Some(w) = &lw.q_norm {
             q = self.head_norm(&q, w)?;
         }
         if let Some(w) = &lw.k_norm {
             k = self.head_norm(&k, w)?;
         }
-        // Sliding-window layers use the local tables and the windowed mask (Gemma 2 / 3).
-        let (cos, sin, mask) = match (&ctx.local, g.sliding(lw.index)) {
-            (Some((c, s, m)), true) => (c, s, m),
-            _ => (&ctx.cos, &ctx.sin, &ctx.mask),
+        if g.v_norm {
+            v = self.rmsnorm_unit(&v)?;
+        }
+        // Sliding-window layers use the local tables and the windowed mask (Gemma 2 / 3 / 4); global layers pick
+        // `global_rope` when `global_head_dim` differs or factors are global-only.
+        let (cos, sin, mask) = if g.sliding(lw.index) {
+            match &ctx.local {
+                Some((c, s, m)) => (c, s, m),
+                None => (&ctx.cos, &ctx.sin, &ctx.mask),
+            }
+        } else {
+            match &ctx.global_rope {
+                Some((c, s)) => (c, s, &ctx.mask),
+                None => (&ctx.cos, &ctx.sin, &ctx.mask),
+            }
         };
         let q = self.rope(&q, cos, sin)?;
         let k = self.rope(&k, cos, sin)?;
@@ -2727,15 +3060,20 @@ impl<'e> LoraTrainer<'e> {
                 return Ok(y);
             }
             y.unsqueeze(1)
-                .and_then(|y| y.expand((g.n_kv, groups, t, g.head_dim)))
-                .and_then(|y| y.reshape((g.n_q, t, g.head_dim)))
+                .and_then(|y| y.expand((l_kv, groups, t, l_hd)))
+                .and_then(|y| y.reshape((g.n_q, t, l_hd)))
                 .map_err(ce)
         };
         let k = expand(k)?;
         let v = expand(v)?;
+        let attn_scale = if g.explicit_attn_scale {
+            g.attn_scale
+        } else {
+            1.0 / (l_hd as f64).sqrt()
+        };
         let mut s = q
             .matmul(&k.t().map_err(ce)?)
-            .and_then(|s| s * g.attn_scale)
+            .and_then(|s| s * attn_scale)
             .map_err(ce)?;
         if let Some(c) = g.attn_softcap {
             // Gemma 2: c * tanh(s / c) after the scale, before the mask (ops `gqa_attention_step_paged_ext`).
@@ -2748,7 +3086,7 @@ impl<'e> LoraTrainer<'e> {
             .and_then(|s| candle_nn::ops::softmax(&s, D::Minus1))
             .and_then(|p| p.matmul(&v))
             .and_then(|o| o.transpose(0, 1))
-            .and_then(|o| o.reshape((t, g.n_q * g.head_dim)))
+            .and_then(|o| o.reshape((t, g.n_q * l_hd)))
             .map_err(ce)
     }
 
@@ -2803,8 +3141,8 @@ impl<'e> LoraTrainer<'e> {
 
     /// [`Self::logits`] with picture / audio soft tokens spliced in (NT-17 c).
     pub fn logits_with(&self, ids: &[u32], spans: &[crate::engine::ImageSpan]) -> Result<Tensor> {
-        let ctx = self.seq_ctx(ids.len())?;
         let mut x = self.embed(ids, spans)?;
+        let ctx = self.seq_ctx_for(ids, &x)?;
         for i in 0..self.engine.manifest().layers.len() {
             self.cur_layer.set(i);
             x = self.with_layer(i, |lw| self.layer_forward(lw, &x, &ctx))?;
@@ -2881,8 +3219,9 @@ impl<'e> LoraTrainer<'e> {
         let mut ckpts: Vec<Vec<Tensor>> = Vec::with_capacity(batch.len());
         for ex in batch {
             tg.push(Self::targets_of(ex)?);
-            ctxs.push(self.seq_ctx(ex.ids.len())?);
-            ckpts.push(vec![self.embed(&ex.ids, &ex.spans)?]);
+            let emb = self.embed(&ex.ids, &ex.spans)?;
+            ctxs.push(self.seq_ctx_for(&ex.ids, &emb)?);
+            ckpts.push(vec![emb]);
         }
         let n_layers = self.engine.manifest().layers.len();
         for i in 0..n_layers {
@@ -2975,8 +3314,9 @@ impl<'e> LoraTrainer<'e> {
         let mut xs = Vec::with_capacity(examples.len());
         for ex in examples {
             tg.push(Self::targets_of(ex)?);
-            ctxs.push(self.seq_ctx(ex.ids.len())?);
-            xs.push(self.embed(&ex.ids, &ex.spans)?);
+            let emb = self.embed(&ex.ids, &ex.spans)?;
+            ctxs.push(self.seq_ctx_for(&ex.ids, &emb)?);
+            xs.push(emb);
         }
         for i in 0..self.engine.manifest().layers.len() {
             self.with_layer(i, |lw| {
@@ -3887,6 +4227,11 @@ impl<'e> LoraTrainer<'e> {
         x: &[f32],
     ) -> Result<Vec<f32>> {
         self.check_range(&layers)?;
+        if self.geo.ple_dim.is_some() {
+            return Err(RuntimeError::InvalidInput(
+                "split training does not support per-layer embeddings yet".into(),
+            ));
+        }
         let ctx = self.seq_ctx(t)?;
         let mut h = self.rows_tensor(x, t)?;
         for i in layers {
@@ -3944,6 +4289,11 @@ impl<'e> LoraTrainer<'e> {
         acc: &mut SplitGrads,
     ) -> Result<Vec<f32>> {
         self.check_range(&layers)?;
+        if self.geo.ple_dim.is_some() {
+            return Err(RuntimeError::InvalidInput(
+                "split training does not support per-layer embeddings yet".into(),
+            ));
+        }
         let ctx = self.seq_ctx(t)?;
         // Recompute this range's checkpoints from its input (detached), as `swept_grads` does per layer.
         let mut ckpt = vec![self.rows_tensor(x, t)?];
@@ -4671,5 +5021,72 @@ mod media_tests {
         let mut g = sp(2, 3, 4, 0.5);
         g.grid = Some((1, 3));
         assert!(check_spans(10, 4, &[g]).is_err(), "M-RoPE refused");
+    }
+
+    #[test]
+    fn prc22c_gemma4_geometry_and_roles() {
+        assert!(TRAINABLE_FAMILIES.contains(&"gemma4"));
+        for role in [
+            "ple_gate",
+            "ple_proj",
+            "ple_post_norm",
+            "out_scale",
+            "pre_ffn_norm_2",
+            "post_ffn_norm_1",
+            "post_ffn_norm_2",
+            "router_scale",
+            "expert_scale",
+        ] {
+            assert!(
+                KNOWN_ROLES.contains(&role),
+                "missing Gemma 4 role {role} in KNOWN_ROLES"
+            );
+        }
+        let geo = Geometry {
+            hidden: 8,
+            n_q: 4,
+            n_kv: 2,
+            head_dim: 2,
+            vocab: 16,
+            eps: 1e-6,
+            theta: 10000.0,
+            interleaved: false,
+            attn_scale: 0.5,
+            gelu: true,
+            rope_dim: 2,
+            yarn: None,
+            rope_mscale: 1.0,
+            mla: None,
+            routing: MoeRouting {
+                gating: "softmax".into(),
+                norm_topk: true,
+                scale: 1.0,
+                groups: None,
+            },
+            freq_scale: 1.0,
+            theta_local: Some(1000.0),
+            window: Some((4, Some(4))),
+            attn_softcap: None,
+            final_softcap: None,
+            residual_scale: 1.0,
+            logit_scale: 1.0,
+            global_head_dim: 4,
+            global_kv_heads: 1,
+            v_norm: true,
+            ple_dim: Some(4),
+            rope_factors_global_only: true,
+            explicit_attn_scale: false,
+        };
+        assert_eq!(geo.attn_geo(0), (2, 2)); // sliding layer
+        assert_eq!(geo.attn_geo(2), (2, 2)); // sliding layer
+        assert_eq!(geo.attn_geo(3), (1, 4)); // global layer (every 4th)
+                                             // Verify weightless RMS norm (used by Gemma 4 V norm and router input).
+        let x = Tensor::from_vec(vec![3.0f32, 4.0], (1, 2), &Device::Cpu).unwrap();
+        let ms = x.sqr().unwrap().mean_keepdim(D::Minus1).unwrap();
+        let inv = (ms + 1e-6f64).unwrap().sqrt().unwrap().recip().unwrap();
+        let normed = x.broadcast_mul(&inv).unwrap().to_vec2::<f32>().unwrap();
+        let rms = ((9.0f32 + 16.0) / 2.0 + 1e-6).sqrt();
+        assert!((normed[0][0] - 3.0 / rms).abs() < 1e-5);
+        assert!((normed[0][1] - 4.0 / rms).abs() < 1e-5);
     }
 }
