@@ -95,6 +95,8 @@ pub async fn handle_status() -> Response {
         "inference": sw.inference.is_some(),
         "training": sw.training.is_some() && sw.share_nxu,
         "grants_accept": !s.grant_issuers().is_empty(),
+        "grants_require_pq": s.grant_require_pq(),
+        "grants_pq_pinned": s.grant_pq_issuers().len(),
         // P2P-AI ADR-039 M6 option B: grantless head-only runs allowed (owner opt-in, needs grants on).
         "own_peering": s.own_peering_head(),
         "models": models,
@@ -131,13 +133,37 @@ pub fn accept_grant(
     store: &GrantStore,
     now: i64,
 ) -> Result<grant::Grant, GrantError> {
+    accept_grant_with_pq(
+        body,
+        issuers,
+        &[],
+        nexus_pq_sign::Policy::from_env(),
+        own,
+        models,
+        store,
+        now,
+    )
+}
+
+/// Verify `body` (v1 or v2 hybrid Ed25519 + ML-DSA-65, `NTI-106` part 2) and hold the grant.
+#[allow(clippy::too_many_arguments)]
+pub fn accept_grant_with_pq(
+    body: &[u8],
+    issuers: &[[u8; 32]],
+    pq_issuers: &[String],
+    policy: nexus_pq_sign::Policy,
+    own: &[u8; 32],
+    models: &[JoinedModel],
+    store: &GrantStore,
+    now: i64,
+) -> Result<grant::Grant, GrantError> {
     if issuers.is_empty() {
         return Err(GrantError::NotAccepted);
     }
     if body.len() > MAX_GRANT_BODY {
         return Err(GrantError::TooLarge);
     }
-    let g = grant::verify(body, issuers, own, now)?;
+    let g = grant::verify_with_policy(body, issuers, pq_issuers, own, now, policy)?;
     // SECURITY: the grant must be about a model this node actually serves in the swarm (CWE-863): for inference the
     // swarm id and its base digest, for training a joined model with that base.
     let held = match (g.kind, g.swarm_id) {
@@ -164,11 +190,24 @@ pub async fn handle_grant(body: Bytes) -> Response {
     }
     let s = settings();
     let issuers = s.grant_issuers();
+    let pq_issuers = s.grant_pq_issuers();
+    let policy = nexus_pq_sign::Policy {
+        require_pq: s.grant_require_pq(),
+    };
     let live = crate::swarm_node::with_manager(|m| (m.node_key(), m.joined_models()));
     let Some((own, models)) = live else {
         return refuse(StatusCode::CONFLICT, "swarm is not running");
     };
-    match accept_grant(&body, &issuers, &own, &models, &store(), now()) {
+    match accept_grant_with_pq(
+        &body,
+        &issuers,
+        &pq_issuers,
+        policy,
+        &own,
+        &models,
+        &store(),
+        now(),
+    ) {
         Ok(g) => {
             record(
                 crate::security_events::EventKind::ExposureChange,
