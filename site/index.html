@@ -87,6 +87,13 @@ on.</p>
 <li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-tasks-task-id-renew"><code>/v1/nexus/workflows/:job_id/tasks/:task_id/renew</code></a> — renew an active workflow task lease.</li>
 <li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-tasks-task-id-complete"><code>/v1/nexus/workflows/:job_id/tasks/:task_id/complete</code></a> — complete a claimed workflow task attempt.</li>
 <li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-leases-expire"><code>/v1/nexus/workflows/leases/expire</code></a> — expire stale workflow task leases.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-cancel"><code>/v1/nexus/workflows/:job_id/cancel</code></a> — cancel a non-terminal workflow run atomically.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-tasks-task-id-revoke"><code>/v1/nexus/workflows/:job_id/tasks/:task_id/revoke</code></a> — revoke an active worker lease explicitly.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-artifacts"><code>/v1/nexus/workflows/:job_id/artifacts</code></a> — upload a tenant-isolated, digest-verified workflow artifact.</li>
+<li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-workflows-job-id-artifacts-artifact-id"><code>/v1/nexus/workflows/:job_id/artifacts/:artifact_id</code></a> — fetch an unexpired tenant-owned workflow artifact.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-artifacts-purge"><code>/v1/nexus/workflows/artifacts/purge</code></a> — purge expired workflow artifacts.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-approvals"><code>/v1/nexus/workflows/:job_id/approvals</code></a> — bind an approval to exact operation, args digest, target, and expiry.</li>
+<li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-workflows-job-id-verify"><code>/v1/nexus/workflows/:job_id/verify</code></a> — record an independent verification outcome.</li>
 </ul>
 </section>
 <h2 id="what-it-can-do">What it can do</h2>

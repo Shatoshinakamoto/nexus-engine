@@ -82,6 +82,27 @@ impl EngineRegistry {
         &self.engines
     }
 
+    /// Loads and validates `NEXUS_REGISTERED_ENGINES` (operator-configured JSON array).
+    /// Returns `Ok(None)` when unset or blank; fails closed on invalid JSON, duplicate labels, or SSRF URLs.
+    pub fn from_env() -> Result<Option<Self>, String> {
+        let Ok(raw) = std::env::var("NEXUS_REGISTERED_ENGINES") else {
+            return Ok(None);
+        };
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return Ok(None);
+        }
+        let allow_remote = std::env::var("NEXUS_ALLOW_REMOTE_OLLAMA")
+            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+            .unwrap_or(false);
+        let engines: Vec<RegisteredEngine> = serde_json::from_str(trimmed)
+            .map_err(|e| format!("invalid NEXUS_REGISTERED_ENGINES JSON: {e}"))?;
+        if engines.len() > 64 {
+            return Err("NEXUS_REGISTERED_ENGINES exceeds 64-engine cap".into());
+        }
+        Self::new(engines, allow_remote).map(Some)
+    }
+
     /// Routes a requested model name to the first registered engine advertising it.
     pub fn route_model(&self, model: &str) -> Option<&RegisteredEngine> {
         let target = model.trim();

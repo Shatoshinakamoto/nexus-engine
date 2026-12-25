@@ -558,6 +558,35 @@ pub fn build_router(state: AppState) -> Router {
             "/v1/nexus/workflows/leases/expire",
             post(crate::routes::workflows::workflow_leases_expire_handler),
         )
+        .route(
+            "/v1/nexus/workflows/:job_id/cancel",
+            post(crate::routes::workflows::workflow_cancel_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/tasks/:task_id/revoke",
+            post(crate::routes::workflows::workflow_lease_revoke_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/artifacts",
+            post(crate::routes::workflows::workflow_artifact_upload_handler)
+                .layer(DefaultBodyLimit::max(32 * 1024 * 1024)),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/artifacts/:artifact_id",
+            get(crate::routes::workflows::workflow_artifact_download_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/artifacts/purge",
+            post(crate::routes::workflows::workflow_artifacts_purge_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/approvals",
+            post(crate::routes::workflows::workflow_approval_grant_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/verify",
+            post(crate::routes::workflows::workflow_verify_handler),
+        )
         // Ollama & OpenAI compatibility endpoints
         // SECURITY: chat routes carry pictures for vision models (base64 PNG), so they get a larger but still bounded
         // body cap than axum's 2 MB default; everything else keeps the default (CWE-400, 2026-11-30 desktop vision).

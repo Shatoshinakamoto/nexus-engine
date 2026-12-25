@@ -1275,6 +1275,25 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
     }
 
     // Fallback for stacked-expert MoE models (split across per-expert segments): rebuild into a verified temp GGUF.
+    let mmproj_for_loader = nxdb_rebuild_gguf_and_projector(path, &model)?;
+    let (tmp, mm_tmp, source_sha) = mmproj_for_loader;
+    let load = nexus_ollama::open_gguf_direct(&tmp, mm_tmp.as_deref(), opts);
+    let _ = std::fs::remove_file(&tmp);
+    if let Some(ref mp) = mm_tmp {
+        let _ = std::fs::remove_file(mp);
+    }
+    let mut file = load?;
+    let _ = file.set_direct_source_digest(source_sha);
+    Ok(file)
+}
+
+/// Shared NXDB rebuild fallback helper: exports the verified model (and optional projector) into
+/// temporary GGUF files checked against the stored SHA-256 and byte length (NIST SI-7, CWE-345).
+fn nxdb_rebuild_gguf_and_projector(
+    path: &Path,
+    model: &nexus_nxdb::model::Model,
+) -> Result<(PathBuf, Option<PathBuf>, String)> {
+    let source_sha = model.schema.source.sha256.clone();
     let source_bytes = model.schema.source.bytes;
     let tmp_dir = std::env::temp_dir().join(format!("nexus-nxdb-{}", std::process::id()));
     std::fs::create_dir_all(&tmp_dir)
@@ -1312,7 +1331,7 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
                 Ok(r)
                     if r.bytes == pm.schema.source.bytes && r.sha256 == pm.schema.source.sha256 =>
                 {
-                    Some(mm_tmp.clone())
+                    Some(mm_tmp)
                 }
                 _ => {
                     let _ = std::fs::remove_file(&mm_tmp);
@@ -1325,9 +1344,49 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
         }
         None => None,
     };
-    let load = nexus_ollama::open_gguf_direct(&tmp, mmproj.as_deref(), opts);
+    Ok((tmp, mmproj, source_sha))
+}
+
+/// `NXDB-80`: opens an NXDB model folder for container repacking, applying [`for_nxdb_repack`]
+/// so K-quant tensors stay in place when `NEXUS_LOWBIT_NATIVE=1` is set while preserving the
+/// default behavior unchanged.
+pub(crate) fn open_nxdb_model_for_repack(
+    path: &Path,
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
+    let model = nexus_nxdb::model::Model::open(path)
+        .map_err(|e| RuntimeError::Format(format!("NXDB model: {e}")))?;
+    let source_sha = model.schema.source.sha256.clone();
+    let native = nexus_ollama::native_weights::for_nxdb_repack();
+    if opts.zero_copy {
+        if let Some((part_paths, placements, random_ranges)) = zero_copy_parts(&model, path, opts)?
+        {
+            let header_bytes = model
+                .gguf_header_bytes()
+                .map_err(|e| RuntimeError::Format(format!("NXDB gguf header: {e}")))?;
+            let projector = nxdb_projector_parts(path, opts)?;
+            let mut file = nexus_ollama::open_nxdb_parts_direct_with_native(
+                path,
+                &header_bytes,
+                &part_paths,
+                &placements,
+                &random_ranges,
+                projector.as_ref(),
+                source_sha.clone(),
+                opts,
+                native,
+            )
+            .map_err(|e| RuntimeError::Format(format!("NXDB zero-copy load: {e}")))?;
+            let _ = file.set_direct_source_digest(source_sha);
+            return Ok(file);
+        }
+    }
+    let (tmp, mm_tmp, source_sha) = nxdb_rebuild_gguf_and_projector(path, &model)?;
+    let load = nexus_ollama::open_gguf_direct_with_native(&tmp, mm_tmp.as_deref(), opts, native);
     let _ = std::fs::remove_file(&tmp);
-    let _ = std::fs::remove_file(&mm_tmp);
+    if let Some(ref mp) = mm_tmp {
+        let _ = std::fs::remove_file(mp);
+    }
     let mut file = load?;
     let _ = file.set_direct_source_digest(source_sha);
     Ok(file)

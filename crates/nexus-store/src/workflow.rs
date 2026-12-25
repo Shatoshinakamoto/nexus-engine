@@ -15,6 +15,9 @@ pub const MAX_EVENT_PAYLOAD_BYTES: usize = 64 * 1024;
 pub const MAX_EVENT_PAGE: usize = 1000;
 pub const MAX_TASK_JSON_BYTES: usize = 1024 * 1024;
 pub const MAX_TOTAL_TASK_JSON_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_WORKFLOW_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_TENANT_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
+pub const MAX_ACTIVE_RUNS_PER_TENANT: i64 = 128;
 
 fn invalid(message: impl Into<String>) -> StoreError {
     StoreError::Validation(message.into())
@@ -84,6 +87,45 @@ fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
           BEFORE UPDATE ON workflow_events BEGIN SELECT RAISE(ABORT, 'workflow events are append-only'); END;
         CREATE TRIGGER IF NOT EXISTS workflow_events_no_delete
           BEFORE DELETE ON workflow_events BEGIN SELECT RAISE(ABORT, 'workflow events are append-only'); END;
+        CREATE TABLE IF NOT EXISTS workflow_artifacts (
+            job_id TEXT NOT NULL REFERENCES workflow_runs(job_id) ON DELETE CASCADE,
+            artifact_id TEXT NOT NULL,
+            tenant_id TEXT NOT NULL,
+            produced_by_task_id TEXT NOT NULL,
+            filename TEXT NOT NULL,
+            sha256_hex TEXT NOT NULL,
+            byte_len INTEGER NOT NULL CHECK(byte_len >= 0),
+            expires_at_ms INTEGER NOT NULL,
+            payload_blob BLOB NOT NULL,
+            created_at_ms INTEGER NOT NULL,
+            PRIMARY KEY(job_id, artifact_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_workflow_artifacts_tenant_exp
+          ON workflow_artifacts(tenant_id, expires_at_ms);
+        CREATE TABLE IF NOT EXISTS workflow_approvals (
+            approval_id TEXT NOT NULL,
+            job_id TEXT NOT NULL REFERENCES workflow_runs(job_id) ON DELETE CASCADE,
+            tenant_id TEXT NOT NULL,
+            operation TEXT NOT NULL,
+            args_digest_hex TEXT NOT NULL,
+            target TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            expires_at_ms INTEGER NOT NULL,
+            consumed_at_ms INTEGER,
+            created_at_ms INTEGER NOT NULL,
+            PRIMARY KEY(job_id, approval_id)
+        );
+        CREATE TABLE IF NOT EXISTS workflow_verifications (
+            verification_id TEXT NOT NULL,
+            job_id TEXT NOT NULL REFERENCES workflow_runs(job_id) ON DELETE CASCADE,
+            tenant_id TEXT NOT NULL,
+            task_id TEXT,
+            outcome TEXT NOT NULL CHECK(outcome IN ('passed','failed','skipped','not_run')),
+            summary TEXT NOT NULL,
+            evidence_sha256 TEXT,
+            created_at_ms INTEGER NOT NULL,
+            PRIMARY KEY(job_id, verification_id)
+        );
         ",
     )?;
     Ok(())
@@ -799,6 +841,530 @@ impl NexusStore {
         tx.commit()?;
         Ok(stale.len())
     }
+
+    /// Operator lookup returning owning tenant for an existing `job_id` so worker routes
+    /// can bind authorization against `NEXUS_WORKFLOW_PRINCIPALS`.
+    pub fn get_workflow_run_tenant_for_operator(
+        &self,
+        job_id: &str,
+    ) -> Result<Option<String>, StoreError> {
+        if !valid_id(job_id) {
+            return Err(invalid("invalid job_id"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        conn.query_row(
+            "SELECT tenant_id FROM workflow_runs WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(StoreError::from)
+    }
+
+    /// Counts non-terminal workflow runs for a tenant (WFR-6 backpressure/quota check).
+    pub fn count_active_tenant_runs(&self, tenant_id: &str) -> Result<i64, StoreError> {
+        if !valid_id(tenant_id) {
+            return Err(invalid("invalid tenant_id"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        conn.query_row(
+            "SELECT COUNT(*) FROM workflow_runs WHERE tenant_id=?1 AND status NOT IN ('succeeded','failed','rejected','cancelled','expired')",
+            params![tenant_id],
+            |r| r.get(0),
+        )
+        .map_err(StoreError::from)
+    }
+
+    /// WFR-5: Explicitly revokes an active worker lease, returning the task to `ready`.
+    pub fn revoke_workflow_lease(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        event_id: &str,
+        actor_id: &str,
+        now_ms: i64,
+    ) -> Result<bool, StoreError> {
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_id(task_id)
+            || !valid_id(attempt_id)
+            || !valid_id(event_id)
+            || !valid_id(actor_id)
+            || now_ms < 0
+        {
+            return Err(invalid("invalid workflow lease revoke arguments"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let changed = tx.execute(
+            "UPDATE workflow_attempts SET status='expired', finished_at_ms=?1, error_code='revoked'
+             WHERE job_id=?2 AND task_id=?3 AND attempt_id=?4 AND status IN ('leased','running')
+               AND EXISTS (SELECT 1 FROM workflow_runs r WHERE r.job_id=?2 AND r.tenant_id=?5)",
+            params![now_ms, job_id, task_id, attempt_id, tenant_id],
+        )?;
+        if changed == 0 {
+            tx.commit()?;
+            return Ok(false);
+        }
+        tx.execute(
+            "UPDATE workflow_tasks SET status='ready', version=version+1
+             WHERE job_id=?1 AND task_id=?2 AND status IN ('claimed','running')",
+            params![job_id, task_id],
+        )?;
+        let seq: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let payload =
+            serde_json::json!({"task_id": task_id, "attempt_id": attempt_id, "revoked": true})
+                .to_string();
+        tx.execute(
+            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
+             VALUES (?1,?2,?3,'lease.expired',?4,?5,?6)",
+            params![job_id, seq, event_id, actor_id, now_ms, payload],
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
+    /// WFR-6: Cancels a non-terminal workflow run and its active/ready tasks atomically.
+    pub fn cancel_workflow_run(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        event_id: &str,
+        actor_id: &str,
+        now_ms: i64,
+    ) -> Result<Option<WorkflowRunVersion>, StoreError> {
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_id(event_id)
+            || !valid_id(actor_id)
+            || now_ms < 0
+        {
+            return Err(invalid("invalid workflow cancel arguments"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let changed = tx.execute(
+            "UPDATE workflow_runs SET status='cancelled', updated_at_ms=?1, version=version+1
+             WHERE tenant_id=?2 AND job_id=?3 AND status IN ('queued','validating','planning','waiting_for_approval','running','verifying')",
+            params![now_ms, tenant_id, job_id],
+        )?;
+        if changed == 0 {
+            tx.commit()?;
+            return Ok(None);
+        }
+        let ver: i64 = tx.query_row(
+            "SELECT version FROM workflow_runs WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        tx.execute(
+            "UPDATE workflow_tasks SET status='cancelled', version=version+1
+             WHERE job_id=?1 AND status IN ('blocked','ready','claimed','running')",
+            params![job_id],
+        )?;
+        tx.execute(
+            "UPDATE workflow_attempts SET status='cancelled', finished_at_ms=?1
+             WHERE job_id=?2 AND status IN ('leased','running')",
+            params![now_ms, job_id],
+        )?;
+        let seq: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        tx.execute(
+            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
+             VALUES (?1,?2,?3,'job.cancelled',?4,?5,'{\"status\":\"cancelled\"}')",
+            params![job_id, seq, event_id, actor_id, now_ms],
+        )?;
+        tx.commit()?;
+        Ok(Some(WorkflowRunVersion {
+            status: "cancelled".into(),
+            version: ver,
+        }))
+    }
+
+    /// WFR-7: Persists a tenant-isolated workflow artifact with filename safety, SHA-256 check,
+    /// expiry enforcement, and per-tenant byte quota.
+    #[allow(clippy::too_many_arguments)]
+    pub fn put_workflow_artifact(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        artifact_id: &str,
+        produced_by_task_id: &str,
+        filename: &str,
+        data: &[u8],
+        expected_sha256_hex: &str,
+        expires_at_ms: i64,
+        now_ms: i64,
+        event_id: &str,
+        actor_id: &str,
+    ) -> Result<WorkflowArtifactMeta, StoreError> {
+        use sha2::{Digest, Sha256};
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_id(artifact_id)
+            || !valid_id(produced_by_task_id)
+            || !valid_id(event_id)
+            || !valid_id(actor_id)
+            || !valid_artifact_filename(filename)
+            || data.len() > MAX_WORKFLOW_ARTIFACT_BYTES
+            || expires_at_ms <= now_ms
+            || now_ms < 0
+        {
+            return Err(invalid("invalid workflow artifact metadata or bounds"));
+        }
+        let actual_sha = hex::encode(Sha256::digest(data));
+        if !actual_sha.eq_ignore_ascii_case(expected_sha256_hex.trim()) {
+            return Err(invalid("workflow artifact sha256 digest mismatch"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let owns_job: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM workflow_runs WHERE job_id=?1 AND tenant_id=?2)",
+            params![job_id, tenant_id],
+            |r| r.get(0),
+        )?;
+        if !owns_job {
+            return Err(invalid("workflow job not found for tenant"));
+        }
+        let tenant_bytes: i64 = tx.query_row(
+            "SELECT COALESCE(SUM(byte_len),0) FROM workflow_artifacts WHERE tenant_id=?1",
+            params![tenant_id],
+            |r| r.get(0),
+        )?;
+        if tenant_bytes.saturating_add(data.len() as i64) > MAX_TENANT_ARTIFACT_BYTES as i64 {
+            return Err(invalid("tenant workflow artifact quota exceeded"));
+        }
+        tx.execute(
+            "INSERT INTO workflow_artifacts
+             (job_id, artifact_id, tenant_id, produced_by_task_id, filename, sha256_hex, byte_len, expires_at_ms, payload_blob, created_at_ms)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+            params![
+                job_id,
+                artifact_id,
+                tenant_id,
+                produced_by_task_id,
+                filename,
+                actual_sha,
+                data.len() as i64,
+                expires_at_ms,
+                data,
+                now_ms
+            ],
+        )?;
+        let seq: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let payload = serde_json::json!({
+            "artifact_id": artifact_id,
+            "filename": filename,
+            "sha256_hex": actual_sha,
+            "byte_len": data.len(),
+        })
+        .to_string();
+        tx.execute(
+            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
+             VALUES (?1,?2,?3,'artifact.created',?4,?5,?6)",
+            params![job_id, seq, event_id, actor_id, now_ms, payload],
+        )?;
+        tx.commit()?;
+        Ok(WorkflowArtifactMeta {
+            artifact_id: artifact_id.into(),
+            job_id: job_id.into(),
+            tenant_id: tenant_id.into(),
+            produced_by_task_id: produced_by_task_id.into(),
+            filename: filename.into(),
+            sha256_hex: actual_sha,
+            byte_len: data.len() as i64,
+            expires_at_ms,
+        })
+    }
+
+    /// WFR-7: Reads an unexpired tenant-owned workflow artifact (fails closed on tenant mismatch or expiry).
+    pub fn get_workflow_artifact(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        artifact_id: &str,
+        now_ms: i64,
+    ) -> Result<Option<(WorkflowArtifactMeta, Vec<u8>)>, StoreError> {
+        if !valid_id(tenant_id) || !valid_id(job_id) || !valid_id(artifact_id) || now_ms < 0 {
+            return Err(invalid("invalid workflow artifact lookup arguments"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let row = conn
+            .query_row(
+                "SELECT produced_by_task_id, filename, sha256_hex, byte_len, expires_at_ms, payload_blob
+                 FROM workflow_artifacts WHERE tenant_id=?1 AND job_id=?2 AND artifact_id=?3",
+                params![tenant_id, job_id, artifact_id],
+                |r| {
+                    Ok((
+                        WorkflowArtifactMeta {
+                            artifact_id: artifact_id.into(),
+                            job_id: job_id.into(),
+                            tenant_id: tenant_id.into(),
+                            produced_by_task_id: r.get(0)?,
+                            filename: r.get(1)?,
+                            sha256_hex: r.get(2)?,
+                            byte_len: r.get(3)?,
+                            expires_at_ms: r.get(4)?,
+                        },
+                        r.get::<_, Vec<u8>>(5)?,
+                    ))
+                },
+            )
+            .optional()?;
+        Ok(row.filter(|(meta, _)| meta.expires_at_ms > now_ms))
+    }
+
+    /// WFR-7: Purges expired workflow artifacts.
+    pub fn purge_expired_workflow_artifacts(&self, now_ms: i64) -> Result<usize, StoreError> {
+        if now_ms < 0 {
+            return Err(invalid("invalid timestamp"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let deleted = conn.execute(
+            "DELETE FROM workflow_artifacts WHERE expires_at_ms <= ?1",
+            params![now_ms],
+        )?;
+        Ok(deleted)
+    }
+
+    /// WFR-9: Records an approval bound to exact operation, args digest, target, actor, and expiry.
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_workflow_approval(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        approval_id: &str,
+        operation: &str,
+        args_digest_hex: &str,
+        target: &str,
+        actor: &str,
+        expires_at_ms: i64,
+        now_ms: i64,
+        event_id: &str,
+    ) -> Result<(), StoreError> {
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_id(approval_id)
+            || !valid_id(actor)
+            || !valid_id(event_id)
+            || operation.trim().is_empty()
+            || operation.len() > 128
+            || target.trim().is_empty()
+            || target.len() > 256
+            || args_digest_hex.len() != 64
+            || !args_digest_hex.bytes().all(|b| b.is_ascii_hexdigit())
+            || expires_at_ms <= now_ms
+            || now_ms < 0
+        {
+            return Err(invalid("invalid workflow approval record"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let owns_job: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM workflow_runs WHERE job_id=?1 AND tenant_id=?2)",
+            params![job_id, tenant_id],
+            |r| r.get(0),
+        )?;
+        if !owns_job {
+            return Err(invalid("workflow job not found for tenant"));
+        }
+        tx.execute(
+            "INSERT INTO workflow_approvals
+             (approval_id, job_id, tenant_id, operation, args_digest_hex, target, actor, expires_at_ms, created_at_ms)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+            params![
+                approval_id,
+                job_id,
+                tenant_id,
+                operation,
+                args_digest_hex.to_ascii_lowercase(),
+                target,
+                actor,
+                expires_at_ms,
+                now_ms
+            ],
+        )?;
+        let seq: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let payload = serde_json::json!({
+            "approval_id": approval_id,
+            "operation": operation,
+            "target": target,
+            "expires_at_ms": expires_at_ms,
+        })
+        .to_string();
+        tx.execute(
+            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
+             VALUES (?1,?2,?3,'approval.granted',?4,?5,?6)",
+            params![job_id, seq, event_id, actor, now_ms, payload],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// WFR-9: Single-use atomic verification and consumption of a bound approval.
+    #[allow(clippy::too_many_arguments)]
+    pub fn consume_verified_workflow_approval(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        approval_id: &str,
+        operation: &str,
+        args_digest_hex: &str,
+        target: &str,
+        actor: &str,
+        now_ms: i64,
+    ) -> Result<bool, StoreError> {
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_id(approval_id)
+            || !valid_id(actor)
+            || now_ms < 0
+        {
+            return Err(invalid("invalid workflow approval verification inputs"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let changed = conn.execute(
+            "UPDATE workflow_approvals SET consumed_at_ms=?1
+             WHERE tenant_id=?2 AND job_id=?3 AND approval_id=?4
+               AND operation=?5 AND args_digest_hex=?6 AND target=?7 AND actor=?8
+               AND consumed_at_ms IS NULL AND expires_at_ms > ?1",
+            params![
+                now_ms,
+                tenant_id,
+                job_id,
+                approval_id,
+                operation,
+                args_digest_hex.to_ascii_lowercase(),
+                target,
+                actor
+            ],
+        )?;
+        Ok(changed == 1)
+    }
+
+    /// WFR-9: Records an independent verification outcome (`passed|failed|skipped|not_run`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_workflow_verification(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+        verification_id: &str,
+        task_id: Option<&str>,
+        outcome: &str,
+        summary: &str,
+        evidence_sha256: Option<&str>,
+        actor_id: &str,
+        event_id: &str,
+        now_ms: i64,
+    ) -> Result<(), StoreError> {
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_id(verification_id)
+            || !valid_id(actor_id)
+            || !valid_id(event_id)
+            || task_id.is_some_and(|t| !valid_id(t))
+            || !matches!(outcome, "passed" | "failed" | "skipped" | "not_run")
+            || summary.len() > 4096
+            || evidence_sha256
+                .is_some_and(|h| h.len() != 64 || !h.bytes().all(|b| b.is_ascii_hexdigit()))
+            || now_ms < 0
+        {
+            return Err(invalid("invalid workflow verification record"));
+        }
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let owns_job: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM workflow_runs WHERE job_id=?1 AND tenant_id=?2)",
+            params![job_id, tenant_id],
+            |r| r.get(0),
+        )?;
+        if !owns_job {
+            return Err(invalid("workflow job not found for tenant"));
+        }
+        tx.execute(
+            "INSERT INTO workflow_verifications
+             (verification_id, job_id, tenant_id, task_id, outcome, summary, evidence_sha256, created_at_ms)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+            params![
+                verification_id,
+                job_id,
+                tenant_id,
+                task_id,
+                outcome,
+                summary,
+                evidence_sha256,
+                now_ms
+            ],
+        )?;
+        let seq: i64 = tx.query_row(
+            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let payload = serde_json::json!({
+            "verification_id": verification_id,
+            "task_id": task_id,
+            "outcome": outcome,
+            "evidence_sha256": evidence_sha256,
+        })
+        .to_string();
+        tx.execute(
+            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
+             VALUES (?1,?2,?3,'verification.completed',?4,?5,?6)",
+            params![job_id, seq, event_id, actor_id, now_ms, payload],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct WorkflowArtifactMeta {
+    pub artifact_id: String,
+    pub job_id: String,
+    pub tenant_id: String,
+    pub produced_by_task_id: String,
+    pub filename: String,
+    pub sha256_hex: String,
+    pub byte_len: i64,
+    pub expires_at_ms: i64,
+}
+
+fn valid_artifact_filename(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 128
+        && !name.starts_with('.')
+        && !name.contains("..")
+        && !name.contains('/')
+        && !name.contains('\\')
+        && !name.bytes().any(|b| b < 0x20 || b == 0x7f)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

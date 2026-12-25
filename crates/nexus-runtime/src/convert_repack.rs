@@ -203,7 +203,7 @@ pub fn repack_nxdb(
         verify_digest: true,
         ..nexus_ollama::DirectLoadOptions::default()
     };
-    let file = crate::direct_load::open_nxdb_model(source, &opts)?;
+    let file = crate::direct_load::open_nxdb_model_for_repack(source, &opts)?;
     let manifest = file.manifest().clone();
     write_target(&file, &manifest, out, target, staged)?;
     Ok(manifest)

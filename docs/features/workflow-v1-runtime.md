@@ -17,6 +17,13 @@ All endpoints require either the cluster-wide `NEXUS_MANAGEMENT_TOKEN` (`Authori
 | POST | `/v1/nexus/workflows/:job_id/tasks/:task_id/renew` | Renews an active worker lease for a claimed workflow task attempt. |
 | POST | `/v1/nexus/workflows/:job_id/tasks/:task_id/complete` | Completes a claimed workflow task attempt with status, result, or error. |
 | POST | `/v1/nexus/workflows/leases/expire` | Sweeps and expires stale workflow task leases so timed-out tasks can be reclaimed. |
+| POST | `/v1/nexus/workflows/:job_id/cancel` | Atomically cancels a non-terminal run and pending/active tasks and attempts (`WFR-6`). |
+| POST | `/v1/nexus/workflows/:job_id/tasks/:task_id/revoke` | Explicitly revokes an active lease and returns its task to `ready` (`WFR-5`). |
+| POST | `/v1/nexus/workflows/:job_id/artifacts` | Stores a tenant-isolated workflow artifact with filename safety, SHA-256 verification, TTL, and per-tenant quota (`WFR-7`). |
+| GET | `/v1/nexus/workflows/:job_id/artifacts/:artifact_id?tenant_id=…` | Retrieves an unexpired tenant-owned workflow artifact (`WFR-7`). |
+| POST | `/v1/nexus/workflows/artifacts/purge` | Purges expired workflow artifacts across tenants (`WFR-7`). |
+| POST | `/v1/nexus/workflows/:job_id/approvals` | Records a single-use approval bound to operation, args SHA-256, target, actor, and expiry (`WFR-9`). |
+| POST | `/v1/nexus/workflows/:job_id/verify` | Records an independent verification outcome (`passed`, `failed`, `skipped`, `not_run`) with evidence digest (`WFR-9`). |
 
 The wire format is defined in [workflow-v1.schema.json](../../registry/schemas/workflow-v1.schema.json), with a [read-only example](../../registry/examples/workflow-v1/job.read-only.example.json). The SQLite ledger stores the immutable contract, task records, attempts, leases, and `job.queued` event transactionally (`workflow_runs`, `workflow_tasks`, `workflow_attempts`, `workflow_events`).
 

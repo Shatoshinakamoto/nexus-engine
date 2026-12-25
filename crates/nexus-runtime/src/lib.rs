@@ -548,6 +548,8 @@ pub mod hands_presence_routes;
 pub mod heal_distil;
 /// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).
 pub mod lessons_share;
+/// NXDB-96: held-out NLL + stop check sanity probe recorded as lineage evidence (`NXDB-73`).
+pub mod merge_probe;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
