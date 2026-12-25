@@ -181,6 +181,8 @@ test("task endpoints validate ids and `from`; new actions keep only documented k
   assert.deepEqual(resolveEndpoint(RUNTIME_ENDPOINTS, "taskCancel", { task_id: id }), { method: "POST", path: `/v1/nexus/tasks/${id}/cancel`, body: {} });
   const set = resolveEndpoint(RUNTIME_ENDPOINTS, "swarmSettingsSet", { enabled: true, accept_consent: 1, trusted_peers: ["x"], stun_servers: ["evil:1"] });
   assert.deepEqual(set.body, { enabled: true, accept_consent: 1 });
+  const pqSet = resolveEndpoint(RUNTIME_ENDPOINTS, "swarmSettingsSet", { grants_accept: true, grants_own_peering: true, grants_require_pq: true, grants_pq_issuers: ["aa"] });
+  assert.deepEqual(pqSet.body, { grants_accept: true, grants_own_peering: true, grants_require_pq: true });
   const fuse = resolveEndpoint(RUNTIME_ENDPOINTS, "sliceFuseStart", { a: "/a", b: "/b", output_name: "o", confirmed: true, extra: 1 });
   assert.deepEqual(Object.keys(fuse.body as object).sort(), ["a", "b", "confirmed", "output_name"]);
   for (const a of ["swarmSettingsSet", "swarmFetch", "swarmGenerate", "sliceRunStart", "sliceFuseStart", "gpuCheckStart", "gpuBenchStart", "nxuSignStart"]) {

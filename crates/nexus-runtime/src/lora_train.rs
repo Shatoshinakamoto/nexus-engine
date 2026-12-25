@@ -852,6 +852,50 @@ struct Mamba1State {
     d_state: usize,
 }
 
+/// Causal depthwise conv1d step over `[conv_window | x]` (`[ch, kw-1]` + `[ch, 1]`) with
+/// `[ch, kw]` weights and optional `[ch]` bias, shifting `conv_window` left by one (matches
+/// `gated_delta::gdn_step`, `ssm_step`, `mamba2_step` and `run_shortconv_block`).
+///
+/// # Security
+/// Checks `x` width and `kw >= 2` before indexing (CWE-125, CWE-190).
+fn causal_conv_step(
+    conv_window: &mut Tensor,
+    weight: &Tensor,
+    bias: Option<&Tensor>,
+    x: &Tensor,
+    ch: usize,
+    kw: usize,
+    apply_silu: bool,
+) -> Result<Tensor> {
+    if kw < 2 {
+        return Err(RuntimeError::Format(
+            "causal conv kernel width must be >= 2".to_string(),
+        ));
+    }
+    if x.elem_count() != ch {
+        return Err(RuntimeError::Format(format!(
+            "causal conv input width {} does not match channel count {}",
+            x.elem_count(),
+            ch
+        )));
+    }
+    let hist = kw - 1;
+    let full = Tensor::cat(&[&*conv_window, &x.reshape((ch, 1)).map_err(ce)?], 1).map_err(ce)?;
+    let taps = weight.reshape((ch, kw)).map_err(ce)?;
+    let mut acc = full.mul(&taps).map_err(ce)?.sum(1).map_err(ce)?;
+    if let Some(b) = bias {
+        acc = acc
+            .broadcast_add(&b.reshape((ch,)).map_err(ce)?)
+            .map_err(ce)?;
+    }
+    *conv_window = full.narrow(1, 1, hist).map_err(ce)?;
+    if apply_silu {
+        silu(&acc)
+    } else {
+        Ok(acc)
+    }
+}
+
 impl Mamba1State {
     /// Allocates a zero window and zero recurrent matrix; the dtype comes from the training dtype.
     fn new(d_inner: usize, d_conv: usize, d_state: usize, dtype: DType) -> Self {
@@ -874,47 +918,15 @@ impl Mamba1State {
     /// `x` length is checked against `d_inner` (CWE-125); a mismatched window is an error, not a silent
     /// truncation (CWE-754).
     fn conv(&mut self, aux: &Mamba1Aux, x: &Tensor) -> Result<Tensor> {
-        let d_inner = self.d_inner;
-        let d_conv = self.d_conv;
-        if x.elem_count() != d_inner {
-            return Err(RuntimeError::Format(format!(
-                "Mamba conv input width {} does not match d_inner {}",
-                x.elem_count(),
-                d_inner
-            )));
-        }
-        let hist_len = d_conv - 1;
-        // Shift window left by one, append x as the newest tap (candle: Tensor::cat of a slice).
-        let shifted = self.conv_window.narrow(1, 0, hist_len).map_err(ce)?;
-        let new_window =
-            Tensor::cat(&[&shifted, &x.reshape((d_inner, 1)).map_err(ce)?], 1).map_err(ce)?;
-        self.conv_window = new_window;
-        let taps = aux.conv_weight.reshape((d_inner, d_conv)).map_err(ce)?;
-        let mut acc = Tensor::zeros((d_inner,), self.h.dtype(), &Device::Cpu).map_err(ce)?;
-        for k in 0..d_conv {
-            let src = self
-                .conv_window
-                .narrow(1, hist_len - d_conv + k, 1)
-                .map_err(ce)?;
-            let wcol = taps
-                .narrow(1, k, 1)
-                .map_err(ce)?
-                .reshape((d_inner, 1))
-                .map_err(ce)?;
-            acc = acc
-                .broadcast_add(
-                    &(wcol
-                        .broadcast_matmul(&src)
-                        .map_err(ce)?
-                        .squeeze(1)
-                        .map_err(ce)?),
-                )
-                .map_err(ce)?;
-        }
-        if let Some(bias) = &aux.conv_bias {
-            acc = (acc + bias.reshape((d_inner,)).map_err(ce)?).map_err(ce)?;
-        }
-        silu(&acc)
+        causal_conv_step(
+            &mut self.conv_window,
+            &aux.conv_weight,
+            aux.conv_bias.as_ref(),
+            x,
+            self.d_inner,
+            self.d_conv,
+            true,
+        )
     }
 }
 
@@ -952,59 +964,46 @@ impl Mamba2State {
     /// Width is checked against `conv_ch` (CWE-125); the window is rebuilt from the same geometry as the
     /// weights, so a mismatch is an error (CWE-754).
     fn conv(&mut self, aux: &Mamba2Aux, x: &Tensor) -> Result<Tensor> {
-        let conv_ch = aux.conv_ch;
-        let d_conv = aux.d_conv;
-        if x.elem_count() != conv_ch {
-            return Err(RuntimeError::Format(format!(
-                "Mamba-2 conv input width {} does not match conv_ch {}",
-                x.elem_count(),
-                conv_ch
-            )));
-        }
-        let hist_len = d_conv - 1;
-        let shifted = self.conv_window.narrow(1, 0, hist_len).map_err(ce)?;
-        self.conv_window =
-            Tensor::cat(&[&shifted, &x.reshape((conv_ch, 1)).map_err(ce)?], 1).map_err(ce)?;
-        let taps = aux.conv_weight.reshape((conv_ch, d_conv)).map_err(ce)?;
-        let mut acc =
-            Tensor::zeros((conv_ch,), aux.conv_weight.dtype(), &Device::Cpu).map_err(ce)?;
-        for k in 0..d_conv {
-            let src = self
-                .conv_window
-                .narrow(1, hist_len - d_conv + k, 1)
-                .map_err(ce)?;
-            let wcol = taps
-                .narrow(1, k, 1)
-                .map_err(ce)?
-                .reshape((conv_ch, 1))
-                .map_err(ce)?;
-            let prod = wcol
-                .broadcast_matmul(&src)
-                .map_err(ce)?
-                .squeeze(1)
-                .map_err(ce)?;
-            acc = acc.broadcast_add(&prod).map_err(ce)?;
-        }
-        if let Some(bias) = &aux.conv_bias {
-            acc = (acc + bias.reshape((conv_ch,)).map_err(ce)?).map_err(ce)?;
-        }
-        silu(&acc)
+        causal_conv_step(
+            &mut self.conv_window,
+            &aux.conv_weight,
+            aux.conv_bias.as_ref(),
+            x,
+            aux.conv_ch,
+            aux.d_conv,
+            true,
+        )
     }
 }
 
-/// Recurrent state for one Gated DeltaNet layer: the per-value-head matrix `[v_heads * head_k_dim * head_v_dim]`
-/// (engine `ssm_state`), zero-initialised.
+/// Recurrent state for one Gated DeltaNet layer: rolling causal-conv window `[conv_dim, conv_kernel-1]`
+/// and per-value-head matrix `[v_heads * head_k_dim * head_v_dim]` (engine `conv_state` / `ssm_state`).
 struct GdnState {
+    conv_state: Tensor,
     state: Tensor,
 }
 
 impl GdnState {
-    /// Allocates the delta-rule state sized from the validated spec (CWE-190: lengths are products of
-    /// manifest geometry, so they are bounded by `is_valid`).
+    /// Allocates the conv window and delta-rule state sized from the validated spec (CWE-190).
     fn new(spec: &nexus_ollama::GatedDeltaSpec, dtype: DType) -> Self {
+        let conv_dim = spec.conv_dim();
+        let conv_state = Tensor::zeros((conv_dim, spec.conv_kernel - 1), dtype, &Device::Cpu)
+            .expect("zero gdn conv state");
         let n = spec.v_heads * spec.head_k_dim * spec.head_v_dim;
         let state = Tensor::zeros((n,), dtype, &Device::Cpu).expect("zero gdn state");
-        Self { state }
+        Self { conv_state, state }
+    }
+
+    fn conv(&mut self, g: &GdnAux, qkv: &Tensor) -> Result<Tensor> {
+        causal_conv_step(
+            &mut self.conv_state,
+            &g.conv_weight,
+            None,
+            qkv,
+            g.spec.conv_dim(),
+            g.spec.conv_kernel,
+            true,
+        )
     }
 }
 
@@ -1021,48 +1020,19 @@ impl ShortConvState {
         Self { window }
     }
 
-    /// Causal depthwise conv1d with the layer's `[L, hidden]` kernel (row-major, kernel width L), then
-    /// returns the convolved signal; the caller multiplies by `C`. Matches engine `run_shortconv_block`.
-    ///
-    /// # Security
-    /// Input length is checked against `hidden` (CWE-125); the window is shifted by one per token so the
-    /// same weights see exactly the causal window (CWE-754).
+    /// Causal depthwise conv1d with the layer's `[L, hidden]` kernel (transposed to `[hidden, L]`).
     fn conv(&mut self, aux: &ShortConvAux, x: &Tensor) -> Result<Tensor> {
         let l = aux.kernel_width;
         let hidden = self.window.dim(0).map_err(ce)?;
-        if x.elem_count() != hidden {
-            return Err(RuntimeError::Format(format!(
-                "LFM2 short-conv input width {} does not match hidden {}",
-                x.elem_count(),
-                hidden
-            )));
-        }
-        let hist_len = l - 1;
-        let shifted = self.window.narrow(1, 0, hist_len).map_err(ce)?;
-        self.window =
-            Tensor::cat(&[&shifted, &x.reshape((hidden, 1)).map_err(ce)?], 1).map_err(ce)?;
-        let taps = aux.kernel.reshape((l, hidden)).map_err(ce)?;
-        let mut acc = Tensor::zeros((hidden,), aux.kernel.dtype(), &Device::Cpu).map_err(ce)?;
-        for k in 0..l {
-            let src = self.window.narrow(1, hist_len - l + k, 1).map_err(ce)?;
-            let wcol = taps
-                .narrow(0, k, 1)
-                .map_err(ce)?
-                .t()
-                .map_err(ce)?
-                .reshape((hidden, 1))
-                .map_err(ce)?;
-            acc = acc
-                .broadcast_add(
-                    &(wcol
-                        .broadcast_matmul(&src)
-                        .map_err(ce)?
-                        .squeeze(1)
-                        .map_err(ce)?),
-                )
-                .map_err(ce)?;
-        }
-        Ok(acc)
+        let taps = aux
+            .kernel
+            .reshape((l, hidden))
+            .map_err(ce)?
+            .t()
+            .map_err(ce)?
+            .contiguous()
+            .map_err(ce)?;
+        causal_conv_step(&mut self.window, &taps, None, x, hidden, l, false)
     }
 }
 impl<'e> LoraTrainer<'e> {
@@ -2195,7 +2165,7 @@ impl<'e> LoraTrainer<'e> {
                         .add(
                             &(dt.unsqueeze(1)
                                 .map_err(ce)?
-                                .mul(&bvec.broadcast_matmul(&xcol).map_err(ce)?)
+                                .broadcast_mul(&xcol.matmul(&bvec.t().map_err(ce)?).map_err(ce)?)
                                 .map_err(ce)?),
                         )
                         .map_err(ce)?;
@@ -2289,56 +2259,47 @@ impl<'e> LoraTrainer<'e> {
                         "GDN projection width does not match the layer geometry".to_string(),
                     ));
                 }
-                // Causal conv over q|k|v, then SiLU (engine `gdn_step` step 1).
-                let kw = spec.conv_kernel;
-                let hist_len = kw - 1;
-                let mut hist = Tensor::zeros((conv_dim, hist_len), self.cfg.dtype, &Device::Cpu)
-                    .map_err(ce)?;
-                hist = Tensor::cat(
-                    &[
-                        &hist.narrow(1, 0, hist_len).map_err(ce)?,
-                        &qkv.reshape((conv_dim, 1)).map_err(ce)?,
-                    ],
-                    1,
-                )
-                .map_err(ce)?;
-                let conv_w = g.conv_weight.reshape((conv_dim, kw)).map_err(ce)?;
-                let y = qkv.matmul(&conv_w.t().map_err(ce)?).map_err(ce)?;
-                let y = silu(&y)?;
+                // Causal conv over q|k|v using persistent rolling conv_state, then SiLU (engine `gdn_step` step 1).
+                let y = st.conv(g, &qkv)?;
                 let qk = spec.k_heads * spec.head_k_dim;
-                let q_all = y.narrow(0, 0, qk).map_err(ce)?.squeeze(0).map_err(ce)?;
-                let kv = y
-                    .narrow(0, qk, qk + spec.v_heads * spec.head_v_dim)
-                    .map_err(ce)?
-                    .reshape((qk + spec.v_heads * spec.head_v_dim,))
-                    .map_err(ce)?;
-                let k_all = kv.narrow(0, 0, qk).map_err(ce)?;
-                let v_all = kv
-                    .narrow(0, qk, spec.v_heads * spec.head_v_dim)
+                let q_all = y.narrow(0, 0, qk).map_err(ce)?;
+                let k_all = y.narrow(0, qk, qk).map_err(ce)?;
+                let v_all = y
+                    .narrow(0, 2 * qk, spec.v_heads * spec.head_v_dim)
                     .map_err(ce)?;
                 let (q, k) = Self::gdn_normalize(
                     &q_all.reshape((spec.k_heads, spec.head_k_dim)).map_err(ce)?,
                     &k_all.reshape((spec.k_heads, spec.head_k_dim)).map_err(ce)?,
                     1.0 / (spec.head_k_dim as f64).sqrt(),
                 )?;
+                let q = q.reshape((qk,)).map_err(ce)?;
+                let k = k.reshape((qk,)).map_err(ce)?;
                 // Delta-rule per value head (tiled key mapping `j % k_heads` when `v_tiled`, else grouped),
                 // then the gated RMSNorm `o * norm_weight * silu(z)` per value head.
                 let nv = spec.v_heads;
                 let ratio = nv / spec.k_heads;
                 let dk = spec.head_k_dim;
                 let dv = spec.head_v_dim;
-                let mut out =
-                    Tensor::zeros((value_dim,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                let mut out_parts: Vec<Tensor> = Vec::with_capacity(nv);
+                let mut state_parts: Vec<Tensor> = Vec::with_capacity(nv);
                 for j in 0..nv {
                     let kh = if spec.v_tiled {
                         j % spec.k_heads
                     } else {
                         j / ratio
                     };
-                    let qh = q.narrow(0, kh * dk, dk).map_err(ce)?;
-                    let kh_t = k.narrow(0, kh * dk, dk).map_err(ce)?.t().map_err(ce)?;
+                    let qh = q
+                        .narrow(0, kh * dk, dk)
+                        .map_err(ce)?
+                        .reshape((dk, 1))
+                        .map_err(ce)?;
+                    let kh_col = k
+                        .narrow(0, kh * dk, dk)
+                        .map_err(ce)?
+                        .reshape((dk, 1))
+                        .map_err(ce)?;
                     let vh = v_all.narrow(0, j * dv, dv).map_err(ce)?;
-                    let beta_j = beta.narrow(0, j, 1).map_err(ce)?;
+                    let beta_j = sigmoid(&beta.narrow(0, j, 1).map_err(ce)?)?;
                     let alpha_j = alpha.narrow(0, j, 1).map_err(ce)?;
                     let pre = alpha_j
                         .add(&g.dt_bias.narrow(0, j, 1).map_err(ce)?)
@@ -2350,49 +2311,31 @@ impl<'e> LoraTrainer<'e> {
                             .map_err(ce)?
                             .exp()
                             .map_err(ce)?;
-                    let sj = st.state.narrow(0, j * dk * dv, dk * dv).map_err(ce)?;
-                    let sj_new = sj
-                        .mul(
-                            &decay
-                                .broadcast_mul(
-                                    &Tensor::ones((1,), self.cfg.dtype, &Device::Cpu)
-                                        .map_err(ce)?,
-                                )
-                                .map_err(ce)?,
-                        )
+                    let sj = st
+                        .state
+                        .narrow(0, j * dk * dv, dk * dv)
+                        .map_err(ce)?
+                        .reshape((dk, dv))
                         .map_err(ce)?;
-                    // kv = sj_new^T k; delta = beta * (v - kv); sj += k delta^T; o = sj_new^T q.
-                    let kv = sj_new
+                    let sj_decayed = sj.broadcast_mul(&decay).map_err(ce)?;
+                    // kv = sj_decayed^T k; delta = sigmoid(beta) * (v - kv); sj += k delta^T; o = sj^T q.
+                    let kv = sj_decayed
                         .t()
                         .map_err(ce)?
-                        .matmul(&kh_t.reshape((dk, 1)).map_err(ce)?)
+                        .matmul(&kh_col)
                         .map_err(ce)?
                         .squeeze(1)
                         .map_err(ce)?;
-                    let delta = (beta_j.mul(&(vh - kv).map_err(ce)?).map_err(ce)?)
-                        .reshape((dv, 1))
+                    let delta = (vh - kv).map_err(ce)?.broadcast_mul(&beta_j).map_err(ce)?;
+                    let upd = kh_col
+                        .matmul(&delta.reshape((1, dv)).map_err(ce)?)
                         .map_err(ce)?;
-                    let upd = kh_t
-                        .reshape((1, dk))
-                        .map_err(ce)?
-                        .mul(&delta.reshape((1, dv)).map_err(ce)?)
-                        .map_err(ce)?;
-                    let sj_new = sj_new.broadcast_add(&upd).map_err(ce)?;
-                    st.state = Tensor::cat(
-                        &[
-                            &st.state.narrow(0, 0, j * dk * dv).map_err(ce)?,
-                            &sj_new,
-                            &st.state
-                                .narrow(0, (j + 1) * dk * dv, nv * dk * dv - (j + 1) * dk * dv)
-                                .map_err(ce)?,
-                        ],
-                        0,
-                    )
-                    .map_err(ce)?;
+                    let sj_new = (sj_decayed + upd).map_err(ce)?;
+                    state_parts.push(sj_new.reshape((dk * dv,)).map_err(ce)?);
                     let o = sj_new
                         .t()
                         .map_err(ce)?
-                        .matmul(&qh.reshape((dk, 1)).map_err(ce)?)
+                        .matmul(&qh)
                         .map_err(ce)?
                         .squeeze(1)
                         .map_err(ce)?;
@@ -2401,31 +2344,15 @@ impl<'e> LoraTrainer<'e> {
                         .map_err(ce)?;
                     let inv = ms.sqrt().map_err(ce)?.recip().map_err(ce)?;
                     let o_norm = o
-                        .mul(&inv)
+                        .broadcast_mul(&inv)
                         .map_err(ce)?
-                        .mul(&g.norm_weight.reshape((dv, 1)).map_err(ce)?)
-                        .map_err(ce)?
-                        .reshape((dv,))
+                        .mul(&g.norm_weight.reshape((dv,)).map_err(ce)?)
                         .map_err(ce)?;
                     let zj = z.narrow(0, j * dv, dv).map_err(ce)?;
-                    let silu_zj = silu(&zj)?;
-                    let gated = o_norm
-                        .mul(&silu_zj)
-                        .map_err(ce)?
-                        .reshape((dv,))
-                        .map_err(ce)?;
-                    out = Tensor::cat(
-                        &[
-                            &out.narrow(0, 0, j * dv).map_err(ce)?,
-                            &gated,
-                            &out.narrow(0, (j + 1) * dv, value_dim - (j + 1) * dv)
-                                .map_err(ce)?,
-                        ],
-                        0,
-                    )
-                    .map_err(ce)?;
+                    out_parts.push(o_norm.mul(&silu(&zj)?).map_err(ce)?);
                 }
-                Ok(out)
+                st.state = Tensor::cat(&state_parts, 0).map_err(ce)?;
+                Ok(Tensor::cat(&out_parts, 0).map_err(ce)?)
             } else if let Some(scaux) = aux.shortconv.as_ref() {
                 // LFM2 short convolution: attn_norm -> sc_in -> B*C*x causal depthwise conv with kernel
                 // [L, hidden] -> sc_out -> residual add (engine `run_shortconv_block`).
@@ -2460,15 +2387,25 @@ impl<'e> LoraTrainer<'e> {
             };
             outs.push(out?.unsqueeze(0).map_err(ce)?);
         }
-        Tensor::stack(&outs, 0).map_err(ce)
+        Tensor::cat(&outs, 0).map_err(ce)
     }
 
     fn layer_forward(&self, lw: &LayerWeights, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
-        let att = match &self.geo.mla {
-            Some(mla) => self.mla_attention(lw, mla, x, ctx)?,
-            None => self.gqa_attention(lw, x, ctx)?,
+        let mut o = if let Some(ssm) = &lw.ssm {
+            let mixed = self.ssm_mixer_forward(lw, x, ctx)?;
+            let out_role = if ssm.shortconv.is_some() {
+                "sc_out"
+            } else {
+                "out_proj"
+            };
+            self.proj(lw, out_role, &mixed)?
+        } else {
+            let att = match &self.geo.mla {
+                Some(mla) => self.mla_attention(lw, mla, x, ctx)?,
+                None => self.gqa_attention(lw, x, ctx)?,
+            };
+            self.proj(lw, "o_proj", &att)?
         };
-        let mut o = self.proj(lw, "o_proj", &att)?;
         if let Some(w) = &lw.post_attn_norm {
             o = self.rmsnorm(&o, w)?;
         }
@@ -4533,6 +4470,97 @@ mod dp_tests {
         assert!(add_clipped(&mut sum, &[Some(vec![f64::NAN, 0.0])], 1.0).is_err());
         assert!(add_clipped(&mut sum, &[Some(vec![f64::INFINITY, 0.0])], 1.0).is_err());
         assert_eq!(sum, vec![vec![0.0; 2]]);
+    }
+
+    #[test]
+    fn prc22c_causal_conv_step_matches_gdn_step_and_backprops() {
+        let (nk, nv, dk, dv, kw) = (1usize, 1usize, 2usize, 2usize, 3usize);
+        let spec = nexus_ollama::GatedDeltaSpec {
+            k_heads: nk,
+            v_heads: nv,
+            head_k_dim: dk,
+            head_v_dim: dv,
+            conv_kernel: kw,
+            v_tiled: false,
+        };
+        let ch = spec.conv_dim();
+        let w_data: Vec<f32> = (0..(ch * kw))
+            .map(|i| 0.1 * ((i % 7) as f32 - 3.0))
+            .collect();
+        let w = Tensor::from_vec(w_data.clone(), (ch, kw), &Device::Cpu).unwrap();
+        let mut ref_conv = vec![0.0f32; ch * (kw - 1)];
+        let mut ref_state = vec![0.0f32; nv * dk * dv];
+        let mut ref_out = vec![0.0f32; nv * dv];
+        let gdn_w = crate::gated_delta::GdnWeights {
+            spec: spec.clone(),
+            conv_weight: w_data,
+            a: vec![-0.5; nv],
+            dt_bias: vec![0.1; nv],
+            norm_weight: vec![1.0; dv],
+        };
+        let mut tr_state = GdnState::new(&spec, DType::F32);
+        let aux = GdnAux {
+            conv_weight: w.clone(),
+            a: Tensor::zeros((nv,), DType::F32, &Device::Cpu).unwrap(),
+            dt_bias: Tensor::zeros((nv,), DType::F32, &Device::Cpu).unwrap(),
+            norm_weight: Tensor::ones((dv,), DType::F32, &Device::Cpu).unwrap(),
+            spec: spec.clone(),
+        };
+        // Feed 4 tokens and check the SiLU-convolved q|k|v vector matches gdn_step's conv + SiLU
+        // at step 1 by checking conv_state shifts identically across tokens, AND check autograd.
+        let mut last_x_var: Option<Var> = None;
+        let mut last_y: Option<Tensor> = None;
+        for step in 0..4 {
+            let x_data: Vec<f32> = (0..ch)
+                .map(|c| 0.25 * (step as f32 + 1.0) + 0.05 * c as f32)
+                .collect();
+            let xv = Var::from_slice(&x_data, (ch,), &Device::Cpu).unwrap();
+            let y = tr_state.conv(&aux, xv.as_tensor()).unwrap();
+            crate::gated_delta::gdn_step(
+                &gdn_w,
+                &x_data,
+                &vec![0.3; nv * dv],
+                &vec![0.2; nv],
+                &vec![0.1; nv],
+                1e-5,
+                &mut ref_conv,
+                &mut ref_state,
+                &mut ref_out,
+            )
+            .unwrap();
+            let got_hist = tr_state
+                .conv_state
+                .flatten_all()
+                .unwrap()
+                .to_vec1::<f32>()
+                .unwrap();
+            assert_eq!(got_hist.len(), ref_conv.len());
+            for (g, r) in got_hist.iter().zip(&ref_conv) {
+                assert!((g - r).abs() < 1e-6, "conv_state mismatch: {g} vs {r}");
+            }
+            last_x_var = Some(xv);
+            last_y = Some(y);
+        }
+        let loss = last_y.unwrap().sum_all().unwrap();
+        let grads = loss.backward().unwrap();
+        let gx = grads
+            .get(last_x_var.unwrap().as_tensor())
+            .expect("grad w.r.t. x")
+            .to_vec1::<f32>()
+            .unwrap();
+        assert!(gx.iter().all(|v| v.is_finite()));
+
+        // ShortConv kernel `[L, hidden]` transposed causal step runs without underflow.
+        let sc_aux = ShortConvAux {
+            kernel: Tensor::ones((3, 4), DType::F32, &Device::Cpu).unwrap(),
+            kernel_width: 3,
+        };
+        let mut sc = ShortConvState::new(3, 4, DType::F32);
+        let sx = Tensor::from_vec(vec![1.0f32, 2.0, 3.0, 4.0], (4,), &Device::Cpu).unwrap();
+        let sy1 = sc.conv(&sc_aux, &sx).unwrap().to_vec1::<f32>().unwrap();
+        let sy2 = sc.conv(&sc_aux, &sx).unwrap().to_vec1::<f32>().unwrap();
+        assert_eq!(sy1, vec![1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(sy2, vec![2.0, 4.0, 6.0, 8.0]);
     }
 }
 

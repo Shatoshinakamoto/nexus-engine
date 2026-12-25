@@ -1599,11 +1599,29 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                     s.grants.own_peering = false;
                     "swarm-grants-own-peering-off"
                 }
-                _ => return Err("use: grants on | off | add <key> | remove <key> | own-peering-on | own-peering-off".into()),
+                ("pq-on", None) => {
+                    s.grants.require_pq = true;
+                    "swarm-grants-require-pq-on"
+                }
+                ("pq-off", None) => {
+                    s.grants.require_pq = false;
+                    "swarm-grants-require-pq-off"
+                }
+                ("add-pq", Some(k)) => {
+                    if !s.grants.pq_issuers.contains(&k) {
+                        s.grants.pq_issuers.push(k);
+                    }
+                    "swarm-grant-pq-issuer-added"
+                }
+                ("remove-pq", Some(k)) => {
+                    s.grants.pq_issuers.retain(|p| p != &k);
+                    "swarm-grant-pq-issuer-removed"
+                }
+                _ => return Err("use: grants on | off | add <key> | remove <key> | own-peering-on | own-peering-off | pq-on | pq-off | add-pq <key_id> | remove-pq <key_id>".into()),
             };
             sa::save_settings(&path, &s)?;
             sa::record_events(&[ev]);
-            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers, "own_peering": s.grants.own_peering}})
+            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers, "own_peering": s.grants.own_peering, "require_pq": s.grants.require_pq, "pq_issuers": s.grants.pq_issuers}})
         }
         SwarmAction::Stun { servers } => {
             let mut s = ss::load(&path)?;
