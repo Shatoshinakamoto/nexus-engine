@@ -610,6 +610,7 @@ fn launch_plans() {
                 resolve_secret: Some(&resolve),
                 // NTI-86: only the "Ask me first" cases carry an approver token.
                 approver_token: c.get("approverToken").and_then(Value::as_str).map(str::to_string),
+                proxy_approver_token: None,
             }
         };
         let got = match build_launch_plan(&cfg, service, &paths, &secrets, preview) {

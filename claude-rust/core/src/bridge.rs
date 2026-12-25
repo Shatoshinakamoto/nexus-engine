@@ -133,6 +133,10 @@ pub trait ServicesPort: Send + Sync {
     fn approver_token(&self) -> Option<String> {
         None
     }
+    /// NTI-103: the separate approver token `nexus-proxy` was started with for `/v1/nexus/mcp/approvals*`.
+    fn proxy_approver_token(&self) -> Option<String> {
+        None
+    }
 }
 
 impl ServicesPort for Arc<Supervisor> {
@@ -160,6 +164,9 @@ impl ServicesPort for Arc<Supervisor> {
     }
     fn approver_token(&self) -> Option<String> {
         Some(Supervisor::approver_token(self).to_string())
+    }
+    fn proxy_approver_token(&self) -> Option<String> {
+        Some(Supervisor::proxy_approver_token(self).to_string())
     }
 }
 
@@ -2183,6 +2190,8 @@ mod tests {
         calls: Mutex<Vec<String>>,
         /// The approver token of this session's gateway.
         approver: Mutex<String>,
+        /// The separate approver token of this session's proxy (NTI-103); `None` unless a test enables it.
+        proxy_approver: Mutex<Option<String>>,
     }
 
     impl ServicesPort for FakeServices {
@@ -2221,6 +2230,9 @@ mod tests {
         }
         fn approver_token(&self) -> Option<String> {
             Some(self.approver.lock().unwrap().clone())
+        }
+        fn proxy_approver_token(&self) -> Option<String> {
+            self.proxy_approver.lock().unwrap().clone()
         }
     }
 
@@ -2641,6 +2653,7 @@ mod tests {
             ]),
             calls: Mutex::new(vec![]),
             approver: Mutex::new("a".repeat(64)),
+            proxy_approver: Mutex::new(None),
         });
         let http = Arc::new(FakeHttp {
             sent: Mutex::new(vec![]),
@@ -6152,6 +6165,62 @@ mod tests {
             .push_back((401, "application/json", "{}", vec![]));
         let old = s.ok("gatewayApprovals.list", json!(null)).await;
         assert!(old["error"].as_str().unwrap().contains("earlier session"), "{old}");
+    }
+
+    #[tokio::test]
+    async fn nti103_proxy_held_cards_list_and_decide_in_native_dialog() {
+        const ID: &str = "fedcba9876543210fedcba9876543210";
+        let card_list: &'static str = Box::leak(
+            json!({"count": 1, "approvals": [{
+                "id": ID, "server": "mcp_nx", "tool": "write_file",
+                "tool_id": "mcp_nx:write_file", "side_effect_level": "destructive",
+                "arguments": {"path": "secret.txt"}, "args_sha256": "00".repeat(32),
+                "created_at": 10, "expires_at": 20, "status": "pending"
+            }]})
+            .to_string()
+            .into_boxed_str(),
+        );
+        let s = setup("bridge-proxy-held", vec![]);
+        *s.services.proxy_approver.lock().unwrap() = Some("p".repeat(64));
+        s.services.list.lock().unwrap()[0].state = ServiceState::Running;
+        // 404 (NEXUS_MCP_NX_EXEC off) stays quiet and keeps Held tool calls hidden.
+        s.http.replies.lock().unwrap().push_back((404, "application/json", "{}", vec![]));
+        assert_eq!(
+            s.ok("gatewayApprovals.list", json!(null)).await,
+            json!({"ok": true, "enabled": false, "calls": []})
+        );
+        // Active pending card appears using the separate proxy approver token.
+        s.http.sent.lock().unwrap().clear();
+        s.http.replies.lock().unwrap().push_back((200, "application/json", card_list, vec![]));
+        let l = s.ok("gatewayApprovals.list", json!(null)).await;
+        assert_eq!(l["enabled"], json!(true));
+        assert_eq!(l["calls"][0]["server"], json!("mcp_nx"));
+        assert_eq!(l["calls"][0]["tool"], json!("write_file"));
+        assert!(!l.to_string().contains(&"p".repeat(64)), "proxy approver token must never leak");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!((sent[0].port, sent[0].method, sent[0].path.as_str()), (21435, "GET", "/v1/nexus/mcp/approvals"));
+            assert_eq!(sent[0].headers, vec![("authorization".to_string(), format!("Bearer {}", "p".repeat(64)))]);
+        }
+        // Approve calls the native dialog first, posts to the proxy route, and hides the released signed card.
+        let approved_body: &'static str = Box::leak(
+            json!({"ok": true, "id": ID, "decision": "approved", "card": {"id": ID, "signature": "sig-secret"}})
+                .to_string()
+                .into_boxed_str(),
+        );
+        s.answers(Some(true));
+        let asked_before = s.asked();
+        s.http.sent.lock().unwrap().clear();
+        s.http.replies.lock().unwrap().extend([
+            (200, "application/json", card_list, vec![]),
+            (200, "application/json", approved_body, vec![]),
+        ]);
+        let r = s.ok("gatewayApprovals.decide", json!({"id": ID, "decision": "approve"})).await;
+        assert_eq!(r, json!({"ok": true, "decision": "approve"}));
+        assert!(!r.to_string().contains("sig-secret"), "signed HMAC card must never reach window");
+        assert!(s.asked() > asked_before, "native dialog must ask");
+        let sent = s.http.sent.lock().unwrap();
+        assert_eq!((sent[1].port, sent[1].method, sent[1].path.as_str()), (21435, "POST", "/v1/nexus/mcp/approvals/decide"));
     }
 
     /// NTI-86: calls that the person starts from the window and that the gateway holds. Settings with one held tool
