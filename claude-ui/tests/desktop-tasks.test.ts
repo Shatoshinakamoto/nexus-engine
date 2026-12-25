@@ -190,9 +190,17 @@ test("task endpoints validate ids and `from`; new actions keep only documented k
   // GPU safety (2026-12-01): listing GPUs runs nothing on them and needs no dialog; the test and benchmark carry
   // `confirmed` only through the picked keys.
   assert.ok(!(SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("gpuAdapters"));
+  assert.ok(!(SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("gpuInventory"));
+  assert.ok(!(SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("gpuPlacement"));
   const list = resolveEndpoint(RUNTIME_ENDPOINTS, "gpuAdapters", { run_kernels: true });
   assert.equal(list.method, "GET");
   assert.equal(list.path, "/v1/nexus/gpu/adapters");
+  const inv = resolveEndpoint(RUNTIME_ENDPOINTS, "gpuInventory", { run_kernels: true });
+  assert.equal(inv.method, "GET");
+  assert.equal(inv.path, "/v1/nexus/gpu/inventory");
+  const plc = resolveEndpoint(RUNTIME_ENDPOINTS, "gpuPlacement", { run_kernels: true });
+  assert.equal(plc.method, "GET");
+  assert.equal(plc.path, "/v1/nexus/gpu/placement");
   const check = resolveEndpoint(RUNTIME_ENDPOINTS, "gpuCheckStart", { confirmed: true, adapter: 3 });
   assert.deepEqual(check.body, { confirmed: true });
 });

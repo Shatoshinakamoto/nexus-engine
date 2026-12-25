@@ -1131,6 +1131,8 @@ export function createMockBridge(): Bridge {
       case "sliceFuseStart":
       case "gpuCheckStart":
       case "gpuAdapters":
+      case "gpuInventory":
+      case "gpuPlacement":
       case "gpuTensors":
       case "gpuBenchStart":
       case "nxuSignStart":

@@ -679,6 +679,9 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   gpuCheckStart: (b) => ({ method: "POST", path: "/v1/nexus/tasks/gpu-check", body: pick(obj(b), ["confirmed"]) }),
   // Lists adapters only; nothing runs on any GPU (GPU safety, 2026-12-01).
   gpuAdapters: () => ({ method: "GET", path: "/v1/nexus/gpu/adapters" }),
+  // MDC-6 / MDC-16: read-only multi-backend inventory and advisory MDC-9 placement report (no device created).
+  gpuInventory: () => ({ method: "GET", path: "/v1/nexus/gpu/inventory" }),
+  gpuPlacement: () => ({ method: "GET", path: "/v1/nexus/gpu/placement" }),
   gpuTensors: (b) => ({ method: "POST", path: "/v1/nexus/gpu/tensors", body: pick(obj(b), ["model"]) }),
   gpuBenchStart: (b) => ({
     method: "POST",
