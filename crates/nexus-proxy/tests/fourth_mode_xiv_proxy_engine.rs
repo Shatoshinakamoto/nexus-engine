@@ -910,8 +910,18 @@ async fn xiv_proxy_profile_canary_db_group() {
 /// CAP-16360 CAP-16385: Instant cancellation and preemptive QoS yield on the two proxy GET grid endpoints (`artifacts/{id}/slice`,
 /// `/exists`): a `x-nexus-priority: background` call still in flight is dropped when an interactive call arrives (`503 preempted`) or
 /// when it is cancelled by id (`409 cancelled`); its handler never runs and the median signal-to-answer time is under 2 ms.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn xiv_proxy_engine_cancel_preempt_get_endpoints() {
+#[test]
+fn xiv_proxy_engine_cancel_preempt_get_endpoints() {
+    // Several workers, so the server is not starved by the test client (latency is measured server-side).
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(cancel_preempt_get_endpoints());
+}
+
+async fn cancel_preempt_get_endpoints() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let _grid = GRID.lock().await;
     let base = server(&[]).await;
