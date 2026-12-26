@@ -63,6 +63,7 @@ export const useJournal = (): readonly JournalLine[] =>
 
 /** localStorage in memory: gone with the page. */
 export class MemoryStorage implements Storage {
+  [name: string]: unknown;
   private readonly map = new Map<string, string>();
   get length(): number {
     return this.map.size;

@@ -24,7 +24,7 @@
 //! Attribution: the idea of declarative mods is Sheprd's (Apache-2.0, CREDITS.md). No code copied.
 
 use std::collections::BTreeMap;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -474,7 +474,7 @@ pub const EXAMPLE: &str = r#"{
 pub fn cli(
     args: &[&str],
     data: &Path,
-    input: &mut dyn std::io::Read,
+    input: &mut dyn Read,
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> u8 {
@@ -516,7 +516,7 @@ pub fn cli(
 }
 
 /// The text of a file that the person names, or of standard input; bounded (CWE-400).
-fn read_any(file: &str, input: &mut dyn std::io::Read) -> R<String> {
+fn read_any(file: &str, input: &mut dyn Read) -> R<String> {
     if file != "-" {
         return read_text_capped(Path::new(file), MAX_FILE)
             .ok()
@@ -524,7 +524,7 @@ fn read_any(file: &str, input: &mut dyn std::io::Read) -> R<String> {
             .ok_or_else(|| "The file cannot be read: it is missing or larger than 64 KiB.".into());
     }
     let mut b = Vec::new();
-    std::io::Read::take(input, MAX_FILE as u64 + 1)
+    Read::take(input, MAX_FILE as u64 + 1)
         .read_to_end(&mut b)
         .map_err(|_| "Standard input could not be read.")?;
     String::from_utf8(b).map_err(|_| "This is not text.".into())
