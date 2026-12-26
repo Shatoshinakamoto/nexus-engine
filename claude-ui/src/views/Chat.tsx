@@ -19,8 +19,7 @@ import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, Key
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
 import { splitThinking } from "../lib/develop";
-import { keepWarmEnabled, mcpContainmentBackend, mcpRouteMode } from "../lib/layoutPrefs";
-import { formatMcpRouteBadge } from "../lib/mcpRouting";
+import { keepWarmEnabled } from "../lib/layoutPrefs";
 import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
@@ -833,11 +832,6 @@ export function ChatView() {
                   options={nxdbPickerOptions(nxdbStores.data ?? { names: [], auto: {} }, selectedModel)}
                 />
               ) : null}
-              <span title="Active MCP tool routing and containment backend (configurable in Settings or Develop > Teams)">
-                <Badge tone={mcpRouteMode() === "peer-sandbox" ? "ok" : "info"}>
-                  {formatMcpRouteBadge({ routeMode: mcpRouteMode(), containment: mcpContainmentBackend(), sandboxTemplate: "language-runtime" })}
-                </Badge>
-              </span>
               <span style={{ flex: 1 }} />
               {streaming && injectMode ? (
                 <>

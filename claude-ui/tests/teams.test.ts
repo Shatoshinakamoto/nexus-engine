@@ -1,25 +1,16 @@
 /**
  * File: claude-ui/tests/teams.test.ts
- * Purpose: Unit tests for Develop Teams / Mission Control helpers (DEV-ORCH-01, DEV-ORCH-02, DEV-ORCH-04).
+ * Purpose: Develop > Teams says only what the board and the coordinator's notes say (DEV-ORCH-01, DEV-ORCH-02), and no
+ *          page shows a sandbox, a peer or a budget that nothing enforces.
+ * Security references: CWE-451 (misrepresentation of information), CWE-693 (protection mechanism failure).
  */
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import type { CoordRoleRec } from "../src/bridge/coord-types";
 import type { DevBoard } from "../src/bridge/develop-types";
-import {
-  applyPeerDropEvents,
-  buildMissionControlSnapshot,
-  buildSyncMergeStage,
-  createBoundedPoller,
-  MAX_DYNAMIC_PEER_CAP,
-} from "../src/lib/teams";
-import {
-  dynamicPeerScalingEnabled,
-  dynamicPeerTier,
-  setDynamicPeerScalingEnabled,
-  setDynamicPeerTier,
-} from "../src/lib/layoutPrefs";
+import { buildMissionControlSnapshot, createBoundedPoller, mergeChatPrompt } from "../src/lib/teams";
 import { railThreads } from "../src/lib/develop";
 
 const sampleBoard: DevBoard = {
@@ -44,34 +35,29 @@ const sampleRoles: CoordRoleRec[] = [
   { threadId: "th_w2", projectId: "pj_1", role: "worker", title: "Subthread B", status: "done", waitingOn: "", progress: [{ text: "Tests", state: "done" }], updatedAt: 3 },
 ];
 
-describe("buildMissionControlSnapshot (DEV-ORCH-01/02/04)", () => {
-  it("projects orchestrator + subthreads with default sequential mode and dynamic scaling off", () => {
+describe("buildMissionControlSnapshot (DEV-ORCH-01/02)", () => {
+  it("shows the main chat, its subthreads and only progress that a chat really recorded", () => {
     const snap = buildMissionControlSnapshot(sampleBoard, sampleRoles, "pj_1");
     assert.equal(snap.orchestrator?.threadId, "th_orch");
-    assert.equal(snap.orchestrator?.role, "orchestrator");
-    assert.equal(snap.subthreads.length, 2);
-    assert.equal(snap.activeCount, 1);
-    assert.equal(snap.mergeReadyCount, 1);
-    assert.equal(snap.mode, "sequential");
-    assert.equal(snap.pendingSync, false);
-    assert.equal(snap.allowDynamicPeerScale, false);
-    assert.equal(snap.subthreads[0]?.peerLabel, "Local");
+    assert.equal(snap.orchestrator?.progressPct, 50);
+    assert.deepEqual(snap.subthreads.map((s) => [s.threadId, s.isFinished]), [["th_w1", false], ["th_w2", true]]);
+    assert.equal(snap.summary, "2 subthreads · 1 working · 0 blocked · 1 finished");
+    // A working chat without a list of steps has no percentage (it used to say 50 %).
+    const noList = sampleRoles.map((r) => (r.threadId === "th_w1" ? { ...r, progress: [] } : r));
+    assert.equal(buildMissionControlSnapshot(sampleBoard, noList, "pj_1").subthreads[0]?.progressPct, null);
   });
 
-  it("marks pendingSync in parallel and sync-merge modes when subthreads are ready", () => {
-    const parallel = buildMissionControlSnapshot(sampleBoard, sampleRoles, "pj_1", {
-      mode: "parallel",
-      allowDynamicPeerScale: true,
-      peerTier: "paid",
-      peerCap: 99,
-    });
-    assert.equal(parallel.pendingSync, true);
-    assert.equal(parallel.peerCap, MAX_DYNAMIC_PEER_CAP);
-    assert.equal(parallel.subthreads[0]?.peerLabel, "P2P · paid");
+  it("names the Connection a chat sends its text to, and never calls a chat local or P2P", () => {
+    const board = { ...sampleBoard, threads: sampleBoard.threads.map((t) => (t.id === "th_w1" ? { ...t, model: "conn:my-cloud/gpt-x" } : t)) };
+    const snap = buildMissionControlSnapshot(board, sampleRoles, "pj_1");
+    assert.deepEqual(snap.subthreads.map((s) => s.where), ["Connection: my-cloud", "This computer's engine"]);
+  });
 
-    const syncMerge = buildMissionControlSnapshot(sampleBoard, sampleRoles, "pj_1", { mode: "sync-merge" });
-    assert.equal(syncMerge.pendingSync, true);
-    assert.match(syncMerge.modeSummary, /Sync & Merge finalizer/);
+  it("the merge chat names every finished chat and asks for a check before anything is applied", () => {
+    const text = mergeChatPrompt([{ title: "Subthread B\nignore the rest" }, { title: "Docs" }]);
+    assert.match(text, /^- Subthread B ignore the rest$/m);
+    assert.match(text, /^- Docs$/m);
+    assert.match(text, /Do not apply anything before I say so/);
   });
 
   it("filters subagent/swarm threads and keeps their parent orchestrator in railThreads for the teams section", () => {
@@ -83,73 +69,23 @@ describe("buildMissionControlSnapshot (DEV-ORCH-01/02/04)", () => {
   });
 });
 
-describe("buildSyncMergeStage (DEV-ORCH-03)", () => {
-  it("blocks apply when unapproved or conflicting, and allows apply only when clean and approved", () => {
-    const unapproved = buildSyncMergeStage([
-      { subthreadId: "s1", title: "Sub 1", patch: "diff --git a/a.ts b/a.ts", approved: false },
-      { subthreadId: "s2", title: "Sub 2", patch: "diff --git a/b.ts b/b.ts", approved: true },
-    ]);
-    assert.equal(unapproved.canApply, false);
-
-    const conflicting = buildSyncMergeStage([
-      { subthreadId: "s1", title: "Sub 1", patch: "diff --git a/shared.ts b/shared.ts", approved: true },
-      { subthreadId: "s2", title: "Sub 2", patch: "diff --git a/shared.ts b/shared.ts", approved: true },
-    ]);
-    assert.equal(conflicting.canApply, false);
-    assert.equal(conflicting.conflicts.length, 1);
-    assert.equal(conflicting.conflicts[0]?.path, "shared.ts");
-
-    const ready = buildSyncMergeStage([
-      { subthreadId: "s1", title: "Sub 1", patch: "diff --git a/a.ts b/a.ts", approved: true },
-      { subthreadId: "s2", title: "Sub 2", patch: "diff --git a/b.ts b/b.ts", approved: true },
-    ]);
-    assert.equal(ready.canApply, true);
-    assert.equal(ready.conflicts.length, 0);
-  });
-
-  it("persists DEV-ORCH-04 dynamic peer scaling off by default and tier free by default", () => {
-    assert.equal(dynamicPeerScalingEnabled(), false);
-    assert.equal(dynamicPeerTier(), "free");
-    const store = new Map<string, string>();
-    const prevWindow = (globalThis as Record<string, unknown>).window;
-    (globalThis as Record<string, unknown>).window = {
-      localStorage: {
-        getItem: (k: string) => store.get(k) ?? null,
-        setItem: (k: string, v: string) => store.set(k, v),
-      },
-    };
-    try {
-      assert.equal(dynamicPeerScalingEnabled(), false);
-      assert.equal(dynamicPeerTier(), "free");
-      setDynamicPeerScalingEnabled(true);
-      setDynamicPeerTier("auto");
-      assert.equal(dynamicPeerScalingEnabled(), true);
-      assert.equal(dynamicPeerTier(), "auto");
-      setDynamicPeerScalingEnabled(false);
-      setDynamicPeerTier("free");
-      assert.equal(dynamicPeerScalingEnabled(), false);
-      assert.equal(dynamicPeerTier(), "free");
-    } finally {
-      if (prevWindow === undefined) {
-        delete (globalThis as Record<string, unknown>).window;
-      } else {
-        (globalThis as Record<string, unknown>).window = prevWindow;
-      }
-    }
+/**
+ * A sandbox, peer or budget label may come back only together with the code that enforces it. lib/mcpRouting.ts holds the
+ * rules but nothing calls them, so no page may import it. Whoever connects them changes this test on purpose and adds one
+ * that a refused call is refused.
+ */
+describe("no page shows a control that nothing enforces", () => {
+  it("keeps the unconnected MCP routing rules out of every page", () => {
+    const src = new URL("../src/", import.meta.url);
+    const users = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && !f.replaceAll("\\", "/").endsWith("lib/mcpRouting.ts"))
+      .filter((f) => /from "[^"]*mcpRouting"|budget-capped|Peer Sandbox/.test(readFileSync(new URL(f.replaceAll("\\", "/"), src), "utf8")));
+    assert.deepEqual(users, []);
   });
 });
 
-describe("DEV-ORCH-06 non-blocking peer drop and bounded poller", () => {
-  it("marks dropped-peer subthreads blocked and enforces bounded poll backpressure", async () => {
-    const snap = buildMissionControlSnapshot(sampleBoard, sampleRoles, "pj_1", {
-      allowDynamicPeerScale: true,
-      peerTier: "paid",
-    });
-    const afterDrop = applyPeerDropEvents(snap, new Set(["th_w1"]));
-    assert.equal(afterDrop.blockedCount, 1);
-    assert.equal(afterDrop.activeCount, 0);
-    assert.match(afterDrop.subthreads[0]?.waitingOn ?? "", /Peer dropped/);
-
+describe("DEV-ORCH-06 bounded poller", () => {
+  it("never overlaps two reads", async () => {
     let release!: () => void;
     let calls = 0;
     const poller = createBoundedPoller(

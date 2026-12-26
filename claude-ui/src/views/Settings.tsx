@@ -27,17 +27,9 @@ import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Inp
 import { ModelPicker, formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import {
-  dynamicPeerScalingEnabled,
-  dynamicPeerTier,
   keepWarmEnabled,
-  mcpContainmentBackend,
-  mcpRouteMode,
   setAppearanceExtras,
-  setDynamicPeerScalingEnabled,
-  setDynamicPeerTier,
   setKeepWarmEnabled,
-  setMcpContainmentBackend,
-  setMcpRouteMode,
   showsAdvanced,
   useAppearanceExtras,
   useLayoutPrefs,
@@ -600,10 +592,6 @@ function Chat({ config, update }: SectionProps) {
   const set = (patch: Partial<typeof chat>) => update((c) => ({ ...c, chat: { ...c.chat, ...patch } }));
   const [clearing, setClearing] = useState(false);
   const [keepWarm, setKeepWarm] = useState(() => keepWarmEnabled());
-  const [peerScale, setPeerScale] = useState(() => dynamicPeerScalingEnabled());
-  const [peerTier, setPeerTier] = useState(() => dynamicPeerTier());
-  const [mcpRoute, setMcpRoute] = useState(() => mcpRouteMode());
-  const [mcpContainment, setMcpContainment] = useState(() => mcpContainmentBackend());
   return (
     <div className="stack">
       <Card title="Chat">
@@ -639,68 +627,6 @@ function Chat({ config, update }: SectionProps) {
               }}
             />
           </SettingRow>
-          <SettingRow title="Dynamic P2P subthread peer scaling (DEV-ORCH-04)" description="Off by default. Allows Develop Teams orchestrators to request additional free or budget-capped paid peers from nexus-p2p-network.">
-            <Switch
-              label="Dynamic P2P subthread peer scaling"
-              checked={peerScale}
-              onChange={(v) => {
-                setPeerScale(v);
-                setDynamicPeerScalingEnabled(v);
-              }}
-            />
-          </SettingRow>
-          {peerScale ? (
-            <Field label="Default P2P peer tier" htmlFor="develop-peer-tier" hint="Choose whether extra subthreads prefer free volunteer peers, paid peers, or auto.">
-              <Select
-                id="develop-peer-tier"
-                value={peerTier}
-                onChange={(e) => {
-                  const next = e.target.value as "free" | "paid" | "auto";
-                  setPeerTier(next);
-                  setDynamicPeerTier(next);
-                }}
-                options={[
-                  { value: "free", label: "Free volunteer peers" },
-                  { value: "paid", label: "Paid peers (budget-capped)" },
-                  { value: "auto", label: "Auto (free first, paid within cap)" },
-                ]}
-              />
-            </Field>
-          ) : null}
-          <Field label="Default MCP tool routing (MCP-ROUTE-01)" htmlFor="mcp-route-mode" hint="Choose whether models use Peer Sandbox Only, Local Host MCP Only, or Hybrid.">
-            <Select
-              id="mcp-route-mode"
-              value={mcpRoute}
-              onChange={(e) => {
-                const next = e.target.value as "peer-sandbox" | "local-host" | "hybrid";
-                setMcpRoute(next);
-                setMcpRouteMode(next);
-              }}
-              options={[
-                { value: "peer-sandbox", label: "Peer Sandbox Only (remote, zero local access)" },
-                { value: "local-host", label: "Local Host MCP Only (your installed tools)" },
-                { value: "hybrid", label: "Hybrid (Peer Sandbox + Approved Local MCP)" },
-              ]}
-            />
-          </Field>
-          <Field label="Local MCP containment backend (MCP-ROUTE-02)" htmlFor="mcp-containment" hint="Containment boundary used when a peer or model invokes local MCP tools.">
-            <Select
-              id="mcp-containment"
-              value={mcpContainment}
-              onChange={(e) => {
-                const next = e.target.value as "bubblewrap" | "podman" | "docker" | "vm" | "direct";
-                setMcpContainment(next);
-                setMcpContainmentBackend(next);
-              }}
-              options={[
-                { value: "bubblewrap", label: "Bubblewrap (bwrap namespace)" },
-                { value: "podman", label: "Podman (rootless container)" },
-                { value: "docker", label: "Docker (isolated container)" },
-                { value: "vm", label: "VM / microVM (kernel & OS audit lab)" },
-                { value: "direct", label: "Direct host (uncontained, opt-in only)" },
-              ]}
-            />
-          </Field>
           <div>
             <Button
               size="sm"
