@@ -141,8 +141,8 @@ nexus share help-tool</code></pre></div>
 <tr>
 <td><code>--runtime URL</code></td>
 <td>URL</td>
-<td><code>http://127.0.0.1:11435</code></td>
-<td>Runtime address for every command that has a route above</td>
+<td><code>http://127.0.0.1:11436</code></td>
+<td>Runtime address for every command that has a route above. The default is the runtime's own port; the proxy (port 11435) does not serve these routes</td>
 <td>Only <code>http</code> or <code>https</code> on this computer (<code>localhost</code>, <code>127.x.x.x</code>, <code>::1</code>) is accepted, without a user name or password in the URL; anything else ends with exit code 2 before a request is made. So the management key never leaves this computer (CWE-319, CWE-522, CWE-918).</td>
 </tr>
 <tr>

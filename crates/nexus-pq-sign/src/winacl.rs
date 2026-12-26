@@ -209,6 +209,17 @@ const INHERIT_ONLY_ACE: u8 = 0x08;
 ///
 /// Security: used by the key loaders to refuse keys another local account could read or replace (CWE-732).
 pub fn dacl_is_owner_only(path: &Path) -> io::Result<bool> {
+    owner_only(path, false)
+}
+
+/// The same for a folder: entries that count only for what is made inside it (inherit-only) are looked at too, because
+/// a folder can be closed itself and still open every new file in it (CWE-732, CWE-276).
+pub fn dir_dacl_is_owner_only(dir: &Path) -> io::Result<bool> {
+    owner_only(dir, true)
+}
+
+/// The check behind [`dacl_is_owner_only`] and [`dir_dacl_is_owner_only`].
+fn owner_only(path: &Path, count_inherit_only: bool) -> io::Result<bool> {
     let buf = token_user()?;
     // SAFETY: as in `restrict`.
     let me = unsafe { (*(buf.as_ptr() as *const TOKEN_USER)).User.Sid };
@@ -265,7 +276,8 @@ pub fn dacl_is_owner_only(path: &Path) -> io::Result<bool> {
             }
             // SAFETY: every ACE starts with an ACE_HEADER.
             let hdr = unsafe { &*(ace as *const ACE_HEADER) };
-            if hdr.AceFlags & INHERIT_ONLY_ACE != 0 || hdr.AceType == ACCESS_DENIED_ACE_TYPE {
+            let inherit_only = hdr.AceFlags & INHERIT_ONLY_ACE != 0;
+            if (inherit_only && !count_inherit_only) || hdr.AceType == ACCESS_DENIED_ACE_TYPE {
                 continue;
             }
             if hdr.AceType != ACCESS_ALLOWED_ACE_TYPE {

@@ -126,7 +126,7 @@ models) silently keeps its default — exactly as Ollama does — rather than er
 </ul>
 <h2 id="how-to-use-it">How to use it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Reasoning off — the answer has no &lt;think&gt; block:</span>
-curl -s localhost:11434/api/chat -d <span class="hljs-string">&#x27;{
+curl -s localhost:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;qwen3.5:0.8b&quot;,
   &quot;messages&quot;: [{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Is 17 prime? Answer yes or no.&quot;}],
   &quot;stream&quot;: false,
@@ -134,6 +134,8 @@ curl -s localhost:11434/api/chat -d <span class="hljs-string">&#x27;{
 }&#x27;</span>
 
 <span class="hljs-comment"># Reasoning on (default) — omit the field, or send &quot;think&quot;: true.</span></code></pre></div>
+<p><code>nexus-runtime serve</code> listens on port 11436 unless <code>--port</code> says otherwise (11434 is Ollama's own port). Without the
+<code>Content-Type</code> header the runtime refuses the request with HTTP 415.</p>
 <p><code>think</code> works with and without <code>tools</code>, and on both streamed and non-streamed <code>/api/chat</code> requests.</p>
 <h2 id="dependencies">Dependencies</h2>
 <p>None added. Uses the existing <code>minijinja</code> sandbox (template probing) and standard-library thread-locals. CVE status:

@@ -132,13 +132,13 @@ when <code>NEXUS_SPECULATIVE</code> is set, else 4 (<code>DRAFT_MODEL_DEFAULT_K<
 <h2 id="how-to-use-it">How to use it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Attach Qwen2.5-Coder-0.5B as the draft of Qwen2.5-0.5B (both loaded on demand, no reload afterwards).</span>
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen-0.5b&quot;,&quot;draft&quot;:&quot;qwen-coder-0.5b&quot;}&#x27;</span> http://127.0.0.1:11434/v1/nexus/adapters/draft
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen-0.5b&quot;,&quot;draft&quot;:&quot;qwen-coder-0.5b&quot;}&#x27;</span> http://127.0.0.1:11436/v1/nexus/adapters/draft
 <span class="hljs-comment"># Counters since the target loaded.</span>
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> \
-  <span class="hljs-string">&#x27;http://127.0.0.1:11434/v1/nexus/adapters/draft?model=qwen-0.5b&#x27;</span>
+  <span class="hljs-string">&#x27;http://127.0.0.1:11436/v1/nexus/adapters/draft?model=qwen-0.5b&#x27;</span>
 <span class="hljs-comment"># Detach.</span>
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen-0.5b&quot;,&quot;draft&quot;:null}&#x27;</span> http://127.0.0.1:11434/v1/nexus/adapters/draft</code></pre></div>
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen-0.5b&quot;,&quot;draft&quot;:null}&#x27;</span> http://127.0.0.1:11436/v1/nexus/adapters/draft</code></pre></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>

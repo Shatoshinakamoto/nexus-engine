@@ -120,8 +120,12 @@ generation must pass the same network checks first. Without DP it is not shared 
 </thead>
 <tbody>
 <tr>
-<td>bad signature, altered body, malformed or non-canonical, wrong base or family, tensors outside the allow-list or wrong shapes, non-finite or too-large values, norm over the cap, oversize, corrupt <code>.nxz</code></td>
+<td>bad signature, altered body, malformed or non-canonical, wrong base or family, tensors outside the allow-list or wrong shapes, non-finite or too-large values, norm over 50 % (the largest cap that can be set), oversize, corrupt <code>.nxz</code></td>
 <td>yes</td>
+</tr>
+<tr>
+<td>norm over your own cap (<code>max_rel_norm_milli</code>), but not over 50 %</td>
+<td>no</td>
 </tr>
 <tr>
 <td>expired, not yet valid, <code>dp_required</code>, untrusted signer, banned signer, newer format version, unreadable local base, round delta against an update we do not hold, inbox limits, <code>new_signer_limit</code></td>
@@ -295,6 +299,16 @@ Sybil controls stay in place.</li>
 <td><code>not_a_nexus_model</code></td>
 <td>The model is not a <code>.nexus</code> file</td>
 <td>Convert it to <code>.nexus</code></td>
+</tr>
+<tr>
+<td><code>drive_full</code></td>
+<td>The drive with the models folder has too little free space for another update: less than the free-space floor of the Safeguards page plus one update of the largest size (<code>max_update_mib</code>, 256 MiB unless you changed it)</td>
+<td>Free space or lower the floor. The updates that already wait are kept and still used for rounds; no further one is taken in until then</td>
+</tr>
+<tr>
+<td>many <code>pq_required</code> refusals</td>
+<td>This computer asks for the second (post-quantum) signature (<code>NEXUS_REQUIRE_PQ=1</code>, or <code>require_pq</code> in the settings file), and these peers send files with one signature</td>
+<td>Ask the peers to update NEXUS; they get no penalty for it</td>
 </tr>
 <tr>
 <td>many <code>dp_required</code> refusals</td>

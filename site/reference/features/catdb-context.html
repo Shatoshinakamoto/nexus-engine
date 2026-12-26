@@ -291,9 +291,11 @@ curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$RT<
   -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen&quot;, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;when is the launch?&quot;}], &quot;nexus_catdb&quot;: &quot;notes&quot;}&#x27;</span></code></pre></div>
 <p>Teach a document (<code>NTI-71</code>; the <code>nexus-docconv</code> helper must be installed next to the runtime or named by an absolute
 <code>NEXUS_DOCCONV_BIN</code>):</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$RT</span>/v1/nexus/catdb/op&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;op\&quot;: \&quot;teach\&quot;, \&quot;db\&quot;: \&quot;notes\&quot;, \&quot;category\&quot;: \&quot;reports\&quot;, \&quot;name\&quot;: \&quot;report.docx\&quot;,
-       \&quot;document\&quot;: \&quot;<span class="hljs-subst">$(base64 -w0 report.docx)</span>\&quot;}&quot;</span>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># The document goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.</span>
+curl -s -X POST <span class="hljs-string">&quot;<span class="hljs-variable">$RT</span>/v1/nexus/catdb/op&quot;</span> -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;op&quot;: &quot;teach&quot;, &quot;db&quot;: &quot;notes&quot;, &quot;category&quot;: &quot;reports&quot;, &quot;name&quot;: &quot;report.docx&quot;,
+ &quot;document&quot;: &quot;$(base64 -w0 report.docx)&quot;}
+EOF</span>
 <span class="hljs-comment"># {&quot;category&quot;:&quot;reports&quot;,&quot;source&quot;:&quot;report.docx&quot;,&quot;passage_ids&quot;:[1],&quot;passages&quot;:1,&quot;new&quot;:1,&quot;truncated&quot;:false,</span>
 <span class="hljs-comment">#  &quot;format&quot;:&quot;docx&quot;,&quot;converter&quot;:&quot;anydoc-0.2.5-nexus-1&quot;,&quot;input_sha256&quot;:&quot;...&quot;,&quot;markdown_bytes&quot;:878}</span></code></pre></div>
 <p>Operations of <code>POST /v1/nexus/catdb/op</code> (<code>{op, db, ...}</code>): <code>create</code> (<code>model</code>), <code>stats</code>, <code>categories</code>,

@@ -92,12 +92,17 @@ Gateway security settings are constructor options, not process environment varia
 <tr>
 <td><code>NEXUS_OLLAMA_URL</code></td>
 <td><code>http://127.0.0.1:11434</code></td>
-<td>Upstream Ollama base URL. In Compose's Ollama profile, the service URL is <code>http://ollama:11434</code>.</td>
+<td>Upstream Ollama base URL. In Compose's Ollama profile, the service URL is <code>http://ollama:11434</code>; Compose sets it, so leave the variable unset there. If you do set it, also set <code>NEXUS_ALLOW_REMOTE_OLLAMA=plain-http</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_ALLOW_REMOTE_OLLAMA</code></td>
+<td>unset (only this computer); <code>plain-http</code> in Compose as long as <code>NEXUS_OLLAMA_URL</code> is not set</td>
+<td>nexus-proxy: which addresses beyond this computer may be named in <code>NEXUS_OLLAMA_URL</code>, <code>NEXUS_RUNTIME_URL</code> and <code>NEXUS_REGISTERED_ENGINES</code>. <code>1</code>, <code>true</code> or <code>yes</code>: other computers, <strong>over https only</strong> (since 2026-12-26; before, plain http was accepted too). <code>plain-http</code>: also over unencrypted http; everyone on the way can then read the chats and an engine's token (CWE-319), so use it only for a network that nobody else can read, such as the one between two containers of one computer. Any other value: only this computer. With <code>NEXUS_MOCK_OLLAMA=0</code> the proxy does not start with an address that is not allowed; the mock mode asks no model server and does not check the address. It never follows a redirect of a model server: a chat then ends with HTTP 502 and the server's status.</td>
 </tr>
 <tr>
 <td><code>NEXUS_RUNTIME_URL</code></td>
 <td>unset</td>
-<td>nexus-proxy: optional native NEXUS runtime base URL; chat for the models it lists is routed there (<a href="../commands/nexus-proxy.html">command</a>). Loopback only unless <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>.</td>
+<td>nexus-proxy: optional native NEXUS runtime base URL; chat for the models it lists is routed there (<a href="../commands/nexus-proxy.html">command</a>). Loopback only unless <code>NEXUS_ALLOW_REMOTE_OLLAMA</code> allows more.</td>
 </tr>
 <tr>
 <td><code>NEXUS_DB_PATH</code></td>
@@ -1594,10 +1599,10 @@ datasets it has a switch in Settings › Services › NEXUS Runtime (<code>--sha
 <tbody>
 <tr>
 <td><code>NEXUS_REQUIRE_PQ</code></td>
-<td>every verifier of lesson bundles, <code>.dbar</code> archives, catdb snapshot manifests, site bundles and embodied packs (<code>nexus_pq_sign::Policy::from_env</code>, read on each verification): nexus-runtime, nexus-catdb, nexus-sitelearn, nexus-embodb</td>
+<td>every verifier of lesson bundles, <code>.dbar</code> archives, catdb snapshot manifests, site bundles, embodied packs and, since 2026-12-26, <code>.nxu</code> updates (<code>nexus_pq_sign::Policy::from_env</code>, read on each verification): nexus-runtime, nexus-catdb, nexus-sitelearn, nexus-embodb</td>
 <td>unset (off)</td>
 <td><code>1</code>, <code>true</code>, <code>yes</code>, <code>on</code> = on; unset, empty, <code>0</code>, <code>false</code>, <code>no</code>, <code>off</code> = off; <strong>any other value = on</strong> (fail closed)</td>
-<td>On: Ed25519-only (v1) files are refused with <code>pq_required</code>, so only hybrid Ed25519 + ML-DSA-65 files are accepted (FIPS 204, CWE-757). Recommended: on once every peer runs a build from 2026-12-13 or later. A swarm peer that still sends v1 files is ignored, not struck. <code>.nxu</code> updates use their own <code>require_pq</code> setting (<a href="../features/post-quantum-tls.html">post-quantum-tls</a>). <a href="../features/hybrid-signatures.html">Feature page</a>.</td>
+<td>On: Ed25519-only (v1) files are refused with <code>pq_required</code>, so only hybrid Ed25519 + ML-DSA-65 files are accepted (FIPS 204, CWE-757). Recommended: on once every peer runs a build from 2026-12-13 or later. A swarm peer that still sends v1 files is ignored, not struck. For <code>.nxu</code> updates it counts for every command, route and start of the server; <code>require_pq</code> in <code>network-training.json</code> and <code>--require-pq</code> can ask for more but cannot switch it off. An adapter that is enabled from a v1 file is refused then: sign it again. <a href="../features/hybrid-signatures.html">Feature page</a>.</td>
 </tr>
 </tbody>
 </table></div>
@@ -1615,7 +1620,7 @@ datasets it has a switch in Settings › Services › NEXUS Runtime (<code>--sha
 <tbody>
 <tr>
 <td><code>NEXUS_CHILD_SAFETY_BROAD_SCREEN</code></td>
-<td>nexus-runtime, once at start (<code>MediaSafetyState::from_env</code>)</td>
+<td>nexus-runtime, once at start of <code>serve</code>, <code>run</code> and <code>sweep</code> (<code>MediaSafetyState::from_env</code>)</td>
 <td>unset (broad screen <strong>on</strong>)</td>
 <td><code>off</code> (trimmed, any case) = the broad screen starts off; <strong>anything else, including <code>0</code> or <code>false</code>, leaves it on</strong> (fail safe)</td>
 <td>Switches only the broad child-safety word screen (<code>ms-child-safety-broad-screen</code>), which still false-flags ordinary text. The always-on core (<code>ms-child-safety-block</code>: a clear minor word with a clear sexual word in one sentence) <strong>cannot</strong> be switched off by this or any other setting. Starting with it off writes one line with the disclaimer to the runtime log (NIST AU-2). The desktop card and <code>POST /v1/nexus/media/safeguards/toggle</code> change it while the runtime runs. Recommended: unset. <a href="../features/child-safety-broad-screen.html">Feature page</a>.</td>

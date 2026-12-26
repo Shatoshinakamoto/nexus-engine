@@ -1,4 +1,4 @@
-//! Owner-only file permissions on Windows (same code as crates/nexus-embodb/src/winacl.rs; keep the copies in step) (CWE-732, NIST SP 800-53 AC-3 / AC-6, SC-12).
+//! Owner-only file permissions on Windows (the same code as in crates/nexus-embodb/src/winacl.rs without `owned_by_current_user`; keep the copies in step) (CWE-732, NIST SP 800-53 AC-3 / AC-6, SC-12).
 //!
 //! Purpose: on Unix the signing key is created with mode 0600. Windows has no mode bits, so a new file
 //! inherits its folder's ACL (on the owner's PC that included `Authenticated Users: Modify` and
@@ -27,14 +27,13 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, ERROR_SUCCESS, GENERIC_ALL, HANDLE};
 use windows_sys::Win32::Security::Authorization::{
-    GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W,
-    NO_MULTIPLE_TRUSTEE, SET_ACCESS, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_USER, TRUSTEE_W,
+    SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, NO_MULTIPLE_TRUSTEE, SET_ACCESS,
+    SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_USER, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::{
-    EqualSid, GetTokenInformation, IsWellKnownSid, TokenUser, WinBuiltinAdministratorsSid,
-    WinLocalSystemSid, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, OWNER_SECURITY_INFORMATION,
-    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
-    SUB_CONTAINERS_AND_OBJECTS_INHERIT, TOKEN_QUERY, TOKEN_USER,
+    GetTokenInformation, TokenUser, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE,
+    PROTECTED_DACL_SECURITY_INFORMATION, SUB_CONTAINERS_AND_OBJECTS_INHERIT, TOKEN_QUERY,
+    TOKEN_USER,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -97,49 +96,6 @@ pub fn restrict_to_owner(path: &Path) -> io::Result<()> {
 /// a key folder under a shared drive inherited `Authenticated Users: Modify`).
 pub fn restrict_dir_to_owner(dir: &Path) -> io::Result<()> {
     restrict(dir, SUB_CONTAINERS_AND_OBJECTS_INHERIT)
-}
-
-/// True when the owner of `path` is the current user, BUILTIN\Administrators (files made by an elevated
-/// process) or LocalSystem. A key planted by another standard account is owned by that account, so it fails.
-///
-/// Security: stops the loader from re-locking and then signing with a key someone else wrote (CWE-345, CWE-732).
-pub fn owned_by_current_user(path: &Path) -> io::Result<bool> {
-    let buf = token_user()?;
-    // SAFETY: as in `restrict`.
-    let me = unsafe { (*(buf.as_ptr() as *const TOKEN_USER)).User.Sid };
-    let wide: Vec<u16> = path
-        .as_os_str()
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
-    let mut owner: PSID = null_mut();
-    let mut sd: PSECURITY_DESCRIPTOR = null_mut();
-    // SAFETY: NUL-terminated path, valid out pointers; `owner` points into `sd`, freed with LocalFree.
-    let rc = unsafe {
-        GetNamedSecurityInfoW(
-            wide.as_ptr(),
-            SE_FILE_OBJECT,
-            OWNER_SECURITY_INFORMATION,
-            &mut owner,
-            null_mut(),
-            null_mut(),
-            null_mut(),
-            &mut sd,
-        )
-    };
-    if rc != ERROR_SUCCESS {
-        return Err(io::Error::from_raw_os_error(rc as i32));
-    }
-    // SAFETY: both SIDs are valid while `buf` and `sd` live.
-    let ok = unsafe {
-        !owner.is_null()
-            && (EqualSid(owner, me) != 0
-                || IsWellKnownSid(owner, WinBuiltinAdministratorsSid) != 0
-                || IsWellKnownSid(owner, WinLocalSystemSid) != 0)
-    };
-    // SAFETY: allocated by GetNamedSecurityInfoW with LocalAlloc; freed once.
-    unsafe { LocalFree(sd) };
-    Ok(ok)
 }
 
 fn restrict(path: &Path, inheritance: u32) -> io::Result<()> {

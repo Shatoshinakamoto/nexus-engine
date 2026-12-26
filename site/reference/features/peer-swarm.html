@@ -848,6 +848,11 @@ spot checks against a local run are planned in <code>SWM-11</code>.</p>
 <td>Fix the clock; keep validity ≤ 600 s</td>
 </tr>
 <tr>
+<td><code>swarm-key-not-private</code> (the swarm stays off)</td>
+<td>Another account can read or change <code>identity.pk8</code>: group or other mode bits on Unix, an entry such as <code>Authenticated Users</code> on Windows. Checked at every start since 2026-12-26</td>
+<td>Treat the identity as copied: move the file away and a new one is made at the next start (peers must trust the new node id). Only if you are sure that nobody used the access, lock it: Unix <code>chmod 600 identity.pk8</code>, Windows <code>icacls identity.pk8 /inheritance:r /grant:r &quot;%USERNAME%:F&quot;</code></td>
+</tr>
+<tr>
 <td><code>swarm-key-malformed</code></td>
 <td>Key file damaged</td>
 <td>Restore it from backup; deleting it creates a new identity (peers must re-trust it)</td>

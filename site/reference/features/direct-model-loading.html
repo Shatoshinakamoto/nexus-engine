@@ -170,10 +170,11 @@ nexus-runtime run ./SmolLM2-135M-Instruct --chat --prompt <span class="hljs-stri
 <p>Server (Ollama- and OpenAI-compatible routes):</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ./models
 curl -s localhost:11436/api/tags          <span class="hljs-comment"># direct models show &quot;format&quot;: &quot;ollama-direct&quot;, &quot;gguf-direct&quot;, ...</span>
-curl -s localhost:11436/api/show -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;}&#x27;</span>   <span class="hljs-comment"># architecture, context length, capabilities</span>
-curl -s localhost:11436/api/generate -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;}&#x27;</span>                 <span class="hljs-comment"># load only (Ollama semantics)</span>
-curl -s localhost:11436/api/generate -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;,&quot;keep_alive&quot;:0}&#x27;</span>  <span class="hljs-comment"># unload</span>
-curl -s localhost:11436/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;,&quot;stream&quot;:false,
+J=<span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span>        <span class="hljs-comment"># the runtime answers 415 to a JSON body sent without this header</span>
+curl -s localhost:11436/api/show -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;}&#x27;</span>   <span class="hljs-comment"># architecture, context length, capabilities</span>
+curl -s localhost:11436/api/generate -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;}&#x27;</span>                 <span class="hljs-comment"># load only (Ollama semantics)</span>
+curl -s localhost:11436/api/generate -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;,&quot;keep_alive&quot;:0}&#x27;</span>  <span class="hljs-comment"># unload</span>
+curl -s localhost:11436/api/chat -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;ollama--qwen2.5--0.5b&quot;,&quot;stream&quot;:false,
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;What is the capital of Japan?&quot;}]}&#x27;</span>
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> localhost:11436/v1/nexus/direct-load          <span class="hljs-comment"># the setting</span>
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> localhost:11436/v1/nexus/direct-load/models
@@ -408,8 +409,9 @@ its files' digests in load order; a single file's id is its plain <code>sha256su
 <li><strong>Do not change a model file while it is loaded.</strong> As with any mapped model, the bytes are read on demand.</li>
 <li><strong>Same architecture coverage as the converter.</strong> Families the converter refuses are refused here too, with the same
 reason: Qwen3-Next, Gemma as safetensors (use the GGUF file), Ollama's first gpt-oss layout, and a few
-embedding-only families (such as <code>jina-bert-v3</code>, <code>neo-bert</code>, T5 encoders). Gemma 4 E2B / E4B GGUF files and
-nomic-bert-moe load since December 2026. IQ1-IQ3 GGUF types load since 2026-12-22 (<code>BML-1</code>).
+embedding-only families (such as <code>jina-bert-v3</code>, <code>neo-bert</code>, T5 encoders). The published nomic-embed-text v2 files
+(<code>nomic-bert-moe</code>) are refused too (<a href="native-embeddings.html#6-limitations-and-known-risks">why</a>). Gemma 4 E2B / E4B GGUF
+files load since December 2026. IQ1-IQ3 GGUF types load since 2026-12-22 (<code>BML-1</code>).
 GPTQ / AWQ / MLX / FP8 safetensors load since 2026-12-08 (<code>NFL-4</code>, see
 <a href="native-prequant-safetensors.html"><code>native-prequant-safetensors.md</code></a>); bitsandbytes and EXL2 stay refused.</li>
 <li><strong>Adapters.</strong> An adapter is bound to the SHA-256 of the model's files (<code>CSH-60</code>, section 2), so a changed or

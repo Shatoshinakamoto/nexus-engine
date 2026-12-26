@@ -240,7 +240,7 @@ changed count. The adapter is dropped when the lost answers are clearly more tha
 <p>An answer is right when its last number equals the last number in the reference's last line, or, without a number, when it
 contains that line. Do not use <code>answer</code> for tasks this rule cannot judge.</p>
 <h2 id="output">Output</h2>
-<p>One JSON line: <code>run</code> (also written to <code>--report</code>), <code>update_id</code>, <code>answers_dropped</code>, <code>too_long</code>, <code>first_loss</code>, <code>last_loss</code>,
+<p>One JSON line: <code>run</code> (also written to <code>--report</code>), <code>update_id</code>, <code>answers_dropped</code>, <code>too_long</code>, <code>refused</code>, <code>first_loss</code>, <code>last_loss</code>,
 <code>teacher_seconds</code>, <code>train_seconds</code>, <code>answers_verdict</code>, <code>largest_change</code>. Fields of <code>run</code>:
 <a href="../files/distil-record-formats.html">distil-record-formats</a>.</p>
 <div class="table-wrap"><table>
@@ -251,6 +251,10 @@ contains that line. Do not use <code>answer</code> for tasks this rule cannot ju
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>refused</code></td>
+<td>Rows left out because the content check refused the question or the text to learn (<a href="../features/child-safety-broad-screen.html">details</a>). The student never learns from them</td>
+</tr>
 <tr>
 <td><code>answers_verdict</code></td>
 <td><code>better</code>: proven by the rule that chooses a teacher (at least 100 rows, 6 changed answers, 2 points, Wilson 95 % bound). <code>worse</code>: clearly more lost than gained, the adapter is dropped. <code>no_clear_difference</code>: neither. Absent without <code>--check-answers</code></td>

@@ -381,7 +381,7 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 <td>boolean</td>
 <td><code>false</code> (was <code>true</code> before 2026-11-23)</td>
 <td></td>
-<td>Models › Get models may search huggingface.co when you type a search. This is the only internet request the app makes on its own. Off by default, so a fresh install sends nothing until the person turns it on (in the setup wizard's Privacy step or in Settings › Privacy). Existing settings files keep their value.</td>
+<td>Models › Get models and Discover may ask the model catalogs when you search: Hugging Face (or your mirror), Docker Hub, ModelScope, Civitai and Kaggle get the words you type, Ollama's registry the model name; from OpenRouter the whole list is loaded without your words. Every host is listed in <a href="../files/claude-desktop-allowlists.html">claude-desktop-allowlists.md</a>. Off by default, so a fresh install sends nothing until the person turns it on (in the setup wizard's Privacy step or in Settings › Privacy). Existing settings files keep their value.</td>
 </tr>
 <tr>
 <td><code>allowUpdateChecks</code></td>
@@ -679,7 +679,7 @@ as <code>${secret:NAME}</code> in MCP server environments.</li>
 </tr>
 <tr>
 <td><code>privacy.allowCatalogSearch</code></td>
-<td>On: your search text goes to huggingface.co</td>
+<td>On: your search words go to the catalogs you search (Hugging Face, Docker Hub, ModelScope, Civitai, Kaggle, Ollama's registry), and each of them sees your internet address</td>
 <td>Off (the default) for offline or private use (CWE-359)</td>
 <td>No</td>
 </tr>

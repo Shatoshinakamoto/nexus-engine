@@ -61,7 +61,7 @@ converter refused embedding GGUFs.</p>
 (2026-12-05) the BERT family runs natively too: <code>bert</code> GGUFs (all-MiniLM, BGE and other plain BERT encoders) and
 <code>nomic-bert</code> GGUFs (nomic-embed-text v1 / v1.5, the default Ollama embedding model) load directly or convert, and run
 on their own bidirectional, post-LayerNorm encoder graph with a native WordPiece tokenizer. Cross-encoder rerankers
-are still open.</p>
+run natively since 2026-12-12 (<a href="native-rerank.html">native-rerank.md</a>).</p>
 <h2 id="2-how-it-works">2. How it works</h2>
 <figure class="diagram"><a class="only-dark" href="../../diagrams/44ef3e08cfaf20a0-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/44ef3e08cfaf20a0-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/44ef3e08cfaf20a0-light.svg" title="Open the diagram at full size"><img src="../../diagrams/44ef3e08cfaf20a0-light.svg" alt="Diagram" loading="lazy"></a></figure>
 <ul>
@@ -128,7 +128,7 @@ already starts with a nomic task prefix (as Ollama clients send it); plain BERT 
 </tr>
 <tr>
 <td>Malformed BERT-family file (<code>NRT-2b</code>)</td>
-<td>family allow-list (<code>bert</code>, <code>nomic-bert</code>); geometry bounds (at most 48 layers, width 4096, MLP 16384, 8192 positions, 16 token types; heads divide the width); every tensor matched by name and shape, unknown tensors (reranker heads, ALiBi, MoE experts) refused by name; special token ids must lie inside the vocabulary; the encoder re-validates the manifest at load; non-finite hidden states refused</td>
+<td>family allow-list (<code>SUPPORTED_ENCODER_FAMILIES</code> in <code>encoder.rs</code>); geometry bounds (at most 48 layers, width 4096, MLP 16384, 8192 positions, 16 token types; heads divide the width); every tensor matched by name and shape, unknown tensors refused by name; special token ids must lie inside the vocabulary; the encoder re-validates the manifest at load; non-finite hidden states refused</td>
 <td>CWE-20, CWE-125, CWE-400, CWE-754, NIST SI-10</td>
 </tr>
 <tr>
@@ -153,18 +153,19 @@ nexus-ollama compile qwen3-embedding:0.6b --policy q8_0 -o ~/models/qwen3-embedd
 
 <span class="hljs-comment"># 2. Serve and embed (OpenAI shape).</span>
 nexus-runtime serve --models-dir ~/models &amp;
-curl -s localhost:11434/v1/embeddings -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+curl -s localhost:11436/v1/embeddings -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;embeddinggemma&quot;, &quot;input&quot;: [&quot;Cats purr by vibrating their larynx.&quot;, &quot;Stock markets fell today.&quot;]}&#x27;</span>
-curl -s localhost:11434/v1/embeddings -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+curl -s localhost:11436/v1/embeddings -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;embeddinggemma&quot;, &quot;prompt_variant&quot;: &quot;query&quot;, &quot;input&quot;: &quot;How do cats purr?&quot;}&#x27;</span>
 
 <span class="hljs-comment"># 3. Ollama shape.</span>
-curl -s localhost:11434/api/embed -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen3-embedding&quot;, &quot;input&quot;: &quot;How do cats purr?&quot;}&#x27;</span>
+curl -s localhost:11436/api/embed -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen3-embedding&quot;, &quot;input&quot;: &quot;How do cats purr?&quot;}&#x27;</span>
 
 <span class="hljs-comment"># 4. BERT family (NRT-2b): put the GGUF in the models folder as it is (no conversion needed).</span>
 <span class="hljs-built_in">cp</span> ~/.ollama/models/blobs/&lt;nomic-embed-text blob&gt; ~/models/nomic-embed-text.gguf   <span class="hljs-comment"># or any bert / nomic-bert GGUF</span>
 python3 -I scripts/real/fetch_models.py fetch all-minilm-l6-v2-gguf               <span class="hljs-comment"># pinned plain-BERT test model</span>
-curl -s localhost:11434/v1/embeddings -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+curl -s localhost:11436/v1/embeddings -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;nomic-embed-text&quot;, &quot;prompt_variant&quot;: &quot;query&quot;, &quot;input&quot;: &quot;How do cats purr?&quot;}&#x27;</span></code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <div class="table-wrap"><table>
@@ -196,9 +197,16 @@ curl -s localhost:11434/v1/embeddings -H <span class="hljs-string">&#x27;Content
 <ul>
 <li>Supported: decoder-family embedders (Gemma 3, Qwen 2/3, Llama) and, since <code>NRT-2b</code>, <code>bert</code> and <code>nomic-bert</code>.
 Since PRC-14 (2026-12-12) <code>jina-bert-v2</code> and <code>modern-bert</code> encoders and cross-encoder rerankers run natively too
-(<a href="native-rerank.html">native-rerank.md</a>). Still refused at convert: <code>nomic-bert-moe</code> (nomic-embed-text v2),
-<code>jina-bert-v3</code>, <code>neo-bert</code>, <code>t5encoder</code>. <code>/v1/rerank</code> on an embedding model is cosine over embeddings; on a
-reranker model it is the cross-encoder.</li>
+(<a href="native-rerank.html">native-rerank.md</a>). Still refused, both when a file is converted and when it is loaded as it is:
+<code>jina-bert-v3</code>, <code>neo-bert</code>, <code>t5encoder</code>, and the published nomic-embed-text v2 files (next point).
+<code>/v1/rerank</code> on an embedding model is cosine over embeddings; on a reranker model it is the cross-encoder.</li>
+<li><strong>nomic-embed-text v2 (<code>nomic-bert-moe</code>) does not load yet.</strong> The encoder knows the family name and has a graph for
+it (a mixture of experts on every n-th layer), but only a very small made-up model has run on that graph (a unit
+test). The published files differ from it in three ways, and each one alone makes NEXUS refuse the file:
+<code>token_types.weight</code> has one dimension and the reader wants two; there are no gate tensors (<code>ffn_gate</code>,
+<code>ffn_gate_exps</code>), which the graph requires; and the tokenizer is <code>t5</code> (SentencePiece unigram), while an encoder needs
+WordPiece or one of the two BPE kinds named in section 7. Checked on 2026-12-26 against the header of <code>nomic-embed-text-v2-moe.Q8_0.gguf</code> from
+<code>nomic-ai/nomic-embed-text-v2-moe-GGUF</code> (revision <code>ffbcf4c</code>). Use nomic-embed-text v1.5 instead.</li>
 <li>BERT-family limits: uncased tokenization only (lowercase + accent stripping, as nomic-embed, MiniLM and BGE were
 trained); a cased BERT would get lowercased input. Mean and CLS pooling only; sentence-transformers <code>Dense</code>
 projections on a BERT are refused. Segment 0 only (no sentence-pair input). Attention runs one head at a time on
@@ -236,8 +244,12 @@ does not yet flag the truncation itself. EmbeddingGemma's limit is 512 tokens, M
 <td>Split the text; one input must stay under the prompt byte cap.</td>
 </tr>
 <tr>
-<td><code>'&lt;family&gt;' embedding model: tensor '...' is not part of the supported encoder graph</code></td>
-<td>The BERT-family file has extra tensors (a reranker head, ALiBi, experts); that variant is not supported yet.</td>
+<td><code>'&lt;family&gt;' encoder: tensor '...' is not part of the supported encoder graph</code></td>
+<td>The BERT-family file has tensors that this encoder does not run; that variant is not supported yet.</td>
+</tr>
+<tr>
+<td><code>encoder 'token_types.weight' must be 2D</code></td>
+<td>A published nomic-embed-text v2 file (<code>nomic-bert-moe</code>); it does not load yet, see section 6.</td>
 </tr>
 <tr>
 <td><code>encoder tensor '...' has shape ...</code> / <code>encoder geometry: ...</code></td>
@@ -245,7 +257,7 @@ does not yet flag the truncation itself. EmbeddingGemma's limit is 512 tokens, M
 </tr>
 <tr>
 <td><code>embedding encoder tokenizer 'X' is not supported</code></td>
-<td>Only WordPiece (<code>tokenizer.ggml.model = bert</code>) BERT-family files are supported.</td>
+<td>Supported are WordPiece (<code>tokenizer.ggml.model = bert</code>) and the BPE tokenizers <code>jina-v1-en</code> and <code>modern-bert</code>.</td>
 </tr>
 </tbody>
 </table></div>

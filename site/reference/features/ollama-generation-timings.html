@@ -107,7 +107,8 @@ unchanged.</p>
 </table></div>
 <p>This is accuracy work, not a vulnerability fix; no CVE is claimed.</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s localhost:11434/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;tiny&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;hi&quot;}],&quot;stream&quot;:false}&#x27;</span> \
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s localhost:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;tiny&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;hi&quot;}],&quot;stream&quot;:false}&#x27;</span> \
   | python3 -c <span class="hljs-string">&#x27;import sys,json; d=json.load(sys.stdin); print(d[&quot;eval_count&quot;]/ (d[&quot;eval_duration&quot;]/1e9), &quot;tok/s decode&quot;)&#x27;</span></code></pre></div>
 <p>The same two fields ride the final <code>done: true</code> frame when <code>&quot;stream&quot;: true</code>.</p>
 <h2 id="5-dependencies">5. Dependencies</h2>

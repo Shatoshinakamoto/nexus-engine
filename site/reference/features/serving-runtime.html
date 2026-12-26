@@ -541,10 +541,10 @@ AR-20: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/Histo
 <h3 id="how-to-use-it-5">How to use it</h3>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_SUPERVISOR_DIR=/opt/nexus/helpers   <span class="hljs-comment"># absolute, operator-owned</span>
 nexus-runtime ...                                 <span class="hljs-comment"># sweeps an earlier run&#x27;s helpers at start</span>
-curl -s -X POST localhost:11434/v1/nexus/supervisor/start \
+curl -s -X POST localhost:11436/v1/nexus/supervisor/start \
   -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;name&quot;:&quot;asr&quot;,&quot;program&quot;:&quot;whisper-worker&quot;,&quot;isolation&quot;:&quot;gpu-helper&quot;}&#x27;</span>
-curl -s -X POST localhost:11434/v1/nexus/supervisor/sweep -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span></code></pre></div>
+curl -s -X POST localhost:11436/v1/nexus/supervisor/sweep -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span></code></pre></div>
 <p><code>NEXUS_SUPERVISOR_SWEEP=0</code> turns the start-up sweep off (the manual route stays).</p>
 <h3 id="limitations-and-known-risks">Limitations and known risks</h3>
 <ul>

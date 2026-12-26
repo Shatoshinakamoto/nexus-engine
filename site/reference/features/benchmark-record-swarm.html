@@ -149,7 +149,7 @@ nexus-runtime swarm <span class="hljs-built_in">set</span> share_bench on</code>
 </table></div>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-bench queue sign-job job.json --key-dir keys --out job.signed.json
 curl -sS -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_API_KEY</span>&quot;</span> --data-binary @job.signed.json \
-  http://127.0.0.1:11434/v1/nexus/swarm/bench/records</code></pre></div>
+  http://127.0.0.1:11436/v1/nexus/swarm/bench/records</code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <p>None added. <code>nexus-runtime</code> now uses the workspace crate <code>nexus-bench</code>. No CVE lookup was needed.</p>
 <h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>

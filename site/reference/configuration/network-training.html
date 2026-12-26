@@ -196,7 +196,7 @@ only.</li>
 <td>false</td>
 <td>true/false</td>
 <td>no</td>
-<td>NTI-91 (2026-12-12). Refuse received updates without an ML-DSA-65 post-quantum signature (format v1, refusal <code>pq_required</code>). <strong>Secure value: true</strong> once every peer you train with signs v2. The <code>update</code> command signs v2 since 2026-12-12; training jobs of the runtime, passive training and signing in the desktop do so since 2026-12-26, so <code>true</code> refuses the update files they made before. false keeps older peers working. NIST SC-13, FIPS 204.</td>
+<td>NTI-91 (2026-12-12). Refuse received updates without an ML-DSA-65 post-quantum signature (format v1, refusal <code>pq_required</code>). <strong>Secure value: true</strong> once every peer you train with signs v2. The <code>update</code> command signs v2 since 2026-12-12; training jobs of the runtime, passive training and signing in the desktop do so since 2026-12-26, so <code>true</code> refuses the update files they made before. false keeps older peers working. <code>NEXUS_REQUIRE_PQ=1</code> has the same effect whatever this setting says (since 2026-12-26). NIST SC-13, FIPS 204.</td>
 </tr>
 <tr>
 <td><code>trusted_pq_keys</code></td>

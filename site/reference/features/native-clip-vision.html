@@ -122,8 +122,10 @@ labels that carry vectors, it stays in the earlier pure mode.</li>
 <span class="hljs-built_in">mkdir</span> -p <span class="hljs-string">&quot;<span class="hljs-variable">$MODELS</span>/clip-vit-b32&quot;</span> &amp;&amp; C=~/.cache/nexus-real-models
 <span class="hljs-built_in">ln</span> <span class="hljs-string">&quot;<span class="hljs-variable">$C</span>&quot;</span>/clip-vit-base-patch32/0_CLIPModel/{config.json,model.safetensors,preprocessor_config.json} <span class="hljs-string">&quot;<span class="hljs-variable">$MODELS</span>/clip-vit-b32/&quot;</span>
 <span class="hljs-built_in">ln</span> <span class="hljs-string">&quot;<span class="hljs-variable">$C</span>&quot;</span>/clip-vit-base-patch32-tokenizer/tokenizer.json <span class="hljs-string">&quot;<span class="hljs-variable">$MODELS</span>/clip-vit-b32/&quot;</span>
-curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> localhost:11434/v1/nexus/vision/zero-shot \
-  -d <span class="hljs-string">&quot;{\&quot;image\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 photo.jpg)</span>\&quot;,\&quot;labels\&quot;:[\&quot;a cat\&quot;,\&quot;a dog\&quot;,\&quot;a lighthouse\&quot;]}&quot;</span></code></pre></div>
+<span class="hljs-comment"># The picture goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.</span>
+curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> localhost:11436/v1/nexus/vision/zero-shot -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;image&quot;: &quot;$(base64 -w0 photo.jpg)&quot;, &quot;labels&quot;: [&quot;a cat&quot;, &quot;a dog&quot;, &quot;a lighthouse&quot;]}
+EOF</span></code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <p>No new crate. The pinned test weights are OpenAI CLIP ViT-B/32 (MIT). openai/clip-vit-base-patch32 publishes only
 pickle weights, so the safetensors copy in sentence-transformers/clip-ViT-B-32 is used, with the tokenizer from the

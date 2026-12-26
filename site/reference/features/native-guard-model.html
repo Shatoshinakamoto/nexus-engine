@@ -189,10 +189,12 @@ on four cores; long conversations cost proportionally more. GPU speed is not mea
 <li>Unit tests in <code>guard_model.rs</code>: <code>render_matches_jinja_template</code>, <code>validation_caps_and_targets</code>,
 <code>categories_parse_known_names_only</code>, <code>digest_is_stable</code>.</li>
 <li>Tokenizer parity, F1 measurement and latency: <code>HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453</code> (4,158
-prompts from four public sets; F1 within 1.0 point of the technical report on every set it covers; 4,158 / 4,158
-prompts token-identical to the reference tokenizer; pass) and nexus-database
-<code>docs/research/nxdb9c-guard-model.md</code>. For a general switchable guard use <code>qwen3guard/unsafe-loose</code> (XSTest
-look-alike safe prompts blocked 5.6 % vs 20.8 % for strict <code>qwen3guard/unsafe</code>).</li>
+prompts from four public sets; F1 within 1.04 points of the technical report on the three sets the report covers;
+4,158 / 4,158 prompts token-identical to the reference tokenizer; pass) and nexus-database
+<code>docs/research/nxdb9c-guard-model.md</code>. The largest gap is SimpleSafetyTests with the strict rule, 97.96 against 99.0
+in the report; the other five values differ by at most 0.61. XSTest is not in the report. For a
+general switchable guard use <code>qwen3guard/unsafe-loose</code> (XSTest look-alike safe prompts blocked 5.6 % vs 20.8 % for
+strict <code>qwen3guard/unsafe</code>).</li>
 </ul>
 
 </article>

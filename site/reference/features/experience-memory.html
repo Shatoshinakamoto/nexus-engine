@@ -204,7 +204,7 @@ Feedback and bundle import/export are <strong>not</strong> MCP tools.</p>
 </tr>
 <tr>
 <td>Signing key theft</td>
-<td><code>lessons-signing.key</code> next to the catdb file, created 0600, no links, never printed (only the public key is)</td>
+<td><code>lessons-signing.key</code> next to the catdb file, created 0600 (Windows: for your account only), no links, never printed (only the public key is). A key that another account can read or change is refused (<code>key_not_private</code>)</td>
 <td>CWE-522, CWE-732, NIST SC-12</td>
 </tr>
 <tr>
@@ -292,6 +292,11 @@ confidence 0.2 and never auto-verified).</li>
 <td><code>untrusted_publisher</code></td>
 <td>Bundle key not passed with <code>--trust</code></td>
 <td>Get the peer's key from its <code>lessons-key</code> over a channel you trust</td>
+</tr>
+<tr>
+<td><code>key_not_private</code></td>
+<td>Another account can read or change <code>lessons-signing.key</code>, or owns it</td>
+<td>See <a href="hybrid-signatures.html#7-troubleshooting">the steps</a></td>
 </tr>
 <tr>
 <td><code>bad_bundle</code></td>

@@ -204,8 +204,10 @@ target/release/nexus-mirage describe --model ./mirage --image sign.png --engine 
 <p>Boxes are <code>[x1, y1, x2, y2]</code> on a 0..1000 scale of the original picture. Add <code>--masks largest|polygons|bitmap</code>
 to get a <code>mask</code> per object.</p>
 <p><strong>HTTP API</strong> (runtime server, loopback by default):</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s http://127.0.0.1:11436/v1/nexus/vision/mirage -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;image\&quot;:\&quot;data:image/png;base64,<span class="hljs-subst">$(base64 -w0 sign.png)</span>\&quot;,\&quot;masks\&quot;:\&quot;polygons\&quot;}&quot;</span></code></pre></div>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># The picture goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.</span>
+curl -s http://127.0.0.1:11436/v1/nexus/vision/mirage -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;image&quot;: &quot;data:image/png;base64,$(base64 -w0 sign.png)&quot;, &quot;masks&quot;: &quot;polygons&quot;}
+EOF</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -296,9 +298,12 @@ to get a <code>mask</code> per object.</p>
 <ul>
 <li>Real-photo scores differ slightly from the official engine, which runs its own reduced-precision kernels.
 <ul>
-<li>COCO street picture: 7 of 9 detections and the &quot;ARRET&quot; text match. A thin pole box is missed, and a tree
-scores 0.56 instead of 0.62.</li>
-<li>Masks on that picture: IoU 0.83-0.97 against the official masks where the boxes agree.</li>
+<li>COCO street picture: 5 of the 9 official results match, 4 objects and the &quot;ARRET&quot; text. A match needs a box IoU of
+at least 0.5, a score within 0.06, the same text and, since 2026-12-12, a mask IoU of at least 0.75. The first
+comparison on 2026-12-08 had no masks and counted 7 of 9. The 4 that do not match: a thin pole box is missed, a
+tree scores 0.56 instead of 0.62, and the masks of the street light and the building differ too much.</li>
+<li>Masks on that picture against the official masks: IoU 0.83-0.97 for the stop sign, the two trees, the car and the
+grass, 0.67 for the street light and 0.61 for the building.</li>
 <li>Checked and ruled out: JPEG decoding (Chromium and NEXUS decode identical pixels) and client-side resizing (the
 sandbox only shrinks pictures over 1024 px).</li>
 <li>PC-MRG-4 (2026-12-21, official engine 4.2.2 via cactus-compute 4.3.1 on the owner's PC): the gap is the same
@@ -307,8 +312,9 @@ IoU 0.943, score 0.626 vs 0.561; street light mask IoU 0.673; building box IoU 0
 no intermediate tensors, so no layer-by-layer comparison is possible without reverse engineering (not done, by
 rule). The gap is recorded as a known limit (MRG-6 closed as &quot;cannot locate further&quot;).</li>
 <li>Official builds disagree with each other too: on the synthetic picture the PC engine reads &quot;OPEN 24 HOURS&quot; where
-the browser (WASM) build and NEXUS read &quot;OPEN 24HOURS&quot;, and on the grey picture the PC engine reads a stray &quot;S&quot;
-that NEXUS does not. NEXUS matches the browser build 6/6 there.</li>
+the browser (WASM) build and NEXUS read &quot;OPEN 24HOURS&quot;. NEXUS therefore matches the browser build 6/6 there and
+the PC engine 5/6. On the grey picture both official builds read a stray &quot;S&quot; where NEXUS reads nothing, so 2 of
+the 3 text boxes match.</li>
 </ul>
 </li>
 <li>Native finds one extra low-score whole-picture box on the synthetic test picture.</li>
@@ -323,7 +329,9 @@ copy that filter without the decoder (MRG-5 closed, no reverse engineering), so 
 no cap was added. Workaround: raise <code>conf</code> (for example 0.4) on busy pictures. Text: each engine misreads some small or slanted text,
 in different places.</li>
 <li>No object names, scene text or relations natively (see section 1). <code>merged</code> mask format not offered.</li>
-<li>CPU only. About 0.4 s encode and 0.04 s per text line on the cloud machine.</li>
+<li>CPU only. On the cloud machine one picture took 0.37-0.47 s to encode, and reading took 0.01-0.02 s per text line
+(answers kept in run <code>2026-12-08_202255Z</code>). On the owner's PC encoding took 0.16-0.19 s
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_134431Z_runtime-mirage_b8e8264/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_134431Z</code></a>).</li>
 <li>The official engine downloads its own binaries and weights. Pin the package version and review it before use.</li>
 <li>PC checks for the single PC pass (<code>docs/qa/single-pc-pass-2026-12.md</code>, PC-MRG-1..5):
 <ul>
@@ -386,23 +394,36 @@ the three test pictures.</li>
 <td><code>mirage-official-timeout</code></td>
 <td>raise <code>--timeout</code> (the first call with downloads on fetches the engine)</td>
 </tr>
+<tr>
+<td><code>mirage-config-unsupported</code>, <code>mirage-weights-unexpected</code></td>
+<td>the folder is not the pinned Mirage revision (geometry or tensor shapes differ)</td>
+</tr>
+<tr>
+<td><code>mirage-file-missing</code>, <code>mirage-file-refused</code></td>
+<td><code>config.json</code> / <code>mirage.safetensors</code> missing, a symlink, not a regular file or over 400 MB</td>
+</tr>
+<tr>
+<td><code>mirage-options-invalid</code>, <code>mirage-image-refused</code></td>
+<td>official path: an option outside the allow-list, or the picture is not an existing regular file</td>
+</tr>
+<tr>
+<td><code>cact-layout-unexpected</code></td>
+<td><code>verify-cact</code> was given a <code>.cact</code> from another release</td>
+</tr>
 </tbody>
 </table></div>
-<p>Every error code also comes with a fixed <code>hint</code> sentence in <code>--engine both</code> / <code>engine: &quot;both&quot;</code> answers and in the CLI message.
-| <code>mirage-config-unsupported</code>, <code>mirage-weights-unexpected</code> | the folder is not the pinned Mirage revision (geometry or tensor shapes differ) |
-| <code>mirage-file-missing</code>, <code>mirage-file-refused</code> | <code>config.json</code> / <code>mirage.safetensors</code> missing, a symlink, not a regular file or over 400 MB |
-| <code>mirage-options-invalid</code>, <code>mirage-image-refused</code> | official path: an option outside the allow-list, or the picture is not an existing regular file |
-| <code>cact-layout-unexpected</code> | <code>verify-cact</code> was given a <code>.cact</code> from another release |</p>
+<p>The <code>mirage-official-*</code> codes also come with a fixed <code>hint</code> sentence in <code>--engine both</code> / <code>engine: &quot;both&quot;</code> answers and in
+the CLI message.</p>
 <h2 id="8-test-evidence">8. Test evidence</h2>
 <ul>
 <li>Unit tests 11/11: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_201744Z_runtime-mirage_33249fe/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_201744Z_runtime-mirage_33249fe</code></a></li>
-<li>Native vs official engine on 3 pictures (partial: synthetic 6/6, COCO 7/9, grey noise boxes differ), <code>.nxm</code> run
+<li>Native vs official engine on 3 pictures, without masks (partial: synthetic 6/6, COCO 7/9, grey 0/3), <code>.nxm</code> run
 identical, <code>--engine both</code> fallback: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_202237Z_runtime-mirage_33249fe/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_202237Z_runtime-mirage_33249fe</code></a></li>
 <li>2026-12-12 masks, FP16 deploy weights and route:
 <ul>
 <li>Unit tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130108Z_runtime-mirage_079de45/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_130108Z</code></a>.</li>
-<li>Native vs official with masks (partial: synthetic 6/6 with mask IoU 0.88-0.99, grey picture 3/3 boxes, COCO
-gap remains): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_130531Z</code></a>.</li>
+<li>Native vs official with masks (partial: synthetic 6/6 with mask IoU 0.88-0.99, grey picture 3/3 boxes and 2/3
+texts, COCO 5/9): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_130531Z</code></a>.</li>
 <li>HTTP route live check 9/9: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_130545Z</code></a>.</li>
 </ul>
 </li>
@@ -414,6 +435,8 @@ MoE (PC-MRG-5), run <a href="https://github.com/Shatoshinakamoto/nexus-engine/bl
 <li>2026-12-21 PC with the official engine: PC-MRG-1/4 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-21_192433Z</code></a>
 (synth 5/6 vs the PC engine, 6/6 vs the browser capture; grey 2/3; COCO 5/9), PC-MRG-6 official half 9/9
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-21_192433Z-2</code></a>.</li>
+<li>PC-MRG-3, five screenshots with both engines <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_193944Z_runtime-mirage_961fb4a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-21_193944Z</code></a>
+(14 of 70 results match the full rule, object boxes 31/39, text boxes 23/31).</li>
 <li>PC-MRG-7 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_200047Z_runtime-mirage_212d255/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-21_200047Z</code></a> and the
 offline/strict-route recheck <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_200057Z_runtime-mirage_212d255/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-21_200057Z</code></a>
 (offline <code>--engine both</code> works, empty cache gives <code>mirage-official-files-missing</code> and downloads nothing, route 9/9

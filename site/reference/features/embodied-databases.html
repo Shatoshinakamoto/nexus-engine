@@ -230,8 +230,8 @@ is a Wilson lower bound with decay; trails link items touched together in a sess
 </tr>
 <tr>
 <td>The model, its logs or packs see the person's private facts (EMB-17)</td>
-<td>the model only gets field names and writes <code>{vault:&lt;name&gt;}</code> handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name as associated data, separate key file); MCP has no fill tool; <code>vault-fill</code> is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare <code>vault:</code> look-alikes refused; use log holds no values; <code>vault-scan</code> proves a text holds none</td>
-<td>CWE-200, CWE-312, CWE-359, OWASP LLM02/LLM06, NIST SC-28, AC-3</td>
+<td>the model only gets field names and writes <code>{vault:&lt;name&gt;}</code> handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name and rules as associated data, separate key file), so rules changed in the file make the field unusable instead of wider; MCP has no fill tool; <code>vault-fill</code> is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare <code>vault:</code> look-alikes refused; use log holds no values; <code>vault-scan</code> proves a text holds none</td>
+<td>CWE-200, CWE-312, CWE-345, CWE-359, OWASP LLM02/LLM06, NIST SC-28, SI-7, AC-3</td>
 </tr>
 <tr>
 <td>A model approves its own irreversible action (EMB-18/18b)</td>
@@ -301,9 +301,10 @@ afterwards. While writes are off, an import starts a writer helper for that call
 <p>In the desktop app, <strong>Tools &gt; Toolkits &gt; Embodied memory</strong> (EMB-13b) switches the feature and agent writes (each
 switch asks for confirmation and is audited), and shows a summary, the task checklist, what agents may do alone
 (competence advice) and the tools they see. The window never runs a tool.</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MGMT_TOKEN</span>&quot;</span> -X POST localhost:PORT/v1/nexus/embodb/config \
-  -d <span class="hljs-string">&#x27;{&quot;enabled&quot;:true,&quot;allow_write&quot;:true}&#x27;</span>
-curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MGMT_TOKEN</span>&quot;</span> -X POST localhost:PORT/v1/nexus/embodb/tool \
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MGMT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  localhost:PORT/v1/nexus/embodb/config -d <span class="hljs-string">&#x27;{&quot;enabled&quot;:true,&quot;allow_write&quot;:true}&#x27;</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MGMT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  localhost:PORT/v1/nexus/embodb/tool \
   -d <span class="hljs-string">&#x27;{&quot;name&quot;:&quot;task_add&quot;,&quot;arguments&quot;:{&quot;title&quot;:&quot;Save the report&quot;}}&#x27;</span></code></pre></div>
 <h3 id="packs-and-swarm-sharing-emb-14-emb-15">Packs and swarm sharing (EMB-14, EMB-15)</h3>
 <p><strong>Pack v2 (2026-12-12, for the embodied network).</strong> <code>nexus-embodb-pack-v2</code> keeps the v1 container, signature and
@@ -347,6 +348,15 @@ against the sending peer; packs from unknown keys are ignored.</p>
 writing handles such as <code>{vault:address.home.street}</code>; the executor fills them just before typing, for one target
 app or site. Each field lists where it may go, can need the person's approval every time, and has a daily cap. The
 fill is all or nothing, so a form never gets half the data.</p>
+<p>The rules of a field are sealed together with its value: a program that can write the vault file but does not have the
+key cannot add a site, remove the approval or raise the cap. A field whose rules were changed that way is refused.
+A field that a version before 2026-12-26 stored has no such seal and is refused until you state its rules yourself:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-embodb vault-rules --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys \
+  --name address.home.street --allow site:shop.example --max-per-day 20 --ask-first</code></pre></div>
+<p>The value stays; you do not have to type it again. State every rule that the field should have: without <code>--ask-first</code>
+it does not ask you, and without <code>--max-per-day</code> the limit is 20. The command prints the old and the new rules. If the
+field asked first or had a lower limit before, it changes nothing until you add <code>--loosen</code>, so a forgotten option cannot
+open a field.</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Store a fact (value on stdin, not in the shell history):</span>
 <span class="hljs-built_in">printf</span> <span class="hljs-string">&#x27;%s\n&#x27;</span> <span class="hljs-string">&#x27;12 Example Road&#x27;</span> | nexus-embodb vault-put --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys \
   --name address.home.street --allow site:shop.example --allow site:*.mycity.example
@@ -390,9 +400,12 @@ missed symbol is not editable by handle.</li>
 <li><code>code_replace</code> keeps an all-CRLF file CRLF and an all-LF file LF; a file that already mixes endings gets the
 text as sent. Undo always restores the exact bytes (checked on Windows, EMB-PC-3).</li>
 <li>Vault (EMB-17): the key file sits next to the person's other keys; anyone who can read both the key and the vault
-file reads every value (no OS keychain yet). <code>vault-scan</code> finds values of 4+ characters as plain substrings only,
-not reformatted ones (a card number without spaces). The executor must pass the real target; a lying executor
-defeats the allow-list.</li>
+file reads every value (no OS keychain yet). <code>vault-scan</code> finds values of 4+ bytes as plain substrings only,
+not reformatted ones (a card number without spaces); it names the fields with shorter values under <code>too_short_fields</code>. The executor must pass the real target; a lying executor
+defeats the allow-list. The use log is not sealed: a program that can write the vault file can delete uses, so that
+the daily cap starts again, or delete fields. It can also put an older state back, the whole file or a single field:
+a value and its rules that were valid once are valid again. If you tightened the rules of a field because you no
+longer trust a target, change the value itself too where you can (a new password, a new card).</li>
 <li>Spans do not include doc comments or attributes above a symbol.</li>
 <li>The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
 (by design, for privacy). Picture hashes for apps with no tree exist in the library only (<code>Atlas::observe_pixels</code>):
@@ -436,6 +449,30 @@ no command or MCP tool takes a picture, so such apps have no atlas yet.</li>
 <tr>
 <td><code>not_allowed</code> / <code>needs_approval</code> / <code>rate_limited</code></td>
 <td>a vault field may not go to this target, needs <code>--approved</code>, or hit its daily cap; nothing was filled</td>
+</tr>
+<tr>
+<td><code>rules_not_sealed</code></td>
+<td>the field was stored by a version before 2026-12-26, which did not protect its rules; state them again with <code>vault-rules</code></td>
+</tr>
+<tr>
+<td><code>crypto</code> (vault)</td>
+<td>the value or the rules of the field were changed in the file, or the key is another one; nothing was filled. Store the field again with <code>vault-put</code></td>
+</tr>
+<tr>
+<td><code>rules_would_loosen</code></td>
+<td>the new rules of <code>vault-rules</code> or <code>vault-put</code> drop <code>--ask-first</code> or raise the daily limit, or the old rules cannot be read; nothing was changed. Add the missing option, or <code>--loosen</code> if you want it</td>
+</tr>
+<tr>
+<td><code>fields_leaked</code></td>
+<td><code>vault-scan</code> found the values of the fields it names under <code>leaked_fields</code> in the file; do not pass the file on</td>
+</tr>
+<tr>
+<td><code>fields_not_checked</code></td>
+<td><code>vault-scan</code> could not open the fields it names under <code>unchecked_fields</code>, so the file may still hold their values; see <code>rules_not_sealed</code> and <code>crypto</code></td>
+</tr>
+<tr>
+<td><code>key_not_private</code></td>
+<td>another account can read or change the key file, or owns it, so it may have been copied. Delete it and store the facts again (packs: publish the new key). Only if you are sure that nobody used the access, lock it: Unix <code>chmod 600 KEY</code>, Windows <code>icacls KEY /inheritance:r /grant:r &quot;%USERNAME%:F&quot;</code></td>
 </tr>
 <tr>
 <td><code>unknown_field</code> / <code>malformed_handle</code></td>

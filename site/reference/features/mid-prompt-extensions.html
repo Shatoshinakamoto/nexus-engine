@@ -361,19 +361,21 @@ silent loss of a queued message.</p>
 | Compaction only happens when the request asks for it (it changes what the model sees). Sizes are checked against the window (tail at least 32, head plus tail at most half), at most 32 compactions per answer, the marker is fixed server text, and every compaction is reported (stream notice and final frame) so a client cannot mistake the answer for one written with the whole context. The proxy allow-lists the field's shape and refuses it for Ollama-served models; audio prompts refuse it. | CWE-20, CWE-400, CWE-835, CWE-74, CWE-754 |</p>
 <p>This follows the project's secure-coding rules; it is not a formal compliance assessment.</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
-<p>Open an injectable stream (any of <code>/v1/chat/completions</code>, <code>/api/chat</code>, <code>/api/generate</code>) as before:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen&quot;,&quot;stream&quot;:true,&quot;nexus_inject&quot;:true,
+<p>Every request with a JSON body needs the header <code>Content-Type: application/json</code>; without it the runtime answers 415.
+Open an injectable stream (any of <code>/v1/chat/completions</code>, <code>/api/chat</code>, <code>/api/generate</code>) as before:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen&quot;,&quot;stream&quot;:true,&quot;nexus_inject&quot;:true,
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Reply with only the word HELLO.&quot;}]}&#x27;</span>
 <span class="hljs-comment"># first line: {&quot;nexus_session&quot;:&quot;&lt;32 hex&gt;&quot;, ...}</span></code></pre></div>
 <p>Queue a follow-up that is answered after this answer, in the same stream:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject \
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Now reply with only the word BANANA.&quot;,&quot;when&quot;:&quot;after_answer&quot;}&#x27;</span>
 <span class="hljs-comment"># -&gt; 202 {&quot;queued_tokens&quot;:n,&quot;when&quot;:&quot;after_answer&quot;,&quot;extend_tokens&quot;:0}</span>
 <span class="hljs-comment"># stream: ...HELLO, then {&quot;nexus_follow_up&quot;:{&quot;tokens&quot;:2,&quot;at_bytes&quot;:5,&quot;at_chars&quot;:5}}, then BANANA</span></code></pre></div>
 <p>Add context and keep going (fresh budget), or just let the answer run longer:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject \
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Also cover the Windows case.&quot;,&quot;as&quot;:&quot;context&quot;}&#x27;</span>
-curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject \
+curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot; (continued)&quot;,&quot;as&quot;:&quot;text&quot;,&quot;extend_tokens&quot;:512}&#x27;</span></code></pre></div>
 <p>Fields of the inject body:</p>
 <div class="table-wrap"><table>
@@ -487,14 +489,14 @@ message's text, so it can be sent again. At most 8 follow-ups wait per reply. Wh
 stream, <strong>Undo queued follow-up</strong> dequeues the newest waiting follow-up (<code>undo: &quot;dequeued&quot;</code>) and restores its text into
 the composer without rolling back already-emitted tokens.</p>
 <p>Late tool result (<code>MPX-8</code>): the model answers with a tool call, the client runs the tool and queues the result:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject \
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;{\&quot;city\&quot;: \&quot;Paris\&quot;, \&quot;temp_c\&quot;: 21}&quot;,&quot;as&quot;:&quot;tool_result&quot;,&quot;when&quot;:&quot;after_answer&quot;}&#x27;</span>
 <span class="hljs-comment"># stream: &lt;tool_call&gt;{&quot;name&quot;: &quot;get_weather&quot;, ...}&lt;/tool_call&gt;, then nexus_follow_up, then</span>
 <span class="hljs-comment"># &quot;The current temperature in Paris is 21 degrees Celsius.&quot;</span></code></pre></div>
 <p>Through the proxy, runtime models get it passed through; for Ollama (restart mode) the result is re-prompted as an
 Ollama <code>tool</code> message after the answer so far.</p>
 <p>Live parameter update (<code>MPX-9</code>): while the list is being written, end it after item 5 and ban a token:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/params \
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/params -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;stop&quot;:[&quot;\n6.&quot;],&quot;logit_bias&quot;:{&quot;18&quot;:-100},&quot;temperature&quot;:0.7}&#x27;</span>
 <span class="hljs-comment"># 202 {&quot;params&quot;:&quot;queued&quot;,&quot;when&quot;:&quot;now&quot;}; fields: temperature, top_k, top_p, repetition_penalty (or</span>
 <span class="hljs-comment"># repeat_penalty), stop ([] clears), logit_bias ({} clears), when (&quot;now&quot; | &quot;boundary&quot;)</span></code></pre></div>
@@ -502,10 +504,12 @@ Ollama <code>tool</code> message after the answer so far.</p>
 <p>Through the proxy the same body goes to <code>/api/nexus/sessions/&lt;id&gt;/params</code> for runtime models; Ollama-served (restart
 mode) streams refuse it with <code>400 unsupported_in_restart_mode</code>. An update can be undone like an injection.</p>
 <p>Hot session (<code>MPX-10</code>): keep the answer's KV, then resume it with the next turn:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;stream&quot;:false,&quot;nexus_linger_secs&quot;:120,
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;stream&quot;:false,&quot;nexus_linger_secs&quot;:120,
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;&lt;long text&gt; Which station logged the most rain?&quot;}]}&#x27;</span>
 <span class="hljs-comment"># ... &quot;nexus_linger&quot;:{&quot;id&quot;:&quot;3f9c...&quot;,&quot;tokens&quot;:674,&quot;expires_in_secs&quot;:120}</span>
-curl http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;stream&quot;:false,&quot;nexus_resume&quot;:&quot;3f9c...&quot;,
+curl http://127.0.0.1:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;stream&quot;:false,&quot;nexus_resume&quot;:&quot;3f9c...&quot;,
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;&lt;long text&gt; ...&quot;},{&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:&quot;&lt;answer&gt;&quot;},
               {&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;And which was the warmest?&quot;}]}&#x27;</span>
 <span class="hljs-comment"># ... &quot;nexus_resumed_tokens&quot;:674   (time to first token 0.55 s instead of 14 s on Qwen 2.5 0.5B, same answer)</span></code></pre></div>
@@ -516,33 +520,39 @@ inj2.<span class="hljs-title function_ invoke__">set_resume</span>(&amp;id)?;   
 for runtime models.</p>
 <p>Rewind (<code>MPX-11</code>): edit the question while it is being answered. The stream's first line carries
 <code>nexus_rewind_url</code> and <code>nexus_branch_url</code>:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/rewind -d <span class="hljs-string">&#x27;{&quot;messages&quot;:[
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/rewind -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;messages&quot;:[
   {&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;&lt;long text&gt; Which station was the warmest?&quot;}]}&#x27;</span>
 <span class="hljs-comment"># 202 {&quot;rewind&quot;:&quot;queued&quot;,&quot;prompt_tokens&quot;:648}</span>
 <span class="hljs-comment"># stream: {&quot;nexus_rollback&quot;:{&quot;tokens&quot;:0,...}} then the new answer; final frame &quot;nexus_rewinds&quot;:1</span></code></pre></div>
 <p>Branch: try an addition without disturbing the running answer:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/branch -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Answer in French.&quot;,&quot;as&quot;:&quot;user_turn&quot;}&#x27;</span>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/branch -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Answer in French.&quot;,&quot;as&quot;:&quot;user_turn&quot;}&#x27;</span>
 <span class="hljs-comment"># 200 {&quot;response&quot;:&quot;...&quot;,&quot;done&quot;:true,&quot;done_reason&quot;:&quot;stop&quot;,&quot;nexus_branch&quot;:{&quot;from_tokens&quot;:653,&quot;resumed_tokens&quot;:653}}</span></code></pre></div>
 <div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">inj.<span class="hljs-title function_ invoke__">rewind</span>(&amp;engine.<span class="hljs-title function_ invoke__">chat_prompt_token_ids</span>(&amp;edited)?)?;   <span class="hljs-comment">// MPX-11 rewind</span>
 <span class="hljs-keyword">let</span> <span class="hljs-variable">rx</span> = inj.<span class="hljs-title function_ invoke__">request_branch</span>()?;                         <span class="hljs-comment">// MPX-11 branch point</span>
 <span class="hljs-keyword">let</span> <span class="hljs-variable">point</span> = rx.<span class="hljs-title function_ invoke__">recv</span>()?.<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;model can branch&quot;</span>);     <span class="hljs-comment">// { id, tokens, params }</span></code></pre></div>
 <p>Through the proxy, use <code>/api/nexus/sessions/&lt;id&gt;/rewind</code> and <code>/branch</code> (runtime models only).</p>
 <p>Several authors and a context feed (<code>MPX-12</code>). The stream's first line carries <code>nexus_authors_url</code>:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/authors -d <span class="hljs-string">&#x27;{&quot;label&quot;:&quot;Ana&quot;}&#x27;</span>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/authors -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;label&quot;:&quot;Ana&quot;}&#x27;</span>
 <span class="hljs-comment"># 201 {&quot;author_id&quot;:&quot;9be1...&quot;,&quot;label&quot;:&quot;Ana&quot;,&quot;feed&quot;:false,&quot;inject_url&quot;:&quot;/v1/nexus/authors/9be1.../inject&quot;}</span>
-curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/authors -d <span class="hljs-string">&#x27;{&quot;label&quot;:&quot;notes&quot;,&quot;feed&quot;:true}&#x27;</span>
+curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/authors -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;label&quot;:&quot;notes&quot;,&quot;feed&quot;:true}&#x27;</span>
 <span class="hljs-comment"># Ana (given only her id) asks a question for after the answer:</span>
-curl http://127.0.0.1:11436/v1/nexus/authors/9be1.../inject \
+curl http://127.0.0.1:11436/v1/nexus/authors/9be1.../inject -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;What is the capital of France? Answer in one word.&quot;,&quot;when&quot;:&quot;after_answer&quot;}&#x27;</span>
 <span class="hljs-comment"># 202 {&quot;queued_tokens&quot;:25,&quot;when&quot;:&quot;after_answer&quot;,&quot;author&quot;:&quot;Ana&quot;,&quot;as&quot;:&quot;user_turn&quot;}</span>
 <span class="hljs-comment"># The feed adds context while the model writes:</span>
-curl http://127.0.0.1:11436/v1/nexus/authors/&lt;feed <span class="hljs-built_in">id</span>&gt;/inject -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;The reader only needs the numbers up to ten.&quot;}&#x27;</span>
+curl http://127.0.0.1:11436/v1/nexus/authors/&lt;feed <span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;The reader only needs the numbers up to ten.&quot;}&#x27;</span>
 <span class="hljs-comment"># Revoke Ana:</span>
 curl -X DELETE http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/authors/9be1...    <span class="hljs-comment"># 204</span></code></pre></div>
 <p>Through the proxy the same routes are under <code>/api/nexus/sessions/&lt;id&gt;/authors</code> and <code>/api/nexus/authors/&lt;id&gt;/inject</code>,
 for runtime and Ollama-served streams.</p>
 <p>Context compaction (<code>MPX-13</code>), on any chat or generate route of the runtime, or through the proxy for runtime models:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/api/generate -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;stream&quot;:true,
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/api/generate -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;stream&quot;:true,
   &quot;prompt&quot;:&quot;&lt;a long text&gt;&quot;,&quot;options&quot;:{&quot;num_predict&quot;:4000},
   &quot;nexus_compact&quot;:{&quot;keep_head&quot;:256,&quot;keep_tail&quot;:8192}}&#x27;</span>
 <span class="hljs-comment"># ... {&quot;nexus_compacted&quot;:{&quot;tokens&quot;:&lt;answer tokens so far&gt;,&quot;dropped&quot;:&lt;n&gt;,&quot;kept&quot;:8448,&quot;lossy&quot;:true}, ...}</span>
@@ -551,18 +561,22 @@ for runtime and Ollama-served streams.</p>
 <span class="hljs-keyword">let</span> <span class="hljs-variable">r</span> = engine.<span class="hljs-title function_ invoke__">generate_ids_injectable</span>(ids, &amp;params, &amp;inj, |_, _| <span class="hljs-literal">true</span>)?;
 <span class="hljs-keyword">for</span> (at, c) <span class="hljs-keyword">in</span> inj.<span class="hljs-title function_ invoke__">compactions</span>() { <span class="hljs-comment">/* at = answer tokens so far, c.dropped / c.kept */</span> }</code></pre></div>
 <p>Think longer (<code>MPX-7</code>), on any chat or generate route of the runtime, or through the proxy for runtime models:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-0.6b&quot;,&quot;stream&quot;:true,
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-0.6b&quot;,&quot;stream&quot;:true,
   &quot;nexus_min_think_tokens&quot;:1024,&quot;options&quot;:{&quot;num_predict&quot;:2048},
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;How many r are in strawberry?&quot;}]}&#x27;</span>
 <span class="hljs-comment"># ... &lt;think&gt; ... \nWait, ... &lt;/think&gt; answer; last line: {&quot;done&quot;:true, ..., &quot;nexus_think&quot;:{&quot;tokens&quot;:1031,&quot;cues&quot;:2}}</span></code></pre></div>
 <p>Thinking cap (<code>BML-11</code>), same routes; here the model must answer after at most 256 thinking tokens:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/v1/chat/completions -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-0.6b&quot;,&quot;stream&quot;:true,
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-0.6b&quot;,&quot;stream&quot;:true,
   &quot;nexus_max_think_tokens&quot;:256,&quot;max_tokens&quot;:1024,
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;How many minutes from 9:40 to 13:15?&quot;}]}&#x27;</span>
 <span class="hljs-comment"># final chunk: &quot;nexus_think&quot;:{&quot;tokens&quot;:256,&quot;cues&quot;:0,&quot;capped&quot;:1}</span></code></pre></div>
 <p>The same for a client that speaks Anthropic's Messages API and sends a fixed thinking budget. The route is off until it
-is enabled (<code>POST /v1/nexus/dialects</code>, see <a href="nexus-runtime.html">nexus-runtime</a>):</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/messages -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-0.6b&quot;,&quot;max_tokens&quot;:1024,
+is enabled (<code>POST /v1/nexus/dialects</code>, with the management token when the runtime has one; see
+<a href="nexus-runtime.html">nexus-runtime</a>):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/messages -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-0.6b&quot;,&quot;max_tokens&quot;:1024,
   &quot;thinking&quot;:{&quot;type&quot;:&quot;enabled&quot;,&quot;budget_tokens&quot;:256},
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;How many minutes from 9:40 to 13:15?&quot;}]}&#x27;</span>
 <span class="hljs-comment"># &quot;nexus_think&quot;:{&quot;tokens&quot;:256,&quot;cues&quot;:0,&quot;capped&quot;:1} in a reply that is not streamed; absent when nothing could be capped</span></code></pre></div>
@@ -573,7 +587,8 @@ quarters of the reply go to thinking, so an answer still fits. That is the case 
 thinking closed after 3,072. It is also the case when a request names no limit at all.</p>
 <p>A gateway in front of the runtime sends the same wish as a header on <code>/v1/chat/completions</code> and <code>/api/chat</code>. The
 <a href="router9.html">9router gateway</a> does this for its Claude-style, Gemini and OpenAI-style clients:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/api/chat -H <span class="hljs-string">&#x27;x-nexus-think-budget: 256&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-0.6b&quot;,&quot;stream&quot;:false,
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -H <span class="hljs-string">&#x27;x-nexus-think-budget: 256&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-0.6b&quot;,&quot;stream&quot;:false,
   &quot;options&quot;:{&quot;num_predict&quot;:1024},
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;How many minutes from 9:40 to 13:15?&quot;}]}&#x27;</span>
 <span class="hljs-comment"># &quot;nexus_think&quot;:{&quot;tokens&quot;:256,&quot;cues&quot;:0,&quot;capped&quot;:1}</span></code></pre></div>

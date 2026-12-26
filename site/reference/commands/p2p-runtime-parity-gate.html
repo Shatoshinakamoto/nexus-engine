@@ -57,7 +57,7 @@
 </ul>
 <hr>
 <h2 id="1-purpose">1. Purpose</h2>
-<p><code>scripts/p2p-runtime-parity-gate.py</code> is a fast, deterministic, zero-network CI verification gate that checks source-level contracts across <code>NX-P8</code> (<code>nexus-runtime</code> OpenAI tool calling), P2P-AI Phase A (<code>nexus-p2p-profile::flow_core</code>), <code>NX-P9</code> (<code>p2pFlowTraces</code> / <code>p2pFlowValidate</code>), and <code>UNX-INV-05</code> (derived capabilities replacing static segment-count guesses on <code>/v1/nexus/format/verify</code> and <code>/api/show</code>).</p>
+<p><code>scripts/p2p-runtime-parity-gate.py</code> is a fast, deterministic, zero-network CI verification gate that checks three things in the source text: the tool-call code of <code>nexus-runtime</code> and its wiring in the server, the tool name prefixes and flow functions of <code>nexus-p2p-profile</code> (<code>tools.rs</code>, <code>flow_core.rs</code>), and that <code>/v1/nexus/format/verify</code> no longer returns a fixed list of model capabilities. It looks for names in the source; it does not run the code.</p>
 <p>This page also documents the two <code>.nxm</code> v2 / v2.1 container subcommands added to the <code>nexus-ollama</code> CLI (<code>compile-nxm</code> and <code>composite-verify</code>).</p>
 <hr>
 <h2 id="2-usage--flags">2. Usage &amp; Flags</h2>
@@ -67,7 +67,7 @@
 <li><strong>Arguments</strong>: None (resolves the repository root relative to <code>scripts/</code>).</li>
 <li><strong>Exit Codes</strong>:
 <ul>
-<li><code>0</code>: All 5 parity checks (<code>NX-P8</code>, <code>Phase A flow_core</code>, <code>NX-P9</code>, <code>UNX-INV-05</code>, <code>N3 speculative</code>) passed.</li>
+<li><code>0</code>: All three checks passed.</li>
 <li><code>1</code>: One or more required routes, invariants, or structural checks failed (prints <code>FAIL: &lt;reason&gt;</code> to stderr).</li>
 </ul>
 </li>

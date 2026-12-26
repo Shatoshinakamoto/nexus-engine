@@ -89,7 +89,8 @@ person anywhere (CWE-601).
 `CATALOG_HOSTS` in [`claude-ui/src/shared/catalog.ts`](../../claude-ui/src/shared/catalog.ts). Read by
 `catalog.search` in the shell and by the shell's own request filter (section 5). A catalog request is made only when the
 person types a search in Models › Get models, and only while Settings › Privacy › Search model catalogs
-(`privacy.allowCatalogSearch`, on by default) is on; with the switch off the shell refuses every catalog request.
+(`privacy.allowCatalogSearch`, off by default since 2026-11-23) is on; with the switch off the shell refuses every
+catalog request.
 
 | Source | Host | Why | Added |
 |---|---|---|---|
@@ -99,6 +100,24 @@ person types a search in Models › Get models, and only while Settings › Priv
 Rules: `https:` only, exact host, no credentials or port, redirects refused, the query trimmed to 100 characters and
 URL-encoded, answers capped in size and time and normalised to at most 50 rows with links rebuilt from the model id
 (CWE-918, CWE-601).
+
+Models › Discover asks more catalogs, under the same switch. Its hosts are in `SourceId::allows_host`
+([`claude-rust/core/src/model_sources.rs`](../../claude-rust/core/src/model_sources.rs)); a search sends:
+
+| Source | Host of the search | What is sent |
+|---|---|---|
+| Hugging Face | `huggingface.co`, or the mirror from the settings | the words and filters |
+| Docker Hub | `hub.docker.com` | the words |
+| ModelScope | `www.modelscope.cn` | the words and filters |
+| Civitai | `civitai.com` | the words and filters |
+| Kaggle | `www.kaggle.com` | the words |
+| Ollama | `registry.ollama.ai` | the model name that was typed |
+| Cloud | `openrouter.ai` | nothing; the whole list is loaded and searched on this computer |
+| LocalAI gallery | none | nothing; a copy of the gallery is searched on this computer |
+
+"All sources" asks Hugging Face, Docker Hub and ModelScope at once. The text of the switch in Settings and in the first
+setup is `CATALOG_SEARCH_SENDS` in `claude-ui/src/lib/hubModels.ts`; a test keeps every source in it, so change the text
+when you add a source (CWE-359).
 
 ## 3. Content-Security-Policy of the app window
 

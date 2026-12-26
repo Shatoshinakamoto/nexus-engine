@@ -108,8 +108,10 @@ the query. <code>decode_with_proprio</code> reads <code>p_hw</code> from a callb
 <ul>
 <li>The 64-D embedding is a fixed random-feature map: no trained proprioception head ships yet, so the router
 injection gain defaults to 0. The policy modulation is always active.</li>
-<li>VRAM, NVMe latency, GPU queue and wattage must be passed in by the caller; Windows RAM/battery reading is
-PC check FM-PC-XI-10.</li>
+<li>VRAM, NVMe latency, GPU queue and wattage must be passed in by the caller.</li>
+<li>RAM and battery are read on Linux and on Windows (<code>GlobalMemoryStatusEx</code>, <code>GetSystemPowerStatus</code>); any other system
+reads nothing. The Windows reading is built, but no run on a Windows computer is archived yet
+(PC check FM-PC-XI-10; see <a href="power-budget.html">power-budget.md</a>).</li>
 </ul>
 <h2 id="7-troubleshooting">7. Troubleshooting</h2>
 <ul>

@@ -123,13 +123,13 @@ prompt, and the model's passage space must equal the index space.</li>
 </table></div>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Ingest and embed at once</span>
-curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> localhost:11434/v1/nexus/documents/ingest \
+curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> localhost:11436/v1/nexus/documents/ingest \
   -d <span class="hljs-string">&#x27;{&quot;name&quot;:&quot;notes.txt&quot;,&quot;text&quot;:&quot;Volcanoes erupt when magma rises...&quot;,&quot;embed_model&quot;:&quot;minilm&quot;}&#x27;</span>
 <span class="hljs-comment"># Ask in plain text (citations in the answer)</span>
-curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> localhost:11434/v1/nexus/documents/vector-search \
+curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> localhost:11436/v1/nexus/documents/vector-search \
   -d <span class="hljs-string">&#x27;{&quot;query&quot;:&quot;why does lava come out&quot;,&quot;model&quot;:&quot;minilm&quot;,&quot;k&quot;:3}&#x27;</span>
 <span class="hljs-comment"># Switch embedder: the answer says reindex true and the job rebuilds every vector</span>
-curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> localhost:11434/v1/nexus/documents/embed \
+curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> localhost:11436/v1/nexus/documents/embed \
   -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;nomic-embed-text&quot;,&quot;scope&quot;:&quot;all&quot;}&#x27;</span></code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <p>No new crate. Uses the native embedders (<code>embed_rerank.rs</code>) and the job queue (<code>jobs.rs</code>).</p>

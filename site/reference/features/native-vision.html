@@ -280,15 +280,20 @@ nexus-ollama compile gemma3:4b --policy q8_0 -o ~/models/gemma3-4b.nexus
 <span class="hljs-comment"># 2. One-off question about a picture.</span>
 nexus-runtime run ~/models/gemma3-4b.nexus --image photo.png --prompt <span class="hljs-string">&quot;Describe this picture.&quot;</span>
 
-<span class="hljs-comment"># 3. Server: OpenAI shape.</span>
-curl -s localhost:11434/v1/chat/completions -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
-  &quot;model&quot;: &quot;gemma3-4b&quot;, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [
-    {&quot;type&quot;: &quot;image_url&quot;, &quot;image_url&quot;: {&quot;url&quot;: &quot;data:image/png;base64,&#x27;</span><span class="hljs-string">&quot;<span class="hljs-subst">$(base64 -w0 photo.png)</span>&quot;</span><span class="hljs-string">&#x27;&quot;}},
-    {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;What is in this picture?&quot;}]}]}&#x27;</span>
+<span class="hljs-comment"># 3. Server: OpenAI shape. The picture goes through standard input (-d @-): as a command argument, a file of 100 KB</span>
+<span class="hljs-comment">#    or more is too long.</span>
+nexus-runtime serve --models-dir ~/models &amp;
+curl -s localhost:11436/v1/chat/completions -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;model&quot;: &quot;gemma3-4b&quot;, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [
+  {&quot;type&quot;: &quot;image_url&quot;, &quot;image_url&quot;: {&quot;url&quot;: &quot;data:image/png;base64,$(base64 -w0 photo.png)&quot;}},
+  {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;What is in this picture?&quot;}]}]}
+EOF</span>
 
 <span class="hljs-comment"># 4. Server: Ollama shape.</span>
-curl -s localhost:11434/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;gemma3-4b&quot;, &quot;stream&quot;: false,
-  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is this?&quot;, &quot;images&quot;: [&quot;&#x27;</span><span class="hljs-string">&quot;<span class="hljs-subst">$(base64 -w0 photo.png)</span>&quot;</span><span class="hljs-string">&#x27;&quot;]}]}&#x27;</span></code></pre></div>
+curl -s localhost:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;model&quot;: &quot;gemma3-4b&quot;, &quot;stream&quot;: false,
+ &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is this?&quot;, &quot;images&quot;: [&quot;$(base64 -w0 photo.png)&quot;]}]}
+EOF</span></code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <div class="table-wrap"><table>
 <thead>

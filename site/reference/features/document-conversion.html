@@ -191,9 +191,10 @@ nexus-docconv slides.pptx -o slides.md    <span class="hljs-comment"># new file;
 <span class="hljs-built_in">cat</span> sheet.xlsx | nexus-docconv - --format xlsx
 nexus-catdb --db notes.catdb teach --category reports --file report.pdf   <span class="hljs-comment"># NTI-71: converts through this helper</span></code></pre></div>
 <p>Add a document to the runtime's searchable index:</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  --data <span class="hljs-string">&quot;{\&quot;name\&quot;:\&quot;report.docx\&quot;,\&quot;document\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 report.docx)</span>\&quot;}&quot;</span>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># The document goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.</span>
+curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;name&quot;: &quot;report.docx&quot;, &quot;document&quot;: &quot;$(base64 -w0 report.docx)&quot;}
+EOF</span>
 curl -s <span class="hljs-string">&#x27;http://127.0.0.1:11436/v1/nexus/documents/search?q=rainwater%20tank&amp;k=3&#x27;</span></code></pre></div>
 <p>The ingest route's body limit is 4 MiB, so documents sent this way can be about 3 MiB; larger files convert with the
 CLI and are added as Markdown (<code>&quot;name&quot;:&quot;report.md&quot;,&quot;text&quot;:...</code>).</p>
@@ -438,12 +439,14 @@ assessment.</p>
 <p>No build flag and no helper are needed.</p>
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-docconv page.html                    <span class="hljs-comment"># Markdown on stdout (the CLI itself still needs --features docconv to build)</span>
 nexus-docconv export.json -o export.md
-curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  --data <span class="hljs-string">&quot;{\&quot;name\&quot;:\&quot;page.html\&quot;,\&quot;document\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 page.html)</span>\&quot;}&quot;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;name&quot;: &quot;page.html&quot;, &quot;document&quot;: &quot;$(base64 -w0 page.html)&quot;}
+EOF</span>
 curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   --data <span class="hljs-string">&#x27;{&quot;name&quot;:&quot;note.htm&quot;,&quot;text&quot;:&quot;&lt;p&gt;Compost bays need &lt;b&gt;turning&lt;/b&gt; weekly.&lt;/p&gt;&quot;}&#x27;</span>
-curl -s http://127.0.0.1:11436/v1/nexus/catdb/op -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  --data <span class="hljs-string">&quot;{\&quot;op\&quot;:\&quot;teach\&quot;,\&quot;db\&quot;:\&quot;garden\&quot;,\&quot;category\&quot;:\&quot;events\&quot;,\&quot;name\&quot;:\&quot;page.html\&quot;,\&quot;document\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 page.html)</span>\&quot;}&quot;</span></code></pre></div>
+curl -s http://127.0.0.1:11436/v1/nexus/catdb/op -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;op&quot;: &quot;teach&quot;, &quot;db&quot;: &quot;garden&quot;, &quot;category&quot;: &quot;events&quot;, &quot;name&quot;: &quot;page.html&quot;, &quot;document&quot;: &quot;$(base64 -w0 page.html)&quot;}
+EOF</span></code></pre></div>
 <p>The answer names the converter (<code>&quot;converter&quot;:&quot;nexus-html-1&quot;</code>), and the index notes record <code>converted:nexus-html-1</code>.</p>
 <h3 id="95-dependencies">9.5 Dependencies</h3>
 <p>None new. <code>serde_json</code> and <code>serde</code> (already runtime dependencies, validation only) and the standard library.</p>

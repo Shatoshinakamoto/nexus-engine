@@ -121,10 +121,10 @@
 node benchmarks/baseline-runner/dist/index.js --mode mock
 
 <span class="hljs-comment"># Run benchmark and save structured JSON report</span>
-node benchmarks/baseline-runner/dist/index.js --mode mock --output /tmp/nexus_benchmark_report.json
-
-<span class="hljs-comment"># Live mode is unsupported and exits with an error, without writing a report</span>
-node benchmarks/baseline-runner/dist/index.js --mode live</code></pre></div>
+node benchmarks/baseline-runner/dist/index.js --mode mock --output /tmp/nexus_benchmark_report.json</code></pre></div>
+<p><code>mock</code> is the only mode that runs. The option also takes the word <code>live</code>, but that ends with an error and writes no report,
+because nothing measures a real endpoint here. To measure one, use
+<a href="../commands/benchmark-http.html"><code>scripts/benchmark-http.py</code></a> or <a href="../commands/benchmark-native.html"><code>scripts/benchmark-native.py</code></a>.</p>
 <hr>
 <h2 id="6-dependencies">6. Dependencies</h2>
 <ul>
@@ -188,8 +188,8 @@ planned tuning workflow or validate quality. See <a href="../commands/benchmark-
 </ul>
 <h2 id="10-test-evidence">10. Test evidence</h2>
 <ul>
-<li>The runner suite <code>benchmarks/baseline-runner/tests/baseline-runner.test.ts</code> (6 cases) pins the comparative-baseline invariants: the vanilla Ollama <code>/api/chat</code> measurement, the 20 MCP tool-schema surface, the JSON/MD/HTML report shapes and the deadline/catalog checks (F-02, <code>M4</code>/<code>M9</code>).</li>
-<li><code>scripts/benchmark-http.py</code> and <code>scripts/benchmark-native.py</code> are the two measurement front ends the runner drives; <code>scripts/benchmark-native.py</code> provides the opt-in repeated CPU measurement and target-rate check for a fixed prompt and configuration, and the <code>nexus-runtime gpu-test</code> / <code>gpu-q8-model-test</code> diagnostics compare small ternary and Q8_0 WGPU fixtures against a CPU reference.</li>
+<li>The suite <code>benchmarks/baseline-runner/tests/baseline-runner.test.ts</code> (6 cases) tests the simulation: the 20 tool schemas, the token estimates, the four thresholds of section 2, the refusal of <code>--mode live</code> without touching an existing file, and the writing of the report. It measures no model and no endpoint.</li>
+<li>Measurements come from other programs, which this runner does not call: <code>scripts/benchmark-http.py</code> times a running endpoint; <code>scripts/benchmark-native.py</code> provides the opt-in repeated CPU measurement and target-rate check for a fixed prompt and configuration, and the <code>nexus-runtime gpu-test</code> / <code>gpu-q8-model-test</code> diagnostics compare small ternary and Q8_0 WGPU fixtures against a CPU reference.</li>
 <li>Real-model comparisons on target GPU hardware and the multi-round hardware trials remain open under <code>M9</code>; the analytic device preflight (<code>evaluate_device_tune</code>) is implemented and evaluated against host roofline bounds, with the live multi-host sweeps the only open gate.</li>
 </ul>
 

@@ -54,8 +54,10 @@
 <p>Added 2026-12-08. Code: <code>crates/nexus-runtime/src/tenancy.rs</code>. Shared by every fourth mode domain's
 &quot;Multi-Tenant Namespace &amp; Hardware Key Isolation Boundary&quot; profile rows.</p>
 <h2 id="1-overview">1. Overview</h2>
-<p>Everything a subsystem stores for a caller (cache keys, fast weights, cursors, topic state) is scoped by
-<code>(tenant_id, workspace_id)</code>. One tenant can neither read, collide with nor guess another tenant's entries.</p>
+<p>A subsystem that uses this module scopes what it stores for a caller by <code>(tenant_id, workspace_id)</code>. One tenant can
+neither read, collide with nor guess another tenant's entries. In the runtime program the workspaces routes use it
+(<code>POST /v1/nexus/workspaces/create</code>, <code>/put</code> and <code>/get</code>). The tenant headers of the other <code>/v1/nexus/</code> routes use a
+separate and simpler name scope (section 2). Data that neither of the two covers is not separated by tenant.</p>
 <h2 id="2-how-it-works">2. How it works</h2>
 <ul>
 <li><code>RootKey</code>: 32 bytes from the OS CSPRNG, stored owner-only (<code>load_or_create</code>), Debug redacted.</li>
@@ -64,12 +66,21 @@
 <li><code>seal</code> / <code>open</code>: AES-256-GCM (ring), fresh random nonce, the scope as associated data: a blob moved to another
 scope or changed by one byte fails to open.</li>
 <li><code>TenantVault</code>: put/get through <code>ScopeKeys</code>; cross-scope reads return nothing.</li>
+<li>Workspaces routes: the caller names <code>tenant_id</code> and <code>workspace</code> in the JSON body. The root key is
+<code>&lt;models folder&gt;/.workspaces/tenancy.key</code> (<code>src/xiv_routes2.rs</code>). Only its owner can look into the <code>.workspaces</code>
+folder; a folder that an older version left readable to others is made private at the next <code>workspaces/create</code>.</li>
+<li>Tenant headers: a request under <code>/v1/nexus/</code> may carry <code>x-nexus-tenant</code> and optionally <code>x-nexus-workspace</code> (1 to 128
+characters of <code>[A-Za-z0-9._:-]</code>; any other tenant name is answered with 400 <code>tenant_invalid</code>). The request layer
+(<code>src/xiv_layer.rs</code>) turns them into its own HMAC-SHA256 name scope, with a secret it makes anew at every start. That
+scope covers idempotency keys, budget names, recorded answers and sweep ids, and it gives <code>convert/stream</code>,
+<code>harvest/teacher</code> and <code>chimera/graft</code> a model folder per tenant. It does not use the keys or the vault of this module.
+Details: <a href="fourth-mode-domain-xiv-quality-layer.html">fourth-mode-domain-xiv-quality-layer.md</a>.</li>
 </ul>
 <h2 id="3-how-it-is-secure">3. How it is secure</h2>
 <p>CWE-639 / NIST AC-4 (cross-scope reads impossible by construction and by AEAD binding), NIST SC-12/SC-13
 (HMAC-SHA256 KDF, AES-256-GCM; FIPS 140-3 approved algorithms, implementation not FIPS-validated), CWE-330 (OS
-CSPRNG), CWE-732 (0600 key file), CWE-20 (ids <code>[a-z0-9_-]{1,64}</code>), CWE-400 (16 MiB values, 2^20 entries),
-CWE-532 (keys never printed).</p>
+CSPRNG), CWE-732 (a new key file is readable by its owner only: mode 0600 on Unix, a protected access list on
+Windows; an existing key file that another account can read or change is refused), CWE-20 (ids <code>[a-z0-9_-]{1,64}</code>), CWE-400 (16 MiB values, 2^20 entries), CWE-532 (keys never printed).</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_runtime::tenancy::*;
 <span class="hljs-keyword">let</span> <span class="hljs-variable">root</span> = RootKey::<span class="hljs-title function_ invoke__">load_or_create</span>(&amp;data_dir.<span class="hljs-title function_ invoke__">join</span>(<span class="hljs-string">&quot;tenancy.key&quot;</span>))?;
@@ -82,11 +93,24 @@ vault.<span class="hljs-title function_ invoke__">put</span>(&amp;keys, <span cl
 <ul>
 <li>&quot;Hardware key&quot;: the root key is a protected file today. Sealing it in a TPM (Windows: TPM-backed CNG key; Linux:
 tpm2) is PC check FM-PC-XI-11.</li>
-<li>Routes do not yet read a tenant header; callers pass the scope explicitly.</li>
+<li>A tenant name is not a login. The caller chooses it, in the body or in the header, and the server does not check who
+may use it. Anyone who may call the management routes can name any tenant, so give people who must be kept apart
+their own runtime.</li>
+<li>The header's name scope lasts until the runtime stops, because its secret is new at every start. After a restart the
+same tenant name gives another scope and another model folder.</li>
+<li>Workspace values do not survive a restart. <code>workspaces/put</code> also writes the sealed value to the workspace's
+<code>state.db</code>, but <code>workspaces/get</code> reads only the copy in memory, which starts empty.</li>
+<li>A key file that an older version made on Windows has the permissions it got from its folder. If they let another
+account in, the key is refused since 2026-12-26 and nothing is opened with it.</li>
 </ul>
 <h2 id="7-troubleshooting">7. Troubleshooting</h2>
 <ul>
+<li>&quot;cannot make the workspaces folder private&quot;: the drive or share of the models folder does not let NEXUS limit who can
+read a folder. Use a models folder on a local drive.</li>
 <li>&quot;tenant and workspace ids must match&quot;: use lower-case letters, digits, <code>_</code> or <code>-</code>.</li>
+<li>&quot;tenancy root key file is not private to its owner&quot;: another account of the computer can read or change
+<code>tenancy.key</code>. Treat it as copied: stop the runtime and move the file away; a new key is made at the next use.
+Values that were sealed with the old key can then no longer be opened.</li>
 <li>&quot;sealed value does not belong to this tenant scope or was changed&quot;: wrong scope, other root key, or corruption.</li>
 </ul>
 <h2 id="8-test-evidence">8. Test evidence</h2>

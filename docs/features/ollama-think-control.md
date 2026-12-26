@@ -62,7 +62,7 @@ Accepted `think` shapes (`parse_ollama_think`, lenient — never an error):
 ## How to use it
 ```bash
 # Reasoning off — the answer has no <think> block:
-curl -s localhost:11434/api/chat -d '{
+curl -s localhost:11436/api/chat -H 'Content-Type: application/json' -d '{
   "model": "qwen3.5:0.8b",
   "messages": [{"role":"user","content":"Is 17 prime? Answer yes or no."}],
   "stream": false,
@@ -71,6 +71,9 @@ curl -s localhost:11434/api/chat -d '{
 
 # Reasoning on (default) — omit the field, or send "think": true.
 ```
+`nexus-runtime serve` listens on port 11436 unless `--port` says otherwise (11434 is Ollama's own port). Without the
+`Content-Type` header the runtime refuses the request with HTTP 415.
+
 `think` works with and without `tools`, and on both streamed and non-streamed `/api/chat` requests.
 
 ## Dependencies

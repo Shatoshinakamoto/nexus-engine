@@ -55,7 +55,7 @@
 2026-12-12. Idea from AnythingLLM / Odysseus scheduled agents (<a href="../research/nti-items/06-video-list.html">item 06</a>).
 Command reference: <a href="../commands/nexus.html#nexus-schedule-nti-63">commands/nexus.md</a>.</p>
 <h2 id="1-overview">1. Overview</h2>
-<p>Run a saved <code>nexus</code> task (for example &quot;check the dependency advisories and write a report&quot;) every few hours or
+<p>Run a saved <code>nexus</code> task (for example &quot;list the TODO comments of this project in REPORT.md&quot;) every few hours or
 days, on your own machine, with the same approvals and budgets as a manual run. Nobody is at the keyboard during a
 scheduled run, so anything that would ask (a command, a file change in ask mode) is answered <strong>no</strong> and listed for
 you to answer later.</p>
@@ -87,7 +87,7 @@ the last 50 runs are kept.</li>
 <td>AC-3, CWE-862</td>
 </tr>
 <tr>
-<td>Endless or overlapping runs</td>
+<td>Endless runs</td>
 <td>step budget, one run per schedule per call, interval 5 min..30 days, ≤ 64 schedules</td>
 <td>CWE-400</td>
 </tr>
@@ -110,21 +110,30 @@ the last 50 runs are kept.</li>
 </table></div>
 <p>Local only: there is no remote trigger and no network listener.</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder \
-  --root ~/projects/site --mode plan <span class="hljs-string">&quot;list outdated dependencies and their advisories in REPORT.md&quot;</span>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus schedule add --every 1d --endpoint http://127.0.0.1:11434 --model qwen2.5-coder \
+  --root ~/projects/site --mode auto-edit <span class="hljs-string">&quot;list the TODO comments of this project in REPORT.md&quot;</span>
 crontab -e   <span class="hljs-comment"># */10 * * * * nexus schedule run-due</span>
 nexus schedule <span class="hljs-built_in">log</span> 3f9a1c2b7d4e   <span class="hljs-comment"># see refused questions, then: nexus --resume &lt;session&gt;</span></code></pre></div>
+<p>Choose the mode for what the task has to do. <code>auto-edit</code> may change files in the project folder. <code>plan</code> changes no
+files, so it cannot write a report. No mode runs a command that the model asks for while you are away. The command that
+you give with <code>--check</code> does run, in every mode, each time the model says that it is done.</p>
+<p>On Windows, make a task in Task Scheduler for your own account. It needs no administrator rights. As its action, start
+the program <code>conhost</code> with the arguments <code>--headless nexus schedule run-due</code>, so that no window opens. This way was
+checked on a Windows PC (section 8).</p>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <p>None new.</p>
 <h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
 <ul>
 <li><code>plan</code> and <code>ask</code> modes produce little without a person; <code>auto-edit</code> still cannot run commands unattended.</li>
-<li>Windows Task Scheduler setup is documented, not tested (PC check <code>NTI-PC-63</code>, requeued after the 2026-12-13 fixes).</li>
+<li>Two callers can run the same task at the same time. The next run time is saved only after a run ends, and there is no
+lock, so a second <code>run-due</code> or <code>loop</code> that starts meanwhile runs the task again. Use one caller only, and let it call
+less often than the longest run takes. On Linux, <code>flock -n FILE nexus schedule run-due</code> skips a call while another one
+still runs.</li>
 <li>Windows: only <code>schedules.json</code> is locked, not the whole CLI folder (locking a folder rewrites the ACL of
 everything under it). Between the atomic rename and the ACL change there is a short window in which the file has
 the folder's ACL; a replacement in that window is owned by the other account and refused on the next load. Keep
 <code>--nexus-data-dir</code> on a drive only you can write to.</li>
-<li>No desktop panel yet (Develop tab follow-up with <code>NTI-88</code>).</li>
+<li>NEXUS Desktop has no panel for schedules. Use the command line.</li>
 </ul>
 <h2 id="7-troubleshooting">7. Troubleshooting</h2>
 <div class="table-wrap"><table>
@@ -169,8 +178,18 @@ nothing changed on disk, paused schedule does not run.</p>
 <li>
 <p><code>HistoryTest/runs/2026-12-13_100205Z_claude-rust_f9ffbf9</code>: <code>commands_refused_by_rule_are_recorded_as_unanswered</code> (cmd /c and sh -c listed, node still asked); 33
 schedule/agent_cli/code_runner tests pass. The Windows ACL code was type-checked with
-<code>cargo clippy --target x86_64-pc-windows-gnu -- -D warnings</code> in a scratch crate (clean); the real check is PC
-check <code>NTI-PC-63</code>.</p>
+<code>cargo clippy --target x86_64-pc-windows-gnu -- -D warnings</code> in a scratch crate (clean).</p>
+</li>
+<li>
+<p><code>HistoryTest/runs/2026-12-13_095203Z_schedule_a9075ed</code>: Windows Task Scheduler on a Windows PC with a scripted model
+server, 8 of 8 checks. A task without administrator rights ran the due schedule, the question was answered no and
+listed, nothing changed in the project, and a second start ran nothing. The run also found that the schedule file could
+be changed by other accounts of the PC. The owner-only access list in section 3 was added after this run.</p>
+</li>
+<li>
+<p><code>HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c</code>: the four <code>schedule::tests</code> passed on a Windows PC, with that
+access list in place. They write and read the file, but they do not read its access list back. No archived run does.
+The run as a whole is marked partial, because tests of other parts failed.</p>
 </li>
 <li>
 <p><strong>Security Standards:</strong> Enforces input/resource bounds (CWE-20, CWE-400) and least-privilege loopback execution (NIST SP 800-53 SI-10, OWASP ASVS L2).</p>

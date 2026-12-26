@@ -122,8 +122,10 @@ NIST SC-5). Header values are allow-listed before use as keys (CWE-20, CWE-117).
 signatures from a per-process CSPRNG key (NIST SC-13, AU-10); streaming answers are not buffered and are labelled
 <code>x-nexus-layer: bypass-streaming</code>. Spans carry no body text (CWE-532). 5xx answers are never cached.</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
-<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -H "authorization: Bearer $TOKEN" -H "idempotency-key: job-1" -d '{}' http://127.0.0.1:11436/v1/nexus/state/fork
-curl -H "authorization: Bearer $TOKEN" -d '{}' "http://127.0.0.1:11436/v1/nexus/growth/consolidate?dry_run=true"</code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -H "authorization: Bearer $TOKEN" -H "idempotency-key: job-1" -H 'content-type: application/json' \
+  -d '{"branch_name":"try-a"}' http://127.0.0.1:11436/v1/nexus/state/fork
+curl -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{}' "http://127.0.0.1:11436/v1/nexus/growth/consolidate?dry_run=true"</code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <p>None new: axum, sha2, hex, ring (already in the workspace). CVE check: no new crates, so no new lookup needed.</p>
 <h2 id="6-limitations">6. Limitations</h2>

@@ -582,13 +582,13 @@ nexus-runtime telemetry <span class="hljs-built_in">tail</span> --<span class="h
 <span class="hljs-built_in">export</span> NEXUS_SQLITE_NX_SEAL_KEY=<span class="hljs-string">&quot;&lt;64+ hex chars from your secrets manager&gt;&quot;</span>   <span class="hljs-comment"># optional</span>
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;tenant&quot;:&quot;proj&quot;,&quot;files&quot;:[{&quot;path&quot;:&quot;src/lib.rs&quot;,&quot;content&quot;:&quot;pub fn a() { b() }\npub fn b() {}&quot;}],&quot;full&quot;:true}&#x27;</span> \
-  http://127.0.0.1:11434/v1/nexus/db/twin/index
+  http://127.0.0.1:11435/v1/nexus/db/twin/index
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;tenant&quot;:&quot;proj&quot;,&quot;name&quot;:&quot;b&quot;,&quot;depth&quot;:3}&#x27;</span> http://127.0.0.1:11434/v1/nexus/db/twin/impact
+  -d <span class="hljs-string">&#x27;{&quot;tenant&quot;:&quot;proj&quot;,&quot;name&quot;:&quot;b&quot;,&quot;depth&quot;:3}&#x27;</span> http://127.0.0.1:11435/v1/nexus/db/twin/impact
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;tenant&quot;:&quot;proj&quot;,&quot;hybrid&quot;:{&quot;text&quot;:&quot;timeout&quot;,&quot;k&quot;:5},&quot;sql&quot;:&quot;SELECT count(*) FROM docs&quot;,&quot;entity&quot;:{&quot;subject&quot;:&quot;api&quot;}}&#x27;</span> \
-  http://127.0.0.1:11434/v1/nexus/db/query</code></pre></div>
-<p>(Use the port your proxy listens on.)</p>
+  http://127.0.0.1:11435/v1/nexus/db/query</code></pre></div>
+<p>(11435 is the default port of the proxy. Use the port your proxy listens on. The runtime does not serve these routes.)</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>

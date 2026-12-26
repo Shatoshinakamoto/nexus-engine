@@ -167,7 +167,8 @@ non-assistant message is refused.</li>
 </ul>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. first turn: the model calls a tool</span>
-curl -s localhost:11500/v1/chat/completions -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Weather in Paris?&quot;}],
+curl -s localhost:11436/v1/chat/completions -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Weather in Paris?&quot;}],
   &quot;tools&quot;:[{&quot;type&quot;:&quot;function&quot;,&quot;function&quot;:{&quot;name&quot;:&quot;get_weather&quot;,&quot;parameters&quot;:{&quot;type&quot;:&quot;object&quot;,
   &quot;properties&quot;:{&quot;city&quot;:{&quot;type&quot;:&quot;string&quot;}},&quot;required&quot;:[&quot;city&quot;]}}}]}&#x27;</span>
 <span class="hljs-comment"># 2. send the call and its result back exactly as OpenAI clients do</span>
@@ -175,7 +176,8 @@ curl -s localhost:11500/v1/chat/completions -d <span class="hljs-string">&#x27;{
 <span class="hljs-comment">#   {&quot;role&quot;:&quot;tool&quot;,&quot;tool_call_id&quot;:&quot;call_...&quot;,&quot;content&quot;:&quot;{\&quot;temp_c\&quot;: 31}&quot;}</span></code></pre></div>
 <p>The Ollama endpoint takes the same tools and answers in Ollama's shape. It works with <code>&quot;stream&quot;: true</code> too; the answer
 then comes as one line when the turn has ended, followed by the last line with the counts:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s localhost:11500/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5:0.5b-instruct&quot;,&quot;stream&quot;:false,
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s localhost:11436/api/chat -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5:0.5b-instruct&quot;,&quot;stream&quot;:false,
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Weather in Paris?&quot;}],
   &quot;tools&quot;:[{&quot;type&quot;:&quot;function&quot;,&quot;function&quot;:{&quot;name&quot;:&quot;get_weather&quot;,&quot;parameters&quot;:{&quot;type&quot;:&quot;object&quot;,
   &quot;properties&quot;:{&quot;city&quot;:{&quot;type&quot;:&quot;string&quot;}},&quot;required&quot;:[&quot;city&quot;]}}}]}&#x27;</span>

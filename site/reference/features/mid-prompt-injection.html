@@ -236,13 +236,15 @@ mode and, in restart mode, puts them on the re-prompted Ollama user turn (Ollama
 ordinary prompts sent to Ollama through the proxy).</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <p>Runtime, Ollama shape:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen&quot;,&quot;stream&quot;:true,&quot;nexus_inject&quot;:true,
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">J=<span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span>   <span class="hljs-comment"># runtime and proxy answer 415 to a JSON body sent without this header</span>
+curl -N http://127.0.0.1:11436/api/chat -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen&quot;,&quot;stream&quot;:true,&quot;nexus_inject&quot;:true,
   &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Count from 1 to 40.&quot;}]}&#x27;</span>
 <span class="hljs-comment"># first line: {&quot;nexus_session&quot;:&quot;&lt;32 hex&gt;&quot;,&quot;nexus_inject_url&quot;:&quot;/v1/nexus/sessions/&lt;id&gt;/inject&quot;,...}</span>
-curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Stop counting. Say DONE.&quot;}&#x27;</span></code></pre></div>
-<p>Through the proxy (any model):</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11435/api/chat -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;llama3.2&quot;,&quot;stream&quot;:true,&quot;nexus_inject&quot;:true,&quot;messages&quot;:[...]}&#x27;</span>
-curl http://127.0.0.1:11435/api/nexus/sessions/&lt;proxy <span class="hljs-built_in">id</span>&gt;/inject -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Stop. Say DONE.&quot;}&#x27;</span>
+curl http://127.0.0.1:11436/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Stop counting. Say DONE.&quot;}&#x27;</span></code></pre></div>
+<p>Through the proxy (any model; <code>$J</code> is the header set above):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11435/api/chat -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;llama3.2&quot;,&quot;stream&quot;:true,&quot;nexus_inject&quot;:true,&quot;messages&quot;:[...]}&#x27;</span>
+curl http://127.0.0.1:11435/api/nexus/sessions/&lt;proxy <span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;content&quot;:&quot;Stop. Say DONE.&quot;}&#x27;</span>
 <span class="hljs-comment"># -&gt; 202 {&quot;mode&quot;:&quot;restart&quot;,&quot;queued&quot;:true}   (or {&quot;mode&quot;:&quot;native&quot;,&quot;queued_tokens&quot;:n} for runtime models)</span></code></pre></div>
 <p><code>&quot;as&quot;: &quot;text&quot;</code> adds raw text inside the current answer; it works only in <code>native</code> mode.</p>
 <p>Desktop: send a message, and while the reply is still streaming type another message and press <strong>Add to answer</strong>
@@ -253,15 +255,16 @@ before reading it and continues; the text comes back to the message box. Restart
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> claude-rust &amp;&amp; cargo run --example headless_bridge -- <span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp -d)</span>&quot;</span> 11500   <span class="hljs-comment"># INSECURE — DEV ONLY: throwaway folder</span>
 <span class="hljs-built_in">cd</span> claude-ui &amp;&amp; npm run build &amp;&amp; node tests/mpi-desktop-click.mjs --bridge 11500 --model &lt;model name&gt; --out &lt;<span class="hljs-built_in">dir</span>&gt;</code></pre></div>
 <p>Music or speech, with edits:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/v1/nexus/speech/generate/stream \
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">J=<span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span>
+curl -N http://127.0.0.1:11436/v1/nexus/speech/generate/stream -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> \
   -d <span class="hljs-string">&#x27;{&quot;input&quot;:&quot;Hello there.&quot;,&quot;nexus_inject&quot;:true}&#x27;</span>
 <span class="hljs-comment"># start line: {&quot;type&quot;:&quot;start&quot;,...,&quot;nexus_session&quot;:&quot;&lt;32 hex&gt;&quot;,&quot;nexus_inject_url&quot;:&quot;/v1/nexus/media/&lt;id&gt;/inject&quot;,</span>
 <span class="hljs-comment">#              &quot;nexus_inject_kinds&quot;:[&quot;append&quot;,&quot;describe&quot;]}</span>
-curl http://127.0.0.1:11436/v1/nexus/media/&lt;<span class="hljs-built_in">id</span>&gt;/inject -d <span class="hljs-string">&#x27;{&quot;kind&quot;:&quot;append&quot;,&quot;content&quot;:&quot;One more sentence.&quot;}&#x27;</span>
+curl http://127.0.0.1:11436/v1/nexus/media/&lt;<span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;kind&quot;:&quot;append&quot;,&quot;content&quot;:&quot;One more sentence.&quot;}&#x27;</span>
 <span class="hljs-comment"># -&gt; 202 {&quot;queued&quot;:true,&quot;kind&quot;:&quot;append&quot;}</span>
-curl -N http://127.0.0.1:11436/v1/nexus/audio/generate/stream \
+curl -N http://127.0.0.1:11436/v1/nexus/audio/generate/stream -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> \
   -d <span class="hljs-string">&#x27;{&quot;task&quot;:&quot;text-to-audio&quot;,&quot;prompt&quot;:&quot;calm piano&quot;,&quot;duration_secs&quot;:10,&quot;nexus_inject&quot;:true}&#x27;</span>
-curl http://127.0.0.1:11436/v1/nexus/media/&lt;<span class="hljs-built_in">id</span>&gt;/inject -d <span class="hljs-string">&#x27;{&quot;kind&quot;:&quot;prompt&quot;,&quot;content&quot;:&quot;upbeat drums&quot;}&#x27;</span></code></pre></div>
+curl http://127.0.0.1:11436/v1/nexus/media/&lt;<span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;kind&quot;:&quot;prompt&quot;,&quot;content&quot;:&quot;upbeat drums&quot;}&#x27;</span></code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <div class="table-wrap"><table>
 <thead>

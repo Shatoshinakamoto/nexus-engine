@@ -197,36 +197,36 @@ def main():
             return d, (json.loads(r2.stdout) if r2.stdout.strip() else {}), r2.stderr
 
         _, r2, log2 = scenario("stuck", {"check.py": "from stuck import f\nassert f() == 2\n"}, "Fix stuck.py so check.py passes.", 3)
-        check("AR-15: an unchanged tree replays the check receipt, the worker is told, round 3 passes",
+        check("an unchanged tree replays the check receipt, the worker is told, round 3 passes",
               r2.get("passed") and r2.get("rounds") == 3 and r2.get("checksReplayed") == 1 and "check result replayed" in log2, [r2, log2[-300:]])
         filler = "".join(f"def filler_{k}(x):\n    return x + {k}\n\n\n" for k in range(600)) + "def target():\n    return 1\n"
         d3, r3, log3 = scenario("long", {"long.py": filler, "check.py": "from long import target, filler_0, filler_599\nassert target() == 2 and filler_0(1) == 1 and filler_599(1) == 600\n"},
                                 "Fix target in long.py so check.py passes.", 2)
         after = open(os.path.join(d3, "long.py")).read()
-        check("DEV-10 delta repair: a long file is shown as outline + relevant part and fixed by one EDIT, the rest kept",
+        check("delta repair: a long file is shown as outline + relevant part and fixed by one EDIT, the rest kept",
               r3.get("passed") and r3.get("rounds") == 1 and r3.get("editsApplied") == 1 and after == filler.replace("return 1\n", "return 2\n"), [r3, log3[-300:]])
         d4, r4, log4 = scenario("rewrite", {"long.py": filler, "check.py": "from long import target, filler_0, filler_599\nassert target() == 2 and filler_0(1) == 1 and filler_599(1) == 600\n"},
                                 "Rewrite long.py so check.py passes.", 2)
         after4 = open(os.path.join(d4, "long.py")).read()
-        check("DEV-10 delta repair: a whole rewrite of a file shown only as outline is refused, the worker is told, round 2 EDIT passes",
+        check("delta repair: a whole rewrite of a file shown only as outline is refused, the worker is told, round 2 EDIT passes",
               r4.get("passed") and r4.get("rounds") == 2 and r4.get("editsApplied") == 1 and after4 == filler.replace("return 1\n", "return 2\n")
               and any("too long to rewrite whole" in w for w in r4.get("refusedWrites") or []), [r4, log4[-300:]])
         # ACC-1 (opt-in): with --candidates 3 one round is enough, the failing candidate is rolled back and the
         # passing one kept; without it the same scripted model never passes in one round.
         d5, r5, log5 = scenario("lucky-off", {"check.py": "from lucky import g\nassert g() == 3\n"}, "Fix lucky.py so check.py passes.", 1)
-        check("ACC-1 off by default: one greedy round fails", not r5.get("passed") and r5.get("candidateCalls") == 0, [r5, log5[-300:]])
+        check("extra candidates are off by default: one greedy round fails", not r5.get("passed") and r5.get("candidateCalls") == 0, [r5, log5[-300:]])
         n_before = len(PROMPTS)
         d6, r6, log6 = scenario("lucky-on", {"check.py": "from lucky import g\nassert g() == 3\n"}, "Fix lucky.py so check.py passes.", 1,
                                 "--candidates", "3", "--candidate-temperature", "0.7")
         sampled = [p for p in PROMPTS[n_before:] if p.get("seed") is not None]
-        check("ACC-1 --candidates 3: second extra candidate passes in round 1, kept on disk",
+        check("--candidates 3: second extra candidate passes in round 1, kept on disk",
               r6.get("passed") and r6.get("rounds") == 1 and r6.get("candidateCalls") == 2 and r6.get("candidateWins") == 1
               and "return 3" in open(os.path.join(d6, "lucky.py")).read() and "candidate 3 check passed" in log6, [r6, log6[-400:]])
-        check("ACC-1 candidates are sampled at the asked temperature with distinct seeds",
+        check("candidates are sampled at the asked temperature with distinct seeds",
               len(sampled) == 2 and all(p["temperature"] == 0.7 for p in sampled) and len({p["seed"] for p in sampled}) == 2, sampled)
         r7 = run(binary, data, "work", "--project", pj, "--check", ck, "--root", d6, "--goal", "g", "--endpoint", endpoint,
                  "--model", model, "--candidates", "9")
-        check("ACC-1 --candidates above 8 is refused (usage 2)", r7.returncode == 2 and "1..8" in r7.stderr, r7.stderr[-200:])
+        check("--candidates above 8 is refused (usage 2)", r7.returncode == 2 and "1..8" in r7.stderr, r7.stderr[-200:])
     finally:
         srv.shutdown()
         shutil.rmtree(tmp, ignore_errors=True)

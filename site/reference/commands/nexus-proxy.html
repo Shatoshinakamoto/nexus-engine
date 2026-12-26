@@ -65,7 +65,7 @@
 <li><code>--host &lt;ip&gt;</code>: Local interface address to bind to (default: <code>127.0.0.1</code>).</li>
 <li><code>--port &lt;u16&gt;</code>: TCP port to listen on (default: <code>11435</code>).</li>
 <li><code>--ollama-url &lt;url&gt;</code>: Target upstream Ollama service URL (default: <code>http://127.0.0.1:11434</code>).</li>
-<li><code>--runtime-url &lt;url&gt;</code> (<strong>added 2026-11-30</strong>): optional second upstream, the native NEXUS runtime (for example <code>http://127.0.0.1:11436</code>). Chat, generate and <code>/api/show</code> requests for a model the runtime lists in its <code>/api/tags</code> go to the runtime; every other model still goes to <code>--ollama-url</code>. <code>/api/tags</code> then lists both (runtime models first, each marked <code>&quot;nexus_upstream&quot;: &quot;runtime&quot;</code> or <code>&quot;ollama&quot;</code>), and still lists the runtime's models when Ollama is down. Same checks as <code>--ollama-url</code>: HTTP(S), no credentials, query or fragment, loopback unless <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. The runtime's catalog is cached 5 s, read with a 3 s timeout, at most 4 MiB and 2,048 names. Unset (the default) keeps the single-upstream behaviour exactly. NEXUS Desktop sets it whenever the runtime service is enabled.</li>
+<li><code>--runtime-url &lt;url&gt;</code> (<strong>added 2026-11-30</strong>): optional second upstream, the native NEXUS runtime (for example <code>http://127.0.0.1:11436</code>). Chat, generate and <code>/api/show</code> requests for a model the runtime lists in its <code>/api/tags</code> go to the runtime; every other model still goes to <code>--ollama-url</code>, and so do all requests to <code>/api/embed</code> and <code>/api/ps</code>. <code>/api/tags</code> then lists both (runtime models first, each marked <code>&quot;nexus_upstream&quot;: &quot;runtime&quot;</code> or <code>&quot;ollama&quot;</code>), and still lists the runtime's models when Ollama is down. Same checks as <code>--ollama-url</code>: HTTP(S), no credentials, query or fragment, loopback unless <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code> (then other computers over https; since 2026-12-26 plain http needs the value <code>plain-http</code>). The runtime's catalog is cached 5 s, read with a 3 s timeout, at most 4 MiB and 2,048 names. Unset (the default) keeps the single-upstream behaviour exactly. NEXUS Desktop sets it whenever the runtime service is enabled.</li>
 <li><code>--db-path &lt;path&gt;</code>: SQLite database file (default: <code>./nexus_state.db</code>).</li>
 <li><code>--token-budget &lt;usize&gt;</code>: Active Working Memory token budget (default: <code>2048</code>).</li>
 <li><code>--airlock-threshold &lt;usize&gt;</code>: Token threshold for tool output interception (default: <code>250</code>).</li>
@@ -157,9 +157,16 @@
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Mock mode, ephemeral database</span>
 nexus-proxy --mock-ollama --db-path /tmp/nexus.db
 
-<span class="hljs-comment"># Real Ollama on another host, exposed to a container network: only with the P2P-AI profile and its token</span>
-NEXUS_PROXY_HOST=0.0.0.0 NEXUS_OLLAMA_URL=http://ollama:11434 \
+<span class="hljs-comment"># Ollama and the native NEXUS runtime on this computer (start the runtime with: nexus-runtime serve --models-dir ~/models)</span>
+nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:11436
+
+<span class="hljs-comment"># In a container, with Ollama in the container beside it: only with the P2P-AI profile and its token. &quot;plain-http&quot; allows</span>
+<span class="hljs-comment"># unencrypted chats; use it only for a network that nobody else can read, such as the one between two containers.</span>
+NEXUS_PROXY_HOST=0.0.0.0 NEXUS_OLLAMA_URL=http://ollama:11434 NEXUS_ALLOW_REMOTE_OLLAMA=plain-http \
   nexus-proxy --db-path /data/nexus_state.db --profile p2p-ai --p2p-token-file /run/secrets/nexus-p2p-token
+
+<span class="hljs-comment"># Ollama on another computer, over https</span>
+NEXUS_ALLOW_REMOTE_OLLAMA=1 nexus-proxy --ollama-url https://ollama.example.org
 
 <span class="hljs-comment"># Confirm configuration</span>
 curl -s localhost:11435/health</code></pre></div>
@@ -206,23 +213,28 @@ curl -s localhost:11435/health</code></pre></div>
 <tr>
 <td>POST</td>
 <td><code>/v1/chat/completions</code></td>
-<td>OpenAI-shaped chat: a labeled synthetic fixture in mock mode (<code>stream=true</code> yields SSE + <code>[DONE]</code>); in live mode forwarded to <code>&lt;ollama-url&gt;/v1/chat/completions</code>, HTTP 502 on upstream failure</td>
+<td>OpenAI-shaped chat: a labeled synthetic fixture in mock mode (<code>stream=true</code> yields SSE + <code>[DONE]</code>); in live mode forwarded to <code>/v1/chat/completions</code> of the upstream that has the model (runtime, registered engine, else Ollama), HTTP 502 on upstream failure</td>
 </tr>
 <tr>
 <td>POST</td>
 <td><code>/api/embed</code></td>
-<td>Forwards live embeddings or returns 502; mock mode returns labeled 64-dim feature hashes</td>
+<td>Forwards live embeddings of Ollama (never of the runtime) or returns 502; mock mode returns labeled 64-dim feature hashes</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ps</code></td>
+<td>The models that Ollama has in memory (not those of the runtime) or 502; an empty labeled list in mock mode</td>
 </tr>
 <tr>
 <td>GET</td>
 <td><code>/api/tags</code></td>
-<td>Live upstream catalogue or 502; labeled fixture in mock mode</td>
+<td>Live catalogue of all upstreams, or 502 when none has one; labeled fixture in mock mode</td>
 </tr>
 </tbody>
 </table></div>
 <p>Mock catalogs carry <code>nexus_execution_mode: &quot;mock&quot;</code>. Live <code>/api/tags</code> requires an upstream JSON object with an array-valued <code>models</code> field; this is not proof of accurate model metadata.</p>
 <p>Mock embeddings carry <code>nexus_execution_mode: &quot;mock&quot;</code> and <code>nexus_embedding_kind: &quot;deterministic-feature-hash-64&quot;</code>; they must not be mixed with live indexes. Live <code>/api/embed</code> validates vector count and shape, but does not establish model identity or vector quality.</p>
-<p>Mock <code>/api/chat</code> responses carry <code>x-nexus-execution-mode: mock</code> and <code>nexus_execution_mode: &quot;mock&quot;</code> in JSON and NDJSON events. Mock OpenAI responses carry the same header and JSON/SSE field. Use <code>/api/chat</code> for live upstream Ollama chat. The separate native runtime has its own endpoints.</p>
+<p>Mock <code>/api/chat</code> responses carry <code>x-nexus-execution-mode: mock</code> and <code>nexus_execution_mode: &quot;mock&quot;</code> in JSON and NDJSON events. Mock OpenAI responses carry the same header and JSON/SSE field. In live mode the header says <code>live</code>, and <code>x-nexus-upstream</code> names the upstream that got the request. The separate native runtime has its own endpoints.</p>
 <p>Errors are structured JSON (<code>{&quot;error&quot;: &quot;...&quot;, &quot;status&quot;: &lt;code&gt;}</code>) and never
 include stack backtraces.</p>
 <h3 id="tool-output-archival-failures">Tool output archival failures</h3>

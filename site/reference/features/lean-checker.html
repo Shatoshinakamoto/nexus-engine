@@ -62,19 +62,32 @@ a person), and answers passed or refused with reasons. <code>nexus lean mcp</cod
 <code>lean_check</code>, so any agent can call it. Every verdict is stored as a receipt (<code>lnr_…</code>), and a passing receipt can be
 attached to a Cogentic verdict so the Cogentic ledger records a <strong>checked proof</strong>.</p>
 <h2 id="2-how-it-works">2. How it works</h2>
-<figure class="diagram"><a class="only-dark" href="../../diagrams/6780ce17ebdc0d18-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/6780ce17ebdc0d18-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/6780ce17ebdc0d18-light.svg" title="Open the diagram at full size"><img src="../../diagrams/6780ce17ebdc0d18-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/97f3f919297c71e7-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/97f3f919297c71e7-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/97f3f919297c71e7-light.svg" title="Open the diagram at full size"><img src="../../diagrams/97f3f919297c71e7-light.svg" alt="Diagram" loading="lazy"></a></figure>
 <ol>
 <li>If <code>--challenge-sha256</code> is given, the challenge must hash to it before anything runs.</li>
 <li>The challenge must contain <code>sorry</code> (it is a statement list, not a proof).</li>
-<li>Both files compile with the real <code>lean</code> in a private temp folder; the solution compiles inside the <code>nexus</code>
-sandbox (bubblewrap / Seatbelt) with only its own folder writable. On Windows <code>--sandbox on</code> refuses: Lean would run
-under a Job Object only, which does not isolate files or network (NTI-PC-64 finding, 2026-12-13).</li>
-<li>The challenge <code>.olean</code> is hashed before and after the solution compiles, so a solution cannot overwrite it.</li>
-<li>A trusted script shipped inside NEXUS (<code>claude-rust/core/src/lean/NexusLeanCheck.lean</code>) loads both <code>.olean</code>
-files, <strong>replays every constant of the solution through the Lean kernel</strong> (the lean4checker method, so
-elaborator tricks and <code>native_decide</code> are rejected), checks that every challenge theorem exists in the solution
-with an identical statement, that definitions the challenge states are unchanged, and that the axioms used are
-only <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code> (so <code>sorry</code> and any extra <code>axiom</code> are refused).</li>
+<li>Both files compile with the real <code>lean</code>, first the challenge, then the solution. Every run of Lean, these two and
+the ones below, has a new private folder of its own and runs inside the <code>nexus</code> sandbox (bubblewrap / Seatbelt), where
+only that folder is writable. On Windows <code>--sandbox on</code> refuses: Lean would run under a Job Object only, which does
+not isolate files or network (NTI-PC-64 finding, 2026-12-13).</li>
+<li>A compiled file (<code>.olean</code>) is a picture of Lean's memory, and the code of the solution runs in the program that writes
+it. So nothing that judges the proof opens the solution's compiled file. A script shipped inside NEXUS
+(<code>claude-rust/core/src/lean/NexusLeanCheck.lean</code>) reads each compiled file in a run of its own (<code>export</code>) and writes
+its declarations as plain text. The text of the challenge is hashed before and after the solution runs.</li>
+<li>In the last run the same script (<code>check</code>) reads the two texts, builds every term anew and <strong>sends every declaration
+through the Lean kernel</strong>. So elaborator tricks, <code>set_option debug.skipKernelTC</code> and <code>native_decide</code> are rejected. Then
+it checks these points:
+<ul>
+<li>every statement of the challenge that still rests on <code>sorry</code> exists in the solution as a theorem with an identical
+type, whatever its name is, also when the name begins with an underscore or is <code>private</code>;</li>
+<li>everything the statements <strong>speak of</strong> is unchanged: definitions and opaque values, inductive types and structures
+with all their constructors, the order of the universe parameters, also behind <code>private</code> and helper names; and a
+name that the challenge takes from a library comes from the same library module in the solution;</li>
+<li>the solution imports library modules by plain names only, and is built on Lean's base library <code>Init</code>;</li>
+<li>the axioms used are only <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code> (so <code>sorry</code> and any extra <code>axiom</code> are
+refused).</li>
+</ul>
+</li>
 <li>The verdict holds the SHA-256 of the challenge, the solution and the script, the Lean version, the theorems and
 problems. Its receipt id is <code>lnr_</code> + 24 hex of the SHA-256 of the verdict JSON.</li>
 </ol>
@@ -98,6 +111,31 @@ without a receipt, and the accepted attempt gets a <code>CheckedProof</code> led
 <td>SI-7, CWE-345</td>
 </tr>
 <tr>
+<td>Solution keeps the statement and changes what its words mean (another constructor, a shorter structure, another helper definition, its own version of a library name)</td>
+<td>every constant a statement speaks of is followed and compared by content; library names must come from the same module</td>
+<td>SI-7, CWE-345</td>
+</tr>
+<tr>
+<td>Solution writes a compiled file with false notes inside a term, or a number stored in two forms, which the kernel would believe</td>
+<td>the kernel run never opens the solution's compiled file; it reads plain text and builds every name, level, term and number itself; a line it does not know is a refusal</td>
+<td>CWE-345, CWE-502</td>
+</tr>
+<tr>
+<td>Solution imports a file that it wrote itself, by a module name with path parts</td>
+<td>an import must be a plain module name below a library folder</td>
+<td>CWE-22, CWE-427</td>
+</tr>
+<tr>
+<td>Challenge states something that a compiled file does not keep (<code>example</code>)</td>
+<td>the challenge is refused with the line, so nobody relies on a check that did not happen</td>
+<td>SI-7</td>
+</tr>
+<tr>
+<td>Solution without Lean's base library gives <code>Nat.add</code>, which the kernel computes by name, a wrong definition</td>
+<td>a solution that is not built on <code>Init</code> is refused</td>
+<td>SI-7, CWE-345</td>
+</tr>
+<tr>
 <td><code>sorry</code>, extra <code>axiom</code>, <code>native_decide</code>, <code>implemented_by</code></td>
 <td>axiom closure check; full kernel replay</td>
 <td>SI-7, CWE-693</td>
@@ -108,8 +146,8 @@ without a receipt, and the accepted attempt gets a <code>CheckedProof</code> led
 <td>SC-39, CWE-78, CWE-269</td>
 </tr>
 <tr>
-<td>Solution overwrites the challenge <code>.olean</code></td>
-<td>hash before/after</td>
+<td>Solution changes the files of the challenge</td>
+<td>a folder of its own for each run; hash of the challenge's text before and after</td>
 <td>SI-7, CWE-367</td>
 </tr>
 <tr>
@@ -177,8 +215,22 @@ built Lake project (<code>.lake/build/lib/lean</code> and each <code>.lake/packa
 NEXUS (a project's build scripts could execute code); build it yourself first (<code>lake exe cache get</code> for Mathlib).
 The challenge should import everything the solution imports: statements are compared as kernel terms, and extra
 imports can change which instance a statement elaborates to, which is refused as <code>statement-differs</code>.</li>
-<li>Only theorems, definitions, axioms and opaques of the challenge are compared; <code>structure</code>/<code>inductive</code> declarations
-in a challenge are compared by kind, not by every constructor.</li>
+<li>The comparison is strict: a type or definition of the challenge must be repeated in the solution word for word. For
+<code>deriving</code> the text before it must be the same as well, because Lean numbers the helper names it makes. Put your own
+lemmas after the definitions of the challenge.</li>
+<li>For the same reason a solution can be refused although its proof is right: Lean reuses helper names of <code>match</code> between
+neighbouring definitions. If you see <code>missing NAME.match_1</code> or <code>statement-differs</code> after you added a lemma of your own,
+move the lemma behind the definitions of the challenge.</li>
+<li>A definition that the challenge leaves open with <code>sorry</code> cannot be filled in: the solution is refused as
+<code>definition-differs</code>. Only theorems can be open.</li>
+<li>An open <code>example</code> in the challenge is refused, because Lean checks it and then forgets it. Give it a name.</li>
+<li>Receipts of the first version of the rules (<code>&quot;checker&quot;: &quot;nexus-lean-check/1&quot;</code>, before 2026-12-26) did not compare
+everything a statement speaks of. Check such a proof again before you rely on it.</li>
+<li>The script needs Lean 4.17 or newer; it is tested with 4.22.0.</li>
+<li>Trusted as found: the <code>lean</code> program, its libraries and the folders of <code>--lean-path</code> and <code>--lake-project</code>. A changed
+library file on your disk is not noticed.</li>
+<li>The <code>export</code> run loads the solution's compiled file. A file that is made to attack Lean's own loader is held there by
+the sandbox. Without one (<code>--sandbox off</code>, or <code>--sandbox auto</code> on a computer that has none) nothing holds it, and the solution can already run any code while it compiles.</li>
 <li>On Windows there is no isolating sandbox for Lean, so <code>--sandbox on</code> (the default) refuses; <code>--sandbox off</code> checks
 proofs you trust only. The AppContainer that <code>NTI-109</code> added holds Python and JavaScript code blocks
 (<a href="nexus-run-code.html">nexus-run-code.md</a>), not the Lean compiler. macOS Seatbelt is untested here.</li>
@@ -205,8 +257,40 @@ proofs you trust only. The AppContainer that <code>NTI-109</code> added holds Py
 <td>the solution uses something the kernel refuses (often <code>native_decide</code>)</td>
 </tr>
 <tr>
-<td><code>nonstandard-axiom sorryAx</code></td>
+<td><code>nonstandard-axiom NAME sorryAx</code></td>
 <td>the solution still has <code>sorry</code></td>
+</tr>
+<tr>
+<td><code>definition-differs NAME</code>, <code>statement-differs NAME</code>, <code>missing NAME</code></td>
+<td>the solution must repeat the types, definitions and statements of the challenge unchanged</td>
+</tr>
+<tr>
+<td><code>solution-not-readable</code>, <code>challenge-not-readable</code></td>
+<td>the compiled file could not be written as text, for example because it holds an unfinished term; compile the file yourself and look at the message</td>
+</tr>
+<tr>
+<td><code>challenge-not-accepted</code></td>
+<td>the kernel refuses a definition of the challenge itself: correct the challenge</td>
+</tr>
+<tr>
+<td><code>challenge-has-example line N</code></td>
+<td>make the <code>example</code> in line N a theorem with a name</td>
+</tr>
+<tr>
+<td><code>import-not-a-library NAME</code>, <code>import-not-found</code></td>
+<td>import modules by their plain names and give their folder with <code>--lean-path</code> or <code>--lake-project</code></td>
+</tr>
+<tr>
+<td><code>challenge-changed-during-solution-compile</code></td>
+<td>the solution wrote to the files of the challenge (possible only without a sandbox: <code>--sandbox off</code>, or <code>--sandbox auto</code> on a computer that has none): do not trust it</td>
+</tr>
+<tr>
+<td><code>library-name-differs NAME</code></td>
+<td>the solution defines a library name itself or does not import it: use the same <code>import</code> lines as the challenge</td>
+</tr>
+<tr>
+<td><code>base-library-missing Init</code></td>
+<td>the solution starts with <code>prelude</code>: remove it</td>
 </tr>
 <tr>
 <td><code>no sandbox</code> with <code>--sandbox on</code></td>
@@ -220,6 +304,8 @@ proofs you trust only. The AppContainer that <code>NTI-109</code> added holds Py
 </table></div>
 <h2 id="8-test-evidence">8. Test evidence</h2>
 <ul>
+<li><code>HistoryTest/runs/2026-12-26_203320Z_claude-desktop_6808b3c</code>: real Lean 4.22.0: changed meanings, forged compiled files, imports by path and
+open statements under any name are refused; unchanged tasks with own types pass.</li>
 <li><code>HistoryTest/runs/2026-12-12_220051Z_claude-rust_8967f79</code>: real Lean gate (good proof passes; sorry, extra axiom,
 weaker statement, evil instance, <code>native_decide</code>, <code>.olean</code> overwrite refused).</li>
 <li><code>HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79</code>: end-to-end gate through the <code>nexus</code> binary, 17/17.</li>

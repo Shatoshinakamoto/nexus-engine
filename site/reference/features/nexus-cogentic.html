@@ -79,8 +79,10 @@
 </ul>
 <h2 id="how-to-use-it">How to use it</h2>
 <p>Open <strong>Research</strong> in the desktop interface (Engine group), or drive the route directly:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Create a session</span>
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">J=<span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span>   <span class="hljs-comment"># the runtime answers 415 to a JSON body sent without this header</span>
+
+<span class="hljs-comment"># 1. Create a session</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{
   &quot;action&quot;: &quot;create&quot;,
   &quot;session&quot;: {
     &quot;session_id&quot;: &quot;proof-demo-1&quot;,
@@ -90,11 +92,11 @@ curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#
   }}&#x27;</span>
 
 <span class="hljs-comment"># 2. Plan round 1 (returns slots + briefings), 3. record attempts, 4. submit verdicts, 5. close the round</span>
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;plan&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span>
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;attempt&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;,&quot;attempt&quot;:{&quot;id&quot;:&quot;a1&quot;,&quot;direction_id&quot;:&quot;dir-main&quot;,&quot;method&quot;:&quot;algebraic&quot;,&quot;summary&quot;:&quot;...&quot;,&quot;proof_ref&quot;:&quot;workspace/a1.md&quot;,&quot;claimed_fragments&quot;:[{&quot;statement&quot;:&quot;Lemma A holds&quot;}]}}&#x27;</span>
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;verdicts&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;,&quot;individual&quot;:[{&quot;attempt_id&quot;:&quot;a1&quot;,&quot;individual_pass&quot;:false,&quot;objections&quot;:[{&quot;verifier&quot;:&quot;v1&quot;,&quot;step&quot;:2,&quot;text&quot;:&quot;step 2 is unjustified&quot;}],&quot;fragment_verdicts&quot;:[{&quot;statement&quot;:&quot;Lemma A holds&quot;,&quot;accepted&quot;:true}]}],&quot;cross&quot;:{&quot;accepted_attempt_ids&quot;:[],&quot;shared_blind_spots&quot;:[&quot;all drafts cite the same unproved lemma&quot;]}}&#x27;</span>
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;advance&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span>
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;inspect&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span></code></pre></div>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;plan&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;attempt&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;,&quot;attempt&quot;:{&quot;id&quot;:&quot;a1&quot;,&quot;direction_id&quot;:&quot;dir-main&quot;,&quot;method&quot;:&quot;algebraic&quot;,&quot;summary&quot;:&quot;...&quot;,&quot;proof_ref&quot;:&quot;workspace/a1.md&quot;,&quot;claimed_fragments&quot;:[{&quot;statement&quot;:&quot;Lemma A holds&quot;}]}}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;verdicts&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;,&quot;individual&quot;:[{&quot;attempt_id&quot;:&quot;a1&quot;,&quot;individual_pass&quot;:false,&quot;objections&quot;:[{&quot;verifier&quot;:&quot;v1&quot;,&quot;step&quot;:2,&quot;text&quot;:&quot;step 2 is unjustified&quot;}],&quot;fragment_verdicts&quot;:[{&quot;statement&quot;:&quot;Lemma A holds&quot;,&quot;accepted&quot;:true}]}],&quot;cross&quot;:{&quot;accepted_attempt_ids&quot;:[],&quot;shared_blind_spots&quot;:[&quot;all drafts cite the same unproved lemma&quot;]}}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;advance&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H <span class="hljs-string">&quot;<span class="hljs-variable">$J</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;inspect&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span></code></pre></div>
 <p>The <strong>Research</strong> view walks the same loop with badges for session state, round, ledger and record sizes, briefing cards, the attempt-record table, the verified ledger with receipts, and the advisor notes.</p>
 <h2 id="dependencies">Dependencies</h2>
 <ul>

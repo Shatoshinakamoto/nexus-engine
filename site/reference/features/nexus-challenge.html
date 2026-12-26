@@ -126,7 +126,7 @@ verdict of each checker (<code>name</code>, <code>passed</code>, <code>exit</cod
 </table></div>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">sha=$(<span class="hljs-built_in">sha256sum</span> challenge.json | <span class="hljs-built_in">cut</span> -d<span class="hljs-string">&#x27; &#x27;</span> -f1)
-nexus --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode auto-edit \
+nexus --endpoint http://127.0.0.1:11434 --model qwen2.5-coder --mode auto-edit \
   --challenge challenge.json --challenge-sha256 <span class="hljs-string">&quot;<span class="hljs-variable">$sha</span>&quot;</span> <span class="hljs-string">&quot;make the API tests pass&quot;</span></code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <p>None new (serde_json, sha2 and the <code>nexus</code> jail already in <code>claude-rust-core</code>).</p>

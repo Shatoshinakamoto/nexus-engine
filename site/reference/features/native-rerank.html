@@ -157,7 +157,8 @@ from the model's own vocabulary and merges with the pinned <code>tokenizers</cod
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Put a reranker GGUF in the models folder (direct load, no conversion), e.g. made with llama.cpp&#x27;s converter:</span>
 <span class="hljs-comment">#    python convert_hf_to_gguf.py ms-marco-MiniLM-L6-v2 --outtype f32 --outfile ms-marco-MiniLM-L6-v2.f32.gguf</span>
 <span class="hljs-comment"># 2. Serve and rerank (Cohere / Jina shape):</span>
-curl -s localhost:11434/v1/rerank -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
+nexus-runtime serve --models-dir ~/models &amp;
+curl -s localhost:11436/v1/rerank -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
   &quot;model&quot;: &quot;ms-marco-MiniLM-L6-v2.f32&quot;,
   &quot;query&quot;: &quot;What is the capital of France?&quot;,
   &quot;documents&quot;: [&quot;Paris is the capital of France.&quot;, &quot;Bananas are rich in potassium.&quot;],
@@ -199,8 +200,10 @@ yourself if you need a 0..1 value. <code>/v1/embeddings</code> on a reranker ans
 tanh before the classifier, but llama.cpp's converters drop the pooler weights, so such a GGUF computes
 <code>tanh(classifier(h0))</code>. NEXUS runs the GGUF exactly as written (matches that graph to 1e-6); its ranking agreed with
 the full model on all 36 pair comparisons of the test set, but its scores are not the published model's scores.</li>
-<li><code>nomic-bert-moe</code> (nomic-embed-text v2) is still refused (PRC-14b). Jina v2 and ModernBERT <em>embedding</em> models
-(no head) go through the same encoder but have no archived reference run yet (PRC-14b).</li>
+<li>The published nomic-embed-text v2 files (<code>nomic-bert-moe</code>) are still refused: the encoder has a graph for the family,
+but the files have another tensor layout and a tokenizer that is not supported
+(<a href="native-embeddings.html#6-limitations-and-known-risks">native-embeddings.md, section 6</a>). Jina v2 and ModernBERT
+<em>embedding</em> models (no head) go through the same encoder but have no archived reference run yet.</li>
 <li>Rerank of <code>n</code> documents runs <code>n</code> encoder passes one after another on the CPU (MiniLM ~0.04 s per pair,
 ModernBERT-base ~0.15-0.5 s per short pair on 4 vCPU). Attention is O(n^2) per head.</li>
 <li>Quantised (Q8_0 and lower) reranker files were not measured against the reference.</li>
@@ -236,7 +239,7 @@ ModernBERT-base ~0.15-0.5 s per short pair on 4 vCPU). Attention is O(n^2) per h
 </tr>
 <tr>
 <td><code>'&lt;family&gt;' encoder: tensor '...' is not part of the supported encoder graph</code></td>
-<td>A variant with extra tensors (QK norms of Jina code models, MoE experts).</td>
+<td>A variant with extra tensors (QK norms of Jina code models, or MoE experts in a family without them).</td>
 </tr>
 </tbody>
 </table></div>

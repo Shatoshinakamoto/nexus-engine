@@ -294,7 +294,7 @@ def append_log(sections: list[str]) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="UNX-SEC-11 lockfile advisory, KEV and secret scan")
+    parser = argparse.ArgumentParser(description="Check every lockfile for known advisories, known-exploited CVEs (KEV) and secrets")
     parser.add_argument("--offline", action="store_true", help="use the cache only; no gh calls")
     parser.add_argument("--max-age-days", type=int, default=30, help="re-check cached entries older than this")
     parser.add_argument("--refresh-kev", action="store_true", help="refresh the CISA KEV snapshot (needs network)")

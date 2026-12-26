@@ -373,7 +373,8 @@ python3 -I tests/real/runtime/ogec_video_trail.py --<span class="hljs-built_in">
 target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
 
 <span class="hljs-comment"># OGEC-3 text clock on any streamed text route</span>
-curl -N http://127.0.0.1:11436/api/generate -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;&lt;model&gt;&quot;,&quot;prompt&quot;:&quot;Hello&quot;,&quot;stream&quot;:true,&quot;nexus_timestamps&quot;:true}&#x27;</span>
+curl -N http://127.0.0.1:11436/api/generate -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;&lt;model&gt;&quot;,&quot;prompt&quot;:&quot;Hello&quot;,&quot;stream&quot;:true,&quot;nexus_timestamps&quot;:true}&#x27;</span>
 
 <span class="hljs-comment"># OGEC-4: needs MusicGen small (licence opt-in)</span>
 python3 scripts/real/fetch_models.py fetch musicgen-small --accept-licence musicgen-small --dest ~/models

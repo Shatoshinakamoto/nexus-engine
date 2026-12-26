@@ -214,7 +214,7 @@ plus a comment &quot;AI-generated video (EU AI Act Art. 50 mark)&quot;.</li>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;task&quot;:&quot;text-to-video&quot;,&quot;prompt&quot;:&quot;a red sports car on a coastal road, photo&quot;,&quot;frames&quot;:8,&quot;seed&quot;:7}&#x27;</span> \
-  http://127.0.0.1:11434/v1/nexus/video/generate | jq -r .video_base64 | <span class="hljs-built_in">base64</span> -d &gt; car.gif</code></pre></div>
+  http://127.0.0.1:11436/v1/nexus/video/generate | jq -r .video_base64 | <span class="hljs-built_in">base64</span> -d &gt; car.gif</code></pre></div>
 <p>Image-to-video: <code>POST /v1/nexus/media/upload</code> with <code>content-type: image/png</code> (answer <code>sha256</code>), record a
 face-identity consent (<code>POST /v1/nexus/media/consent</code>), then send <code>task: image-text-to-video</code>,
 <code>init_image_handle: &lt;sha256&gt;</code>, <code>consent_id</code>, <code>strength</code>.</p>

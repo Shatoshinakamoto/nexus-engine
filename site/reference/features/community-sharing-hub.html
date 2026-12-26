@@ -434,11 +434,11 @@ nexus-share votes --manifest ./pkg/manifest.json vote.json other-vote.json</code
 land in <code>swarm/share/installed/&lt;manifest CID&gt;/</code>:</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-share pack ./my-adapter --out ~/.config/nexus/swarm/share/packages/my-adapter --kind lora ...   <span class="hljs-comment"># as above</span>
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;package&quot;:&quot;my-adapter&quot;}&#x27;</span> http://127.0.0.1:11435/v1/nexus/swarm/share/seed
+  -d <span class="hljs-string">&#x27;{&quot;package&quot;:&quot;my-adapter&quot;}&#x27;</span> http://127.0.0.1:11436/v1/nexus/swarm/share/seed
 <span class="hljs-comment"># On another node: hand over the signed manifest text exactly as published.</span>
 jq -Rs <span class="hljs-string">&#x27;{manifest: .}&#x27;</span> manifest.json | curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_TOKEN</span>&quot;</span> \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @- http://127.0.0.1:11435/v1/nexus/swarm/share/fetch   <span class="hljs-comment"># 202</span>
-curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_TOKEN</span>&quot;</span> http://127.0.0.1:11435/v1/nexus/swarm/share/status</code></pre></div>
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d @- http://127.0.0.1:11436/v1/nexus/swarm/share/fetch   <span class="hljs-comment"># 202</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_TOKEN</span>&quot;</span> http://127.0.0.1:11436/v1/nexus/swarm/share/status</code></pre></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -584,13 +584,13 @@ runtime:</p>
 </table></div>
 <p>Routes (management token):</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">H=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_API_KEY</span>&quot;</span>
-curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/status
+curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/status
 <span class="hljs-comment"># Fetch a package by its signed manifest from IPFS gateways (202; result in status &quot;last&quot;).</span>
 jq -Rs <span class="hljs-string">&#x27;{manifest: .}&#x27;</span> manifest.json | curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  --data-binary @- http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/fetch
+  --data-binary @- http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/fetch
 <span class="hljs-comment"># Pin a packed package from swarm/share/packages/&lt;name&gt; (pinning service and/or local Kubo import + provide).</span>
 curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;package&quot;:&quot;my-adapter&quot;}&#x27;</span> \
-  http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/pin</code></pre></div>
+  http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/pin</code></pre></div>
 <p>The fetch looks up providers of the package root, tries the configured gateways and then those routing found (at
 most 8), downloads <code>?format=car</code> into a temporary file capped by the signed sizes, and installs it with the full
 checks; a tampered CAR is refused and the next gateway is tried. Pinning applies the licence rules (pointer-only
@@ -714,7 +714,7 @@ and whether it worked. Each sync asks the hub's <code>GET /v1/embodied/hub</code
 <code>share/hub-commons.json</code>; search results of kind <code>embodied-pack</code> or <code>nxdb-pack</code> then carry <code>commons</code>
 (<code>score</code> in thousandths, <code>ok_votes</code>, <code>fail_votes</code>, <code>warning</code>), and the card shows &quot;Hub commons: 9 of 10 replays
 worked&quot;. The desktop collects no second vote for these kinds. A hub without a commons is not an error.</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">H=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_API_KEY</span>&quot;</span>; B=http://127.0.0.1:11434/v1/nexus/swarm/share/hub
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">H=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_API_KEY</span>&quot;</span>; B=http://127.0.0.1:11436/v1/nexus/swarm/share/hub
 curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;url&quot;:&quot;https://hub.example.org&quot;}&#x27;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/settings&quot;</span>
 curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{}&#x27;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/sync&quot;</span>
 curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/status&quot;</span></code></pre></div>
@@ -810,7 +810,7 @@ library's own verifier decides when the adapter is applied.</li>
 </table></div>
 <p>The closed button says how many filters are set (&quot;More filters (2 set)&quot;), so a narrowed list is not mistaken for
 everything.</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">H=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_API_KEY</span>&quot;</span>; B=http://127.0.0.1:11434/v1/nexus/swarm/share
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">H=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_API_KEY</span>&quot;</span>; B=http://127.0.0.1:11436/v1/nexus/swarm/share
 <span class="hljs-comment"># Basic: adapters for the models I have, smallest first.</span>
 curl -s -H <span class="hljs-string">&quot;<span class="hljs-variable">$H</span>&quot;</span> <span class="hljs-string">&quot;<span class="hljs-variable">$B</span>/search?fits=mine&amp;sort=smallest&quot;</span>
 <span class="hljs-comment"># Common: MIT adapters under 64 MiB.</span>

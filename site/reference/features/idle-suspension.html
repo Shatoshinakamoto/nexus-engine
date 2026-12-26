@@ -56,28 +56,30 @@
 <h2 id="1-overview">1. Overview</h2>
 <p>A loaded model keeps its weight pages in RAM even when nobody uses it. Because NEXUS maps weights read-only
 from the model file, those pages can be handed back to the OS when the runtime is idle and read back from
-the file on the next request. Other programs get the RAM back; the model still answers the same way.</p>
+the file on the next request. Other programs get the RAM back; the model still answers the same way. This does not
+happen by itself while NEXUS Desktop is open, and it is not shown to work on Windows (section 6).</p>
 <h2 id="2-how-it-works">2. How it works</h2>
 <ul>
 <li>Every HTTP request resets an idle clock (<code>activity_middleware</code>) and counts as in-flight work until its handler
-returns. Every generation worker also counts as in-flight work while it runs (<code>busy()</code>, held by
-<code>request_cancel::CancelGuard</code>), which covers streamed answers whose body outlives the handler.</li>
+returns. That includes requests that use no model, such as <code>GET /health</code> and <code>GET /api/ps</code>. Every generation worker
+also counts as in-flight work while it runs (<code>busy()</code>, held by <code>request_cancel::CancelGuard</code>), which covers streamed
+answers whose body outlives the handler.</li>
 <li>A background task checks the clock (every idle/4, between 0.25 s and 5 s). After <code>NEXUS_IDLE_SUSPEND_SECS</code>
 (default 60 s) with <strong>no request in flight</strong> and none ended in that time, it calls <code>suspend_engine</code> for each loaded
 model, once per idle period. The idle period starts when the last work ENDS.</li>
 <li>Fixed 2026-12-13 (found by the <code>NTI-115</code> PC check): before, only a request's arrival counted, so a prompt that
 took longer than 60 s to read lost its weight pages in the middle of prefill (3 releases during 3 long requests
-in the PC log). Live check after the fix (cloud, 1.5B, <code>NEXUS_IDLE_SUSPEND_SECS=5</code>): no release during a 39 s
-request, one release 5 s after it ended.</li>
+in the PC log). Live check after the fix (cloud, Qwen2.5-Coder 1.5B Q4_K_M, <code>NEXUS_IDLE_SUSPEND_SECS=5</code>): no release
+during a 39.3 s request, one release in the 8 s after it ended
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_142029Z_idle-suspend-fix_4c0b9a8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-13_142029Z_idle-suspend-fix_4c0b9a8</code></a>).</li>
 <li><code>suspend_engine</code> visits every tensor whose bytes live in a file mapping and releases the whole pages inside
 it (<code>neuro_elastic::release_pages</code>: <code>madvise(MADV_DONTNEED)</code> on Unix, <code>VirtualUnlock</code> on Windows).</li>
 <li>Residency is measured with <code>/proc/self/pagemap</code> on Linux (present bit), not <code>mincore</code>, which reports the
 OS page cache rather than this process.</li>
 <li>The next request faults the pages back in from the file (from the page cache when it is still warm).</li>
 </ul>
-<p>Measured in a development run of the contract test with <code>--nocapture</code> (debug build, small F16 model; the archived run asserts the bounds but does not print the figures): 266,240 bytes of weight pages mapped
-before, 151,552 after (the rest are partial pages at the edges of 21 small tensors, which are never
-released), wake to first token 3.95 ms, same tokens as before suspension.</p>
+<p>The contract test (Linux, small F16 model) checks that weight pages were released, that only partial pages at tensor
+edges stay, that the first token after waking comes within 25 ms, and that the tokens are the same as before.</p>
 <h2 id="3-how-it-is-secure">3. How it is secure</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -117,16 +119,27 @@ released), wake to first token 3.95 ms, same tokens as before suspension.</p>
 </table></div>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <p>On by default in <code>nexus-runtime</code> servers. <code>NEXUS_IDLE_SUSPEND_SECS=300</code> waits five minutes;
-<code>NEXUS_IDLE_SUSPEND_SECS=0</code> turns it off. Library users call <code>idle_suspend::suspend_engine(&amp;engine)</code>.</p>
+<code>NEXUS_IDLE_SUSPEND_SECS=0</code> turns it off. <code>POST /v1/nexus/state/suspend-idle</code> (a management route) releases the pages of
+every loaded model at once, without waiting, and reports the bytes per model. Library users call
+<code>idle_suspend::suspend_engine(&amp;engine)</code>.</p>
 <h2 id="5-dependencies">5. Dependencies</h2>
 <p>None new (<code>libc</code> =0.2.191 was already pinned in <code>nexus-runtime</code>).</p>
 <h2 id="6-limitations--known-risks">6. Limitations &amp; known risks</h2>
 <ul>
-<li>Tensors transcoded into RAM at load, norm vectors and KV caches stay resident.</li>
+<li>While NEXUS Desktop is open, the automatic release does not happen with the default of 60 s. The app asks the runtime
+for <code>/health</code> every 2 s (every 10 s in the background) and, while its window is visible, for <code>/api/ps</code> every 10 s, and
+each of these requests restarts the idle clock.</li>
+<li>Tensors transcoded into RAM at load, norm vectors and KV caches stay resident. For a usual <code>Q4_K_M</code> GGUF file that is
+most of the model. In the live check above, 141 of 339 tensors were used in place, 1800 MiB were transcoded into RAM,
+and each release gave back 176,128 bytes. Which types stay in the file is described in
+<a href="direct-model-loading.html">direct-model-loading.md</a>.</li>
 <li>Partial pages at tensor edges stay resident (large models lose almost nothing to this).</li>
 <li>Background loops that do not go through HTTP (passive training) do not reset the idle clock; they simply
 fault pages back in if they run.</li>
-<li>Residency is measured only on Linux; Windows residency is PC check FM-PC-XI-6.</li>
+<li>Residency is measured only on Linux. On Windows no archived run shows that memory is given back: the contract test
+released 0 bytes on a Windows PC
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_100600Z_fourth-mode_8883a36/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-08_100600Z_fourth-mode_8883a36</code></a>) and
+has run on Unix only since then. The check with a large model on Windows is still open (FM-PC-XI-6).</li>
 </ul>
 <h2 id="7-troubleshooting">7. Troubleshooting</h2>
 <ul>

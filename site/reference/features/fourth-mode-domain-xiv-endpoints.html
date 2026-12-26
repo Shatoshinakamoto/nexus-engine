@@ -198,7 +198,8 @@ payload (rest of the binary WebSocket message, at most 1 MiB).</p>
 </table></div>
 <h3 id="cap-560-polyglot-gateway">CAP-560 polyglot gateway</h3>
 <ul>
-<li>Enable with <code>POST /v1/nexus/dialects {&quot;adapter&quot;:&quot;openai-assistants&quot;,&quot;enable&quot;:true}</code> or <code>&quot;mcp-server&quot;</code>.</li>
+<li>Enable with <code>POST /v1/nexus/dialects {&quot;adapter&quot;:&quot;openai-assistants&quot;,&quot;enable&quot;:true}</code> or <code>&quot;mcp-server&quot;</code>. The request
+needs the management token when the runtime has one.</li>
 <li>Assistants: <code>POST /v1/assistants</code>, <code>GET /v1/assistants/{id}</code>, <code>POST /v1/threads</code>, <code>POST|GET /v1/threads/{id}/messages</code>, <code>POST /v1/threads/{id}/runs</code> (synchronous; the run returns <code>completed</code> and the
 answer is appended), <code>GET /v1/threads/{id}/runs/{run_id}</code>. In-memory stores, 1024 threads x 256 messages.</li>
 <li>MCP (protocol <code>2025-06-18</code>, Streamable HTTP with JSON answers): <code>initialize</code>, <code>ping</code>, <code>tools/list</code>, <code>tools/call</code>
@@ -279,27 +280,28 @@ Messages (<code>/v1/messages</code>), Ollama <code>/api/*</code>.</li>
 </tbody>
 </table></div>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Only the runtime serves these routes. Its default port is 11436; the proxy on port 11435 does not have them.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> T=<span class="hljs-string">&quot;<span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span>   <span class="hljs-comment"># placeholder: your own management token</span>
 <span class="hljs-comment"># CAP-544: new stream, then continue it with a whole next state</span>
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;stream_id&quot;:&quot;agent-1&quot;,&quot;schema&quot;:{&quot;type&quot;:&quot;object&quot;,&quot;required&quot;:[&quot;step&quot;]},&quot;base&quot;:{&quot;step&quot;:0},
        &quot;batches&quot;:[{&quot;ops&quot;:[{&quot;op&quot;:&quot;replace&quot;,&quot;path&quot;:&quot;/step&quot;,&quot;value&quot;:1}],&quot;citations&quot;:[&quot;doc:README.md&quot;]}]}&#x27;</span> \
-  http://127.0.0.1:11435/v1/nexus/stream/state-patch
+  http://127.0.0.1:11436/v1/nexus/stream/state-patch
 <span class="hljs-comment"># CAP-550: pause every 8 tokens, then step and edit memory</span>
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;start&quot;,&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;prompt&quot;:&quot;Plan a refactor&quot;,&quot;watch&quot;:{&quot;every_n_tokens&quot;:8}}&#x27;</span> \
-  http://127.0.0.1:11435/v1/nexus/debug/breakpoint
+  http://127.0.0.1:11436/v1/nexus/debug/breakpoint
 <span class="hljs-comment"># -&gt; {&quot;session&quot;:&quot;dbg_...&quot;,&quot;state&quot;:&quot;paused&quot;,...}; then {&quot;action&quot;:&quot;edit&quot;,&quot;session&quot;:&quot;dbg_...&quot;,&quot;slot&quot;:&quot;goal&quot;,&quot;value&quot;:&quot;keep the API&quot;}</span>
 <span class="hljs-comment"># CAP-552</span>
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b&quot;,&quot;target_tok_per_sec&quot;:20,&quot;max_ram_gb&quot;:4,&quot;min_quality_floor&quot;:0.95}&#x27;</span> \
-  http://127.0.0.1:11435/v1/nexus/tuner/profile
+  http://127.0.0.1:11436/v1/nexus/tuner/profile
 <span class="hljs-comment"># CAP-554</span>
-curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> <span class="hljs-string">&#x27;http://127.0.0.1:11435/v1/nexus/atlas/map?model=qwen2.5-0.5b&#x27;</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> <span class="hljs-string">&#x27;http://127.0.0.1:11436/v1/nexus/atlas/map?model=qwen2.5-0.5b&#x27;</span>
 <span class="hljs-comment"># CAP-560</span>
 curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;adapter&quot;:&quot;mcp-server&quot;,&quot;enable&quot;:true}&#x27;</span> http://127.0.0.1:11435/v1/nexus/dialects
-curl -s -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/list&quot;}&#x27;</span> http://127.0.0.1:11435/mcp</code></pre></div>
+  -d <span class="hljs-string">&#x27;{&quot;adapter&quot;:&quot;mcp-server&quot;,&quot;enable&quot;:true}&#x27;</span> http://127.0.0.1:11436/v1/nexus/dialects
+curl -s -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/list&quot;}&#x27;</span> http://127.0.0.1:11436/mcp</code></pre></div>
 <p>NEXUS-Wire (CAP-559) needs a WebSocket client that sends binary frames with the <code>Authorization</code> header; the
 test file has a complete client (<code>frame()</code> and the loop in <code>cap559_nexus_wire_multiplexes_typed_channels</code>).</p>
 <p>Request keys (all JSON):</p>

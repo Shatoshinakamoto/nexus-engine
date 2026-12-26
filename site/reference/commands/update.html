@@ -63,8 +63,10 @@ nexus-runtime update unpack X.nxz --out Y.nxu [--against PREV.nxu] [--max-mib N]
 profile. Offline only; no network access.</p>
 <p><strong>Output:</strong> JSON on stdout. On success <code>{&quot;ok&quot;: true, ...}</code>, exit code 0. On refusal <code>{&quot;ok&quot;: false, &quot;refusal&quot;: &quot;&lt;code&gt;&quot;}</code>,
 exit code 1, and a one-line error on stderr. Reason codes are listed in <a href="../files/nxu-format.html"><code>files/nxu-format.md</code></a>.</p>
-<p><strong>Environment:</strong> <code>NEXUS_UPDATE_KEY</code> (signing key file). Its ML-DSA-65 companion <code>mldsa65.pk8</code> (NTI-91) lives in the
-same folder and is created with the same owner-only rules. When unset, the key is <code>update-signing/ed25519.pk8</code> in the folder of
+<p><strong>Environment:</strong> <code>NEXUS_REQUIRE_PQ=1</code> makes every command here refuse files without an ML-DSA-65 signature
+(<code>pq_required</code>), also the commands that have no option for it; <code>sign --classical</code> then refuses to write one.
+<code>NEXUS_UPDATE_KEY</code> names the signing key file. Its ML-DSA-65 companion <code>mldsa65.pk8</code> (NTI-91) lives in the same folder
+and is created with the same owner-only rules. When it is unset, the key is <code>update-signing/ed25519.pk8</code> in the folder of
 the growth-limits policy file: <code>%APPDATA%\nexus\</code> on Windows, <code>$XDG_CONFIG_HOME/nexus/</code> (or <code>~/.config/nexus/</code>)
 elsewhere, or the folder of <code>NEXUS_GROWTH_LIMITS</code> when that is set.</p>
 <h2 id="update-sign"><code>update sign</code></h2>
@@ -230,7 +232,7 @@ requires the ML-DSA-65 signature refuses them.</p>
 <tr>
 <td><code>--require-pq</code></td>
 <td>flag</td>
-<td>off</td>
+<td>off, or <code>NEXUS_REQUIRE_PQ</code></td>
 <td></td>
 <td>Refuse files without an ML-DSA-65 signature (format v1) with <code>pq_required</code> (NTI-91). Turn on once every signer you accept writes v2. The key of that signature may be any key; name the ones you accept with <code>--trusted-pq-key</code>.</td>
 </tr>

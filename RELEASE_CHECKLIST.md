@@ -31,7 +31,7 @@ Goal: ship a fully functional repository where every remaining step is
 bash scripts/setup-dev.sh
 ```
 
-- [x] Node reports ≥ 22.5 (sandbox: v24.22.2)
+- [x] Node reports ≥ 22.13, in the 23 line ≥ 23.4 (sandbox: v24.22.2)
 - [x] `npm run build` produces all workspace `dist/` trees
 - [x] `.venv` contains numpy, scipy, safetensors (or system Python 3.11)
 

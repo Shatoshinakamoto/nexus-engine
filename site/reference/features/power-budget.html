@@ -53,14 +53,26 @@
 <h1 id="power-budget-scaling-from-live-hardware-headroom-fourth-mode-power-quality">Power-budget scaling from live hardware headroom (fourth mode &quot;power&quot; quality)</h1>
 <p>Added 2026-12-08. Code: <code>crates/nexus-runtime/src/power_budget.rs</code>. Shared by every fourth mode domain's
 &quot;Adaptive Hardware Proprioception &amp; Power-Budget Scaling&quot; profile rows.</p>
+<p><strong>Where it is used today.</strong> This is mostly a library. No command calls it, and chat requests
+(<code>/v1/chat/completions</code>) are never scaled by it. <code>nexus-runtime</code> and <code>nexus-proxy</code> use it for one opt-in feature that
+is off by default: a request under <code>/v1/nexus/</code> that carries the header <code>x-nexus-backpressure: 1</code>, or every request
+under <code>/v1/nexus/</code> (except <code>/v1/nexus/layer/</code>) when the server was started with
+<code>NEXUS_XIV_BACKPRESSURE_ALWAYS=1</code>. The server then answers
+<code>503 backpressure_shed</code> to calls above the concurrency cap, and to every call other than GET at the lowest factor
+(0.25). In <code>nexus-runtime</code> the width factor also makes the plans of <code>slices/configure</code> and <code>sweeps/start</code> and the
+result of <code>models/carve</code> smaller. Details: <a href="fourth-mode-xiv-engine-qualities.html">engine qualities</a>, column 16.
+<code>current_scale()</code>, <code>PowerScale::allowed()</code> and the example in section 4 are called only by tests so far.</p>
 <h2 id="1-overview">1. Overview</h2>
 <p>Reads live RAM, thermal and battery headroom and turns it into a width factor (how much of a slice set,
-batch or branch set to run) and a concurrency cap, so work shrinks before the machine swaps, throttles or drains.</p>
+batch or branch set to run) and a concurrency cap, so that a caller which applies them does less work before the
+machine swaps, throttles or drains.</p>
 <h2 id="2-how-it-works">2. How it works</h2>
 <ul>
 <li><code>read_headroom()</code> (Linux): <code>/proc/meminfo</code> MemAvailable/MemTotal; every <code>/sys/class/thermal/thermal_zone*</code>
 temperature with its lowest passive/hot trip point (else critical − 15 °C, else 90 °C); the first battery in
-<code>/sys/class/power_supply</code> (status, capacity). Other platforms report <code>measured: false</code> and factor 1.0.</li>
+<code>/sys/class/power_supply</code> (status, capacity).</li>
+<li><code>read_headroom()</code> (Windows): RAM from <code>GlobalMemoryStatusEx</code> and battery from <code>GetSystemPowerStatus</code>. No
+temperature is read there. Other platforms, macOS included, report <code>measured: false</code> and factor 1.0.</li>
 <li><code>scale(&amp;headroom, cores)</code> applies the policy; <code>PowerScale::allowed(n)</code> scales a requested count (at least 1).</li>
 <li><code>current_scale()</code> = live reading for this machine's available parallelism.</li>
 </ul>
@@ -97,10 +109,11 @@ the root (CWE-22, NIST SP 800-53 SI-10).</p>
 <span class="hljs-keyword">let</span> <span class="hljs-variable">branches</span> = s.<span class="hljs-title function_ invoke__">allowed</span>(<span class="hljs-number">8</span>); <span class="hljs-comment">// fewer when RAM, heat or battery are short</span>
 <span class="hljs-keyword">for</span> <span class="hljs-variable">r</span> <span class="hljs-keyword">in</span> &amp;s.reasons { <span class="hljs-built_in">eprintln!</span>(<span class="hljs-string">&quot;scaled down: {r}&quot;</span>); }</code></pre></div>
 <h2 id="5-dependencies">5. Dependencies</h2>
-<p>std only.</p>
+<p>The Rust standard library and <code>serde</code> (workspace). On Windows two read-only functions of <code>kernel32</code>.</p>
 <h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
 <ul>
-<li>Windows and macOS readings are not built (<code>measured: false</code>): PC check FM-PC-XI-10.</li>
+<li>macOS readings are not built (<code>measured: false</code>). The Windows reading has a unit test, but no run on a Windows
+computer is archived yet (PC check FM-PC-XI-10).</li>
 <li>GPU/VRAM headroom is not read (GPU rule: no GPU probing without the owner's yes).</li>
 </ul>
 <h2 id="7-troubleshooting">7. Troubleshooting</h2>
@@ -111,6 +124,8 @@ the root (CWE-22, NIST SP 800-53 SI-10).</p>
 <p>Domain XI rows CAP-1618..1621 and CAP-1623 (<code>grid_xi_power_*</code>): fake sysfs trees for ample, low-RAM, warm, hot,
 discharging and charging machines give exactly the policy factor, and each topic runs exactly the allowed number
 of real operations. Run folder listed in <a href="fourth-mode-verification.html">fourth-mode-verification.md</a>.</p>
+<p>The opt-in server feature: <code>xiv_engine_backpressure_every_endpoint</code> in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-12_135018Z_fourth-mode-caps_c0ca68d</code></a>.</p>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/power-budget.md"><code>docs/features/power-budget.md</code></a> in the public repository.</p>

@@ -124,7 +124,7 @@ the last 3 steps whole.</li>
 <td>URL</td>
 <td>required</td>
 <td><code>https://…</code>, or <code>http://</code> to 127.0.0.1 / localhost / ::1 only</td>
-<td>The model server.</td>
+<td>The model server, with or without <code>/v1</code> at the end.</td>
 <td>Plain http to another computer is refused (CWE-319). Loopback is reached without a proxy.</td>
 </tr>
 <tr>
@@ -920,7 +920,9 @@ answered no and listed in <code>log</code>. <code>add --every 30m|2h|1d --endpoi
 <code>resume ID</code>; <code>rm ID</code>; <code>run-due</code> (for cron / systemd / Task Scheduler); <code>loop</code>. Reads <code>NEXUS_API_KEY</code> at run time
 (never stored). File: <code>&lt;data&gt;/cli/schedules.json</code> (0600). Details:
 <a href="../features/nexus-schedule.html">features/nexus-schedule.md</a>.</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode plan <span class="hljs-string">&quot;update REPORT.md&quot;</span>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># auto-edit may change files in the project folder; plan changes no files, so it cannot write a report</span>
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434 --model qwen2.5-coder \
+  --root ~/projects/site --mode auto-edit <span class="hljs-string">&quot;list the TODO comments of this project in REPORT.md&quot;</span>
 nexus schedule run-due     <span class="hljs-comment"># from cron: */10 * * * *</span></code></pre></div>
 <h2 id="nexus-usage-nti-20"><code>nexus usage</code> (NTI-20)</h2>
 <p>Tokens per model and per day from saved sessions (endpoint-reported counts). <code>--days N</code> (default 30, 0 = all),

@@ -144,10 +144,10 @@ weights, file size and time) drops the loaded one first and loads the merged one
 <code>python3 -I scripts/real/fetch_models.py instruct-pix2pix</code> (MIT, pinned revision <code>31519b5cb02a</code>).</li>
 <li>Put adapters in <code>&lt;models&gt;/image-adapters/&lt;name&gt;.safetensors</code> (regular files; you are responsible for the
 adapter's licence).</li>
-<li>Edit a picture:</li>
+<li>Edit a picture (the runtime's own port, 11436 by default; the proxy does not serve this route):</li>
 </ol>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  http://127.0.0.1:11435/v1/nexus/image/generate \
+  http://127.0.0.1:11436/v1/nexus/image/generate \
   -d <span class="hljs-string">&#x27;{&quot;task&quot;:&quot;instruction-editing&quot;,&quot;prompt&quot;:&quot;make the car blue&quot;,&quot;init_output_id&quot;:&quot;out_0123456789abcdef&quot;,
        &quot;width&quot;:512,&quot;height&quot;:512,&quot;steps&quot;:20,&quot;cfg_scale&quot;:7.5,&quot;image_cfg_scale&quot;:1.5,&quot;seed&quot;:42}&#x27;</span></code></pre></div>
 <ol start="4">

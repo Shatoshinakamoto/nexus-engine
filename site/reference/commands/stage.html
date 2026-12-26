@@ -390,7 +390,7 @@ with exit code 2 and a message naming the flag; file contents are never echoed.<
 <li>head to parent once: <code>P2PHEAD1 READY &lt;layer_begin&gt; &lt;layer_end&gt;\n</code></li>
 <li>parent to head: <code>P2PHEAD1 RUN &lt;plan_bytes&gt; &lt;prompt_bytes&gt; &lt;max_new_tokens&gt;\n</code> then the plan text and the prompt</li>
 <li>head to parent: <code>P2PHEAD1 OK &lt;text_bytes&gt; &lt;tokens&gt; &lt;hit_eos 0|1&gt; &lt;prompt_tokens&gt;\n</code> + text, or
-<code>P2PHEAD1 ERR &lt;1|2&gt; &lt;detail_bytes&gt;\n</code> + detail (1 runtime, 2 plan or request)</li>
+<code>P2PHEAD1 ERR &lt;1|2&gt; &lt;detail_bytes&gt;\n</code> + detail (1 runtime, 2 plan, request or refused text)</li>
 </ul>
 <p>A malformed request line ends the head with exit 2; EOF on stdin ends it with exit 0.</p>
 <h2 id="print-public-key"><code>print-public-key</code></h2>
@@ -402,7 +402,10 @@ with exit code 2 and a message naming the flag; file contents are never echoed.<
 <li>Output: <code>head --mode once</code> prints the generated text (terminal control characters removed) on stdout; status lines
 with UTC epoch timestamps go to stderr. The worker logs one line per session and per failed handshake (peer ids
 sanitized, CWE-117).</li>
-<li>Exit codes: 0 success; 1 runtime failure (head: session or model error); 2 bad flags, files or plan.</li>
+<li>The head asks the same content check as the server, for the prompt (before the model is loaded) and for the whole answer
+(before any of it is written). A refused text is <code>content-blocked:...</code> on stderr, or an <code>ERR 2</code> reply in serve mode
+(<a href="../features/child-safety-broad-screen.html">details</a>). The tail sees numbers only, never text.</li>
+<li>Exit codes: 0 success; 1 runtime failure (head: session or model error); 2 bad flags, files or plan, or a refused text.</li>
 </ul>
 <h2 id="examples">Examples</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: tail on this machine, layers 12-24 of a 24-layer model.</span>

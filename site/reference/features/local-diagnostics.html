@@ -102,6 +102,9 @@ rename) when it reaches 4,000 lines.</li>
 name, path, user name, host name or address is recorded, and the model name is replaced by a hash pseudonym.
 Turning the switch off stops collection at once; one call deletes everything. The export holds only coarse
 hardware facts (OS, architecture, cores, RAM in GiB, SIMD level).</li>
+<li><strong>File rights (CWE-732, NIST AC-6):</strong> <code>diagnostics.jsonl</code> can be read and written by its owner only (mode 0600 on
+Unix, one access entry on Windows). A file that an older version made readable to other accounts is tightened when
+the runtime starts. When that is not possible, new records stay in memory only.</li>
 <li><strong>Access control (CWE-306, CWE-346, NIST AC-3, SC-7):</strong> the three routes are management routes: with a management
 token they need it (401 otherwise); cross-origin calls are refused (403); without a token only a local Host works.</li>
 <li><strong>Bounded (CWE-400):</strong> 2,000 records in memory; file compacted at 4,000 lines; lines over 4 KiB skipped on load.</li>

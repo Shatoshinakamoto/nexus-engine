@@ -120,15 +120,17 @@ marks it.</li>
 (or hard-link) the folder <code>trocr-base-printed</code> inside the runtime's models directory.</li>
 <li>Read a picture:</li>
 </ol>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;image\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 page.png)</span>\&quot;}&quot;</span> http://127.0.0.1:11434/v1/nexus/ocr
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># The picture goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.</span>
+curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> http://127.0.0.1:11436/v1/nexus/ocr -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;image&quot;: &quot;$(base64 -w0 page.png)&quot;}
+EOF</span>
 <span class="hljs-comment"># {&quot;ok&quot;:true,&quot;model&quot;:&quot;trocr-base-printed&quot;,&quot;text&quot;:&quot;INVOICE NUMBER 4821 ...&quot;,&quot;lines&quot;:[{&quot;text&quot;:&quot;...&quot;,&quot;bbox&quot;:[36,31,858,79]}],...}</span></code></pre></div>
 <ol start="3">
 <li>Ingest an image-only page into the document index (<code>text</code> may be empty; <code>image</code> carries the page):</li>
 </ol>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;name\&quot;:\&quot;scan-a.png\&quot;,\&quot;text\&quot;:\&quot;\&quot;,\&quot;image\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 page.png)</span>\&quot;}&quot;</span> \
-  http://127.0.0.1:11434/v1/nexus/documents/ingest</code></pre></div>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> http://127.0.0.1:11436/v1/nexus/documents/ingest -d @- &lt;&lt;<span class="hljs-string">EOF
+{&quot;name&quot;: &quot;scan-a.png&quot;, &quot;text&quot;: &quot;&quot;, &quot;image&quot;: &quot;$(base64 -w0 page.png)&quot;}
+EOF</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>

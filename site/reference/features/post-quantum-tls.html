@@ -160,6 +160,7 @@ nexus-runtime update verify u.nxu --base base.safetensors --require-pq
 nexus-runtime update verify u.nxu --base base.safetensors --trusted-pq-key &lt;64 hex&gt;
 <span class="hljs-comment"># Old peers: write an Ed25519-only v1 file</span>
 nexus-runtime update sign ... --classical</code></pre></div>
+<p>For every command and for the server: <code>NEXUS_REQUIRE_PQ=1</code> refuses v1 files, whatever the options and settings say.</p>
 <p>Network training: set <code>&quot;require_pq&quot;: true</code> in <code>network-training.json</code> once every peer signs v2, and list the keys you
 accept in <code>&quot;trusted_pq_keys&quot;</code>
 (<a href="../configuration/network-training.html">configuration/network-training.md</a>).</p>
@@ -237,7 +238,8 @@ shared crate <code>crates/nexus-pq-sign</code> (re-exported here as <code>nexus_
 and identities are still Ed25519-only.</li>
 <li>Hybrid ClientHello is about 1.2 KB larger; a few old middleboxes drop large ClientHellos. rustls retries are not
 automatic for that case; report such a server.</li>
-<li><code>require_pq</code> defaults to off so older peers keep working; a node that never turns it on still accepts v1 files.</li>
+<li><code>require_pq</code> and <code>NEXUS_REQUIRE_PQ</code> are off by default so older peers keep working; a node that turns on neither
+still accepts v1 files.</li>
 <li>New code that calls <code>reqwest::Client::new()</code> directly panics at run time in a process that never installed the
 provider (tests included). Use the <code>nexus_tls</code> helpers.</li>
 </ul>
@@ -264,7 +266,7 @@ provider (tests included). Use the <code>nexus_tls</code> helpers.</li>
 <tr>
 <td><code>pq_required</code> refusal</td>
 <td>Node requires PQ, file is v1</td>
-<td>Re-sign without <code>--classical</code>, or turn <code>require_pq</code> off for old peers</td>
+<td>Re-sign without <code>--classical</code>, or turn <code>require_pq</code> (or <code>NEXUS_REQUIRE_PQ</code>) off for old peers</td>
 </tr>
 <tr>
 <td><code>signing-key-file-not-private</code> / <code>pq-key-file-not-private</code></td>

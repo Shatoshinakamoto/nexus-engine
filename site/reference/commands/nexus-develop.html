@@ -267,7 +267,7 @@ the board lives in your own data folder.</p>
 <td><code>work --candidates N</code></td>
 <td>1-8</td>
 <td>1 (off)</td>
-<td>ACC-1, accuracy over speed: when a round's check fails, ask up to N-1 more <strong>sampled</strong> answers per worker item (seed per round/item/try), apply each, run the approved check, keep the first that passes and roll the files back otherwise. Report adds <code>candidateCalls</code>, <code>candidateWins</code>. Measured on 80 LCB easy problems with Qwen2.5-Coder-1.5B: 13.75% → 42.5% pass, about 2.75x time and 3.8x tokens (<a href="../features/accuracy-modes.html">feature page</a>).</td>
+<td>ACC-1, accuracy over speed: when a round's check fails, ask up to N-1 more <strong>sampled</strong> answers per worker item (seed per round/item/try), apply each, run the approved check, keep the first that passes and roll the files back otherwise. Report adds <code>candidateCalls</code>, <code>candidateWins</code>. Measured on 80 LCB easy problems with Qwen2.5-Coder-1.5B: 13.75% → 42.5% pass; all 80 problems together took about 2.75x the time and 3.8x the tokens. A problem whose first answer passes costs nothing extra, so one whose first answer fails costs more than this average (<a href="../features/accuracy-modes.html">feature page</a>).</td>
 <td>Bounded (8). Each candidate runs only the approved check, same file rules as <code>FILE:</code>/<code>EDIT:</code> answers; files are snapshotted and restored byte for byte, so a failed candidate leaves nothing behind (CWE-20, CWE-22).</td>
 </tr>
 <tr>

@@ -288,7 +288,7 @@ app crate itself, which needs the WebKitGTK packages, is built and tested in <co
 <tr>
 <td>Setup Node</td>
 <td><code>actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0</code>, <code>node-version: &quot;22&quot;</code></td>
-<td>SHA-pinned like the checkout. Node.js 22 meets both <code>engines</code> fields (22.5 for the root, 22.13 for <code>claude-rust/</code>). No npm cache is used, so no cache written by another run can feed the install.</td>
+<td>SHA-pinned like the checkout. The newest Node.js 22 meets every <code>engines</code> field (22.13 or newer for the root, <code>claude-ui/</code> and <code>claude-rust/</code>). No npm cache is used, so no cache written by another run can feed the install.</td>
 </tr>
 <tr>
 <td>Install npm dependencies from the lock files</td>

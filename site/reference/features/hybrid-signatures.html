@@ -178,12 +178,12 @@ list, then the format's own content checks (scope, caps, Merkle root, consent re
 </tr>
 <tr>
 <td>Stolen or swapped private key</td>
-<td>ML-DSA-65 key files are created owner-only (0600, or a protected owner-only DACL on Windows) before any key byte is written, never overwritten; a key others can read or replace is refused (<code>bad_key</code>), not re-locked</td>
+<td>ML-DSA-65 key files are created owner-only (0600, or a protected owner-only DACL on Windows) before any key byte is written, never overwritten; a key that others can read or replace is refused and not re-locked: ML-DSA-65 keys with <code>bad_key</code>, the Ed25519 keys of catdb, sitelearn and embodb with <code>key_not_private</code> (since 2026-12-26 on Unix and on Windows)</td>
 <td>CWE-732, CWE-367, NIST SC-12</td>
 </tr>
 <tr>
 <td>Error text leaking key material</td>
-<td>Fixed codes only (<code>bad_bundle</code>, <code>bad_archive</code>, <code>bad_pack</code>, <code>pq_required</code>, <code>bad_key</code>)</td>
+<td>Fixed codes only (<code>bad_bundle</code>, <code>bad_archive</code>, <code>bad_pack</code>, <code>pq_required</code>, <code>bad_key</code>, <code>key_not_private</code>)</td>
 <td>CWE-209, CWE-532</td>
 </tr>
 <tr>
@@ -213,6 +213,9 @@ nexus-embodb pack-verify --<span class="hljs-keyword">in</span> notepad.nxemb --
 <p><code>NEXUS_REQUIRE_PQ</code> is read on every verification. <code>1</code>, <code>true</code>, <code>yes</code>, <code>on</code> turn it on; unset, empty, <code>0</code>, <code>false</code>,
 <code>no</code>, <code>off</code> leave it off; any other value counts as on. With it on, a peer that still sends v1 files is ignored
 (<code>refused_by_local_policy</code> in the swarm logs), not struck: an old peer is not a hostile peer.</p>
+<p><code>.nxu</code> updates have two signatures in a format of their own (<a href="../files/nxu-format.html">nxu-format</a>). Until 2026-12-26
+they did not follow this switch. Now every check of such a file does: the <code>update</code> commands, the routes of the server,
+updates of the network and adapters that are loaded at a start.</p>
 <p>Program APIs: <code>lesson_bundle::verify_with</code>, <code>bundle::verify_with</code> (sitelearn), <code>pack::verify_head_with</code>,
 <code>archive::verify_and_attach_archive_with</code> and <code>catdb_snapshot_routes::verify_manifest_signatures</code> take an explicit
 <code>nexus_pq_sign::Policy</code>; the older names read the environment.</p>
@@ -295,6 +298,16 @@ re-publishing.</li>
 <td><code>bad_key</code> on export</td>
 <td><code>*-mldsa65.pk8</code> is damaged, owned by another account, or readable by others</td>
 <td>Check its owner and mode (<code>chmod 600</code>); a damaged key is never replaced automatically: move it away only if you accept a new publisher identity</td>
+</tr>
+<tr>
+<td><code>key_not_private</code></td>
+<td>Another account can read or change the Ed25519 key (<code>lessons-signing.key</code>, <code>sitelearn-signing.key</code>, <code>embodb-signing.key</code>), or owns it</td>
+<td>Treat it as copied: move it away, a new one is made at the next export, and tell the nodes that trust you the new key. Only if you are sure that nobody used the access, lock it: Unix <code>chmod 600 KEY</code>, Windows <code>icacls KEY /inheritance:r /grant:r &quot;%USERNAME%:F&quot;</code></td>
+</tr>
+<tr>
+<td><code>pq_required</code> for an update file (<code>.nxu</code>) of your own</td>
+<td>It was written before 2026-12-26 by a job of the runtime server or the desktop, or with <code>--classical</code></td>
+<td>Sign the adapter again with <a href="../commands/update.html#update-sign"><code>nexus-runtime update sign</code></a>, or train or combine again. For an update of somebody else ask its publisher</td>
 </tr>
 <tr>
 <td><code>bad_bundle</code> / <code>bad_pack</code> from an old node</td>

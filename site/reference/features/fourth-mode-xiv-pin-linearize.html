@@ -172,16 +172,16 @@ a follow-up.</p>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Pin cells 0-1 and 4 of a model file (DRAM), list, unpin.</span>
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;pin_id&quot;:&quot;law&quot;,&quot;file&quot;:&quot;model.nxm&quot;,&quot;domain&quot;:&quot;law&quot;,&quot;cells&quot;:[[0,1],[4,4]]}&#x27;</span> http://127.0.0.1:11434/v1/nexus/slices/pin
+  -d <span class="hljs-string">&#x27;{&quot;pin_id&quot;:&quot;law&quot;,&quot;file&quot;:&quot;model.nxm&quot;,&quot;domain&quot;:&quot;law&quot;,&quot;cells&quot;:[[0,1],[4,4]]}&#x27;</span> http://127.0.0.1:11436/v1/nexus/slices/pin
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;list&quot;}&#x27;</span> http://127.0.0.1:11434/v1/nexus/slices/pin
+  -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;list&quot;}&#x27;</span> http://127.0.0.1:11436/v1/nexus/slices/pin
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;unpin&quot;,&quot;pin_id&quot;:&quot;law&quot;}&#x27;</span> http://127.0.0.1:11434/v1/nexus/slices/pin
+  -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;unpin&quot;,&quot;pin_id&quot;:&quot;law&quot;}&#x27;</span> http://127.0.0.1:11436/v1/nexus/slices/pin
 
 <span class="hljs-comment"># Linearise layers 0 and 1 of a HF folder in the models folder.</span>
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
   -d <span class="hljs-string">&#x27;{&quot;source&quot;:&quot;my-llama&quot;,&quot;out&quot;:&quot;my-llama-ssm.safetensors&quot;,&quot;layers&quot;:[0,1],&quot;calib_seqs&quot;:16,&quot;seq_len&quot;:48,&quot;seed&quot;:7}&#x27;</span> \
-  http://127.0.0.1:11434/v1/nexus/convert/linearize-ssm</code></pre></div>
+  http://127.0.0.1:11436/v1/nexus/convert/linearize-ssm</code></pre></div>
 <p>Body fields of <code>linearize-ssm</code>: <code>source</code>, <code>out</code> (required), <code>layers</code> (default all, at most 64), <code>feature</code>
 (<code>taylor2</code> | <code>taylor1</code> | <code>elu1</code>), <code>calib_seqs</code> (3..=16, default 8), <code>seq_len</code> (8..=128, default 32), <code>seed</code>, and <code>ridge</code>
 (0 &lt; r ≤ 10, default 0.01).</p>

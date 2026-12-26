@@ -130,8 +130,9 @@ children of mitosis, dormant cells of apoptosis, revoked cells of unlearn, cells
 for engram mount (<code>seg4:&lt;pack&gt;</code>), query hits, respond citations and unlearn tombstones (<code>seg4:&lt;pack&gt;#&lt;key&gt;</code>). Headers:
 <code>x-nexus-cells</code>, <code>x-nexus-engram-nodes</code> (<code>none</code> when empty, first 64 listed), <code>x-nexus-attribution</code>
 (<code>cells=N;engrams=M;truncated=…;digest=&lt;16 hex&gt;</code>).</li>
-<li><strong>Backpressure (16).</strong> <code>power_budget</code> reads <code>/proc/meminfo</code>, thermal zones and the battery (or <code>NEXUS_XIV_PROPRIO_ROOT</code> laid out
-like <code>/</code>). Width factor 1.0 / 0.75 / 0.5 / 0.25 → level 0..3; concurrency cap = cores × factor. Level 3 sheds every non-GET
+<li><strong>Backpressure (16).</strong> <code>power_budget</code> reads <code>/proc/meminfo</code>, thermal zones and the battery on Linux (or
+<code>NEXUS_XIV_PROPRIO_ROOT</code> laid out like <code>/</code>), and RAM and the battery on Windows.
+Width factor 1.0 / 0.75 / 0.5 / 0.25 → level 0..3; concurrency cap = cores × factor. Level 3 sheds every non-GET
 call (<code>503 backpressure_shed</code>, <code>retry-after: 5</code>); above the cap any call is shed (<code>retry-after: 1</code>). The slice planner
 (<code>ram_ceiling::fit_now</code>, used by <code>slices/configure</code> and <code>sweeps/start</code>) uses the probe's available RAM × factor, so <code>#B</code> is
 halved further under pressure. <code>x-nexus-proprioception: factor=…;level=…;ram_free=…;concurrency=…;measured=…</code>.</li>
@@ -208,19 +209,19 @@ handler (inside the savepoint) every prompt runs greedily on the model; the call
 <span class="hljs-built_in">export</span> NEXUS_XIV_CANARY_SUITE=<span class="hljs-variable">$HOME</span>/.nexus/canary-128.json          <span class="hljs-comment"># column 19</span>
 <span class="hljs-built_in">export</span> NEXUS_XIV_BACKPRESSURE_ALWAYS=1                <span class="hljs-comment"># column 16 on every call</span>
 
-<span class="hljs-comment"># Answer through shared memory</span>
+<span class="hljs-comment"># Answer through shared memory (these routes are on the runtime, default port 11436, not on the proxy)</span>
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&quot;x-nexus-wire: shm&quot;</span> \
-  http://127.0.0.1:11435/v1/nexus/state/commits
+  http://127.0.0.1:11436/v1/nexus/state/commits
 <span class="hljs-comment"># -&gt; {&quot;wire&quot;:&quot;nexus-wire-v1&quot;,&quot;art&quot;:&quot;art_3f1c…&quot;,&quot;len&quot;:…}; read /dev/shm/nexus-wire/art_3f1c…</span>
 
 <span class="hljs-comment"># A state change that is reverted if anything fails afterwards, with the canary gate</span>
 curl -s -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&quot;x-nexus-savepoint: 1&quot;</span> -H <span class="hljs-string">&quot;x-nexus-canary: 1&quot;</span> \
   -H <span class="hljs-string">&quot;content-type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;branch_name&quot;:&quot;try&quot;,&quot;ssm_delta&quot;:[1.0]}&#x27;</span> \
-  http://127.0.0.1:11435/v1/nexus/state/fork
+  http://127.0.0.1:11436/v1/nexus/state/fork
 
 <span class="hljs-comment"># Reproducible answer with digest</span>
 curl -si -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&quot;x-nexus-deterministic: 1&quot;</span> -H <span class="hljs-string">&quot;x-nexus-seed: 7&quot;</span> \
-  http://127.0.0.1:11435/v1/nexus/growth/certificate | grep -i x-nexus-output-digest</code></pre></div>
+  http://127.0.0.1:11436/v1/nexus/growth/certificate | grep -i x-nexus-output-digest</code></pre></div>
 <h2 id="4a-on-nexus-proxy">4a. On nexus-proxy</h2>
 <p>The proxy compiles the same <code>xiv_engine.rs</code> (via <code>#[path]</code>). Its savepoint participant is
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/xiv_proxy_host.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-proxy/src/xiv_proxy_host.rs</code></a>: a snapshot is a private in-memory

@@ -335,7 +335,8 @@ person anywhere (CWE-601).</p>
 <p><code>CATALOG_HOSTS</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/shared/catalog.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/shared/catalog.ts</code></a>. Read by
 <code>catalog.search</code> in the shell and by the shell's own request filter (section 5). A catalog request is made only when the
 person types a search in Models › Get models, and only while Settings › Privacy › Search model catalogs
-(<code>privacy.allowCatalogSearch</code>, on by default) is on; with the switch off the shell refuses every catalog request.</p>
+(<code>privacy.allowCatalogSearch</code>, off by default since 2026-11-23) is on; with the switch off the shell refuses every
+catalog request.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -363,6 +364,62 @@ person types a search in Models › Get models, and only while Settings › Priv
 <p>Rules: <code>https:</code> only, exact host, no credentials or port, redirects refused, the query trimmed to 100 characters and
 URL-encoded, answers capped in size and time and normalised to at most 50 rows with links rebuilt from the model id
 (CWE-918, CWE-601).</p>
+<p>Models › Discover asks more catalogs, under the same switch. Its hosts are in <code>SourceId::allows_host</code>
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/model_sources.rs" rel="noopener noreferrer" class="src-link"><code>claude-rust/core/src/model_sources.rs</code></a>); a search sends:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Host of the search</th>
+<th>What is sent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hugging Face</td>
+<td><code>huggingface.co</code>, or the mirror from the settings</td>
+<td>the words and filters</td>
+</tr>
+<tr>
+<td>Docker Hub</td>
+<td><code>hub.docker.com</code></td>
+<td>the words</td>
+</tr>
+<tr>
+<td>ModelScope</td>
+<td><code>www.modelscope.cn</code></td>
+<td>the words and filters</td>
+</tr>
+<tr>
+<td>Civitai</td>
+<td><code>civitai.com</code></td>
+<td>the words and filters</td>
+</tr>
+<tr>
+<td>Kaggle</td>
+<td><code>www.kaggle.com</code></td>
+<td>the words</td>
+</tr>
+<tr>
+<td>Ollama</td>
+<td><code>registry.ollama.ai</code></td>
+<td>the model name that was typed</td>
+</tr>
+<tr>
+<td>Cloud</td>
+<td><code>openrouter.ai</code></td>
+<td>nothing; the whole list is loaded and searched on this computer</td>
+</tr>
+<tr>
+<td>LocalAI gallery</td>
+<td>none</td>
+<td>nothing; a copy of the gallery is searched on this computer</td>
+</tr>
+</tbody>
+</table></div>
+<p>&quot;All sources&quot; asks Hugging Face, Docker Hub and ModelScope at once. The text of the switch in Settings and in the first
+setup is <code>CATALOG_SEARCH_SENDS</code> in <code>claude-ui/src/lib/hubModels.ts</code>; a test keeps every source in it, so change the text
+when you add a source (CWE-359).</p>
 <h2 id="3-content-security-policy-of-the-app-window">3. Content-Security-Policy of the app window</h2>
 <p><code>STRICT_CSP</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/shared/csp.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/shared/csp.ts</code></a>. Written into the built
 <code>index.html</code> by <code>claude-ui/vite.config.ts</code>, sent as a response header by the Electron <code>app://</code> handler

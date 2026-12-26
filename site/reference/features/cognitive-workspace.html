@@ -77,7 +77,7 @@ and <code>load_extension</code> are refused; queries must be read-only. Only the
 <li><strong>Fail closed:</strong> a revert or merge that fails leaves the working database and context as they were.</li>
 </ul>
 <h2 id="4-how-to-use-it">4. How to use it</h2>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">T=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span>; U=http://127.0.0.1:11434/v1/nexus/state
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">T=<span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span>; U=http://127.0.0.1:11436/v1/nexus/state
 curl -sH <span class="hljs-string">&quot;<span class="hljs-variable">$T</span>&quot;</span> -X POST <span class="hljs-variable">$U</span>/workspace/enable
 curl -sH <span class="hljs-string">&quot;<span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;sql&quot;:&quot;CREATE TABLE facts (id INTEGER PRIMARY KEY, v TEXT)&quot;}&#x27;</span> <span class="hljs-variable">$U</span>/db/execute
 curl -sH <span class="hljs-string">&quot;<span class="hljs-variable">$T</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;tokens&quot;:[1,2,3]}&#x27;</span> <span class="hljs-variable">$U</span>/context

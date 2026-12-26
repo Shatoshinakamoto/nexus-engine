@@ -156,6 +156,8 @@ change settings with a review step. It is made of two folders:</p>
 </tr>
 </tbody>
 </table></div>
+<p>The pictures were taken by 20 December 2026. The Runtime page has changed since: the line &quot;GPU offload 50 %&quot; under &quot;Current
+settings&quot; is gone, because no code used that number.</p>
 <h2 id="2-how-it-works">2. How it works</h2>
 <h3 id="electron-shell-removed">Electron shell (removed)</h3>
 <p>Until 2026-11-24 an Electron 45 shell in <code>claude-electron/</code> ran the same interface with the same 34 bridge methods,
@@ -529,8 +531,8 @@ make the app certified against any of them; that needs a formal assessment.</p>
 <p>Requirements: Node.js 22.13 or newer (23.4+ and 24+ also work), npm, and the NEXUS services built from this repository
 (<code>cargo build --release -p nexus-proxy -p nexus-runtime</code>). Linux needs a running keyring (GNOME Keyring or KWallet)
 for keys and the vault. The MCP gateway bundle needs <code>npm ci --ignore-scripts</code> once in the repository root (its
-packages, from the root <code>package-lock.json</code>). The Tauri shell refuses to start the gateway on an older Node.js; building
-the interface alone works from 22.5.</p>
+packages, from the root <code>package-lock.json</code>). The Tauri shell refuses to start the gateway on an older Node.js, and
+<code>claude-ui/package.json</code> asks for the same versions to build the interface.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Build the shared interface.</span>
 <span class="hljs-built_in">cd</span> claude-ui &amp;&amp; npm ci &amp;&amp; npm run build
 </code></pre></div>

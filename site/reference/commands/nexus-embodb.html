@@ -175,13 +175,18 @@ it the narrowest root that covers the task.</p>
 </tr>
 <tr>
 <td><code>vault-put</code></td>
-<td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--name NAME</code> (lower-case dotted, &lt;= 96 B), <code>--allow TARGET</code> (repeatable, required: <code>app:&lt;id&gt;</code>, <code>site:&lt;host&gt;</code> or <code>site:*.&lt;domain&gt;</code>, &lt;= 32), <code>--ask-first</code> (off), <code>--max-per-day N</code> (1..1000, default 20)</td>
-<td>Stores or replaces a fact (EMB-17). The VALUE is read from the first line of stdin (&lt;= 4 KiB), never from an argument. Encrypted with AES-256-GCM; key <code>embodb-vault.key</code> in <code>--key-dir</code> (created on first use, 0600 / owner-only ACL)</td>
+<td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--name NAME</code> (lower-case dotted, &lt;= 96 B), <code>--allow TARGET</code> (repeatable, required: <code>app:&lt;id&gt;</code>, <code>site:&lt;host&gt;</code> or <code>site:*.&lt;domain&gt;</code>, &lt;= 32), <code>--ask-first</code> (off), <code>--max-per-day N</code> (1..1000, default 20), <code>--loosen</code> (off)</td>
+<td>Stores or replaces a fact (EMB-17). When the fact exists, state all its rules again: if it would stop asking first or could be used more often per day, or if its old rules cannot be read, nothing is stored and the exit code is 1 (<code>rules_would_loosen</code>) unless you add <code>--loosen</code>. The VALUE is read from the first line of stdin (&lt;= 4 KiB), never from an argument. Encrypted with AES-256-GCM and sealed together with the field's rules; key <code>embodb-vault.key</code> in <code>--key-dir</code> (created on first use, 0600 / owner-only ACL)</td>
+</tr>
+<tr>
+<td><code>vault-rules</code></td>
+<td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--name NAME</code>, <code>--allow TARGET</code> (repeatable, required; replaces the old list), <code>--ask-first</code> (off), <code>--max-per-day N</code> (1..1000, default 20), <code>--loosen</code> (off)</td>
+<td>Gives a stored fact new rules without typing the value again. Also needed once for each fact that a version before 2026-12-26 stored (<code>rules_not_sealed</code>): the rules in the file are not taken over, because they were not protected. All rules are stated anew, so repeat <code>--ask-first</code> and <code>--max-per-day</code> if the fact had them. Prints the old and the new rules; <code>old_proven</code> is false when the old ones come from an unsealed row. When the fact would stop asking first or could be used more often per day than before, nothing is changed and the exit code is 1 (<code>rules_would_loosen</code>) unless you add <code>--loosen</code>. A longer list of targets is not held back, because you type it out. For the person only, no MCP tool does it</td>
 </tr>
 <tr>
 <td><code>vault-list</code></td>
 <td><code>--vault FILE</code>, <code>--key-dir DIR</code></td>
-<td>Names, policies and uses in the last 24 h; never values</td>
+<td>Names, rules and uses in the last 24 h; never values. A field whose rules cannot be trusted has <code>policy: null</code> and a <code>problem</code>: <code>rules_not_sealed</code> or <code>crypto</code> (changed in the file, or another key). A changed row does not hide the others; a name that is no field name is shown as <code>(unreadable name)</code></td>
 </tr>
 <tr>
 <td><code>vault-forget</code></td>
@@ -196,7 +201,7 @@ it the narrowest root that covers the task.</p>
 <tr>
 <td><code>vault-scan</code></td>
 <td><code>--vault FILE</code>, <code>--key-dir DIR</code>, <code>--file FILE</code> (&lt;= 64 KiB)</td>
-<td>Leak check: names of fields whose value appears in the file (transcript, log, pack); never the values</td>
+<td>Leak check: <code>leaked_fields</code> names the fields whose value appears in the file (transcript, log, pack), <code>unchecked_fields</code> those whose value could not be opened; never the values. The exit code is 0 only when nothing was found and every field could be opened: with a leaked field it is 1 (<code>fields_leaked</code>), with an unchecked one 1 (<code>fields_not_checked</code>), because the file may still hold that value. <code>too_short_fields</code> names the fields whose value has fewer than 4 bytes; they are not looked for and do not change the exit code</td>
 </tr>
 <tr>
 <td><code>vault-fill</code></td>
@@ -206,7 +211,7 @@ it the narrowest root that covers the task.</p>
 <tr>
 <td><code>pack-key</code></td>
 <td><code>--key-dir DIR</code></td>
-<td>Prints this machine's pack public key and, since 2026-12-13, the ML-DSA-65 key id (<code>pq_alg</code>, <code>pq_key_id</code>; <code>embodb-signing-mldsa65.pk8</code> is created owner-only next to the Ed25519 key) (creates the folder and <code>embodb-signing.key</code> on first use: 0600 on Unix, an owner-only ACL with inheritance off on Windows, re-applied on every load; a new key folder is owner-only too, and a key owned by another account is refused with <code>bad_key</code>) (EMB-14)</td>
+<td>Prints this machine's pack public key and, since 2026-12-13, the ML-DSA-65 key id (<code>pq_alg</code>, <code>pq_key_id</code>; <code>embodb-signing-mldsa65.pk8</code> is created owner-only next to the Ed25519 key) (creates the folder and <code>embodb-signing.key</code> on first use: 0600 on Unix, an owner-only ACL with inheritance off on Windows; a new key folder is owner-only too. An existing Ed25519 key that another account can read or change, or owns, is refused with <code>key_not_private</code> on Unix and on Windows, an ML-DSA-65 key with <code>bad_key</code>; since 2026-12-26 Windows does not lock such a file again by itself) (EMB-14)</td>
 </tr>
 <tr>
 <td><code>pack-export</code></td>
@@ -259,6 +264,11 @@ it the narrowest root that covers the task.</p>
 <td><code>--approved</code></td>
 <td>releases <code>ask_first</code> fields</td>
 <td>pass it only after the person said yes for this fill</td>
+</tr>
+<tr>
+<td><code>--loosen</code></td>
+<td>the field may stop asking you, or be used more often per day</td>
+<td>read the printed old rules first; not needed for tighter rules</td>
 </tr>
 <tr>
 <td><code>--allow site:*.&lt;domain&gt;</code></td>
