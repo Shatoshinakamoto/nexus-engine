@@ -18,6 +18,10 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 | `aliases` | object | `{}` | ≤ 128 | no | Client model name (exact, or prefix ending in `*`) → combo or `provider/model`. E.g. `"claude-*": "local"` for Claude Code, `"gemini-*": "local"` for Gemini CLI (`NTI-99`). Longest prefix wins; up to 3 hops. |
 | `default_model` | string | none | combo or `provider/model` | no | Used when nothing matches. |
 | `settings` | object | see below | — | no | Router behaviour. |
+| `prices` | object | `{}` | `provider/model`, or a prefix ending in `*` → `{"in": n, "out": n}` in US dollars per million tokens, ≥ 0 | no | Prices for limits, records and `lowest-cost`. Beats the price file. Added 2026-12-26. |
+| `price_file` | string | none | absolute path | no | LiteLLM's `model_prices_and_context_window.json` on this computer. Only read, never downloaded; capped in size (CWE-400). |
+| `budgets` | array | `[]` | `{"scope": "all"\|"provider:<id>"\|"client:<name>", "usd": n, "period": "day"\|"month"}` | no | Spending limits, days and months in UTC. Recommended with any paid provider (CWE-770, OWASP LLM10). |
+| `clients` | array | `[]` | `{"name", "key_sha256", "models": [...], "per_minute": n}` | no | Apps with their own key. Not empty = every client needs a key. Holds hashes, never keys (CWE-256). `models` empty = all; `per_minute` 0 = no limit. |
 | `pool` | object | off | see below | no | Warm pool (NEXUS): models kept loaded together. |
 
 ## `providers[]`
@@ -38,7 +42,7 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 | Key | Type | Default | Allowed | Required | Description |
 |---|---|---|---|---|---|
 | `name` | string | — | letters, digits, `-` `_` `.` `:`, unique | yes | Model name clients send. |
-| `strategy` | string | — | `fallback`, `round-robin`, `smart`, `fusion`, `warm-first`, `swarm` | yes | How members are ordered. `swarm`: the `lead`-tagged (or first) member answers and may delegate to the others. |
+| `strategy` | string | — | `fallback`, `round-robin`, `smart`, `fusion`, `warm-first`, `swarm`, `lowest-cost`, `least-busy`, `lowest-latency` | yes | How members are ordered. `swarm`: the `lead`-tagged (or first) member answers and may delegate to the others. |
 | `models` | array | — | 1..32 of `"provider/model"` or `{"model": "...", "tags": [...]}` (≤ 16 tags) | yes | Members. Tags for smart: `code`, `chat`, `vision`, `long`, `fast`, `reasoning`, `tools`. |
 | `sticky_limit` | int | 1 | ≥ 1 | no | Round robin: requests per member before rotating. |
 | `smart.policy` | string | `smart` | `smart`, `strict`, `per-turn` | no | Stickiness per session. |
@@ -65,6 +69,7 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 | `local_round_robin_warm_only` | bool | `true` | — | Round robin rotates only among loaded local models. |
 | `warm_first_everywhere` | bool | `false` | — | All strategies (not fusion) prefer loaded members when the head is cold. |
 | `rescue_text_tool_calls` | bool | `true` | — | Convert a whole-answer JSON tool call written as text into a real tool call, only for offered tools. |
+| `failure_limit` | int | 3 | 0..100 (0 = off) | Failures in a row after which a member goes to the end of the order for `cooldown_default_s`. |
 | `cooldown_max_s` | int | 300 | 0..3600 (0 = off) | After a member answers HTTP 429 or 503 it is moved to the end of the order for the `Retry-After` seconds it sent, at most this long; it is never removed, so it stays the last resort. Added 2026-12-12 (`NTI-21`). Availability: stops every request paying a wasted round trip to a rate-limited provider. |
 | `cooldown_default_s` | int | 30 | 1..3600 | Cooldown when the 429/503 has no usable `Retry-After` (only delta-seconds are read; dates and long values fall back to this). |
 

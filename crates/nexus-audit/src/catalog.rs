@@ -161,7 +161,9 @@ pub fn name_matches(marker: &str, rel: &str) -> bool {
 pub fn ext_matches(exts: &[String], rel: &str) -> bool {
     let base = rel.rsplit('/').next().unwrap_or(rel);
     exts.iter().any(|e| {
-        e == "*" || base == e || (e.starts_with('.') && base.len() > e.len() && base.ends_with(e.as_str()))
+        e == "*"
+            || base == e
+            || (e.starts_with('.') && base.len() > e.len() && base.ends_with(e.as_str()))
     })
 }
 
@@ -192,8 +194,15 @@ mod tests {
             assert!(tools.contains(id.as_str()), "unknown tool {id}");
         }
         for t in &c.types {
-            assert!(!t.files.is_empty() || !t.content.is_empty(), "{} has no marker", t.id);
-            assert!(matches!(t.isolation.as_str(), "process" | "container" | "vm"));
+            assert!(
+                !t.files.is_empty() || !t.content.is_empty(),
+                "{} has no marker",
+                t.id
+            );
+            assert!(matches!(
+                t.isolation.as_str(),
+                "process" | "container" | "vm"
+            ));
             assert_eq!(t.review.len(), 3, "{}", t.id);
             for m in &t.content {
                 Regex::new(&m.pattern).unwrap_or_else(|e| panic!("{}: {e}", t.id));
@@ -203,10 +212,17 @@ mod tests {
             assert!(matches!(t.needs.as_str(), "none" | "rules" | "advisory-db"));
             assert!(matches!(t.depth.as_str(), "quick" | "standard" | "deep"));
             // SECURITY: no catalogue command may start a shell (CWE-78).
-            assert!(!matches!(t.bin.as_str(), "sh" | "bash" | "cmd" | "powershell"));
+            assert!(!matches!(
+                t.bin.as_str(),
+                "sh" | "bash" | "cmd" | "powershell"
+            ));
         }
         for r in &c.rules {
-            assert!(matches!(r.level.as_str(), "error" | "warning" | "note"), "{}", r.id);
+            assert!(
+                matches!(r.level.as_str(), "error" | "warning" | "note"),
+                "{}",
+                r.id
+            );
             assert!(r.cwe.starts_with("CWE-"), "{}", r.id);
         }
         assert_eq!(compiled_rules().len(), c.rules.len());
@@ -218,10 +234,19 @@ mod tests {
         assert!(!name_matches("Cargo.toml", "a/xCargo.toml"));
         assert!(name_matches("*.bpf.c", "src/x.bpf.c"));
         assert!(!name_matches("*.c", ".c"));
-        assert!(name_matches(".github/workflows/*", ".github/workflows/ci.yml"));
-        assert!(!name_matches(".github/workflows/*", "github/workflows/ci.yml"));
+        assert!(name_matches(
+            ".github/workflows/*",
+            ".github/workflows/ci.yml"
+        ));
+        assert!(!name_matches(
+            ".github/workflows/*",
+            "github/workflows/ci.yml"
+        ));
         assert!(name_matches("debian/control", "pkg/debian/control"));
-        assert!(ext_matches(&["Dockerfile".into(), ".sh".into()], "x/Dockerfile"));
+        assert!(ext_matches(
+            &["Dockerfile".into(), ".sh".into()],
+            "x/Dockerfile"
+        ));
         assert!(!ext_matches(&[".sh".into()], "x/push"));
     }
 }

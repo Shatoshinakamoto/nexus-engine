@@ -338,7 +338,16 @@ async fn run_task(
     let r = tokio::time::timeout(timeout, async {
         match target {
             Target::Model(m) => {
-                call_collect(s, cfg, &format!("bench_{}", t.id), t.body.clone(), m, None, None).await
+                call_collect(
+                    s,
+                    cfg,
+                    &format!("bench_{}", t.id),
+                    t.body.clone(),
+                    m,
+                    None,
+                    None,
+                )
+                .await
             }
             Target::Swarm(combo) => run_swarm(s, combo, t.body.clone()).await,
         }

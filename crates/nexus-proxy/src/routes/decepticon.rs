@@ -333,7 +333,9 @@ async fn handle_start(
     }
     // Scanners can run for minutes: keep them off the threads that serve other requests (CWE-400).
     let ran = tokio::task::spawn_blocking(move || {
-        let r = session.run_passive_phase(now_ms()).map_err(|e| e.to_string());
+        let r = session
+            .run_passive_phase(now_ms())
+            .map_err(|e| e.to_string());
         (session, r)
     })
     .await;
@@ -402,7 +404,10 @@ async fn handle_approve(
     let ran = tokio::task::spawn_blocking(move || {
         // Out of the table while it runs, so that other sessions are not held up and one session runs one step.
         let Some(mut session) = sessions.lock().unwrap().remove(&req.session_id) else {
-            return Err((StatusCode::NOT_FOUND, "session not found, or a step of it is running"));
+            return Err((
+                StatusCode::NOT_FOUND,
+                "session not found, or a step of it is running",
+            ));
         };
         let in_range = req.step_index < session.plan.steps.len();
         let r = in_range.then(|| {

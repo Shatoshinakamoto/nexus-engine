@@ -58,7 +58,12 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits { timeout_s: 900, memory_mb: 8192, cpus: 4, file_mb: 2048 }
+        Limits {
+            timeout_s: 900,
+            memory_mb: 8192,
+            cpus: 4,
+            file_mb: 2048,
+        }
     }
 }
 
@@ -114,7 +119,9 @@ pub fn check_image(image: &str) -> Result<(), String> {
     let name_ok = !name.is_empty()
         && name.len() <= 200
         && name.starts_with(|c: char| c.is_ascii_alphanumeric())
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '/' | ':'));
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '/' | ':'));
     if !name_ok || digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err("the image name or its digest is not valid".into());
     }
@@ -125,20 +132,40 @@ pub fn check_image(image: &str) -> Result<(), String> {
 fn mount_path(p: &Path) -> Result<&str, String> {
     let s = p.to_str().ok_or("a folder name is not valid text")?;
     if !p.is_absolute() || s.contains(['\0', '\n', ',', '"']) {
-        return Err(format!("this path cannot be mounted: {}", crate::clean(s, 200)));
+        return Err(format!(
+            "this path cannot be mounted: {}",
+            crate::clean(s, 200)
+        ));
     }
     Ok(s)
 }
 
 /// System folders a program from this computer needs. `/etc` is not mounted as a whole: it holds host names,
 /// accounts and sometimes secrets.
-const ETC_FILES: &[&str] = &["/etc/alternatives", "/etc/ld.so.cache", "/etc/ld.so.conf", "/etc/ld.so.conf.d", "/etc/perl"];
+const ETC_FILES: &[&str] = &[
+    "/etc/alternatives",
+    "/etc/ld.so.cache",
+    "/etc/ld.so.conf",
+    "/etc/ld.so.conf.d",
+    "/etc/perl",
+];
 
 /// Builds the bubblewrap command line.
 pub fn bwrap_args(job: &Job, disable_userns: bool) -> Result<Vec<String>, String> {
     let mut a: Vec<String> = [
-        "--unshare-all", "--unshare-user", "--uid", "65534", "--gid", "65534", "--die-with-parent", "--new-session",
-        "--cap-drop", "ALL", "--clearenv", "--hostname", "audit",
+        "--unshare-all",
+        "--unshare-user",
+        "--uid",
+        "65534",
+        "--gid",
+        "65534",
+        "--die-with-parent",
+        "--new-session",
+        "--cap-drop",
+        "ALL",
+        "--clearenv",
+        "--hostname",
+        "audit",
     ]
     .map(String::from)
     .to_vec();
@@ -162,7 +189,9 @@ pub fn bwrap_args(job: &Job, disable_userns: bool) -> Result<Vec<String>, String
     for f in ETC_FILES {
         add(&["--ro-bind-try", f, f]);
     }
-    add(&["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--dir", "/work"]);
+    add(&[
+        "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--dir", "/work",
+    ]);
     for (host, inside) in &job.read_only {
         add(&["--ro-bind", mount_path(host)?, inside]);
     }
@@ -170,8 +199,17 @@ pub fn bwrap_args(job: &Job, disable_userns: bool) -> Result<Vec<String>, String
     if job.kvm {
         add(&["--dev-bind-try", "/dev/kvm", "/dev/kvm"]);
     }
-    add(&["--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "--setenv", "HOME", "/tmp"]);
-    add(&["--setenv", "LC_ALL", "C.UTF-8", "--setenv", "TMPDIR", "/tmp"]);
+    add(&[
+        "--setenv",
+        "PATH",
+        "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "--setenv",
+        "HOME",
+        "/tmp",
+    ]);
+    add(&[
+        "--setenv", "LC_ALL", "C.UTF-8", "--setenv", "TMPDIR", "/tmp",
+    ]);
     for (k, v) in &job.env {
         add(&["--setenv", k, v]);
     }
@@ -181,7 +219,8 @@ pub fn bwrap_args(job: &Job, disable_userns: bool) -> Result<Vec<String>, String
 }
 
 fn mount_text(p: &Path) -> Result<&str, String> {
-    p.to_str().ok_or_else(|| "a system folder name is not valid text".to_string())
+    p.to_str()
+        .ok_or_else(|| "a system folder name is not valid text".to_string())
 }
 
 /// Builds the Podman or Docker command line (after the program name).
@@ -189,12 +228,22 @@ pub fn container_args(job: &Job, name: &str) -> Result<Vec<String>, String> {
     if job.local_network {
         return Err("containers never get this computer's network".into());
     }
-    let image = job.image.as_deref().ok_or("no container image was given for this tool")?;
+    let image = job
+        .image
+        .as_deref()
+        .ok_or("no container image was given for this tool")?;
     check_image(image)?;
     let l = job.limits;
-    let mut a: Vec<String> = ["run", "--rm", "--pull=never", "--network=none", "--read-only", "--cap-drop=ALL"]
-        .map(String::from)
-        .to_vec();
+    let mut a: Vec<String> = [
+        "run",
+        "--rm",
+        "--pull=never",
+        "--network=none",
+        "--read-only",
+        "--cap-drop=ALL",
+    ]
+    .map(String::from)
+    .to_vec();
     a.extend([
         "--security-opt=no-new-privileges".to_string(),
         "--pids-limit=1024".into(),
@@ -208,9 +257,15 @@ pub fn container_args(job: &Job, name: &str) -> Result<Vec<String>, String> {
         "--env=HOME=/tmp".into(),
     ]);
     for (host, inside) in &job.read_only {
-        a.push(format!("--mount=type=bind,source={},target={inside},readonly", mount_path(host)?));
+        a.push(format!(
+            "--mount=type=bind,source={},target={inside},readonly",
+            mount_path(host)?
+        ));
     }
-    a.push(format!("--mount=type=bind,source={},target={OUT}", mount_path(&job.out)?));
+    a.push(format!(
+        "--mount=type=bind,source={},target={OUT}",
+        mount_path(&job.out)?
+    ));
     for (k, v) in &job.env {
         a.push(format!("--env={k}={v}"));
     }
@@ -259,11 +314,22 @@ fn quiet(program: &Path, args: &[&str], limit: Duration) -> Option<bool> {
 impl Available {
     /// Tries each backend once.
     pub fn detect() -> Available {
-        let mut out = Available { bubblewrap: false, podman: false, docker: false, disable_userns: false, notes: vec![] };
+        let mut out = Available {
+            bubblewrap: false,
+            podman: false,
+            docker: false,
+            disable_userns: false,
+            notes: vec![],
+        };
         if let Some(bwrap) = find_program("bwrap") {
             let base = ["--unshare-all", "--unshare-user", "--ro-bind", "/", "/"];
             let probe = |extra: &[&str]| {
-                let args: Vec<&str> = base.iter().chain(extra).chain(&["/usr/bin/true"]).copied().collect();
+                let args: Vec<&str> = base
+                    .iter()
+                    .chain(extra)
+                    .chain(&["/usr/bin/true"])
+                    .copied()
+                    .collect();
                 quiet(&bwrap, &args, Duration::from_secs(5)) == Some(true)
             };
             out.disable_userns = probe(&["--disable-userns"]);
@@ -284,7 +350,8 @@ impl Available {
                     _ => out.docker = ok,
                 }
                 if !ok {
-                    out.notes.push(format!("{} is installed but does not answer", b.program()));
+                    out.notes
+                        .push(format!("{} is installed but does not answer", b.program()));
                 }
             }
         }
@@ -320,22 +387,32 @@ static SEQ: AtomicU64 = AtomicU64::new(0);
 /// Runs `job` with `backend`. An error means the program was not started.
 pub fn run(have: &Available, backend: Backend, job: &Job) -> Result<Outcome, String> {
     if !have.has(backend) {
-        return Err(format!("{} is not available on this computer", backend.program()));
+        return Err(format!(
+            "{} is not available on this computer",
+            backend.program()
+        ));
     }
     if job.argv.iter().any(|a| a.contains('\0')) {
         return Err("an argument holds a NUL byte".into());
     }
     let program = find_program(backend.program()).ok_or("the isolation program disappeared")?;
-    let name = format!("nexus-audit-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed));
+    let name = format!(
+        "nexus-audit-{}-{}",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    );
     let mut cmd = match (backend, find_program("prlimit")) {
         (Backend::Bubblewrap, Some(prlimit)) => {
             let l = job.limits;
             let mut c = Command::new(prlimit);
-            c.arg(format!("--cpu={}", l.timeout_s.saturating_mul(u64::from(l.cpus.max(1)))))
-                .arg(format!("--as={}", l.memory_mb.saturating_mul(1024 * 1024)))
-                .arg(format!("--fsize={}", l.file_mb.saturating_mul(1024 * 1024)))
-                .args(["--core=0", "--nproc=8192"])
-                .arg(program.as_os_str());
+            c.arg(format!(
+                "--cpu={}",
+                l.timeout_s.saturating_mul(u64::from(l.cpus.max(1)))
+            ))
+            .arg(format!("--as={}", l.memory_mb.saturating_mul(1024 * 1024)))
+            .arg(format!("--fsize={}", l.file_mb.saturating_mul(1024 * 1024)))
+            .args(["--core=0", "--nproc=8192"])
+            .arg(program.as_os_str());
             c
         }
         _ => Command::new(&program),
@@ -379,7 +456,14 @@ pub fn run(have: &Available, backend: Backend, job: &Job) -> Result<Outcome, Str
     };
     let (stdout, c1) = so.join().unwrap_or_default();
     let (stderr, c2) = se.join().unwrap_or_default();
-    Ok(Outcome { exit, timed_out, stdout, stderr, truncated: c1 || c2, ms: start.elapsed().as_millis() as u64 })
+    Ok(Outcome {
+        exit,
+        timed_out,
+        stdout,
+        stderr,
+        truncated: c1 || c2,
+        ms: start.elapsed().as_millis() as u64,
+    })
 }
 
 /// Read-only mounts that make a program from outside `/usr` usable: the program itself, or its whole Python
@@ -393,8 +477,13 @@ pub fn program_mounts(program: &Path) -> Vec<(PathBuf, String)> {
             }
         }
     }
-    let Ok(real) = std::fs::canonicalize(program) else { return out };
-    let env = real.parent().and_then(Path::parent).filter(|e| e.join("pyvenv.cfg").is_file());
+    let Ok(real) = std::fs::canonicalize(program) else {
+        return out;
+    };
+    let env = real
+        .parent()
+        .and_then(Path::parent)
+        .filter(|e| e.join("pyvenv.cfg").is_file());
     let mount = env.map(Path::to_path_buf).unwrap_or_else(|| real.clone());
     if let Some(s) = mount.to_str() {
         out.push((mount.clone(), s.to_string()));
@@ -414,7 +503,10 @@ mod tests {
             out: out.to_path_buf(),
             cwd: "/tmp".into(),
             image: None,
-            limits: Limits { timeout_s: 20, ..Limits::default() },
+            limits: Limits {
+                timeout_s: 20,
+                ..Limits::default()
+            },
             kvm: false,
             local_network: false,
         }
@@ -424,7 +516,12 @@ mod tests {
     fn images_need_a_digest_and_a_plain_name() {
         let d = "a".repeat(64);
         check_image(&format!("ghcr.io/x/y:1@sha256:{d}")).unwrap();
-        for bad in ["alpine:3", "alpine@sha256:12", &format!("--privileged@sha256:{d}"), &format!("a b@sha256:{d}")] {
+        for bad in [
+            "alpine:3",
+            "alpine@sha256:12",
+            &format!("--privileged@sha256:{d}"),
+            &format!("a b@sha256:{d}"),
+        ] {
             assert!(check_image(bad).is_err(), "{bad}");
         }
     }
@@ -435,11 +532,21 @@ mod tests {
         j.image = Some(format!("a/b@sha256:{}", "b".repeat(64)));
         j.read_only.push(("/home/me/p".into(), SRC.into()));
         let a = container_args(&j, "n").unwrap();
-        for need in ["--network=none", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pull=never"] {
+        for need in [
+            "--network=none",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--pull=never",
+        ] {
             assert!(a.iter().any(|x| x == need), "{need}");
         }
-        assert!(a.contains(&"--mount=type=bind,source=/home/me/p,target=/work/src,readonly".to_string()));
-        assert!(!a.iter().any(|x| x.contains("privileged") && !x.contains("no-new") || x.contains("docker.sock")));
+        assert!(a.contains(
+            &"--mount=type=bind,source=/home/me/p,target=/work/src,readonly".to_string()
+        ));
+        assert!(!a.iter().any(
+            |x| x.contains("privileged") && !x.contains("no-new") || x.contains("docker.sock")
+        ));
         assert_eq!(a.last().unwrap(), "--x");
         // SECURITY: a comma in a folder name would add mount options.
         j.read_only[0].0 = "/home/me/p,readonly=false".into();
@@ -469,13 +576,26 @@ mod tests {
         assert_eq!(r.exit, Some(0), "{}", String::from_utf8_lossy(&r.stderr));
         assert!(!env.contains("CARGO") && env.contains("HOME=/tmp"), "{env}");
         // Only the loopback device exists.
-        let r = run(&have, Backend::Bubblewrap, &job(&["/usr/bin/cat", "/proc/net/dev"], &out)).unwrap();
+        let r = run(
+            &have,
+            Backend::Bubblewrap,
+            &job(&["/usr/bin/cat", "/proc/net/dev"], &out),
+        )
+        .unwrap();
         let net = String::from_utf8_lossy(&r.stdout).to_string();
         assert_eq!(net.lines().filter(|l| l.contains(':')).count(), 1, "{net}");
         // No home folder, no host files, no host accounts.
-        let r = run(&have, Backend::Bubblewrap, &job(&["/usr/bin/ls", "/"], &out)).unwrap();
+        let r = run(
+            &have,
+            Backend::Bubblewrap,
+            &job(&["/usr/bin/ls", "/"], &out),
+        )
+        .unwrap();
         let ls = String::from_utf8_lossy(&r.stdout).to_string();
-        assert!(!ls.contains("home") && !ls.contains("root") && ls.contains("work"), "{ls}");
+        assert!(
+            !ls.contains("home") && !ls.contains("root") && ls.contains("work"),
+            "{ls}"
+        );
         // A run that hangs is stopped.
         let mut j = job(&["/usr/bin/sleep", "30"], &out);
         j.limits.timeout_s = 1;

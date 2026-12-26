@@ -29,8 +29,20 @@ const MAX_EVIDENCE: usize = 5;
 
 /// Folders that hold other people's code, build output or our own reports.
 const SKIP_DIRS: &[&str] = &[
-    ".git", ".hg", ".svn", "node_modules", "target", ".venv", "venv", "__pycache__", ".tox", ".next", ".gradle",
-    ".terraform", "bower_components", ".nexus-audit",
+    ".git",
+    ".hg",
+    ".svn",
+    "node_modules",
+    "target",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".tox",
+    ".next",
+    ".gradle",
+    ".terraform",
+    "bower_components",
+    ".nexus-audit",
 ];
 
 /// One regular file of the project.
@@ -88,9 +100,15 @@ fn walk(root: &Path) -> std::io::Result<(Vec<FileEntry>, String, bool, usize)> {
                 truncated = true;
                 continue;
             };
-            let child = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
+            let child = if rel.is_empty() {
+                name.clone()
+            } else {
+                format!("{rel}/{name}")
+            };
             // SECURITY: symlink_metadata never follows a link (CWE-59).
-            let Ok(md) = fs::symlink_metadata(e.path()) else { continue };
+            let Ok(md) = fs::symlink_metadata(e.path()) else {
+                continue;
+            };
             if md.file_type().is_symlink() {
                 links += 1;
             } else if md.is_dir() {
@@ -115,7 +133,10 @@ fn walk(root: &Path) -> std::io::Result<(Vec<FileEntry>, String, bool, usize)> {
                     .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                     .map_or(0, |d| d.as_nanos());
                 stamp.insert(child.clone(), (md.len(), changed));
-                files.push(FileEntry { rel: child, size: md.len() });
+                files.push(FileEntry {
+                    rel: child,
+                    size: md.len(),
+                });
             }
         }
     }
@@ -137,7 +158,11 @@ pub fn read_text(root: &Path, rel: &str, cap: u64) -> Option<String> {
         return None;
     }
     let mut buf = Vec::new();
-    fs::File::open(path).ok()?.take(cap).read_to_end(&mut buf).ok()?;
+    fs::File::open(path)
+        .ok()?
+        .take(cap)
+        .read_to_end(&mut buf)
+        .ok()?;
     if buf.iter().take(4096).any(|b| *b == 0) {
         return None;
     }
@@ -151,7 +176,12 @@ static MARKERS: LazyLock<Vec<Vec<(String, Regex)>>> = LazyLock::new(|| {
         .map(|t| {
             t.content
                 .iter()
-                .map(|m| (m.file.clone(), Regex::new(&m.pattern).expect("catalogue marker compiles")))
+                .map(|m| {
+                    (
+                        m.file.clone(),
+                        Regex::new(&m.pattern).expect("catalogue marker compiles"),
+                    )
+                })
                 .collect()
         })
         .collect()
@@ -179,7 +209,9 @@ pub fn profile(root: &Path) -> std::io::Result<Profile> {
                 .iter()
                 .filter(|f| name_matches(file, &f.rel))
                 .take(MARKER_FILES)
-                .filter(|f| read_text(&root, &f.rel, MARKER_BYTES).is_some_and(|s| re.is_match(&s)));
+                .filter(|f| {
+                    read_text(&root, &f.rel, MARKER_BYTES).is_some_and(|s| re.is_match(&s))
+                });
             for f in hits {
                 if !evidence.contains(&f.rel) {
                     count += 1;
@@ -199,7 +231,14 @@ pub fn profile(root: &Path) -> std::io::Result<Profile> {
             });
         }
     }
-    Ok(Profile { root, types, files, inventory_sha256, truncated, links_skipped })
+    Ok(Profile {
+        root,
+        types,
+        files,
+        inventory_sha256,
+        truncated,
+        links_skipped,
+    })
 }
 
 impl Profile {

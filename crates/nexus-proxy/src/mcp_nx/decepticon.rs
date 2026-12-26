@@ -115,10 +115,21 @@ impl LocalAuditExecutor {
     pub fn probe(tool_id: &str) -> Option<(&'static str, Vec<String>)> {
         let (program, args): (_, &[&str]) = match tool_id {
             "nmap" => ("nmap", &["-sT", "-Pn", "--top-ports", "100", "127.0.0.1"]),
-            "nuclei" => ("nuclei", &["-disable-update-check", "-no-interactsh", "-u", "http://127.0.0.1"]),
+            "nuclei" => (
+                "nuclei",
+                &[
+                    "-disable-update-check",
+                    "-no-interactsh",
+                    "-u",
+                    "http://127.0.0.1",
+                ],
+            ),
             "nikto" => ("nikto", &["-nocheck", "-h", "127.0.0.1"]),
             "testssl" => ("testssl.sh", &["--fast", "127.0.0.1"]),
-            "sqlmap" => ("sqlmap", &["-u", "http://127.0.0.1", "--batch", "--level=1"]),
+            "sqlmap" => (
+                "sqlmap",
+                &["-u", "http://127.0.0.1", "--batch", "--level=1"],
+            ),
             _ => return None,
         };
         Some((program, args.iter().map(|a| a.to_string()).collect()))
@@ -144,10 +155,16 @@ impl LocalAuditExecutor {
                 .take(5)
                 .map(|f| format!("{} {}:{} {}", f.level, f.path, f.line, f.message))
                 .collect();
-            return Ok(format!("{} findings; {}", r.findings.len(), first.join("; ")));
+            return Ok(format!(
+                "{} findings; {}",
+                r.findings.len(),
+                first.join("; ")
+            ));
         }
         let Some((program, args)) = Self::probe(tool_id) else {
-            return Err(format!("{tool_id} needs a chosen file or capture and a person; nothing was run"));
+            return Err(format!(
+                "{tool_id} needs a chosen file or capture and a person; nothing was run"
+            ));
         };
         if !self.target_is_local() {
             return Err("active probes reach only this computer".into());
@@ -162,7 +179,10 @@ impl LocalAuditExecutor {
 
 impl Executor for LocalAuditExecutor {
     fn execute(&mut self, action: &Action) -> super::engagement::ExecOutcome {
-        let refused = |note: String| super::engagement::ExecOutcome { performed: false, note };
+        let refused = |note: String| super::engagement::ExecOutcome {
+            performed: false,
+            note,
+        };
         let Action::Tool { tool, .. } = action else {
             return refused("unsupported non-tool action".into());
         };
@@ -575,6 +595,10 @@ mod tests {
             allow_exec: true,
         };
         let r = run(&mut e, "nmap");
-        assert!(!r.performed && r.note.contains("only this computer"), "{}", r.note);
+        assert!(
+            !r.performed && r.note.contains("only this computer"),
+            "{}",
+            r.note
+        );
     }
 }

@@ -192,7 +192,10 @@ pub async fn open(
             if let Some(o) = b.as_object_mut() {
                 o.remove("stream_options");
                 if count {
-                    o.insert("stream_options".into(), serde_json::json!({"include_usage": true}));
+                    o.insert(
+                        "stream_options".into(),
+                        serde_json::json!({"include_usage": true}),
+                    );
                 }
             }
             let mut r = http.post(format!("{base}/chat/completions")).json(&b);

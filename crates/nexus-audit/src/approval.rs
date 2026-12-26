@@ -50,7 +50,9 @@ pub fn grant(out: &Path, plan: &Plan, step: &str) -> Result<(), String> {
 /// Uses up the approval of `step`. `Err` says why there is none.
 pub fn consume(out: &Path, plan_sha256: &str, step: &str) -> Result<Approval, String> {
     let from = file(out, step);
-    let used = out.join("approvals").join(format!("{step}.used-{}", crate::unix_now()));
+    let used = out
+        .join("approvals")
+        .join(format!("{step}.used-{}", crate::unix_now()));
     // SECURITY: rename first, read afterwards: two runs can never use the same approval.
     fs::rename(&from, &used).map_err(|_| "waits for your approval".to_string())?;
     let a: Approval = fs::read(&used)
@@ -60,7 +62,9 @@ pub fn consume(out: &Path, plan_sha256: &str, step: &str) -> Result<Approval, St
     if a.plan_sha256 != plan_sha256 || a.step != step {
         return Err("the approval belongs to another plan".into());
     }
-    if crate::unix_now() > a.expires_unix || a.expires_unix > a.approved_unix.saturating_add(VALID_S) {
+    if crate::unix_now() > a.expires_unix
+        || a.expires_unix > a.approved_unix.saturating_add(VALID_S)
+    {
         return Err("the approval has ended".into());
     }
     Ok(a)

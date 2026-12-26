@@ -183,12 +183,18 @@ fn choose(tool: &Tool, opts: &Options, have: &Available) -> Result<Backend, Stri
         };
     }
     if find_program(&tool.bin).is_none() {
-        return Err(format!("{} is not installed, and no image was given for it", tool.bin));
+        return Err(format!(
+            "{} is not installed, and no image was given for it",
+            tool.bin
+        ));
     }
     if have.bubblewrap {
         Ok(Backend::Bubblewrap)
     } else {
-        Err("no working isolation: install bubblewrap, or give a pinned image for Podman or Docker".into())
+        Err(
+            "no working isolation: install bubblewrap, or give a pinned image for Podman or Docker"
+                .into(),
+        )
     }
 }
 
@@ -197,7 +203,9 @@ pub fn build(p: &Profile, opts: &Options, have: &Available) -> Result<Plan, Stri
     let statement = crate::clean(&opts.statement, 500);
     // SECURITY: no statement, no audit. It is recorded in the plan, the report and the record of the run.
     if statement.chars().count() < 10 {
-        return Err("say in one sentence why you may audit this project (at least 10 characters)".into());
+        return Err(
+            "say in one sentence why you may audit this project (at least 10 characters)".into(),
+        );
     }
     for (tool, image) in &opts.images {
         if catalog().tool(tool).is_none() {
@@ -211,7 +219,9 @@ pub fn build(p: &Profile, opts: &Options, have: &Available) -> Result<Plan, Stri
         }
     }
     let l = opts.limits;
-    if !(1..=86_400).contains(&l.timeout_s) || !(256..=1_048_576).contains(&l.memory_mb) || !(1..=512).contains(&l.cpus)
+    if !(1..=86_400).contains(&l.timeout_s)
+        || !(256..=1_048_576).contains(&l.memory_mb)
+        || !(1..=512).contains(&l.cpus)
     {
         return Err("limits: time 1-86400 s, memory 256-1048576 MB, processors 1-512".into());
     }
@@ -225,15 +235,24 @@ pub fn build(p: &Profile, opts: &Options, have: &Available) -> Result<Plan, Stri
         let because: Vec<String> = p
             .types
             .iter()
-            .filter(|d| catalog().project_type(&d.id).is_some_and(|t| t.tools.contains(&tool.id)))
+            .filter(|d| {
+                catalog()
+                    .project_type(&d.id)
+                    .is_some_and(|t| t.tools.contains(&tool.id))
+            })
             .map(|d| d.id.clone())
             .collect();
         let builtin_for_all = tool.parser == "builtin";
-        if !because.is_empty() || builtin_for_all || catalog().always.contains(&tool.id) || opts.only.contains(&tool.id) {
+        if !because.is_empty()
+            || builtin_for_all
+            || catalog().always.contains(&tool.id)
+            || opts.only.contains(&tool.id)
+        {
             wanted.push((tool, because));
         }
     }
-    let kernel_tree = p.has("linux-kernel") || opts.kernel.as_ref().is_some_and(|k| k.tree.is_some());
+    let kernel_tree =
+        p.has("linux-kernel") || opts.kernel.as_ref().is_some_and(|k| k.tree.is_some());
     let mut steps = Vec::new();
     for (tool, because) in wanted {
         if !opts.only.is_empty() && !opts.only.contains(&tool.id) {
@@ -264,7 +283,12 @@ pub fn build(p: &Profile, opts: &Options, have: &Available) -> Result<Plan, Stri
         let verdict = match tool.parser.as_str() {
             "builtin" => Ok(()),
             "kernel" => {
-                s.isolation = if tool.id == "kernel-boot" { "vm" } else { "process" }.into();
+                s.isolation = if tool.id == "kernel-boot" {
+                    "vm"
+                } else {
+                    "process"
+                }
+                .into();
                 s.backend = Some(Backend::Bubblewrap);
                 crate::kernel::readiness(&tool.id, kernel_tree, opts.kernel.as_ref(), have)
             }
@@ -298,7 +322,9 @@ pub fn build(p: &Profile, opts: &Options, have: &Available) -> Result<Plan, Stri
     }
     let mut notes = have.notes.clone();
     if p.truncated {
-        notes.push("The file list is incomplete: the project has more files than one audit reads.".into());
+        notes.push(
+            "The file list is incomplete: the project has more files than one audit reads.".into(),
+        );
     }
     if p.links_skipped > 0 {
         notes.push(format!("{} links were not followed.", p.links_skipped));
@@ -335,7 +361,9 @@ pub fn check(plan: &Plan) -> Result<(), String> {
         check_image(image).map_err(|e| format!("{}: {e}", crate::clean(tool, 60)))?;
     }
     for s in &plan.steps {
-        let tool = catalog().tool(&s.id).ok_or("the plan names an unknown step")?;
+        let tool = catalog()
+            .tool(&s.id)
+            .ok_or("the plan names an unknown step")?;
         // SECURITY: a plan file edited by hand cannot switch off an approval (CWE-863).
         if tool.runs_project_code && !s.needs_approval {
             return Err(format!("step {} must keep its approval", tool.id));

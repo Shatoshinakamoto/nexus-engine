@@ -657,7 +657,12 @@ impl Config {
             if !names.insert(c.name.as_str()) {
                 return bad(format!("app name '{}' is used twice", c.name));
             }
-            if c.key_sha256.len() != 64 || !c.key_sha256.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+            if c.key_sha256.len() != 64
+                || !c
+                    .key_sha256
+                    .bytes()
+                    .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            {
                 return bad(format!("app '{}': key_sha256 is the SHA-256 of its key (64 hex digits), never the key itself", c.name));
             }
             if c.models.len() > 64 {

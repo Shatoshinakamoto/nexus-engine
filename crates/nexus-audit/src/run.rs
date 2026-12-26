@@ -67,9 +67,18 @@ struct Record {
 impl Record {
     fn open(path: &Path) -> Result<Record, String> {
         // One record per output folder; a second run continues the chain.
-        let last = fs::read_to_string(path).ok().and_then(|t| t.lines().last().map(|l| crate::sha256_hex(l.as_bytes())));
-        let file = fs::OpenOptions::new().create(true).append(true).open(path).map_err(|e| e.to_string())?;
-        Ok(Record { file, last: last.unwrap_or_else(|| "0".repeat(64)) })
+        let last = fs::read_to_string(path)
+            .ok()
+            .and_then(|t| t.lines().last().map(|l| crate::sha256_hex(l.as_bytes())));
+        let file = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .map_err(|e| e.to_string())?;
+        Ok(Record {
+            file,
+            last: last.unwrap_or_else(|| "0".repeat(64)),
+        })
     }
     fn add(&mut self, event: &str, step: &str, detail: &str) -> Result<(), String> {
         let line = serde_json::json!({"at": crate::unix_now(), "event": event, "step": step,
@@ -85,7 +94,8 @@ impl Record {
 pub fn verify_record(text: &str) -> Result<usize, String> {
     let mut last = "0".repeat(64);
     for (i, l) in text.lines().enumerate() {
-        let v: serde_json::Value = serde_json::from_str(l).map_err(|_| format!("line {} is damaged", i + 1))?;
+        let v: serde_json::Value =
+            serde_json::from_str(l).map_err(|_| format!("line {} is damaged", i + 1))?;
         if v.get("previous").and_then(|p| p.as_str()) != Some(last.as_str()) {
             return Err(format!("the chain breaks at line {}", i + 1));
         }
@@ -107,7 +117,12 @@ fn expand(tool: &Tool, p: &Profile) -> Result<Option<Vec<String>>, String> {
             // SECURITY: the absolute prefix means a file called `-x` is never read as an option (CWE-88).
             out.extend(files.iter().map(|f| format!("{SRC}/{f}")));
         } else {
-            out.push(a.replace("{src}", SRC).replace("{out}", OUT).replace("{db}", DB).replace("{rules}", RULES));
+            out.push(
+                a.replace("{src}", SRC)
+                    .replace("{out}", OUT)
+                    .replace("{db}", DB)
+                    .replace("{rules}", RULES),
+            );
         }
     }
     Ok(Some(out))
@@ -136,21 +151,35 @@ fn run_tool(plan: &Plan, p: &Profile, step: &Step, have: &Available, out: &Path)
     let mut read_only = vec![(plan.target.clone(), SRC.to_string())];
     for (host, inside) in [(&plan.rules_dir, RULES), (&plan.advisory_db, DB)] {
         if let Some(h) = host {
-            read_only.push((fs::canonicalize(h).map_err(|_| "a supplied folder cannot be read")?, inside.to_string()));
+            read_only.push((
+                fs::canonicalize(h).map_err(|_| "a supplied folder cannot be read")?,
+                inside.to_string(),
+            ));
         }
     }
     let mut argv = vec![tool.bin.clone()];
     if backend == Backend::Bubblewrap {
-        let program = sandbox::find_program(&tool.bin).ok_or_else(|| format!("{} is not installed", tool.bin))?;
+        let program = sandbox::find_program(&tool.bin)
+            .ok_or_else(|| format!("{} is not installed", tool.bin))?;
         read_only.extend(sandbox::program_mounts(&program));
         // The real path: a link from outside /usr would point nowhere inside the sandbox.
         let real = fs::canonicalize(&program).map_err(|e| e.to_string())?;
-        argv[0] = if program.starts_with("/usr") { program } else { real }.to_string_lossy().into_owned();
+        argv[0] = if program.starts_with("/usr") {
+            program
+        } else {
+            real
+        }
+        .to_string_lossy()
+        .into_owned();
     }
     argv.extend(args);
     let job = Job {
         argv,
-        env: tool.env.iter().map(|(k, v)| (k.clone(), v.replace("{db}", DB))).collect(),
+        env: tool
+            .env
+            .iter()
+            .map(|(k, v)| (k.clone(), v.replace("{db}", DB)))
+            .collect(),
         read_only,
         out: dir.clone(),
         cwd: SRC.into(),
@@ -163,11 +192,20 @@ fn run_tool(plan: &Plan, p: &Profile, step: &Step, have: &Available, out: &Path)
     let _ = fs::write(dir.join("stdout.txt"), &r.stdout);
     let _ = fs::write(dir.join("stderr.txt"), &r.stderr);
     if r.timed_out {
-        return Err(format!("stopped at the time limit of {} s", plan.limits.timeout_s));
+        return Err(format!(
+            "stopped at the time limit of {} s",
+            plan.limits.timeout_s
+        ));
     }
     if !r.exit.is_some_and(|e| tool.ok_exit.contains(&e)) {
-        let why = crate::clean(&nexus_redact::redact(&String::from_utf8_lossy(&r.stderr)), 300);
-        return Err(format!("ended with {}: {why}", r.exit.map_or("a signal".into(), |e| format!("code {e}"))));
+        let why = crate::clean(
+            &nexus_redact::redact(&String::from_utf8_lossy(&r.stderr)),
+            300,
+        );
+        return Err(format!(
+            "ended with {}: {why}",
+            r.exit.map_or("a signal".into(), |e| format!("code {e}"))
+        ));
     }
     let text = String::from_utf8_lossy(&r.stdout).into_owned();
     let both = || format!("{text}\n{}", String::from_utf8_lossy(&r.stderr));
@@ -187,13 +225,20 @@ fn run_tool(plan: &Plan, p: &Profile, step: &Step, have: &Available, out: &Path)
         notes.push("its output was cut at 32 MB".into());
     }
     if found.len() >= parse::MAX_FINDINGS {
-        notes.push(format!("only the first {} findings are kept", parse::MAX_FINDINGS));
+        notes.push(format!(
+            "only the first {} findings are kept",
+            parse::MAX_FINDINGS
+        ));
     }
     Ok((found, notes))
 }
 
 /// Runs `plan` and writes everything below `out`. `progress` gets one line per finished step.
-pub fn execute(plan: &Plan, out: &Path, progress: &(dyn Fn(&str) + Sync)) -> Result<RunReport, String> {
+pub fn execute(
+    plan: &Plan,
+    out: &Path,
+    progress: &(dyn Fn(&str) + Sync),
+) -> Result<RunReport, String> {
     crate::plan::check(plan)?;
     fs::create_dir_all(out).map_err(|e| e.to_string())?;
     let out = fs::canonicalize(out).map_err(|e| e.to_string())?;
@@ -205,46 +250,77 @@ pub fn execute(plan: &Plan, out: &Path, progress: &(dyn Fn(&str) + Sync)) -> Res
     let have = Available::detect();
     let digest = plan.digest();
     let record = Mutex::new(Record::open(&out.join("record.jsonl"))?);
-    let log = |event: &str, step: &str, detail: &str| record.lock().map_err(|_| "record".to_string())?.add(event, step, detail);
-    log("start", "", &format!("plan {digest}; {:?}; {}", plan.basis, plan.statement))?;
+    let log = |event: &str, step: &str, detail: &str| {
+        record
+            .lock()
+            .map_err(|_| "record".to_string())?
+            .add(event, step, detail)
+    };
+    log(
+        "start",
+        "",
+        &format!("plan {digest}; {:?}; {}", plan.basis, plan.statement),
+    )?;
     let started = crate::unix_now();
 
     let results: Mutex<BTreeMap<usize, (StepResult, Vec<Finding>)>> = Mutex::new(BTreeMap::new());
-    let finish = |i: usize, step: &Step, ms: u64, r: Result<Ran, (String, String)>| -> Result<(), String> {
-        let (state, reason, findings, notes) = match r {
-            Err((state, why)) => (state, why, vec![], vec![]),
-            Ok(Err(why)) => ("failed".into(), why, vec![], vec![]),
-            Ok(Ok((f, n))) => ("done".into(), String::new(), f, n),
+    let finish =
+        |i: usize, step: &Step, ms: u64, r: Result<Ran, (String, String)>| -> Result<(), String> {
+            let (state, reason, findings, notes) = match r {
+                Err((state, why)) => (state, why, vec![], vec![]),
+                Ok(Err(why)) => ("failed".into(), why, vec![], vec![]),
+                Ok(Ok((f, n))) => ("done".into(), String::new(), f, n),
+            };
+            let res = StepResult {
+                id: step.id.clone(),
+                name: step.name.clone(),
+                state,
+                reason,
+                isolation: step.isolation.clone(),
+                ms,
+                findings: findings.len(),
+                notes,
+            };
+            log(
+                &res.state,
+                &res.id,
+                &format!("{} findings; {}", res.findings, res.reason),
+            )?;
+            progress(&format!(
+                "{:<18} {:<8} {} findings{}",
+                res.id,
+                res.state,
+                res.findings,
+                if res.reason.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", res.reason)
+                }
+            ));
+            results
+                .lock()
+                .map_err(|_| "results")?
+                .insert(i, (res, findings));
+            Ok(())
         };
-        let res = StepResult {
-            id: step.id.clone(),
-            name: step.name.clone(),
-            state,
-            reason,
-            isolation: step.isolation.clone(),
-            ms,
-            findings: findings.len(),
-            notes,
-        };
-        log(&res.state, &res.id, &format!("{} findings; {}", res.findings, res.reason))?;
-        progress(&format!("{:<18} {:<8} {} findings{}", res.id, res.state, res.findings, if res.reason.is_empty() { String::new() } else { format!(" ({})", res.reason) }));
-        results.lock().map_err(|_| "results")?.insert(i, (res, findings));
-        Ok(())
-    };
     // Why a step may not start, or Ok after its approval was used up.
     let gate = |step: &Step| -> Result<(), (String, String)> {
         if step.state != "ready" {
             return Err(("skipped".into(), step.reason.clone()));
         }
         if step.needs_approval {
-            crate::approval::consume(&out, &digest, &step.id).map_err(|w| ("waiting".to_string(), w))?;
+            crate::approval::consume(&out, &digest, &step.id)
+                .map_err(|w| ("waiting".to_string(), w))?;
         }
         Ok(())
     };
 
     // Scanners are independent: run two at a time. The laboratory's steps build on each other and follow alone.
-    let (lab_steps, tool_steps): (Vec<_>, Vec<_>) =
-        plan.steps.iter().enumerate().partition(|(_, s)| crate::kernel::STEPS.contains(&s.id.as_str()));
+    let (lab_steps, tool_steps): (Vec<_>, Vec<_>) = plan
+        .steps
+        .iter()
+        .enumerate()
+        .partition(|(_, s)| crate::kernel::STEPS.contains(&s.id.as_str()));
     let next = AtomicUsize::new(0);
     let worker = || -> Result<(), String> {
         while let Some((i, step)) = tool_steps.get(next.fetch_add(1, Ordering::Relaxed)) {
@@ -263,18 +339,25 @@ pub fn execute(plan: &Plan, out: &Path, progress: &(dyn Fn(&str) + Sync)) -> Res
     std::thread::scope(|s| {
         let a = s.spawn(worker);
         let b = worker();
-        a.join().map_err(|_| "a step stopped unexpectedly".to_string())??;
+        a.join()
+            .map_err(|_| "a step stopped unexpectedly".to_string())??;
         b
     })?;
 
     if let Some(k) = &plan.kernel {
         let ready = lab_steps.iter().any(|(_, s)| s.state == "ready");
-        let mut lab = if ready { crate::kernel::Lab::new(&have, k, &plan.target, &out, plan.limits) } else { Err("not ready".into()) };
+        let mut lab = if ready {
+            crate::kernel::Lab::new(&have, k, &plan.target, &out, plan.limits)
+        } else {
+            Err("not ready".into())
+        };
         let mut broken: Option<String> = None;
         for (i, step) in &lab_steps {
             let t = std::time::Instant::now();
             let r = match (&broken, &mut lab) {
-                (Some(why), _) if step.state == "ready" => Err(("skipped".to_string(), why.clone())),
+                (Some(why), _) if step.state == "ready" => {
+                    Err(("skipped".to_string(), why.clone()))
+                }
                 (_, Err(e)) if step.state == "ready" => Err(("failed".to_string(), e.clone())),
                 (_, lab) => gate(step).map(|()| match lab {
                     Ok(l) => l.step(&step.id).map(|r| {
@@ -291,7 +374,12 @@ pub fn execute(plan: &Plan, out: &Path, progress: &(dyn Fn(&str) + Sync)) -> Res
         }
     } else {
         for (i, step) in &lab_steps {
-            finish(*i, step, 0, gate(step).map(|()| Err("no kernel options".into())))?;
+            finish(
+                *i,
+                step,
+                0,
+                gate(step).map(|()| Err("no kernel options".into())),
+            )?;
         }
     }
 
@@ -314,7 +402,9 @@ pub fn execute(plan: &Plan, out: &Path, progress: &(dyn Fn(&str) + Sync)) -> Res
         "warning" => 1,
         _ => 2,
     };
-    findings.sort_by(|a, b| (rank(&a.level), &a.path, a.line, &a.rule).cmp(&(rank(&b.level), &b.path, b.line, &b.rule)));
+    findings.sort_by(|a, b| {
+        (rank(&a.level), &a.path, a.line, &a.rule).cmp(&(rank(&b.level), &b.path, b.line, &b.rule))
+    });
     log("end", "", &format!("{} findings", findings.len()))?;
     let record_sha256 = record.into_inner().map_err(|_| "record")?.last;
     Ok(RunReport {
@@ -338,8 +428,14 @@ struct Scratch(std::path::PathBuf);
 impl Scratch {
     fn new() -> Result<Scratch, String> {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-        let name = format!("nexus-audit-{}-{now:x}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed));
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let name = format!(
+            "nexus-audit-{}-{now:x}-{}",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        );
         let dir = std::env::temp_dir().join(name);
         let mut b = fs::DirBuilder::new();
         // SECURITY: `create` fails when the name exists, so a folder prepared by someone else is never used (CWE-377);
@@ -363,12 +459,19 @@ impl Drop for Scratch {
 /// Security: the same plan checks, isolation and limits as a full audit; steps that run project code are refused.
 pub fn single(step_id: &str, target: &Path, statement: &str) -> Result<RunReport, String> {
     let scratch = Scratch::new()?;
-    let folder = |name: &str| std::env::var_os(name).map(std::path::PathBuf::from).filter(|p| p.is_dir());
+    let folder = |name: &str| {
+        std::env::var_os(name)
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.is_dir())
+    };
     let opts = crate::plan::Options {
         only: vec![step_id.to_string()],
         rules_dir: folder("NEXUS_AUDIT_RULES"),
         advisory_db: folder("NEXUS_AUDIT_ADVISORY_DB"),
-        ..crate::plan::Options::new(crate::plan::Basis::Authorized, &format!("Authorized by: {statement}"))
+        ..crate::plan::Options::new(
+            crate::plan::Basis::Authorized,
+            &format!("Authorized by: {statement}"),
+        )
     };
     let p = profile(target).map_err(|e| format!("the project cannot be read: {e}"))?;
     let plan = crate::plan::build(&p, &opts, &Available::detect())?;
@@ -386,13 +489,23 @@ pub fn single(step_id: &str, target: &Path, statement: &str) -> Result<RunReport
 /// because a program on this computer cannot be reached otherwise.
 /// Security: every argument that names a host must name this computer (CWE-441); time and output are limited (CWE-400).
 pub fn probe_local(program: &str, args: &[String]) -> Result<(i32, String), String> {
-    if !args.iter().any(|a| matches!(a.as_str(), "127.0.0.1" | "http://127.0.0.1")) {
+    if !args
+        .iter()
+        .any(|a| matches!(a.as_str(), "127.0.0.1" | "http://127.0.0.1"))
+    {
         return Err("a probe must name 127.0.0.1".into());
     }
-    let found = sandbox::find_program(program).ok_or_else(|| format!("{program} is not installed"))?;
+    let found =
+        sandbox::find_program(program).ok_or_else(|| format!("{program} is not installed"))?;
     let scratch = Scratch::new()?;
     let real = fs::canonicalize(&found).map_err(|e| e.to_string())?;
-    let mut argv = vec![if found.starts_with("/usr") { &found } else { &real }.to_string_lossy().into_owned()];
+    let mut argv = vec![if found.starts_with("/usr") {
+        &found
+    } else {
+        &real
+    }
+    .to_string_lossy()
+    .into_owned()];
     argv.extend(args.iter().cloned());
     let job = Job {
         argv,
@@ -401,7 +514,10 @@ pub fn probe_local(program: &str, args: &[String]) -> Result<(i32, String), Stri
         out: fs::canonicalize(&scratch.0).map_err(|e| e.to_string())?,
         cwd: OUT.into(),
         image: None,
-        limits: sandbox::Limits { timeout_s: 600, ..Default::default() },
+        limits: sandbox::Limits {
+            timeout_s: 600,
+            ..Default::default()
+        },
         kvm: false,
         local_network: true,
     };
@@ -409,6 +525,13 @@ pub fn probe_local(program: &str, args: &[String]) -> Result<(i32, String), Stri
     if r.timed_out {
         return Err("stopped at the time limit of 600 s".into());
     }
-    let text = format!("{}\n{}", String::from_utf8_lossy(&r.stdout), String::from_utf8_lossy(&r.stderr));
-    Ok((r.exit.unwrap_or(-1), nexus_redact::redact(&text).to_string()))
+    let text = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&r.stdout),
+        String::from_utf8_lossy(&r.stderr)
+    );
+    Ok((
+        r.exit.unwrap_or(-1),
+        nexus_redact::redact(&text).to_string(),
+    ))
 }

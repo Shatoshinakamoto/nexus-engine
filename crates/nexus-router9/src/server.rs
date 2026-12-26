@@ -261,7 +261,9 @@ fn presented_key(h: &HeaderMap) -> Option<String> {
 /// SECURITY: who calls (CWE-306). When NEXUS_ROUTER9_KEY is set or apps are listed, a key is required and compared in
 /// constant time (CWE-208). `Ok(None)`: the person's own key, or no key is needed.
 fn client_auth(h: &HeaderMap, cfg: &Config) -> Result<Option<Client>, Box<Response>> {
-    let own = std::env::var("NEXUS_ROUTER9_KEY").ok().filter(|k| !k.is_empty());
+    let own = std::env::var("NEXUS_ROUTER9_KEY")
+        .ok()
+        .filter(|k| !k.is_empty());
     if own.is_none() && cfg.clients.is_empty() {
         return Ok(None);
     }
@@ -280,13 +282,23 @@ fn client_auth(h: &HeaderMap, cfg: &Config) -> Result<Option<Client>, Box<Respon
 }
 
 /// ECO-REF-08: the limits of an app: which models it may ask for (CWE-863) and how often (CWE-770).
-fn app_limits(state: &AppState, app: &Option<Client>, model: &str) -> Result<(), (StatusCode, String)> {
+fn app_limits(
+    state: &AppState,
+    app: &Option<Client>,
+    model: &str,
+) -> Result<(), (StatusCode, String)> {
     let Some(c) = app else { return Ok(()) };
     if !c.may_use(model) {
-        return Err((StatusCode::FORBIDDEN, format!("the app '{}' may not use this model", c.name)));
+        return Err((
+            StatusCode::FORBIDDEN,
+            format!("the app '{}' may not use this model", c.name),
+        ));
     }
     state.money(|l| l.admit(c)).map_err(|wait| {
-        let why = format!("the app '{}' is over its {} requests a minute; try again in {wait} s", c.name, c.per_minute);
+        let why = format!(
+            "the app '{}' is over its {} requests a minute; try again in {wait} s",
+            c.name, c.per_minute
+        );
         (StatusCode::TOO_MANY_REQUESTS, why)
     })
 }
@@ -704,9 +716,18 @@ impl Drop for Meter<'_> {
     fn drop(&mut self) {
         let c = &self.col;
         // Four characters a token, like the prompt estimate; only for answers that ended without a count.
-        let written = c.text.len() + c.reasoning.len() + c.tools.iter().map(|t| t.2.len()).sum::<usize>();
-        let tin = if c.prompt_tokens > 0 { c.prompt_tokens } else { self.prompt_estimate };
-        let tout = if c.completion_tokens > 0 { c.completion_tokens } else { written.div_ceil(4) as u64 };
+        let written =
+            c.text.len() + c.reasoning.len() + c.tools.iter().map(|t| t.2.len()).sum::<usize>();
+        let tin = if c.prompt_tokens > 0 {
+            c.prompt_tokens
+        } else {
+            self.prompt_estimate
+        };
+        let tout = if c.completion_tokens > 0 {
+            c.completion_tokens
+        } else {
+            written.div_ceil(4) as u64
+        };
         self.state.money(|l| {
             l.ended(self.member, self.first_ms);
             if self.sent.is_some() && self.billable {
@@ -929,17 +950,39 @@ async fn attempt_member(
     let t0 = Instant::now();
     meter.sent = Some(t0);
     // Real token numbers matter where a call costs money.
-    let count = p.format == Format::Openai && state.money(|l| l.price(cfg, cand)).is_some_and(|c| !c.is_free());
+    let count = p.format == Format::Openai
+        && state
+            .money(|l| l.price(cfg, cand))
+            .is_some_and(|c| !c.is_free());
     let opened = with_heartbeat(
         tx,
         s.heartbeat_s,
         first_limit,
         &format!("{model} is reading the prompt"),
         async {
-            match upstream::open(&state.http, &p, model, &job.body, opts, job.think_budget, count).await {
+            match upstream::open(
+                &state.http,
+                &p,
+                model,
+                &job.body,
+                opts,
+                job.think_budget,
+                count,
+            )
+            .await
+            {
                 // An older server that does not know the option: ask again without it and use the estimate.
                 Err(f) if count && f.reason.contains("stream_options") => {
-                    upstream::open(&state.http, &p, model, &job.body, None, job.think_budget, false).await
+                    upstream::open(
+                        &state.http,
+                        &p,
+                        model,
+                        &job.body,
+                        None,
+                        job.think_budget,
+                        false,
+                    )
+                    .await
                 }
                 r => r,
             }
@@ -1045,7 +1088,10 @@ async fn attempt_member(
     // The token numbers follow in a frame of their own. The client has its whole answer; wait for them only briefly.
     if count && col.completion_tokens == 0 {
         if let Ok(Some(Ok(batch))) = tokio::time::timeout(Duration::from_secs(3), up.next()).await {
-            batch.iter().filter(|e| matches!(e, Ev::Done { .. })).for_each(|e| col.push(e));
+            batch
+                .iter()
+                .filter(|e| matches!(e, Ev::Done { .. }))
+                .for_each(|e| col.push(e));
         }
     }
     if !committed && col.tools.is_empty() && !offered.is_empty() {
@@ -1640,7 +1686,11 @@ async fn messages(State(s): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<Va
     run(s, ClientApi::Anthropic, h, b).await
 }
 
-async fn count_tokens(State(s): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<Value>) -> Response {
+async fn count_tokens(
+    State(s): State<Arc<AppState>>,
+    h: HeaderMap,
+    Json(b): Json<Value>,
+) -> Response {
     if let Err(r) = client_auth(&h, &s.cfg()) {
         return *r;
     }
@@ -1711,7 +1761,10 @@ async fn models(State(s): State<Arc<AppState>>, h: HeaderMap) -> Response {
         }
     }
     // An app sees only the models it may use (CWE-200).
-    data.retain(|m| app.as_ref().is_none_or(|a| a.may_use(m["id"].as_str().unwrap_or(""))));
+    data.retain(|m| {
+        app.as_ref()
+            .is_none_or(|a| a.may_use(m["id"].as_str().unwrap_or("")))
+    });
     Json(json!({"object":"list","data":data})).into_response()
 }
 

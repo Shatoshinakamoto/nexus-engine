@@ -233,10 +233,16 @@ pub fn order(
         }
         Strategy::LowestCost => {
             let l = by_number(&names, |m| {
-                fact(m).price.map_or(f64::INFINITY, |p| p.cost(n.prompt_tokens, TYPICAL_ANSWER))
+                fact(m)
+                    .price
+                    .map_or(f64::INFINITY, |p| p.cost(n.prompt_tokens, TYPICAL_ANSWER))
             });
             why = match fact(&l[0]).price {
-                Some(p) => format!("lowest cost: {} at about ${:.5}", l[0], p.cost(n.prompt_tokens, TYPICAL_ANSWER)),
+                Some(p) => format!(
+                    "lowest cost: {} at about ${:.5}",
+                    l[0],
+                    p.cost(n.prompt_tokens, TYPICAL_ANSWER)
+                ),
                 None => "lowest cost: no price is known, listed order".into(),
             };
             l
@@ -354,8 +360,15 @@ pub fn order(
         list = float_up(list, |m| fact(m).tools != Some(false));
     }
     // ECO-REF-10: a member whose window is known to be too small for this prompt goes last instead of failing first.
-    let fits = |m: &str| fact(m).ctx_max.is_none_or(|c| u64::from(c) >= n.prompt_tokens + 512);
-    if combo.strategy != Strategy::Fusion && list.iter().any(|m| !fits(m)) && list.iter().any(|m| fits(m)) {
+    let fits = |m: &str| {
+        fact(m)
+            .ctx_max
+            .is_none_or(|c| u64::from(c) >= n.prompt_tokens + 512)
+    };
+    if combo.strategy != Strategy::Fusion
+        && list.iter().any(|m| !fits(m))
+        && list.iter().any(|m| fits(m))
+    {
         list = float_up(list, fits);
         why.push_str("; too small windows last");
     }
@@ -420,7 +433,10 @@ mod tests {
     fn cost_load_latency_and_window() {
         use crate::spend::Price;
         let member = |cost: Option<f64>, active, first_ms, ctx_max| MemberFacts {
-            price: cost.map(|c| Price { input: c, output: c }),
+            price: cost.map(|c| Price {
+                input: c,
+                output: c,
+            }),
             active,
             first_ms,
             ctx_max,
@@ -434,8 +450,20 @@ mod tests {
         .map(|(k, v)| (k.to_string(), v))
         .into();
         let go = |s, prompt_tokens| {
-            let n = Needs { prompt_tokens, ..Default::default() };
-            order(&mut StrategyState::default(), &combo(s, &["a", "b", "c"]), &n, &f, None, false, false).0
+            let n = Needs {
+                prompt_tokens,
+                ..Default::default()
+            };
+            order(
+                &mut StrategyState::default(),
+                &combo(s, &["a", "b", "c"]),
+                &n,
+                &f,
+                None,
+                false,
+                false,
+            )
+            .0
         };
         assert_eq!(go(Strategy::LowestCost, 10), ["c", "b", "a"]);
         assert_eq!(go(Strategy::LeastBusy, 10), ["b", "c", "a"]);

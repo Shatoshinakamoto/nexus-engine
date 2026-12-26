@@ -54,14 +54,38 @@ struct Args {
 
 const FLAGS: &[&str] = &["json", "kernel", "no-sanitizers"];
 const VALUES: &[&str] = &[
-    "out", "own", "authorized", "depth", "only", "rules", "advisory-db", "image", "timeout", "memory-mb", "cpus", "kernel-tree",
-    "patch", "kconfig", "kconfig-line", "vm-test", "vm-memory-mb", "boot-timeout", "sarif", "fail-on", "by", "verdict", "shows",
+    "out",
+    "own",
+    "authorized",
+    "depth",
+    "only",
+    "rules",
+    "advisory-db",
+    "image",
+    "timeout",
+    "memory-mb",
+    "cpus",
+    "kernel-tree",
+    "patch",
+    "kconfig",
+    "kconfig-line",
+    "vm-test",
+    "vm-memory-mb",
+    "boot-timeout",
+    "sarif",
+    "fail-on",
+    "by",
+    "verdict",
+    "shows",
     "control",
 ];
 
 impl Args {
     fn parse(raw: impl Iterator<Item = String>) -> Result<Args, String> {
-        let mut a = Args { words: vec![], values: BTreeMap::new() };
+        let mut a = Args {
+            words: vec![],
+            values: BTreeMap::new(),
+        };
         let mut raw = raw;
         while let Some(x) = raw.next() {
             let Some(name) = x.strip_prefix("--") else {
@@ -75,7 +99,9 @@ impl Args {
             let value = if FLAGS.contains(&name.as_str()) && inline.is_none() {
                 String::new()
             } else if VALUES.contains(&name.as_str()) {
-                inline.or_else(|| raw.next()).ok_or(format!("--{name} needs a value"))?
+                inline
+                    .or_else(|| raw.next())
+                    .ok_or(format!("--{name} needs a value"))?
             } else {
                 return Err(format!("unknown option --{name}"));
             };
@@ -87,24 +113,35 @@ impl Args {
         self.values.contains_key(n)
     }
     fn one(&self, n: &str) -> Option<&str> {
-        self.values.get(n).and_then(|v| v.last()).map(String::as_str)
+        self.values
+            .get(n)
+            .and_then(|v| v.last())
+            .map(String::as_str)
     }
     fn all(&self, n: &str) -> Vec<String> {
         self.values.get(n).cloned().unwrap_or_default()
     }
     fn number<T: std::str::FromStr>(&self, n: &str, default: T) -> Result<T, String> {
-        self.one(n).map_or(Ok(default), |v| v.parse().map_err(|_| format!("--{n} needs a whole number")))
+        self.one(n).map_or(Ok(default), |v| {
+            v.parse().map_err(|_| format!("--{n} needs a whole number"))
+        })
     }
     fn out(&self) -> Result<PathBuf, String> {
-        self.one("out").map(PathBuf::from).ok_or_else(|| "--out DIR is needed".into())
+        self.one("out")
+            .map(PathBuf::from)
+            .ok_or_else(|| "--out DIR is needed".into())
     }
     fn folder(&self) -> Result<PathBuf, String> {
-        self.words.get(1).map(PathBuf::from).ok_or_else(|| "name the project folder".into())
+        self.words
+            .get(1)
+            .map(PathBuf::from)
+            .ok_or_else(|| "name the project folder".into())
     }
 }
 
 fn load<T: serde::de::DeserializeOwned>(dir: &Path, name: &str) -> Result<T, String> {
-    let text = std::fs::read(dir.join(name)).map_err(|_| format!("there is no {name} in this folder"))?;
+    let text =
+        std::fs::read(dir.join(name)).map_err(|_| format!("there is no {name} in this folder"))?;
     serde_json::from_slice(&text).map_err(|e| format!("{name} is not valid: {e}"))
 }
 
@@ -118,7 +155,11 @@ fn make_plan(a: &Args) -> Result<(Plan, PathBuf), String> {
     let (basis, statement) = match (a.one("own"), a.one("authorized")) {
         (Some(s), None) => (Basis::Own, s),
         (None, Some(s)) => (Basis::Authorized, s),
-        _ => return Err("say why you may audit this project: --own \"...\" or --authorized \"...\"".into()),
+        _ => {
+            return Err(
+                "say why you may audit this project: --own \"...\" or --authorized \"...\"".into(),
+            )
+        }
     };
     let p = profile::profile(&folder).map_err(|e| format!("cannot read the project: {e}"))?;
     std::fs::create_dir_all(&out).map_err(|e| format!("cannot create the output folder: {e}"))?;
@@ -157,7 +198,8 @@ fn make_plan(a: &Args) -> Result<(Plan, PathBuf), String> {
     let opts = Options {
         basis,
         statement: statement.into(),
-        depth: Depth::parse(a.one("depth").unwrap_or("standard")).ok_or("--depth is quick, standard or deep")?,
+        depth: Depth::parse(a.one("depth").unwrap_or("standard"))
+            .ok_or("--depth is quick, standard or deep")?,
         only: a.all("only"),
         rules_dir: a.one("rules").map(PathBuf::from),
         advisory_db: a.one("advisory-db").map(PathBuf::from),
@@ -176,7 +218,14 @@ fn make_plan(a: &Args) -> Result<(Plan, PathBuf), String> {
 }
 
 fn show_plan(p: &Plan) {
-    println!("Project: {}", p.types.iter().map(|t| t.name.as_str()).collect::<Vec<_>>().join(", "));
+    println!(
+        "Project: {}",
+        p.types
+            .iter()
+            .map(|t| t.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     for s in &p.steps {
         let state = match (s.state.as_str(), s.needs_approval) {
             ("ready", true) => "needs your approval".to_string(),
@@ -201,11 +250,26 @@ fn run_plan(a: &Args, p: &Plan, out: &Path) -> Result<ExitCode, String> {
         save(Path::new(f), &sarif)?;
     }
     let count = |l: &str| r.findings.iter().filter(|f| f.level == l).count();
-    let waiting: Vec<&str> = r.steps.iter().filter(|s| s.state == "waiting").map(|s| s.id.as_str()).collect();
+    let waiting: Vec<&str> = r
+        .steps
+        .iter()
+        .filter(|s| s.state == "waiting")
+        .map(|s| s.id.as_str())
+        .collect();
     let failed = r.steps.iter().filter(|s| s.state == "failed").count();
-    println!("{} errors, {} warnings, {} notes; {failed} steps failed. Report: {}", count("error"), count("warning"), count("note"), out.join("report.md").display());
+    println!(
+        "{} errors, {} warnings, {} notes; {failed} steps failed. Report: {}",
+        count("error"),
+        count("warning"),
+        count("note"),
+        out.join("report.md").display()
+    );
     if !waiting.is_empty() {
-        println!("Waiting for your approval: {}. Run: nexus-audit approve --out {}", waiting.join(", "), out.display());
+        println!(
+            "Waiting for your approval: {}. Run: nexus-audit approve --out {}",
+            waiting.join(", "),
+            out.display()
+        );
     }
     let bad = match a.one("fail-on") {
         None => 0,
@@ -221,10 +285,26 @@ fn approve(a: &Args) -> Result<(), String> {
     let out = a.out()?;
     let p: Plan = load(&out, "plan.json")?;
     plan::check(&p)?;
-    let open: Vec<&str> = p.steps.iter().filter(|s| s.needs_approval && s.state == "ready").map(|s| s.id.as_str()).collect();
-    let steps: Vec<&str> = if a.words.len() > 1 { a.words[1..].iter().map(String::as_str).collect() } else { open.clone() };
+    let open: Vec<&str> = p
+        .steps
+        .iter()
+        .filter(|s| s.needs_approval && s.state == "ready")
+        .map(|s| s.id.as_str())
+        .collect();
+    let steps: Vec<&str> = if a.words.len() > 1 {
+        a.words[1..].iter().map(String::as_str).collect()
+    } else {
+        open.clone()
+    };
     if steps.is_empty() || steps.iter().any(|s| !open.contains(s)) {
-        return Err(format!("steps that can be approved: {}", if open.is_empty() { "none".into() } else { open.join(", ") }));
+        return Err(format!(
+            "steps that can be approved: {}",
+            if open.is_empty() {
+                "none".into()
+            } else {
+                open.join(", ")
+            }
+        ));
     }
     // SECURITY: only a person at a terminal can answer (CWE-862).
     if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
@@ -232,14 +312,20 @@ fn approve(a: &Args) -> Result<(), String> {
     }
     let digest = p.digest();
     let code = &digest[..6];
-    eprintln!("These steps run code of {} on this computer, isolated and without a network:", p.target.display());
+    eprintln!(
+        "These steps run code of {} on this computer, isolated and without a network:",
+        p.target.display()
+    );
     for s in &steps {
         eprintln!("  {s}: {}", p.step(s).map_or("", |x| x.finds.as_str()));
     }
     eprint!("Type {code} to allow them once, within one hour: ");
     std::io::stderr().flush().map_err(|e| e.to_string())?;
     let mut line = String::new();
-    std::io::stdin().lock().read_line(&mut line).map_err(|e| e.to_string())?;
+    std::io::stdin()
+        .lock()
+        .read_line(&mut line)
+        .map_err(|e| e.to_string())?;
     if line.trim() != code {
         return Err("not approved".into());
     }
@@ -263,12 +349,18 @@ fn go() -> Result<ExitCode, String> {
             }
         }
         Some("profile") => {
-            let p = profile::profile(&a.folder()?).map_err(|e| format!("cannot read the project: {e}"))?;
+            let p = profile::profile(&a.folder()?)
+                .map_err(|e| format!("cannot read the project: {e}"))?;
             if json {
                 print(&p.types);
             } else {
                 for t in &p.types {
-                    println!("{:<22} {:>6} files  {}", t.id, t.count, t.evidence.join(", "));
+                    println!(
+                        "{:<22} {:>6} files  {}",
+                        t.id,
+                        t.count,
+                        t.evidence.join(", ")
+                    );
                 }
             }
         }
@@ -290,16 +382,36 @@ fn go() -> Result<ExitCode, String> {
             return run_plan(&a, &load(&out, "plan.json")?, &out);
         }
         Some("diff") => {
-            let dirs = a.words.get(1).zip(a.words.get(2)).ok_or("name two output folders")?;
-            let (old, new): (RunReport, RunReport) = (load(Path::new(dirs.0), "report.json")?, load(Path::new(dirs.1), "report.json")?);
+            let dirs = a
+                .words
+                .get(1)
+                .zip(a.words.get(2))
+                .ok_or("name two output folders")?;
+            let (old, new): (RunReport, RunReport) = (
+                load(Path::new(dirs.0), "report.json")?,
+                load(Path::new(dirs.1), "report.json")?,
+            );
             let d = report::diff(&old, &new);
             if json {
                 print(&d);
             } else {
-                println!("{} new, {} fixed, {} unknown, {} unchanged", d.new.len(), d.fixed.len(), d.unknown.len(), d.unchanged);
-                for (word, list) in [("new", &d.new), ("fixed", &d.fixed), ("unknown", &d.unknown)] {
+                println!(
+                    "{} new, {} fixed, {} unknown, {} unchanged",
+                    d.new.len(),
+                    d.fixed.len(),
+                    d.unknown.len(),
+                    d.unchanged
+                );
+                for (word, list) in [
+                    ("new", &d.new),
+                    ("fixed", &d.fixed),
+                    ("unknown", &d.unknown),
+                ] {
                     for f in list {
-                        println!("  {word:<8} {} {}:{} {}", f.fingerprint, f.path, f.line, f.rule);
+                        println!(
+                            "  {word:<8} {} {}:{} {}",
+                            f.fingerprint, f.path, f.line, f.rule
+                        );
                     }
                 }
             }
@@ -309,18 +421,30 @@ fn go() -> Result<ExitCode, String> {
             let mut r: RunReport = load(&out, "report.json")?;
             let id = a.words.get(1).ok_or("name the finding")?;
             let g = |n: &str| a.one(n).unwrap_or("").to_string();
-            report::verify(&mut r, id, &g("by"), &g("verdict"), &g("shows"), &g("control"))?;
+            report::verify(
+                &mut r,
+                id,
+                &g("by"),
+                &g("verdict"),
+                &g("shows"),
+                &g("control"),
+            )?;
             save(&out.join("report.json"), &r)?;
             save(&out.join("report.sarif"), &report::sarif(&r))?;
-            std::fs::write(out.join("report.md"), report::markdown(&r)).map_err(|e| e.to_string())?;
+            std::fs::write(out.join("report.md"), report::markdown(&r))
+                .map_err(|e| e.to_string())?;
             println!("Recorded.");
         }
         Some("brief") => {
             let r: RunReport = load(&a.out()?, "report.json")?;
-            print!("{}", report::brief(&r, a.words.get(1).ok_or("name the finding")?)?);
+            print!(
+                "{}",
+                report::brief(&r, a.words.get(1).ok_or("name the finding")?)?
+            );
         }
         Some("record") => {
-            let text = std::fs::read_to_string(a.out()?.join("record.jsonl")).map_err(|_| "there is no record in this folder")?;
+            let text = std::fs::read_to_string(a.out()?.join("record.jsonl"))
+                .map_err(|_| "there is no record in this folder")?;
             println!("The record is whole: {} lines.", run::verify_record(&text)?);
         }
         Some(other) => return Err(format!("unknown command {other}; see nexus-audit help")),

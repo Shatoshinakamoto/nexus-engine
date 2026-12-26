@@ -14,7 +14,9 @@
 //! Dependencies: serde, sha2 (workspace pins).
 
 use crate::config::{Config, Provider};
-use crate::litellm_catalog::{parse_litellm_catalog_json, LitellmModelSpec, MAX_LITELLM_CATALOG_BYTES};
+use crate::litellm_catalog::{
+    parse_litellm_catalog_json, LitellmModelSpec, MAX_LITELLM_CATALOG_BYTES,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -80,33 +82,56 @@ impl Client {
 
 /// `*` at the end of a pattern matches the rest.
 pub(crate) fn matches(pattern: &str, name: &str) -> bool {
-    pattern.strip_suffix('*').map_or(pattern == name, |p| name.starts_with(p))
+    pattern
+        .strip_suffix('*')
+        .map_or(pattern == name, |p| name.starts_with(p))
 }
 
 pub fn key_hash(key: &str) -> String {
-    Sha256::digest(key.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(key.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// Makes a new app key. SECURITY: 256 bits from the operating system; an error is returned, never a weaker key (CWE-338).
 pub fn new_key() -> Result<String, String> {
     let mut b = [0u8; 32];
     getrandom::getrandom(&mut b).map_err(|_| "the operating system gave no random numbers")?;
-    Ok(format!("r9-{}", b.iter().map(|x| format!("{x:02x}")).collect::<String>()))
+    Ok(format!(
+        "r9-{}",
+        b.iter().map(|x| format!("{x:02x}")).collect::<String>()
+    ))
 }
 
 /// Finds the app a key belongs to. Every entry is compared, in constant time.
 pub fn client_for<'a>(clients: &'a [Client], key: &str) -> Option<&'a Client> {
     let h = key_hash(key);
     clients.iter().fold(None, |found, c| {
-        if crate::server::ct_eq(h.as_bytes(), c.key_sha256.as_bytes()) { Some(c) } else { found }
+        if crate::server::ct_eq(h.as_bytes(), c.key_sha256.as_bytes()) {
+            Some(c)
+        } else {
+            found
+        }
     })
 }
 
 /// Whether a provider runs on this computer, so its models cost nothing. A network gateway passes prompts on, so its
 /// price is not known.
 pub(crate) fn runs_here(p: &Provider) -> bool {
-    let host = p.base_url.split("://").nth(1).unwrap_or("").split('/').next().unwrap_or("");
-    let host = if host.starts_with('[') { host.split(']').next().unwrap_or("") } else { host.split(':').next().unwrap_or("") };
+    let host = p
+        .base_url
+        .split("://")
+        .nth(1)
+        .unwrap_or("")
+        .split('/')
+        .next()
+        .unwrap_or("");
+    let host = if host.starts_with('[') {
+        host.split(']').next().unwrap_or("")
+    } else {
+        host.split(':').next().unwrap_or("")
+    };
     !p.network && matches!(host, "localhost" | "127.0.0.1" | "[::1")
 }
 
@@ -152,13 +177,20 @@ pub(crate) fn date(unix: u64) -> String {
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
     let mp = (5 * doy + 2) / 153;
-    let (d, m) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
+    let (d, m) = (
+        doy - (153 * mp + 2) / 5 + 1,
+        if mp < 10 { mp + 3 } else { mp - 9 },
+    );
     let y = yoe + era * 400 + i64::from(m <= 2);
     format!("{y:04}-{m:02}-{d:02}")
 }
 
 fn today() -> String {
-    date(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()))
+    date(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs()),
+    )
 }
 
 /// Reads a file, or `None` when it does not exist.
@@ -167,14 +199,19 @@ fn read_capped(path: &Path, cap: u64) -> Result<Option<String>, String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("cannot be read: {}", e.kind())),
         Ok(m) if !m.is_file() || m.len() > cap => Err("is not a file, or is too large".into()),
-        Ok(_) => std::fs::read_to_string(path).map(Some).map_err(|e| format!("cannot be read: {}", e.kind())),
+        Ok(_) => std::fs::read_to_string(path)
+            .map(Some)
+            .map_err(|e| format!("cannot be read: {}", e.kind())),
     }
 }
 
 impl Ledger {
     /// Opens the record beside the configuration file and reads the price file.
     pub fn open(cfg: &Config, cfg_path: Option<&Path>) -> Ledger {
-        let mut l = Ledger { path: cfg_path.map(|p| p.with_file_name("router9-spend.json")), ..Default::default() };
+        let mut l = Ledger {
+            path: cfg_path.map(|p| p.with_file_name("router9-spend.json")),
+            ..Default::default()
+        };
         if let Some(p) = &l.path {
             let read = read_capped(p, MAX_FILE).and_then(|t| match t {
                 None => Ok(Days::new()),
@@ -182,7 +219,11 @@ impl Ledger {
             });
             match read {
                 Ok(d) => l.days = d,
-                Err(e) => l.broken = Some(format!("the spending record {e}; repair or move router9-spend.json")),
+                Err(e) => {
+                    l.broken = Some(format!(
+                        "the spending record {e}; repair or move router9-spend.json"
+                    ))
+                }
             }
         }
         l.load_catalog(cfg);
@@ -196,8 +237,10 @@ impl Ledger {
         let Some(f) = &cfg.price_file else { return };
         match read_capped(Path::new(f), MAX_LITELLM_CATALOG_BYTES as u64)
             .and_then(|t| t.ok_or_else(|| "does not exist".to_string()))
-            .and_then(|t| parse_litellm_catalog_json(&t).map_err(|e| format!("is not a LiteLLM price file ({e})")))
-        {
+            .and_then(|t| {
+                parse_litellm_catalog_json(&t)
+                    .map_err(|e| format!("is not a LiteLLM price file ({e})"))
+            }) {
             Ok(c) => {
                 self.catalog_note = format!("{} models", c.len());
                 self.catalog = c;
@@ -207,27 +250,41 @@ impl Ledger {
     }
 
     fn spec(&self, member: &str) -> Option<&LitellmModelSpec> {
-        self.catalog.get(member).or_else(|| self.catalog.get(member.split_once('/')?.1))
+        self.catalog
+            .get(member)
+            .or_else(|| self.catalog.get(member.split_once('/')?.1))
     }
 
     /// Price of `provider/model`: the person's own entry, then free when it runs on this computer, then the price file.
     pub fn price(&self, cfg: &Config, member: &str) -> Option<Price> {
         let own = cfg.prices.get(member).or_else(|| {
-            cfg.prices.iter().filter(|(k, _)| k.ends_with('*') && matches(k, member)).max_by_key(|(k, _)| k.len()).map(|(_, p)| p)
+            cfg.prices
+                .iter()
+                .filter(|(k, _)| k.ends_with('*') && matches(k, member))
+                .max_by_key(|(k, _)| k.len())
+                .map(|(_, p)| p)
         });
         if own.is_some() {
             return own.copied();
         }
-        if cfg.provider(member.split('/').next().unwrap_or("")).is_some_and(runs_here) {
+        if cfg
+            .provider(member.split('/').next().unwrap_or(""))
+            .is_some_and(runs_here)
+        {
             return Some(Price::default());
         }
         let s = self.spec(member)?;
-        Some(Price { input: s.input_cost_per_token? * 1e6, output: s.output_cost_per_token.unwrap_or(0.0) * 1e6 })
+        Some(Price {
+            input: s.input_cost_per_token? * 1e6,
+            output: s.output_cost_per_token.unwrap_or(0.0) * 1e6,
+        })
     }
 
     /// Longest prompt of a model according to the price file.
     pub fn context(&self, member: &str) -> Option<u32> {
-        self.spec(member)?.max_input_tokens.and_then(|n| u32::try_from(n).ok())
+        self.spec(member)?
+            .max_input_tokens
+            .and_then(|n| u32::try_from(n).ok())
     }
 
     /// US dollars spent against a budget in its current period.
@@ -236,14 +293,26 @@ impl Ledger {
     }
 
     fn spent_on(&self, b: &Budget, today: &str) -> f64 {
-        let prefix = if b.period == Period::Day { today } else { &today[..7] };
+        let prefix = if b.period == Period::Day {
+            today
+        } else {
+            &today[..7]
+        };
         self.days
             .iter()
             .filter(|(d, _)| d.starts_with(prefix))
             .flat_map(|(_, clients)| clients)
-            .filter(|(c, _)| b.scope.strip_prefix("client:").is_none_or(|n| n == c.as_str()))
+            .filter(|(c, _)| {
+                b.scope
+                    .strip_prefix("client:")
+                    .is_none_or(|n| n == c.as_str())
+            })
             .flat_map(|(_, members)| members)
-            .filter(|(m, _)| b.scope.strip_prefix("provider:").is_none_or(|p| m.split('/').next() == Some(p)))
+            .filter(|(m, _)| {
+                b.scope
+                    .strip_prefix("provider:")
+                    .is_none_or(|p| m.split('/').next() == Some(p))
+            })
             .map(|(_, r)| r.usd)
             .sum()
     }
@@ -268,22 +337,38 @@ impl Ledger {
             return Ok(());
         }
         // SECURITY: no price means the limit cannot be kept, so the call is refused (CWE-636).
-        price.ok_or_else(|| format!("no price is known for {member}, and a spending limit applies; add its price"))?;
+        price.ok_or_else(|| {
+            format!("no price is known for {member}, and a spending limit applies; add its price")
+        })?;
         if let Some(why) = &self.broken {
             return Err(why.clone());
         }
         for b in in_force {
             let spent = self.spent(b);
             if spent >= b.usd {
-                let period = if b.period == Period::Day { "daily" } else { "monthly" };
-                return Err(format!("the {period} spending limit of ${} for {} is used up (${spent:.2})", b.usd, b.scope));
+                let period = if b.period == Period::Day {
+                    "daily"
+                } else {
+                    "monthly"
+                };
+                return Err(format!(
+                    "the {period} spending limit of ${} for {} is used up (${spent:.2})",
+                    b.usd, b.scope
+                ));
             }
         }
         Ok(())
     }
 
     /// Books a finished call and saves the record. The caller must hold the only reference (mutex).
-    pub fn book(&mut self, cfg: &Config, client: Option<&str>, member: &str, tokens_in: u64, tokens_out: u64) {
+    pub fn book(
+        &mut self,
+        cfg: &Config,
+        client: Option<&str>,
+        member: &str,
+        tokens_in: u64,
+        tokens_out: u64,
+    ) {
         if self.broken.is_some() {
             return; // never write over a record that could not be read
         }
@@ -317,7 +402,11 @@ impl Ledger {
         // A crash never leaves half a record: write beside it, then rename.
         let r = serde_json::to_string(&self.days)
             .map_err(std::io::Error::other)
-            .and_then(|t| p.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&tmp, t)))
+            .and_then(|t| {
+                p.parent()
+                    .map_or(Ok(()), std::fs::create_dir_all)
+                    .and_then(|()| std::fs::write(&tmp, t))
+            })
             .and_then(|()| std::fs::rename(&tmp, p));
         if let Err(e) = r {
             // SECURITY: spending that cannot be written down would be forgotten at the next start: stop paid calls.
@@ -392,10 +481,18 @@ impl Ledger {
             .iter()
             .map(|b| json!({"scope": b.scope, "period": b.period, "usd": b.usd, "spent": self.spent(b)}))
             .collect();
-        let mut members: Vec<&str> = cfg.combos.iter().flat_map(|c| &c.models).map(|m| m.model()).collect();
+        let mut members: Vec<&str> = cfg
+            .combos
+            .iter()
+            .flat_map(|c| &c.models)
+            .map(|m| m.model())
+            .collect();
         members.sort_unstable();
         members.dedup();
-        let prices: BTreeMap<&str, Option<Price>> = members.into_iter().map(|m| (m, self.price(cfg, m))).collect();
+        let prices: BTreeMap<&str, Option<Price>> = members
+            .into_iter()
+            .map(|m| (m, self.price(cfg, m)))
+            .collect();
         json!({"today": today(), "days": self.days, "budgets": budgets, "prices": prices, "price_file": self.catalog_note, "problem": self.broken})
     }
 }
@@ -422,8 +519,13 @@ mod tests {
     #[test]
     fn prices_come_from_the_person_then_this_computer_then_the_file() {
         let c = cfg(r#","prices":{"far/*":{"in":1,"out":2},"far/big*":{"in":10,"out":20}}"#);
-        let mut l = Ledger::default();
-        l.catalog = parse_litellm_catalog_json(r#"{"other":{"input_cost_per_token":0.000003,"output_cost_per_token":0.000015}}"#).unwrap();
+        let l = Ledger {
+            catalog: parse_litellm_catalog_json(
+                r#"{"other":{"input_cost_per_token":0.000003,"output_cost_per_token":0.000015}}"#,
+            )
+            .unwrap(),
+            ..Default::default()
+        };
         assert_eq!(l.price(&c, "far/big-1").unwrap().input, 10.0);
         assert_eq!(l.price(&c, "far/x").unwrap().cost(1_000_000, 500_000), 2.0);
         assert!(l.price(&c, "here/x").unwrap().is_free());
@@ -440,25 +542,39 @@ mod tests {
             ("http://localhost.evil.example/v1", false),
             ("http://127.0.0.1.evil.example", false),
         ] {
-            let c = Config::from_json(&format!(r#"{{"providers":[{{"id":"x","format":"openai","base_url":"{url}"}}]}}"#)).unwrap();
+            let c = Config::from_json(&format!(
+                r#"{{"providers":[{{"id":"x","format":"openai","base_url":"{url}"}}]}}"#
+            ))
+            .unwrap();
             assert_eq!(runs_here(&c.providers[0]), here, "{url}");
         }
     }
 
     #[test]
     fn limits_stop_paid_models_and_fail_closed() {
-        let c = cfg(r#","prices":{"far/m":{"in":1,"out":1}},"budgets":[{"scope":"all","usd":1.0,"period":"day"},{"scope":"client:app","usd":0.1,"period":"month"}],"clients":[{"name":"app","key_sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]"#);
+        let c = cfg(
+            r#","prices":{"far/m":{"in":1,"out":1}},"budgets":[{"scope":"all","usd":1.0,"period":"day"},{"scope":"client:app","usd":0.1,"period":"month"}],"clients":[{"name":"app","key_sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]"#,
+        );
         let mut l = Ledger::default();
         l.check(&c, None, "far/m").unwrap();
-        assert!(l.check(&c, None, "far/nobody-knows").unwrap_err().contains("no price"));
+        assert!(l
+            .check(&c, None, "far/nobody-knows")
+            .unwrap_err()
+            .contains("no price"));
         l.book(&c, Some("app"), "far/m", 100_000, 0);
         l.check(&c, None, "far/m").unwrap();
-        assert!(l.check(&c, Some("app"), "far/m").unwrap_err().contains("client:app"));
+        assert!(l
+            .check(&c, Some("app"), "far/m")
+            .unwrap_err()
+            .contains("client:app"));
         l.book(&c, None, "far/m", 900_000, 0);
         assert!(l.check(&c, None, "far/m").unwrap_err().contains("daily"));
         // Free models on this computer keep working.
         l.check(&c, Some("app"), "here/m").unwrap();
-        l = Ledger { broken: Some("damaged".into()), ..Default::default() };
+        l = Ledger {
+            broken: Some("damaged".into()),
+            ..Default::default()
+        };
         assert!(l.check(&c, None, "far/m").is_err());
         l.check(&c, None, "here/m").unwrap();
     }
@@ -466,13 +582,38 @@ mod tests {
     #[test]
     fn periods_and_scopes_add_up() {
         let mut l = Ledger::default();
-        for (d, usd) in [("2026-11-30", 1.0), ("2026-12-01", 2.0), ("2026-12-26", 4.0)] {
-            l.days.entry(d.into()).or_default().entry("a".into()).or_default().insert("far/m".into(), Row { usd, ..Default::default() });
+        for (d, usd) in [
+            ("2026-11-30", 1.0),
+            ("2026-12-01", 2.0),
+            ("2026-12-26", 4.0),
+        ] {
+            l.days
+                .entry(d.into())
+                .or_default()
+                .entry("a".into())
+                .or_default()
+                .insert(
+                    "far/m".into(),
+                    Row {
+                        usd,
+                        ..Default::default()
+                    },
+                );
         }
-        let b = |scope: &str, period| Budget { scope: scope.into(), usd: 1.0, period };
+        let b = |scope: &str, period| Budget {
+            scope: scope.into(),
+            usd: 1.0,
+            period,
+        };
         assert_eq!(l.spent_on(&b("all", Period::Month), "2026-12-26"), 6.0);
-        assert_eq!(l.spent_on(&b("provider:far", Period::Day), "2026-12-26"), 4.0);
-        assert_eq!(l.spent_on(&b("provider:fa", Period::Day), "2026-12-26"), 0.0);
+        assert_eq!(
+            l.spent_on(&b("provider:far", Period::Day), "2026-12-26"),
+            4.0
+        );
+        assert_eq!(
+            l.spent_on(&b("provider:fa", Period::Day), "2026-12-26"),
+            0.0
+        );
         assert_eq!(l.spent_on(&b("client:b", Period::Month), "2026-12-26"), 0.0);
     }
 
@@ -481,10 +622,14 @@ mod tests {
         let dir = std::env::temp_dir().join(crate::translate::rand_id("r9-spend-"));
         std::fs::create_dir_all(&dir).unwrap();
         let (conf, rec) = (dir.join("router9.json"), dir.join("router9-spend.json"));
-        let c = cfg(r#","prices":{"far/m":{"in":1,"out":1}},"budgets":[{"scope":"all","usd":1,"period":"day"}]"#);
+        let c = cfg(
+            r#","prices":{"far/m":{"in":1,"out":1}},"budgets":[{"scope":"all","usd":1,"period":"day"}]"#,
+        );
         Ledger::open(&c, Some(&conf)).book(&c, None, "far/m", 1_000_000, 0);
         // A restart remembers what was spent.
-        assert!(Ledger::open(&c, Some(&conf)).check(&c, None, "far/m").is_err());
+        assert!(Ledger::open(&c, Some(&conf))
+            .check(&c, None, "far/m")
+            .is_err());
         std::fs::write(&rec, "{oops").unwrap();
         let mut l = Ledger::open(&c, Some(&conf));
         assert!(l.check(&c, None, "far/m").unwrap_err().contains("damaged"));
@@ -497,12 +642,22 @@ mod tests {
     fn keys_models_and_speed() {
         let key = new_key().unwrap();
         assert!(key.len() == 67 && key != new_key().unwrap());
-        let c = Client { name: "app".into(), key_sha256: key_hash(&key), models: vec!["fast".into(), "far/*".into()], per_minute: 2 };
-        assert_eq!(client_for(&[c.clone()], &key).unwrap().name, "app");
-        assert!(client_for(&[c.clone()], "r9-wrong").is_none());
+        let c = Client {
+            name: "app".into(),
+            key_sha256: key_hash(&key),
+            models: vec!["fast".into(), "far/*".into()],
+            per_minute: 2,
+        };
+        assert_eq!(
+            client_for(std::slice::from_ref(&c), &key).unwrap().name,
+            "app"
+        );
+        assert!(client_for(std::slice::from_ref(&c), "r9-wrong").is_none());
         // The stored hash is not a key.
-        assert!(client_for(&[c.clone()], &c.key_sha256).is_none());
-        assert!(c.may_use("fast") && c.may_use("far/x") && !c.may_use("faster") && !c.may_use("near/x"));
+        assert!(client_for(std::slice::from_ref(&c), &c.key_sha256).is_none());
+        assert!(
+            c.may_use("fast") && c.may_use("far/x") && !c.may_use("faster") && !c.may_use("near/x")
+        );
         let mut l = Ledger::default();
         assert!(l.admit(&c).is_ok() && l.admit(&c).is_ok());
         assert!((59..=60).contains(&l.admit(&c).unwrap_err()));

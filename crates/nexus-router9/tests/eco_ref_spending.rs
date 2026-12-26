@@ -22,20 +22,33 @@ use std::sync::Arc;
 async fn provider(who: String, body: Value, broken_hits: Arc<AtomicUsize>) -> Response {
     let count = body["stream_options"]["include_usage"] == true;
     if who == "old" && count {
-        return (StatusCode::BAD_REQUEST, r#"{"error":{"message":"unknown field stream_options"}}"#).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            r#"{"error":{"message":"unknown field stream_options"}}"#,
+        )
+            .into_response();
     }
     if who == "broken" {
         broken_hits.fetch_add(1, Ordering::SeqCst);
         return (StatusCode::INTERNAL_SERVER_ERROR, "no").into_response();
     }
-    let usage = json!({"choices":[],"usage":{"prompt_tokens":1_000_000,"completion_tokens":1_000_000}});
+    let usage =
+        json!({"choices":[],"usage":{"prompt_tokens":1_000_000,"completion_tokens":1_000_000}});
     let body = format!(
         "data: {}\n\ndata: {}\n\n{}data: [DONE]\n\n",
         json!({"choices":[{"index":0,"delta":{"role":"assistant","content":who}}]}),
         json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}),
-        if count { format!("data: {usage}\n\n") } else { String::new() }
+        if count {
+            format!("data: {usage}\n\n")
+        } else {
+            String::new()
+        }
     );
-    ([(axum::http::header::CONTENT_TYPE, "text/event-stream")], body).into_response()
+    (
+        [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+        body,
+    )
+        .into_response()
 }
 
 async fn serve(app: Router) -> String {
@@ -48,7 +61,11 @@ async fn serve(app: Router) -> String {
 async fn start(extra: Value) -> (String, Arc<AtomicUsize>) {
     let broken = Arc::new(AtomicUsize::new(0));
     let hits = broken.clone();
-    let up = serve(Router::new().route("/:who/chat/completions", post(move |Path(w): Path<String>, Json(b): Json<Value>| provider(w, b, hits.clone())))).await;
+    let up = serve(Router::new().route(
+        "/:who/chat/completions",
+        post(move |Path(w): Path<String>, Json(b): Json<Value>| provider(w, b, hits.clone())),
+    ))
+    .await;
     let p = |id: &str| json!({"id": id, "format": "openai", "base_url": format!("{up}/{id}")});
     let mut cfg = json!({
         "providers": [p("paid"), p("free"), p("broken"), p("old")],
@@ -76,11 +93,25 @@ async fn ask(base: &str, key: &str, model: &str) -> (u16, String) {
         .unwrap();
     let code = r.status().as_u16();
     let v: Value = r.json().await.unwrap();
-    (code, v["choices"][0]["message"]["content"].as_str().unwrap_or_default().to_string())
+    (
+        code,
+        v["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string(),
+    )
 }
 
 async fn get(base: &str, path: &str, key: &str) -> Value {
-    reqwest::Client::new().get(format!("{base}{path}")).bearer_auth(key).send().await.unwrap().json().await.unwrap()
+    reqwest::Client::new()
+        .get(format!("{base}{path}"))
+        .bearer_auth(key)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap()
 }
 
 #[tokio::test]
@@ -97,7 +128,12 @@ async fn an_app_key_limits_models_speed_and_money() {
     assert_eq!(ask(&base, "", "c").await.0, 401);
     assert_eq!(ask(&base, "r9-guess", "c").await.0, 401);
     assert_eq!(ask(&base, &app, "paid/m").await.0, 403);
-    let ids: Vec<String> = get(&base, "/v1/models", &app).await["data"].as_array().unwrap().iter().map(|m| m["id"].as_str().unwrap().into()).collect();
+    let ids: Vec<String> = get(&base, "/v1/models", &app).await["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["id"].as_str().unwrap().into())
+        .collect();
     assert_eq!(ids, ["c"]);
 
     // One call costs $3. After two the limit of $5 is passed and the free model takes over.
@@ -122,7 +158,11 @@ async fn a_member_that_keeps_failing_rests() {
     for _ in 0..6 {
         assert_eq!(ask(&base, "", "b").await, (200, "free".into()));
     }
-    assert_eq!(broken.load(Ordering::SeqCst), 3, "after three failures in a row the member goes last");
+    assert_eq!(
+        broken.load(Ordering::SeqCst),
+        3,
+        "after three failures in a row the member goes last"
+    );
 }
 
 #[tokio::test]
@@ -131,7 +171,10 @@ async fn a_server_that_cannot_count_still_answers_and_is_estimated() {
     assert_eq!(ask(&base, "", "old/m").await, (200, "old".into()));
     let s = get(&base, "/api/spend", "").await;
     let row = &s["days"][s["today"].as_str().unwrap()][""]["old/m"];
-    assert!(row["tokens_in"].as_u64().unwrap() > 0 && row["usd"].as_f64().unwrap() > 0.0, "{row}");
+    assert!(
+        row["tokens_in"].as_u64().unwrap() > 0 && row["usd"].as_f64().unwrap() > 0.0,
+        "{row}"
+    );
 }
 
 #[tokio::test]
