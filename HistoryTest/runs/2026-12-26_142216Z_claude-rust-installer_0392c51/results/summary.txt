@@ -1,0 +1,11 @@
+id: 2026-12-26_142216Z_claude-rust-installer_0392c51
+verdict: pass
+verdict_reason: All three steps ended with exit code 0.
+passed: 31
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 302.0
+commit: 0392c51f97c47f1938ff2887abf798416d48da4e
+machine: cloud
