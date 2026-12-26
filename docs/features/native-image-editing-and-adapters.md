@@ -69,11 +69,11 @@ The answer adds `"adapters": [{"name", "sha256", "weight"}]`; the stored record'
    `python3 -I scripts/real/fetch_models.py instruct-pix2pix` (MIT, pinned revision `31519b5cb02a`).
 2. Put adapters in `<models>/image-adapters/<name>.safetensors` (regular files; you are responsible for the
    adapter's licence).
-3. Edit a picture:
+3. Edit a picture (the runtime's own port, 11436 by default; the proxy does not serve this route):
 
 ```bash
 curl -s -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://127.0.0.1:11435/v1/nexus/image/generate \
+  http://127.0.0.1:11436/v1/nexus/image/generate \
   -d '{"task":"instruction-editing","prompt":"make the car blue","init_output_id":"out_0123456789abcdef",
        "width":512,"height":512,"steps":20,"cfg_scale":7.5,"image_cfg_scale":1.5,"seed":42}'
 ```

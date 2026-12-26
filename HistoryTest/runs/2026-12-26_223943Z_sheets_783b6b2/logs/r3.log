@@ -1,0 +1,73 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.45s
+     Running tests/lora_native.rs (target/debug/build/nexus-runtime/5ab3d3dbcd2e5036/out/lora_native-5ab3d3dbcd2e5036)
+
+running 10 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+test update_replay_accepts_only_the_same_training ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.54s
+
+     Running tests/native_backends.rs (target/debug/build/nexus-runtime/f1885938f9c416e8/out/native_backends-f1885938f9c416e8)
+
+running 18 tests
+test caller_can_only_tighten_the_gate ... ok
+test connector_inputs_are_checked ... ok
+test good_merge_passes_with_measured_scores_and_a_record ... ok
+test bad_datasets_and_bounds_are_refused ... ok
+test hostile_and_mismatched_inputs_are_refused ... ok
+test merge_endpoints_equal_the_parents ... ok
+test cancel_removes_the_job_folder ... ok
+test merge_route_with_the_native_backend_and_mergekit_still_refuses ... ok
+test lora_merge_equals_the_exact_result_and_rejects_bad_adapters ... ok
+test real_smollm2_merge_and_quantise_match_the_references ... ok
+test repeat_merge_is_byte_identical ... ok
+test revoking_a_consent_quarantines_what_was_trained_under_it ... ok
+test revoking_a_consent_stops_a_running_training_job ... ok
+test connector_training_is_real_measured_and_gated ... ok
+test quantise_policies_are_measured_gated_and_recorded ... ok
+test unrelated_models_fail_the_merge_gate ... ok
+test train_finetune_and_lora_merge_work_end_to_end ... ok
+test merge_is_byte_identical_to_the_numpy_reference ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+
+     Running tests/passive_server.rs (target/debug/build/nexus-runtime/669378b8da09cd0c/out/passive_server-669378b8da09cd0c)
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.54s
+

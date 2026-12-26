@@ -1,0 +1,48 @@
+
+running 5 tests
+test gguf_models_fuse_to_a_gguf_that_converts_to_nxm ... FAILED
+test bad_fuse_requests_are_refused ... FAILED
+test three_way_linear_fuse_is_the_weighted_mean_and_is_published ... FAILED
+test two_way_fuse_equals_the_two_model_merger ... FAILED
+test the_growth_limits_bind_a_merge_before_anything_is_written ... ok
+
+failures:
+
+---- gguf_models_fuse_to_a_gguf_that_converts_to_nxm stdout ----
+
+thread 'gguf_models_fuse_to_a_gguf_that_converts_to_nxm' (22955) panicked at crates/nexus-runtime/tests/fuse_native.rs:167:9:
+assertion `left == right` failed: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 5.98 GiB is free on the output drive"}
+  left: 422
+ right: 202
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- bad_fuse_requests_are_refused stdout ----
+
+thread 'bad_fuse_requests_are_refused' (22954) panicked at crates/nexus-runtime/tests/fuse_native.rs:167:9:
+assertion `left == right` failed: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 5.98 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- three_way_linear_fuse_is_the_weighted_mean_and_is_published stdout ----
+
+thread 'three_way_linear_fuse_is_the_weighted_mean_and_is_published' (22957) panicked at crates/nexus-runtime/tests/fuse_native.rs:167:9:
+assertion `left == right` failed: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 5.98 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- two_way_fuse_equals_the_two_model_merger stdout ----
+
+thread 'two_way_fuse_equals_the_two_model_merger' (22967) panicked at crates/nexus-runtime/tests/fuse_native.rs:167:9:
+assertion `left == right` failed: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 5.98 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+
+failures:
+    bad_fuse_requests_are_refused
+    gguf_models_fuse_to_a_gguf_that_converts_to_nxm
+    three_way_linear_fuse_is_the_weighted_mean_and_is_published
+    two_way_fuse_equals_the_two_model_merger
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+

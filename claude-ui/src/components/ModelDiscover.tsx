@@ -30,6 +30,16 @@ import { CAPABILITY_OPTIONS, DISCOVER_SOURCES, exactFitText, FIT_FILTER_OPTIONS,
 import { showsDeveloper, useLayoutPrefs } from "../lib/layoutPrefs";
 import type { CloudConnectionPreset, HubFit, HubHeaderFacts, HubJob, HubRepoInfo, HubSearchItem, HubLicence, HubSearchOpts, HubSource, HubVariant, ModelYamlSummary, ShelfEntry } from "../bridge/hub-types";
 
+/**
+ * The catalogs that "All sources" asks. Five sources are left out and have only their own button: Ollama takes a model
+ * name and has no search, Civitai lists image models, the LocalAI gallery is a list that is shipped with NEXUS, cloud
+ * models are used through a Connection, and Kaggle rows only link out. The texts on the page take the names from this
+ * list, so they say what the search does.
+ */
+const ALL_SEARCH = DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai" && s.value !== "localai" && s.value !== "cloud" && s.value !== "kaggle");
+/** Their names as a sentence part: "A, B and C". */
+const ALL_SEARCH_NAMES = ALL_SEARCH.map((s) => s.label).join(", ").replace(/, ([^,]*)$/, " and $1");
+
 type ShelfData = { entries: ShelfEntry[]; packs: { memoryGiB: number; title: string; entries: string[] }[]; recommended: string[] };
 
 function Downloads({ jobs, refresh }: { jobs: HubJob[]; refresh: () => void }) {
@@ -269,13 +279,13 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
     };
   };
 
-  /** Runs one search; `src` "all" searches every Discover source at once (NTI-118). */
+  /** Runs one search; `src` "all" searches the catalogs of [`ALL_SEARCH`] at once (NTI-118). */
   const runSearch = async (q: string, src: HubSource | "all", fmt: string, srt: string, opts: HubSearchOpts) => {
     setBusy(true);
     setError(null);
     if (src === "all") {
-      // NTI-118: every Discover source at once; one failing source does not hide the others.
-      const all = await Promise.all(DISCOVER_SOURCES.filter((s) => s.value !== "ollama" && s.value !== "civitai" && s.value !== "localai" && s.value !== "cloud" && s.value !== "kaggle").map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
+      // NTI-118: these catalogs at once; one failing source does not hide the others.
+      const all = await Promise.all(ALL_SEARCH.map((s) => bridge.hub.search(q, fmt, srt, { ...opts, source: s.value }).catch(() => null)));
       setBusy(false);
       const okOnes = all.filter((x): x is Extract<typeof x, { ok: true }> => !!x && x.ok);
       if (!okOnes.length) {
@@ -358,7 +368,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
   }
 
   const srcInfo = source === "all"
-    ? { label: "all sources", hint: `Search ${DISCOVER_SOURCES.map((s) => s.label).join(" and ")} at once, or paste an address`, placeholder: "qwen coder, owner/model, or a model page address" }
+    ? { label: "all sources", hint: `Search ${ALL_SEARCH_NAMES} at once, or paste an address of one of them. The other sources have their own button.`, placeholder: "qwen coder, owner/model, or a model page address" }
     : (DISCOVER_SOURCES.find((s) => s.value === source) ?? DISCOVER_SOURCES[0]);
   const variants = detail?.variants ?? [];
   const highlighted = open?.file ? variants.filter((v) => v.files.some((f) => f.path === open.file)) : [];
@@ -367,7 +377,7 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
       <Card title="Discover" subtitle={srcInfo.hint}>
         <div className="row small" role="group" aria-label="Model source" style={{ gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
           <span className="muted">Source:</span>
-          <Button size="sm" variant={source === "all" ? "primary" : "ghost"} aria-pressed={source === "all"} title="Search every source at once" onClick={() => { setSource("all"); setItems(null); }}>
+          <Button size="sm" variant={source === "all" ? "primary" : "ghost"} aria-pressed={source === "all"} title={`Search ${ALL_SEARCH_NAMES} at once`} onClick={() => { setSource("all"); setItems(null); }}>
             All sources
           </Button>
           {DISCOVER_SOURCES.map((s) => (

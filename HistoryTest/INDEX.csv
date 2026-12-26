@@ -2851,6 +2851,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_163921Z_e2e_1b4a4da,2026-12-26T16:39:21Z,e2e,1b4a4da,,cloud container,pass,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
 2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
 2026-12-26_164220Z_distil-effect_64beeaf,2026-12-26T16:42:20Z,distil-effect,64beeaf,,cloud container,pass,5,0,,Public benchmarks without and with the adapter of the kept pilot lesson: worse at maths
+2026-12-26_164643Z_sheets_0ad2ec0,2026-12-26T16:46:43Z,sheets,0ad2ec0,claude/project-thread-atmgfo,cloud container,pass,4362,0,57,"Sheets in results, settings, reports, the agent and the Develop tab"
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
 2026-12-26_170159Z_desktop_2421b5a,2026-12-26T17:01:59Z,desktop,2421b5a,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
@@ -2870,5 +2871,15 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_182324Z_desktop_64beeaf,2026-12-26T18:23:24Z,desktop,64beeaf,,cloud container,pass,51,0,0,NEXUS Desktop: where to train a LoRA adapter (LTS-8)
 2026-12-26_182752Z_e2e_64beeaf,2026-12-26T18:27:52Z,e2e,64beeaf,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
 2026-12-26_182939Z_lint_64beeaf,2026-12-26T18:29:39Z,lint,64beeaf,,cloud container,pass,,,,Format and clippy for the whole workspace
+2026-12-26_183121Z_site_85fcc6b,2026-12-26T18:31:21Z,site,85fcc6b,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, after the comparison with main of 26 December 17:00 UTC"
+2026-12-26_183124Z_sheets_67ebe46,2026-12-26T18:31:24Z,sheets,67ebe46,,cloud container,pass,4738,0,57,Sheet rows after merging main with 602
 2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
+2026-12-26_183606Z_e2e_85fcc6b,2026-12-26T18:36:06Z,e2e,85fcc6b,,cloud container,fail,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
+2026-12-26_183803Z_e2e_fdb4fbf,2026-12-26T18:38:03Z,e2e,fdb4fbf,,cloud container,pass,121,0,0,"Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired"
+2026-12-26_191710Z_sheets_33053cb,2026-12-26T19:17:10Z,sheets,33053cb,601,cloud container,pass,4001,0,42,PR 601 after merging main e6627d6a (606)
+2026-12-26_200146Z_windows-checks_e6627d6,2026-12-26T20:01:46Z,windows-checks,e6627d6,main (#602),user PC (Windows),partial,16,1,1,Windows checks of the safety-claims branch (W-1 to W-18)
+2026-12-26_201125Z_site_5a5ac4f,2026-12-26T20:11:25Z,site,5a5ac4f,,cloud container,pass,5,0,0,"Whole engine site after the comparison with main of 26 December, 20:00 UTC"
+2026-12-26_203320Z_claude-desktop_6808b3c,2026-12-26T20:33:20Z,claude-desktop,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,2060,0,2,"Desktop core, page, browser and Lean checks of the second safety-claims branch"
+2026-12-26_203320Z_engine_6808b3c,2026-12-26T20:33:20Z,engine,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,5363,0,0,"Engine, proxy and repository checks of the second safety-claims branch"
+2026-12-26_223943Z_sheets_783b6b2,2026-12-26T22:39:43Z,sheets,783b6b2,601,cloud container,pass,8180,0,175,PR 601: the workflow's commands on the final tree with main through 612

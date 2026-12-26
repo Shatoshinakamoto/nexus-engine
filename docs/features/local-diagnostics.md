@@ -47,6 +47,9 @@ flowchart LR
   name, path, user name, host name or address is recorded, and the model name is replaced by a hash pseudonym.
   Turning the switch off stops collection at once; one call deletes everything. The export holds only coarse
   hardware facts (OS, architecture, cores, RAM in GiB, SIMD level).
+- **File rights (CWE-732, NIST AC-6):** `diagnostics.jsonl` can be read and written by its owner only (mode 0600 on
+  Unix, one access entry on Windows). A file that an older version made readable to other accounts is tightened when
+  the runtime starts. When that is not possible, new records stay in memory only.
 - **Access control (CWE-306, CWE-346, NIST AC-3, SC-7):** the three routes are management routes: with a management
   token they need it (401 otherwise); cross-origin calls are refused (403); without a token only a local Host works.
 - **Bounded (CWE-400):** 2,000 records in memory; file compacted at 4,000 lines; lines over 4 KiB skipped on load.

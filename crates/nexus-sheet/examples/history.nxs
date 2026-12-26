@@ -1,0 +1,26 @@
+// Three timed runs of one command (example)
+// Recalculate: nexus-sheet print results/summary.nxs
+const Limit = 13.0s
+
+sheet Runs
+
+Seconds : Number s
+Exit    : Number
+
+| Run | Seconds | Exit | Passed | InTime |
+| --- | --- | --- | --- | --- |
+| 1 | 12.3 | 0 | * | * |
+| 2 | 11.9 | 0 | * | * |
+| 3 | 14.2 | 1 | * | * |
+
+Passed := Exit == 0
+InTime := Seconds <= Limit
+
+sheet Summary
+
+| Label | Value |
+| --- | --- |
+| Duration | = Runs.Seconds.estimate() |
+| Passed | = Runs.Passed.trues() |
+| Runs | = Runs.Run.count() |
+| In time | = Runs.InTime.trues() |

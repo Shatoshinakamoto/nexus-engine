@@ -239,6 +239,26 @@ class PackAndVerify(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("looks like a secret (secret): NOTES.md", out)
 
+    def test_repeated_runs_are_kept_as_a_sheet(self) -> None:
+        ok = [sys.executable, "-c", "print('Ran 1 tests')"]
+        rc, out = self.h("run", "--title", "t | = 1", "--area", "sheet", "--repeat", "3", "--target-seconds", "60", "--", *ok)
+        self.assertEqual(rc, 0, out)
+        run = next((self.hist / "runs").iterdir())
+        sheet = (run / "results" / "summary.nxs").read_text()
+        self.assertEqual(sum(line.startswith(("| 1 |", "| 2 |", "| 3 |")) for line in sheet.splitlines()), 3)
+        self.assertIn("const Limit = 60", sheet)
+        # A title is text in the sheet, never a table cell or a formula (CWE-94)
+        self.assertTrue(sheet.splitlines()[0].startswith("// "))
+        self.assertIn("results/summary.nxs", (run / "RUN.md").read_text())
+        for bad in ("0", "101", "x"):
+            self.assertNotEqual(self.h("run", "--title", "t", "--area", "sheet", "--repeat", bad, "--", *ok)[0], 0, bad)
+
+    def test_the_example_sheet_is_what_the_recorder_writes(self) -> None:
+        # scripts/cli_golden.py checks what `nexus-sheet print` makes of this file (plan OMS-E7)
+        example = SCRIPT.parent.parent / "crates" / "nexus-sheet" / "examples" / "history.nxs"
+        made = H.run_sheet("Three timed runs of one command (example)", [(12.3, 0), (11.9, 0), (14.2, 1)], 13.0)
+        self.assertEqual(example.read_text(encoding="utf-8"), made)
+
     def test_note_and_invalidate_keep_the_run(self) -> None:
         run = self.add()
         before = H.sha256_file(str(run / "manifest.json"))

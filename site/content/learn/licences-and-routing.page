@@ -27,23 +27,28 @@ result as a hint and read the licence itself.
 
 ## What is on and what is off
 
+Parts marked **new** are on the main branch since 26 December 2026 and not in the download.
+
 | Part | State | How to switch it on |
 |---|---|---|
 | Reading a licence | On when you ask | `nexus-runtime licence-detect PATH` |
 | Licence filter in model search | Off, "Any licence" is the default | Models, Discover: choose "My accepted licences" and tick the boxes |
-| Refusing to load other licences | Off | Start the runtime with `NEXUS_LICENCE_ACCEPTED=mit,apache-2.0` |
+| Refusing to load other licences | Off | Start the runtime with `NEXUS_LICENCE_ACCEPTED=mit,apache-2.0`. New: `nexus-runtime run` follows it too |
 | Loading models with an unknown licence while that check is on | Refused | `NEXUS_LICENCE_ALLOW_UNKNOWN=1` |
-| 9router endpoint | Off, Experimental | Start `nexus-proxy` with `NEXUS_ROUTER9=1` (the tab uses this one), or start `nexus-router9` by itself (not in the public download: build it with cargo) |
+| 9router endpoint (the tab uses it) | Off, Experimental | New: Settings, Services, NEXUS Proxy, **9router endpoint**, then restart the proxy; or `nexus-proxy --router9`. In the download: start `nexus-proxy` in a terminal with `NEXUS_ROUTER9=1` |
+| `nexus-router9`, the same router as a program of its own | Not in the public download | Build it with cargo and start it |
 | Warm pool (keeps chosen models loaded) | Off | 9router tab, "Warm pool & benchmark" |
 | More model programs behind `nexus-proxy` | None. Newer than the public download | `--registered-engines`, see below |
-| OmniRoute view | An empty form, Experimental | Nothing to switch on |
+| OmniRoute view | Only a plan for a comparison, Experimental | Nothing to switch on |
 
 The names in capitals are environment variables. Set them in a terminal and start the program there: programs that the desktop app
 starts do not get them. The app then uses the program that already runs.
 
 The tick boxes are a **search filter**. They don't stop a model that is already on your disk. Only the setting
-`NEXUS_LICENCE_ACCEPTED` does that, for the models that `nexus-runtime serve` loads. A model that the separate Ollama
-program or a cloud provider runs is not checked. The 9router starts with Ollama as its only provider.
+`NEXUS_LICENCE_ACCEPTED` does that, for the models that `nexus-runtime` loads with `serve` and `run`, and for those that
+`nexus-runtime decide --next-models-dir` finds in a folder. A model that you name to `decide` yourself is not checked, nor are
+`bench`, `train-lora`, and models that the separate Ollama program or a cloud provider runs. The 9router starts with
+Ollama as its only provider.
 
 ## How a licence is read
 
@@ -67,6 +72,9 @@ set of parts that your accepted licences allow:
 - every part fits: the model is allowed;
 - only optional parts don't fit: they are left out, and the answer says which ones;
 - a required part doesn't fit: the whole model is refused.
+
+**The step Merge in the Model Workshop is something else:** it mixes the numbers of two or more models into one. It writes
+down the licences it finds, but it does not refuse models whose licences conflict. Check them before you merge.
 
 The command `nexus-runtime grow` builds a bigger model from several sources. It reports **all** their licences together and
 writes them into the `.nxm` file you add the result to. One source with an unknown licence makes the whole result unknown.
@@ -97,22 +105,27 @@ With a limit of 24 word pieces, [a small thinking model stopped there and answer
 
 **A combo has no field for a minimum score.** The card "Score on
 this computer" on the Swarm & Graph page names the smallest installed model that reaches a score you choose, and
-`GET /v1/nexus/bench/pick` tells programs the same. Both are off until you set `NEXUS_BENCH_PICK_KEY` and
-`NEXUS_BENCH_PICK_RESULTS` for the runtime.
+`GET /v1/nexus/bench/pick` tells programs the same. Both are off until the runtime knows your public
+benchmark key and the folder with your signed results. New: two fields under Settings, Services, NEXUS Runtime, or the options
+`--bench-pick-key` and `--bench-pick-results`. Before, only the variables `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` set them.
 
 ## More model programs without the 9router
 
 `nexus-proxy` itself can also pass a chat on to other programs. You list them with `--registered-engines` or, in the desktop
 app, under Settings, Services, "External engines". The proxy goes by the model's name: a model of your NEXUS runtime comes first,
 then a listed program with exactly this name. All other names go to Ollama. `GET /v1/nexus/engines` shows the list, without
-passwords.
+passwords, and `GET /v1/models` names these models too (new).
 
 The chat goes on in the form in which it came, so the program must understand that form. Only addresses on this computer are
-accepted, unless you set `NEXUS_ALLOW_REMOTE_OLLAMA=1`. The licence check does not see these models, and the 9router tab does not
+accepted, unless you set `NEXUS_ALLOW_REMOTE_OLLAMA=1`. A list with a `token` belongs in the variable
+`NEXUS_REGISTERED_ENGINES`: since 26 December the proxy does not start when the option holds one, because other users of the
+computer can read command lines (CWE-214). The licence check does not see these models, and the 9router tab does not
 list them. [Native backends and backports](native-backends-and-backports.html) has an example.
 
-The view "OmniRoute & Compare" is not a way to route. It checks whether an address you type is on this computer, but calls
-nothing there. The numbers in its [table of three routers](benchmark-scores.html) are fixed starting values.
+The view "OmniRoute & Compare" is not a way to route. It shows a plan for [comparing three routers](benchmark-scores.html). Nothing
+was measured, so every value reads "Not tested". It checks whether an address you type is on this computer, but calls nothing there
+and saves nothing. (Before 26 December 2026 the table held
+fixed starting values that nobody had measured.)
 
 :::secure How it is kept safe
 - Once you switch the licence check on, it refuses when in doubt: an unknown or conflicting licence does not load, and a

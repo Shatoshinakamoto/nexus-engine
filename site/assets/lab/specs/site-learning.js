@@ -15,9 +15,10 @@
  *          `https_only` = true. `max_bytes_per_hour` = 100 MiB. `ROBOTS_RETRY_MS` = 3,600,000 ms = 1 hour in learner.rs.
  *          ledger.rs: `complete_site` marks a reading without a page as "failed" and plans the next one 86,400,000 ms =
  *          1 day later; `due_refreshes` starts it only while the number of readings is below 3, so 2 more times.
- * One difference to the program: `estimate_minutes` uses only the program's own pause of 5 seconds. The lab puts the pause
- *          that is really kept (`host_delay`, the larger of the two) into the same formula. The result is an upper
- *          limit, because the time to load a page and the wait between two rounds are not counted.
+ * One difference to the program: `estimate_minutes` knows the pause a site asks for only when its robots.txt was read
+ *          before. For a new site it uses the program's own pause of 5 seconds. The lab always takes the pause that is
+ *          really kept (`host_delay`, the larger of the two) in the same formula. The result is an upper limit, because
+ *          the time to load a page and the wait between two rounds are not counted.
  */
 
 /** Own pause between two requests to one site, seconds: `min_host_delay_ms` = 5000. */

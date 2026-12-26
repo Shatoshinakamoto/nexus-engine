@@ -58,6 +58,9 @@ Captured from the live compiled `claude-rust` Tauri 2 desktop binary running aga
 | Activity (Hash-Chained Audit Log) | ![NEXUS Desktop Activity](../screenshots/nexus_desktop_09_activity.png) |
 | First-Run Setup Wizard (`/?first-run`) | ![NEXUS Desktop First-Run Wizard](../screenshots/nexus_desktop_10_first_run.png) |
 
+The pictures were taken by 20 December 2026. The Runtime page has changed since: the line "GPU offload 50 %" under "Current
+settings" is gone, because no code used that number.
+
 ## 2. How it works
 
 ### Electron shell (removed)
@@ -346,8 +349,8 @@ make the app certified against any of them; that needs a formal assessment.
 Requirements: Node.js 22.13 or newer (23.4+ and 24+ also work), npm, and the NEXUS services built from this repository
 (`cargo build --release -p nexus-proxy -p nexus-runtime`). Linux needs a running keyring (GNOME Keyring or KWallet)
 for keys and the vault. The MCP gateway bundle needs `npm ci --ignore-scripts` once in the repository root (its
-packages, from the root `package-lock.json`). The Tauri shell refuses to start the gateway on an older Node.js; building
-the interface alone works from 22.5.
+packages, from the root `package-lock.json`). The Tauri shell refuses to start the gateway on an older Node.js, and
+`claude-ui/package.json` asks for the same versions to build the interface.
 
 ```bash
 # 1. Build the shared interface.

@@ -822,10 +822,13 @@ pub(super) struct GpuBenchRequest {
 }
 
 /// One greedy run of the benchmark prompt; returns (token ids, tokens/s, ms, gpu matvecs, device).
+///
+/// SECURITY: `gate` checks the answer, because its token numbers can be turned back into text (CWE-693).
 fn bench_once(
     engine: &crate::engine::NexusEngine,
     prompt: &str,
     tokens: usize,
+    gate: &crate::media_stream_gate::StreamGate,
     ctx: &tasks::TaskCtx,
 ) -> std::result::Result<serde_json::Value, String> {
     let params = crate::sampler::GenParams {
@@ -844,6 +847,7 @@ fn bench_once(
     if ctx.cancelled() {
         return Err("cancelled".into());
     }
+    gate.check_full(&res.text)?;
     Ok(serde_json::json!({
         "token_ids": res.token_ids,
         "generated_tokens": res.generated_tokens,
@@ -891,11 +895,18 @@ pub(super) async fn handle_task_gpu_bench(
         Ok(p) => p,
         Err(e) => return refuse(StatusCode::UNPROCESSABLE_ENTITY, e),
     };
+    // SECURITY: the same check as a chat prompt, before anything is loaded (CWE-693).
+    if let Err(e) =
+        super::gate_chat_text(&state, &prompt, crate::media_content_gate::Stage::Prompt).await
+    {
+        return e.into_response();
+    }
+    let gate = crate::media_stream_gate::StreamGate::new(&state, "gpu-bench").await;
     started(tasks::start_blocking("gpu-bench", move |ctx| {
         use crate::engine::NexusEngine;
         ctx.set_total(Some(2), "runs finished (CPU, then GPU)");
         let cpu_engine = NexusEngine::load(&path, None).map_err(|e| short(&e.to_string()))?;
-        let cpu = bench_once(&cpu_engine, &prompt, tokens, &ctx)?;
+        let cpu = bench_once(&cpu_engine, &prompt, tokens, &gate, &ctx)?;
         drop(cpu_engine);
         ctx.done_counter()
             .store(1, std::sync::atomic::Ordering::Relaxed);
@@ -908,7 +919,7 @@ pub(super) async fn handle_task_gpu_bench(
                 })
             })
             .map_err(|e| short(&e.to_string()))?;
-        let gpu = bench_once(&gpu_engine, &prompt, tokens, &ctx)?;
+        let gpu = bench_once(&gpu_engine, &prompt, tokens, &gate, &ctx)?;
         ctx.done_counter()
             .store(2, std::sync::atomic::Ordering::Relaxed);
         let same = cpu["token_ids"] == gpu["token_ids"];

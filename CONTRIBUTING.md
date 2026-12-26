@@ -24,7 +24,7 @@ merge-able.
 | Tool | Version |
 |---|---|
 | Rust | through [rustup](https://rustup.rs), which installs the release pinned in `rust-toolchain.toml`; the workspace needs 1.95 or newer |
-| Node.js | ≥ 22.5 (native `node:sqlite`) |
+| Node.js | ≥ 22.13, in the 23 line ≥ 23.4 (from these versions on `node:sqlite` works without a flag) |
 | Python | ≥ 3.10 |
 
 ```bash

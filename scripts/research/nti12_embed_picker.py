@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-12 study: does a semantic (embedding) role picker beat the lexical ones on the labelled task set?
+"""Study: does a semantic (embedding) role picker beat the lexical ones on the labelled task set?
 
 File: scripts/research/nti12_embed_picker.py
 

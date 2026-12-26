@@ -110,8 +110,9 @@ Electron feature IDs are F-29–F-31 because `main` uses F-21–F-28 for compile
 
 ## Known constraints (read before triaging)
 
-1. **Node 22.5+ is mandatory** — `node:sqlite` is imported directly by
-   `packages/mcp-gateway` and `packages/nexus-cli`. Node 20 fails at import.
+1. **Node 22.13+ is mandatory** (in the 23 line 23.4+): `packages/mcp-gateway` imports `node:sqlite`, and
+   `packages/nexus-cli` uses its store. Node 20 fails at import; 22.5 to 22.12 and 23.0 to 23.3 have the module
+   only behind a flag.
 2. **Python deps must exist** — `numpy`, `scipy`, `safetensors`. The harness
    prefers `.venv/bin/python3`; `setup-dev.sh` creates it.
 3. **E2E tests call `cargo metadata`** — the Rust toolchain must be installed even

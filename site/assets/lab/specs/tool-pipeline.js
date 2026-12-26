@@ -11,12 +11,14 @@
  * Source of every constant: `MAX_GATEWAY_REQUEST_BYTES` = 256 * 1024 and `MAX_GATEWAY_RESPONSE_BYTES` = 1024 * 1024 in
  *          routes/tools.rs; `failure_loop_guard` = true, `readonly_cache_ttl_ms` = 60,000 (`ProxyRuntimeTuning`) and
  *          `airlock_threshold` = 250 (default of `ProxyConfig`) in crates/nexus-proxy/src/lib.rs.
- * Assumptions of this lab: the tool is known, its arguments fit its form, the gateway answers, and the same call was not
- *          answered in the last minute. The risk of a tool comes from the owner's policy, not from the caller.
+ * Assumptions of this lab: the tool is known, its arguments fit its form, the gateway answers, and no kept answer of
+ *          the same call is used (see the lab "remembered-answers"). The risk of a tool comes from the owner's policy,
+ *          not from the caller.
  * What is left out: the four built-in tools that run without a gateway (`is_virtual_tool`), the extra gate
  *          NEXUS_MCP_NX_EXEC=1, the budgets of NEXUS_GUARDRAIL=1, calls that wait for a person (see the lab
- *          "held-tool-calls"), and two small refusals: a write call with an idempotency key (after the form) and a badly
- *          formed approval id (after the size).
+ *          "held-tool-calls"), a gateway that is busy (HTTP 503: nothing ran, and it does not count as a failure), and
+ *          two small refusals: a write call with an idempotency key (after the form) and a badly formed approval id
+ *          (after the size).
  */
 
 /** Largest arguments in KiB: `MAX_GATEWAY_REQUEST_BYTES` = 256 * 1024 bytes. Exactly this size still passes. */
@@ -148,7 +150,7 @@ export default {
             ? skipped
             : blocked
               ? 'Exactly this call, with the same arguments, has failed in this session. One failure is enough. It is not tried again, so a model cannot repeat the same mistake for ever. Other arguments make it a new call.'
-              : 'The proxy remembers calls that failed in this session. This one has not failed, so it goes on.',
+              : 'The proxy remembers calls that failed in this session. This one has not failed, so it goes on. A call that waited for a yes, or that a busy gateway did not take, does not count as failed.',
           node: 3,
           state: stateOf(4),
           kv: [['Failures of this call', String(p.failed), blocked ? 'bad' : 'good'], ['Failures that block it', '1 or more']],
@@ -161,7 +163,7 @@ export default {
           kv: [
             ['Tool runs', runs ? 'yes' : 'no', runs ? 'good' : 'bad'],
             ['Checks passed', `${passed} of ${CHECKS}`],
-            ['Answer kept for repeats', !runs ? 'there is no answer' : safe ? 'up to 60 s' : 'never'],
+            ['Answer kept for repeats', !runs ? 'there is no answer' : safe ? '60 s, if you set no other time' : 'never'],
           ],
         },
       ],
