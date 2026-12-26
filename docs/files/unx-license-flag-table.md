@@ -38,7 +38,7 @@ and checked by P2P-AI `scripts/licence_mirror_sync_check.py`.
 | flag `no-host` | The model may not be served as a hosted or managed service; a shared network refuses it |
 | flag `host-is-distribution` (on `gemma`) | Serving counts as distribution, so the terms pass to the people served (Gemma Terms 1.1(e)) |
 | flag `distill-derivative` (on `gemma`) | A model trained on outputs is a derivative under the same terms (Gemma Terms 1.1(b)) |
-| flag `output-naming` (on `llama3.1`, `llama3.2`, `qwen`, `qwen-research`) | Outputs used to train a distributed model oblige a name or notice (Llama 1.b.i, Qwen 4.b) |
+| flag `output-naming` (on `llama3.1`, `llama3.2`, `qwen`, `qwen-research`; since 2026-12-26 also on `llama3.3` and `llama4`, whose licences have the same clause 1.b.i; requested by plan row DST-13) | Outputs used to train a distributed model oblige a name or notice (Llama 1.b.i, Qwen 4.b) |
 
 Risk of misconfiguring: a flag removed from an entry silently widens what a shared network serves; change these
 rows only together with the P2P-AI registry and with the licence text re-read.

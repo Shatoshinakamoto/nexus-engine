@@ -162,6 +162,19 @@ impl Ledger {
         (c.fork.is_none() && e.chain.seq < c.counted).then_some(e)
     }
 
+    /// A verified record of a signer that never contradicted itself, also when records before it are missing here. Good
+    /// enough to read what one record says (a job, a claim, a result somebody sent alone), not to say that a chain is
+    /// complete; use [`Ledger::get`] for that.
+    pub fn held(&self, cid: &str) -> Option<&Entry> {
+        let e = self.entries.get(cid)?;
+        self.chains.get(&e.key)?.fork.is_none().then_some(e)
+    }
+
+    /// Every record of [`Ledger::held`], by CID.
+    pub fn all_held(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.keys().filter_map(|c| self.held(c))
+    }
+
     /// Every record that counts, by CID.
     pub fn counted(&self) -> impl Iterator<Item = &Entry> {
         self.entries.keys().filter_map(|c| self.get(c))
