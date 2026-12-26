@@ -194,7 +194,7 @@ export const EN_STRINGS = {
   "guards.budget.inFlight": "calls running: {n}",
   "guards.budget.pause": "Pause",
   "guards.budget.paused": "Paused. A call that is running still ends.",
-  "guards.budget.resume": "Resume",
+  "guards.budget.resume": "Resume budget",
   "guards.budget.resumed": "Agents can spend again.",
   "guards.budget.extend": "Extend",
   "guards.budget.extended": "The budget was extended.",

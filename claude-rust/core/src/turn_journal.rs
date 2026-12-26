@@ -37,7 +37,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{json, Value};
 
-use crate::work_loop::Model;
+use crate::work_loop::{Model, Sent};
 
 /// Largest journal read back.
 const MAX_FILE: usize = 2 << 20;
@@ -716,6 +716,19 @@ impl Model for Recorded<'_> {
     }
     fn take_notes(&mut self) -> Vec<String> {
         self.0.take_notes()
+    }
+    // SHP-14: a budget speaks through these four. Without them a used-up budget looked like a broken model.
+    fn last_send(&self) -> Sent {
+        self.0.last_send()
+    }
+    fn limit_call(&mut self, max: Option<Duration>) {
+        self.0.limit_call(max);
+    }
+    fn ready(&mut self) -> Result<(), String> {
+        self.0.ready()
+    }
+    fn stopped(&self) -> Option<String> {
+        self.0.stopped()
     }
 }
 

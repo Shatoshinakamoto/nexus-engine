@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "66e8d131d5f99ba68182ac120f5b69796ad232827948dc922f77c59a9126a8c3",
+   "size": 1649
+  },
+  "command.txt": {
+   "sha256": "c1da4c12d412c1288cde6a1c888a09b08721b22b5f2e3c1a138b88b074bdf210",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "331ad046e54a476ded132bc4ebb3b2fec58c897304b0284ff00a58f6ef33b3a5",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "8c832a0e3e83c5c1f24f334dcd1b19312a1111babb83ea0df91b01c699fe541a",
+   "size": 473827
+  },
+  "results/summary.txt": {
+   "sha256": "06e2ddb04193959666c7c5b4c1e7533a1e687189949bda286b66fa35f45102b7",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0d72260e7dda24878c6bcd90711cca2e6612d5596ed9c15699f9bba9372e9244",
+  "run_id": "2026-12-26_145558Z_runtime_d87a3c4"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d8aa4bd26df8d311effda3b1196ef4a63e8859e3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T15:41:34Z",
+  "dirty": false,
+  "duration_s": 399.0,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_154134Z_claude-rust_d8aa4bd",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 338,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Claude (Sheprd thread)",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Joined engine rows: locks, budgets, person first, test rail, durable turns, events, merge queue",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

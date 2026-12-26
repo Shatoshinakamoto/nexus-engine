@@ -83,7 +83,7 @@ nexus-develop budget show
 nexus-develop budget pause bg_0123456789abcdef
 ```
 
-In the window: **Develop, Coordinator, Budgets** shows used and limit with Pause, Resume and Extend. Resume and Extend
+In the window: **Develop, Coordinator, Budgets** shows used and limit with Pause, Resume budget and Extend. Resume and Extend
 ask in the app's own dialog. Budgets are made in a terminal.
 
 All options: [nexus-develop](../commands/nexus-develop.md#budget-what-agents-may-spend-shp-14),

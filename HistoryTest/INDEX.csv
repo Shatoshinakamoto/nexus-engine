@@ -2824,3 +2824,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_142517Z_develop-queue_4d7f852,2026-12-26T14:25:17Z,develop-queue,4d7f852,claude/shp-eng-queue,cloud container,pass,737,0,3,develop-queue
 2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4,2026-12-26T14:44:04Z,engine-lease-rail-turns,ce6bca4,claude/shp-eng-lease,cloud container,pass,1489,0,10,"Person first queue, nexus rail and durable turns: library, process and interface tests"
 2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
+2026-12-26_154134Z_claude-rust_d8aa4bd,2026-12-26T15:41:34Z,claude-rust,d8aa4bd,,cloud container,fail,338,0,4,"Joined engine rows: locks, budgets, person first, test rail, durable turns, events, merge queue"

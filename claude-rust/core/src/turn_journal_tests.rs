@@ -24,6 +24,43 @@ impl Model for Says {
     }
 }
 
+/// SHP-14 with SHP-11: the journal lets a budget through, and a call that the budget refused is not held for review.
+#[test]
+fn a_budget_is_heard_through_the_journal() {
+    use crate::task_budget::{with_budget, Budgets, Limits};
+    let (d, s) = store("turns-budget");
+    let book = Budgets::open(&d);
+    let limit = Limits {
+        turns: Some(1),
+        ..Default::default()
+    };
+    let id = book.create("t", None, limit).unwrap().id;
+    let purse = (book.clone(), id.clone());
+    with(Some(s.open(KEY, Origin::Person).unwrap()), || {
+        let (_, why) = with_budget(
+            &mut Says(Ok("hi".into())),
+            Some(&purse),
+            "nexus",
+            100,
+            |m| {
+                let mut m = Recorded(m);
+                assert!(m.ready().is_ok() && m.stopped().is_none());
+                assert_eq!(m.chat("s", "u").unwrap(), "hi");
+                assert!(m.chat("s", "again").is_err());
+                assert!(m.stopped().unwrap().contains("1 of 1 turns"));
+            },
+        )
+        .unwrap();
+        assert!(why.is_some());
+    });
+    assert_eq!(book.get(&id).unwrap().used.turns, 1);
+    assert!(
+        s.held().is_empty(),
+        "nothing went out, so nothing is uncertain"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn a_step_is_written_before_it_runs_and_only_open_steps_are_held() {
     let (d, s) = store("turns-order");
