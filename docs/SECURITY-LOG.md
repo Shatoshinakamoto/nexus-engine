@@ -1,9 +1,9 @@
 ## 2026-12-26 — Savepoints and canary gate cover streamed answers
 - **Type:** hardening
-- **CVE / CWE / advisory:** none. CWE-636 (fail open), CWE-345, CWE-353, CWE-400, CWE-918
+- **CVE / CWE / advisory:** none. CWE-636 (fail open), CWE-345, CWE-400, CWE-918
 - **Severity:** not scored.
-- **Affected:** `crates/nexus-runtime/src/{xiv_layer.rs,xiv_engine.rs,xiv_engine_host.rs,xiv_models.rs}`, `crates/nexus-proxy/src/xiv_proxy_canary.rs`, `crates/nexus-mesh/src/deep.rs`. No new dependency.
-- **What changed:** (1) a savepoint call whose streamed answer could not be collected kept its changes; it is now rolled back. (2) State-patch rows and the files of `convert/stream` and `chimera/graft` were outside the rollback; the database is now captured and the files are published only on commit. (3) Streamed answers can be held for the canary gate. (4) nexus-proxy calls only its configured upstreams for the gate, with size and time limits and the offline switch. (5) Mesh stream records are signed over a hash chain.
+- **Affected:** `crates/nexus-runtime/src/{xiv_layer.rs,xiv_engine.rs,xiv_engine_host.rs,xiv_models.rs}`, `crates/nexus-proxy/src/xiv_proxy_canary.rs`. No new dependency.
+- **What changed:** (1) a savepoint call whose streamed answer could not be collected kept its changes; it is now rolled back. (2) State-patch rows and the files of `convert/stream` and `chimera/graft` were outside the rollback; the database is now captured and the files are published only on commit. (3) Streamed answers can be held for the canary gate. (4) nexus-proxy calls only its configured upstreams for the gate, with size and time limits and the offline switch.
 - **Why it is secure now:** a failed or ungated call leaves no change behind (NIST SI-7, SC-24); no caller-chosen address is contacted (SC-7).
 - **Residual risk:** files written by other routes are still not rolled back; a compile that is already running cannot be interrupted by a cancel; the proxy gate tests the upstream model.
 - **Verification:** the fourth-mode test files listed in [the verification page](features/fourth-mode-verification.md), run archived under `HistoryTest/`.

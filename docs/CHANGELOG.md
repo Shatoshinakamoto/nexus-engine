@@ -1,8 +1,6 @@
-## 2026-12-26 - Fourth mode: 66 code rows (signed mesh streams, streamed-answer gates, cancel, proxy canary)
+## 2026-12-26 - Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)
 
 ### Added
-- Deep-grid sync, skill and bundle engines have a signed streaming form (`stream_run` / `open_stream`,
-  [knowledge mesh](features/knowledge-mesh.md)).
 - `x-nexus-canary`, `x-nexus-wire` and `x-nexus-deterministic` work on the streamed endpoints; background `GET` and
   streamed calls can be cancelled and preempted; nexus-proxy runs the sealed canary suite on its upstream
   ([quality layer](features/fourth-mode-domain-xiv-quality-layer.md), [engine qualities](features/fourth-mode-xiv-engine-qualities.md)).

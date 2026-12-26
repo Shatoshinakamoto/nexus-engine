@@ -31,13 +31,6 @@
 //              never changes a `run` output; `surprise(probe)` reports how unexpected a probe is
 //              to this node (mean squared next-byte error), which falls as the node sees similar
 //              traffic. It is an advisory meter, not a gate: no mesh decision reads it yet.
-//          Streaming form (engines 1, 2, 4; `stream_run` / `open_stream`): the input is cut into small
-//          signed, hash-chained records instead of being folded into the item set. Between calls the
-//          sender carries only the chain head, the record counter and the meter's fixed recurrent
-//          accumulator, so memory stays the same however long the stream is. A receiver verifies the
-//          records and feeds the bytes to the batch engine (`run`), which builds the same buckets,
-//          capsule or bundle as a direct run.
-//
 //            4 .nxbundle tombstone: lines are contributed by two peers through real signed
 //              bundles; `revoke <n>` lines make the cluster CA tombstone peer n, which removes its
 //              items (`Store::apply_tombstone`).
@@ -58,7 +51,6 @@ use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::identity::{verify, Purpose};
 use crate::profile::{config_text, ident, seeded_identity, store_for, sub_seed};
 use crate::store::{Claim, Store, Tombstone};
 use crate::{bundle, diloco, skill, MeshError, Result};
@@ -521,108 +513,6 @@ impl DeepMesh {
             .map(|&b| Self::score_step(&mut w, &mut h, self.seed, b, false))
             .sum();
         total / probe.len() as f32
-    }
-
-    // ------------------------------------------------------------------ streaming form
-
-    /// Largest payload of one stream record for this copy (differs per copy).
-    pub fn stream_record_bytes(&self) -> usize {
-        48 + 16 * self.copy as usize
-    }
-
-    /// Chain value of record `seq`: SHA-256 over a domain tag, the topic, the previous value, the
-    /// counter and the payload.
-    fn stream_link(&self, prev: &[u8; 32], seq: u64, payload: &[u8]) -> [u8; 32] {
-        crate::sha256(&[
-            b"NXMD-STREAM1",
-            &[self.topic.index(), self.copy],
-            prev,
-            &seq.to_le_bytes(),
-            payload,
-        ])
-    }
-
-    /// Streaming form of the Merkle-CRDT sync, `.nxskill` packager and `.nxbundle` engines: turns
-    /// `input` into records of `[u16 BE length][payload][64-byte Ed25519 signature]`. Each signature
-    /// covers the chain value of its record, so records cannot be changed, dropped, repeated or
-    /// reordered. The item set is not read or written: the carried state is the 32-byte chain head,
-    /// the counter and the meter's fixed accumulator (O(1) in the length of the stream).
-    ///
-    /// Errors: `deep_topic` for the Noise and OpenDiLoCo engines (they stream through `run`),
-    /// `deep_input` over MAX_INPUT, `deep_seq` when the counter is exhausted. On error the state is
-    /// unchanged.
-    ///
-    /// # Security
-    /// CWE-345 (signed hash chain, verified by [`DeepMesh::open_stream`]), CWE-400 (bounded input and
-    /// record size). The signing key is the engine's public-seed TEST FIXTURE key (see the header).
-    pub fn stream_run(&mut self, input: &[u8]) -> Result<Vec<u8>> {
-        if !matches!(
-            self.topic,
-            DeepTopic::MerkleSync | DeepTopic::SkillCapsule | DeepTopic::NxBundle
-        ) {
-            return Err(MeshError("deep_topic"));
-        }
-        if input.len() > MAX_INPUT {
-            return Err(MeshError("deep_input"));
-        }
-        let size = self.stream_record_bytes();
-        let records = input.len().div_ceil(size) as u64;
-        // SECURITY: checked before any state change, so the counter never wraps (CWE-190).
-        if self.st.count.checked_add(records).is_none() {
-            return Err(MeshError("deep_seq"));
-        }
-        let id = seeded_identity(self.st.key)?;
-        let mut out = Vec::with_capacity(input.len() + records as usize * 66);
-        for chunk in input.chunks(size) {
-            let link = self.stream_link(&self.st.chain, self.st.count, chunk);
-            out.extend_from_slice(&(chunk.len() as u16).to_be_bytes());
-            out.extend_from_slice(chunk);
-            out.extend_from_slice(&id.sign(Purpose::DeepStream, &link));
-            self.st.chain = link;
-            self.st.count += 1;
-        }
-        // Zero-order-hold recurrent projection of the stream (the meter's decayed context).
-        self.learn(input);
-        Ok(out)
-    }
-
-    /// Receiver side of [`DeepMesh::stream_run`]: verifies every record of `out` against the pinned
-    /// publisher key, starting from the chain head and counter in `state_before`, and returns the
-    /// payload bytes. Fails closed on the first bad record.
-    ///
-    /// Errors: `deep_topic`, state errors, `deep_frame` (bad framing), `deep_stream_sig`.
-    pub fn open_stream(&self, state_before: &[u8], out: &[u8]) -> Result<Vec<u8>> {
-        if !matches!(
-            self.topic,
-            DeepTopic::MerkleSync | DeepTopic::SkillCapsule | DeepTopic::NxBundle
-        ) {
-            return Err(MeshError("deep_topic"));
-        }
-        let mut probe = self.clone();
-        probe.load_state(state_before)?;
-        let (mut prev, mut seq) = (probe.st.chain, probe.st.count);
-        let public = seeded_identity(self.pinned_key())?.public_key();
-        let (mut rest, mut content) = (out, Vec::new());
-        while !rest.is_empty() {
-            // SECURITY: bounds-checked framing (CWE-125).
-            if rest.len() < 2 {
-                return Err(MeshError("deep_frame"));
-            }
-            let n = u16::from_be_bytes([rest[0], rest[1]]) as usize;
-            if n == 0 || n > self.stream_record_bytes() || rest.len() < 2 + n + 64 {
-                return Err(MeshError("deep_frame"));
-            }
-            let (payload, sig) = (&rest[2..2 + n], &rest[2 + n..2 + n + 64]);
-            let link = self.stream_link(&prev, seq, payload);
-            if !verify(&public, Purpose::DeepStream, &link, sig) {
-                return Err(MeshError("deep_stream_sig"));
-            }
-            content.extend_from_slice(payload);
-            prev = link;
-            seq = seq.checked_add(1).ok_or(MeshError("deep_seq"))?;
-            rest = &rest[2 + n + 64..];
-        }
-        Ok(content)
     }
 
     fn extend_chain(&mut self, out: &[u8]) {

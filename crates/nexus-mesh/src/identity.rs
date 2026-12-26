@@ -80,8 +80,6 @@ pub enum Purpose {
     Leaderboard,
     /// Verifier re-execution receipt (CAP-225).
     VerifierReceipt,
-    /// One segment of a deep-grid engine's streamed delta / capsule / bundle log (fourth mode column 3).
-    DeepStream,
 }
 
 impl Purpose {
@@ -105,7 +103,6 @@ impl Purpose {
             Self::Advisory => b"advisory",
             Self::Leaderboard => b"leaderboard",
             Self::VerifierReceipt => b"verifier-receipt",
-            Self::DeepStream => b"deep-stream",
         }
     }
 }
