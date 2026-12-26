@@ -270,7 +270,7 @@ async fn an_agent_asks_the_person_answers_and_the_agent_gets_the_answer() {
         "{text}"
     );
     // Another id, or a guess, learns nothing.
-    for other in [nobody.as_str(), "x", "../requests"] {
+    for other in [nobody.as_str(), "x", "..%2Frequests"] {
         assert_eq!(c.get(&format!("{RUNS}{other}")).await.0, 404, "{other}");
     }
 

@@ -73,6 +73,7 @@ export interface BrowseForm {
   privateLines: string;
   model: string;
   maxSteps: number;
+  maxMinutes: number;
   /** NTI-134: let the agent read the site's menu pages itself first (finds pages behind menus). */
   readMenus: boolean;
 }
@@ -120,24 +121,27 @@ export function startRequest(f: BrowseForm): { ok: true; req: BrowseStartRequest
   if (model) req.model = model.slice(0, 128);
   if (!Number.isInteger(f.maxSteps) || f.maxSteps < 1 || f.maxSteps > 50) return { ok: false, error: "Steps must be from 1 to 50." };
   req.maxSteps = f.maxSteps;
+  if (!Number.isInteger(f.maxMinutes) || f.maxMinutes < 1 || f.maxMinutes > 60) return { ok: false, error: "Minutes must be from 1 to 60." };
+  req.maxMinutes = f.maxMinutes;
   // NTI-134: on is the default, so only "off" is sent.
   if (!f.readMenus) req.readMenus = false;
   return { ok: true, req };
 }
 
 /** The form's options that also apply to a run an agent asked for (NTI-110). */
-export type BrowseOptions = Pick<BrowseForm, "model" | "maxSteps" | "readMenus">;
+export type BrowseOptions = Pick<BrowseForm, "model" | "maxSteps" | "maxMinutes" | "readMenus">;
 
 /**
  * NTI-110: the `browse.start` request for an agent's request: its id and the person's options, never a task or a site
- * (the core reads those from the agent's request, CWE-345). A step count the form would refuse is left out, so the
- * core's default applies.
+ * (the core reads those from the agent's request, CWE-345). Steps or minutes the form would refuse are left out, so
+ * the core's default applies.
  */
 export function requestStart(id: string, o: BrowseOptions): BrowseRequestStart {
   const req: BrowseRequestStart = { requestId: id };
   const model = o.model.trim();
   if (model) req.model = model.slice(0, 128);
   if (Number.isInteger(o.maxSteps) && o.maxSteps >= 1 && o.maxSteps <= 50) req.maxSteps = o.maxSteps;
+  if (Number.isInteger(o.maxMinutes) && o.maxMinutes >= 1 && o.maxMinutes <= 60) req.maxMinutes = o.maxMinutes;
   if (!o.readMenus) req.readMenus = false;
   return req;
 }
@@ -178,6 +182,25 @@ export function stopLabel(stop: string): string {
     browser_error: "The browser failed.",
   };
   return known[stop] ?? "It stopped.";
+}
+
+/**
+ * What the last-run card says about the answer: its tone, its title and its text. NTI-156: an answer of a run that did
+ * not finish is not presented as a finished task: the title says why it stopped, and a note says where the answer
+ * comes from.
+ */
+export function answerCard(r: BrowseReport): { tone: "ok" | "warn"; title: string; answer: string; note: string | null } {
+  const finished = r.stop === "done";
+  const answer = typeof r.answer === "string" && r.answer.trim() !== "" ? r.answer : null;
+  return {
+    tone: finished ? "ok" : "warn",
+    title: stopLabel(r.stop),
+    answer: answer ?? "No answer.",
+    note:
+      !finished && answer
+        ? "The task was not finished. The model gave this answer from the pages it had opened until then, so check it before you rely on it."
+        : null,
+  };
 }
 
 /** One row of the steps table. */

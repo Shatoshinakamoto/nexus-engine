@@ -12,10 +12,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { notHere, parseSites, requestStart, scoutNote, siteCovers, startRequest, stepRows, stopLabel, validSite, waitsFor, type BrowseForm } from "../src/lib/browse";
+import { answerCard, notHere, parseSites, requestStart, scoutNote, siteCovers, startRequest, stepRows, stopLabel, validSite, waitsFor, type BrowseForm } from "../src/lib/browse";
 import { createMockBridge } from "../src/bridge/mock";
 
-const base: BrowseForm = { task: "Find the hours", sites: "example.com", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, readMenus: true };
+const base: BrowseForm = { task: "Find the hours", sites: "example.com", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, maxMinutes: 15, readMenus: true };
 
 test("site names follow the core's rule", () => {
   for (const ok of ["example.com", "*.example.com", "a-b.example.org", "localhost", "shop.test"]) assert.ok(validSite(ok), ok);
@@ -35,10 +35,10 @@ test("on Windows the panel says that the agent does not run there, and Start is 
 });
 
 test("the form becomes a checked start request", () => {
-  const r = startRequest({ ...base, sites: "shop.test", startUrl: "http://shop.test:8080/", allowHttp: true, privateLines: "shop.test=127.0.0.1:8080", model: " m ", maxSteps: 5 });
+  const r = startRequest({ ...base, sites: "shop.test", startUrl: "http://shop.test:8080/", allowHttp: true, privateLines: "shop.test=127.0.0.1:8080", model: " m ", maxSteps: 5, maxMinutes: 60 });
   assert.deepEqual(r, {
     ok: true,
-    req: { task: "Find the hours", hosts: ["shop.test"], startUrl: "http://shop.test:8080/", allowHttp: true, private: [{ host: "shop.test", address: "127.0.0.1:8080" }], model: "m", maxSteps: 5 },
+    req: { task: "Find the hours", hosts: ["shop.test"], startUrl: "http://shop.test:8080/", allowHttp: true, private: [{ host: "shop.test", address: "127.0.0.1:8080" }], model: "m", maxSteps: 5, maxMinutes: 60 },
   });
   const bad = (f: Partial<BrowseForm>) => !startRequest({ ...base, ...f }).ok;
   assert.ok(bad({ task: "  " }));
@@ -53,6 +53,7 @@ test("the form becomes a checked start request", () => {
   assert.ok(bad({ sites: "*.example.com", privateLines: "*.example.com=127.0.0.1:80" }));
   assert.ok(bad({ maxSteps: 0 }));
   assert.ok(bad({ maxSteps: 51 }));
+  for (const maxMinutes of [0, 61, 2.5, Number.NaN]) assert.ok(bad({ maxMinutes }), String(maxMinutes));
   // NTI-134: reading the menus first is the default, so only "off" travels in the request.
   const quiet = startRequest({ ...base, readMenus: false });
   assert.ok(quiet.ok && quiet.req.readMenus === false);
@@ -102,6 +103,23 @@ test("NTI-134: the pages the agent read by itself are shown as capped plain text
   assert.equal(many.blocked, "");
 });
 
+test("NTI-156: the answer of a run that did not finish is never shown as a finished task", () => {
+  const r = { answer: "555-0177", stop: "done", steps: [], seconds: 1, approvals_asked: 0, approvals_granted: 0, writes_passed: [], popups_closed: 0, downloads: [] };
+  assert.deepEqual(answerCard(r), { tone: "ok", title: "It finished the task.", answer: "555-0177", note: null });
+  for (const stop of ["step_budget", "time_budget", "failures"]) {
+    const late = answerCard({ ...r, stop, late_answer: true });
+    assert.equal(late.tone, "warn");
+    assert.equal(late.title, stopLabel(stop));
+    assert.equal(late.answer, "555-0177");
+    assert.match(late.note ?? "", /not finished.*check it/);
+  }
+  // Without an answer there is nothing to warn about; an unfinished run never turns green.
+  assert.deepEqual(answerCard({ ...r, stop: "failures", answer: null }), { tone: "warn", title: stopLabel("failures"), answer: "No answer.", note: null });
+  assert.equal(answerCard({ ...r, answer: "  " }).answer, "No answer.");
+  const panel = readFileSync(new URL("../src/components/BrowserAgent.tsx", import.meta.url), "utf8");
+  assert.ok(panel.includes("{ended.answer}") && panel.includes("{ended.note}"));
+});
+
 test("the panel only asks, reads and stops; it renders report text as text", () => {
   const src = readFileSync(new URL("../src/components/BrowserAgent.tsx", import.meta.url), "utf8");
   const calls = [...src.matchAll(/bridge\.([a-zA-Z]+)\.([a-zA-Z]+)\(/g)].map((m) => `${m[1]}.${m[2]}`);
@@ -116,10 +134,10 @@ test("the panel only asks, reads and stops; it renders report text as text", () 
 test("NTI-110: a start for an agent's request carries its id and the person's options only", () => {
   const id = "0123456789abcdef0123456789abcdef";
   // Whatever the person typed in the form for a run of their own never goes under an agent's request (CWE-345).
-  const typed: BrowseForm = { ...base, task: "my own words", sites: "other.example", startUrl: "https://other.example/", allowHttp: true, privateLines: "other.example=127.0.0.1:80", model: " m-1 ", maxSteps: 7, readMenus: false };
-  assert.deepEqual(requestStart(id, typed), { requestId: id, model: "m-1", maxSteps: 7, readMenus: false });
-  assert.deepEqual(requestStart(id, base), { requestId: id, maxSteps: 15 });
-  for (const n of [0, 51, 1.5, Number.NaN]) assert.deepEqual(requestStart(id, { ...base, maxSteps: n }), { requestId: id }, String(n));
+  const typed: BrowseForm = { ...base, task: "my own words", sites: "other.example", startUrl: "https://other.example/", allowHttp: true, privateLines: "other.example=127.0.0.1:80", model: " m-1 ", maxSteps: 7, maxMinutes: 30, readMenus: false };
+  assert.deepEqual(requestStart(id, typed), { requestId: id, model: "m-1", maxSteps: 7, maxMinutes: 30, readMenus: false });
+  assert.deepEqual(requestStart(id, base), { requestId: id, maxSteps: 15, maxMinutes: 15 });
+  for (const n of [0, 61, 1.5, Number.NaN]) assert.deepEqual(requestStart(id, { ...base, maxSteps: n, maxMinutes: n }), { requestId: id }, String(n));
   assert.equal(waitsFor(600_000, 0), "About 10 more minutes");
   assert.equal(waitsFor(60_000, 1), "Less than a minute more");
   for (const past of [0, -5, Number.NaN]) assert.equal(waitsFor(past, 0), "It has run out.");

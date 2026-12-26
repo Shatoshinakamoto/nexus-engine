@@ -6,7 +6,8 @@
 //! became of it, so that the agent gets its answer. Bridge methods:
 //! - `browse.requests`: the requests that wait for the person;
 //! - `browse.decline {id}`: the person says no to one request (always allowed: a no is safe);
-//! - `browse.start {requestId, model?, maxSteps?, readMenus?}` (browse_bridge.rs) starts one after the native dialog.
+//! - `browse.start {requestId, model?, maxSteps?, maxMinutes?, readMenus?}` (browse_bridge.rs) starts one after the
+//!   native dialog.
 //!
 //! Inputs: window payloads (untrusted: an id and three options); the proxy's list (local, but its texts were written by
 //! an agent that may have read a hostile page). Outputs: checked requests; state changes for the proxy. Never the
@@ -89,7 +90,7 @@ pub(crate) fn parse_requests(text: &str) -> Option<Vec<AgentRequest>> {
 /// SECURITY: a task, a site or a private address in the window's payload is refused, so a page in the window cannot put
 /// its own words under an agent's request (CWE-345). The result still goes through `check_start`.
 pub(crate) fn start_payload(r: &AgentRequest, p: &Value) -> Result<Value, &'static str> {
-    const OPTIONS: [&str; 3] = ["model", "maxSteps", "readMenus"];
+    const OPTIONS: [&str; 4] = ["model", "maxSteps", "maxMinutes", "readMenus"];
     let sent = p.as_object().ok_or("Send the request's id.")?;
     if sent.keys().any(|k| k != "requestId" && !OPTIONS.contains(&k.as_str())) {
         return Err("Unknown field in the request.");
@@ -310,11 +311,14 @@ mod tests {
         assert!(!a.allow_http && a.private.is_empty() && a.read_menus);
         let b = plan(
             "https://www.shop.example/",
-            json!({"requestId": ID, "model": "m-1", "maxSteps": 7, "readMenus": false}),
+            json!({"requestId": ID, "model": "m-1", "maxSteps": 7, "maxMinutes": 40, "readMenus": false}),
         )
         .unwrap();
         assert_eq!(b.hosts, vec!["www.shop.example".to_string(), "shop.example".into()]);
-        assert_eq!((b.model.as_deref(), b.max_steps, b.read_menus), (Some("m-1"), 7, false));
+        assert_eq!(
+            (b.model.as_deref(), b.max_steps, b.max_minutes, b.read_menus),
+            (Some("m-1"), 7, 40, false)
+        );
         assert_eq!(
             plan("https://www.example/", id.clone()).unwrap().hosts,
             vec!["www.example"]

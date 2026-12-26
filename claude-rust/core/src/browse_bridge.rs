@@ -3,8 +3,8 @@
 //! Purpose: NTI-78, the native browser agent (NTI-10, `nexus-browse`) in NEXUS Desktop. The person types a task,
 //! picks the sites the run may reach, and watches a report of every step, approval and refused write. Bridge
 //! methods:
-//! - `browse.start {task, hosts[], startUrl?, allowHttp?, private[]?, model?, maxSteps?, readMenus?}`: checks the
-//!   request, asks in a native dialog that names the task, every site and the model ("Start"), then starts
+//! - `browse.start {task, hosts[], startUrl?, allowHttp?, private[]?, model?, maxSteps?, maxMinutes?, readMenus?}`:
+//!   checks the request, asks in a native dialog that names the task, every site and the model ("Start"), then starts
 //!   `nexus-browse --approval-pipe` with a fixed argument list and a cleared environment. `readMenus` (NTI-134, on
 //!   unless false) lets the agent read the start site's menu pages itself before its first step; the dialog says so;
 //! - `browse.start {requestId, ...}`: the same for a run that an agent asked for (NTI-110, browse_requests_bridge.rs):
@@ -56,6 +56,12 @@ const MAX_PRIVATE: usize = 4;
 const MAX_LINE_BYTES: usize = 1 << 20;
 /// Most questions answered in one run; more ends the run (a looping program cannot flood the person).
 const MAX_QUESTIONS: usize = 256;
+/// NTI-156: minutes for one run when the window names none: enough for 15 steps of a 7B model without a graphics card,
+/// where one reply takes half a minute to a minute (the program ran for 5 minutes at most before).
+const DEFAULT_MINUTES: u16 = 15;
+/// Most seconds for one model reply. A model that was not loaded yet, on a computer without a graphics card, can need
+/// several minutes for its first one.
+const REPLY_SECS: u64 = 600;
 /// Longest page-derived text accepted in one question field.
 const MAX_FIELD_CHARS: usize = 400;
 /// Absolute path of the `nexus-browse` program, when set (tests, unusual installs).
@@ -85,6 +91,8 @@ pub(crate) struct StartPlan {
     pub private: Vec<(String, std::net::SocketAddr)>,
     pub model: Option<String>,
     pub max_steps: u16,
+    /// Most minutes of the run (1 to 60).
+    pub max_minutes: u16,
     /// NTI-134: let the agent read the start site's menu pages itself before the first model call (read only),
     /// so it finds pages behind menus. On unless the window turns it off (`readMenus: false`).
     pub read_menus: bool,
@@ -183,7 +191,7 @@ fn valid_model(m: &str) -> bool {
 /// characters other than line breaks and tabs, every site is a plain host name, the start page is on a listed site
 /// with an allowed scheme, private addresses only for listed exact hosts.
 pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
-    const KEYS: [&str; 8] = [
+    const KEYS: [&str; 9] = [
         "task",
         "hosts",
         "startUrl",
@@ -191,6 +199,7 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
         "private",
         "model",
         "maxSteps",
+        "maxMinutes",
         "readMenus",
     ];
     let obj = p.as_object().ok_or("Send the task and the sites.")?;
@@ -281,6 +290,13 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
             _ => return Err("Steps must be a whole number from 1 to 50."),
         },
     };
+    let max_minutes = match obj.get("maxMinutes") {
+        None | Some(Value::Null) => DEFAULT_MINUTES,
+        Some(v) => match v.as_u64() {
+            Some(n @ 1..=60) => n as u16,
+            _ => return Err("Minutes must be a whole number from 1 to 60."),
+        },
+    };
     // NTI-134: a plain switch; anything but true or false is refused (CWE-20).
     let read_menus = match obj.get("readMenus") {
         None | Some(Value::Null) => true,
@@ -295,6 +311,7 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
         private,
         model,
         max_steps,
+        max_minutes,
         read_menus,
     })
 }
@@ -371,6 +388,8 @@ pub(crate) fn browse_args(
         format!("--model={model}"),
         format!("--chromium={}", chromium.to_string_lossy()),
         format!("--max-steps={}", plan.max_steps),
+        format!("--max-seconds={}", u64::from(plan.max_minutes) * 60),
+        format!("--model-timeout={REPLY_SECS}"),
     ]);
     if !plan.read_menus {
         // NTI-134: the person turned the agent's own page reading off; the agent then opens no page by itself.
@@ -576,9 +595,10 @@ impl Bridge {
             detail.push("Plain http:// is allowed (pages are not encrypted).".into());
         }
         detail.push(format!(
-            "Model: {} on the NEXUS runtime; at most {} steps.",
+            "Model: {} on the NEXUS runtime; at most {} steps and {} minutes.",
             crate::describe::quote(&model, 128),
-            plan.max_steps
+            plan.max_steps,
+            plan.max_minutes
         ));
         if plan.read_menus && plan.start_url.is_some() {
             // NTI-134: the person is told before the start that the agent opens pages by itself (NIST AU-2).
@@ -596,7 +616,7 @@ impl Bridge {
         let mut body = json!({
             "task": plan.task, "hosts": plan.hosts, "startUrl": plan.start_url, "allowHttp": plan.allow_http,
             "private": plan.private.iter().map(|(h, a)| json!({"host": h, "address": a.to_string()})).collect::<Vec<_>>(),
-            "model": model, "maxSteps": plan.max_steps, "readMenus": plan.read_menus,
+            "model": model, "maxSteps": plan.max_steps, "maxMinutes": plan.max_minutes, "readMenus": plan.read_menus,
         });
         if let Some(r) = &request {
             body["requestId"] = json!(r.id);
@@ -680,8 +700,9 @@ impl Bridge {
                 None => Value::Null,
             }
         };
-        // A run may take its step budget's time plus the person's dialog time; past that it is stopped.
-        let limit = Duration::from_secs(300 + 10 * 60);
+        // The program ends by itself: its minutes, then at most two model replies (the one that had started and the last
+        // question, NTI-156). Past that, and ten minutes for questions to the person, it is stopped (CWE-400).
+        let limit = Duration::from_secs(u64::from(plan.max_minutes) * 60 + 2 * REPLY_SECS + 10 * 60);
         let me = Arc::clone(self);
         tokio::spawn(async move { me.browse_watch(child, id, rx, limit).await });
         Ok(json!({ "ok": true, "run": view }))
@@ -906,7 +927,7 @@ mod tests {
         .unwrap();
         assert_eq!(ok.hosts, vec!["shop.example", "*.docs.example"]);
         assert_eq!(ok.start_url.as_deref(), Some("https://www.docs.example/hours"));
-        assert_eq!(ok.max_steps, 20);
+        assert_eq!((ok.max_steps, ok.max_minutes), (20, DEFAULT_MINUTES));
         assert!(!ok.allow_http && ok.private.is_empty() && ok.model.is_none());
         // NTI-134: reading the menus first is on unless the window says false; only true or false is taken.
         assert!(ok.read_menus);
@@ -949,6 +970,9 @@ mod tests {
         ));
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "maxSteps": 0})));
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "maxSteps": 51})));
+        for minutes in [json!(0), json!(61), json!(2.5), json!("5"), json!(-1)] {
+            assert!(bad(json!({"task": "x", "hosts": ["a.example"], "maxMinutes": minutes})));
+        }
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "allowHttp": "yes"})));
         let http = check_start(&json!({
             "task": "x", "hosts": ["shop.test"], "startUrl": "http://shop.test:8080/", "allowHttp": true,
@@ -965,7 +989,7 @@ mod tests {
     fn the_argument_list_is_fixed_and_complete() {
         let plan = check_start(&json!({
             "task": "--deny-all is just text", "hosts": ["shop.test"], "startUrl": "http://shop.test/", "allowHttp": true,
-            "private": [{"host": "shop.test", "address": "127.0.0.1:9"}], "maxSteps": 4
+            "private": [{"host": "shop.test", "address": "127.0.0.1:9"}], "maxSteps": 4, "maxMinutes": 30
         }))
         .unwrap();
         let wide = check_start(&json!({"task": "x", "hosts": ["*.a.example", "b.example", "*.b.example"]})).unwrap();
@@ -989,6 +1013,8 @@ mod tests {
             "--model=m-1",
             "--chromium=/opt/chrome",
             "--max-steps=4",
+            "--max-seconds=1800",
+            "--model-timeout=600",
         ] {
             assert!(a.iter().any(|x| x == want), "{want} in {a:?}");
         }

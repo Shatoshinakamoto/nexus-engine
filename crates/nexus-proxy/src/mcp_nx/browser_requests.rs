@@ -29,8 +29,9 @@ pub const MAX_WAITING: usize = 4;
 pub const MAX_KEPT: usize = 16;
 /// A request that nobody started ends after this time.
 pub const WAIT_TTL_MS: u64 = 10 * 60_000;
-/// A started run that the desktop never reported on ends after this time (the desktop's own limit is 15 minutes).
-pub const RUN_TTL_MS: u64 = 20 * 60_000;
+/// A started run that the desktop never reported on ends after this time. The desktop's own limit is shorter: at most
+/// an hour of work, two model replies of ten minutes and ten minutes for questions (`browse_bridge.rs`).
+pub const RUN_TTL_MS: u64 = 95 * 60_000;
 /// How long the answer of an ended run stays here for the agent.
 pub const ANSWER_TTL_MS: u64 = 30 * 60_000;
 /// Longest answer kept, in characters.

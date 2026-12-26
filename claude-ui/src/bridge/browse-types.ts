@@ -25,6 +25,8 @@ export interface BrowseStartRequest {
   private?: BrowsePrivate[];
   model?: string;
   maxSteps?: number;
+  /** Most minutes of the run, 1 to 60 (15 when left out). */
+  maxMinutes?: number;
   /** NTI-134: false turns off the agent's own reading of the site's menu pages before its first step. */
   readMenus?: boolean;
 }
@@ -37,6 +39,7 @@ export interface BrowseRequestStart {
   requestId: string;
   model?: string;
   maxSteps?: number;
+  maxMinutes?: number;
   readMenus?: boolean;
 }
 
@@ -63,6 +66,11 @@ export interface BrowseStep {
 export interface BrowseReport {
   answer: string | null;
   stop: string;
+  /**
+   * NTI-156: true when the run did not finish and `answer` is what the model made of the pages opened until then
+   * (absent from older programs).
+   */
+  late_answer?: boolean;
   steps: BrowseStep[];
   seconds: number;
   approvals_asked: number;

@@ -24,13 +24,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { notHere, scoutNote, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
+import { answerCard, notHere, scoutNote, startRequest, stateLabel, stepRows, type BrowseForm } from "../lib/browse";
 import type { BrowseRun } from "../bridge/browse-types";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, SettingRow, Switch, TableWrap, TextArea } from "./ui";
 import { BrowserRequests } from "./BrowserRequests";
 import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
-const EMPTY: BrowseForm = { task: "", sites: "", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, readMenus: true };
+const EMPTY: BrowseForm = { task: "", sites: "", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, maxMinutes: 15, readMenus: true };
 
 /** The Browser agent section of the Tools page. */
 export function BrowserAgent() {
@@ -86,6 +86,7 @@ export function BrowserAgent() {
   const rows = stepRows(run?.report ?? null);
   // NTI-134: the pages the agent read by itself before its first step (shown so nothing it opened is hidden).
   const scout = scoutNote(run?.report ?? null);
+  const ended = run?.report ? answerCard(run.report) : null;
   const st = run ? stateLabel(run.state) : null;
 
   return (
@@ -121,6 +122,9 @@ export function BrowserAgent() {
             </Field>
             <Field label="Most steps" htmlFor="browse-steps">
               <Input id="browse-steps" type="number" min={1} max={50} value={form.maxSteps} onChange={(e) => set("maxSteps", Number(e.target.value))} />
+            </Field>
+            <Field label="Most minutes" hint="A large model on a slow computer needs more." htmlFor="browse-minutes">
+              <Input id="browse-minutes" type="number" min={1} max={60} value={form.maxMinutes} onChange={(e) => set("maxMinutes", Number(e.target.value))} />
             </Field>
           </div>
           {/* NTI-134: on by default (better answers on sites with menus); the person can turn it off (it costs time). */}
@@ -173,11 +177,12 @@ export function BrowserAgent() {
               ]}
             />
             {run.error ? <Callout tone="danger">{run.error}</Callout> : null}
-            {run.report ? (
+            {ended ? (
               <>
-                <Callout tone={run.report.stop === "done" ? "ok" : "warn"} title={stopLabel(run.report.stop)}>
-                  {run.report.answer ? run.report.answer : "No answer."}
+                <Callout tone={ended.tone} title={ended.title}>
+                  {ended.answer}
                 </Callout>
+                {ended.note ? <div className="small muted">{ended.note}</div> : null}
                 {scout ? (
                   <KeyValues
                     items={[

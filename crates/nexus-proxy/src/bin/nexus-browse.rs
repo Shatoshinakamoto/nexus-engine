@@ -92,11 +92,13 @@ struct Cli {
     /// Most steps (model calls), 1-50.
     #[arg(long, default_value_t = 15, value_parser = clap::value_parser!(u16).range(1..=50))]
     max_steps: u16,
-    /// Most seconds for the whole run, 10-3600.
-    #[arg(long, default_value_t = 300, value_parser = clap::value_parser!(u64).range(10..=3600))]
+    /// Most seconds for the whole run, 10-3600. No step starts after them. A run that has no answer by then asks the
+    /// model one last question about the pages it opened.
+    #[arg(long, default_value_t = 900, value_parser = clap::value_parser!(u64).range(10..=3600))]
     max_seconds: u64,
-    /// Most seconds for one model reply, 5-1800.
-    #[arg(long, default_value_t = 120, value_parser = clap::value_parser!(u64).range(5..=1800))]
+    /// Most seconds for one model reply, 5-1800. A 7B model without a graphics card can need more than two minutes
+    /// for its first one.
+    #[arg(long, default_value_t = 600, value_parser = clap::value_parser!(u64).range(5..=1800))]
     model_timeout: u64,
     /// Folder for approved downloads (created 0700 if missing; must not be open to other users).
     /// Without it every download is refused.
@@ -126,7 +128,7 @@ struct Cli {
     /// With --memory: forget this task's remembered answer page first (for example after a wrong answer).
     #[arg(long, requires = "memory")]
     forget_route: bool,
-    /// NTI-134: do not let the agent open pages by itself before the first step. By default it reads up to 30
+    /// NTI-134: do not let the agent open pages by itself before the first step. By default it reads up to 60
     /// pages of the start page's own site (read only: menus and pages that name the task) and shows the model
     /// which pages match. Turning this off removes no safety check.
     #[arg(long)]
@@ -490,6 +492,10 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
     if let Some(p) = &cli.report {
         write_new_private(p, &json)
             .map_err(|_| (EXIT_RUN, "cannot write --report (exists?)".to_string()))?;
+    }
+    if report.late_answer {
+        // NTI-156: the exit code says it too; this line is for a person who reads only the answer.
+        eprintln!("nexus-browse: the run did not finish; the answer comes from the pages it had opened until then");
     }
     let mut out = std::io::stdout().lock();
     if cli.approval_pipe {
