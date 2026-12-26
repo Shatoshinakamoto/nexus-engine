@@ -1,3 +1,25 @@
+## 2026-12-26 — Repairs in the embodied, category and site databases
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-639, CWE-672, CWE-522, CWE-598, CWE-532, CWE-200, CWE-150, CWE-222, CWE-223;
+  OWASP LLM01, LLM06, LLM09; NIST SP 800-53 AC-4, AC-6, SI-10
+- **Severity:** own assessment: medium. Packs, bundles and links come only from sources that the owner chose. No CVE, so no
+  EPSS; KEV no.
+- **Affected:** `crates/nexus-embodb`, `crates/nexus-catdb`, `crates/nexus-sitelearn`, and what is built from them
+- **What changed:** (1) Embodied database: a trusted machine's pack could bring steps that send, pay or delete; they are left
+  out now, and such a skill does not start. Compiled skills name what they leave out. Packs hold only the owner's own
+  screen names, and only skills that stay in the chosen apps and neither send, pay nor delete. (2) Category database: a source is given only when the passage holds the
+  values of the sentence; a passage is forgotten only by whoever taught it; failed lessons are taught as failed; a long
+  fix is refused and not cut; stored text is shown without chat-template marks. (3) Site learning: a found link that
+  lets its holder in is not opened, stored or shared; one page that the store refuses does not stop a site (CWE-835).
+- **Why it is secure now:** another machine can no longer choose a step that cannot be taken back (OWASP LLM06, AC-6). A stored
+  number is no proof of ownership, so the origin is compared in the same transaction (CWE-639, CWE-367). Secrets in links
+  are left out before anything is fetched or written (CWE-522, CWE-532).
+- **Residual risk:** the label check knows English words only, no icon-only buttons or key shortcuts, and not a text that is named
+  inside a button. A site's own redirect to an address with a secret is followed; only the plain address is written down. A
+  secret in the path of a link is not recognised, except for the well-known session forms. Data that older versions stored is left as it is.
+- **Dependencies:** no third-party crate added or raised. nexus-catdb now uses the workspace crate nexus-nxdb.
+- **Verification:** failing tests first, then @RUN1@, @RUN2@ and @RUN3@.
+
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)

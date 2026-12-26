@@ -281,6 +281,8 @@ that use it), the owner's secrets.
 | Threat | Control | Standard |
 |---|---|---|
 | SSRF to internal hosts or cloud metadata (`169.254.169.254`, `localhost`, `10.x`, `*.internal`) | Scheme allow-list (https only by default), port allow-list (443), built-in deny list of internal names, bare names refused, own DNS resolution with **every** answer required to be public (IPv4 and IPv6 ranges incl. CGNAT, link-local, ULA, NAT64, IPv4-mapped), connection **pinned** to the checked address (no DNS rebinding), redirects followed by hand and re-checked hop by hop (max 5, must stay in scope), system proxy off by default | CWE-918, OWASP A10:2021, OWASP API7:2023, NIST SC-7 |
+| A link lets its holder in (token, key, session, signature) | such a link, found on a page, in a sitemap or in a request, is not opened: skipped as `link_secret`, and written down without its parameters (`?[removed]`). A site's own redirect to such an address is followed; the page is learned under its plain link, and its final address and category are written down without the secret. Bundles leave pages with such links out | CWE-522, CWE-598, CWE-532 |
+| A site's refresh or removal deletes somebody else's passage | passages are forgotten by number and link together | CWE-639, CWE-672 |
 | Odd URL spellings (`http://2130706433/`, IDN, `user@host`) | WHATWG parser canonicalises hosts before the lists run; credentials in links refused | CWE-20, CWE-522 |
 | Hammering a site or the owner's connection | Per-host delay (≥ 1 s floor, 5 s default, robots Crawl-delay wins), 429/503 `Retry-After` honoured, exponential back-off, per-tick page limit, global hourly page/byte budget, per-user daily request quota, max sites | CWE-770, CWE-400 |
 | Ignoring the site owner's wishes | robots.txt always obeyed (no switch to turn it off), unreachable robots.txt = disallow all (RFC 9309), `noindex` / `nofollow` in meta tags and `X-Robots-Tag` obeyed; a page that becomes `noindex` is forgotten on refresh; honest User-Agent `NEXUS-SiteLearn` that sites can address in robots.txt | RFC 9309 |
@@ -419,6 +421,8 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | `private_address`, `host_denied` | The link (or one of its DNS answers) is internal | Intended. For the owner's own intranet only, add the exact host to `insecure_allow_private_hosts` |
 | `scheme_not_allowed` for `http://` | `https_only` is on | Use https, or set `https_only: false` |
 | `port_not_allowed` | Port not in `allowed_ports` | Add the port |
+| `link_secret` | The link carries a token, a key, a session or a signature. On a learn request it is refused; on a found link the page is skipped | Learn the page under its plain address; pages behind a login are not for this tool. A site that an older version learned from such a start link must be removed first, then learned again under its plain address |
+| `not_storable` | The store cannot take this page (its link is too long for a page in several parts, or it holds characters that no store takes). The page is skipped, the site goes on | Nothing to do |
 | `quota_exceeded` (429) | Daily per-requester limit | Wait, or raise `requests_per_user_per_day` |
 | Site `failed`, `last_error: http_status` | The seed page answered an error (e.g. 403 from a proxy or bot wall) | Check the link in a browser; ask again (no window applies to failed sites) |
 | Site `blocked`, `crawl_delay_too_long` | robots.txt asks for more than one hour between requests | Respect it; the site does not want crawling |
@@ -439,6 +443,9 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | Learning is slow | It is meant to be | Raise `pages_per_tick`, lower `tick_secs` or `min_host_delay_ms` (floor 1 s), within the hourly budget |
 
 ## 8. Test evidence
+
+- `tests/secret_links.rs` (2026-12-26): links that hold a secret, in the request, on pages, in sitemaps, after redirects and in
+  bundles. Run: @RUN1@.
 
 - Desktop Render JavaScript switch (2026-12-13): `HistoryTest/runs/2026-12-13_014047Z_claude-ui_921722a` (UI
   suite, 548 passed) and `HistoryTest/runs/2026-12-13_014113Z_claude-rust_921722a` (bridge parity, 13 passed).
