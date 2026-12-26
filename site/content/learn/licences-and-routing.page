@@ -33,11 +33,16 @@ result as a hint and read the licence itself.
 | Licence filter in model search | Off, "Any licence" is the default | Models, Discover: choose "My accepted licences" and tick the boxes |
 | Refusing to load other licences | Off | Start the runtime with `NEXUS_LICENCE_ACCEPTED=mit,apache-2.0` |
 | Loading models with an unknown licence while that check is on | Refused | `NEXUS_LICENCE_ALLOW_UNKNOWN=1` |
-| 9router endpoint | Off, Experimental | Start `nexus-proxy` with `NEXUS_ROUTER9=1` (the tab uses this one), or start `nexus-router9` by itself |
+| 9router endpoint | Off, Experimental | Start `nexus-proxy` with `NEXUS_ROUTER9=1` (the tab uses this one), or start `nexus-router9` by itself (not in the public download: build it with cargo) |
 | Warm pool (keeps chosen models loaded) | Off | 9router tab, "Warm pool & benchmark" |
+| More model programs behind `nexus-proxy` | None. Newer than the public download | `--registered-engines`, see below |
+| OmniRoute view | An empty form, Experimental | Nothing to switch on |
+
+The names in capitals are environment variables. Set them in a terminal and start the program there: programs that the desktop app
+starts do not get them. The app then uses the program that already runs.
 
 The tick boxes are a **search filter**. They don't stop a model that is already on your disk. Only the setting
-`NEXUS_LICENCE_ACCEPTED` does that, and only for models that `nexus-runtime` loads itself. A model that the separate Ollama
+`NEXUS_LICENCE_ACCEPTED` does that, for the models that `nexus-runtime serve` loads. A model that the separate Ollama
 program or a cloud provider runs is not checked. The 9router starts with Ollama as its only provider.
 
 ## How a licence is read
@@ -51,7 +56,7 @@ NEXUS checks these places, strongest first:
 5. a licence text such as `LICENSE`, compared with known phrases.
 
 The answer is one entry from [a fixed list](repo:registry/unx-license-flags.json) of 25 licences, or `unknown`. When
-two places disagree, the answer is also `unknown`, with a note that there is a conflict. One exception: the record inside an
+two places disagree, the answer is also `unknown`, with a note about the conflict. One exception: the record inside an
 `.nxm` file always decides. Pickle files, an old format that can hide programs, are never opened.
 
 ## Merged models and licence pools
@@ -87,10 +92,27 @@ the prompt. It never cuts a prompt to make it fit. After the first words have be
 model that says "too many requests" or "not available" goes to the end of the list for a while (30
 seconds if it names no time, 300 at most). The "Live" section shows each step and the reason for every fallback.
 
+When a Claude-style program limits how long a model may think, the router passes that limit on to a local NEXUS runtime.
+With a limit of 24 word pieces, [a small thinking model stopped there and answered](repo:HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md) (cloud).
+
 **A combo has no field for a minimum score.** The card "Score on
 this computer" on the Swarm & Graph page names the smallest installed model that reaches a score you choose, and
 `GET /v1/nexus/bench/pick` tells programs the same. Both are off until you set `NEXUS_BENCH_PICK_KEY` and
 `NEXUS_BENCH_PICK_RESULTS` for the runtime.
+
+## More model programs without the 9router
+
+`nexus-proxy` itself can also pass a chat on to other programs. You list them with `--registered-engines` or, in the desktop
+app, under Settings, Services, "External engines". The proxy goes by the model's name: a model of your NEXUS runtime comes first,
+then a listed program with exactly this name. All other names go to Ollama. `GET /v1/nexus/engines` shows the list, without
+passwords.
+
+The chat goes on in the form in which it came, so the program must understand that form. Only addresses on this computer are
+accepted, unless you set `NEXUS_ALLOW_REMOTE_OLLAMA=1`. The licence check does not see these models, and the 9router tab does not
+list them. [Native backends and backports](native-backends-and-backports.html) has an example.
+
+The view "OmniRoute & Compare" is not a way to route. It checks whether an address you type is on this computer, but calls
+nothing there. The numbers in its [table of three routers](benchmark-scores.html) are fixed starting values.
 
 :::secure How it is kept safe
 - Once you switch the licence check on, it refuses when in doubt: an unknown or conflicting licence does not load, and a
@@ -108,21 +130,20 @@ this computer" on the Swarm & Graph page names the smallest installed model that
 | [Licences of 8 public model repositories](repo:HistoryTest/runs/2026-12-05_143251Z_licence_2d2aace/RUN.md) | Cloud | 6 recognised, 2 "unknown": one licence was not in the list at that time, one repository needs a login |
 | [Loading check with a real model](repo:HistoryTest/runs/2026-12-05_201648Z_licence_a6f8a7c/RUN.md) | Cloud | 7 cases: 4 loaded and 3 were refused, as intended |
 | [Round robin over two local models](repo:HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-4/RUN.md), room for one | Cloud | 1 model load for 6 requests, all to the loaded model; the original 9router needed 6 |
-| [A member that always says "too many requests"](repo:HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1/RUN.md) | Cloud | Asked 1 time instead of 20; all 20 requests were answered. Test servers, not real models |
+| [A member that always says "too many requests"](repo:HistoryTest/runs/2026-12-12_215910Z_router9-nti21_186ebd1/RUN.md) | Cloud | Asked 1 time instead of 20; all 20 requests were answered. Test servers only |
 | [Warm pool on a 20 GB graphics card](repo:HistoryTest/runs/2026-12-07_034406Z_router9-bench_2c7dc1b/RUN.md) | Windows PC | Two models stayed loaded, no reloads. In the [first try](repo:HistoryTest/runs/2026-12-06_112300Z_router9-bench_8b94fd5/RUN.md) three models did not stay together |
 | [Hermes Agent with small local models](repo:HistoryTest/runs/2026-12-06_070559Z_router9_311e1e0-6/RUN.md) | Cloud | Worked with a 3B model, but took 351 seconds without a graphics card. Failed with a 1B model |
 | [Claude Code, Codex, Qwen Code and Aider](repo:HistoryTest/runs/2026-12-12_223030Z_client-matrix-nti28_5c19dcb/RUN.md) with a 1.5B model | Cloud | All four could chat. Only Aider managed to write a small file with this weak model |
 | [Gemini CLI](repo:HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) with a 1.5B model | Cloud | First try: the runtime's content check wrongly refused the program's own instructions. Second: the 480 second limit. It [answered in a later try](repo:HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) after 266 seconds |
 
 :::honest What does not work yet
-- A model without a card or licence text is `unknown`. Native `.nexus` files have no licence field of their own yet.
+- A model without a card or licence text is `unknown`. Native `.nexus` files have no licence field yet.
 - A choice such as "MIT or Apache" is read as `unknown`, because NEXUS doesn't choose for you.
 - Chat uses only the main text weights of a merged model. Leaving out an optional part changes nothing in chat today.
-- The router was tried with local models only, not with paid cloud providers.
+- The router was tried with local models only. Providers that need a browser login or a subscription were left out on purpose.
 - Without `NEXUS_ROUTER9_KEY`, every program on your computer can use the router. Without `NEXUS_MANAGEMENT_TOKEN`, it can
   also change the router's settings without the confirmation.
 - Reading licences and the loading check have no archived test on Windows.
-- 9router providers that need a browser login or a subscription were left out on purpose.
 - Prompt lengths are estimates; one near the limit can still be refused.
 :::
 

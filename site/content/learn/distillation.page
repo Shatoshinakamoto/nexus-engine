@@ -5,7 +5,7 @@ group: Making and changing models
 order: 20
 status: partial
 status_note: The whole chain ran with real models on Linux in a cloud container, but no lesson has yet shown more right answers, and training by distillation has no archived run on Windows.
-ref: docs/features/autonomous-distillation.md, docs/features/building-from-existing-models.md, docs/features/native-training.md, docs/features/adapter-generations.md
+ref: docs/features/autonomous-distillation.md, docs/features/building-from-existing-models.md, docs/features/native-training.md, docs/features/adapter-generations.md, docs/features/lora-data-handover.md
 lab: model-growth-fusion-dp
 tutorial: model-workshop-lora-and-fusion
 ---
@@ -32,7 +32,8 @@ Distillation means that a small model learns from the answers of a stronger one.
 | Check of real answers after a lesson | Off by default | `--check-answers N`, or `check_answers` in the settings |
 | Signed records | Written only when you call it, or by automatic lessons | `nexus-distil plan` and `nexus-distil result` |
 | Using a new adapter | Off until you name it | `--adapter FILE` with `nexus-runtime run` |
-| Stored adapter versions for `.nexus` models | Off until you enable one | `nexus-runtime generations add MODEL FILE.nxu --enable` |
+| Stored adapter versions, used each time `serve` loads the model | Off until you enable one | `nexus-runtime generations add MODEL FILE.nxu --enable` |
+| Sealed training data for another computer | Only when you call it | `nexus-distil data-seal` |
 
 Training uses the processor only, not the graphics card. The desktop app has no button for distillation.
 
@@ -51,7 +52,7 @@ flowchart LR
 1. **Choose.** Both models must have answered the same test questions, at least 100 of them. NEXUS counts the questions only one of them got right. The teacher must lead by at least 2 points, and by more than chance explains. Size and name play no part.
 2. **Check the licences.** NEXUS goes by the licence you write in your model list. A model with an unknown licence, or one that exists only behind a company's online service, never teaches. Some licences allow the result only for your own use, or ask for a notice.
 3. **Sign the plan** before training starts, so nobody can choose the goal afterwards.
-4. **Train.** When both models use the same vocabulary (list of word pieces), the student learns from the teacher's probabilities for each next word. Otherwise it learns from the teacher's written answers. Training questions that repeat a test question are removed when you name the test file with `--benchmark`. Automatic lessons cannot run without that file. Reworded copies are not found.
+4. **Train.** When both models use the same vocabulary (list of word pieces), the student learns from the teacher's probabilities for each next word. Otherwise it learns from the teacher's written answers. Training questions that repeat a test question are removed when you name the test file with `--benchmark`. Automatic lessons cannot run without that file. Reworded copies are not found. The trainer must know the student's model family, for example Llama, Mistral, Qwen, Gemma or Mamba. Gemma 4 is new and has no archived run.
 5. **Decide.** The add-on is kept only when its error on unseen questions falls by at least 1 % (`MIN_LOSS_GAIN_PERMILLE`) and no weight table inside the model changes by more than 5 % (`DEFAULT_MAX_REL_NORM`). With the answer check on, it is also dropped when clearly more answers were lost than won.
 6. **Sign the result**, kept or dropped. A dropped add-on is not saved, but its result is signed all the same.
 
@@ -70,6 +71,16 @@ Unless noted, these ran in a Linux cloud container on the processor.
 - **Training too hard was refused,** also without a teacher. 60 steps at a high learning rate [broke the 5 % limit](repo:HistoryTest/runs/2026-12-20_212825Z_nxdb48-selftrain-round_a9da6c2/RUN.md). [A gentler round passed](repo:HistoryTest/runs/2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2/RUN.md), and the model then knew the few made-up facts it had been trained on.
 - **Storing answers instead of training** is a different method. On a Windows PC, [12 of 12 repeated questions were answered from the store](repo:HistoryTest/runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md) without the teacher, but 0 of 12 when they were worded differently. Only a written report of that run is archived.
 
+## Handing training data to another computer
+
+A lesson always trains on your own computer. For training on another computer, only the first part exists: bringing the training data there. `nexus-distil` seals it for one computer you chose, in a file that you pass on yourself.
+
+1. The other computer makes a key with `data-key` and gives you the public part, valid for 30 days unless set otherwise.
+2. You sign a job with `job`. It names the data and who may have it. Then `data-seal` makes the package. It refuses without `--release-yes`.
+3. The other computer opens the package with `data-open`, and removes its copy later with `data-wipe`.
+
+Data marked `private` is never sealed, for anybody. The other computer can read the data, and nobody can check that it deletes its copy. In a test on Linux, [sealing 3,000 maths questions took 0.07 seconds, and opening them the same](repo:HistoryTest/runs/2026-12-22_184755Z_distil_117a282/RUN.md), and six changed packages were refused.
+
 ## Building from existing models in other ways
 
 Distillation is one of several ways. NEXUS can also convert a model to its own format, merge two models, grow one, or train an add-on from your own questions and answers with `nexus-runtime train-lora`. [Model production and growth](model-production-growth-and-dp.html) covers merging, growing and add-ons.
@@ -79,7 +90,8 @@ Distillation is one of several ways. NEXUS can also convert a model to its own f
 - Any computer can work out the choice again from the signed scores with `nexus-distil audit` (CWE-345).
 - For `nexus-distil` and automatic lessons, an unknown licence means no (CWE-636).
 - Automatic lessons have a daily limit, 240 minutes unless you change it, and leave 10 GiB of disk space free. Limits for model size and stored add-ons count once you set them (CWE-400).
-- `nexus-distil` makes no network connections. Records move between computers as files.
+- `nexus-distil` makes no network connections. Records and sealed data move between computers as files.
+- Sealed data is encrypted with AES-256-GCM. The key comes from two methods together, X25519 and ML-KEM-768, so breaking one of them is not enough (NIST `SC-8`, CWE-311).
 :::
 
 :::honest What does not work yet
@@ -87,10 +99,11 @@ Distillation is one of several ways. NEXUS can also convert a model to its own f
 - No lesson longer than 60 steps with real models has been archived.
 - A new add-on is valid for 168 hours. After that `nexus-runtime run` refuses it. `--lifetime-hours` allows up to 720.
 - An automatic lesson that reaches the daily limit stops with an error. Its work is lost, and its minutes stay used for that day. Loading a model counts too. Choose a limit that is longer than one lesson.
-- If the file with the used minutes is damaged, for example after a full disk, automatic lessons stop for that day and go on the next day by themselves.
-- Training happens on this computer only. Sending lessons or records over the network is not built.
-- `nexus-distil` is not part of the installers. You build it with cargo.
-- Stored adapter versions work for `.nexus` models only. For a GGUF model, name the add-on with `--adapter`.
+- If the file with the used minutes is damaged, automatic lessons stop until the next day.
+- Training happens on this computer only. Another computer can open sealed data, but training there for you and returning a checked result are not built.
+- The sealed package format had no outside review and was not tried on Windows.
+- Lessons are newer than the public download v0.1.0-alpha.4, and `nexus-distil` is not part of it. Build both programs with cargo.
+- Stored adapter versions work for models that `nexus-runtime serve` loads from a file, such as `.nexus` and GGUF, but not for [NXDB model folders](file-formats.html). `nexus-runtime run` does not use them: there, name the add-on with `--adapter`.
 :::
 
 ## Try it
@@ -98,8 +111,8 @@ Distillation is one of several ways. NEXUS can also convert a model to its own f
 Your question files hold one JSON object per line with `prompt` and `answer`. `held.jsonl` holds the unseen questions, here at least 100, and `items.jsonl` the test questions. The model list is described in the [reference](../reference/commands/nexus-distil.html). If both models share a vocabulary, give them the same `vocabulary` text there. Otherwise plan and training do not match, and `result` refuses with `other_mode`.
 
 ```bash
-cargo build -p nexus-distil
-export PATH="$PWD/target/debug:$PATH"
+cargo build --release -p nexus-distil -p nexus-runtime
+export PATH="$PWD/target/release:$PATH"
 nexus-distil pairs scores/ --models models.json
 nexus-distil plan scores/ --models models.json --ledger ledger --key-dir keys
 nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
@@ -119,6 +132,7 @@ How to measure scores first is on the page [Benchmark scores you can check](benc
 :::code Where it lives in the code
 - Choice, licences and records: [select.rs](repo:crates/nexus-distil/src/select.rs), [licence.rs](repo:crates/nexus-distil/src/licence.rs), [record.rs](repo:crates/nexus-distil/src/record.rs), [ledger.rs](repo:crates/nexus-distil/src/ledger.rs)
 - Training and automatic steps: [distil_job.rs](repo:crates/nexus-runtime/src/distil_job.rs), [distil_auto.rs](repo:crates/nexus-runtime/src/distil_auto.rs), [lora_train.rs](repo:crates/nexus-runtime/src/lora_train.rs)
+- Sealed training data: [handover.rs](repo:crates/nexus-distil/src/handover.rs)
 - Stored versions: [adapter_generations.rs](repo:crates/nexus-runtime/src/adapter_generations.rs)
 - More detail: [autonomous distillation](doc:docs/features/autonomous-distillation.md) and [building from existing models](doc:docs/features/building-from-existing-models.md)
 :::

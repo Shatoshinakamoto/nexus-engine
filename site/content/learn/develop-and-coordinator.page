@@ -36,12 +36,14 @@ proves it is done.
 | Permission mode of a chat | New chats start in Auto, where a reply may change the board | Pick Ask, Plan or Auto under the message box |
 | Bypass permissions | Off. For 15, 30 or 60 minutes, models may approve and run the project's checks themselves | Pick **Bypass** in the chat and allow the system dialog |
 | Coordinator | On, but empty until threads join. The tab was checked on Windows | Name the coordinator with `nexus-develop coord act roleSet` (example below) |
+| Teams view | On, new, without an archived run or a Windows test. One page with the state of the coordinator and its threads | In a project, open the **Work** tab, then **Teams · Mission Control**. See [the Teams guide](teams.html) |
 | Auto-decide | Off | **Auto-decide** in the Coordinator tab |
 | Waking an idle thread when a message arrives | Off | **Wake on messages** in the chat |
 | Background runner and work loop | Off, experimental, not tested on Windows | `nexus-develop runner`, `nexus-develop work` |
 | Coding tools as workers | You start each run. Not tested on Windows | **Hand to a CLI worker**, then **Run worker** |
 | Outside agents (A2A) | Off. Not tested on Windows | `NEXUS_A2A_CLIENT=1`, the runtime running, and Offline Mode off (it is on by default) |
 | File locks between agents | A library for programmers. Nothing in the app uses it yet | Call it from Rust |
+| **IDE / ADE** view | Marked Experimental. It builds a `nexus` command for your folder and model server that you can copy. You add the model's name. It starts nothing | Open **IDE / ADE** in the sidebar |
 
 ## How a coordinated project runs
 
@@ -80,7 +82,8 @@ has not passed, or no check is linked, the item moves to Review instead.
 
 ## Coding tools as workers
 
-NEXUS copies the project into a scratch folder and starts the tool there. Its model address is a small relay on
+You pick one of the local models that NEXUS found, or type a name. NEXUS copies the project into a scratch folder and
+starts the tool there. Its model address is a small relay on
 127.0.0.1 that leads to your local model, counts tokens and refuses further calls at the budget (200,000 tokens and 20
 minutes by default). Afterwards the approved checks run on the copy. Your own files change only when you
 press **Apply to project** and allow the dialog that lists them.
@@ -119,6 +122,10 @@ Codex CLI and Claude Code speak formats that the runtime refuses at first. Switc
 
 :::honest What does not work yet
 - The small models tried here seldom finish a real coding task.
+- The Teams view can start chats under the coordinator. Its settings for running threads in parallel, on other
+  computers or in a sandbox are only stored or shown, and its merge list holds no file changes.
+- The **ICM workspace blueprint** in the project's settings shows six instruction files for a project in four steps, for
+  you to copy. It writes nothing to your disk.
 - Coding-tool workers have run only on Linux so far. On Windows, and on Linux without bubblewrap, nothing limits a
   worker or the checks after it: both can read and change your files and use the network. The dialog says so before
   you agree. Use only projects and tools that you trust there.
@@ -157,6 +164,7 @@ nexus a2a send helper "Summarise the README"
 - Messages, queues, decisions: [coord.rs](repo:claude-rust/core/src/coord.rs), [coord_runner.rs](repo:claude-rust/core/src/coord_runner.rs), [work_loop.rs](repo:claude-rust/core/src/work_loop.rs)
 - Coding tools: [cli_worker.rs](repo:claude-rust/core/src/cli_worker.rs), outside agents: [a2a_client.rs](repo:claude-rust/core/src/a2a_client.rs)
 - File locks: [coordination.rs](repo:crates/nexus-store/src/coordination.rs)
+- Teams view: [DevelopTeams.tsx](repo:claude-ui/src/components/develop/DevelopTeams.tsx), blueprint: [icmBlueprint.ts](repo:claude-ui/src/lib/icmBlueprint.ts)
 - Commands: [nexus-develop](doc:docs/commands/nexus-develop.md), [nexus a2a](doc:docs/commands/nexus-a2a.md)
 :::
 

@@ -25,7 +25,8 @@ unless you ask for them.
 - Show a **QR code** for any code of up to 1,500 characters.
 - **Import** on the other side: you first see every change, one line each, and nothing happens until you agree.
 
-In NEXUS Desktop this is under Settings, Backup. In a terminal the program is `nexus-settings`.
+In NEXUS Desktop this is under Settings, Backup. In a terminal the program is `nexus-settings` (built from source,
+it is not in the public download).
 
 ## What is on and what is off
 
@@ -56,6 +57,12 @@ memory files.
 text that looks like a key. A full export keeps those and only warns when text looks like a key, so use it for your own
 computers only.
 
+**Newer settings in the desktop.** The desktop settings hold the start options of the services, so these travel along: "Memory
+budget for model layers", "Chats served at once", "P2P-AI control routes", "Zero-retention ephemeral mode" (the runtime then
+serves only inference and status routes) and "External engines". The default model travels too. An import replaces the whole list
+of start options. Not in any export, because they stay in the app's window: "Keep selected model warm in memory", the choice of
+tool routing, the page layout, the accent colour and the text size.
+
 ## Why 16 characters can only be a pointer
 
 :::math Counting is enough
@@ -67,7 +74,7 @@ different things. Even a small settings file of 1,703 bytes has $2^{13624}$ poss
 every one of those into 64 bits. The short code therefore can't be the settings. It can only say where they are.
 :::
 
-It was measured as well. In [the compression test](repo:HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md)
+In [the compression test](repo:HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md)
 no method got near 16 characters, and packing the packed data again made it longer, not shorter.
 
 This is what happens instead:
@@ -98,13 +105,13 @@ the token but has no button for it. For longer or more sensitive shares, take th
 - The file carries the format name `nexus-settings/1`. A file with another format name is refused.
 - Sections and fields that your version does not know are ignored, not saved.
 - Settings that are missing in the file stay as they are on your computer.
-- Offline codes are packed with fixed word lists, version 1 and 2. Both stay in the program, so older codes still open. An
+- Offline codes are packed with fixed word lists, version 1 and 2. Both stay, so older codes still open. An
   unknown version is refused as damaged.
 - Every value passes the same checks as when you type it in yourself. NEXUS first tries the import on copies of your
   settings. Invalid routing rules stop it there, before anything is changed. A connection that does not fit your list is
   named and skipped.
-- A cleaned file has gaps where folder paths and addresses were. Your own values stay in those places, and the list names
-  them.
+- A cleaned file has gaps where folder paths and addresses were. Your own values stay there, and the list names them. If one start
+  option had to be hidden, that whole list of options stays yours.
 
 :::secure How it is kept safe
 - Keys are included only when you ask, and then only encrypted with a passphrase: PBKDF2 with 600,000 rounds and AES-256-GCM
@@ -112,7 +119,8 @@ the token but has no button for it. For longer or more sensitive shares, take th
 - A share that was changed or cut does not open, because the encryption also checks that nothing was altered (CWE-345).
 - Packed data has size limits, so a tiny code can't unpack into something huge (CWE-409).
 - The list of changes comes from comparing your settings before and after the trial, not from what the file says about
-  itself (CWE-451). A long list is asked in up to four parts, and a longer one is refused in the desktop.
+  itself (CWE-451). A long list is asked in up to four parts, and a longer one is refused in the desktop. After your last yes
+  the desktop makes the list again. If it is not the one you allowed, nothing is saved (CWE-367).
 - Imported project checks arrive not approved, and imported connectors are not started (CWE-862).
 - The home network listener answers private and local addresses only (CWE-306) and sends only the encrypted copy.
 :::
@@ -131,8 +139,9 @@ All runs used cloud containers.
 :::honest What does not work yet
 - The desktop cards were [checked in a browser with demo data](repo:HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md),
   not in the real Windows app.
-- A setting that another window changes between your yes and the save is not in the list. Read a file from someone else
-  before you apply it.
+- In the terminal, `--apply` asks no further question. Read a file from someone else before you apply it.
+- The runtime does not start with the start options of the fields "CPU threads cap", "GPU share (%)" and "Concurrent models
+  cap". Leave them empty, or an export carries them to the other computer.
 - The home network search was never tried between two real computers. Some Wi-Fi networks block it, and Windows asks
   whether the listener may pass the firewall.
 - A folder store can't enforce expiry or use limits: someone who can write to the folder can copy the file. The encryption
