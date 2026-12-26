@@ -1,8 +1,27 @@
 # Using NEXUS Engine with Popular Clients
 
-Once the proxy is running (see [Getting Started](./getting-started.md)), use the Ollama chat connection for live forwarding. OpenAI-shaped proxy chat is available only as a labeled mock fixture.
+Once the proxy is running (see [Getting Started](./getting-started.md)), a client can chat over either of its two APIs:
+the Ollama one (`/api/chat`) or the OpenAI one (`/v1/chat/completions`). Both go to a real model. Only a proxy started
+with `--mock-ollama` or `NEXUS_MOCK_OLLAMA=1` answers with labeled test text; the Compose file does so by default.
 
 Default endpoint: `http://127.0.0.1:11435`
+
+### Which models answer
+
+Without other options the proxy asks Ollama (`http://127.0.0.1:11434`; `--ollama-url` changes it). To use the models of
+the native NEXUS runtime too, start the runtime and give the proxy its address:
+
+```bash
+nexus-runtime serve --models-dir ~/models          # listens on 127.0.0.1:11436
+nexus-proxy --runtime-url http://127.0.0.1:11436   # listens on 127.0.0.1:11435 (in a second terminal)
+```
+
+The proxy then lists the models of both (`curl http://127.0.0.1:11435/v1/models`). A chat goes to the runtime when the
+runtime lists the model, and to Ollama otherwise. NEXUS Desktop adds `--runtime-url` to the proxy it starts when its
+runtime service is on.
+
+Two calls always go to Ollama: `/api/embed` and `/api/ps`. For an embedding model of the runtime, give the client the
+runtime's own address, `http://127.0.0.1:11436` ([native embeddings](../features/native-embeddings.md)).
 
 ---
 
@@ -23,7 +42,7 @@ In your Continue config (`~/.continue/config.json` or the UI settings):
 }
 ```
 
-An OpenAI-compatible provider can use this configuration. In mock mode the replies are synthetic; in live mode the proxy forwards them to Ollama's OpenAI-compatible endpoint (HTTP 502 when Ollama cannot be reached):
+An OpenAI-compatible provider can use this configuration. The proxy forwards the chat to the OpenAI-compatible endpoint of the runtime or of Ollama, whichever has the model, and answers HTTP 502 when that one cannot be reached:
 
 ```json
 {
@@ -43,11 +62,11 @@ An OpenAI-compatible provider can use this configuration. In mock mode the repli
 
 ## 2. Open WebUI
 
-Use the Ollama connection for live proxy chat (the most tested path). The
-proxy's OpenAI-shaped chat route returns a synthetic fixture with mock mode
-enabled; in live mode it forwards to Ollama's OpenAI-compatible endpoint and
-fails closed with HTTP 502 on upstream errors (corrected 2026-11-23: this page
-used to say live mode returns HTTP 501). See the [source audit](../reports/20261120-deep-source-followup.md).
+Use the Ollama connection (the most tested path). An OpenAI connection with the
+base URL `http://127.0.0.1:11435/v1` reaches the same models. Both answer HTTP 502
+when the model's server cannot be reached. The proxy forwards OpenAI-shaped chat
+since 2026-11-22; the [source audit](../reports/20261120-deep-source-followup.md)
+describes the state before that.
 
 1. Go to **Admin Panel → Settings → Connections**.
 2. Add a new Ollama connection.
@@ -60,10 +79,13 @@ NEXUS will appear as a normal Ollama instance. Large tool outputs will be airloc
 
 ## 3. curl / scripts
 
-With `--mock-ollama` enabled, the following OpenAI-shaped proxy response is synthetic, not a live model response. Without it, the proxy forwards the request to Ollama and answers HTTP 502 if Ollama cannot be reached:
+Use a model name from `/v1/models`. The `Content-Type` header is needed: without it the proxy and the runtime refuse the request with HTTP 415. With `--mock-ollama` the answer is test text and carries `"nexus_execution_mode": "mock"`.
 
 ```bash
-# Chat completion (OpenAI style; synthetic in mock mode)
+# The models you can ask
+curl http://127.0.0.1:11435/v1/models
+
+# Chat completion (OpenAI style)
 curl http://127.0.0.1:11435/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
@@ -80,7 +102,7 @@ curl http://127.0.0.1:11435/health
 
 ## 4. Custom agents / LangChain / LlamaIndex
 
-Client integration requires route-by-route validation; the following OpenAI client example receives a synthetic proxy response in mock mode and Ollama's forwarded reply in live mode. Verify the client's supported features (streaming, tool calls) separately.
+The following OpenAI client example gets the reply of the model you name, from the runtime or from Ollama (test text in mock mode). Check the features your client needs, such as streaming and tool calls, separately.
 
 ```python
 from openai import OpenAI
@@ -101,7 +123,7 @@ print(resp.choices[0].message.content)
 
 ## Tips
 
-- Keep the proxy on loopback (`127.0.0.1`) unless you intentionally want network access.
+- The proxy listens on loopback (`127.0.0.1`). It accepts another address only with the [P2P-AI profile](../features/p2p-ai-profile.md) and its token.
 - Use `NEXUS_MOCK_OLLAMA=1` while developing clients so you don’t need a GPU or real model.
 - After tool-heavy sessions, inspect state with `nexus-cli status` or `nexus-cli graph inspect`.
 

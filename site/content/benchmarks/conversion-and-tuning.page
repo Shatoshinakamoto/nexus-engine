@@ -34,6 +34,9 @@ Q8_0 is lossless and Q4_0 costs about 12%. Ternary conversion of a model trained
 post-training ternary does not meet a useful budget. Ternary needs models trained for it.
 :::
 
+For this reason the main branch since 26 December 2026 converts to `q8_0` when you name no policy, on the command line
+and over HTTP. The ternary policies must be named. In the public download v0.1.0-alpha.4, name the policy yourself.
+
 ## N5: dense to MoE and attention to SSM, by distillation
 
 SmolLM2-135M-Instruct, WikiText-2 (40 x 256 test tokens), CPU, 200 training steps per stage. Budget fixed

@@ -188,6 +188,8 @@ async fn execute_route_approval_flow() {
         assert_eq!((status, &v["status"]), (200, &json!("paused")), "{v}");
         assert_eq!(v["completed_steps"], 0);
         assert_eq!(v["error"], "approval_required");
+        // The held step is stored like every other step.
+        assert!(v["persistence_warnings"].is_null(), "{v}");
         let id = held_id(&v["results"][0]);
         step["mcp_nx_approval"] = json!({"id": id});
         let (_, v) = send(&runs, &workflow(&step), None).await;

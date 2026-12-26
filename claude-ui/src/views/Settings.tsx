@@ -67,6 +67,7 @@ import {
   withTextOption,
 } from "../lib/runtimeLoad";
 import { ROUTER9_FLAG, registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
+import { CATALOG_SEARCH_SENDS } from "../lib/hubModels";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -906,7 +907,7 @@ function Privacy({ config, update }: SectionProps) {
     <div className="stack">
       <Card title="What may leave this computer">
         <RuntimeOfflineSwitch />
-        <SettingRow title="Search model catalogs" description="Sends the words you type in Models › Get models to ollama.com or huggingface.co. Nothing else is sent.">
+        <SettingRow title="Search model catalogs" description={CATALOG_SEARCH_SENDS}>
           <Switch label="Search model catalogs" checked={config.privacy.allowCatalogSearch} onChange={(v) => set({ allowCatalogSearch: v })} />
         </SettingRow>
         <SettingRow title="Check for updates" description="Only when you press Check now, asks the update feed for the newest release. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">

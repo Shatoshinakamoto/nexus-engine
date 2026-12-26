@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EMB-12 (cliche library) and EMB-9 (blackboard) study: do they beat plain free-form edits by a local model?
+"""Cliche library and blackboard study: do they beat plain free-form edits by a local model?
 
 Purpose:
     Plan rows EMB-12 and EMB-9 (docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md) are [study] rows: build only if a

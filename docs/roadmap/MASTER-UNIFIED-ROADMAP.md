@@ -406,6 +406,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Develop board "Converge": compare the code with the plan items, add what is left (NTI-82)](../features/develop-converge.md)
 - [Develop events: wait for a change instead of polling, cursors `INSTANCE:SEQ` (SHP-13)](../features/develop-events.md)
 - [Local merge queue: threads offer commits, one approved check per group, the person lands (SHP-24)](../features/merge-queue.md)
+- [Develop tab, view "Teams": the chats of a project on one page, and a chat that merges their files](../features/develop-teams.md)
 - [CLI workers: hand a board item to Qwen Code, Codex or Claude Code with a token budget (NTI-112)](../features/cli-workers.md)
 - [`nexus explain`: explain outline of a large diff, where to look first (NTI-108)](../features/explain-outline.md)
 

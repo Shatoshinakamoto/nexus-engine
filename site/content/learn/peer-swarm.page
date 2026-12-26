@@ -26,24 +26,29 @@ short consent text and say yes, and one switch stops everything.
 
 ## What is on and what is off
 
-On a new installation the swarm sends nothing and listens to nothing.
+On a new installation the swarm sends nothing and listens to nothing. Parts marked **new** are on the main branch since
+26 December 2026 and not in the download.
 
 | Part | State | How to switch it on |
 |---|---|---|
 | The swarm | Off | Desktop: **Swarm & Graph**, card **Peer swarm**. By hand: `nexus-runtime swarm enable --accept` |
 | Finding computers in your home network | On as soon as the swarm is on | Off with the switch **Find computers on this network**, or `nexus-runtime swarm set lan_listen off` |
-| Offering your model files | On as soon as the swarm is on | Off with the switch **Share model slices I have**, or `nexus-runtime swarm set seed off` |
+| Offering your model files | Off (new). In the download it is on as soon as the swarm is on | **Share model slices I have**, or `nexus-runtime swarm set seed on` |
 | Computing for others | Off | **Help peers answer prompts**, or `nexus-runtime swarm set inference on`. At first only for peers on your trusted list |
 | Computing training work for others | Off | **Help peers train**. No button or command starts such a split training yet, only tests do |
 | Meeting peers outside your home | Off | Enter the key and address of a meeting server in the file `swarm.json`, see below |
 | Sharing training updates, speed profiles or a public diagnostics summary | Off | One switch each on the same card |
-| Sharing community packages (also over public IPFS gateways) or benchmark results | Off | One switch each. Newer than the public download |
-| Signed permits from a P2P-AI gateway, a separate program that assigns split runs | Off | `nexus-runtime swarm grants on`, then `swarm grants add` with the key of the gateway. Newer than the download: `swarm grants pq-on` refuses permits without a second signature that is meant to withstand quantum computers |
+| Sharing what NEXUS learned about web sites, or skills for apps | Off | No switch. Only `share_sites` or `share_skills` in the file `swarm.json` |
+| Sharing community packages (also over public IPFS gateways) or benchmark results | Off | One switch each. Not in the download |
+| Signed permits from a P2P-AI gateway, a separate program that assigns split runs | Off | `nexus-runtime swarm grants on`, then `swarm grants add` with the key of the gateway. Not in the download: a second signature that is meant to withstand quantum computers, see below |
 
 :::warn What others see after you say yes
 - The address servers and every peer you connect to see your public internet address.
-- By default the runtime offers **every** `.gguf` file that lies directly in your models folder. Others do not see the
-  file names, but they can recognise a model they also have.
+- With **Share model slices I have** the runtime offers **every** `.gguf` file that lies directly in your models folder.
+  Others do not see the file names, but they can recognise a model they also have. A settings file from before
+  26 December 2026 usually has this switch on, and an update does not change it. So look at the switch.
+- With **Help peers answer prompts** or **Help peers train** others also see which models you have. The files are not
+  uploaded.
 - If a model is split, the other computers get the numbers that run through its layers. Your text can be guessed from
   those numbers. The runtime takes any peer it knows that offers this model. Your list of trusted peers only limits who
   may use **your** computer. So split a model only in a network where you would show the text to everybody.
@@ -64,10 +69,11 @@ flowchart LR
    server (STUN) how it looks from outside. The list holds servers of Cloudflare and Google.
 2. **Find peers.** In your home network the computers send a short signed note every 30 seconds. For peers elsewhere
    you enter a **rendezvous**, a meeting server that knows who is in which swarm.
-3. **Connect.** Your computer calls the other one directly. A home router often blocks such a call. Then a **relay** can
-   pass the data on. It sees who talks and how much, but only encrypted content.
+3. **Connect.** Your computer calls the other one directly. A home router often blocks such a call, and the other
+   computer does not call back. So between two homes you probably need a **relay**, which passes the data on. It sees who
+   talks and how much, but only encrypted content.
 4. **Get the list.** You type the **swarm id**, 64 characters that you got from the person who has the model. That
-   person finds it on the card, under **Swarms this computer is in**. The list of pieces is accepted only if it matches
+   person has switched sharing on and finds it on the card, under **Swarms this computer is in**. The list of pieces is accepted only if it matches
    the id.
 5. **Fetch.** Pieces are up to 64 MiB. The rarest one goes first, so that it is saved before its last owner leaves. If a
    download stops, start the same one again and it goes on where it was.
@@ -81,6 +87,12 @@ flowchart LR
 - Uploads are limited to 20,000 kilobits per second, and downloads to 50 GiB until the swarm restarts. Both are settings.
 - File names never come from the network. You type them.
 - Trusted peers, server lists and limits cannot be changed over HTTP, only with the command or in the file.
+- When you turn a sharing or helping switch off or remove a trusted peer, open connections are closed and the change
+  counts (new, NIST AC-3): at once in the desktop, within a minute after a command. In the download, uploads go on until
+  the swarm is started again. **Find computers on this network**, the server lists, the port and the limits still
+  count only after you switch the swarm off and on.
+- `nexus-runtime swarm grants pq-on` refuses permits that lack the second signature. The key of the gateway must be named
+  with `swarm grants add-pq KEY_ID`. Until then every permit is refused, and the command says so (new, CWE-295).
 - **Kill switch** in the desktop, or `POST /v1/nexus/swarm/kill`, stops the running swarm at once.
 :::
 
@@ -101,16 +113,20 @@ flowchart LR
 
 :::honest What does not work yet
 - **There is no public NEXUS meeting server or relay.** Both lists are empty. Outside your local network somebody must
-  run `nexus-stuns` on a computer with a public internet address. That program is not in the download. You build it from source.
+  run `nexus-stuns` on a computer with a public internet address. That program is not in the download. You build it from
+  source. When no peer can be reached, fetching a model ends with `swarm-no-peers`.
 - **Two separate computers have no archived test yet.** Every test above used one machine.
 - **Only GGUF files are shared.** Code that lists the pieces of `.nxm` and `.safetensors` files exists, but no program
   uses it yet. You cannot search for models by name.
 - **Splitting is slower than one computer** when the model fits there, because each word needs a trip over the network.
-  You and each helper must have the same model file and offer it (**Share model slices I have**). An answer has at most
-  256 tokens (pieces of words), and tools do not work.
+  You and each helper must have the same model file, and each helper must switch on **Help peers answer prompts**. In the
+  download a helper needs **Share model slices I have** too. An answer has at most 256 tokens (pieces of words), and
+  tools do not work.
 - **Nothing checks the results of a helper.**
 - **With "Every signed-in peer" anyone who runs NEXUS and reaches you can use your computer** for that work.
-- **The card Launch sliced swarm** on the same page only calculates a plan.
+- **The card Plan a sliced swarm** on the same page only calculates. It loads no model and starts no peer. In the
+  download it is called **Launch sliced swarm**.
+- **No gateway that gives permits with the second signature has been tested.**
 :::
 
 ## Try it
@@ -122,7 +138,8 @@ nexus-runtime swarm consent
 nexus-runtime swarm status
 ```
 
-Switch it on for your home network, without offering your files, and start the runtime:
+Switch it on for your home network, without offering your files, and start the runtime. You need the first line with the
+download, or when an older settings file is there:
 
 ```bash
 nexus-runtime swarm set seed off
@@ -130,7 +147,8 @@ nexus-runtime swarm enable --accept
 nexus-runtime serve --models-dir /path/to/models
 ```
 
-`nexus-runtime swarm disable` turns the swarm off again. A runtime that is running follows within a minute. With `NEXUS_SWARM_NETWORK=0` it stays off, whatever the settings
+`nexus-runtime swarm disable` turns the swarm off again. A runtime that is running follows
+within a minute. With `NEXUS_SWARM_NETWORK=0` it stays off, whatever the settings
 say. A fresh runtime answers like this:
 
 ```gen transcript id=swarm-status

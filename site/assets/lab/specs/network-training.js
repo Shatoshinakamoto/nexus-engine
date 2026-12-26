@@ -2,8 +2,8 @@
  * File: site/assets/lab/specs/network-training.js
  * Purpose: Visual Lab spec for combining training updates from several people so that a few bad ones have little
  *          effect. It works out the change of two weights with the steps of `aggregate` in
- *          crates/nexus-runtime/src/aggregate.rs: shorten long updates to the middle size, drop the extremes,
- *          average the rest. For very large weight tables it follows `factored_target` in the same file.
+ *          crates/nexus-runtime/src/aggregate.rs: shorten long updates to the middle size, drop the extremes
+ *          (always at least one at each end, see `trim_count`), average the rest. For very large weight tables it follows `factored_target` in the same file.
  * Inputs:  slider values (what a bad update asks for, honest updates, bad updates) cleaned by ../studio-model.js.
  * Outputs: plain numbers and text for the two lab views. No page access, no network, no imports.
  * Security: arithmetic on bounded numbers (CWE-20 handled by the caller); text only (CWE-79); loops run over 8
@@ -46,6 +46,9 @@ function mean32(values) {
   return Math.fround(s / values.length);
 }
 
+/** `trim_count` for 3 or more updates: 0.2 × n, rounded down, but at least 1. A round has 3 updates or more. */
+const trimCount = (count) => Math.max(1, Math.floor((count * TRIM_MILLI) / 1000));
+
 /**
  * `coordinatewise` with `trimmed`: sort the values of one weight, leave out k at each end, average the rest.
  * @returns {{value:number, kept:boolean[]}} kept[i] tells whether update i takes part for this weight.
@@ -67,12 +70,12 @@ function median(values) {
 
 /**
  * `factored_target`: gives every update a score (its squared distances to its nearest neighbours) and leaves out the
- * f updates with the highest score, with f = the smaller of n × 0.2 and (n − 3) ÷ 2, both rounded down.
+ * f updates with the highest score, with f = the smaller of n × 0.2 and (n − 3) ÷ 2, both rounded down but at least 1.
  * @returns {{scores:number[], used:boolean[], f:number}}
  */
 function farthest(updates) {
   const m = updates.length;
-  const f = Math.min(Math.floor((m * TRIM_MILLI) / 1000), Math.floor((m - 3) / 2));
+  const f = Math.min(trimCount(m), Math.max(1, Math.floor((m - 3) / 2)));
   const scores = updates.map((x, i) => {
     const d = updates.filter((_, j) => j !== i).map((y) => (x[0] - y[0]) ** 2 + (x[1] - y[1]) ** 2);
     d.sort((a, b) => a - b);
@@ -90,12 +93,12 @@ export default {
   status: 'opt-in',
   statusNote: 'Off by default. nexus-runtime update aggregate combines the update files in a folder that you choose. Rounds from the peer swarm need nexus-runtime network-training enable and the swarm switch share_nxu.',
   sources: [
-    { path: 'crates/nexus-runtime/src/aggregate.rs', symbols: ['aggregate', 'trimmed', 'wmedian', 'factored_target', 'min_updates', 'trim_milli', 'DEFAULT_MAX_DENSE_PER_TARGET', 'TrimmedMean'] },
+    { path: 'crates/nexus-runtime/src/aggregate.rs', symbols: ['aggregate', 'trimmed', 'trim_count', 'wmedian', 'factored_target', 'min_updates', 'trim_milli', 'DEFAULT_MAX_DENSE_PER_TARGET'] },
     { path: 'crates/nexus-runtime/src/aggregate_job.rs', symbols: ['AggregateSettings', 'combine_updates', 'trim', 'min_updates'] },
     { path: 'crates/nexus-runtime/src/network_training.rs', symbols: ['aggregate_settings', 'd_method', 'd_trim', 'd_min'] },
     { path: 'crates/nexus-runtime/src/nxu.rs', symbols: ['DEFAULT_MAX_REL_NORM', 'verified_factors'] },
   ],
-  formula: 'longer than the middle size: update × middle size ÷ its size;  then for each weight: drop the lowest and highest floor(0.2 × updates) values and average the rest',
+  formula: 'longer than the middle size: update × middle size ÷ its size;  then for each weight: drop the lowest and highest floor(0.2 × updates) values, at least 1 at each end, and average the rest',
   archetype: 'shield',
   nodes: ['Updates come in', 'Shorten long ones', 'Drop the extremes', 'The combined change'],
   controls: [
@@ -186,9 +189,10 @@ export default {
         head: ['Update', 'Score', 'Result'],
         rows: cut.map((_, i) => ({ cells: [name(i), dec(k.scores[i], 3), used[i] ? 'used' : 'dropped'], cls: used[i] ? (i < p.honest ? '' : 'warn') : 'dim' })),
       };
-      dropText = 'Above 16,777,216 numbers (table size × updates), whole updates are compared. The score is the squared distance to the nearest others. The highest ones are dropped: 0.2 × updates, rounded down.';
+      dropText = 'Above 16,777,216 numbers (table size × updates), whole updates are compared. The score is the squared distance to the nearest others. The highest ones are dropped: 0.2 × updates, rounded down, but at least 1.';
     } else {
-      const k = Math.floor((total * TRIM_MILLI) / 1000);
+      const k = trimCount(total);
+      const share = Math.floor((total * TRIM_MILLI) / 1000);
       const cols = [0, 1].map((c) => {
         const values = cut.map((w) => w[c]);
         return mode === 'median' ? median(values) : trimmed(values, k);
@@ -204,7 +208,7 @@ export default {
       };
       dropText = mode === 'median'
         ? 'For each weight the values are sorted and only the one in the middle is used. With an even number of updates it is the average of the two in the middle.'
-        : `For each weight the values are sorted. ${dropped === 0 ? 'With 3 or 4 updates, 0.2 × updates rounds down to 0, so nothing is dropped here.' : `0.2 × ${total}, rounded down, is ${dropped}: ${dropped} value is dropped at each end.`}`;
+        : `For each weight the values are sorted. ${share === 0 ? `0.2 × ${total}, rounded down, is 0, but at least 1 value is always dropped at each end.` : `0.2 × ${total}, rounded down, is ${dropped}: ${dropped} value is dropped at each end.`}`;
     }
 
     const stay = used.filter((u, i) => u && i >= p.honest).length;
@@ -240,7 +244,7 @@ export default {
           },
         },
         {
-          title: mode === 'median' ? 'Only the middle value is used' : (dropped === 0 ? 'Too few updates to drop any' : 'The extremes are dropped'),
+          title: mode === 'median' ? 'Only the middle value is used' : 'The extremes are dropped',
           text: dropText,
           node: 2,
           state,
@@ -266,7 +270,7 @@ export default {
     };
   },
 
-  // Worked by hand from aggregate, trimmed, wmedian and factored_target.
+  // Worked by hand from aggregate, trim_count, trimmed, wmedian and factored_target.
   // 1. Trimmed mean, 4 honest and 1 bad (−10, −10). Sizes: 1.077033, 1.3, 0.948683, 1.252996 and 14.142136. The
   //    middle one is 1.252996. The second honest update becomes × 0.963843 = (1.156612, 0.481922), the bad one
   //    (−0.886002, −0.886002). floor(0.2 × 5) = 1 value is dropped at each end. Weight 1: (0.9 + 1.0 + 1.1) ÷ 3 = 1.0.
@@ -282,11 +286,16 @@ export default {
   //    (0.994184, 0.414243). Middle values: 0.994184 and 0.4. Honest average (1.033333, 0.4). Distance: 0.039149.
   // 5. 1 honest and 1 bad are 2 updates, fewer than 3. Nothing is combined, so the honest change (1.0, 0.4) is
   //    missing: √(1 + 0.16) = 1.077033.
+  // 6. Trimmed mean, 3 honest and 1 bad: 4 updates. Sizes: 1.077033, 1.3, 0.948683 and 14.142136. The upper middle one
+  //    is 1.3, so the bad update becomes (−0.919239, −0.919239). floor(0.2 × 4) = 0, but at least 1 value is dropped at
+  //    each end. Weight 1: (0.9 + 1.0) ÷ 2 = 0.95. Weight 2: (0.3 + 0.4) ÷ 2 = 0.35. Honest average (1.033333, 0.4).
+  //    Distance: √(0.083333² + 0.05²) = 0.097183. The bad update is gone from both weights.
   checks: [
     { params: { ask: -10, honest: 4, bad: 1 }, mode: 'trimmed', metric: 0.075093, states: ['ok', 'ok', 'ok', 'ok'] },
     { params: { ask: -10, honest: 4, bad: 1 }, mode: 'large', metric: 0.011751, states: ['ok', 'ok', 'ok', 'ok'] },
     { params: { ask: -10, honest: 2, bad: 3 }, mode: 'trimmed', metric: 10.199088, states: ['ok', 'bad', 'bad', 'bad'] },
     { params: { ask: -10, honest: 3, bad: 0 }, mode: 'median', metric: 0.039149, states: ['ok', 'ok', 'ok', 'ok'] },
     { params: { ask: -10, honest: 1, bad: 1 }, mode: 'trimmed', metric: 1.077033, states: ['bad', 'bad'] },
+    { params: { ask: -10, honest: 3, bad: 1 }, mode: 'trimmed', metric: 0.097183, states: ['ok', 'ok', 'ok', 'ok'] },
   ],
 };

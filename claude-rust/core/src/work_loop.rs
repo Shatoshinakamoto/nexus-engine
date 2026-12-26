@@ -1726,9 +1726,17 @@ pub struct HttpModel {
     usage_limit: Option<UsageLimit>,
 }
 
+/// The address of a server without a closing `/` or `/v1`. Many programs show their address with `/v1`, and every call
+/// here adds that part itself; without this, the call went to `/v1/v1/chat/completions` and got a 404.
+pub(crate) fn server_base(address: &str) -> &str {
+    let a = address.trim_end_matches('/');
+    a.strip_suffix("/v1").unwrap_or(a).trim_end_matches('/')
+}
+
 impl HttpModel {
     /// Builds a client. `base` must be https, or http to a loopback address only (no secrets or code in clear text
     /// across a network, CWE-319). The key, if any, comes from the caller (an environment variable), never a flag.
+    /// The address may end in `/v1` ([`server_base`]).
     pub fn new(
         base: &str,
         model: &str,
@@ -1759,7 +1767,7 @@ impl HttpModel {
             crate::local_http::client_for(&url, |b| b.timeout(Duration::from_secs(900)))
                 .map_err(|e| e.to_string())?;
         Ok(Self {
-            base: base.trim_end_matches('/').to_string(),
+            base: server_base(base).to_string(),
             model: model.to_string(),
             key,
             max_tokens: max_tokens.clamp(64, 8192),
@@ -1913,6 +1921,17 @@ impl HttpModel {
 mod tests {
     use super::*;
     use crate::rng::random_hex;
+
+    #[test]
+    fn an_address_with_or_without_v1_reaches_the_same_server() {
+        for a in ["http://127.0.0.1:11434", "http://127.0.0.1:11434/", "http://127.0.0.1:11434/v1", "http://127.0.0.1:11434/v1/"] {
+            assert_eq!(server_base(a), "http://127.0.0.1:11434", "{a}");
+            assert_eq!(HttpModel::new(a, "m", None, 64).unwrap().base, "http://127.0.0.1:11434");
+        }
+        // Only a whole last part is cut, and a path in front of it stays.
+        assert_eq!(server_base("https://api.example/openai/v1"), "https://api.example/openai");
+        assert_eq!(server_base("https://api.example/dev1"), "https://api.example/dev1");
+    }
 
     /// Scripted model for ACC-1: returns its answers in order and records the sampling settings it was asked for.
     struct Seq(Vec<String>, Vec<(f32, u64)>);

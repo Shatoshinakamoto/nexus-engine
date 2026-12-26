@@ -45,8 +45,10 @@ signatures from a per-process CSPRNG key (NIST SC-13, AU-10); streaming answers 
 
 ## 4. How to use it
 ```
-curl -H "authorization: Bearer $TOKEN" -H "idempotency-key: job-1" -d '{}' http://127.0.0.1:11436/v1/nexus/state/fork
-curl -H "authorization: Bearer $TOKEN" -d '{}' "http://127.0.0.1:11436/v1/nexus/growth/consolidate?dry_run=true"
+curl -H "authorization: Bearer $TOKEN" -H "idempotency-key: job-1" -H 'content-type: application/json' \
+  -d '{"branch_name":"try-a"}' http://127.0.0.1:11436/v1/nexus/state/fork
+curl -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{}' "http://127.0.0.1:11436/v1/nexus/growth/consolidate?dry_run=true"
 ```
 
 ## 5. Dependencies

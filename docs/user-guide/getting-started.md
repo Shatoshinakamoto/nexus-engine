@@ -9,7 +9,8 @@ This guide walks a new user (or developer) from zero to a working NEXUS proxy in
 | Requirement | Notes |
 |-------------|-------|
 | **Rust** 1.95+ | Install [rustup](https://rustup.rs). It installs the release that `rust-toolchain.toml` pins on the first `cargo` call |
-| **Node.js** 22.5+ | Required for the TypeScript MCP Gateway and CLI (native `node:sqlite`) |
+| **Node.js** 22.13+ (in the 23 line 23.4+) | Required for the TypeScript MCP Gateway and CLI. From these versions on `node:sqlite` works without a flag |
+| **Microsoft Visual C++ runtime** (Windows only) | The programs need its `VCRUNTIME140.dll`. Install the x64 [Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) if it is missing |
 | **Ollama** (optional) | Real models. You can also use mock mode for testing |
 | **Git** | To clone two repositories: this one and [nexus-database](https://github.com/Shatoshinakamoto/nexus-database), which two crates use by path |
 
@@ -34,8 +35,16 @@ npm run build
 The release binaries will be in `target/release/`:
 
 - `nexus-proxy`
+- `nexus-runtime`
+- `nexus-ollama`
 - `nexus-ir`
 - `nexus-ternary` (from the ternary-kernels crate)
+
+You can also download these five programs without building them, from the
+[releases page](https://github.com/Shatoshinakamoto/nexus-engine/releases) (pre-releases for Windows x64, Linux x64 and
+macOS on Apple silicon). The Windows archive does not contain the Microsoft Visual C++ runtime named in section 1. A
+NEXUS Desktop installer that you build yourself does not bring it either: the window program has it built in, but the
+services beside it, such as `nexus-proxy` and `nexus-runtime`, need it.
 
 ---
 
@@ -63,7 +72,7 @@ Expected response:
 
 ## 4. Point an OpenAI-compatible client at NEXUS
 
-The proxy's OpenAI-shaped chat route (`/v1/chat/completions`) returns a labeled synthetic fixture in mock mode (as started above). In live mode it forwards the request to Ollama's OpenAI-compatible endpoint (`<ollama-url>/v1/chat/completions`) and fails closed with HTTP 502 when Ollama cannot be reached or answers with an error. Unit tests in `crates/nexus-proxy/src/routes/chat.rs` cover both paths against a stub server; `/api/chat` remains the most tested path with live Ollama, so verify each client's required features before relying on them. (Corrected 2026-11-23: this guide used to say that live mode returns HTTP 501. Live forwarding was added on 2026-11-22.) See the [source audit](../reports/20261120-deep-source-followup.md).
+The proxy's OpenAI-shaped chat route (`/v1/chat/completions`) returns a labeled synthetic fixture in mock mode (as started above). In live mode it forwards the request to the OpenAI-compatible endpoint (`/v1/chat/completions`) of the server that has the model: the NEXUS runtime, when the proxy was started with `--runtime-url` and the runtime lists the model, and Ollama otherwise. It fails closed with HTTP 502 when that server cannot be reached or answers with an error. Unit tests in `crates/nexus-proxy/src/routes/chat.rs` cover both paths against a stub server; `/api/chat` remains the most tested path with live Ollama, so verify each client's required features before relying on them. (Corrected 2026-11-23: this guide used to say that live mode returns HTTP 501. Live forwarding was added on 2026-11-22.) See the [source audit](../reports/20261120-deep-source-followup.md).
 
 **Example with curl (synthetic chat):**
 
@@ -88,6 +97,14 @@ In mock mode the proxy returns deterministic responses so you can develop and te
 
 ```bash
 ./target/release/nexus-proxy --ollama-url http://127.0.0.1:11434
+```
+
+To use the models of the native NEXUS runtime too, start the runtime first and give the proxy its address. The proxy
+then sends a chat to the runtime when the runtime lists the model, and to Ollama otherwise:
+
+```bash
+./target/release/nexus-runtime serve --models-dir ~/models   # listens on 127.0.0.1:11436
+./target/release/nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:11436   # in a second terminal
 ```
 
 3. Point your chat UI / agent framework at `http://127.0.0.1:11435` instead of the Ollama port.
@@ -141,8 +158,10 @@ Useful commands:
 | `cargo` stops with "failed to load manifest for dependency `nxdb`" | The folder `nexus-database` is not beside `nexus-engine` | Clone it there (section 2) |
 | A crate stops with "signal: 9, SIGKILL" | Not enough memory: `nexus-runtime` alone needs about 7 GB in a release build | Build with `cargo build --release -j 1`, or close other programs |
 | `cargo build` fails | Missing system libraries | Install build-essential / Visual Studio Build Tools |
+| Windows says that `VCRUNTIME140.dll` was not found | The Microsoft Visual C++ runtime is not installed | Install the x64 [Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist), then start the program again |
 | Proxy won’t start | Port 11435 already in use | Change with `--port` or kill the other process |
 | Client gets connection refused | Proxy not running or wrong host | Confirm `curl http://127.0.0.1:11435/health` |
 | Real model responses empty | Ollama not running or wrong URL | Check `--ollama-url` and `ollama list` |
+| A chat with a model of the runtime answers HTTP 502 | The proxy does not know the runtime, so it asked Ollama | Start the proxy with `--runtime-url http://127.0.0.1:11436` and check that `curl http://127.0.0.1:11435/v1/models` lists the model |
 
 If you run into something not covered here, open an issue or check the living docs under `docs/`.

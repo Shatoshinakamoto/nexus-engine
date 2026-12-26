@@ -79,4 +79,4 @@ assert block in md, "the network block is inside the section, unchanged"
 assert md.index("<!-- nexus-bench:start -->") < md.index(block) < md.index("<!-- nexus-bench:end -->")
 print("preview: publisher's fake section replaced by the network block")
 PY
-echo "NBS-25 HF export + preview gate: PASS"
+echo "Hugging Face export and preview gate: PASS"

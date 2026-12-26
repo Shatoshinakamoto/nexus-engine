@@ -28,7 +28,7 @@ A benchmark is an exam for a model: a fixed list of questions with known answers
 | Part | State | How to switch it on |
 |---|---|---|
 | Signing, checking and scoring | Runs only when you call it | The command `nexus-bench`, built with cargo. It has no network access |
-| "Score on this computer" | Off until you set it up. Desktop card not tested on Windows | Set `NEXUS_BENCH_PICK_KEY` (your public key) and `NEXUS_BENCH_PICK_RESULTS` (the full path of your folder with signed results) in a terminal and start the runtime there. A runtime that the desktop app starts does not get these variables. The card is on the Swarm & Graph page |
+| "Score on this computer" | Off until you set it up. Desktop card not tested on Windows | In the app: Settings, Services, NEXUS Runtime, fields **Public benchmark key** and **Folder with your signed results**, then restart the runtime. In a terminal: `nexus-runtime serve --bench-pick-key KEY --bench-pick-results FOLDER`, or the variables `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS`. The fields and options are on the main branch since 26 December 2026. The card is on the Swarm & Graph page |
 | Sharing records with other computers | Off by default, experimental, not tested on Windows | Turn on the swarm (the link to other computers), then `share_community`, then `share_bench`. In the app: "Share benchmark results" |
 | Scores per kind of computer | Runs only when you call it | `nexus-bench host export`. The app does not show it |
 | Answer confidence | On, a measurement only | Nothing to do. It is in the `nexus_telemetry` part of answers that are sent whole, not streamed |
@@ -58,13 +58,19 @@ Speed, memory and token use are shown beside the score. They never change it. Th
 
 ## Picking the smallest model that is good enough
 
-You name a test and a minimum. NEXUS sorts your installed model files by size, smallest first, and takes the first one whose own signed result reaches the minimum. Only results signed with this computer's key count. By default they must cover at least 100 questions and be at most 30 days old. With "Sure to reach it" on, the lower end of the 95 % range must reach the minimum too. When no model passes, the answer is empty and gives a reason for each file. The first search can take a while, because NEXUS reads whole model files to be sure which model each one is.
+You name a test and a minimum. NEXUS sorts your installed model files by size, smallest first, and takes the first one whose own signed result reaches the minimum. Only results signed with this computer's key count. By default they must cover at least 100 questions and be at most 30 days old. With "Sure to reach it" on, the lower end of the 95 % range must reach the minimum too. When no model passes, the answer is empty and gives a reason for each file. The first search can take a while, because NEXUS reads whole model files to be sure which model each one is, about 6 seconds per GB.
 
 The command `nexus-runtime decide` answers questions with fixed choices. With `--escalate-below` it asks a second model once when unsure, for example the smallest larger one whose signed score is good enough.
 
-## The router comparison is an empty form
+## The router comparison is only a plan
 
-A router decides which model answers. The desktop view "OmniRoute & Compare" (Experimental) has a table for three of them. Nothing was measured: its zeros, equal scores and "Pass" are fixed starting values. `nexus-bench router-compare` only prints the order of turns for such a test.
+A router decides which model answers. The desktop page "OmniRoute" (Experimental) shows a plan for comparing three of them. Nothing was measured, so every value reads "Not tested". `nexus-bench router-compare` prints only an order of turns for such a test, and says so:
+
+```bash
+nexus-bench router-compare --repetitions 6
+```
+
+The output contains `"measured": false` and `"note": "Only a plan of turns. No router was started or tested."`
 
 ## What was measured
 

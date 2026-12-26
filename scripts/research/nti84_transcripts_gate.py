@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-84 / NTI-46 gate: other agents' transcripts into catdb, with planted secrets that must never arrive.
+"""Gate: other agents' transcripts into catdb, with planted secrets that must never arrive.
 
 Purpose
     Plan rows NTI-84 (opt-in importer of Claude Code / Codex transcripts into catdb, redacted with the pack
@@ -234,7 +234,7 @@ def main() -> int:
     g.check("after enable: both sources import one session each (link not followed)", ok, report=rep)
     raw = g.raw_bytes()
     leaked = sorted(n for n in names if SECRETS[n][0].encode() in raw)
-    g.check("NTI-84 gate: no planted secret in the raw database files", not leaked, leaked=leaked, planted=len(names))
+    g.check("no planted secret in the raw database files", not leaked, leaked=leaked, planted=len(names))
     kept = [k for k in KEEP if k.encode() in raw]
     g.check("useful text survives redaction (5 keep facts)", len(kept) == len(KEEP), kept=len(kept))
     g.check("no user name from paths in the database", b"alicesmith" not in raw)
@@ -253,18 +253,18 @@ def main() -> int:
     # The CLI prints the lesson itself, or nothing when no lesson has this shape.
     known = isinstance(lk, dict) and bool(lk.get("signature"))
     fix = (lk.get("fix") or "") if isinstance(lk, dict) else ""
-    g.check("NTI-46: later run recalls the Claude Code lesson with the fix the session used",
+    g.check("later run recalls the Claude Code lesson with the fix the session used",
             known and "--test lessons" in fix, known=known)
     errf2 = os.path.join(a.work, "err2.txt")
     with open(errf2, "x", encoding="utf-8") as f:
         f.write('npm ERR! Missing script: "biuld" in /home/carol/app')
     rc, lk2 = g.run("lessons", "lookup", "--tool", "codex:exec_command", "--file", errf2)
     fix2 = (lk2.get("fix") or "") if isinstance(lk2, dict) else ""
-    g.check("NTI-46: later run recalls the Codex lesson with the fix", isinstance(lk2, dict) and bool(lk2.get("signature"))
+    g.check("later run recalls the Codex lesson with the fix", isinstance(lk2, dict) and bool(lk2.get("signature"))
             and "npm run build" in fix2)
     rc, ls = g.run("lessons", "list", "--limit", "50")
     sources_ok = isinstance(ls, list) and len(ls) >= 2 and all(l.get("fix_source") in (None, "agent") for l in ls)
-    g.check("NTI-46: transcript fixes enter as agent fixes (low confidence, not verified)", sources_ok
+    g.check("transcript fixes enter as agent fixes (low confidence, not verified)", sources_ok
             and all(l.get("status") != "verified" for l in ls))
 
     # 5. Idempotent re-import, then forget.

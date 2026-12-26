@@ -443,8 +443,9 @@ export function ChatView() {
   }, [models.data, conv?.id, conv?.model, defaultModel]);
   const startModel = initialChatModel(defaultModel, models.data);
 
-  // NSR-16: what the proxy has in memory right now (Ollama /api/ps shape), refreshed on window focus, after each
-  // turn ends and every 30 s. Only names are read; sizes are not shown here.
+  // NSR-16: what Ollama has in memory right now, refreshed on window focus, after each turn ends and every 30 s. The
+  // proxy's /api/ps asks Ollama only, so a model that the native runtime has loaded is not in this list. Only names
+  // are read; sizes are not shown here.
   const loaded = useAsync(async () => {
     const r = await bridge.proxy.call<{ models?: { name?: string; model?: string }[] }>("ps");
     if (!r.ok) return { ok: false as const, error: r.error };
