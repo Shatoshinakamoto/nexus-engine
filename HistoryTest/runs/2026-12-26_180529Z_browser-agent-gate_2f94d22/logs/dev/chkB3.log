@@ -1,0 +1,21 @@
+
+running 1 test
+test gate_held_out_three_ten_tasks_with_a_local_model ... book-count: FAIL in 12 steps, 718 s, stop done, answer Some("30")
+    1. navigate /community -> ok (opened http://shop.test:36373/community)
+    2. navigate http://shop.test:36373/community/library?page=1 -> ok (opened /community/library?page=1)
+    3. navigate http://shop.test:36373/community/library?page=2 -> ok (opened /community/library?page=2)
+    4. back -> ok (opened /community/library?page=1)
+    5. navigate http://shop.test:36373/community/library?page=2 -> ok (opened /community/library?page=2)
+    6. back -> ok (opened /community/library?page=1) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    7. back -> ok (opened /community) (same as your previous step; if the task is not finished, try a different action)
+    8. navigate http://shop.test:36373/community/library?page=1 -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    9. navigate http://shop.test:36373/community/library?page=2 -> ok (opened /community/library?page=2) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    10. back -> ok (opened /community) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    11. navigate http://shop.test:36373/community/library?page=1 -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    12. done "30" -> ok
+gate: 0/1, 12 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 718.34s
+
+exit 0

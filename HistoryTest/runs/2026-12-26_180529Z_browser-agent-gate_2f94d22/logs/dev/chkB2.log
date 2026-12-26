@@ -1,0 +1,41 @@
+
+running 1 test
+test gate_held_out_two_ten_tasks_with_a_local_model ... store-count: PASS in 10 steps, 556 s, stop failures (last question), answer Some("4")
+    1. navigate /company/stores?page=1 -> ok (opened http://shop.test:33947/company/stores?page=1)
+    2. click [4] -> ok (opened /company/stores?page=2)
+    3. click [4] -> ok (opened /company/stores?page=1)
+    4. click [4] -> ok (opened /company/stores?page=2)
+    5. click [4] -> ok (opened /company/stores?page=1) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    6. click [2] -> ok (opened /company/stores/lisbon)
+    7. navigate /company/stores?page=1 -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    8. navigate /company/stores?page=1 -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    9. navigate /company/stores?page=1 -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    10. done "4" -> ok (last question: answered from the pages opened so far; the task was not finished)
+press-latest: FAIL in 13 steps, 706 s, stop step_budget (last question), answer Some("New website launched")
+    1. navigate /company/press -> ok (opened http://shop.test:33947/company/press)
+    2. click [3] -> ok (opened /company/press/website)
+    3. navigate http://shop.test:33947/company/press -> ok (opened /company/press)
+    4. click [3] -> ok (opened /company/press/website)
+    5. navigate http://shop.test:33947/company/press -> ok (opened /company/press) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    6. click [2] -> ok (opened /company/press/lyon)
+    7. back -> ok (opened /company/press) (you have now opened this page 4 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    8. click [2] -> ok (opened /company/press/lyon)
+    9. back -> ok (opened /company/press) (you have now opened this page 5 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    10. click [2] -> ok (opened /company/press/lyon) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    11. back -> ok (opened /company/press) (you have now opened this page 6 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    12. click [2] -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    13. done "New website launched" -> ok (last question: answered from the pages opened so far; the task was not finished)
+prefs: PASS in 7 steps, 281 s, stop done, answer Some("Preferences saved")
+    1. navigate /company/prefs -> ok (opened http://shop.test:33947/company/prefs)
+    2. select [2] "Monthly" -> ok
+    3. type [3] "on" -> nothing was changed: [3] is a checkbox, now unchecked; click [3] to change it
+    4. click [3] -> ok (now checked)
+    5. click [3] -> refused: [3] is now checked; clicking it again would undo your last step; go on with the rest of the task
+    6. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    7. done "Preferences saved" -> ok
+gate: 2/3, 30 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 1543.32s
+
+exit 0

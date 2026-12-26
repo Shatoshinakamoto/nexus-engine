@@ -1,0 +1,81 @@
+
+running 1 test
+test gate_held_out_two_ten_tasks_with_a_local_model ... founded: PASS in 5 steps, 285 s, stop done, answer Some("2009")
+    1. navigate http://shop.test:43197/more -> ok
+    2. navigate http://shop.test:43197/company -> ok
+    3. navigate http://shop.test:43197/company/about -> ok
+    4. extract -> ok (112 characters)
+    5. done "2009" -> ok
+porto-hours: PASS in 2 steps, 118 s, stop done, answer Some("10:00-18:00")
+    1. navigate /company/stores/porto -> ok (opened http://shop.test:43197/company/stores/porto)
+    2. done "10:00-18:00" -> ok
+madrid-phone: PASS in 2 steps, 99 s, stop done, answer Some("555-0177")
+    1. navigate /company/stores/madrid -> ok (opened http://shop.test:43197/company/stores/madrid)
+    2. done "555-0177" -> ok
+store-count: FAIL in 10 steps, 404 s, stop failures, answer None
+    1. navigate /company/stores?page=1 -> ok (opened http://shop.test:43197/company/stores?page=1)
+    2. click [4] -> ok
+    3. click [4] -> ok (same as your previous step; if the task is not finished, try a different action)
+    4. click [4] -> ok (same as your previous step; if the task is not finished, try a different action)
+    5. click [4] -> ok (same as your previous step; if the task is not finished, try a different action) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    6. click [4] -> ok (same as your previous step; if the task is not finished, try a different action) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    7. click [1] -> ok
+    8. navigate /company/stores?page=1 -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    9. navigate /company/stores?page=2 -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    10. navigate /company/stores?page=3 -> refused: /company/stores?page=3 was not shown on any page in this task (guessed addresses often do not exist); follow a link instead; the start page's links are listed below
+press-latest: FAIL in 8 steps, 198 s, stop failures, answer None
+    1. navigate /company/press -> ok (opened http://shop.test:43197/company/press)
+    2. click [3] -> ok
+    3. navigate http://shop.test:43197/company/press -> ok
+    4. click [3] -> ok
+    5. scroll down -> ok
+    6. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    7. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    8. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+press-website-date: PASS in 3 steps, 96 s, stop done, answer Some("15 June")
+    1. navigate /company/press -> ok (opened http://shop.test:43197/company/press)
+    2. click [3] -> ok
+    3. done "15 June" -> ok
+soup-servings: PASS in 2 steps, 85 s, stop done, answer Some("4")
+    1. navigate /company/recipes/tomato-soup -> ok (opened http://shop.test:43197/company/recipes/tomato-soup)
+    2. done "4" -> ok
+staff-role: PASS in 5 steps, 142 s, stop done, answer Some("editor")
+    1. navigate /company/account -> ok (opened http://shop.test:43197/company/account)
+    2. type [2] "staff" -> ok
+    3. type [3] "***" -> ok
+    4. click [4] -> ok
+    5. done "editor" -> ok
+exchange-days: PASS in 5 steps, 139 s, stop done, answer Some("60")
+    1. navigate /company/exchanges -> ok (opened http://shop.test:43197/company/exchanges)
+    2. scroll down -> ok
+    3. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    4. click [2] -> ok
+    5. done "60" -> ok
+prefs: FAIL in 12 steps, 364 s, stop step_budget, answer None
+    1. navigate /company/prefs -> ok (opened http://shop.test:43197/company/prefs)
+    2. select [2] "Monthly" -> ok
+    3. type [3] "on" -> ok
+    4. type [3] "on" + Enter -> ok
+    5. navigate http://shop.test:43197/company/prefs -> ok
+    6. click [3] -> ok (now checked)
+    7. click [4] -> ok
+    8. click [4] -> no such element: use a number from 1 to 1 from the current page
+    9. click [1] -> ok
+    10. navigate http://shop.test:43197/company/prefs -> ok
+    11. select [2] "Monthly" -> ok
+    12. type [3] "on" + Enter -> ok
+gate: 7/10, 54 model calls, 0 replayed steps
+
+thread 'gate_held_out_two_ten_tasks_with_a_local_model' (9629) panicked at crates/nexus-proxy/tests/nti10_browser_agent.rs:3178:9:
+gate: 7/10 (need 8)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    gate_held_out_two_ten_tasks_with_a_local_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 1931.81s
+
+exit 101

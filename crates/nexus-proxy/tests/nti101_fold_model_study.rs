@@ -94,18 +94,20 @@ fn cases() -> Vec<Case> {
     out
 }
 
-/// True when `key` stands in `said` (case ignored) and is not a part of a longer number or word.
+/// True when `key` stands in `said` (case ignored) and is not a part of a longer number or word: "5" is not in "15",
+/// "1.5" or "57", but "0.7.9" is in "v0.7.9" and a short commit id is in the long one.
 fn names(said: &str, key: &str) -> bool {
     let (said, key) = (said.to_lowercase(), key.to_lowercase());
-    let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    let digit = |c: Option<char>| c.is_some_and(|c| c.is_ascii_digit());
+    let letter = |c: Option<char>| c.is_some_and(char::is_alphabetic);
+    let (first, last) = (key.chars().next(), key.chars().next_back());
     said.match_indices(&key).any(|(i, _)| {
         let before = said[..i].chars().next_back();
         let after = said[i + key.len()..].chars().next();
-        !(word(before) && word(key.chars().next()))
-            && !(word(after)
-                && word(key.chars().next_back())
-                && key.len() < 7
-                && !after.is_some_and(char::is_alphabetic))
+        let glued_before = (digit(first) && (digit(before) || before == Some('.')))
+            || (letter(first) && letter(before));
+        let glued_after = key.len() < 7 && digit(last) && digit(after);
+        !glued_before && !glued_after
     })
 }
 

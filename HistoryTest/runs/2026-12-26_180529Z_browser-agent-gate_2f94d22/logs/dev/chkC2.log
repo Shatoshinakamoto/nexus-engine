@@ -1,0 +1,22 @@
+
+running 1 test
+test gate_held_out_two_ten_tasks_with_a_local_model ... press-latest: PASS in 13 steps, 847 s, stop time_budget (last question), answer Some("The title of the newest press release is 'Shop opens in Lyon'.")
+    1. navigate /company/press -> ok (opened http://shop.test:37531/company/press)
+    2. click [3] -> ok (opened /company/press/website)
+    3. navigate http://shop.test:37531/company/press -> ok (opened /company/press)
+    4. click [3] -> ok (opened /company/press/website)
+    5. navigate http://shop.test:37531/company/press -> ok (opened /company/press) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    6. click [2] -> ok (opened /company/press/lyon)
+    7. navigate http://shop.test:37531/company/press -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    8. back -> ok (opened /company/press) (you have now opened this page 4 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    9. click [2] -> ok (opened /company/press/lyon)
+    10. back -> ok (opened /company/press) (you have now opened this page 5 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    11. click [2] -> ok (opened /company/press/lyon) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    12. back -> ok (opened /company/press) (you have now opened this page 6 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    13. done "The title of the newest press release is 'Shop opens in Lyon'." -> ok (last question: answered from the pages opened so far; the task was not finished)
+gate: 1/1, 13 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 846.95s
+
+exit 0

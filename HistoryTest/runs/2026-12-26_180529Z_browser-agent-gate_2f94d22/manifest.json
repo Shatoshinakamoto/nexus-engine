@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4c6e798e58c88a1d62ed30c8f134a4740fdca9ec41f0c842c90f9d02ae4bcf7",
+   "size": 2602
+  },
+  "command.txt": {
+   "sha256": "ad7e2419885efa57cf7781eac39fd919afe24e96047665aa8dcff6831c8536ba",
+   "size": 39
+  },
+  "environment.md": {
+   "sha256": "1e616460066514ed634732682dc7f62cd7d44728af46cd74882183de4d4cadae",
+   "size": 137
+  },
+  "logs/dev/chk2.log": {
+   "sha256": "63459fe8f4c8da7e887cb8150f696cee0c1af77feb269a3403b036e4ee3d7d28",
+   "size": 4744
+  },
+  "logs/dev/chk3.log": {
+   "sha256": "8c7de9fd3287b829b6318a0fe4fd4dc396ee2e38ff15667bc3561dd14b6c9288",
+   "size": 1909
+  },
+  "logs/dev/chkB2.log": {
+   "sha256": "237eee99223299546f3bb79aff6c8323b498719b093008eba72ad0b1774f5131",
+   "size": 3916
+  },
+  "logs/dev/chkB3.log": {
+   "sha256": "5f7f1bec569cec504ad68f8a875b8b656e28b9c0d9d50beb095cf9d3c86f12b4",
+   "size": 1945
+  },
+  "logs/dev/chkC2.log": {
+   "sha256": "73e352ff7278b6c5d26bea5f167bde8642548219841fa05c6b39952637f8275c",
+   "size": 2095
+  },
+  "logs/dev/chkC3.log": {
+   "sha256": "8e3dd451ea23491e3d802e192bd59edf558aac96e4636c37c617c8f6df338deb",
+   "size": 1927
+  },
+  "logs/dev/dev2c.log": {
+   "sha256": "cf0e2753b68efa52222e9da30805a936a42c364b2cc458abb7d39d25a20dbdb7",
+   "size": 5350
+  },
+  "logs/dev/dev3b.log": {
+   "sha256": "fef416bbfd69e7c6d17ff4f1b5a27e37a43722d216de9d702e238846276cbdc3",
+   "size": 5860
+  },
+  "results/summary.txt": {
+   "sha256": "98847e76a3fd57c4dc3790b981dc7460c4d81a910279f1434fb39b4aa0ae4575",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c7feb2a642acf4fb38ab13c0e30a2e326c4746e487dac3d599d27e7f6dedb9c4",
+  "run_id": "2026-12-26_180234Z_browser-agent-gate_2f94d22"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T18:05:29Z",
+  "commit": "2f94d2209a38ddc77527a8440198952914b055ae",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:05:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 9,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_180529Z_browser-agent-gate_2f94d22",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Development runs of the browser agent on two spent task sets with the 7B (NTI-134, NTI-156)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -2836,3 +2836,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_152115Z_claude-ui_28b1a30,2026-12-26T15:21:15Z,claude-ui,28b1a30,,cloud container,pass,1085,0,2,"Window: type check, unit tests, build and the browser test"
 2026-12-26_152648Z_distil_51adf66,2026-12-26T15:26:48Z,distil,51adf66,,cloud container,pass,2381,0,23,"After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs"
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
+2026-12-26_180233Z_browser-agent-gate_2f94d22,2026-12-26T18:02:33Z,browser-agent-gate,2f94d22,,cloud container,pass,20,0,,"Browser agent 20-task gate with the 7B after NTI-134, NTI-155 and NTI-156"
+2026-12-26_180234Z_browser-agent-gate_2f94d22,2026-12-26T18:02:34Z,browser-agent-gate,2f94d22,,cloud container,fail,7,3,,"NTI-134 fourth unseen set (10 tasks behind two menus) with the 7B, run once"
+2026-12-26_180529Z_browser-agent-gate_2f94d22,2026-12-26T18:05:29Z,browser-agent-gate,2f94d22,,cloud container,partial,21,9,,"Development runs of the browser agent on two spent task sets with the 7B (NTI-134, NTI-156)"
