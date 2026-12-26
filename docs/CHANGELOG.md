@@ -8,6 +8,9 @@
 - **Review notes** (SHP-6): pick a line in the changes of a Develop chat and write a note, or use `nexus notes`. All notes
   become one numbered message. Only new and changed ones go, and a chat that waits for your answer gets none. Page:
   [review notes](features/review-notes.md).
+- **Review service** (SHP-10): the MCP tools `quality` and `review_findings`, and `nexus-develop findings add, list`. Agents and
+  channels that you allow read the Quality hub; what an outside reviewer found waits in Triage until you move it. Page:
+  [review service](features/review-service.md).
 
 ## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports, rewind and fork
 

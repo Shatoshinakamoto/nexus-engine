@@ -20,6 +20,7 @@
 
 import { useState } from "react";
 import type { DevItem, ItemKind, ItemState } from "../../bridge/develop-types";
+import { t as text } from "../../strings/en";
 import { queueSections, reorderValue } from "../../lib/develop";
 import { Badge, Button, Card, Input, Select, TextArea } from "../ui";
 import DevelopConverge from "./DevelopConverge";
@@ -50,6 +51,16 @@ const STATE_TONE: Record<ItemState, "ok" | "warn" | "danger" | "neutral" | "info
   done: "ok",
   cancelled: "neutral",
 };
+
+/** Origin that the shell writes on findings of an outside reviewer (SHP-10). */
+const REMOTE_AGENT = "remote agent";
+
+/** Says who an item came from, so that text from outside is not taken for the person's own (CWE-345). */
+export function originBadge(it: Pick<DevItem, "origin" | "author">) {
+  if (it.origin === REMOTE_AGENT) return <Badge tone="warn">{text("outside.reviewer")}</Badge>;
+  if (it.origin || it.author === "imported") return <Badge tone="warn">From a file</Badge>;
+  return it.author === "model" ? <Badge tone="info">Model</Badge> : null;
+}
 
 function ItemRow({ it, props, compact, edit }: { it: DevItem; props: DevPanelProps; compact?: boolean; edit?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -92,7 +103,7 @@ function ItemRow({ it, props, compact, edit }: { it: DevItem; props: DevPanelPro
             {checks.filter((c) => c.passed).length}/{checks.length} checks
           </Badge>
         ) : null}
-        {it.origin || it.author === "imported" ? <Badge tone="warn">From a file</Badge> : it.author === "model" ? <Badge tone="info">Model</Badge> : null}
+        {originBadge(it)}
         <span style={{ marginLeft: "auto" }} className="row">
           {edit ? (
             <>

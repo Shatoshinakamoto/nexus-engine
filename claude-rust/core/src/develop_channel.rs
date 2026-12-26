@@ -11,7 +11,8 @@
 //!
 //! Security controls:
 //! - Deny by default (NIST AC-3): an unknown channel gets nothing; a known one only its listed actions, and only
-//!   from CHANNEL_SAFE_ACTIONS (adds and updates; never removes, checks, credits, routing or projects) (AC-6).
+//!   from CHANNEL_SAFE_ACTIONS (adds and updates; never removes, checks, credits, routing or projects) (AC-6) and
+//!   CHANNEL_SERVICES (SHP-10: read the Quality hub, hand in findings), which are never a default.
 //! - The channel acts as the board's *model* actor on top of that (crate::develop limits still apply).
 //! - Rate limit on disk ([`take_slot`]): RATE_PER_MINUTE actions a minute from a channel, MCP_RATE_PER_MINUTE from
 //!   other MCP servers (CWE-770). A restart does not reset it.
@@ -30,6 +31,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Board actions a channel can ever be allowed (adds and updates only).
 pub const CHANNEL_SAFE_ACTIONS: [&str; 5] = ["itemAdd", "itemUpdate", "itemMove", "noteAdd", "noteUpdate"];
+/// Tools beside the board actions that the person can allow a channel by name (SHP-10, crate::review_service). Never a
+/// default: `quality` shows what is in a project's folder.
+pub const CHANNEL_SERVICES: [&str; 2] = ["quality", "reviewFindings"];
 /// What `channel allow NAME` grants when no actions are named.
 pub const CHANNEL_DEFAULT_ACTIONS: [&str; 2] = ["itemAdd", "noteAdd"];
 /// Most channels.
@@ -46,6 +50,11 @@ const MAX_LOG: u64 = 1024 * 1024;
 pub fn valid_name(n: &str) -> bool {
     let b = n.as_bytes();
     !b.is_empty() && b.len() <= 32 && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit()) && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+}
+
+/// True for what the person can allow a channel at all.
+fn can_allow(action: &str) -> bool {
+    CHANNEL_SAFE_ACTIONS.contains(&action) || CHANNEL_SERVICES.contains(&action)
 }
 
 /// One allowed channel.
@@ -91,7 +100,7 @@ impl Channels {
                             .as_array()?
                             .iter()
                             .filter_map(Value::as_str)
-                            .filter(|x| CHANNEL_SAFE_ACTIONS.contains(x))
+                            .filter(|x| can_allow(x))
                             .map(str::to_string)
                             .collect();
                         valid_name(&name).then_some(Channel { name, actions, added_at: c.get("addedAt").and_then(Value::as_u64).unwrap_or(0) })
@@ -118,8 +127,8 @@ impl Channels {
             return Err("A channel name is 1 to 32 lowercase letters, digits or dashes.".into());
         }
         let wanted: Vec<&str> = if actions.is_empty() { CHANNEL_DEFAULT_ACTIONS.to_vec() } else { actions.to_vec() };
-        if let Some(bad) = wanted.iter().find(|a| !CHANNEL_SAFE_ACTIONS.contains(a)) {
-            return Err(format!("A channel cannot be allowed {bad}. Allowed: {}.", CHANNEL_SAFE_ACTIONS.join(", ")));
+        if let Some(bad) = wanted.iter().find(|a| !can_allow(a)) {
+            return Err(format!("A channel cannot be allowed {bad}. Allowed: {}, {}.", CHANNEL_SAFE_ACTIONS.join(", "), CHANNEL_SERVICES.join(", ")));
         }
         let mut list = self.list();
         list.retain(|c| c.name != name);
@@ -168,7 +177,7 @@ impl Channels {
         if std::fs::metadata(&self.log).map(|m| m.len() > MAX_LOG).unwrap_or(false) {
             let _ = std::fs::rename(&self.log, self.log.with_extension("jsonl.1"));
         }
-        let known = ["allow", "revoke", "develop_read", "develop_act"].contains(&action) || crate::develop::ACTIONS.contains(&action);
+        let known = ["allow", "revoke", "develop_read", "develop_act"].contains(&action) || CHANNEL_SERVICES.contains(&action) || crate::develop::ACTIONS.contains(&action);
         let action = if known { action } else { "unknown" };
         let line = json!({ "at": now_secs(), "channel": channel, "action": action, "ok": ok });
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&self.log) {

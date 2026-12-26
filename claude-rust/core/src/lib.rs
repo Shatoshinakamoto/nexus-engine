@@ -124,6 +124,8 @@ pub mod rewind_fork;
 pub mod trees_cli;
 /// SHP-5: repository notes, Markdown files that every worktree of a repository shares.
 pub mod repo_notes;
+/// SHP-10: the Quality hub for outside programs, and findings of outside reviewers that wait for the person.
+pub mod review_service;
 /// SHP-6: notes on diff lines, sent to an agent as one prompt.
 pub mod review_notes;
 /// SHP-5, SHP-6: `nexus memory` and `nexus notes`.

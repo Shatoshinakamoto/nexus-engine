@@ -14,6 +14,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { DevelopAction, RepoNoteInfo, RepoNoteProposal, RepoNotes, RepoNotesBlock, Review, ReviewNote } from "../src/bridge/develop-types";
 import { mockDevelopAct } from "../src/bridge/mockDevelop";
+import { originBadge } from "../src/components/develop/DevelopQueue";
 import { ProposalRow } from "../src/components/develop/DevelopRepoNotes";
 import { chatState, NotedDiff, ReviewRow, sendLabel } from "../src/components/develop/ReviewNotes";
 import { withNotes } from "../src/lib/chat";
@@ -27,6 +28,16 @@ const value = <T,>(a: DevelopAction, p: Record<string, unknown> = {}): T => {
   assert.ok(r.ok, `${a}: ${JSON.stringify(r)}`);
   return (r as { value: T }).value;
 };
+
+describe("Findings of an outside reviewer (SHP-10)", () => {
+  it("names where an item came from, and never takes a strange origin for the person", () => {
+    const html = (origin: string, author: "person" | "model") => renderToStaticMarkup(createElement("p", null, originBadge({ origin, author })));
+    assert.match(html("remote agent", "model"), /Outside reviewer/);
+    assert.match(html(EVIL, "person"), /From a file/);
+    assert.match(html("", "model"), /Model/);
+    assert.equal(html("", "person"), "<p></p>");
+  });
+});
 
 describe("Repository notes (SHP-5)", () => {
   it("puts the notes in front of the message that is sent, not in the saved chat", () => {

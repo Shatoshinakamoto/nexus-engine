@@ -260,6 +260,13 @@ pub struct Item {
     pub updated_at: f64,
 }
 
+impl Item {
+    /// True for a finding of an outside reviewer that the person has not taken out of Triage (crate::review_service).
+    pub(crate) fn waits_for_person(&self) -> bool {
+        self.origin == crate::coord::REMOTE_AGENT && self.state == "triage"
+    }
+}
+
 /// The last run of a check.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -1064,6 +1071,14 @@ pub fn apply(b: &mut Board, actor: Actor, action: &str, p: &Value, now: f64) -> 
     }
     if actor == Actor::Model && PERSON_ONLY.contains(&action) {
         return Err(bad("Only the person can do that."));
+    }
+    // SECURITY: a finding of an outside reviewer is text from outside the app. Until the person takes it out of Triage, a
+    // model can neither start it nor reword nor hide it (OWASP LLM06, NIST AC-3; SHP-10).
+    if actor == Actor::Model && matches!(action, "itemUpdate" | "itemMove" | "itemRemove") {
+        let id = p.get("id").and_then(Value::as_str).unwrap_or("");
+        if b.items.iter().any(|x| x.id == id && x.waits_for_person()) {
+            return Err(bad("This finding of an outside reviewer waits for the person."));
+        }
     }
     let author = actor.as_str().to_string();
     match action {

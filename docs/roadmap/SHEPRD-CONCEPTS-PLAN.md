@@ -81,7 +81,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | SHP-7 | B | E | **Annotate a page for the agent** in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send | [ ] |
 | SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E built 2026-12-26 (`nexus rail`, Test rail side panel, `docs/features/test-rail.md`); open: PC check SHP-PC-E8 |
 | SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [~] I built incl. UI 2026-12-22 (Rewind and Fork in Agent chat; files only through the turn's start checkpoint with typed `rewind files`; fork excerpt is reviewed text, 32 KiB cap, no tool replay; removed messages kept for the session); E built 2026-12-26 (`nexus sessions prompts, rewind, fork`, Go back and Fork in Develop chats, Runs of nexus card); open: Windows (SHP-PC-E9) |
-| SHP-10 | C | E | **Review service over MCP.** Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail | [ ] |
+| SHP-10 | C | E | **Review service over MCP.** Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail | [~] E 2026-12-26 (MCP tools `quality` and `review_findings`, `nexus-develop findings`, badge in the queue: [review service](../features/review-service.md)); open: compile and test run (RUNLINK), a channel for one project only, SHP-PC-E10 |
 
 ### 4.3 Sessions that survive
 | Id | Rank | Repo | Row | Status |
@@ -378,6 +378,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * SHP-PC-E8: test rail on Windows (nexus-engine). Not run yet. `nexus rail run -- cargo test -p claude-rust-core --lib rail`
   in a terminal with the Test rail panel open: tests appear live, the exit code is cargo's (`echo %ERRORLEVEL%`), Ctrl+C
   ends both, and closing the terminal window leaves no test program running. Then `nexus rail run -- npx.cmd vitest run`.
+* SHP-PC-E10: review service on Windows (nexus-engine). Not run yet. `nexus-develop findings add --project ID report.sarif` with
+  a report that a Windows scanner wrote (with a byte order mark and with backslash paths), then the item in Develop, Plan with
+  the badge Outside reviewer.
 * SHP-PC-E11: durable turns on Windows (nexus-engine). Not run yet. Start `nexus` on a slow local model, end it in the Task
   Manager while it waits for the answer: `nexus sessions held` must say "dispatch uncertain", the card "Held for review"
   must show it, "Send again" must ask in the native dialog and go on without a console window, and `cargo test -p

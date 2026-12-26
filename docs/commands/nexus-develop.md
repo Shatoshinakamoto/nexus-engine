@@ -64,7 +64,7 @@ the board lives in your own data folder.
 | `commands` | `--area A`, `--json`, `--file` | all areas, text | Every command with its arguments and where it is ([below](#commands-the-command-catalog-shp-22)). | Read-only; opens no store. |
 | `mcp --channel=NAME` | channel name: 1-32 of `a-z 0-9 -`, starting with a letter or digit | off | Serves MCP to a **chat channel bot** (Telegram, Matrix, Signal bridge, …) (`DEV-20`). Same framing as `mcp`; tools `develop_read {projectId?}` (summary only) and `develop_act {action, payload}` limited to the channel's actions. | Refused (exit 1) unless the person ran `channel allow NAME`; the allowance is re-read on **every** message, so `revoke` takes effect at once. Runs as the model actor, at most 20 changes a minute, every call logged (name, action, ok; never the text). Cannot be combined with `--thread`. |
 | `channel list` | – | – | Lists allowed channels and their actions. | Read-only. |
-| `channel allow NAME [--actions=a,b]` | name; actions from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate` | `itemAdd,noteAdd` | Allows a channel (at most 16). Running it again replaces the action list. | Person right: run it yourself. Any other action name is refused; remove/approve/routing are never possible from a channel. |
+| `channel allow NAME [--actions=a,b]` | name; actions from `itemAdd,itemUpdate,itemMove,noteAdd,noteUpdate`, and the tools `quality,reviewFindings` ([SHP-10](#findings-what-an-outside-reviewer-found-shp-10)) | `itemAdd,noteAdd` | Allows a channel (at most 16). Running it again replaces the action list. | Person right: run it yourself. `quality` shows the channel what checks found in your folders. Any other action name is refused; remove/approve/routing are never possible from a channel. |
 | `channel revoke NAME` | name | – | Turns the channel off. | Takes effect on the bot's next message. |
 | `coord show` | `--project ID`, `--json` | all, text | Roles, statuses and resource queues; also the rules and memory notes that wait for you; `--json` prints the whole coordinator store. | Read-only. JSON holds message texts. |
 | `coord act ACTION JSON` | coordinator action + JSON object | – | One [coordinator action](../files/coord-store.md#actions) **as the person** (e.g. `resourceCreate`, `ruleAdd`, `directivePost`, `decisionAnswer`, `settingsSet`, `ruleAccept`, `memoryAccept`). | Person rights: use it yourself, do not hand it to a model. |
@@ -144,6 +144,31 @@ MCP tool `overlap` (only with `--thread=ID`): `{op: announce | report | staged |
 
 ```bash
 nexus-develop overlap staged --json | jq -r '.hits[].path'
+```
+
+## `findings`: what an outside reviewer found (SHP-10)
+
+Findings of a review that ran outside NEXUS, for you to look at; see
+[review service](../features/review-service.md). They wait in Develop, Plan, Triage. No special rights needed.
+
+| Command | What it does |
+|---|---|
+| `findings add --project ID [FILE \| -] [--reviewer NAME]` | Reads JSON or a SARIF report (1 MiB, 50 findings) from the file or standard input. One bad finding and nothing is added |
+| `findings list --project ID [--json]` | The findings that you have not taken out of Triage |
+
+JSON: `{"findings": [{"title", "severity", "detail"?, "path"?, "line"?, "cwe"?}]}`, or only the list. `severity` is `critical`,
+`high`, `medium`, `low` or `info`; `path` is relative to the project. Exit codes: 0 done, 1 refused, 2 wrong usage.
+
+MCP tools, with `--thread=ID`, or for a channel that you allowed them by name (then `projectId` is required):
+
+* `quality {op: plan | findings, kind?, folder?}`: the checks that fit the folder, or what their SARIF reports say. It starts
+  nothing. Also with `--read-only`. At most 10 calls a minute.
+* `review_findings {findings, reviewer?}`: as `findings add`. Not with `--read-only`.
+
+```bash
+semgrep --config auto --sarif > review.sarif
+nexus-develop findings add --project pj_0123456789abcdef review.sarif --reviewer semgrep
+nexus-develop channel allow my-app --actions=quality,reviewFindings
 ```
 
 ## `budget`: what agents may spend (SHP-14)

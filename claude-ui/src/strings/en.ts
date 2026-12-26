@@ -356,6 +356,7 @@ export const EN_STRINGS = {
   "worktrees.remove": "Remove the worktree…",
   "worktrees.removed": "The worktree was removed.",
   // SHP-4: overlap reports (components/develop/DevelopOverlap.tsx).
+  "outside.reviewer": "Outside reviewer",
   "overlap.title": "Plans of agents",
   "overlap.subtitle": "Agents in different worktrees say here what they plan to change, so that you see early where their work will meet. A hint only: it never stops a change or a commit. Plans end after 4 hours.",
   "overlap.whole": "the whole checkout",

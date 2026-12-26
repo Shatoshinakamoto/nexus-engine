@@ -1,3 +1,13 @@
+## 2026-12-26 — Findings of outside reviewers wait for the person (SHP-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-78, CWE-200, CWE-312, CWE-345, CWE-639, CWE-770; OWASP LLM01, LLM06; NIST SP 800-53 AC-3, AC-6
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{review_service.rs,develop.rs,develop_channel.rs,bin/nexus-develop.rs}`
+- **What changed:** two MCP tools read the Quality hub and take in findings. Channels can be allowed them by name.
+- **Why it is secure now:** no tool starts a program; findings are marked and stay in Triage, where `develop::apply` refuses changes by a model; secrets and paths outside the project are refused; counts and calls are capped.
+- **Residual risk:** an allowed channel reaches all projects. A finding that the person queues is read by models.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Review notes are never taken for an answer to an agent's question (SHP-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-74, CWE-79, CWE-88, CWE-150, CWE-312, CWE-362, CWE-400, CWE-862; OWASP LLM01; NIST SP 800-53 AC-3, AC-6
