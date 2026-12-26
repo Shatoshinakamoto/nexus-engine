@@ -7,10 +7,9 @@
 //          (`get_or_load_engine`) resets its clock; a background task unloads expired models every few seconds.
 //          `GET /api/ps` shows each model's `expires_at` (Ollama shape) when a TTL is set.
 //
-//          Ollama's own `keep_alive` keeps its old meaning here (only "unload now" is acted on), so existing Ollama
-//          clients that send `keep_alive: "5m"` by habit do not start unloading models: only NEXUS's explicit
-//          field sets a TTL. A model that nobody gave a TTL gets the runtime's default idle time when it loads
-//          (`memory_release::default_idle`, 2026-12-26); an explicit `nexus_ttl_secs: 0` keeps it until it is ejected.
+//          Of Ollama's own `keep_alive` only "unload now" is acted on, not the `5m` that its clients send by habit.
+//          Without a TTL a model gets the default idle time (`memory_release::default_idle`, 2026-12-26);
+//          `nexus_ttl_secs: 0` keeps it until it is ejected.
 // Inputs:  the TTL from the load request (bounded); model names (already validated by the server).
 // Outputs: unload calls on the server state; `expires_at` strings.
 // Trust boundaries: request field `nexus_ttl_secs` (untrusted, range-checked).

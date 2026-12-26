@@ -9,10 +9,9 @@
 //          models that are idle (no request holds them) and not pinned are unloaded first.
 //          Models that fit together stay loaded and answer alternately with no reload.
 //
-//          On by default since 2026-12-26 (owner report: NEXUS Desktop filled the whole RAM):
-//          without a setting, loaded models share 60 % of the installed RAM. That default is
-//          soft: a single model that needs more still loads (alone), because refusing it would
-//          take away something that worked. A budget the operator sets stays strict.
+//          On by default since 2026-12-26 (CWE-400): without a setting, loaded models share 60 % of
+//          the installed RAM. That default is soft: a single model that needs more still loads
+//          (alone), as it did before. A budget the operator sets stays strict.
 //
 // Inputs:  env NEXUS_RESIDENCY_BUDGET_MB (64..=16_777_216; 0 or off = no budget; unset or
 //          invalid = the soft default), NEXUS_RESIDENCY_PIN (comma list of model names never
