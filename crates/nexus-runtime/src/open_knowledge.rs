@@ -933,6 +933,176 @@ fn parse_bounded_csv_records(csv: &str) -> Result<Vec<Vec<String>>, CatalogError
     Ok(records)
 }
 
+/// Validates that a SQL query targeting a public read-only database (`Ensembl`, `UCSC`,
+/// `RNAcentral`, `DuckDB httpfs`, `BigQuery`) is strictly a single read-only statement
+/// (`SELECT`, `SHOW`, `DESCRIBE`, `DESC`, `EXPLAIN`, or `WITH ... SELECT`) with no
+/// stacked statements, comments smuggled as bypasses, or mutating/file-IO keywords (`CWE-89`, `CWE-400`).
+pub fn validate_readonly_sql_query(sql: &str) -> Result<String, &'static str> {
+    let trimmed = sql.trim().trim_end_matches(';').trim();
+    if trimmed.is_empty() || trimmed.len() > 8_192 {
+        return Err("sql_length_out_of_range");
+    }
+    if trimmed
+        .chars()
+        .any(|c| c == '\0' || (c.is_control() && c != '\n' && c != '\r' && c != '\t'))
+    {
+        return Err("sql_control_char");
+    }
+    if trimmed.contains(';')
+        || trimmed.contains("--")
+        || trimmed.contains("/*")
+        || trimmed.contains("*/")
+    {
+        return Err("sql_stacked_or_comment_refused");
+    }
+    let upper = trimmed.to_ascii_uppercase();
+    let first = upper.split_whitespace().next().unwrap_or("");
+    if !matches!(
+        first,
+        "SELECT" | "SHOW" | "DESCRIBE" | "DESC" | "EXPLAIN" | "WITH"
+    ) {
+        return Err("sql_not_readonly_verb");
+    }
+    for banned in [
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "DROP",
+        "ALTER",
+        "CREATE",
+        "TRUNCATE",
+        "REPLACE",
+        "GRANT",
+        "REVOKE",
+        "ATTACH",
+        "DETACH",
+        "PRAGMA",
+        "COPY",
+        "CALL",
+        "EXEC",
+        "EXECUTE",
+        "LOAD_FILE",
+        "OUTFILE",
+        "DUMPFILE",
+        "INTO",
+        "SET",
+        "USE",
+    ] {
+        if contains_sql_word(&upper, banned) {
+            return Err("sql_banned_keyword");
+        }
+    }
+    Ok(trimmed.to_string())
+}
+
+fn contains_sql_word(upper: &str, word: &str) -> bool {
+    let mut start = 0;
+    while let Some(pos) = upper[start..].find(word) {
+        let abs = start + pos;
+        let end = abs + word.len();
+        let left_ok = abs == 0
+            || !upper.as_bytes()[abs - 1].is_ascii_alphanumeric()
+                && upper.as_bytes()[abs - 1] != b'_';
+        let right_ok = end == upper.len()
+            || !upper.as_bytes()[end].is_ascii_alphanumeric() && upper.as_bytes()[end] != b'_';
+        if left_ok && right_ok {
+            return true;
+        }
+        start = end;
+    }
+    false
+}
+
+/// Imports public repository search hits from Codeberg's Forgejo/Gitea REST v1 API
+/// (`GET https://codeberg.org/api/v1/repos/search?q=...&includeDesc=true`).
+///
+/// Missing or unrecognised licenses fail closed to `verify-per-file`; only explicitly
+/// permissive identifiers (`MIT`, `Apache-2.0`, `CC0-1.0`, `CC-BY-4.0`, `BSD-3-Clause`,
+/// `Unlicense`) are marked verified.
+pub fn import_codeberg_repos_json(
+    json: &str,
+    default_category: &str,
+) -> Result<Vec<KnowledgeSource>, CatalogError> {
+    let val: serde_json::Value = serde_json::from_str(json).map_err(|_| CatalogError::BadJson)?;
+    let data = val
+        .get("data")
+        .and_then(|d| d.as_array())
+        .ok_or(CatalogError::WrongSchema)?;
+    let cat = slug_token(default_category);
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for repo in data {
+        if out.len() >= MAX_CATALOG_SOURCES {
+            break;
+        }
+        if repo
+            .get("private")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let full = repo
+            .get("full_name")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        let url = repo
+            .get("html_url")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        if full.is_empty()
+            || !url.starts_with("https://codeberg.org/")
+            || !is_safe_https_url(url)
+            || !seen.insert(url.to_string())
+        {
+            continue;
+        }
+        let desc = repo
+            .get("description")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        let raw_lic = repo
+            .get("license")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        let (license, verified, commercial_ok) = match raw_lic {
+            "MIT" | "Apache-2.0" | "CC0-1.0" | "CC-BY-4.0" | "CC-BY-SA-4.0" | "BSD-3-Clause"
+            | "BSD-2-Clause" | "Unlicense" => (raw_lic.to_string(), true, true),
+            "CC-BY-NC-4.0" | "CC-BY-NC-SA-4.0" => (raw_lic.to_string(), true, false),
+            _ => ("verify-per-file".to_string(), false, false),
+        };
+        let mut keywords = vec!["codeberg".to_string(), "foss".to_string()];
+        if !cat.is_empty() {
+            keywords.push(cat.clone());
+        }
+        out.push(KnowledgeSource {
+            id: format!("cb-{}-{:08x}", slug_token(full), fnv1a_32(url.as_bytes())),
+            title: full.to_string(),
+            url: url.to_string(),
+            format: "codeberg-repo".to_string(),
+            category: if cat.is_empty() {
+                "codeberg-forges".to_string()
+            } else {
+                cat.clone()
+            },
+            keywords,
+            license,
+            license_verified: verified,
+            commercial_ok,
+            notes: if desc.is_empty() {
+                "Imported from Codeberg Forgejo REST API v1.".to_string()
+            } else {
+                format!("Codeberg: {desc}")
+            },
+        });
+    }
+    Ok(out)
+}
+
 fn is_safe_https_url(u: &str) -> bool {
     let t = u.trim();
     t.starts_with("https://")
@@ -1266,5 +1436,33 @@ mod tests {
             import_dataset_manifest_csv(malformed, "open-datasets"),
             Err(CatalogError::BadCsv)
         );
+    }
+
+    #[test]
+    fn readonly_sql_gate_and_codeberg_importer_fail_closed() {
+        assert!(validate_readonly_sql_query("SELECT gene_id FROM genes LIMIT 10").is_ok());
+        assert!(validate_readonly_sql_query("SHOW TABLES;").is_ok());
+        assert!(validate_readonly_sql_query("DROP TABLE genes").is_err());
+        assert!(validate_readonly_sql_query("SELECT 1; DELETE FROM genes").is_err());
+        assert!(validate_readonly_sql_query("SELECT * INTO OUTFILE '/tmp/x' FROM genes").is_err());
+        assert!(validate_readonly_sql_query("SELECT 1 -- bypass").is_err());
+
+        let cb = r#"{
+          "data": [
+            {"full_name": "open/datasets", "html_url": "https://codeberg.org/open/datasets", "description": "Open sets", "license": "CC0-1.0", "private": false},
+            {"full_name": "mystery/ebooks", "html_url": "https://codeberg.org/mystery/ebooks", "description": "", "license": "", "private": false},
+            {"full_name": "secret/priv", "html_url": "https://codeberg.org/secret/priv", "description": "", "license": "MIT", "private": true},
+            {"full_name": "evil/other", "html_url": "https://evil.example/a/b", "description": "", "license": "MIT", "private": false}
+          ]
+        }"#;
+        let items = import_codeberg_repos_json(cb, "codeberg-forges").unwrap();
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].license, "CC0-1.0");
+        assert!(items[0].license_verified && items[0].commercial_ok);
+        assert_eq!(items[1].license, "verify-per-file");
+        assert!(!items[1].license_verified);
+
+        let cat = parse_catalog(BUNDLED).unwrap();
+        assert_eq!(cat.sources.len(), 35);
     }
 }
