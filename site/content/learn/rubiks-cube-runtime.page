@@ -1,50 +1,154 @@
 ---
-title: The Rubik's Cube runtime
-description: Treating a loaded model as a lattice of weight slices that sessions rotate through - what it enables (injection, checkpoints, cube folding), and what the measurements showed.
+title: "The Rubik's Cube runtime: sharing one model between many chats"
+description: The idea of cutting the work of an AI model in three directions, which parts the runtime really uses today, how to switch them on, and measured results, including where the idea was slower.
 group: New execution methods
 order: 10
+status: partial
+status_note: Sharing one pass between chats works on Linux and Windows and is off by default. Turning chats through slices of a model was built and measured, but no server uses it because it was not faster.
+ref: docs/features/rubiks-cube-runtime.md, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md, docs/commands/cube-bench-report.md
+lab: rubiks-cube
+tutorial: speculative-decoding-and-batching
 ---
 # The Rubik's Cube runtime
 
 :::plain In plain English
-Normally a model processes one request from its first layer to its last before it touches the next. The Rubik's Cube
-runtime cuts the model into blocks of layers and lets many requests move through those blocks like pieces of a
-turning cube, each at its own position. The arithmetic is exactly the same, so answers do not change. What it buys is
-control: a request can be paused at a block boundary, given new input, saved, copied or rolled back.
+Picture a bus that drives a long route for one passenger, then drives it again for the next. It is cheaper to let them
+ride together. An AI model is like that route: for each piece of a word the computer must read the model from
+memory. "Rubik's Cube" is the name of an idea: leave the model where it is, and cut the work around it in three
+directions, so that many chats share the trip. One direction pays off today. One was built but was not faster. One is
+only a plan.
 :::
 
-See it turn: [Visual Lab: the Rubik's Cube runtime](../lab/rubiks-cube.html).
+A **token** is a piece of a word. A **layer** is one of the many steps a model takes to choose the next token. A **pass** is
+one trip through all layers.
 
-## The three axes
+## The three directions
 
-| Axis | Meaning | Status |
+| Direction | The idea | Today |
 |---|---|---|
-| Depth | contiguous **layer slices** over one memory-mapped weight file; a tile of tokens carries its residual stream from slice to slice (`plan_layer_slices`, `cube_advance`) | implemented (RCR-1), bit-identical to the whole forward pass |
-| Time | session slots: many sessions at different slices at once (`CubeScheduler`) | implemented and benchmarked (RCR-2): no gain on a single CPU socket, so serving runs sessions through the batched serving mailbox of RCR-4 instead |
-| Width | sub-slices of heads or feed-forward blocks inside a layer | research (RCR-9) |
+| **Time** | Several chats use one loaded model at the same moment | Works, off by default |
+| **Depth** | Cut the stack of layers into slices, with different chats at different slices | Built and measured, not used by the server |
+| **Width** | Cut each layer into narrower strips, so that a thin model guesses and the full one checks | Not usable. Only a planner that picks the strips is in the source code, and nothing calls it |
 
-Expert-major MoE batching (grouping tokens by expert so one weight read serves many) was measured in RAM only; on a
-model far larger than RAM, batched prefill was slower in the 671B run.
+```mermaid alt="Three chats share one pass through all layers of a single loaded model, then each chat gets its own next token"
+flowchart LR
+  A["Chat 1"] --> P["One shared pass through all layers"]
+  B["Chat 2"] --> P
+  C["Chat 3"] --> P
+  P --> O["One new token for each chat"]
+```
 
-## What it enables today
+## What is on and what is off
 
-- **Mid-prompt injection** (RCR-4): new tokens enter a running session at a step boundary through a mailbox.
-  [Learn more](mid-prompt-injection.html).
-- **Checkpoints, rollback and fork** (RCR-6): `checkpoint` records a session's position, `rollback` truncates its KV
-  pages back to it, `fork` starts a second session sharing the first one's pages copy-on-write. The session API is
-  done; undo over HTTP and in batched serving is still open.
-- **Cube folding** (RCR-8): the model drafts tokens from its own early layers and checks them with the full depth.
-  Lossless, but slower on CPU in the measurements, so it is off by default.
+| Part | State | How to switch it on |
+|---|---|---|
+| One copy of the model for all chats | On | Nothing to do |
+| Several chats in one shared pass | **Off** | `nexus-runtime serve --max-sessions 4` (1 to 64), `NEXUS_BATCHING=1` (up to 8 chats), or in the desktop app **Settings › Services**, field **Chats served at once** |
+| Add a message to a running answer, undo it | Off until a request asks | `"nexus_inject": true`, see [this page](mid-prompt-injection.html) |
+| A small add-on (adapter) of its own for each chat | Off until you load one | `POST /v1/nexus/adapters/library`, then `"nexus_adapter"` in the request |
+| Guessing ahead with the first layers | **Off, and slower** in our tests | `NEXUS_SPECULATIVE=early-exit` |
+| Layers divided between two computers | Off | The [peer swarm](peer-swarm.html) |
+| Slices with a turning schedule | **Library code only**: a benchmark uses the slices, tests use the schedule | No switch |
 
-:::math Expected tokens per verification in cube folding
-A draft token comes from the LM head applied to the residual after slice $k$ of $L$ layers (an early exit). With
-acceptance rate $\alpha$ per drafted token and $\gamma$ drafts per round, the expected tokens per full-depth
-verification pass are
+## How the shared pass works, step by step
 
-$$E = \frac{1 - \alpha^{\gamma+1}}{1 - \alpha},$$
+1. The model file is loaded once. Each chat keeps only its own short-term memory.
+2. At each step the runtime collects the next token of every running chat.
+3. It goes through the layers one by one. The numbers of a layer are read once and used for all chats.
+4. Each chat gets its own result and picks its own next token.
+5. Between two steps a chat can enter or leave, or read a message you added.
 
-and a round costs about $\gamma \cdot k/L$ of a full step for the drafts plus one batched verification. It pays only
-when batched verification is much cheaper per token than separate steps, which on the measured CPUs it was not.
+Some models have many **experts**, and each token uses a few. The runtime groups the tokens by expert, so each needed
+expert is read once.
+
+The desktop app shows busy and free places under **Runtime › Sessions**.
+[Serving several people at once](serving-engine-kv-batching-speculative.html) explains the waiting line and the limits.
+
+## What was measured
+
+Total tokens per second. The text was identical in all three ways of working:
+
+| Computer and model | Chats | Each chat alone | One shared pass | Best sliced setting |
+|---|---|---|---|---|
+| [Windows PC, 12 cores](repo:HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md), Llama 3.2 1B | 4 | 9.95 | **25.74** | 24.84 |
+| | 8 | 9.81 | **39.42** | 20.52 |
+| | 16 | 8.08 | **30.15** | 26.68 |
+| | 32 | 9.76 | **52.47** | 35.02 |
+| [Cloud, 4 virtual cores](repo:HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md), Qwen 2.5 0.5B | 16 | 14.1 | **37.4** | 34.5 |
+
+Sharing the reading helps, but more chats do not always give more: on the PC 16 chats were slower in total than 8. Slices,
+with one worker for each, sometimes came close but did not win.
+
+- **The part the server uses.** The table comes from a comparison program. The code with which the server shares a pass gave
+  [10.5, 26.5, 33.4 and 37.0 tokens per second](repo:HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md) in total with 1, 4,
+  8 and 12 chats on the same Windows PC. One chat then waited 0.25 instead of 0.17 seconds for its next token. On a cloud
+  computer with 4 cores it [waited 0.36 instead of 0.05 seconds](repo:HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md).
+- **One case where slices won.** On a small model with experts (Granite 3 MoE 1B), 8 slices gave
+  [33.2 tokens per second against 17.5](repo:HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md). The
+  shared pass used one core for all experts. After a repair it reached
+  [28.7, level with slices in the same test](repo:HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md).
+- **Guessing with the first layers was slower.** The text stayed the same in all 18 trials, but the best one gave
+  [10.56 tokens per second instead of 12.72](repo:HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md). On a
+  Windows PC it was [about four times slower](repo:HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md).
+- **A model far larger than memory.** For DeepSeek 671B, read from disk on a PC with 96 GB, reading the question in
+  shared passes took [423 seconds instead of 200 to 210](repo:HistoryTest/runs/2026-12-01_095500Z_runtime-deepseek-671b_aff73b8/RUN.md).
+  So a model larger than half of the memory now reads a question token by token.
+- **Going back is exact.** After an added message was undone, three models
+  [wrote the same 40 tokens](repo:HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md) as without it.
+
+:::math Why guessing did not pay
+If each guess is right with chance $\alpha$ and a round has $\gamma$ guesses, one round gives on average
+
+$$E = \frac{1 - \alpha^{\gamma+1}}{1 - \alpha}$$
+
+tokens. The best trial had $\alpha = 0.87$ and $\gamma = 2$, so $E \approx 2.6$. But each guess used 22 of the 24
+layers. Two guesses cost almost two full passes, and the check comes on top.
 :::
 
-Source and plan: [Rubik's Cube runtime feature](../reference/features/rubiks-cube-runtime.html) and its roadmap.
+## How it is kept safe
+
+:::secure What the code does
+- Each chat has its own memory. A saved point of one loaded model is refused by another (CWE-664).
+- Slices must run in order, each exactly once. Token numbers and positions are checked before the model is read
+  (CWE-20, CWE-125).
+- One pass holds at most 128 tokens, and at most 64 chats can be set with `--max-sessions` (CWE-400).
+- An adapter must pass a check of its signature and its base model before a request can name it (CWE-345).
+:::
+
+:::honest What does not work yet
+- The server has no switch for slices or the turning schedule.
+- Nothing calculates with width slices yet. [Skipping weak signals](neuro-synaptic.html) is a different feature.
+- With more chats, each chat becomes slower. Only the total grows.
+- Mamba, Jamba, LFM2 and Gemma 3n models, and models with work on the graphics card, get no shared pass: each chat
+  still makes its own trip.
+- All running chats together may hold 65,536 tokens. `NEXUS_BATCH_KV_TOKENS` changes this limit.
+- Slices could help when each has its own memory, for example with two processors. That has not been measured.
+- Except for DeepSeek, the numbers come from small models.
+:::
+
+## Try it
+
+```bash
+nexus-runtime serve --models-dir ./models --port 11436 --max-sessions 4
+```
+
+Send a few requests at the same time, then look at `peak_running`, the largest number of chats that ran together:
+
+```bash
+curl http://127.0.0.1:11436/api/ps
+```
+
+To repeat the comparison of slices you need the source code:
+
+```bash
+cargo build --release -p nexus-runtime --example serve_bench --example cube_bench
+benchmarks/cube_bench_report.sh ./models/my-model.gguf
+```
+
+:::code Where it lives in the code
+- [`serving.rs`](repo:crates/nexus-runtime/src/serving.rs): shares the pass between chats.
+- [`engine.rs`](repo:crates/nexus-runtime/src/engine.rs): `forward_batch`, `checkpoint`, `rollback`, `early_exit_drafts`.
+- [`cube.rs`](repo:crates/nexus-runtime/src/cube.rs) and [`cube_sched.rs`](repo:crates/nexus-runtime/src/cube_sched.rs): slices and the turning schedule.
+- [`cube_bench.rs`](repo:crates/nexus-runtime/examples/cube_bench.rs): the comparison program.
+- [The measurements of 1 December](repo:docs/reports/20261201-rubiks-cube-benchmarks.md) as a report.
+:::

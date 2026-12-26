@@ -32,17 +32,17 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (229)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html">Contributing</a></li><li><a href="../../reference/project/coverage.html" aria-current="page">Coverage matrix</a></li><li><a href="../../reference/project/credits.html">Credits</a></li><li><a href="../../reference/project/documentation-index.html">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html">Release checklist</a></li><li><a href="../../reference/project/release-validation.html">Release validation</a></li><li><a href="../../reference/project/readme.html">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
@@ -72,255 +72,255 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>F-01</td>
 <td>Cross-Platform Monorepo Layout (<code>nexus-engine</code>) &amp; <code>.gitignore</code></td>
 <td>M1</td>
-<td><code>docs/features/public-website.md</code></td>
-<td><code>tests/e2e/run_e2e.py</code></td>
+<td><code>RELEASE_CHECKLIST.md</code></td>
+<td><code>tests\e2e\run_e2e.py</code></td>
 <td>18</td>
 </tr>
 <tr>
 <td>F-02</td>
 <td>Comparative Baseline &amp; NEXUS Benchmark Runner (<code>benchmarks/baseline-runner</code>)</td>
 <td>M4 / M9 (DONE — Preflight &amp; Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT)</td>
-<td><code>docs/features/baseline-runner.md</code></td>
-<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f01_f10.py</code></td>
 <td>19</td>
 </tr>
 <tr>
 <td>F-03</td>
 <td>Unified Transactional SQLite State DB (<code>crates/nexus-store</code>)</td>
 <td>M1</td>
-<td><code>docs/features/nexus-store.md</code></td>
-<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f01_f10.py</code></td>
 <td>23</td>
 </tr>
 <tr>
 <td>F-04</td>
 <td>Ollama HTTP &amp; SSE Reverse Proxy (<code>crates/nexus-proxy</code>)</td>
 <td>M2</td>
-<td><code>docs/features/nexus-proxy.md</code></td>
-<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f01_f10.py</code></td>
 <td>21</td>
 </tr>
 <tr>
 <td>F-05</td>
 <td>Data Airlock Tool Output Interceptor (<code>crates/nexus-airlock</code>)</td>
 <td>M1</td>
-<td><code>docs/features/nexus-airlock.md</code></td>
-<td><code>tests/e2e/run_e2e.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\run_e2e.py</code></td>
 <td>24</td>
 </tr>
 <tr>
 <td>F-06</td>
 <td>Token-Budgeted Context Packer &amp; KV-Prefix Stabilizer (<code>crates/nexus-packer</code>)</td>
 <td>M1</td>
-<td><code>docs/features/nexus-packer.md</code></td>
-<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f01_f10.py</code></td>
 <td>19</td>
 </tr>
 <tr>
 <td>F-07</td>
 <td>Built-In Virtual Tool: <code>capability.find</code> (<code>crates/nexus-packer</code> &amp; <code>crates/nexus-proxy</code>)</td>
 <td>M1</td>
-<td><code>docs/features/nexus-packer.md</code></td>
-<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f01_f10.py</code></td>
 <td>18</td>
 </tr>
 <tr>
 <td>F-08</td>
 <td>Built-In Virtual Tool: <code>artifact.query</code> (<code>crates/nexus-airlock</code> &amp; <code>crates/nexus-packer</code>)</td>
 <td>M1</td>
-<td><code>docs/features/nexus-airlock.md</code></td>
-<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f01_f10.py</code></td>
 <td>22</td>
 </tr>
 <tr>
 <td>F-09</td>
 <td>Built-In Virtual Tool: <code>memory.recall</code> (<code>crates/nexus-store</code> &amp; <code>crates/nexus-packer</code>)</td>
 <td>M1</td>
-<td><code>docs/features/nexus-packer.md</code></td>
-<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f01_f10.py</code></td>
 <td>21</td>
 </tr>
 <tr>
 <td>F-10</td>
 <td>Built-In Virtual Tool: <code>task.update</code> &amp; Working Memory Scrubber (<code>crates/nexus-packer</code>)</td>
 <td>M1</td>
-<td><code>docs/features/coordinator-workflows.md</code></td>
-<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f01_f10.py</code></td>
 <td>32</td>
 </tr>
 <tr>
 <td>F-11</td>
 <td>TypeScript MCP Host Pool &amp; Tool Card Compiler (<code>packages/mcp-gateway</code>)</td>
 <td>M4</td>
-<td><code>docs/features/coordinator-workflows.md</code></td>
-<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f11_f20.py</code></td>
 <td>30</td>
 </tr>
 <tr>
 <td>F-12</td>
 <td>Hybrid Tool Router (<code>crates/nexus-store</code> &amp; <code>crates/nexus-proxy</code>)</td>
 <td>M1</td>
-<td><code>docs/features/documenter.md</code></td>
-<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f11_f20.py</code></td>
 <td>32</td>
 </tr>
 <tr>
 <td>F-13</td>
 <td>Tool Call Cache, Deduplication &amp; Failure Memory (<code>crates/nexus-proxy</code>)</td>
 <td>M2</td>
-<td><code>docs/features/nexus-proxy.md</code></td>
-<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f11_f20.py</code></td>
 <td>31</td>
 </tr>
 <tr>
 <td>F-14</td>
 <td>Task State Graph Edges, Verifier &amp; Provenance Enforcement (<code>crates/nexus-proxy</code> &amp; <code>crates/nexus-packer</code>)</td>
 <td>M2</td>
-<td><code>docs/features/coordinator-workflows.md</code></td>
-<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f11_f20.py</code></td>
 <td>31</td>
 </tr>
 <tr>
 <td>F-15</td>
 <td>Declarative Multi-Step Workflow Executor (<code>crates/nexus-proxy</code>)</td>
 <td>M2</td>
-<td><code>docs/features/coordinator-workflows.md</code></td>
-<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f11_f20.py</code></td>
 <td>30</td>
 </tr>
 <tr>
 <td>F-16</td>
 <td>Developer CLI (<code>packages/nexus-cli</code>)</td>
 <td>M4</td>
-<td><code>docs/features/coordinator-workflows.md</code></td>
-<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f11_f20.py</code></td>
 <td>46</td>
 </tr>
 <tr>
 <td>F-17</td>
 <td>Track 2 Zero-Copy Universal IR Inspector &amp; Paged Block Streamer (<code>crates/nexus-ir</code>)</td>
 <td>M3</td>
-<td><code>docs/features/coordinator-workflows.md</code></td>
-<td><code>tests/e2e/harness.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\harness.py</code></td>
 <td>23</td>
 </tr>
 <tr>
 <td>F-18</td>
 <td>Track 2 SVD Analysis &amp; 1.58-Bit Ternary Post-Training Quantisation Pipeline (<code>research/weight-compiler</code>)</td>
 <td>M3</td>
-<td><code>docs/track2/weight-compiler.md</code></td>
-<td><code>tests/e2e/harness.py</code></td>
+<td><code>docs\project-memory\memory\unx-implementation.md</code></td>
+<td><code>tests\e2e\harness.py</code></td>
 <td>18</td>
 </tr>
 <tr>
 <td>F-19</td>
 <td>Track 2 Portable CPU SIMD &amp; WGPU Ternary Kernels (<code>crates/nexus-ternary-kernels</code>)</td>
 <td>M3</td>
-<td><code>docs/features/nexus-ternary-kernels.md</code></td>
-<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier1_f11_f20.py</code></td>
 <td>13</td>
 </tr>
 <tr>
 <td>F-20</td>
 <td>Mandatory Security Controls &amp; Living <code>docs/</code> Suite (<code>CLAUDE.md</code> &amp; <code>docs/</code>)</td>
 <td>M1</td>
-<td><code>docs/features/a2a-client.md</code></td>
-<td><code>tests/e2e/run_e2e.py</code></td>
+<td><code>RELEASE_CHECKLIST.md</code></td>
+<td><code>tests\e2e\run_e2e.py</code></td>
 <td>28</td>
 </tr>
 <tr>
 <td>F-21</td>
 <td>Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace <code>.safetensors</code> &amp; Architecture Classifier (<code>crates/nexus-ollama</code>, <code>crates/nexus-ir</code>)</td>
 <td>M6</td>
-<td><code>docs/features/nexus-ollama.md</code></td>
-<td><code>crates/nexus-ollama/tests/compiler_integration.rs</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>crates\nexus-ollama\tests\compiler_integration.rs</code></td>
 <td>16</td>
 </tr>
 <tr>
 <td>F-22</td>
 <td>Unified <code>.nexus</code> v1 Binary Container Format, Grouped Ternary/SSM Kernels &amp; Streaming Compiler (<code>crates/nexus-ollama</code>, <code>crates/nexus-ternary-kernels</code>, <code>docs/specs/nexus-format.md</code>)</td>
 <td>M6</td>
-<td><code>docs/features/nexus-ollama.md</code></td>
-<td><code>crates/nexus-ollama/tests/compiler_integration.rs</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>crates\nexus-ollama\tests\compiler_integration.rs</code></td>
 <td>14</td>
 </tr>
 <tr>
 <td>F-23</td>
 <td>Native <code>.nexus</code> Inference Runtime &amp; OpenAI/Ollama HTTP/SSE Server (<code>crates/nexus-runtime</code>)</td>
 <td>M6</td>
-<td><code>docs/features/nexus-runtime.md</code></td>
-<td><code>crates/nexus-runtime/tests/runtime_integration.rs</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>crates\nexus-runtime\tests\runtime_integration.rs</code></td>
 <td>17</td>
 </tr>
 <tr>
 <td>F-24</td>
 <td>Live Ollama Middleware Parity &amp; Vision/Multimodal Efficiency (<code>crates/nexus-proxy</code>, <code>crates/nexus-airlock</code>, <code>crates/nexus-packer</code>)</td>
 <td>M7 (DONE — Fixture/E2E Verified)</td>
-<td><code>docs/features/nexus-proxy.md</code></td>
-<td><code>tests/e2e/tier4_scenarios.py</code></td>
+<td><code>docs\features\nexus-proxy.md</code></td>
+<td><code>tests\e2e\tier4_scenarios.py</code></td>
 <td>10</td>
 </tr>
 <tr>
 <td>F-25</td>
 <td>SQLite Read/Write Efficiency &amp; MCP Gateway Bridge (<code>crates/nexus-store</code>, <code>crates/nexus-airlock</code>, <code>crates/nexus-proxy</code>, <code>packages/mcp-gateway</code>)</td>
 <td>M7 (DONE)</td>
-<td><code>docs/features/mcp-gateway.md</code></td>
-<td><code>packages/mcp-gateway/tests/mcp-gateway.test.ts</code></td>
+<td><code>docs\features\mcp-gateway.md</code></td>
+<td><code>packages\mcp-gateway\tests\mcp-gateway.test.ts</code></td>
 <td>11</td>
 </tr>
 <tr>
 <td>F-26</td>
 <td>Reproducible, Viewable Comparative Benchmarks (<code>benchmarks/baseline-runner</code>, <code>packages/nexus-cli</code>, <code>package.json</code>, <code>scripts/benchmark-http.py</code>)</td>
 <td>M8 / M9 (DONE — Fixture-Verified &amp; Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT)</td>
-<td><code>docs/features/baseline-runner.md</code></td>
-<td><code>benchmarks/baseline-runner/tests/baseline-runner.test.ts</code></td>
+<td><code>docs\features\baseline-runner.md</code></td>
+<td><code>benchmarks\baseline-runner\tests\baseline-runner.test.ts</code></td>
 <td>8</td>
 </tr>
 <tr>
 <td>F-27</td>
 <td>NexusEngineLLM Desktop Application Foundation (<code>deprecated/nexus-desktop</code>, formerly <code>packages/nexus-desktop</code>; deprecated 2026-11-24)</td>
 <td>M8 (DONE — Legacy Studio Core Verified; Deprecated 2026-11-24 &amp; Packaging Superseded by <code>claude-rust</code> + <code>claude-ui</code>)</td>
-<td><code>docs/features/desktop-app.md</code></td>
-<td><code>deprecated/nexus-desktop/tests/nexus-desktop.test.ts</code></td>
+<td><code>deprecated\README.md</code></td>
+<td><code>deprecated\nexus-desktop\tests\nexus-desktop.test.ts</code></td>
 <td>21</td>
 </tr>
 <tr>
 <td>F-28</td>
 <td>In-Depth Roadmap Status, Local PC Runbook &amp; Living Docs Sync (<code>docs/ROADMAP_STATUS.md</code>, <code>docs/</code>)</td>
 <td>M8 (DONE)</td>
-<td><code>docs/README.md</code></td>
-<td><code>tests/e2e/tier2_f11_f20.py</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>tests\e2e\tier2_f11_f20.py</code></td>
 <td>6</td>
 </tr>
 <tr>
 <td>F-29</td>
 <td>Electron Desktop Command Center (<code>deprecated/desktop-electron</code>, formerly <code>desktop/electron</code>; deprecated 2026-11-24)</td>
 <td>M8 (DONE — Legacy Electron &amp; <code>desktop-rust</code> Core Verified; Deprecated 2026-11-24 &amp; Packaging Superseded by <code>claude-rust</code> + <code>claude-ui</code>)</td>
-<td><code>docs/features/desktop-app.md</code></td>
-<td><code>deprecated/desktop-electron/test/ipc-guard.test.js</code></td>
+<td><code>deprecated\README.md</code></td>
+<td><code>deprecated\desktop-electron\test\ipc-guard.test.js</code></td>
 <td>26</td>
 </tr>
 <tr>
 <td>F-30</td>
 <td>Local Model Discovery &amp; Source Catalog (<code>deprecated/desktop-electron/src/lib/model-registry.js</code>, <code>catalog.js</code>)</td>
 <td>M8</td>
-<td><code>docs/features/desktop-app.md</code></td>
-<td><code>deprecated/desktop-electron/test/catalog.test.js</code></td>
+<td><code>docs\README.md</code></td>
+<td><code>deprecated\desktop-electron\test\catalog.test.js</code></td>
 <td>18</td>
 </tr>
 <tr>
 <td>F-31</td>
 <td>Swarm Topology Editor (<code>deprecated/desktop-electron/src/lib/graph.js</code>, <code>graph-session.js</code>)</td>
 <td>M8</td>
-<td><code>docs/features/desktop-app.md</code></td>
-<td><code>deprecated/desktop-electron/test/graph-session.test.js</code></td>
+<td><code>deprecated\README.md</code></td>
+<td><code>deprecated\desktop-electron\test\graph-session.test.js</code></td>
 <td>25</td>
 </tr>
 <tr>
 <td>F-32</td>
 <td>Unified <code>.nxm</code> Format Readers &amp; Format Registry (<code>crates/nexus-ollama</code>, <code>crates/nexus-ir</code>, <code>registry/</code>)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/project-memory/memory/w8-roadmap-verification.md</code></td>
+<td><code>docs\qa\real-run\README.md</code></td>
 <td><code>planned; no test yet</code></td>
 <td>12</td>
 </tr>
@@ -328,7 +328,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>F-33</td>
 <td>Automatic Model Detection &amp; Capability Tagging (<code>crates/nexus-detect</code>, <code>/v1/nexus/tags</code> routes)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>docs\qa\real-run\README.md</code></td>
 <td><code>planned; no test yet</code></td>
 <td>5</td>
 </tr>
@@ -336,7 +336,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>F-34</td>
 <td>Composite <code>.nxm</code> v2.1 Container &amp; Unified Loader (<code>crates/nexus-runtime</code>, <code>crates/nexus-store</code>)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>docs\qa\real-run\README.md</code></td>
 <td><code>planned; no test yet</code></td>
 <td>5</td>
 </tr>
@@ -344,7 +344,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>F-35</td>
 <td>Isolated Helper Backends, Sandboxed Conversion &amp; Hub Lookup (<code>crates/nexus-runtime</code>)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>docs\qa\real-run\README.md</code></td>
 <td><code>planned; no test yet</code></td>
 <td>5</td>
 </tr>
@@ -352,7 +352,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>F-36</td>
 <td>Model Production, Dataset Ledger &amp; Consent Records (<code>crates/nexus-runtime</code>)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>docs\qa\real-run\README.md</code></td>
 <td><code>planned; no test yet</code></td>
 <td>5</td>
 </tr>
@@ -360,7 +360,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>F-37</td>
 <td>Merge, Fuse &amp; Quantize Conversion Tooling (<code>crates/nexus-runtime</code>, <code>research/</code>)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>docs\qa\real-run\README.md</code></td>
 <td><code>planned; no test yet</code></td>
 <td>5</td>
 </tr>
@@ -368,13 +368,13 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>F-38</td>
 <td>UNX Desktop Hand-over Surfaces (<code>claude-ui</code>, <code>claude-rust</code>)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/project-memory/memory/w8-roadmap-verification.md</code></td>
+<td><code>docs\qa\real-run\README.md</code></td>
 <td><code>planned; no test yet</code></td>
 <td>12</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Features tracked:</strong> 38 · <strong>HTTP routes:</strong> 565 (<code>68</code> proxy + <code>497</code> runtime) · <strong>CLI commands:</strong> 13</p>
+<p><strong>Features tracked:</strong> 38 · <strong>HTTP routes:</strong> 580 (<code>83</code> proxy + <code>497</code> runtime) · <strong>CLI commands:</strong> 13</p>
 <h2 id="http-surface-cratesnexus-proxysrcserverrs">HTTP surface (<code>crates/nexus-proxy/src/server.rs</code>)</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -552,6 +552,81 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>POST /nexus/workflows/execute</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/engines</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/workflows/:job_id</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/workflows/:job_id/events</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/:job_id/tasks/:task_id/claim</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/:job_id/tasks/:task_id/renew</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/:job_id/tasks/:task_id/complete</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/leases/expire</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/:job_id/cancel</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/:job_id/tasks/:task_id/revoke</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/:job_id/artifacts</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/workflows/:job_id/artifacts/:artifact_id</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/artifacts/purge</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/:job_id/approvals</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workflows/:job_id/verify</code></td>
 <td>yes</td>
 <td>yes</td>
 </tr>
@@ -2790,7 +2865,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tbody>
 </table></div>
 <h2 id="result">Result</h2>
-<p><strong>Every scope documented</strong> — 38 features; implemented scopes have test references, planned scopes are labeled, 565 routes and 13 CLI commands documented.</p>
+<p><strong>Every scope documented</strong> — 38 features; implemented scopes have test references, planned scopes are labeled, 580 routes and 13 CLI commands documented.</p>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/COVERAGE.md"><code>docs/COVERAGE.md</code></a> in the public repository.</p>

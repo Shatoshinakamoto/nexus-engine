@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model files and formats · NEXUS Engine</title>
-<meta name="description" content="The file types NEXUS reads and writes - .nexus, .nxm, .nxu, .nxz, .nxn, swarm manifests - what each holds, how each is protected, and which ones are shipped.">
+<meta name="description" content="Which files NEXUS reads and writes, what is inside each one, who makes it, who opens it, how damage or tampering is noticed, and which format to pick.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Model files and formats">
-<meta property="og:description" content="The file types NEXUS reads and writes - .nexus, .nxm, .nxu, .nxz, .nxn, swarm manifests - what each holds, how each is protected, and which ones are shipped.">
+<meta property="og:description" content="Which files NEXUS reads and writes, what is inside each one, who makes it, who opens it, how damage or tampering is noticed, and which format to pick.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,170 +32,270 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group" open><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html" aria-current="page">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group" open><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html" aria-current="page">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Model files and formats</span><span class="sep">/</span><span>Model files and formats</span></p>
 <article class="content prose">
 <h1 id="model-files-and-formats">Model files and formats</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Reading and writing these files has archived tests on Linux. Windows has only single checks, for example signing and checking an update.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/file-formats.html">See it move: NEXUS file formats</a><a class="pill" href="../reference/specs/nexus-format.html">Full reference: .nexus v1 Binary Model Container Specification</a><a class="pill" href="../reference/specs/dbrt-container.html">Full reference: .dbrt container, format 2, kind dbrt-nexus-v1</a><a class="pill" href="../reference/specs/unx-composite-container-v2-1.html">Full reference: UNX Composite .nxm v2.1 Container Specification</a><a class="pill" href="../reference/files/nxu-format.html">Full reference: .nxu file format (v1 and v2)</a><a class="pill" href="../reference/files/nxz-format.html">Full reference: .nxz compressed update format (v1, magic NXZ1)</a><a class="pill" href="../reference/files/nxn-format.html">Full reference: .nxn file format (v1)</a><a class="pill" href="../reference/files/nxs-sheet-format.html">Full reference: .nxs sheet format</a><a class="pill" href="../reference/features/weightpack.html">Full reference: NXWP exact weight packing</a><a class="pill" href="../tutorials/direct-native-formats.html">Follow along: Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>A model file is a very large table of numbers plus a short description of how to use them. NEXUS has its own file
-types because it needs things common formats do not give: a fingerprint of the whole file so tampering is caught, a
-layout the computer can use straight from disk without copying, small signed &quot;update&quot; files that change a model
-without shipping it again, and a way to bundle text, vision and audio models together.</p>
+<p>An AI model is a very long list of numbers with a short description of how to use them. A <strong>file format</strong> is the way
+these numbers are packed, like the difference between a ZIP file and a PDF. NEXUS opens the common formats of other
+programs. It also has formats of its own, for faster starting, for small updates and for bundles. You can use NEXUS
+without ever making one of them.</p>
 </div></aside>
-<h2 id="the-formats-at-a-glance">The formats at a glance</h2>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Run a file you already have, without any conversion.</li>
+<li>Convert a model once, so it starts without repacking and every damaged byte is noticed.</li>
+<li>Send somebody a small signed update instead of a whole model.</li>
+<li>Pack several parts, for example a text model and a search model, into one signed bundle.</li>
+</ul>
+<h2 id="files-that-hold-a-model">Files that hold a model</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Format</th>
-<th>Holds</th>
-<th>Integrity</th>
-<th>Writer</th>
-<th>Reader</th>
-<th>Status</th>
+<th>File</th>
+<th>What is in it</th>
+<th>Who writes it</th>
+<th>Who reads it</th>
+<th>State</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>.nexus</code> v1</td>
-<td>one model: JSON manifest + tensors (F32, F16, Q8_0, Q4_0, ternary)</td>
-<td>manifest SHA-256 in the 64-byte header</td>
-<td>converter</td>
-<td>zero-copy <code>memmap2</code> loader</td>
-<td>implemented</td>
+<td><code>.gguf</code></td>
+<td>One model, the common format of llama.cpp and Ollama</td>
+<td>Other programs</td>
+<td>The runtime, directly</td>
+<td>On by default, see <a href="direct-loading.html">direct loading</a></td>
 </tr>
 <tr>
-<td><code>.nxm</code> v2</td>
-<td>8 segments: superblock, execution DAG, weights, SSM templates, engram index, grammar contracts, codecs, adapter ring</td>
-<td>bounds, alignment and overlap checks; a stored Merkle root that the v2 parser does not recompute</td>
-<td><code>to_page_aligned_bytes</code></td>
-<td>page-aligned parser</td>
-<td>implemented; large conversions do not scale yet</td>
+<td><code>.safetensors</code> with <code>config.json</code></td>
+<td>One model as published on Hugging Face</td>
+<td>Other programs</td>
+<td>The runtime, directly</td>
+<td>On by default, Llama-style models only</td>
 </tr>
 <tr>
-<td><code>.nxm</code> v2.1 composite</td>
-<td>many components (text, vision, audio …) by content address</td>
-<td>ECDSA P-256 envelope, identity root, anti-polyglot guards</td>
-<td><code>create_composite</code></td>
-<td><code>open_composite</code>, <code>verify_composite</code></td>
-<td>implemented</td>
+<td><code>.nexus</code></td>
+<td>One model: a description and the numbers</td>
+<td><code>nexus-ollama compile</code>, the desktop</td>
+<td>The runtime</td>
+<td>Tested. The normal choice for converting</td>
 </tr>
+<tr>
+<td><code>.nxm</code> version 2</td>
+<td>The same model inside eight sections</td>
+<td><code>nexus-ollama compile</code>, the desktop (its choice <strong>.nxm v2.1 bundle</strong> writes this file: one model, no signature)</td>
+<td>The runtime</td>
+<td>Tested. Brings nothing extra for a plain text model</td>
+</tr>
+<tr>
+<td><code>.nxm</code> version 2.1</td>
+<td>A <strong>bundle</strong> of several parts, packed inside or linked</td>
+<td><code>nexus-ollama composite-create</code></td>
+<td><code>nexus-ollama composite-verify</code>, <code>composite-unpack</code></td>
+<td>Tested as a bundle. The chat engine does not run it: unpack the part first</td>
+</tr>
+<tr>
+<td><code>.dbrt</code></td>
+<td>One model, laid out like a database, with a fingerprint for every tensor</td>
+<td><code>nexus-ollama dbrt-pack</code></td>
+<td>The runtime</td>
+<td>Tested</td>
+</tr>
+<tr>
+<td><code>.pt</code>, <code>.pth</code>, <code>.bin</code></td>
+<td>PyTorch numbers, in a kind of file that can also hold a program</td>
+<td>Other programs</td>
+<td>Never opened directly, only converted by a locked-down helper</td>
+<td>See <a href="model-detection-and-unx.html">model detection</a></td>
+</tr>
+<tr>
+<td>Folder <code>.nxdbm</code></td>
+<td>A GGUF kept unchanged in many checked pieces</td>
+<td>The desktop, as <strong>NXDB model folder</strong></td>
+<td>The runtime</td>
+<td>Tested on Linux: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c/RUN.md" rel="noopener noreferrer" class="src-link">two small real models</a> gave exactly the values of their GGUF files. Making one in the desktop is newer than the public download</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="files-around-a-model">Files around a model</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What is in it</th>
+<th>Who uses it</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
 <tr>
 <td><code>.nxu</code></td>
-<td>signed LoRA delta for one exact base</td>
-<td>Ed25519, canonical JSON, body SHA-256, norm bound</td>
-<td>passive training</td>
-<td>fail-closed verifier</td>
-<td>implemented</td>
+<td>A signed add-on (LoRA) for one exact model, without the model</td>
+<td>Written by <code>nexus-runtime train-lora</code> and <code>update sign</code>, checked by <code>update verify</code></td>
+<td>Tested</td>
 </tr>
 <tr>
 <td><code>.nxz</code></td>
-<td>lossless transport of a <code>.nxu</code> (deflate or XOR-delta)</td>
-<td>SHA-256 of the decoded <code>.nxu</code>, then the <code>.nxu</code> verifier</td>
-<td>network sender</td>
-<td>receiver</td>
-<td>implemented</td>
+<td>The same <code>.nxu</code>, compressed without loss for sending</td>
+<td><code>nexus-runtime update pack</code> and <code>unpack</code>, and network training</td>
+<td>Tested. Network training is off by default</td>
 </tr>
 <tr>
 <td><code>.nxn</code></td>
-<td>Neuro-Synaptic gate profile, no weights</td>
-<td>Ed25519, per-section SHA-256</td>
-<td>gate calibration</td>
-<td>loader (suggests only)</td>
-<td>implemented</td>
+<td>How much work one model may skip, as measured. No weights</td>
+<td><code>nexus-runtime nxn profile</code></td>
+<td>Experimental. It only suggests a level, the skipping stays off</td>
 </tr>
 <tr>
-<td>swarm manifest</td>
-<td>byte ranges + SHA-256 per 64 MiB slice</td>
-<td>content-addressed, domain-separated swarm id</td>
-<td>runtime</td>
-<td>peers</td>
-<td>implemented</td>
+<td><code>.nxwp</code></td>
+<td>Any file, compressed without loss</td>
+<td><code>nexus-weightpack</code></td>
+<td>Tested tool for storage. The runtime cannot run it: unpack first</td>
+</tr>
+<tr>
+<td>Swarm manifest</td>
+<td>A list of fingerprints, one for each slice of a shared GGUF model</td>
+<td>Computers that share models</td>
+<td>Off by default, see <a href="peer-swarm.html">the peer swarm</a></td>
 </tr>
 <tr>
 <td><code>.nexus-ir</code></td>
-<td>JSON inspection of a GGUF or safetensors file</td>
-<td>none</td>
+<td>A JSON description of a model file, for looking at it</td>
 <td><code>nexus-ir inspect</code></td>
-<td><code>nexus-ir route</code> (simulation)</td>
-<td>prototype</td>
-</tr>
-<tr>
-<td><code>.umf</code></td>
-<td>universal model format from the track 2 specification</td>
-<td>per specification</td>
-<td>none</td>
-<td>detection only</td>
-<td>specified</td>
+<td>Tool only. Its <code>route</code> command is a simulation</td>
 </tr>
 </tbody>
 </table></div>
+<p>Files without a model in them:</p>
+<ul>
+<li><code>.nxmcp.json</code> describes a tool server for the desktop. You paste it under <strong>Tools › Toolkits</strong>, in the card
+<strong>Import .nxmcp.json</strong>. Settings whose names look like secrets become references to the system keychain.</li>
+<li><code>.nxquorum.json</code> describes a team of models that answer together, so you can keep or share it.</li>
+<li><code>.nxs</code> is a plain-text table for measured numbers, read by <code>nexus-sheet</code>.</li>
+<li>A <strong>community package</strong> is a signed list, <code>manifest.json</code>, with its files packed as <code>content.car</code>. See <a href="community-hub.html">the community hub</a>.</li>
+</ul>
+<p>You may see other endings that start with <code>nx</code> in a data folder. They are internal files: leave them alone.</p>
 <h2 id="which-one-do-i-use">Which one do I use?</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/b433cbf1f6c351d5-dark.svg" title="Open the diagram at full size"><img src="../diagrams/b433cbf1f6c351d5-dark.svg" alt="Choosing a file format" loading="lazy"></a><a class="only-light" href="../diagrams/b433cbf1f6c351d5-light.svg" title="Open the diagram at full size"><img src="../diagrams/b433cbf1f6c351d5-light.svg" alt="Choosing a file format" loading="lazy"></a></figure>
-<h2 id="how-integrity-is-checked">How integrity is checked</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/c5e9c13142fb1684-dark.svg" title="Open the diagram at full size"><img src="../diagrams/c5e9c13142fb1684-dark.svg" alt="Choosing a file format by what you want to do" loading="lazy"></a><a class="only-light" href="../diagrams/c5e9c13142fb1684-light.svg" title="Open the diagram at full size"><img src="../diagrams/c5e9c13142fb1684-light.svg" alt="Choosing a file format by what you want to do" loading="lazy"></a></figure>
+<p>Converting costs disk space and time once. Afterwards the runtime uses the numbers straight from the file.
+An 8 billion parameter model converted to <code>.dbrt</code> gave
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_124348Z_twil-dbrt_3589a9e/RUN.md" rel="noopener noreferrer" class="src-link">exactly the same scores as its GGUF source</a> in all
+2,408,448 compared values, once the tensors had been repacked the same way.</p>
+<h2 id="how-a-file-is-recognised-and-checked">How a file is recognised and checked</h2>
+<p>The runtime looks at the <strong>first eight bytes</strong> of its own containers, not at the name. A <code>.nexus</code> file that was renamed to
+<code>.nxm</code> is refused.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Check</th>
-<th>Where</th>
-<th>What it catches</th>
+<th>File</th>
+<th>First bytes</th>
+<th>What is checked, and when</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>SHA-256 of the manifest in the 64-byte <code>.nexus</code> header</td>
-<td><code>nexus_format.rs</code></td>
-<td>a manifest edited after conversion</td>
+<td><code>.nexus</code></td>
+<td><code>NEXUS</code>, 0, 1, 0</td>
+<td>SHA-256 of the description, and SHA-256 of all numbers when the model loads</td>
 </tr>
 <tr>
-<td>Bounds, alignment and overlap of every <code>.nxm</code> segment</td>
-<td><code>.nxm</code> parser</td>
-<td>a crafted header pointing outside the file</td>
+<td><code>.nxm</code></td>
+<td><code>NXM</code>, 0, 2, 0, 0, 0</td>
+<td>One combined fingerprint over the eight sections, when it is opened</td>
 </tr>
 <tr>
-<td>ECDSA P-256 envelope over a composite's directory</td>
-<td><code>verify_composite</code></td>
-<td>a component swapped or added</td>
+<td><code>.nxm</code> version 2.1</td>
+<td>Same, plus a second table</td>
+<td>Fingerprint of every part and, if you gave a key, an ECDSA P-256 signature. Only when you run <code>composite-verify</code></td>
 </tr>
 <tr>
-<td>Ed25519 over canonical JSON + body SHA-256</td>
-<td><code>.nxu</code>, <code>.nxn</code> verifiers</td>
-<td>a forged or altered update or profile</td>
+<td><code>.dbrt</code></td>
+<td><code>DBRT</code>, 0, 1, 0, 0</td>
+<td>SHA-256 of every tensor when the model loads</td>
 </tr>
 <tr>
-<td>Norm bound on an update (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">∥</mo><mi mathvariant="normal">Δ</mi><mi>W</mi><msub><mo stretchy="false">∥</mo><mi>F</mi></msub></mrow><annotation encoding="application/x-tex">\lVert \Delta W\rVert_F</annotation></semantics></math></span> via Gram matrices)</td>
-<td><code>.nxu</code> verifier</td>
-<td>an update that would overwrite the model</td>
+<td><code>.nxu</code></td>
+<td>A safetensors header</td>
+<td>Ed25519 signature, or Ed25519 together with ML-DSA-65, the matching base model, and a limit on how strong the change is</td>
 </tr>
 <tr>
-<td>SHA-256 per 64 MiB slice</td>
-<td>swarm manifest</td>
-<td>a bad slice from a peer</td>
+<td><code>.nxz</code></td>
+<td><code>NXZ1</code></td>
+<td>SHA-256 of the unpacked <code>.nxu</code>, then all <code>.nxu</code> checks</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout honest"><p class="callout-title">One check that is not done</p><div class="callout-body">
-<p>The <code>.nxm</code> v2 parser stores a Merkle root but does not recompute it. Integrity for <code>.nxm</code> files comes from the
-composite signature and the per-slice digests, not from that root.</p>
+<p>A <strong>SHA-256</strong> is a fingerprint: change one byte and it is different. For this page we flipped one bit in a
+small <code>.nexus</code>, <code>.nxm</code> and <code>.dbrt</code> file. Each time the runtime said <code>digest mismatch</code> and did not start the model. The
+same flip in a GGUF file was not noticed, because a GGUF carries no fingerprint.</p>
+<aside class="callout secure"><p class="callout-title">What this protects, and what not</p><div class="callout-body">
+<ul>
+<li>A fingerprint inside a file finds damage. It does not prove who made the file: somebody who changes the numbers can
+also write a new fingerprint. Only a <strong>signature</strong> from a key you trust does that.</li>
+<li>Sizes and positions in a file are checked before anything is read there (CWE-125), and unknown versions are refused.</li>
+<li><code>NEXUS_VERIFY_WEIGHTS=0</code> turns the check of the numbers off. Use it only for files you made yourself.</li>
+</ul>
 </div></aside>
-<p>See every header byte animated: <a href="../lab/file-formats.html">Visual Lab: file formats</a>. Loading formats NEXUS does not
-own: <a href="direct-loading.html">direct loading</a>.</p>
+<aside class="callout formula"><p class="callout-title">How much the lossless packer saves</p><div class="callout-body">
+<p>With small models the packer <code>nexus-weightpack</code> saved about 34 % on three BF16 and F16 files, 7.4 % on a Q8_0 file and
+5.7 % on a Q4_K_M file. Packing a fine-tune against its base model left 141 of 269 million bytes. Every file came back identical:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_062345Z_weightpack-bench_a55595d/RUN.md" rel="noopener noreferrer" class="src-link">sizes</a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_104400Z_weightpack-delta_7cfd133/RUN.md" rel="noopener noreferrer" class="src-link">fine-tune</a>, both on a Linux cloud computer.</p>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>A bundle does not chat.</strong> The runtime can list, change and check a version 2.1 bundle, but it answers &quot;without
+compiled text-generation weights&quot; when you try to talk to it.</li>
+<li><strong>Old <code>.nexus</code> files may have no fingerprint</strong> of their numbers. They load with a warning.</li>
+<li><strong>A signature in a bundle is optional.</strong> Without a key you get fingerprints only.</li>
+<li><strong>Every start reads the whole file once</strong> to check the fingerprint of a <code>.nexus</code>, <code>.nxm</code> or <code>.dbrt</code> model. That takes a
+while with a very large file on a slow drive.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>These work with the public download, where <code>nexus-ollama</code> is in the folder <code>bin</code>. The tools <code>nexus-weightpack</code> and
+<code>nexus-sheet</code> are only in the source.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># convert a GGUF once, then ask it something</span>
+nexus-ollama compile ./models/model.gguf --output ./models/model.nexus --policy q8_0
+nexus-runtime run ./models/model.nexus --prompt <span class="hljs-string">&quot;Hello&quot;</span> --max-tokens 20
+
+<span class="hljs-comment"># the database layout: pack, check every tensor, turn it back</span>
+nexus-ollama dbrt-pack ./models/model.gguf --output ./models/model.dbrt
+nexus-ollama dbrt-verify ./models/model.dbrt
+nexus-ollama dbrt-unpack ./models/model.dbrt --output ./models/back.nexus</code></pre></div>
+<p><code>--policy</code> picks the number format of the result. Without it, <code>compile</code> uses <code>ternary-hybrid</code>, which changes the
+model much more than <code>q8_0</code> does.</p>
+<p>In the desktop: <strong>Models › Model Workshop › Convert</strong>, then <strong>Output</strong>. See also the
+<a href="../lab/file-formats.html">animated file headers</a>.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>One reader for all own containers: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/container.rs" rel="noopener noreferrer" class="src-link">container.rs</a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/universal.rs" rel="noopener noreferrer" class="src-link">universal.rs</a></li>
+<li><code>.nexus</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/nexus_format.rs" rel="noopener noreferrer" class="src-link">nexus_format.rs</a>. <code>.dbrt</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/dbrt.rs" rel="noopener noreferrer" class="src-link">dbrt.rs</a>. Bundles: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/composite_v21.rs" rel="noopener noreferrer" class="src-link">composite_v21.rs</a></li>
+<li><code>.nxu</code>, <code>.nxz</code>, <code>.nxn</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs" rel="noopener noreferrer" class="src-link">nxu.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu_wire.rs" rel="noopener noreferrer" class="src-link">nxu_wire.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxn.rs" rel="noopener noreferrer" class="src-link">nxn.rs</a></li>
+<li>Exact byte layouts: <a href="../reference/specs/nexus-format.html">.nexus</a>, <a href="../reference/specs/dbrt-container.html">.dbrt</a>, <a href="../reference/specs/unx-composite-container-v2-1.html">bundles</a></li>
+</ul>
+</div></aside>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/generative-cortex.html"><span>Previous</span>The omnimodal generative cortex</a><a class="pager-next" href="../learn/direct-loading.html"><span>Next</span>Running GGUF, safetensors, Ollama and LM Studio models directly</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/generative-cortex.html"><span>Previous</span>Making pictures, speech, music and short clips on your own computer</a><a class="pager-next" href="../learn/direct-loading.html"><span>Next</span>Running the model files you already have</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-formats-at-a-glance">The formats at a glance</a></li><li class="toc-l2"><a href="#which-one-do-i-use">Which one do I use?</a></li><li class="toc-l2"><a href="#how-integrity-is-checked">How integrity is checked</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#files-that-hold-a-model">Files that hold a model</a></li><li class="toc-l2"><a href="#files-around-a-model">Files around a model</a></li><li class="toc-l2"><a href="#which-one-do-i-use">Which one do I use?</a></li><li class="toc-l2"><a href="#how-a-file-is-recognised-and-checked">How a file is recognised and checked</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

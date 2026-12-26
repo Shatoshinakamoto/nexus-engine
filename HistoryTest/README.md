@@ -167,19 +167,34 @@ runs.
 |---|---|---|---|---|
 | 2026-12-26 15:55:09 | claude-ui | `a53affe` | pass | [NEXUS Desktop browser test on the merged tree](runs/2026-12-26_155509Z_claude-ui_a53affe/RUN.md) |
 | 2026-12-26 15:52:32 | e2e | `a53affe` | pass | [End-to-end tiers after the merge](runs/2026-12-26_155232Z_e2e_a53affe/RUN.md) |
+| 2026-12-26 15:41:54 | e2e | `e64f10d` | pass | [E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service](runs/2026-12-26_154154Z_e2e_e64f10d/RUN.md) |
 | 2026-12-26 15:37:31 | claude-ui | `a53affe` | invalid | [INVALID (The output folder of the test script was missing, so no browser check ran. Repeated as 2026-12-26_155509Z_claude-ui_a53affe, which passed.): Browser test after the merge](runs/2026-12-26_153731Z_claude-ui_a53affe/RUN.md) |
 | 2026-12-26 15:34:53 | claude-rust | `a53affe` | pass | [Desktop job after the merge](runs/2026-12-26_153453Z_claude-rust_a53affe/RUN.md) |
+| 2026-12-26 15:26:48 | distil | `51adf66` | pass | [After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs](runs/2026-12-26_152648Z_distil_51adf66/RUN.md) |
 | 2026-12-26 15:11:23 | runtime | `909f86b` | pass | [Runtime tests that need free disk, run again](runs/2026-12-26_151123Z_runtime_909f86b/RUN.md) |
 | 2026-12-26 14:55:58 | runtime | `d87a3c4` | pass | [Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests](runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md) |
+| 2026-12-26 14:53:18 | runtime | `6bc547f` | pass | [nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it](runs/2026-12-26_145318Z_runtime_6bc547f/RUN.md) |
+| 2026-12-26 14:49:23 | runtime | `1f7120b` | pass | [nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space](runs/2026-12-26_144923Z_runtime_1f7120b/RUN.md) |
+| 2026-12-26 14:24:17 | runtime | `e692ed2` | fail | [nexus-runtime: the whole package with the LoRA provider, requester and offers](runs/2026-12-26_142417Z_runtime_e692ed2/RUN.md) |
+| 2026-12-26 14:24:15 | distil | `e692ed2` | pass | [nexus-distil: unit and program tests with the provider's offer for a training board](runs/2026-12-26_142415Z_distil_e692ed2/RUN.md) |
 | 2026-12-26 14:14:25 | e2e | `909f86b` | pass | [End-to-end tiers 1 and 2](runs/2026-12-26_141425Z_e2e_909f86b/RUN.md) |
 | 2026-12-26 14:14:11 | runtime | `909f86b` | fail | [Runtime and proxy tests, fmt and clippy](runs/2026-12-26_141411Z_runtime_909f86b/RUN.md) |
 | 2026-12-26 14:06:28 | claude-rust | `909f86b` | pass | [Desktop CI job, step by step](runs/2026-12-26_140628Z_claude-rust_909f86b/RUN.md) |
 | 2026-12-26 14:05:31 | claude-ui | `909f86b` | pass | [claude-ui](runs/2026-12-26_140531Z_claude-ui_909f86b/RUN.md) |
 | 2026-12-26 14:04:59 | claude-ui | `909f86b` | pass | [claude-ui](runs/2026-12-26_140459Z_claude-ui_909f86b/RUN.md) |
+| 2026-12-26 13:59:08 | runtime | `b736f35` | invalid | [INVALID (The container's disk was full while the test programs were linked (No space left on device), so the build ended before any test ran. The run says nothing about the code. The package is tested](runs/2026-12-26_135908Z_runtime_b736f35/RUN.md) |
+| 2026-12-26 13:59:03 | distil | `b736f35` | pass | [nexus-distil: unit and program tests with claims, results, verdicts and the choice of a provider](runs/2026-12-26_135903Z_distil_b736f35/RUN.md) |
+| 2026-12-26 13:44:34 | lora-service | `b736f35` | pass | [LTS-3/LTS-4 gate: a LoRA job from request to accepted adapter with a real model](runs/2026-12-26_134434Z_lora-service_b736f35/RUN.md) |
+| 2026-12-26 13:40:00 | distil | `fcc3447` | pass | [LTS-PC-1: nexus-distil on the owner's Windows PC](runs/2026-12-26_134000Z_distil_fcc3447/RUN.md) |
 | 2026-12-26 13:21:28 | e2e | `e098c86` | pass | [End-to-end tiers 1 and 2](runs/2026-12-26_132128Z_e2e_e098c86/RUN.md) |
+| 2026-12-26 13:11:03 | site | `e4d55fb` | pass | [Documentation site: the guides, the home page and the lists in a real browser](runs/2026-12-26_131103Z_site_e4d55fb/RUN.md) |
+| 2026-12-26 13:06:32 | site | `e4d55fb` | fail | [Documentation site: every page opened in a real browser, page checks, site tools](runs/2026-12-26_130632Z_site_e4d55fb/RUN.md) |
 | 2026-12-26 13:05:59 | claude-rust | `e098c86` | pass | [NEXUS Desktop CI job replayed: typecheck, words, contrast, shell and core tests](runs/2026-12-26_130559Z_claude-rust_e098c86/RUN.md) |
+| 2026-12-26 13:05:16 | ci-replay | `e4d55fb` | pass | [GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers](runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md) |
 | 2026-12-26 13:03:46 | claude-ui | `e098c86` | pass | [NEXUS Desktop interface in Chromium: every view, setup, goals, search, pickers, light and dark, axe-core](runs/2026-12-26_130346Z_claude-ui_e098c86/RUN.md) |
 | 2026-12-26 13:03:08 | claude-ui | `395f2d4` | pass | [claude-ui unit tests with pickers, schema forms, places and the text-box gate](runs/2026-12-26_130308Z_claude-ui_395f2d4/RUN.md) |
+| 2026-12-26 12:57:13 | lora-dp | `d22ddcc` | pass | [Spread of the private-training test: 300 learning runs and 300 noise-only runs](runs/2026-12-26_125713Z_lora-dp_d22ddcc/RUN.md) |
+| 2026-12-26 12:56:33 | site-workflows | `e050d6d` | pass | [The commands of the site guide 'Workflows and missions' against a real nexus-proxy](runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md) |
 | 2026-12-22 19:04:06 | runtime-nxdb49-heal-real-pc | `0bc2a85` | pass | [PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on](runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) |
 | 2026-12-22 19:01:01 | approval-desktop | `1f3e627` | pass | [Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels](runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) |
 | 2026-12-22 18:58:33 | ci-rust-toolchain | `4bbd624` | pass | [Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a](runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md) |

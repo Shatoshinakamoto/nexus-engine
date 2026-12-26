@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f297512432ddeb48f4f5748e53723d43095fc09c78619153ab654ff4918d9563",
+   "size": 1729
+  },
+  "command.txt": {
+   "sha256": "fb243498b66f3d19e41eed46bdac24cd932e8f2633e8a12f35117330523d98c1",
+   "size": 349
+  },
+  "environment.md": {
+   "sha256": "24f9404bc6307a032e2a362d792ef2985465db9b7db0719dd579d36baffca7c7",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "562dd4ca1a0d1403bd1289b0e4c823020f9fe00631c66c36ae1f88996ae42ec4",
+   "size": 192225
+  },
+  "results/summary.txt": {
+   "sha256": "ec73fb8a2b3dac8acc1a50a9540bc7b660a9d57af438bd872c406b0343556e24",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0d72260e7dda24878c6bcd90711cca2e6612d5596ed9c15699f9bba9372e9244",
+  "run_id": "2026-12-26_145558Z_runtime_d87a3c4"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "51adf66dd1b855c3ae5c3570dffc0f40c27a02cc",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T15:26:48Z",
+  "dirty": false,
+  "duration_s": 358.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_152648Z_distil_51adf66",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2381,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 23,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs ",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
