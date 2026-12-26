@@ -6,13 +6,12 @@
 //          to full width when speculative acceptance drops.
 // Inputs:  model attention head counts (`q_heads`, `kv_heads`), FFN shard count,
 //          requested width fraction, and observed draft acceptance rate.
-// Outputs: `WidthSubmodelPlan` describing active head/shard masks, `DraftOnlyGuard`
-//          verdict preventing partial-width outputs from reaching users unverified,
-//          and `promote_width_fraction` step recommendation.
+// Outputs: `WidthSubmodelPlan` describing active head/shard masks and the
+//          `promote_width_fraction` step. Used by `NEXUS_SPECULATIVE=width` (engine.rs).
 // Security Controls:
 //   - RCR-9 Decision 3 / CWE-345: partial-width outputs are strictly DRAFT-ONLY;
-//     `DraftOnlyGuard::authorize_emit` fails closed unless verified by a full-width
-//     pass or promoted to `is_full_width == true`.
+//     the engine hands every draft to the full model's greedy check before a token
+//     is given out (test `width_drafts_never_change_the_answer`).
 //   - CWE-20 / CWE-190 / CWE-400: validates non-zero GQA divisibility, caps head
 //     and shard counts (`MAX_ATTENTION_HEADS`, `MAX_TENSOR_SHARDS`), rejects
 //     non-finite fractions and rates before any allocation.
@@ -70,6 +69,25 @@ pub fn plan_width_submodel(
     ffn_shards: usize,
     width_fraction: f64,
 ) -> Option<WidthSubmodelPlan> {
+    plan_width_parts(
+        q_heads,
+        kv_heads,
+        ffn_shards,
+        width_fraction,
+        width_fraction,
+    )
+}
+
+/// [`plan_width_submodel`] with separate shares for the heads and the FFN, since the two do not cost or matter the
+/// same (measured for `RCR-9`). Returns `None` on the same invalid inputs (`CWE-20`).
+pub fn plan_width_parts(
+    q_heads: usize,
+    kv_heads: usize,
+    ffn_shards: usize,
+    head_fraction: f64,
+    ffn_fraction: f64,
+) -> Option<WidthSubmodelPlan> {
+    let valid = |f: f64| f.is_finite() && f > 0.0 && f <= 1.0;
     if q_heads == 0
         || kv_heads == 0
         || q_heads > MAX_ATTENTION_HEADS
@@ -77,17 +95,16 @@ pub fn plan_width_submodel(
         || !q_heads.is_multiple_of(kv_heads)
         || ffn_shards == 0
         || ffn_shards > MAX_TENSOR_SHARDS
-        || !width_fraction.is_finite()
-        || width_fraction <= 0.0
-        || width_fraction > 1.0
+        || !valid(head_fraction)
+        || !valid(ffn_fraction)
     {
         return None;
     }
 
-    let kv_keep = ((kv_heads as f64) * width_fraction)
+    let kv_keep = ((kv_heads as f64) * head_fraction)
         .ceil()
         .clamp(1.0, kv_heads as f64) as usize;
-    let ffn_keep = ((ffn_shards as f64) * width_fraction)
+    let ffn_keep = ((ffn_shards as f64) * ffn_fraction)
         .ceil()
         .clamp(1.0, ffn_shards as f64) as usize;
 
@@ -105,26 +122,6 @@ pub fn plan_width_submodel(
         ffn_fraction: (ffn_keep as f64) / (ffn_shards as f64),
         is_full_width,
     })
-}
-
-/// Reason a candidate output was allowed or blocked by [`authorize_emit`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EmitVerdict {
-    AllowFullWidth,
-    AllowVerifiedDraft,
-    DenyUnverifiedPartialWidth,
-}
-
-/// Enforces `RCR-9` Decision 3: no user-visible output may come from an unverified
-/// partial-width pass.
-pub fn authorize_emit(plan: &WidthSubmodelPlan, verified_by_full_model: bool) -> EmitVerdict {
-    if plan.is_full_width {
-        EmitVerdict::AllowFullWidth
-    } else if verified_by_full_model {
-        EmitVerdict::AllowVerifiedDraft
-    } else {
-        EmitVerdict::DenyUnverifiedPartialWidth
-    }
 }
 
 /// Dynamically promotes the draft width fraction upward when observed acceptance drops
@@ -167,18 +164,6 @@ mod tests {
         assert!(full.is_full_width);
         assert_eq!(full.active_q_heads().len(), 16);
         assert_eq!(full.active_ffn_shards.len(), 8);
-    }
-
-    #[test]
-    fn draft_only_guard_blocks_unverified_partial_width_output() {
-        let sub = plan_width_submodel(8, 4, 8, 0.5).unwrap();
-        assert_eq!(
-            authorize_emit(&sub, false),
-            EmitVerdict::DenyUnverifiedPartialWidth
-        );
-        assert_eq!(authorize_emit(&sub, true), EmitVerdict::AllowVerifiedDraft);
-        let full = plan_width_submodel(8, 4, 8, 1.0).unwrap();
-        assert_eq!(authorize_emit(&full, false), EmitVerdict::AllowFullWidth);
     }
 
     #[test]

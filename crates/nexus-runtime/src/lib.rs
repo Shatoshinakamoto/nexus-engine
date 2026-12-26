@@ -41,6 +41,8 @@ pub mod adapter_lifecycle;
 pub mod adapters;
 /// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing.
 pub mod agent_prompt_guards;
+/// RTM-13: `POST /v1/nexus/alternatives`, several answers from one reading of the prompt.
+mod alternatives_route;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
@@ -58,6 +60,9 @@ pub mod classical_quantum_math;
 pub mod cogentic;
 pub mod colibri_northpole_scheduler;
 pub mod connector_native;
+/// RTM-15: opt-in assembly-line workflow stations with Little's Law WIP sizing.
+// Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
+pub mod cube;
 /// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math core (immutable NTI-154 core untouched).
 pub mod direction_ablate;
 pub mod dynamic_slicing_and_tokens;
@@ -89,7 +94,7 @@ pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
 pub mod speculative_branch;
-/// RTM-13: opt-in superposed drafts cost gate and KV-budget planner (gated by RTM-6 width cost).
+/// RTM-13: several answers to one prompt in shared decode passes, with a cost gate and KV-budget planner.
 pub mod superposed_drafts;
 pub mod uacl_opt_in;
 /// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
@@ -100,10 +105,6 @@ pub mod video_produce;
 pub mod video_zero;
 /// RCR-9 (opt-in): draft-only width sub-model head/FFN mask planner with dynamic promotion.
 pub mod width_submodel;
-/// RTM-15: opt-in assembly-line workflow stations with Little's Law WIP sizing.
-pub mod workflow_stations;
-// Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
-pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
 /// Fits a shared LoRA adapter (three formats) to one model file (CSH-48).
 pub mod adapter_bind;
@@ -387,7 +388,10 @@ pub mod media_plan_hook;
 pub mod auto_plan;
 pub mod kv_attention;
 /// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
+pub mod kv_page_select;
 pub mod kv_store;
+/// SWP-W1 / SWP-W5: what each layer already knows about the next token and about the next layer's experts.
+pub mod layer_probe;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
@@ -520,6 +524,9 @@ pub mod speech_transcribe;
 pub mod speech_tts_worker;
 pub mod speech_vad;
 pub mod speech_voice_clone;
+mod speech_whisper_ggml;
+#[doc(hidden)]
+pub use speech_whisper_ggml::fuzz_whisper_ggml;
 mod stream;
 pub mod structured_ffn;
 pub mod supervised_service;

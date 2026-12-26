@@ -458,6 +458,24 @@ AR-20: [`2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`](../../Histo
 (flights off 84.8/87.6 s, on 12.7/13.8 s), [`2026-12-07_075221Z_runtime-prefix-flights_e2383b9`](../../HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md)
 (runtime_integration 65 passed, 0 failed, 3 ignored).
 
+### Attention over the shared prefix is computed once (RTM-10, 2026-12-26)
+
+Sessions that share prefix pages used to read those pages once per session in every decode step. For a small batch the
+runtime judged the work too small for its shared path, because it counted only the new tokens. It now counts the tokens
+each session already holds. With enough work, all sessions of a step go through one pass that reads each shared page
+once for all of them. Every number is the same, bit for bit.
+
+Qwen2.5-0.5B Q8_0, 4,096 shared tokens, one decode step, cloud, 4 vCPU ([run](@@RUN@@)):
+
+| Sessions | Before | Now | Faster |
+|---|---|---|---|
+| 1 | 45.1 ms | 44.7 ms | 1.0x |
+| 2 | 105.9 ms | 94.6 ms | 1.1x |
+| 4 | 227.2 ms | 110.3 ms | 2.1x |
+| 8 | 297.2 ms | 146.2 ms | 2.0x |
+
+On by default. `NEXUS_PREFILL_ATTN_ITEMS=0` gives the old path for comparison.
+
 ## 9. Supervisor isolation profiles and the orphan sweep - implemented, tested with real processes
 
 *Added 2026-11-29 (thread "Close remaining cloud-only gaps"); closes the `UNX-RUN-02` gap that the isolation profile and the orphan sweep were not reachable from the server.*

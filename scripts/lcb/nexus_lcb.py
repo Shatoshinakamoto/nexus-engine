@@ -13,6 +13,7 @@ Subcommands
     select   choose problems (release file, date window, platform, difficulty, count, seed) -> problems.jsonl
     gen      ask an endpoint for one or more samples per problem -> samples.jsonl (resumable)
     eval     grade samples in the sandbox -> results.jsonl
+    run      gen and eval at the same time: finished samples are graded while the next one is written (RTM-15)
     score    pass@1 (and pass@k), Wilson 95% interval, per difficulty -> summary.json
     compare  paired comparison of two results files on the same problems (bootstrap 95% interval of the delta)
     speed    BSL-0: tokens/s ratio (bootstrap 95% interval) and completion identity of two samples files
@@ -48,11 +49,13 @@ import math
 import os
 import pickle
 import pickletools
+import queue
 import random
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 import zlib
@@ -241,25 +244,31 @@ def think_counters(resp: dict) -> dict:
     return {k: raw[k] for k in ("tokens", "cues", "capped") if type(raw.get(k)) is int and 0 <= raw[k] <= 10**9}
 
 
-def call_endpoint(a, messages: list, seed: int) -> dict:
-    """One chat completion. API key from env var named by --api-key-env (never logged)."""
-    body = {"model": a.model, "messages": messages, "max_tokens": a.max_tokens, "temperature": a.temperature,
-            "top_p": a.top_p, "seed": seed, "stream": False}
-    # BML-11: a thinking cap for reasoning models on the native runtime. The field is sent only when it was asked for,
-    # so requests to every other endpoint stay as they were (accuracy_modes.py calls this without the option).
-    if getattr(a, "max_think_tokens", 0):
-        body["nexus_max_think_tokens"] = a.max_think_tokens
+def post_json(a, path: str, body: dict, limit: int) -> dict:
+    """Posts `body` to `path` of the endpoint and returns the decoded reply, reading at most `limit` bytes (CWE-400).
+    The API key comes from the environment variable named by --api-key-env and is never logged (CWE-532)."""
     headers = {"Content-Type": "application/json"}
     if a.api_key_env:
         key = os.environ.get(a.api_key_env)
         if not key:
             raise SystemExit(f"environment variable {a.api_key_env} is not set")
         headers["Authorization"] = f"Bearer {key}"
-    req = urllib.request.Request(a.endpoint.rstrip("/") + "/v1/chat/completions", data=json.dumps(body).encode(),
-                                 headers=headers, method="POST")
-    t0 = time.time()
+    req = urllib.request.Request(a.endpoint.rstrip("/") + path, data=json.dumps(body).encode(), headers=headers,
+                                 method="POST")
     with urllib.request.urlopen(req, timeout=a.request_timeout) as r:
-        resp = json.loads(r.read(MAX_COMPLETION_CHARS * 4))
+        return json.loads(r.read(limit))
+
+
+def call_endpoint(a, messages: list, seed: int) -> dict:
+    """One chat completion."""
+    body = {"model": a.model, "messages": messages, "max_tokens": a.max_tokens, "temperature": a.temperature,
+            "top_p": a.top_p, "seed": seed, "stream": False}
+    # BML-11: a thinking cap for reasoning models on the native runtime. The field is sent only when it was asked for,
+    # so requests to every other endpoint stay as they were (accuracy_modes.py calls this without the option).
+    if getattr(a, "max_think_tokens", 0):
+        body["nexus_max_think_tokens"] = a.max_think_tokens
+    t0 = time.time()
+    resp = post_json(a, "/v1/chat/completions", body, MAX_COMPLETION_CHARS * 4)
     choice = resp["choices"][0]
     text = choice["message"].get("content") or ""
     reasoning = choice["message"].get("reasoning_content") or ""
@@ -283,8 +292,28 @@ def system_message(extra: str | None) -> str:
     return SYSTEM_MESSAGE + (" " + clean if clean else "")
 
 
-def cmd_gen(a) -> int:
-    probs = [json.loads(l) for l in open(a.problems, encoding="utf-8")]
+def call_alternatives(a, messages: list, seed: int) -> list:
+    """RTM-13: all `--n` samples of one problem from one request (`/v1/nexus/alternatives` of the native runtime).
+
+    The prompt is read once and the answers are decoded together; answer i uses seed + i, as the separate requests of
+    `call_endpoint` do. Returns one dict per sample in the shape of `call_endpoint`; each gets an equal share of the
+    time, so that times still add up. Raises on any reply that does not hold exactly one answer per seed (CWE-20).
+    """
+    body = {"model": a.model, "messages": messages, "k": a.n, "seed": seed, "max_tokens": a.max_tokens,
+            "temperature": a.temperature, "top_p": a.top_p}
+    t0 = time.time()
+    resp = post_json(a, "/v1/nexus/alternatives", body, MAX_COMPLETION_CHARS * 4 * a.n)
+    share = round((time.time() - t0) / a.n, 3)
+    answers = resp["answers"]
+    if [x["seed"] for x in answers] != list(range(seed, seed + a.n)):
+        raise ValueError("answers do not match the seeds")
+    return [{"text": str(x["text"])[:MAX_COMPLETION_CHARS], "reasoning_chars": 0, "finish": x.get("finish_reason"),
+             "usage": {"prompt_tokens": resp.get("prompt_tokens", 0), "completion_tokens": x.get("tokens", 0)},
+             "seconds": share, "think": {}} for x in answers]
+
+
+def generate(a, probs: list, on_row=lambda row: None) -> None:
+    """Writes the missing samples of `probs` to a.out (resumable) and hands each new row to `on_row`."""
     out = Path(a.out)
     done = set()
     if out.exists():  # resumable: skip (question_id, sample) pairs already written
@@ -293,16 +322,26 @@ def cmd_gen(a) -> int:
             done.add((r["question_id"], r["sample"]))
     with open(out, "a", encoding="utf-8", newline="\n") as f:
         for p in probs:
-            for s in range(a.n):
-                if (p["question_id"], s) in done:
-                    continue
-                msgs = [{"role": "system", "content": system_message(a.extra_instruction)},
-                        {"role": "user", "content": build_prompt(p)}]
+            missing = [s for s in range(a.n) if (p["question_id"], s) not in done]
+            msgs = [{"role": "system", "content": system_message(a.extra_instruction)},
+                    {"role": "user", "content": build_prompt(p)}]
+            together = None
+            if missing and a.alternatives:
                 try:
-                    r = call_endpoint(a, msgs, a.seed + s)
-                    err = None
-                except Exception as e:  # noqa: BLE001 - record and continue; one failed call is one failed sample
-                    r, err = {"text": "", "finish": None, "usage": {}, "seconds": None, "reasoning_chars": 0}, type(e).__name__
+                    together = call_alternatives(a, msgs, a.seed)
+                except Exception as e:  # noqa: BLE001 - one failed call fails its samples, not the run
+                    together = type(e).__name__
+            for s in missing:
+                r, err = {"text": "", "finish": None, "usage": {}, "seconds": None, "reasoning_chars": 0}, None
+                if isinstance(together, str):
+                    err = together
+                elif together is not None:
+                    r = together[s]
+                else:
+                    try:
+                        r = call_endpoint(a, msgs, a.seed + s)
+                    except Exception as e:  # noqa: BLE001 - record and continue; one failed call is one failed sample
+                        err = type(e).__name__
                 row = {"question_id": p["question_id"], "sample": s, "code": extract_code(r["text"]),
                        "completion": r["text"], "finish": r["finish"], "usage": r["usage"],
                        "seconds": r["seconds"], "reasoning_chars": r["reasoning_chars"], "error": err}
@@ -311,6 +350,12 @@ def cmd_gen(a) -> int:
                 f.write(json.dumps(row) + "\n")
                 f.flush()
                 print(f"{p['question_id']} s{s} finish={r['finish']} t={r['seconds']} err={err}", file=sys.stderr)
+                on_row(row)
+
+
+def cmd_gen(a) -> int:
+    with open(a.problems, encoding="utf-8") as f:
+        generate(a, [json.loads(l) for l in f])
     return 0
 
 
@@ -327,35 +372,109 @@ def sandbox_prefix() -> list:
     return []
 
 
+def grade_sample(p: dict, s: dict, prefix: list, timeout: int) -> dict:
+    """Grades one sample `s` of problem `p` in the sandbox and returns its result row.
+
+    Security: the code is model-written and untrusted. It runs only in lcb_child.py, with `prefix` (no network), an
+    empty environment, a fresh temporary folder and time limits (CWE-94, CWE-400).
+    """
+    if not s["code"].strip():
+        res = {"passed": False, "n_tests": len(p["tests"]), "n_passed": 0, "error": "no code block"}
+    else:
+        job = {"code": s["code"], "tests": p["tests"], "fn_name": p.get("fn_name"), "timeout_s": timeout}
+        with tempfile.TemporaryDirectory(prefix="nexus-lcb-") as td:
+            try:
+                cp = subprocess.run(prefix + [sys.executable, "-I", str(CHILD)], input=json.dumps(job),
+                                    capture_output=True, text=True, cwd=td, env={"PATH": "/usr/bin:/bin"},
+                                    timeout=timeout * (len(p["tests"]) + 2) + 30)
+                res = json.loads(cp.stdout.strip().splitlines()[-1])
+            except (subprocess.TimeoutExpired, IndexError, ValueError) as e:
+                res = {"passed": False, "n_tests": len(p["tests"]), "n_passed": 0, "error": f"grader: {type(e).__name__}"}
+    res.update({"question_id": s["question_id"], "sample": s["sample"], "difficulty": p["difficulty"],
+                "platform": p["platform"], "contest_date": p["contest_date"]})
+    print(f"{s['question_id']} s{s['sample']} {'PASS' if res['passed'] else 'fail'} {res['error'] or ''}", file=sys.stderr)
+    return res
+
+
 def cmd_eval(a) -> int:
-    probs = {}
-    for l in open(a.problems, encoding="utf-8"):
-        p = json.loads(l)
-        probs[p["question_id"]] = p
+    with open(a.problems, encoding="utf-8") as f:
+        probs = {p["question_id"]: p for p in map(json.loads, f)}
     prefix = sandbox_prefix()
-    out = Path(a.out)
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        for l in open(a.samples, encoding="utf-8"):
-            s = json.loads(l)
-            p = probs.get(s["question_id"])
-            if p is None:
-                continue
-            if not s["code"].strip():
-                res = {"passed": False, "n_tests": len(p["tests"]), "n_passed": 0, "error": "no code block"}
-            else:
-                job = {"code": s["code"], "tests": p["tests"], "fn_name": p.get("fn_name"), "timeout_s": a.timeout}
-                with tempfile.TemporaryDirectory(prefix="nexus-lcb-") as td:
-                    try:
-                        cp = subprocess.run(prefix + [sys.executable, "-I", str(CHILD)], input=json.dumps(job),
-                                            capture_output=True, text=True, cwd=td, env={"PATH": "/usr/bin:/bin"},
-                                            timeout=a.timeout * (len(p["tests"]) + 2) + 30)
-                        res = json.loads(cp.stdout.strip().splitlines()[-1])
-                    except (subprocess.TimeoutExpired, IndexError, ValueError) as e:
-                        res = {"passed": False, "n_tests": len(p["tests"]), "n_passed": 0, "error": f"grader: {type(e).__name__}"}
-            res.update({"question_id": s["question_id"], "sample": s["sample"], "difficulty": p["difficulty"],
-                        "platform": p["platform"], "contest_date": p["contest_date"]})
-            f.write(json.dumps(res) + "\n")
-            print(f"{s['question_id']} s{s['sample']} {'PASS' if res['passed'] else 'fail'} {res['error'] or ''}", file=sys.stderr)
+    with open(a.out, "w", encoding="utf-8", newline="\n") as f, open(a.samples, encoding="utf-8") as samples:
+        for s in map(json.loads, samples):
+            if s["question_id"] in probs:
+                f.write(json.dumps(grade_sample(probs[s["question_id"]], s, prefix, a.timeout)) + "\n")
+    return 0
+
+
+# ----------------------------------------------------------------------------------------------- run (RTM-15)
+def cmd_run(a) -> int:
+    """RTM-15: writer and tester as two stations. The model writes the next sample while the last one is graded.
+
+    A bounded queue of --wip samples joins them, so a slow tester holds the writer back instead of piling up work
+    (CWE-400). `gen` and `eval` give the same two files one after the other. Resumable: graded samples are kept, and
+    written samples without a grade are graded first. Prints the time each station worked and the time of the whole.
+    """
+    with open(a.problems, encoding="utf-8") as f:
+        probs = [json.loads(l) for l in f]
+    by_id = {p["question_id"]: p for p in probs}
+    results = Path(a.results)
+
+    def rows(path: Path) -> list:
+        if not path.exists():
+            return []
+        with open(path, encoding="utf-8") as fh:
+            return [json.loads(l) for l in fh]
+
+    graded = {(r["question_id"], r["sample"]) for r in rows(results)}
+    waiting = [r for r in rows(Path(a.out))
+               if r["question_id"] in by_id and (r["question_id"], r["sample"]) not in graded]
+    prefix = sandbox_prefix()
+    line = queue.Queue(maxsize=a.wip)
+    stats = {"samples": 0, "passed": 0, "test_seconds": 0.0, "writer_waited_seconds": 0.0}
+    failure = []
+
+    def tester() -> None:
+        with open(results, "a", encoding="utf-8", newline="\n") as f:
+            while (s := line.get()) is not None:
+                if failure:
+                    continue  # keep emptying the queue, so that the writer never blocks on a stopped tester
+                t0 = time.monotonic()
+                try:
+                    res = grade_sample(by_id[s["question_id"]], s, prefix, a.timeout)
+                    f.write(json.dumps(res) + "\n")
+                    f.flush()
+                except Exception as e:  # noqa: BLE001 - reported below; a lost grade must not look like a finished run
+                    failure.append(e)
+                    continue
+                stats["samples"] += 1
+                stats["passed"] += int(bool(res["passed"]))
+                stats["test_seconds"] += time.monotonic() - t0
+
+    def hand_over(row: dict) -> None:
+        if failure:
+            raise SystemExit(f"grading stopped: {type(failure[0]).__name__}")
+        t0 = time.monotonic()
+        line.put(row)
+        stats["writer_waited_seconds"] += time.monotonic() - t0
+
+    start = time.monotonic()
+    worker = threading.Thread(target=tester, name="lcb-tester")
+    worker.start()
+    try:
+        for row in waiting:
+            hand_over(row)
+        generate(a, probs, hand_over)
+        written = time.monotonic() - start
+    finally:
+        line.put(None)
+        worker.join()
+    if failure:
+        raise SystemExit(f"grading stopped: {type(failure[0]).__name__}")
+    wall = time.monotonic() - start
+    stats |= {"write_seconds": written - stats["writer_waited_seconds"], "wall_seconds": wall,
+              "samples_per_hour": 3600 * stats["samples"] / wall if wall > 0 else 0.0}
+    print(json.dumps({k: round(v, 3) for k, v in stats.items()}))
     return 0
 
 
@@ -499,17 +618,23 @@ def main(argv=None) -> int:
     s.add_argument("--platform", nargs="*", choices=["atcoder", "leetcode", "codeforces"])
     s.add_argument("--difficulty", nargs="*", choices=["easy", "medium", "hard"])
     s.add_argument("--count", type=int, default=0); s.add_argument("--seed", type=int, default=0)
-    g = sp.add_parser("gen")
-    g.add_argument("--problems", required=True); g.add_argument("--out", required=True)
-    g.add_argument("--endpoint", required=True); g.add_argument("--model", required=True)
-    g.add_argument("--api-key-env"); g.add_argument("--n", type=int, default=1)
-    g.add_argument("--temperature", type=float, default=0.2); g.add_argument("--top-p", type=float, default=0.95)
-    g.add_argument("--max-tokens", type=int, default=2000); g.add_argument("--seed", type=int, default=0)
-    g.add_argument("--request-timeout", type=int, default=7200)
-    g.add_argument("--extra-instruction", default=None,
-                   help="text appended to the system message (prompt-style studies such as NTI-7); off by default")
-    g.add_argument("--max-think-tokens", type=int, default=0,
-                   help="most tokens in the model's <think> block (native runtime, BML-11); 0 = no cap, the default")
+    w = sp.add_parser("run", help="RTM-15: gen and eval at the same time")
+    w.add_argument("--results", required=True, help="results.jsonl (gen's --out holds the samples)")
+    w.add_argument("--wip", type=int, default=2, help="samples that may wait for grading, 1 to 64 (default 2)")
+    w.add_argument("--timeout", type=int, default=6)
+    for g in (sp.add_parser("gen"), w):
+        g.add_argument("--problems", required=True); g.add_argument("--out", required=True)
+        g.add_argument("--endpoint", required=True); g.add_argument("--model", required=True)
+        g.add_argument("--api-key-env"); g.add_argument("--n", type=int, default=1)
+        g.add_argument("--temperature", type=float, default=0.2); g.add_argument("--top-p", type=float, default=0.95)
+        g.add_argument("--max-tokens", type=int, default=2000); g.add_argument("--seed", type=int, default=0)
+        g.add_argument("--request-timeout", type=int, default=7200)
+        g.add_argument("--extra-instruction", default=None,
+                       help="text appended to the system message (prompt-style studies such as NTI-7); off by default")
+        g.add_argument("--max-think-tokens", type=int, default=0,
+                       help="most tokens in the model's <think> block (native runtime, BML-11); 0 = no cap, the default")
+        g.add_argument("--alternatives", action="store_true",
+                       help="ask for all --n samples of a problem in one request (native runtime, RTM-13; n up to 8)")
     e = sp.add_parser("eval")
     e.add_argument("--problems", required=True); e.add_argument("--samples", required=True); e.add_argument("--out", required=True)
     e.add_argument("--timeout", type=int, default=6)
@@ -524,7 +649,11 @@ def main(argv=None) -> int:
         raise SystemExit("--n and --max-tokens must be >= 1")
     if not 0 <= getattr(a, "max_think_tokens", 0) <= MAX_THINK_CAP:
         raise SystemExit(f"--max-think-tokens must be 0 to {MAX_THINK_CAP}")
-    return {"fetch": cmd_fetch, "select": cmd_select, "gen": cmd_gen, "eval": cmd_eval, "score": cmd_score,
+    if getattr(a, "alternatives", False) and (a.n > 8 or a.max_think_tokens):
+        raise SystemExit("--alternatives takes --n up to 8 and no --max-think-tokens")
+    if not 1 <= getattr(a, "wip", 1) <= 64:
+        raise SystemExit("--wip must be 1 to 64")
+    return {"fetch": cmd_fetch, "select": cmd_select, "gen": cmd_gen, "eval": cmd_eval, "run": cmd_run, "score": cmd_score,
             "compare": cmd_compare, "speed": cmd_speed}[a.cmd](a)
 
 

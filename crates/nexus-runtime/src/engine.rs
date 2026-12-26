@@ -94,6 +94,8 @@ fn prefill_subchunk() -> usize {
 
 /// NRT-4: most threads [`NexusEngine::prefetch_tensors`] uses to page weights in (reads in flight, `CWE-400`).
 const PREFETCH_THREADS: usize = 32;
+/// SWP-W5: most items of one batch whose experts are guessed ahead (bounds the extra router work, CWE-400).
+const MAX_GUESSING_ITEMS: usize = 16;
 /// NRT-4: size of one prefetch work item.
 const PREFETCH_PIECE_BYTES: usize = 1 << 20;
 
@@ -481,6 +483,8 @@ pub(crate) struct PrefixCache {
     /// MPX-10: finished sessions kept for a short time under a random id (cleared with the prefix cache, since
     /// both hold KV computed with the current weights).
     pub(crate) linger: crate::linger::LingerStore,
+    /// SWP-R5: whole session states after a prompt prefix, for prompts that grow from call to call.
+    snapshots: StateSnapshots,
     /// NXDB-32: persistent prefix folder for this model (opt-in, `NEXUS_PREFIX_DISK_DIR`). Dropped by `clear`, so an
     /// engine whose weights, adapter or gate changed never reads or writes disk prefixes again.
     disk: Option<std::sync::Arc<crate::prefix_disk::PrefixDisk>>,
@@ -521,11 +525,78 @@ fn persist_prefix(
     drop(spawned);
 }
 
+/// SWP-R5: most states [`StateSnapshots`] keeps (one per growing prompt that is in use at a time).
+const MAX_STATE_SNAPSHOTS: usize = 4;
+/// SWP-R5: most bytes of recurrent state and KV the kept states may hold together.
+const MAX_SNAPSHOT_BYTES: usize = 1024 * 1024 * 1024;
+
+/// SWP-R5: complete inference states (KV pages and recurrent states) right after a known list of tokens. A recurrent
+/// state cannot be cut back to a shared prefix, so [`PrefixCache`]'s pages never serve Mamba or hybrid models; a state
+/// saved exactly at the point where the next prompt continues does.
+///
+/// # Security
+/// A state is only handed out for a prompt that starts with exactly its tokens (compared in full, CWE-345), never
+/// leaves the process, and count and bytes are capped, oldest first (CWE-400). Cleared with the prefix cache when
+/// weights, adapter or KV format change.
+#[derive(Default)]
+struct StateSnapshots {
+    entries: Vec<(Vec<u32>, InferenceState)>,
+}
+
+impl StateSnapshots {
+    fn bytes(state: &InferenceState) -> usize {
+        let kv: usize = state
+            .kv_caches
+            .iter()
+            .flatten()
+            .map(KvLayerCache::stored_bytes)
+            .sum();
+        let ssm: usize = state
+            .ssm_states
+            .iter()
+            .flatten()
+            .map(|s| (s.conv_state.len() + s.ssm_state.len()) * std::mem::size_of::<f32>())
+            .sum();
+        kv + ssm
+    }
+
+    /// The state after the longest saved prefix of `prompt` (at least one token is always left to run, for logits).
+    fn lookup(&mut self, prompt: &[u32]) -> Option<(usize, InferenceState)> {
+        let (i, _) = self
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(_, (t, _))| t.len() < prompt.len() && prompt.starts_with(t))
+            .max_by_key(|(_, (t, _))| t.len())?;
+        // Most recently used last.
+        let e = self.entries.remove(i);
+        let found = (e.0.len(), e.1.clone());
+        self.entries.push(e);
+        Some(found)
+    }
+
+    /// Saves `state` for `tokens`. A state whose tokens are a prefix of the new one is replaced: the growing prompt
+    /// has moved past it.
+    fn insert(&mut self, tokens: &[u32], state: &InferenceState) {
+        let size = Self::bytes(state);
+        if tokens.is_empty() || size > MAX_SNAPSHOT_BYTES {
+            return;
+        }
+        self.entries.retain(|(t, _)| !tokens.starts_with(t));
+        self.entries.push((tokens.to_vec(), state.clone()));
+        let mut total: usize = self.entries.iter().map(|(_, s)| Self::bytes(s)).sum();
+        while self.entries.len() > MAX_STATE_SNAPSHOTS || total > MAX_SNAPSHOT_BYTES {
+            total -= Self::bytes(&self.entries.remove(0).1);
+        }
+    }
+}
+
 impl PrefixCache {
     /// Drops every cached prefix and lingering session (their KV was computed with weights that are about to change).
     fn clear(&mut self) {
         self.entries.clear();
         self.linger.clear();
+        self.snapshots.entries.clear();
         self.flights.clear();
         // NXDB-32: KV on disk was computed with the weights that are about to change; stop using it for this engine.
         self.disk = None;
@@ -911,6 +982,111 @@ pub struct KvLayerCache {
     /// BML-6: a multi-head latent attention (MLA) cache. One row per token (`[latent ; shared rotary key]`) serves as
     /// both key and value, so it is stored once, in `k_pages`; `v_pages` stays empty.
     latent: bool,
+    /// SWP-R6: key bounds of the first full pages, built on demand when page selection is on (empty otherwise).
+    key_bounds: Vec<std::sync::Arc<Vec<f32>>>,
+}
+
+/// SWP-R6 / RCR-9: attention of one query over the pages [`crate::kv_page_select`] picks per head, with only the
+/// draft pass's heads active. The softmax runs over the attended tokens. Returns `None` when nothing would be left
+/// out (short context, all heads), so the caller takes the exact path.
+///
+/// # Errors
+/// The kernel's own shape errors.
+///
+/// # Security
+/// Page numbers come from [`KvLayerCache::key_bounds`], which never counts past the pages held, and the kernel checks
+/// every page it gets (CWE-125); each head writes its own output slice (CWE-362).
+fn attend_selected(
+    q: &[f32],
+    cache: &mut KvLayerCache,
+    live_len: usize,
+    (n_q, n_kv, head_dim): (usize, usize, usize),
+    opts: AttentionOptions<'_>,
+    draft: Option<WidthDraftPass>,
+    percent: u8,
+) -> Result<Option<Vec<f32>>> {
+    if n_kv == 0 || head_dim == 0 || !n_q.is_multiple_of(n_kv) || q.len() != n_q * head_dim {
+        return Ok(None);
+    }
+    let group = n_q / n_kv;
+    let active = draft.map_or(n_q, |d| d.kv_heads.clamp(1, n_kv) * group);
+    let select = percent > 0
+        && opts.window.is_none()
+        && live_len == cache.seq_len
+        && live_len >= crate::kv_page_select::MIN_TOKENS;
+    let bounds: Vec<std::sync::Arc<Vec<f32>>> = if select {
+        cache
+            .key_bounds(head_dim)
+            .map(<[_]>::to_vec)
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    if bounds.is_empty() && active == n_q {
+        return Ok(None);
+    }
+    let (kc, vc) = cache.page_views();
+    let kp: Vec<&[f32]> = kc.iter().map(|c| c.as_ref()).collect();
+    let vp: Vec<&[f32]> = vc.iter().map(|c| c.as_ref()).collect();
+    let full = bounds.len();
+    // Tokens after the last full page are always attended.
+    let rest = if full > 0 {
+        live_len - full * KV_PAGE_TOKENS
+    } else {
+        live_len
+    };
+    let run_head = |h: usize, chunk: &mut [f32]| -> Result<()> {
+        let (k, v, len) = if full > 0 {
+            let pages = crate::kv_page_select::select_pages(
+                &q[h * head_dim..(h + 1) * head_dim],
+                &bounds,
+                h / group,
+                percent,
+            );
+            let tail = full..kp.len();
+            let k: Vec<&[f32]> = pages
+                .iter()
+                .copied()
+                .chain(tail.clone())
+                .map(|p| kp[p])
+                .collect();
+            let v: Vec<&[f32]> = pages.iter().copied().chain(tail).map(|p| vp[p]).collect();
+            (k, v, pages.len() * KV_PAGE_TOKENS + rest)
+        } else {
+            (kp.clone(), vp.clone(), live_len)
+        };
+        gqa_attention_step_paged_heads(
+            q,
+            &k,
+            &v,
+            KV_PAGE_TOKENS,
+            len,
+            n_q,
+            n_kv,
+            head_dim,
+            opts,
+            h..h + 1,
+            chunk,
+        )
+        .map_err(RuntimeError::from)
+    };
+    let mut out = vec![0.0f32; n_q * head_dim];
+    let shards: Vec<(usize, &mut [f32])> = out
+        .chunks_exact_mut(head_dim)
+        .enumerate()
+        .take(active)
+        .collect();
+    if crate::matvec_threads() > 1
+        && parallel_attention_enabled()
+        && live_len * active * head_dim >= attn_parallel_min_work()
+    {
+        crate::matvec_pool::run_shards(shards, |(h, chunk)| run_head(h, chunk))?;
+    } else {
+        for (h, chunk) in shards {
+            run_head(h, chunk)?;
+        }
+    }
+    Ok(Some(out))
 }
 
 /// AR-07: tokens kept beyond the attention window, so a speculative rollback or a short rewind still finds the
@@ -954,7 +1130,29 @@ impl KvLayerCache {
             base: 0,
             reclaim_window: None,
             latent: false,
+            key_bounds: Vec::new(),
         }
+    }
+
+    /// SWP-R6: brings the per-page key bounds up to the last full page and returns them, or `None` when this cache
+    /// cannot select pages (compressed or latent rows, freed front pages, or an odd head size). Full pages never
+    /// change while they are in the cache ([`Self::truncate`] and [`Self::reset`] drop their bounds), so each page is
+    /// scanned once.
+    fn key_bounds(&mut self, head_dim: usize) -> Option<&[std::sync::Arc<Vec<f32>>]> {
+        if self.latent || self.base > 0 || self.store != crate::kv_store::KvStore::F32 {
+            return None;
+        }
+        let full = (self.seq_len / KV_PAGE_TOKENS).min(self.k_pages.len());
+        for p in self.key_bounds.len()..full {
+            let b = crate::kv_page_select::page_bounds(
+                self.k_pages[p].as_f32()?,
+                KV_PAGE_TOKENS,
+                self.kv_stride,
+                head_dim,
+            )?;
+            self.key_bounds.push(std::sync::Arc::new(b));
+        }
+        self.key_bounds.get(..full)
     }
 
     /// BML-6: creates an empty MLA cache: one row of `rank` latent values plus `rope_dim` shared rotary key values per
@@ -1163,6 +1361,8 @@ impl KvLayerCache {
         self.k_pages.truncate(pages);
         self.v_pages.truncate(pages);
         self.seq_len = new_len;
+        // SWP-R6: a page that is no longer full will be written again, so its bounds are stale.
+        self.key_bounds.truncate(new_len / KV_PAGE_TOKENS);
         // Page 0 is being rewritten: the centre is recomputed when it fills again (later pages were dropped).
         if new_len < KV_PAGE_TOKENS {
             self.centre = None;
@@ -1254,6 +1454,7 @@ impl KvLayerCache {
     pub fn reset(&mut self) {
         self.k_pages.clear();
         self.v_pages.clear();
+        self.key_bounds.clear();
         self.seq_len = 0;
         self.centre = None;
         self.base = 0;
@@ -1405,6 +1606,20 @@ pub struct InferenceState {
     /// BSL-13: true while `forward_chain` runs over 2+ tokens (prompt processing, speculative verification), where
     /// the lossy route tail skip must never apply.
     pub(crate) in_chain: bool,
+    /// RCR-9: while a width draft runs, how many of the first query heads attend (the others give zeros) and the
+    /// share of KV pages they read. `None` for every normal pass.
+    pub(crate) width_draft: Option<WidthDraftPass>,
+    /// SWP-W5: while set, each sparse MoE block writes the experts it picked here ([`crate::layer_probe`]).
+    pub(crate) route_tap: Option<Vec<usize>>,
+}
+
+/// RCR-9: the attention side of one draft pass at reduced width (see [`NexusEngine::width_drafts`]).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct WidthDraftPass {
+    /// Key heads that stay active, counted from the first; each keeps all its query heads.
+    pub(crate) kv_heads: usize,
+    /// Share of KV pages attended, percent ([`crate::kv_page_select`]); `0` = every page.
+    pub(crate) page_percent: u8,
 }
 
 /// BSL-4 step 2b: most positions [`InferenceState::hidden_tap`] keeps between two drafter syncs (oldest dropped
@@ -1757,6 +1972,8 @@ pub struct NexusEngine {
     prefix_cache: std::sync::Mutex<PrefixCache>,
     /// KV page format for new sessions (`crate::kv_store::KvStore` as u8); from `NEXUS_KV_DTYPE`, default f32.
     kv_store: std::sync::atomic::AtomicU8,
+    /// SWP-R6: share of KV pages one decode step attends, percent (`0` = all); from `NEXUS_KV_PAGE_SELECT`.
+    kv_page_select: std::sync::atomic::AtomicU8,
     /// AR-07: free out-of-window KV pages of sliding-window layers in new sessions; from `NEXUS_KV_SWA_RECLAIM`.
     swa_reclaim: std::sync::atomic::AtomicBool,
     /// RTM-6: measured verification pass time per width, shared by this model's sessions (adaptive drafting).
@@ -2562,6 +2779,9 @@ impl NexusEngine {
             gpu_q8_probe_failure: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
+            kv_page_select: std::sync::atomic::AtomicU8::new(
+                crate::kv_page_select::percent_from_env(),
+            ),
             kv_store: std::sync::atomic::AtomicU8::new(
                 crate::kv_store::KvStore::from_env().as_u8(),
             ),
@@ -3738,6 +3958,8 @@ impl NexusEngine {
             gate: None,
             gate_profile: None,
             expert_offload: None,
+            width_draft: None,
+            route_tap: None,
             ssm_trail: None,
             hidden_tap: None,
             in_chain: false,
@@ -3903,6 +4125,10 @@ impl NexusEngine {
             // NRT-4: page this layer's attention / router / shared weights in with a deep read queue first (only for
             // models larger than RAM, see `prefetch_on`).
             self.prefetch_layer_dense(layer);
+            if self.guesses_experts(layer) {
+                let guess = self.guess_experts(layer, hidden, state);
+                self.read_ahead_experts(layer, guess.ok().flatten().into_iter().flatten());
+            }
             match layer.kind {
                 LayerKind::AttentionMlp => {
                     let t0 = layer_profile::start();
@@ -5353,6 +5579,40 @@ impl NexusEngine {
         result.map(|()| drafts)
     }
 
+    /// RCR-9: greedy drafts from this model at reduced width: every layer runs, but only the plan's first key heads
+    /// attend (over `page_percent` of the KV pages) and only the strongest neurons of each dense FFN run (the NNS-5
+    /// predicted FFN; layers it does not support run in full). The state is back at `pos` when this returns.
+    ///
+    /// # Security
+    /// Draft-only (plan Decision 3): the tokens are proposals for the full-width pass that follows. The narrow
+    /// settings live on the state and are removed whatever happens, so no later pass can inherit them (CWE-664).
+    pub(crate) fn width_drafts(
+        &self,
+        first: u32,
+        pos: usize,
+        state: &mut InferenceState,
+        plan: &crate::width_submodel::WidthSubmodelPlan,
+        page_percent: u8,
+        n: usize,
+    ) -> Result<Vec<u32>> {
+        let gate = state.gate;
+        if plan.ffn_fraction < 1.0 {
+            state.gate = Some(crate::neuro_gate::ActivationGate {
+                mode: crate::neuro_gate::GateMode::Predict(plan.ffn_fraction.max(0.05) as f32),
+                profile: false,
+            });
+        }
+        state.width_draft = Some(WidthDraftPass {
+            kv_heads: plan.active_kv_heads.len(),
+            page_percent,
+        });
+        let layers = self.file.manifest().layers.len();
+        let r = self.early_exit_drafts(first, pos, state, layers, n);
+        state.width_draft = None;
+        state.gate = gate;
+        r
+    }
+
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
     pub(crate) fn logits_from_hidden(
         &self,
@@ -6147,6 +6407,14 @@ impl NexusEngine {
             let mut scratch = vec![0.0f32; hs];
             let t_attn = layer_profile::start();
             self.prefetch_layer_dense(layer);
+            if self.guesses_experts(layer) {
+                let mut union = std::collections::BTreeSet::new();
+                for (it, h) in items.iter().zip(hidden.iter()).take(MAX_GUESSING_ITEMS) {
+                    let guess = self.guess_experts(layer, h, states[it.state]);
+                    union.extend(guess.ok().flatten().into_iter().flatten());
+                }
+                self.read_ahead_experts(layer, union);
+            }
             if layer.kind == LayerKind::GatedDeltaNet {
                 // BSL-4 step 1: Gated DeltaNet mixer, same arithmetic per item as `run_gated_delta_block`.
                 self.batch_gated_delta_block(
@@ -6272,7 +6540,7 @@ impl NexusEngine {
                 };
                 count_matvecs(states, 2);
                 let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
-                if self.prefill_attention_all_items(layer, n, states) {
+                if self.prefill_attention_all_items(layer, items, states) {
                     // LAT-11: append every item's key/value first (in order, recording the cache length each item
                     // would have seen), then attend all items at once over the pool, items x head ranges.
                     let mut rotated = Vec::with_capacity(n);
@@ -7075,13 +7343,16 @@ impl NexusEngine {
     fn prefill_attention_all_items(
         &self,
         layer: &LayerDescriptor,
-        n: usize,
+        items: &[BatchToken],
         states: &[&mut InferenceState],
     ) -> bool {
+        let n = items.len();
         if n < 2
             || !prefill_attn_items_enabled()
             || !parallel_attention_enabled()
             || crate::matvec_threads() < 2
+            // SWP-R6: page selection works per query on the item-by-item path.
+            || self.kv_page_select() > 0
         {
             return false;
         }
@@ -7089,9 +7360,16 @@ impl NexusEngine {
         let Some(cache_pos) = variant.kv_source_layer(layer.index) else {
             return false;
         };
-        // The prompt grows the cache by n, so the attended span is at least n per item on average.
+        // Attended tokens: every item reads what its sequence already holds (RTM-10: a decode batch of a few sessions
+        // on a long shared prompt is large work, not `n * n`), and a prompt block grows its own span by n.
+        let held: usize = items
+            .iter()
+            .filter_map(|it| states.get(it.state)?.kv_caches.get(cache_pos)?.as_ref())
+            .fold(0usize, |sum, c| sum.saturating_add(c.seq_len));
+        let grown = n.saturating_mul(n) / 2;
         let (n_q, _, head_dim) = self.attn_geometry(layer);
-        if n.saturating_mul(n).saturating_mul(n_q * head_dim) / 2 < prefill_attn_items_min_work() {
+        let work = held.saturating_add(grown).saturating_mul(n_q * head_dim);
+        if work < prefill_attn_items_min_work() {
             return false;
         }
         states.iter().all(|st| {
@@ -7475,6 +7753,27 @@ impl NexusEngine {
                 )?;
             }
             return Ok(attn_out);
+        }
+        // SWP-R6 / RCR-9: a decode step on a long context may read only the best pages, and a draft pass only some
+        // heads. A chain of 2+ tokens (prompt, verification) always gets full attention.
+        let draft = state.width_draft;
+        let percent = match draft {
+            Some(d) => d.page_percent,
+            None if state.in_chain => 0,
+            None => self.kv_page_select(),
+        };
+        if draft.is_some() || percent > 0 {
+            if let Some(out) = attend_selected(
+                q,
+                kv_cache,
+                live_len,
+                (n_q, n_kv, head_dim),
+                opts,
+                draft,
+                percent,
+            )? {
+                return Ok(out);
+            }
         }
         // SECURITY: page gather is bounds-checked inside the kernel (CWE-125); same arithmetic as contiguous.
         let (kc, vc) = kv_cache.page_views();
@@ -8466,6 +8765,69 @@ impl NexusEngine {
         route_experts_with(routing, logits, bias, top_k)
     }
 
+    /// SWP-W5: whether the ordered reader (DRV-6) fetches the experts `layer` will probably pick while its attention
+    /// still runs. Off unless `NEXUS_EXPERT_GUESS=1|on|true` and the reader is on. Only what is read ahead changes, never
+    /// a result: the router still decides after the attention, and an expert that was not guessed is read then.
+    fn guesses_experts(&self, layer: &LayerDescriptor) -> bool {
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let on = *ON.get_or_init(|| {
+            matches!(
+                std::env::var("NEXUS_EXPERT_GUESS").as_deref(),
+                Ok("1") | Ok("on") | Ok("true")
+            )
+        });
+        on && layer.tensors.contains_key("router") && self.ordered_reader().is_some()
+    }
+
+    /// SWP-W5: gives the guessed `experts` of `layer` to the ordered reader as one job. An empty guess (also what a
+    /// failed one becomes: the layer reports a real fault itself) reads nothing.
+    fn read_ahead_experts(
+        &self,
+        layer: &LayerDescriptor,
+        experts: impl IntoIterator<Item = usize>,
+    ) {
+        let names: Vec<&str> = experts
+            .into_iter()
+            .flat_map(|e| ["gate_proj", "up_proj", "down_proj"].map(|p| format!("expert.{e}.{p}")))
+            .filter_map(|role| layer.tensors.get(&role).map(String::as_str))
+            .collect();
+        if let (false, Some(reader)) = (names.is_empty(), self.ordered_reader()) {
+            reader.submit(self.tensor_ranges(&names));
+        }
+    }
+
+    /// SWP-W5: the experts `layer` would pick for this residual stream, or `None` for a layer without a router. It is
+    /// a guess when `hidden` does not hold the layer's own attention yet; nothing is run or changed.
+    ///
+    /// # Errors
+    /// Missing tensors, or a hidden vector of the wrong length.
+    pub(crate) fn guess_experts(
+        &self,
+        layer: &LayerDescriptor,
+        hidden: &[f32],
+        state: &mut InferenceState,
+    ) -> Result<Option<Vec<usize>>> {
+        let Some(router) = layer.tensors.get("router") else {
+            return Ok(None);
+        };
+        let arch = &self.file.manifest().architecture;
+        let experts = self.tensor_out_rows(router)?;
+        let top_k = layer
+            .top_k
+            .or(arch.num_experts_per_tok)
+            .unwrap_or(2)
+            .min(experts)
+            .max(1);
+        let mut normed = vec![0.0f32; arch.hidden_size];
+        let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
+        rmsnorm(hidden, ffn_norm, arch.rms_norm_eps, &mut normed)?;
+        let mut logits = vec![0.0f32; experts];
+        self.linear(router, &normed, &mut logits, state)?;
+        self.add_bias(layer, "router_bias", &mut logits)?;
+        let picked = self.route_experts(layer, &logits, top_k)?;
+        Ok(Some(picked.into_iter().map(|(e, _)| e).collect()))
+    }
+
     /// Executes the dense SwiGLU MLP block + residual.
     fn run_dense_mlp_block(
         &self,
@@ -8896,6 +9258,10 @@ impl NexusEngine {
         self.add_bias(layer, "router_bias", &mut router_logits)?;
 
         let mut selected = self.route_experts(layer, &router_logits, top_k)?;
+        if let Some(tap) = state.route_tap.as_mut() {
+            tap.clear();
+            tap.extend(selected.iter().map(|(e, _)| *e));
+        }
         // NNS-3: optionally skip the weakest routed experts of this token (off by default).
         if let Some(mass) = self.expert_mass() {
             crate::neuro_gate::trim_experts(&mut selected, mass);
@@ -9797,6 +10163,45 @@ impl NexusEngine {
         Ok(session.finish(&mut on_token))
     }
 
+    /// SWP-R5: generates for a prompt whose first `stable` tokens will also start later prompts. The state right after
+    /// those tokens is kept, and a kept state of an earlier, shorter prompt is continued, so only new tokens are read.
+    /// Works for recurrent and hybrid models, whose state the prefix cache cannot share. The answer equals
+    /// [`Self::generate`]'s for the same tokens; `cached_prompt_tokens` says how many were not read again.
+    ///
+    /// # Errors
+    /// The same as [`Self::begin_session`].
+    pub fn generate_with_snapshot(
+        &self,
+        prompt_ids: Vec<u32>,
+        stable: usize,
+        params: &GenParams,
+    ) -> Result<GenerationResult> {
+        let mut s = self.begin_session_inner(prompt_ids, params, SpecOptions::off(), false)?;
+        // SECURITY: a state computed under a request adapter is another model's state; it is neither used nor kept.
+        let share = s.state.adapter.is_none();
+        let lock = || self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        if share {
+            if let Some((n, st)) = lock().snapshots.lookup(&s.prompt_ids) {
+                s.state = st;
+                s.prefill_pos = n;
+                s.cached_prefix_tokens = n;
+            }
+        }
+        let stable = stable.min(s.prompt_ids.len().saturating_sub(1));
+        if stable > s.prefill_pos {
+            s.prefill(stable - s.prefill_pos)?;
+            if share {
+                lock().snapshots.insert(&s.prompt_ids[..stable], &s.state);
+            }
+        }
+        while !s.prefill(usize::MAX)? {}
+        let mut quiet = |_: u32, _: &str| true;
+        while !s.is_done() {
+            s.step(&mut quiet)?;
+        }
+        Ok(s.finish(&mut quiet))
+    }
+
     /// Starts a stepwise generation [`GenSession`]. The serial `generate*` calls and the continuous-batching
     /// scheduler both drive this one implementation, so their token streams cannot diverge.
     /// Turns the prefix cache on (`entries` 1..=64, at most `max_tokens` cached prompt tokens in total) or off (`0`).
@@ -9956,6 +10361,21 @@ impl NexusEngine {
             .store(on, std::sync::atomic::Ordering::Relaxed);
     }
 
+    /// SWP-R6: the share of KV pages one decode step attends, percent; `0` means all of them (exact, the default).
+    pub fn kv_page_select(&self) -> u8 {
+        self.kv_page_select
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// SWP-R6: attends only the `percent` best KV pages per head in decode steps on long contexts (opt-in; it can
+    /// change the answer). Values outside `5..=99` turn it off. Prompts are always read with full attention.
+    pub fn set_kv_page_select(&self, percent: u8) {
+        self.kv_page_select.store(
+            crate::kv_page_select::normalise_percent(percent),
+            std::sync::atomic::Ordering::Relaxed,
+        );
+    }
+
     /// Selects the KV page format for new sessions (opt-in compression; existing sessions keep theirs).
     pub fn set_kv_store(&self, store: crate::kv_store::KvStore) {
         let old = self
@@ -9964,11 +10384,9 @@ impl NexusEngine {
         if old != store.as_u8() {
             // LC-40: cached prefixes hold pages in the old format; a new session must get pages of the format it
             // asked for (memory accounting and the compressed store's guarantees), so drop them.
-            self.prefix_cache
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .entries
-                .clear();
+            let mut c = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+            c.entries.clear();
+            c.snapshots.entries.clear();
         }
     }
 
@@ -10122,13 +10540,31 @@ impl NexusEngine {
             }
             _ => None,
         };
+        // RCR-9: a width draft runs every layer on the live state, so it needs a state that can be cut back.
+        let width = match (
+            spec_enabled && attention_only && early_exit.is_none(),
+            spec.width,
+        ) {
+            (true, Some(w)) => {
+                spec.lookup.validate().map_err(RuntimeError::InvalidInput)?;
+                WidthRun::new(
+                    w,
+                    arch.num_attention_heads,
+                    arch.num_kv_heads,
+                    spec.lookup.draft_m.min(MAX_EARLY_EXIT_DRAFT),
+                )
+                // MLA models have no key heads to cut, and a full-width "draft" would only repeat the real pass.
+                .filter(|r| arch.variant.mla.is_none() && !r.plan.is_full_width)
+            }
+            _ => None,
+        };
         // UNX-RUN-15 / N3: an attached draft model takes the drafting role when speculation is otherwise lossless
         // (greedy, no penalty, attention-only) and no explicit early-exit mode was asked for.
         let greedy_ok = params.temperature <= 0.0
             && (params.repetition_penalty - 1.0).abs() <= 1e-6
             && state.ssm_states.iter().all(Option::is_none);
         let draft_run = match (
-            spec.allow_draft_model && greedy_ok && early_exit.is_none(),
+            spec.allow_draft_model && greedy_ok && early_exit.is_none() && width.is_none(),
             self.draft_model(),
         ) {
             (true, Some(engine)) => {
@@ -10150,10 +10586,15 @@ impl NexusEngine {
         // BSL-1 (Basalt plan): `NEXUS_SPECULATIVE=suffix` swaps the linear-scan drafter for the indexed suffix drafter.
         let use_suffix = spec_enabled
             && early_exit.is_none()
+            && spec.width.is_none()
             && draft_run.is_none()
             && crate::spec_suffix::selected();
         // BSL-4 step 2b: `NEXUS_SPECULATIVE=mtp` drafts with the model's own MTP block when it has one (else plain).
-        let use_mtp = spec_enabled && early_exit.is_none() && draft_run.is_none() && mtp_selected();
+        let use_mtp = spec_enabled
+            && early_exit.is_none()
+            && spec.width.is_none()
+            && draft_run.is_none()
+            && mtp_selected();
         let mtp = if use_mtp && self.mtp_layer().is_some() {
             let m = spec.lookup.draft_m;
             // SECURITY: draft length range-checked (CWE-20, CWE-400).
@@ -10183,6 +10624,7 @@ impl NexusEngine {
         let draft_m = spec.lookup.draft_m;
         let drafter = if spec_enabled
             && early_exit.is_none()
+            && spec.width.is_none()
             && draft_run.is_none()
             && !use_suffix
             && !use_mtp
@@ -10244,6 +10686,7 @@ impl NexusEngine {
             drafter,
             suffix,
             mtp,
+            width,
             early_exit,
             draft_run,
             spec_report: SpecReport::default(),
@@ -10916,6 +11359,8 @@ pub struct SpecOptions {
     /// LM head) instead of n-gram lookup, then verify with the full depth. `Some(0)` picks three quarters of the
     /// depth; a value outside `1..layers` is refused when the session starts. `None` keeps prompt lookup.
     pub early_exit: Option<usize>,
+    /// RCR-9: draft with this model at reduced width (`NEXUS_SPECULATIVE=width`); full width verifies every token.
+    pub width: Option<WidthDraftOptions>,
     /// UNX-RUN-15 / N3: draft with the engine's attached `draft-model` component when one is attached (attaching it
     /// is the opt-in). `false` for paths that cannot verify multi-token plans (the batching scheduler).
     pub allow_draft_model: bool,
@@ -10928,6 +11373,7 @@ impl SpecOptions {
             enabled: false,
             lookup: PromptLookupConfig::default(),
             early_exit: None,
+            width: None,
             allow_draft_model: false,
         }
     }
@@ -10943,6 +11389,22 @@ impl SpecOptions {
             enabled: true,
             lookup,
             early_exit: Some(exit_layers),
+            width: None,
+            allow_draft_model: false,
+        }
+    }
+
+    /// RCR-9: self-speculative drafting at reduced width, `draft` tokens per round (at most
+    /// [`MAX_EARLY_EXIT_DRAFT`]), greedy verification by the full-width model.
+    pub fn width_draft(width: WidthDraftOptions, draft: usize) -> Self {
+        Self {
+            enabled: true,
+            lookup: PromptLookupConfig {
+                draft_m: draft,
+                ..PromptLookupConfig::default()
+            },
+            early_exit: None,
+            width: Some(width),
             allow_draft_model: false,
         }
     }
@@ -10953,8 +11415,11 @@ impl SpecOptions {
         let mode = std::env::var("NEXUS_SPECULATIVE").unwrap_or_default();
         // BSL-1: `suffix` is prompt lookup with the indexed suffix drafter (crate::spec_suffix).
         // BSL-4 step 2b: `mtp` drafts with the model's own multi-token-prediction block (Qwen3.5).
-        let enabled =
-            mode == "prompt-lookup" || mode == "early-exit" || mode == "suffix" || mode == "mtp";
+        // RCR-9: `width` drafts with this model at reduced width.
+        let enabled = matches!(
+            mode.as_str(),
+            "prompt-lookup" | "early-exit" | "suffix" | "mtp" | "width"
+        );
         let mut lookup = PromptLookupConfig::default();
         let get = |k: &str| {
             std::env::var(k)
@@ -10966,7 +11431,8 @@ impl SpecOptions {
         }
         // RCR-8: early-exit drafts are costlier than lookups, so their default round is shorter (4).
         let early_exit = (mode == "early-exit").then(|| get("NEXUS_SPEC_EXIT_LAYERS").unwrap_or(0));
-        if early_exit.is_some() {
+        let width = (mode == "width").then(WidthDraftOptions::from_env);
+        if early_exit.is_some() || width.is_some() {
             lookup.draft_m = 4;
         }
         // BSL-4 step 2b: each MTP draft costs one block plus the LM head, so its default round is short (2).
@@ -10983,8 +11449,128 @@ impl SpecOptions {
             enabled,
             lookup,
             early_exit,
+            width,
             allow_draft_model: true,
         }
+    }
+}
+
+/// RCR-9: how narrow a width draft starts. Each field is a share of the full model, `0 < x <= 1`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WidthDraftOptions {
+    /// Share of the key heads that attend (whole query groups; at least one).
+    pub heads: f64,
+    /// Share of the FFN neurons that run.
+    pub ffn: f64,
+    /// Share of KV pages the heads read, percent (`0` = all; see [`crate::kv_page_select`]).
+    pub page_percent: u8,
+}
+
+impl Default for WidthDraftOptions {
+    /// All heads, a quarter of the neurons, a quarter of the pages: narrow heads lose nearly every draft. None of the
+    /// five measured mixes was faster than plain decoding on a cloud CPU (RCR-9, 2026-12-26), so nothing turns this on.
+    fn default() -> Self {
+        Self {
+            heads: 1.0,
+            ffn: 0.25,
+            page_percent: 25,
+        }
+    }
+}
+
+impl WidthDraftOptions {
+    /// Reads `NEXUS_SPEC_WIDTH_HEADS`, `NEXUS_SPEC_WIDTH_FFN` (shares) and `NEXUS_SPEC_WIDTH_PAGES` (percent);
+    /// invalid values keep the defaults (CWE-20).
+    pub fn from_env() -> Self {
+        let share = |key: &str, default: f64| {
+            std::env::var(key)
+                .ok()
+                .and_then(|v| v.trim().parse::<f64>().ok())
+                .filter(|v| v.is_finite() && *v > 0.0 && *v <= 1.0)
+                .unwrap_or(default)
+        };
+        let d = Self::default();
+        Self {
+            heads: share("NEXUS_SPEC_WIDTH_HEADS", d.heads),
+            ffn: share("NEXUS_SPEC_WIDTH_FFN", d.ffn),
+            page_percent: std::env::var("NEXUS_SPEC_WIDTH_PAGES")
+                .ok()
+                .and_then(|v| v.trim().parse::<u8>().ok())
+                .map_or(d.page_percent, crate::kv_page_select::normalise_percent),
+        }
+    }
+}
+
+/// RCR-9: the width drafter of one session. Its width grows when too few drafts are accepted (dynamic promotion);
+/// at full width a draft costs as much as the real pass, so drafting then stops.
+#[derive(Debug, Clone)]
+struct WidthRun {
+    opts: WidthDraftOptions,
+    plan: crate::width_submodel::WidthSubmodelPlan,
+    /// Drafts per round.
+    k: usize,
+    /// Drafts proposed and accepted since the last width decision.
+    proposed: usize,
+    accepted: usize,
+}
+
+/// RCR-9: drafts between two width decisions (enough for a stable acceptance rate, few enough to react).
+const WIDTH_DECISION_DRAFTS: usize = 48;
+
+impl WidthRun {
+    /// Plans the first width for a model with `q_heads` / `kv_heads`; `None` when the geometry cannot be cut.
+    fn new(opts: WidthDraftOptions, q_heads: usize, kv_heads: usize, k: usize) -> Option<Self> {
+        let plan = Self::plan(opts, q_heads, kv_heads)?;
+        Some(Self {
+            opts,
+            plan,
+            k,
+            proposed: 0,
+            accepted: 0,
+        })
+    }
+
+    fn plan(
+        opts: WidthDraftOptions,
+        q_heads: usize,
+        kv_heads: usize,
+    ) -> Option<crate::width_submodel::WidthSubmodelPlan> {
+        crate::width_submodel::plan_width_parts(
+            q_heads,
+            kv_heads,
+            crate::sharding::MAX_TENSOR_SHARDS,
+            opts.heads,
+            opts.ffn,
+        )
+    }
+
+    /// Books one verified round. Returns `false` when drafting should stop (the promoted width is the full model).
+    fn on_round(&mut self, proposed: usize, accepted: usize) -> bool {
+        use crate::width_submodel::{
+            promote_width_fraction, DEFAULT_MIN_ACCEPTANCE, DEFAULT_PROMOTE_STEP,
+        };
+        self.proposed += proposed;
+        self.accepted += accepted;
+        if self.proposed < WIDTH_DECISION_DRAFTS {
+            return true;
+        }
+        let rate = self.accepted as f64 / self.proposed as f64;
+        self.proposed = 0;
+        self.accepted = 0;
+        let up = |x| promote_width_fraction(x, rate, DEFAULT_MIN_ACCEPTANCE, DEFAULT_PROMOTE_STEP);
+        let next = WidthDraftOptions {
+            heads: up(self.opts.heads),
+            ffn: up(self.opts.ffn),
+            page_percent: self.opts.page_percent,
+        };
+        if next != self.opts {
+            self.opts = next;
+            match Self::plan(next, self.plan.q_heads_total, self.plan.kv_heads_total) {
+                Some(p) => self.plan = p,
+                None => return false,
+            }
+        }
+        !self.plan.is_full_width
     }
 }
 
@@ -11195,6 +11781,8 @@ pub struct GenSession<'e> {
     mtp: Option<MtpRun>,
     /// RTM-6: adaptive draft length for prompt lookup (`NEXUS_SPEC_ADAPTIVE=1`; `None` = fixed length).
     draft_tuner: Option<crate::spec_adaptive::DraftTuner>,
+    /// RCR-9: drafts from this model at reduced width (`NEXUS_SPECULATIVE=width`).
+    width: Option<WidthRun>,
     /// RCR-8: `(exit layers, draft length)` when drafts come from the model's own early exit instead of `drafter`.
     early_exit: Option<(usize, usize)>,
     /// UNX-RUN-15 / N3: drafts from an attached `draft-model` component (its own KV), verified by this engine.
@@ -11361,6 +11949,24 @@ impl<'e> GenSession<'e> {
     /// pages written so far (copy-on-write) and diverge from here, e.g. one with an injection and one without.
     pub fn fork(&self) -> GenSession<'e> {
         self.clone()
+    }
+
+    /// RTM-13: a fork that draws its tokens from `seed`: exactly the session a request with this seed would be at
+    /// this point. Only valid before the first token (an answer in progress already used its own draws).
+    ///
+    /// # Errors
+    /// `InvalidInput` once tokens were generated.
+    pub fn fork_with_seed(&self, seed: u64) -> Result<GenSession<'e>> {
+        if self.step > 0 {
+            return Err(RuntimeError::InvalidInput(
+                "a session can only be reseeded before its first token".into(),
+            ));
+        }
+        let mut s = self.clone();
+        s.params.seed = seed;
+        s.base_params.seed = seed;
+        s.sampler = Sampler::new(seed);
+        Ok(s)
     }
 
     /// True once generation ended (stop, length, cancel).
@@ -11776,6 +12382,7 @@ impl<'e> GenSession<'e> {
             || self.suffix.is_some()
             || self.mtp.is_some()
             || self.early_exit.is_some()
+            || self.width.is_some()
             || self.draft_run.is_some())
             && crate::spec_auto_off::should_stop(
                 self.spec_report.proposed,
@@ -11788,6 +12395,7 @@ impl<'e> GenSession<'e> {
             self.mtp = None;
             self.state.hidden_tap = None;
             self.early_exit = None;
+            self.width = None;
             self.draft_run = None;
             self.spec_report.auto_off = true;
         }
@@ -11841,6 +12449,17 @@ impl<'e> GenSession<'e> {
             let v =
                 self.engine
                     .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;
+            tokens.extend_from_slice(&v);
+        } else if let Some(w) = &self.width {
+            // RCR-9: the same model at reduced width proposes; the full width verifies `tok` + drafts in one chain.
+            let v = self.engine.width_drafts(
+                tok,
+                pos,
+                &mut self.state,
+                &w.plan,
+                w.opts.page_percent,
+                w.k.min(remaining),
+            )?;
             tokens.extend_from_slice(&v);
         }
         drop(draft_clock);
@@ -12271,6 +12890,7 @@ impl<'e> GenSession<'e> {
             self.drafter = None;
             self.suffix = None;
             self.early_exit = None;
+            self.width = None;
         }
         self.live_updates += 1;
         Ok(())
@@ -12827,6 +13447,12 @@ impl<'e> GenSession<'e> {
         let accepted = crate::speculative::verify_greedy_speculative_step(&draft_usize, &chain)
             .map(|o| o.accepted_draft_count)
             .unwrap_or(0);
+        if let Some(w) = &mut self.width {
+            // `accepted` counts only drafts the full-width pass chose too, so no narrow token is emitted unchecked.
+            if !w.on_round(drafts.len(), accepted) {
+                self.width = None;
+            }
+        }
         if let Some(t) = &mut self.draft_tuner {
             t.on_complete(drafts.len(), accepted);
             // RTM-6: share the measured widths with the model's later sessions.
@@ -14765,6 +15391,8 @@ mod mrope_tests {
             gate: None,
             gate_profile: None,
             expert_offload: None,
+            width_draft: None,
+            route_tap: None,
             ssm_trail: None,
             hidden_tap: None,
             in_chain: false,
@@ -14815,6 +15443,8 @@ mod mrope_tests {
             gate: None,
             gate_profile: None,
             expert_offload: None,
+            width_draft: None,
+            route_tap: None,
             ssm_trail: None,
             hidden_tap: None,
             in_chain: false,

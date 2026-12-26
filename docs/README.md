@@ -416,7 +416,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/specs/nexus-format.md`](./specs/nexus-format.md) | `.nexus` v1 container layout and compatibility contract (`F-22`). |
 | [`docs/features/model-load-singleflight.md`](./features/model-load-singleflight.md) | `AR-01`: one in-flight load per model; concurrent first requests wait for it instead of each loading the model. |
 | [`docs/features/weightpack.md`](./features/weightpack.md) | Opt-in exact (lossless) model-weight codec NXWP: field split + rANS, seekable SHA-256 tiles, measured on real BF16/F16/F32/Q8_0/K-quant models against zlib/xz/zstd and Arena's Python codecs. |
-| [`docs/features/kv-store.md`](./features/kv-store.md) | Opt-in compressed KV-cache pages (`NEXUS_KV_DTYPE=f16|int8c|k8v5`), MLA latents included: memory, token agreement and speed measured on real models. |
+| [`docs/features/alternatives.md`](./features/alternatives.md) | `POST /v1/nexus/alternatives`: up to eight answers to one prompt, read once and written together; same text as separate requests. |
+| [`docs/features/kv-store.md`](./features/kv-store.md) | Opt-in compressed KV-cache pages (`NEXUS_KV_DTYPE=f16|int8c|k8v5`), MLA latents included, and opt-in page selection (`NEXUS_KV_PAGE_SELECT`): memory, token agreement and speed measured on real models. |
 | [`docs/features/answer-confidence.md`](./features/answer-confidence.md) | Per-answer top-1 probability summary (`confidence`) in run/bench JSON and chat telemetry, an escalation signal measured at AUROC 0.82-0.84 on the real engine. |
 | [`docs/features/serving-runtime.md`](./features/serving-runtime.md) | Sharded matvec, paged KV, batching, speculative decoding and supervisor on the served path. |
 | [`docs/features/nexus-runtime.md`](./features/nexus-runtime.md) | Native `.nexus` autoregressive runtime and API implementation/verification status (`F-23`). |

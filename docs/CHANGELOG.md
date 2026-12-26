@@ -1,3 +1,40 @@
+## 2026-12-26 - Open sweep and runtime rows finished: shared-prefix speed-up, several answers per prompt, ONNX and whisper.cpp files
+
+### Added
+- `POST /v1/nexus/alternatives` ([page](features/alternatives.md)): up to eight answers to one prompt, read once and
+  written together (`RTM-13`). `nexus-lcb gen` and `run` use it with `--alternatives`.
+- `nexus-lcb run` ([page](commands/nexus-lcb.md)): writes and tests at the same time, with a limit on waiting programs
+  (`RTM-15`).
+- Direct loading of ONNX exports of transformer models and of whisper.cpp `ggml-*.bin` files (`NFL-7`)
+  ([page](features/direct-model-loading.md)).
+- Opt-in switches ([list](configuration/environment-variables.md)): `NEXUS_KV_PAGE_SELECT` reads only the best share of
+  the cache (`SWP-R6`), `NEXUS_EXPERT_GUESS` reads mixture-of-experts weights ahead (`SWP-W5`), and
+  `NEXUS_SPECULATIVE=width` drafts with a narrower model (`RCR-9`; slower on a CPU, for experiments).
+- Sweep option `carry_state` (`--carry-state`, desktop switch): each cycle keeps the model's state of the slices before
+  it instead of notes (`SWP-R5`).
+- Two fuzz targets for the new file readers, `fuzz_onnx_weights` and `fuzz_whisper_ggml`
+  ([page](security/fuzzing.md)).
+
+### Changed
+- Sessions that share a prompt prefix read it once per decode step (`RTM-10`): 8 sessions on 4,096 shared tokens take
+  146 ms instead of 297 ms per step, with the same numbers bit for bit. On by default.
+- A BF16 safetensors model whose converted copy would not fit in memory now runs from its file as stored (`NFL-3`).
+  K-quant GGUF files did this already.
+
+### Fixed
+- A BERT-type folder in safetensors form (`bert`, `roberta`, ...) loaded without an error and then could answer nothing.
+  It is now refused with the hint to use the GGUF build, which runs.
+
+### Removed
+- `workflow_stations.rs` and the cost planner in `superposed_drafts.rs`: nothing called them. `nexus-lcb run` and the
+  alternatives route do the work.
+
+### Roadmaps
+- Sweep modes, latency, native formats, Rubik's cube runtime and runtime methods: rows checked against the code and
+  closed with their test, or marked with what they wait for.
+
+Run: [`@@ID@@`](../HistoryTest/runs/@@ID@@/RUN.md).
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

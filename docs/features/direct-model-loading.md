@@ -45,6 +45,19 @@ sequenceDiagram
 - **No copy that does not fit** (`BML-12`, 2026-12-22). When the copies of one GGUF would take more than the computer can
   hold (the installed memory less one eighth less 2 GiB) or more than `max_transcoded_mb`, every K-quant, low-bit and
   BF16 tensor stays zero-copy instead ([both rules](native-lowbit-kernels.md#1-overview)).
+- **BF16 safetensors that would not fit** (`NFL-3`, 2026-12-26). The same rule now covers Hugging Face checkpoints: their
+  BF16 matrices are normally re-encoded to Q8_0 in RAM; when that copy is larger than the computer (or
+  `max_transcoded_mb`) allows, they stay in the mapped file and the BF16 kernel reads them there. Pages come in slice by
+  slice as the model runs, so nothing has to be converted per slice. The fit check of the desktop uses the same rule.
+- **ONNX exports of known models** (`NFL-7`, 2026-12-26). A folder with `config.json`, `tokenizer.json` and `model.onnx`
+  (or `onnx/model.onnx`, or the path of such a file) loads when it has no safetensors. NEXUS reads the weights and runs
+  its own graph; the ONNX graph is only used to find the names of the weights, which exporters replace by numbers, and is
+  never executed. Names from Optimum and from the ONNX Runtime GenAI builder are known. External data files work.
+  Quantised exports are refused by name, and BERT-type encoders are refused with a hint to use their GGUF. The export of
+  SmolLM2-135M-Instruct writes the same tokens as its safetensors folder ([run](@@RUN@@)).
+- **whisper.cpp files** (`NFL-7`, 2026-12-26). `ggml-*.bin`, full precision or quantised, in the models folder or in a
+  `whisper*` folder of its own, works for transcription as the Hugging Face folder of the same model does. Sizes, word
+  list and weights come from the one file (`speech_whisper_ggml.rs`).
 - **Region-backed `NexusFile`.** `NexusFile::from_direct_parts` builds the file over a virtual payload made of the
   mapped source files and the RAM buffers. `tensor_bytes` keeps its signature, so the engine, sweeps, batching, the
   LoRA trainer and GPU offload work unchanged.
@@ -69,7 +82,8 @@ sequenceDiagram
 | File changes between parse and map | The mapped length must equal the parsed length (every shard of a split set) | CWE-367 |
 | Split set incomplete or mixed with another set | Every shard must exist, carry `split.no` = its position and the same `split.count`; no tensor name twice; tensor total equal to `split.tensors.count`; at most 4096 shards; a shard linked from outside the models folder hides the set | CWE-754, CWE-345, CWE-59, CWE-400 |
 | A llamafile's program runs, or its ZIP records point outside the file | Only the ZIP records and the stored `.gguf` member are read; offsets checked with checked arithmetic against the file length; directory capped at 16 MiB / 65,536 entries; compressed, encrypted or size-mismatched members refused; member must start with `GGUF`; listing is opt-in | CWE-125, CWE-190, CWE-400, CWE-20 |
-| Pickle code execution | `.bin` / `.pt` are never loaded in-process (sandboxed converter only) | CWE-502 |
+| Pickle code execution | `.pt` and PyTorch `.bin` are never loaded in-process (sandboxed converter only); a `.bin` is opened as a whisper.cpp model only when it starts with that format's magic number | CWE-502 |
+| Hostile ONNX or whisper.cpp file | Own bounds-checked readers without recursion; counts, ranks and sizes are capped; a tensor's bytes must match its shape; repeated or unknown names and quantised graphs are refused; external data must be a plain file name in the model's folder, and a link is followed only in a folder whose `.onnx` file is a link too (the Hugging Face cache) | CWE-22, CWE-59, CWE-125, CWE-190, CWE-400, CWE-674 |
 | Unknown architecture runs as garbage | The converter's refusals apply unchanged | CWE-754 |
 | Anyone on the machine changes what files the server opens | `POST /v1/nexus/direct-load` is a management route (token + local origin), body `deny_unknown_fields`, security event recorded; the desktop asks for native confirmation | CWE-306, CWE-20, CWE-915, NIST AC-3, AU-2 |
 | Paths leak through listings or logs | Listings carry names, labels and sizes; messages name files, not directories | CWE-200, CWE-532 |

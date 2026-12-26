@@ -207,6 +207,7 @@ pub const INTERACTIVE_PATHS: &[&str] = &[
     "/api/chat",
     "/api/generate",
     "/api/v1/chat",
+    "/v1/nexus/alternatives",
 ];
 
 /// Axum middleware: holds an [`InteractiveGuard`] while an interactive route runs. The guard

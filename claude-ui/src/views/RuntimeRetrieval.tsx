@@ -85,6 +85,9 @@ export function ProfileFields({ idp, form, onChange }: { idp: string; form: Retr
         <Field label="Carry notes between cycles" htmlFor={`${idp}-notes`} hint="Lets facts from different cycles be combined.">
           <Select id={`${idp}-notes`} value={form.carry_notes} onChange={(e) => set("carry_notes", e.target.value)} options={BOOL_OPTS} />
         </Field>
+        <Field label="Remember earlier slices" htmlFor={`${idp}-state`} hint="The model keeps what it has read in memory, so each cycle reads only new slices but answers from all of them. Replaces notes.">
+          <Select id={`${idp}-state`} value={form.carry_state} onChange={(e) => set("carry_state", e.target.value)} options={BOOL_OPTS} />
+        </Field>
       </div>
     </div>
   );

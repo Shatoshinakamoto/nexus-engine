@@ -108,6 +108,9 @@ EXTRA_CONFIGS = {
                       {"parallel": {"shards": 2}}),
     # SWP-R10: evidence check on with the real MiniLM cross-encoder. The model path is
     # NEXUS_EVIDENCE_CHECK_DIR (default: the cached nli-minilm2-l6-h768 folder).
+    # SWP-R5 / EXP-SWP-05: the model keeps the state of the slices it has read instead of short notes about them.
+    "carry_seq_k3": (["--mode", "until-answered", "--order", "sequential", "--slices-per-cycle", "3", "--carry-state"], {}),
+    "carry_ranked_k3": (["--mode", "until-answered", "--order", "ranked", "--slices-per-cycle", "3", "--carry-state"], {}),
     "gate1_k3": (["--mode", "until-answered", "--order", "ranked", "--slices-per-cycle", "3"], with_gate({})),
 }
 ALL_CONFIGS = list(CONFIGS) + list(EXTRA_CONFIGS)

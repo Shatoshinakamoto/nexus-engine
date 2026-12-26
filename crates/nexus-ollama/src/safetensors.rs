@@ -112,6 +112,28 @@ impl SafetensorsModel {
         let mut shards = Vec::with_capacity(shard_paths.len());
         let mut total_file_bytes = 0u64;
 
+        // NFL-7: an ONNX export of a known model gives the same tensors from another container.
+        if shard_paths.first().is_some_and(|p| is_onnx(p)) {
+            let (tensors, shards, dequant) = open_onnx(&shard_paths)?;
+            return Ok(Self {
+                root_path: p.to_path_buf(),
+                metadata,
+                config_json,
+                tokenizer_json,
+                tokenizer_config_json,
+                tokenizer_model,
+                tensor_index: tensors
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| (t.name.clone(), i))
+                    .collect(),
+                total_file_bytes: shards.iter().map(|m| m.len() as u64).sum(),
+                tensors,
+                shards,
+                dequant,
+            });
+        }
+
         for (shard_idx, shard_path) in shard_paths.iter().enumerate() {
             let file = File::open(shard_path)?;
             let file_len = file.metadata()?.len();
@@ -297,8 +319,9 @@ impl SafetensorsModel {
     pub fn prequant_method(&self) -> Option<&'static str> {
         self.dequant
             .values()
-            .next()
             .map(crate::prequant::DequantPlan::method)
+            // An ONNX export is full precision; only its matrices are stored transposed.
+            .find(|&m| m != "onnx")
     }
 
     /// Looks up a tensor descriptor by exact name.
@@ -641,6 +664,109 @@ fn parse_sharded_index(index_path: &Path, base_dir: &Path) -> Result<Vec<PathBuf
     Ok(paths)
 }
 
+/// True for a `.onnx` file name (any case).
+pub(crate) fn is_onnx(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("onnx"))
+}
+
+/// The full-precision export of a model folder: `model.onnx`, or `onnx/model.onnx` as Hugging Face repositories keep it.
+pub(crate) fn onnx_in_folder(dir: &Path) -> Option<PathBuf> {
+    [dir.join("model.onnx"), dir.join("onnx/model.onnx")]
+        .into_iter()
+        .find(|p| p.is_file())
+}
+
+fn map_readonly(path: &Path) -> Result<Mmap> {
+    let file = File::open(path)?;
+    // SAFETY: Read-only memory map of an immutable weight file.
+    Ok(unsafe { Mmap::map(&file)? })
+}
+
+/// NFL-7: the `.onnx` file and the external data files it names, in shard order.
+fn onnx_files(path: &Path) -> Result<Vec<PathBuf>> {
+    let tensors = crate::onnx_weights::read_onnx(&map_readonly(path)?)?;
+    let dir = path.parent().unwrap_or(Path::new("."));
+    let mut files = vec![path.to_path_buf()];
+    for name in crate::onnx_weights::external_files(&tensors) {
+        let p = dir.join(&name);
+        // SECURITY: a link could lead out of the model's folder (CWE-59). Hugging Face caches link every file of a
+        // snapshot, the `.onnx` file included, so a link is only accepted beside a linked `.onnx` file.
+        let linked = |p: &Path| fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink());
+        if !p.is_file() || (linked(&p) && !linked(path)) {
+            return Err(Error::NotFound(format!(
+                "the ONNX model needs its data file '{name}' beside it"
+            )));
+        }
+        files.push(p);
+    }
+    Ok(files)
+}
+
+type OnnxParts = (
+    Vec<SafetensorsTensorInfo>,
+    Vec<Mmap>,
+    HashMap<String, crate::prequant::DequantPlan>,
+);
+
+/// NFL-7: maps `files` ([`onnx_files`] order) and describes their weights like safetensors tensors. Matrices the
+/// exporter transposed become logical tensors that are turned back when they are read.
+///
+/// # Security
+/// Every range is checked against its mapped file before a descriptor is made (CWE-125, CWE-190).
+fn open_onnx(files: &[PathBuf]) -> Result<OnnxParts> {
+    use crate::onnx_weights::Bytes;
+    let shards = files
+        .iter()
+        .map(|p| map_readonly(p))
+        .collect::<Result<Vec<_>>>()?;
+    let mut plans = HashMap::new();
+    let mut infos = Vec::new();
+    for t in crate::onnx_weights::read_onnx(&shards[0])? {
+        let num_elements: usize = t.shape.iter().product();
+        let byte_len = num_elements * safetensors_dtype_bytes(t.dtype)?;
+        let (shard_idx, abs_offset) = match t.bytes {
+            Bytes::Inside(r) => (0, r.start),
+            Bytes::External(name, offset, _) => {
+                let i = files
+                    .iter()
+                    .position(|p| p.file_name().is_some_and(|f| f == name.as_str()))
+                    .ok_or_else(|| Error::Format("ONNX data file is not mapped".into()))?;
+                (i, offset)
+            }
+        };
+        if abs_offset
+            .checked_add(byte_len)
+            .is_none_or(|end| end > shards[shard_idx].len())
+        {
+            return fmt_err(format!("ONNX tensor '{}' lies outside its file", t.name));
+        }
+        let stored = SafetensorsTensorInfo {
+            name: t.name,
+            dtype: t.dtype.to_string(),
+            shape: t.shape,
+            shard_idx,
+            abs_offset,
+            byte_len,
+            num_elements,
+        };
+        if t.transposed {
+            infos.push(SafetensorsTensorInfo {
+                dtype: crate::prequant::DEQUANT_DTYPE.to_string(),
+                shape: vec![stored.shape[1], stored.shape[0]],
+                ..stored.clone()
+            });
+            plans.insert(
+                stored.name.clone(),
+                crate::prequant::DequantPlan::Transposed { stored },
+            );
+        } else {
+            infos.push(stored);
+        }
+    }
+    Ok((infos, shards, plans))
+}
+
 fn resolve_shard_paths(path: &Path) -> Result<(PathBuf, Vec<PathBuf>)> {
     if path.is_file() {
         let base_dir = path
@@ -654,6 +780,17 @@ fn resolve_shard_paths(path: &Path) -> Result<(PathBuf, Vec<PathBuf>)> {
         if fname.ends_with(".index.json") {
             let shards = parse_sharded_index(path, &base_dir)?;
             Ok((base_dir, shards))
+        } else if is_onnx(path) {
+            // Many repositories keep the export in `onnx/` and the config files one folder up.
+            let beside = base_dir.join("config.json").is_file();
+            let up = base_dir
+                .parent()
+                .filter(|p| p.join("config.json").is_file());
+            let config_dir = match up {
+                Some(p) if !beside && base_dir.ends_with("onnx") => p.to_path_buf(),
+                _ => base_dir,
+            };
+            Ok((config_dir, onnx_files(path)?))
         } else {
             Ok((base_dir, vec![path.to_path_buf()]))
         }
@@ -677,6 +814,11 @@ fn resolve_shard_paths(path: &Path) -> Result<(PathBuf, Vec<PathBuf>)> {
             }
         }
         found.sort();
+        if found.is_empty() {
+            if let Some(onnx) = onnx_in_folder(path) {
+                return Ok((path.to_path_buf(), onnx_files(&onnx)?));
+            }
+        }
         if found.is_empty() {
             return Err(Error::NotFound(format!(
                 "no .safetensors files found in '{}'",

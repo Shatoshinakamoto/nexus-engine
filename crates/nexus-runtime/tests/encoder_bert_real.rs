@@ -159,3 +159,31 @@ fn bert_encoder_embeds_natively() {
         "max |diff| {max_abs} (bound {max_diff})"
     );
 }
+
+/// NFL-7: an ONNX export writes the same tokens as the safetensors folder it was made from. `NEXUS_NFL7_ONNX_DIR` holds
+/// `model.onnx` and `NEXUS_NFL7_REF_DIR` holds `model.safetensors`, each beside its config and tokenizer.
+#[test]
+fn onnx_export_matches_its_safetensors_folder() {
+    let (Ok(onnx), Ok(reference)) = (
+        std::env::var("NEXUS_NFL7_ONNX_DIR"),
+        std::env::var("NEXUS_NFL7_REF_DIR"),
+    ) else {
+        eprintln!("skipped: NEXUS_NFL7_ONNX_DIR or NEXUS_NFL7_REF_DIR not set");
+        return;
+    };
+    let [a, b] = [onnx, reference].map(|dir| NexusEngine::load(&dir, None).unwrap());
+    assert_eq!(a.manifest().source.format, "onnx-direct");
+    let ask = |e: &NexusEngine, text: &str| {
+        let p = GenParams {
+            max_tokens: 24,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
+        e.generate(text, &p, |_, _| true).unwrap()
+    };
+    for text in ["The capital of France is", "def add(a, b):", "x"] {
+        let (x, y) = (ask(&a, text), ask(&b, text));
+        eprintln!("NFL7 onnx: {:?}", x.text);
+        assert_eq!(x.token_ids, y.token_ids, "{text}");
+    }
+}

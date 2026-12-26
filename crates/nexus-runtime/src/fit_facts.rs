@@ -621,13 +621,39 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
         .saturating_mul(head_dim.unwrap_or(0))
         .saturating_mul(kv_elem);
     let limits = Limits::default();
-    let mut rows = Vec::new();
-    let mut dtype_bytes = std::collections::BTreeMap::<String, u64>::new();
+    let mut headers = Vec::with_capacity(shards.len());
     for shard in &shards {
         let mut f = File::open(shard).map_err(|_| fail("cannot open a shard"))?;
         let len = f.metadata().map_err(|_| fail("cannot stat a shard"))?.len();
         let h = nexus_detect::safetensors::read_safetensors_header(&mut f, len, &limits)
             .map_err(|_| fail("not a readable safetensors file"))?;
+        headers.push(h);
+    }
+    // NFL-3: the loader's own decision over the same tensors, so the prediction and the load cannot disagree.
+    let described: Vec<(String, String, Vec<usize>)> = headers
+        .iter()
+        .flat_map(|h| &h.tensors)
+        .filter(|t| !nexus_ollama::arch::is_multimodal_tower_tensor(&t.name))
+        .map(|t| {
+            let shape = t
+                .shape
+                .iter()
+                .map(|&d| usize::try_from(d).unwrap_or(usize::MAX))
+                .collect();
+            let name = nexus_ollama::canonicalize_tensor_name(&t.name).0;
+            (t.dtype.to_ascii_uppercase(), name, shape)
+        })
+        .collect();
+    let native = NativeWeights::for_safetensors(
+        described
+            .iter()
+            .map(|(d, n, s)| (d.as_str(), n.as_str(), s.as_slice())),
+        Some(CopyPlan::here(QuantPolicy::Q8_0, None)),
+    );
+    let mut described = described.iter();
+    let mut rows = Vec::new();
+    let mut dtype_bytes = std::collections::BTreeMap::<String, u64>::new();
+    for h in &headers {
         // Absolute start of the data buffer: the loader maps the file page-aligned, so an F32 tensor runs in place
         // only when its absolute offset is a multiple of 4 (else it is transcoded, `direct.rs` borrow rule).
         let data_start = 8u64.saturating_add(h.header_len);
@@ -636,6 +662,10 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
             if nexus_ollama::arch::is_multimodal_tower_tensor(&t.name) {
                 continue;
             }
+            let as_stored = native.kquant
+                && described.next().is_some_and(|(d, name, shape)| {
+                    d == "BF16" && nexus_ollama::native_weights::bf16_matrix(name, shape)
+                });
             let stored = t.data_offsets[1].saturating_sub(t.data_offsets[0]);
             let n = t
                 .shape
@@ -647,6 +677,7 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
             let res = match (layout, dt.as_str()) {
                 (RuntimeLayout::AsStored, _) | (_, "F16") => stored,
                 (_, "F32") if aligned => stored,
+                _ if as_stored => stored,
                 _ => {
                     // Mirrors `compiler::encode_tensor` under the default Q8_0 policy, on the canonical name.
                     let (canon, _) = nexus_ollama::canonicalize_tensor_name(&t.name);
