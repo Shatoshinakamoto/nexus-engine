@@ -701,6 +701,10 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "workflowV1Cancel",
   "workflowV1Approve",
   "workflowV1Verify",
+  // KNOW-04 (Section A-8): management-gated open-knowledge catalog, search/plan preview, and read-only SQL check.
+  "openKnowledgeSources",
+  "openKnowledgeSearch",
+  "openKnowledgeSqlCheck",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -756,6 +760,9 @@ const POST_FREEZE_BODIES: unknown[] = [
   { job_id: "../escape", tenant_id: "tenant_a" },
   { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", approval_id: "a1", approver_id: "owner", decision: "approved", approved_digest: "deadbeef", expires_at_ms: 9999999, extra: "drop" },
   { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", verdict: "passed", evidence_digest: "deadbeef", checks_passed: true, extra: "drop" },
+  // KNOW-04 open-knowledge bodies: extra keys dropped, read-only SQL check payload.
+  { query: "rust", category: "programming", destination: "index_knowledge_db", allow_non_commercial: false, require_verified_license: true, selected_ids: ["openstax-calculus-bundle"], extra: "drop" },
+  { query: "SELECT gene_id FROM genes LIMIT 10", extra: "drop" },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

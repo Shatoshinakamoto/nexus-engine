@@ -24,8 +24,10 @@ import {
   authorizePeerLocalMcpCall,
   CONTAINMENT_LABEL,
   formatMcpRouteBadge,
+  formatMcpSessionPolicySummary,
   MCP_ROUTE_LABEL,
   SANDBOX_TEMPLATE_LABEL,
+  validateMcpSessionPolicy,
   type ContainmentBackend,
   type McpRouteMode,
   type SandboxTemplateKind,
@@ -168,6 +170,27 @@ export default function DevelopTeams(props: DevPanelProps) {
         droppedPeers,
       ),
     [props.board, roles, props.projectId, mode, allowDynamicPeerScale, peerTier, peerCap, manualPeerId, droppedPeers],
+  );
+
+  const sessionPolicyCheck = useMemo(
+    () =>
+      validateMcpSessionPolicy({
+        sessionId: props.projectId || "default-project",
+        modelId: snapshot.orchestrator?.model ?? "default-orchestrator",
+        routing: {
+          routeMode,
+          containment,
+          sandboxTemplate,
+          allowUncontainedDirect: false,
+          approvedLocalTools: routeMode === "peer-sandbox" ? [] : approvedLocalTools,
+        },
+        peerId: routeMode === "local-host" ? undefined : (manualPeerId.trim() || "auto-peer"),
+        sandboxSessionId: routeMode === "local-host" ? undefined : `sbx-${props.projectId || "default"}`,
+        filesystemScope: routeMode === "peer-sandbox" ? "none" : "workspace-read",
+        networkScope: "none",
+        approvalState: "required",
+      }),
+    [props.projectId, snapshot.orchestrator?.model, routeMode, containment, sandboxTemplate, approvedLocalTools, manualPeerId],
   );
 
   const syncStage = useMemo(() => {
@@ -345,6 +368,14 @@ export default function DevelopTeams(props: DevPanelProps) {
             ) : null}
           </div>
           <p className="small muted">{EXECUTION_MODE_HINT[mode]}</p>
+          <Callout
+            tone={sessionPolicyCheck.ok ? "info" : "warn"}
+            title={sessionPolicyCheck.ok ? "Active MCP session policy envelope (MCP-ROUTE-05)" : "MCP session policy incomplete"}
+          >
+            {sessionPolicyCheck.ok
+              ? formatMcpSessionPolicySummary(sessionPolicyCheck.policy)
+              : sessionPolicyCheck.reason}
+          </Callout>
         </div>
       </Card>
 

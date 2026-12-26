@@ -8,7 +8,8 @@
  *  - Fails closed on `verify-per-file`, `unknown`, and `NoDerivs` licences for training (`NXDB-79`).
  *  - Polite crawling rules (`robots.txt`, rate limits, no paywall/DRM/CAPTCHA bypass) enforced by runtime `nexus-sitelearn`.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useBridge } from "../lib/bridge-context";
 import {
   BUNDLED_OPEN_KNOWLEDGE_CATALOG,
   KNOWLEDGE_CATEGORIES,
@@ -19,6 +20,7 @@ import {
   searchKnowledgeSources,
   type IngestDestination,
   type KnowledgeSource,
+  type OpenKnowledgeCatalog,
 } from "../lib/openKnowledge";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Switch } from "./ui";
 
@@ -29,6 +31,12 @@ const DEST_LABELS: Record<IngestDestination, string> = {
 };
 
 export function OpenKnowledgePanel() {
+  const bridge = useBridge();
+  const [catalog, setCatalog] = useState<OpenKnowledgeCatalog>(BUNDLED_OPEN_KNOWLEDGE_CATALOG);
+  const [catalogOrigin, setCatalogOrigin] = useState<"bundled" | "live">("bundled");
+  const [liveStatus, setLiveStatus] = useState<string | null>(null);
+  const [sqlInput, setSqlInput] = useState("SELECT gene_id FROM genes LIMIT 10");
+  const [sqlCheckMsg, setSqlCheckMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [destination, setDestination] = useState<IngestDestination>("index_knowledge_db");
@@ -40,6 +48,21 @@ export function OpenKnowledgePanel() {
   const [previewId, setPreviewId] = useState<string | null>("ebookfoundation-free-programming-books");
   const [confirmedJsonl, setConfirmedJsonl] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    void bridge.runtime.call<{ ok?: boolean; schema?: string; updated?: string; sources?: KnowledgeSource[] }>("openKnowledgeSources", {}).then((r) => {
+      if (!active || !r.ok) return;
+      const d = r.data;
+      if (d?.ok && d.schema === "nexus-open-knowledge-catalog/v1" && Array.isArray(d.sources) && d.sources.length > 0) {
+        setCatalog({ schema: d.schema, updated: d.updated ?? BUNDLED_OPEN_KNOWLEDGE_CATALOG.updated, sources: d.sources });
+        setCatalogOrigin("live");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [bridge]);
+
   const policy = useMemo(
     () => ({
       ...defaultLicensePolicy(),
@@ -50,26 +73,26 @@ export function OpenKnowledgePanel() {
   );
 
   const matches = useMemo(
-    () => searchKnowledgeSources(BUNDLED_OPEN_KNOWLEDGE_CATALOG, query, category),
-    [query, category],
+    () => searchKnowledgeSources(catalog, query, category),
+    [catalog, query, category],
   );
 
   const plan = useMemo(
     () =>
       buildKnowledgeIngestPlan(
-        BUNDLED_OPEN_KNOWLEDGE_CATALOG,
+        catalog,
         selected,
         destination,
         policy,
         autoQueue,
         Number(autoCap) || 25,
       ),
-    [selected, destination, policy, autoQueue, autoCap],
+    [catalog, selected, destination, policy, autoQueue, autoCap],
   );
 
   const previewSource: KnowledgeSource | null = useMemo(
-    () => BUNDLED_OPEN_KNOWLEDGE_CATALOG.sources.find((s) => s.id === previewId) ?? matches[0] ?? null,
-    [previewId, matches],
+    () => catalog.sources.find((s) => s.id === previewId) ?? matches[0] ?? null,
+    [catalog, previewId, matches],
   );
 
   const toggleId = (id: string) => {
@@ -84,7 +107,37 @@ export function OpenKnowledgePanel() {
   };
 
   const generateManifest = () => {
-    setConfirmedJsonl(exportKnowledgeManifestJsonl(BUNDLED_OPEN_KNOWLEDGE_CATALOG, plan));
+    setConfirmedJsonl(exportKnowledgeManifestJsonl(catalog, plan));
+  };
+
+  const verifyWithRuntime = async () => {
+    setLiveStatus("Checking live runtime...");
+    const r = await bridge.runtime.call<{ ok?: boolean; match_count?: number; error?: string }>("openKnowledgeSearch", {
+      query,
+      category: category || undefined,
+      destination,
+      allow_non_commercial: allowNc,
+      require_verified_license: requireVerified || destination === "prepare_training_jsonl",
+      selected_ids: selected,
+    });
+    if (r.ok && r.data?.ok) {
+      setLiveStatus(`Live runtime verified ${r.data.match_count ?? 0} match(es).`);
+    } else {
+      setLiveStatus(`Offline fallback (${r.ok ? r.data?.error ?? "no response" : r.error}).`);
+    }
+  };
+
+  const checkReadOnlySql = async () => {
+    const r = await bridge.runtime.call<{ ok?: boolean; read_only?: boolean; normalized?: string; error?: string }>("openKnowledgeSqlCheck", {
+      query: sqlInput,
+    });
+    if (r.ok && r.data?.ok && r.data.read_only) {
+      setSqlCheckMsg({ ok: true, text: `Read-only SQL accepted: ${r.data.normalized ?? sqlInput}` });
+    } else if (r.ok) {
+      setSqlCheckMsg({ ok: false, text: r.data?.error ?? "Query refused as non-read-only." });
+    } else {
+      setSqlCheckMsg({ ok: false, text: r.error });
+    }
   };
 
   return (
@@ -108,7 +161,7 @@ export function OpenKnowledgePanel() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </Field>
-          <Field label="Category" htmlFor="ok-category" hint={`${BUNDLED_OPEN_KNOWLEDGE_CATALOG.sources.length} prebundled verified sources`}>
+          <Field label="Category" htmlFor="ok-category" hint={`${catalog.sources.length} verified sources (${catalogOrigin === "live" ? "live runtime" : "bundled offline"})`}>
             <Select id="ok-category" value={category} onChange={(e) => setCategory(e.target.value)} options={KNOWLEDGE_CATEGORIES} />
           </Field>
         </div>
@@ -260,7 +313,32 @@ export function OpenKnowledgePanel() {
               ? `Queue ${plan.acceptedIds.length} source(s) → ${DEST_LABELS[destination]}`
               : `Confirm ${plan.acceptedIds.length} source(s) → ${DEST_LABELS[destination]}`}
           </Button>
+          <Button size="sm" variant="ghost" onClick={() => void verifyWithRuntime()}>
+            Verify with live runtime
+          </Button>
+          {liveStatus ? <Badge tone="info">{liveStatus}</Badge> : null}
         </div>
+
+        <Card title="Read-only public SQL mirror check" subtitle="Validate SELECT/WITH queries against /v1/nexus/open-knowledge/sql-check before querying public mirrors">
+          <div className="stack" style={{ gap: 8 }}>
+            <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <Input
+                aria-label="Read-only SQL query"
+                style={{ flex: 1, minWidth: 260 }}
+                value={sqlInput}
+                onChange={(e) => setSqlInput(e.target.value)}
+              />
+              <Button size="sm" onClick={() => void checkReadOnlySql()}>
+                Check SQL
+              </Button>
+            </div>
+            {sqlCheckMsg ? (
+              <Callout tone={sqlCheckMsg.ok ? "ok" : "warn"} title={sqlCheckMsg.ok ? "Query safe" : "Query refused"}>
+                {sqlCheckMsg.text}
+              </Callout>
+            ) : null}
+          </div>
+        </Card>
 
         {confirmedJsonl !== null ? (
           <CodeBlock

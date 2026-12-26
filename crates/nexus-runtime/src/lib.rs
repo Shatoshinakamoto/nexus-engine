@@ -34,6 +34,8 @@
 
 /// ABLT-03 (Section A-5): format-agnostic model-variant adapter specs, re-quantization warnings, and activation capture.
 pub mod ablation_adapter;
+/// ABLT-05 (Section A-5): fail-closed promotion gate comparing base vs variant logits (KL, top-1, ppl drift).
+pub mod ablation_eval;
 pub mod adapter_library;
 pub mod adapter_lifecycle;
 pub mod adapters;
