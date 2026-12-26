@@ -113,6 +113,9 @@ function pick(o: Record<string, unknown>, keys: readonly string[]): Record<strin
   return out;
 }
 
+/** Route of the LoRA jobs for other machines (LTS-8). */
+const LORA_ORDERS_PATH = "/v1/nexus/training/orders";
+
 /** Fields of a governor "what if" sample that cannot change stored settings (see `governorEvaluate`). */
 export const GOVERNOR_SAMPLE_KEYS = ["observed_cpu_pct", "observed_gpu_pct", "observed_ram_mb", "prompt", "turn_nonce", "connected_peer_count"] as const;
 
@@ -222,7 +225,8 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   artexHealth: () => ({ method: "POST", path: "/v1/nexus/artex/health", body: {} }),
   artexCreateEngagement: (b) => ({ method: "POST", path: "/v1/nexus/artex/engagements", body: pick(obj(b), ["name", "goal", "scope_targets"]) }),
   artexFindings: () => ({ method: "GET", path: "/v1/nexus/artex/findings" }),
-  // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+  // ALR-2 external engine registry & WFR-4..9 workflow-v1 job records. The fields of the three changing calls are the
+  // ones that the proxy's request types accept (see registry/examples/workflow-v1/desktop-calls.example.json).
   registeredEnginesList: () => ({ method: "GET", path: "/v1/nexus/engines" }),
   workflowV1Submit: (b) => ({ method: "POST", path: "/v1/nexus/workflows", body: obj(b) }),
   workflowV1Status: (b) => {
@@ -240,14 +244,14 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   },
   workflowV1Cancel: (b) => {
     const o = obj(b);
-    return { method: "POST", path: `/v1/nexus/workflows/${wfJobId(o)}/cancel`, body: pick(o, ["tenant_id"]) };
+    return { method: "POST", path: `/v1/nexus/workflows/${wfJobId(o)}/cancel`, body: pick(o, ["tenant_id", "event_id"]) };
   },
   workflowV1Approve: (b) => {
     const o = obj(b);
     return {
       method: "POST",
       path: `/v1/nexus/workflows/${wfJobId(o)}/approvals`,
-      body: pick(o, ["tenant_id", "task_id", "approval_id", "approver_id", "decision", "approved_digest", "expires_at_ms"]),
+      body: pick(o, ["tenant_id", "approval_id", "operation", "args_digest_hex", "target", "ttl_ms", "event_id"]),
     };
   },
   workflowV1Verify: (b) => {
@@ -255,7 +259,7 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
     return {
       method: "POST",
       path: `/v1/nexus/workflows/${wfJobId(o)}/verify`,
-      body: pick(o, ["tenant_id", "task_id", "verdict", "evidence_digest", "checks_passed"]),
+      body: pick(o, ["tenant_id", "verification_id", "task_id", "outcome", "summary", "evidence_sha256", "event_id"]),
     };
   },
 };
@@ -742,6 +746,22 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // crosses this route (least privilege, NIST AC-6). The runtime validates the model name and update id again.
   networkTrainingGet: () => ({ method: "GET", path: "/v1/nexus/network/training" }),
   networkTrainingSet: (b) => ({ method: "POST", path: "/v1/nexus/network/training", body: pick(obj(b), ["model", "enabled", "publish"]) }),
+  // Lessons between models (DST-7). SECURITY: the window can change the level or ask for one lesson now, nothing else:
+  // models, row files, limits and folders stay in the person's file (CWE-22, CWE-915, NIST AC-6). A sensitive action.
+  lessonsGet: () => ({ method: "GET", path: "/v1/nexus/training/lessons" }),
+  lessonsSet: (b) => ({ method: "POST", path: "/v1/nexus/training/lessons", body: pick(obj(b), ["level", "run"]) }),
+  // LoRA jobs for other machines (LTS-8). SECURITY: `op` is fixed per action and comes first, so a body can never turn
+  // one action into another (CWE-915); all that sign, send, check or remove are sensitive actions (NIST AC-3, AC-4).
+  loraOrders: () => ({ method: "GET", path: LORA_ORDERS_PATH }),
+  loraOrderKey: () => ({ method: "POST", path: LORA_ORDERS_PATH, body: { op: "key" } }),
+  loraOrderNew: (b) => ({
+    method: "POST",
+    path: LORA_ORDERS_PATH,
+    body: { op: "order", ...pick(obj(b), ["name", "model", "data", "heldout", "placement", "providers", "public", "rank", "alpha", "lr", "steps", "batch", "max_hours", "valid_days", "price_cap"]) },
+  }),
+  loraOrderRelease: (b) => ({ method: "POST", path: LORA_ORDERS_PATH, body: { op: "release", ...pick(obj(b), ["job_cid", "claim_cid", "confirmed"]) } }),
+  loraOrderCheck: (b) => ({ method: "POST", path: LORA_ORDERS_PATH, body: { op: "check", ...pick(obj(b), ["job_cid", "answers", "max_resident_mb"]) } }),
+  loraOrderForget: (b) => ({ method: "POST", path: LORA_ORDERS_PATH, body: { op: "forget", ...pick(obj(b), ["job_cid"]) } }),
   generationsGet: () => ({ method: "GET", path: "/v1/nexus/adapters/generations" }),
   generationsSet: (b) => {
     const o = obj(b);

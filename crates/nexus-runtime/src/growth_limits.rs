@@ -28,15 +28,18 @@
 //               trigger_expert_mitosis_within`);
 //            4. production train / fine-tune jobs (the only training that
 //               runs today): the job's checkpoint disk budget must fit under
-//               the storage cap and above the free-space floor.
+//               the storage cap and above the free-space floor;
+//            5. merge, fuse and LoRA-merge jobs on the bundled backend, and
+//               the desktop's big-model fuse (`check_merged`): parameters and
+//               tensor bytes of the result are read from the input's tensor
+//               table before a byte is written.
 //
 // Inputs:  an optional JSON policy file (`growth-limits.json`), environment
 //          variables, CLI flags and the runtime HTTP route (desktop Model
 //          Workshop). All are untrusted and validated here.
 // Outputs: a validated `GrowthLimits` and fixed, path-free refusals.
 // Trust boundary: the policy file and HTTP body are caller-controlled; the
-//          free-space figure comes from the OS (`statvfs` /
-//          `GetDiskFreeSpaceExW`).
+//          free-space figure comes from the OS (through `write_guard`).
 // Security controls:
 //   - CWE-400 / CWE-770 (NIST SC-5 resource availability): growth and
 //     training cannot exhaust the disk or grow past a user ceiling; every
@@ -53,9 +56,9 @@
 //     host paths.
 //   - NIST AU-2: changes made through the HTTP route are recorded as
 //     security events by the caller (`server.rs`).
-// Dependencies: `serde`, `serde_json`, and the OS free-space call through
-//          `libc` (Unix, already in the lock via tokio) or `windows-sys`
-//          (Windows, already a dependency). No new crates are downloaded.
+// Dependencies: `serde`, `serde_json`, and `nexus_ollama::write_guard` for the
+//          free space of a drive, so every check of the program measures it the
+//          same way. No new crates are downloaded.
 // =============================================================================
 
 //! Growth limits: a parameter cap, a storage cap and a free-disk floor,
@@ -133,7 +136,7 @@ impl GrowthLimits {
     pub fn validate(&self) -> Result<(), &'static str> {
         if let Some(p) = self.max_parameters {
             if p == 0 || p > MAX_PARAMETER_CAP {
-                return Err("max_parameters must be 1..=1e18 (or null for no cap)");
+                return Err("max_parameters must be 1..=1e15 (or null for no cap)");
             }
         }
         if let Some(b) = self.max_storage_bytes {
@@ -223,6 +226,47 @@ impl GrowthLimits {
         self.check_free(output_bytes, free_bytes)
     }
 
+    /// Checks the result of a merge, fuse or LoRA merge BEFORE it is written.
+    ///
+    /// * `parameters` - parameters of the merged model.
+    /// * `output_bytes` - tensor bytes the job writes.
+    /// * `free_bytes` - free bytes on the output volume (`None` = unknown).
+    ///
+    /// # Errors
+    /// A fixed message with the numbers that crossed the cap.
+    ///
+    /// # Security
+    /// The same rules as [`Self::check_planned`]: refused before any write
+    /// (`CWE-770`), and unknown free space with a floor set is a refusal
+    /// (`CWE-636`).
+    pub fn check_merged(
+        &self,
+        parameters: u64,
+        output_bytes: u64,
+        free_bytes: Option<u64>,
+    ) -> Result<(), String> {
+        if let Some(max) = self.max_parameters {
+            if parameters > max {
+                return Err(format!(
+                    "merge refused: the merged model would have {:.2}B parameters, over the {:.2}B parameter cap",
+                    parameters as f64 / 1e9,
+                    max as f64 / 1e9
+                ));
+            }
+        }
+        if let Some(max) = self.max_storage_bytes {
+            if output_bytes > max {
+                return Err(format!(
+                    "merge refused: the merged model would use {:.2} GiB on disk, over the {:.2} GiB growth storage cap",
+                    output_bytes as f64 / GIB,
+                    max as f64 / GIB
+                ));
+            }
+        }
+        self.check_free(output_bytes, free_bytes)
+            .map_err(|e| e.replacen("growth refused", "merge refused", 1))
+    }
+
     /// Checks that `need` more bytes fit while keeping the floor free.
     pub fn check_free(&self, need: u64, free_bytes: Option<u64>) -> Result<(), String> {
         if self.min_free_disk_bytes == 0 && need == 0 {
@@ -302,7 +346,7 @@ pub fn gib_to_bytes(gib: f64) -> Result<u64, &'static str> {
 /// Converts a billions-of-parameters figure to a count (`CWE-20`).
 pub fn billions_to_params(b: f64) -> Result<u64, &'static str> {
     if !b.is_finite() || b <= 0.0 || b * 1e9 > MAX_PARAMETER_CAP as f64 {
-        return Err("a parameter cap in billions must be a finite number above 0 and at most 1e9");
+        return Err("a parameter cap in billions must be a finite number above 0 and at most 1e6");
     }
     Ok((b * 1e9).round() as u64)
 }
@@ -410,22 +454,34 @@ pub fn env_overrides() -> Result<GrowthLimitOverrides, String> {
         );
     }
     if let Some(v) = read(ENV_MAX_STORAGE_GIB) {
-        o.max_storage_bytes = Some(
-            parse_cap(&v, |g| match gib_to_bytes(g)? {
-                0 => Err("use none to clear the cap"),
-                b => Ok(b),
-            })
-            .map_err(|e| format!("{ENV_MAX_STORAGE_GIB}: {e}"))?,
-        );
+        o.max_storage_bytes =
+            Some(storage_cap(&v).map_err(|e| format!("{ENV_MAX_STORAGE_GIB}: {e}"))?);
     }
     if let Some(v) = read(ENV_MIN_FREE_GIB) {
-        let g: f64 = v
-            .parse()
-            .map_err(|_| format!("{ENV_MIN_FREE_GIB}: not a number"))?;
         o.min_free_disk_bytes =
-            Some(gib_to_bytes(g).map_err(|e| format!("{ENV_MIN_FREE_GIB}: {e}"))?);
+            Some(size_setting(&v).map_err(|e| format!("{ENV_MIN_FREE_GIB}: {e}"))?);
     }
     Ok(o)
+}
+
+/// Reads a size setting: a bare number is GiB as before, `500MB` or `2TiB` is read with its unit (OMS-E4).
+///
+/// # Errors
+/// Not a size, or above the cap.
+/// SECURITY: a time or a rate where a size belongs is refused, never taken as GiB (CWE-1284).
+fn size_setting(v: &str) -> Result<u64, String> {
+    nexus_sheet::quantity::whole(v, "GiB", "B", 0, MAX_BYTES_CAP)
+}
+
+/// [`size_setting`] for a cap: `none` or `0` clears it.
+fn storage_cap(v: &str) -> Result<Option<u64>, String> {
+    if v.eq_ignore_ascii_case("none") || v == "0" {
+        return Ok(None);
+    }
+    match size_setting(v)? {
+        0 => Err("use none to clear the cap".into()),
+        b => Ok(Some(b)),
+    }
 }
 
 fn parse_cap(
@@ -458,69 +514,7 @@ pub fn resolve(
     Ok((limits, path))
 }
 
-/// Free bytes available to this (non-root) user on the volume holding
-/// `path`. `None` when the OS call fails or the platform is unsupported.
-pub fn free_disk_bytes(path: &Path) -> Option<u64> {
-    imp::free_disk_bytes(path)
-}
-
-#[cfg(unix)]
-mod imp {
-    use std::ffi::CString;
-    use std::os::unix::ffi::OsStrExt;
-    use std::path::Path;
-
-    pub fn free_disk_bytes(path: &Path) -> Option<u64> {
-        let c = CString::new(path.as_os_str().as_bytes()).ok()?;
-        // SAFETY: `c` is a valid NUL-terminated string for the whole call and
-        // `st` is a zeroed, correctly sized out-parameter that statvfs fills.
-        let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
-        let rc = unsafe { libc::statvfs(c.as_ptr(), &mut st) };
-        if rc != 0 {
-            return None;
-        }
-        // f_bavail = blocks available to unprivileged users (not f_bfree,
-        // which includes the root reserve the user cannot use).
-        (st.f_bavail as u64).checked_mul(st.f_frsize as u64)
-    }
-}
-
-#[cfg(windows)]
-mod imp {
-    use std::os::windows::ffi::OsStrExt;
-    use std::path::Path;
-
-    pub fn free_disk_bytes(path: &Path) -> Option<u64> {
-        let wide: Vec<u16> = path
-            .as_os_str()
-            .encode_wide()
-            .chain(std::iter::once(0))
-            .collect();
-        let mut avail: u64 = 0;
-        // SAFETY: `wide` is NUL-terminated and outlives the call; the two
-        // unused out-parameters may be null per the API contract.
-        let ok = unsafe {
-            windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(
-                wide.as_ptr(),
-                &mut avail,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-            )
-        };
-        if ok == 0 {
-            None
-        } else {
-            Some(avail)
-        }
-    }
-}
-
-#[cfg(not(any(unix, windows)))]
-mod imp {
-    pub fn free_disk_bytes(_path: &Path) -> Option<u64> {
-        None
-    }
-}
+pub use nexus_ollama::write_guard::free_disk_bytes;
 
 /// The folder whose volume an output lands on: the output's parent, or
 /// the path itself when it is a folder.
@@ -589,6 +583,18 @@ mod tests {
     }
 
     #[test]
+    fn sizes_carry_their_unit_and_other_kinds_are_refused() {
+        assert_eq!(size_setting("10"), Ok(10 << 30));
+        assert_eq!(size_setting("500MB"), Ok(500_000_000));
+        assert_eq!(storage_cap("2TiB"), Ok(Some(2 << 40)));
+        assert_eq!(storage_cap("none"), Ok(None));
+        assert_eq!(storage_cap("0"), Ok(None));
+        for bad in ["10min", "10tok", "10GB/s", "-1", "lots", "0MB"] {
+            assert!(storage_cap(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
     fn default_has_only_the_free_floor() {
         let d = GrowthLimits::default();
         assert_eq!(d.max_parameters, None);
@@ -615,6 +621,20 @@ mod tests {
         assert!(l.check_planned(1, 60, 40, Some(u64::MAX)).is_ok());
         let e = l.check_planned(1, 61, 40, Some(u64::MAX)).unwrap_err();
         assert!(e.contains("storage cap"), "{e}");
+    }
+
+    #[test]
+    fn merged_models_obey_both_caps_and_the_floor() {
+        let l = caps(Some(100), Some(400), 10);
+        assert!(l.check_merged(100, 400, Some(410)).is_ok());
+        let e = l.check_merged(101, 400, Some(410)).unwrap_err();
+        assert!(e.starts_with("merge refused") && e.contains("parameter cap"));
+        let e = l.check_merged(100, 401, Some(u64::MAX)).unwrap_err();
+        assert!(e.starts_with("merge refused") && e.contains("storage cap"));
+        // The floor stays free, and an unreadable free figure is a refusal.
+        assert!(l.check_merged(100, 400, Some(409)).is_err());
+        let e = l.check_merged(100, 400, None).unwrap_err();
+        assert!(e.starts_with("merge refused"), "{e}");
     }
 
     #[test]
@@ -657,6 +677,14 @@ mod tests {
         assert!(caps(Some(MAX_PARAMETER_CAP + 1), None, 0)
             .validate()
             .is_err());
+        // The messages name the real ceilings: 1e15 parameters, which is 1e6 billions.
+        assert_eq!(MAX_PARAMETER_CAP, 10u64.pow(15));
+        assert!(caps(Some(0), None, 0)
+            .validate()
+            .unwrap_err()
+            .contains("1e15"));
+        assert!(billions_to_params(1e6).is_ok());
+        assert!(billions_to_params(1.1e6).unwrap_err().contains("1e6"));
         assert!(caps(None, Some(0), 0).validate().is_err());
         assert!(caps(None, None, MAX_BYTES_CAP + 1).validate().is_err());
         assert!(gib_to_bytes(-1.0).is_err());

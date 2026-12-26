@@ -20,8 +20,7 @@ that work, and what you must switch on yourself.
 :::
 
 A **token** is a piece of text, about a short word long; models read and write tokens. The
-**KV cache** is the model's short-term memory of a conversation: a few numbers for each token it has read. It grows
-with every token.
+**KV cache** is the model's short-term memory of a conversation. It grows with every token.
 
 ## What you can do with it
 
@@ -40,11 +39,12 @@ with every token.
 | Reuse of an equal beginning (prefix cache) | On in the server when batching is off | `NEXUS_PREFIX_CACHE=0` switches it off, a number from 1 to 64 switches it on |
 | The same cache kept on disk, or for pictures | Off | `NEXUS_PREFIX_DISK_DIR`, `NEXUS_PREFIX_MEDIA=1` |
 | Smaller, less exact memory pages | Off | `NEXUS_KV_DTYPE=int8c` (also `f16`, `k8v5`) |
-| Guessing ahead | Off | `NEXUS_SPECULATIVE=prompt-lookup` (also `suffix`, `mtp`, `early-exit`) |
+| Guessing ahead | Off | `NEXUS_SPECULATIVE=prompt-lookup` (also `suffix`, `mtp`, `early-exit`), or the saved setting `speculative_decoding`, see below |
 | Guessing with a second, small model | Off | `POST /v1/nexus/adapters/draft` |
 | Prompt lookup preview | **Preview only**: it loads no model and makes no answer faster | `POST /v1/nexus/speculative/preview` |
 | Constant memory layers | Automatic for models built with them, such as Qwen3.5 | Nothing to do |
 | Memory limit for loaded models | Off until you set one | `POST /v1/nexus/memory/policy`, or `NEXUS_RESIDENCY_BUDGET_MB` |
+| Processor threads that one answer uses | As many as the processor has, at most 8 | `NEXUS_MATVEC_THREADS`. On the main branch since 26 December 2026 also `nexus-runtime serve --cpu-threads 4`, or in the desktop app **Settings › Services**, field **CPU threads** |
 
 ## How batching works, step by step
 
@@ -102,12 +102,14 @@ With 12 chats the usual pause between two tokens of one chat was 245 ms on the P
 
 Many requests start with the same text, for example the instructions of an assistant. The **prefix cache** keeps the
 memory pages of earlier prompts. When a new prompt starts with the same tokens, the runtime reads only the rest. The
-default is 8 stored beginnings and 512 MiB at most (`NEXUS_PREFIX_CACHE_MIB`). A longer beginning is not kept at all: a
-model of the size of Llama 3.1 8B reaches 512 MiB at about 2,000 tokens. In a chat of five turns with a system text of about 870 tokens,
+default is 8 stored beginnings, with 16,384 tokens and 512 MiB (`NEXUS_PREFIX_CACHE_MIB`) at most. A longer beginning is
+not kept at all: a model of the size of Llama 3.1 8B reaches 512 MiB at about 2,000 tokens. The server then
+writes one line into its log (main branch since 26 December 2026). In a chat of five turns with a system text of about 870 tokens,
 the first word of turns two to five came after 0.44 to 0.56 seconds instead of 7.4 to 9.1
 ([cloud run, Qwen2.5 0.5B](repo:HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
 
-The cache does not work for models with constant memory layers.
+The cache does not work for models with constant memory layers. A server started with `--ephemeral-zero-retention` keeps
+it off.
 
 ## Guessing tokens ahead
 
@@ -120,11 +122,22 @@ again.
 
 It runs only when the temperature is 0 (no chance in the choice), the repetition penalty is 1 and batching is off. It
 also does not run in answers that [accept added messages](mid-prompt-injection.html). The desktop chat opens every
-answer that way, so guessing never runs there. The entry **Speculative decoding** on the desktop's **Runtime** page is
-a stored value only: it does not switch guessing on.
+answer that way, so guessing never runs there.
+
+On the main branch since 26 December 2026 you can also switch prompt lookup on while the server runs. It counts from the
+next question and is saved:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/runtime/config -H "Content-Type: application/json" -d '{"speculative_decoding": true}'
+```
+
+`NEXUS_SPECULATIVE` wins over the saved value, also as `off`. In the desktop, **Runtime › Overview** shows what is in use.
+**Auto** there saves it as off. Most suggestions below **Auto** save it as on, but with a temperature of 0.7, at which nothing
+guesses unless a program asks for 0.
 
 `mtp` needs a Qwen3.5 file that contains the extra layers for guessing. Of the other ways only prompt lookup and
-`suffix` work on such models, and only with `NEXUS_SPEC_RECURRENT=1`. After 24 guessed tokens the runtime stops guessing for that answer if fewer than 15 % were
+`suffix` work on such models, and only with `NEXUS_SPEC_RECURRENT=1`. If you ask for `early-exit` there, prompt lookup
+guesses instead (main branch since 26 December 2026). After 24 guessed tokens the runtime stops guessing for that answer if fewer than 15 % were
 right.
 
 | Way of guessing | Speed compared with no guessing | Measured on |
@@ -175,11 +188,11 @@ Both limits count estimates, and a model can be in memory for a moment before it
 
 :::honest Limits
 - No archived run compares batching on and off under the same load.
-- The [public download](https://github.com/Shatoshinakamoto/nexus-engine/releases) has no desktop app. The variables and commands work there too.
+- The [public download](https://github.com/Shatoshinakamoto/nexus-engine/releases) has no desktop app. The variables work there, the parts marked
+  26 December do not.
 - Batching and guessing ahead do not work together. Questions with pictures and answers in a fixed JSON shape do not join
   the batch: they run on their own.
 - Prompts that arrive together are read in turn, piece by piece, not in one pass.
-- The code also holds a rule for guessing in answers with chance, but nothing calls it.
 - `int8c` pages take [about a quarter](repo:HistoryTest/runs/2026-12-20_073144Z_basalt-kv-mtp_1a1bbb0/RUN.md) of the memory
   but change answers: with a 1.5B model [82 of 100](repo:HistoryTest/runs/2026-12-20_070325Z_basalt-kv_1a1bbb0/RUN.md) stayed the same.
 - The memory limit is forgotten when the server stops.

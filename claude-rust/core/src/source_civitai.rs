@@ -39,7 +39,7 @@ pub const OWNER: &str = "civitai";
 pub const MAX_VERSIONS: usize = 50;
 /// Files read from one version.
 pub const MAX_FILES: usize = 32;
-/// Civitai's "PG" browsing level, the only level NEXUS shows.
+/// Civitai's "PG" browsing level, the only level shown while mature content is switched off (the default).
 const SAFE_LEVEL: u64 = 1;
 /// Model types offered (Civitai names) and the Discover kind each becomes.
 const TYPES: [(&str, &str); 6] = [

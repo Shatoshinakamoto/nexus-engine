@@ -1,8 +1,9 @@
 /**
  * File: claude-ui/tests/desktop-grow-passive.test.ts
  * Purpose: Tests for the desktop parity additions of 2026-11-30 (owner: every model capability in the desktop app):
- *          the Grow plan builder (lib/growPlan.ts), the runtime memory budget argument (lib/runtimeLoad.ts) and the
- *          growScan / growStart / passive* bridge actions.
+ *          the Grow plan builder (lib/growPlan.ts), the runtime memory budget argument (lib/runtimeLoad.ts), the
+ *          reasons why passive training waits (lib/passiveTraining.ts) and the growScan / growStart / passive* bridge
+ *          actions.
  * Security: malicious inputs (relative and traversing paths, out-of-range numbers, exponents, extra keys) must be
  *           refused or dropped (CWE-20, CWE-22, CWE-915); starting a grow and toggling passive training must be
  *           sensitive (natively confirmed + audited) actions.
@@ -10,6 +11,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm } from "../src/lib/growPlan";
+import { powerText, waitingText } from "../src/lib/passiveTraining";
 import { parseRamBudget, ramBudgetFromArgs, withRamBudget } from "../src/lib/runtimeLoad";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints.ts";
 import { RUNTIME_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types.ts";
@@ -73,6 +75,21 @@ test("the runtime memory budget is one extra argument, rewritten in place", () =
   assert.deepEqual(parseRamBudget(""), { ok: true, value: null });
   assert.deepEqual(parseRamBudget(" 8192 "), { ok: true, value: 8192 });
   for (const b of ["1e4", "-1", "0x10", "8,192", "12", "99999999999", "8192.5"]) assert.equal(parseRamBudget(b).ok, false, b);
+});
+
+test("the passive card says why a model that is on does not start, and never shows an unknown code", () => {
+  for (const c of ["busy", "not_idle", "on_battery", "power_unknown", "daily_budget_spent", "generation_limit"]) {
+    assert.match(waitingText(true, c) ?? "", /^(Waiting|Does not start): .+\.$/, c);
+  }
+  // Unknown power must name the setting that allows it.
+  assert.match(waitingText(true, "power_unknown") ?? "", /require_ac_power to false in passive-training\.json/);
+  // Nothing to say: the model is off, may start, or the runtime is older and sends no reason.
+  assert.equal(waitingText(false, "model_disabled"), null);
+  assert.equal(waitingText(true, null), null);
+  assert.equal(waitingText(true, undefined), null);
+  // A code that is not known is not echoed (CWE-20).
+  for (const c of ["<b>x</b>", "constructor", 7, {}]) assert.equal(waitingText(true, c), "Does not start now.");
+  assert.deepEqual([true, false, null, undefined].map(powerText), [null, "on battery", "power state unknown", null]);
 });
 
 test("grow and passive actions forward only documented keys; the changing ones are sensitive", () => {

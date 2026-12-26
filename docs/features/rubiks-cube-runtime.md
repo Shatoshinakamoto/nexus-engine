@@ -55,7 +55,9 @@ sessions run which slice. Sessions at the same slice form one tile, so the slice
 - `submit`, `tick` (returns `SliceWork { slice, sessions, completes }`), `report(id, Continue | Yield | Finished)`, `resume`, `cancel`, `stats`.
 - `CubeConfig`: `slices`, `max_sessions` (the number of virtual models), `max_queued`, `max_per_slice`, `mode`; all validated.
 
-It is not wired into the HTTP server yet (RCR-2 part 2, behind `NEXUS_CUBE_SLICES`, default off).
+It is a library with unit tests. The HTTP server does not use it: requests are scheduled by the batching scheduler in
+`serving.rs`, and there is no flag, variable or setting that switches the cube scheduler on. The benchmark showed no
+speed gain from it on one computer, so it was not connected.
 
 ### Mid-prompt injection (RCR-4, Safe Mutation Windows)
 
@@ -104,12 +106,12 @@ for a stepwise session. The serial `generate_chat_injectable` path does not take
 **Over HTTP (RCR-4 part 3).** A streamed chat opts in with `"nexus_inject": true`:
 
 ```sh
-curl -N http://127.0.0.1:11434/v1/chat/completions -H 'Content-Type: application/json' -d '{
+curl -N http://127.0.0.1:11436/v1/chat/completions -H 'Content-Type: application/json' -d '{
   "model": "qwen2.5-0.5b", "stream": true, "nexus_inject": true,
   "messages": [{"role": "user", "content": "Count from 1 to 40."}]}'
 # first frame: {..., "nexus_session": "<32 hex>", "nexus_inject_url": "/v1/nexus/sessions/<id>/inject"}
 
-curl http://127.0.0.1:11434/v1/nexus/sessions/<id>/inject -H 'Content-Type: application/json' \
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -H 'Content-Type: application/json' \
   -d '{"content": "Stop counting. Reply with DONE."}'
 # 202 {"queued_tokens": 21}
 ```
@@ -167,7 +169,7 @@ injection and continues exactly as if it had never been sent.
   shows **Undo added message** (see `mid-prompt-injection.md`, 2026-12-01).
 
 ```bash
-curl -s -X POST http://127.0.0.1:11434/v1/nexus/sessions/$SID/undo
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/sessions/$SID/undo
 # {"undo":"scheduled"}
 ```
 
@@ -191,7 +193,7 @@ accepts only finite non-negative numbers, caps the list at 64 rows and model nam
 
 `nexus-runtime serve --max-sessions N` (1 to 64) turns the batching scheduler on with N requests running together; it
 overrides `NEXUS_BATCHING` / `NEXUS_BATCH_MAX_RUNNING` and is set once at start. NEXUS Desktop writes it from
-Settings › Services › NEXUS runtime › **Chats served at once** (empty = one at a time). Before this, the desktop started
+Settings › Services › NEXUS runtime › **Chats served at once** (empty = no shared passes: chats run side by side, each with its own pass over the model). Before this, the desktop started
 the runtime with no environment, so batching was never on from the app.
 
 ### Cube folding: early-exit drafts (RCR-8)
@@ -209,7 +211,9 @@ let spec = SpecOptions::early_exit(22, 2);   // exit layer (0 = 3/4 depth), toke
 ```
 
 - Used only for greedy decoding with repetition penalty 1 on models without SSM layers; other requests decode
-  normally. An exit layer outside `1..layers` is refused.
+  normally. With `NEXUS_SPEC_RECURRENT=1` a model with recurrent layers (Qwen3.5) does not draft by early exit either,
+  because the state of those layers cannot be taken back: prompt lookup drafts instead, and the runtime says so once in
+  its log. An exit layer outside `1..layers` is refused.
 - The draft's KV entries for layers below the exit are removed before verification, so the cache holds only
   full-model results.
 - Measured (64 greedy tokens, 4 vCPU): output identical in all 18 runs. Acceptance at the deepest exit: Qwen 2.5
@@ -241,10 +245,12 @@ state.set_adapter(Some(other));                                            // ra
 adapters, 2 GiB of factors), keyed by the update digest (SHA-256 of the `.nxu`). A chat request names one:
 
 ```sh
-curl -H "x-nexus-management-token: $TOKEN" http://127.0.0.1:11434/v1/nexus/adapters/library \
+curl -H "x-nexus-management-token: $TOKEN" http://127.0.0.1:11436/v1/nexus/adapters/library \
+  -H 'Content-Type: application/json' \
   -d '{"model": "qwen2.5-0.5b", "path": "/abs/path/update.nxu"}'      # or "job_id" of a finished lora-train job
 # {"ok": true, "update_id": "<64 hex>", "projections": 72, "bytes": 1769472}
-curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "nexus_adapter": "<64 hex>",
+curl http://127.0.0.1:11436/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model": "qwen2.5-0.5b", "nexus_adapter": "<64 hex>",
   "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
@@ -353,8 +359,8 @@ for s in &plan {
 let logits = engine.cube_finish(&mut refs, tile)?;
 ```
 
-There is no command-line flag or server setting yet; the serving scheduler starts using tiles in RCR-2
-(`NEXUS_CUBE_SLICES`, default 1, off).
+There is no command-line flag, environment variable or server setting for slices: the server never runs a tile. A
+program that wants them calls the functions above.
 
 ## 5. Dependencies
 
@@ -367,17 +373,19 @@ unchanged by this feature.
 - The MLA merge cache holds at most 1 GiB; past it, a DeepSeek MLA session with its own adapter re-merges
   `kv_b_proj` per token (slower, same result). Merges of an adapter leave the cache when it leaves the library.
 - The library lives in memory and is emptied when the model unloads or the runtime restarts.
-- Rollback is a Rust session API; there is no HTTP undo route yet, and requests inside the batching scheduler
-  cannot be rolled back (RCR-6 follow-up). Each checkpoint holds its pages alive until it is dropped.
+- Over HTTP only the last injections of a running request can be undone (`POST /v1/nexus/sessions/{id}/undo`, at most
+  8 undo points per request, see "Undo an injection while it runs"). Free checkpoints, rollback to any point and
+  forks are a Rust session API. Each checkpoint holds its pages alive until it is dropped.
 - The session id is a bearer capability: anyone who reads the stream can inject. The server's normal access rules
   (loopback by default, the P2P profile's allow-list, which does not include this route) still apply.
 - Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
   caller's token callback; read `applied_at()` for the exact point.
 - Expert-major MoE batching was measured in RAM. On a model mapped from disk and far larger than RAM (671B on
-  96 GB), batched prefill was slower than token by token in the native-runtime thread's run; set
-  `NEXUS_BATCHED_FORWARD=0` for such models until the profile is understood.
-- DeepSeek MLA models, SSM / hybrid models and GPU offload still run multi-item tiles item by item (no shared weight
-  read). Dense, MoE, Gemma, Phi and Granite models batch (RCR-3).
+  96 GB), batched prefill was slower than token by token. The engine therefore reads a prompt token by token when the
+  weights are larger than half of the computer's RAM; `NEXUS_BATCHED_FORWARD=1` asks for the batched pass anyway.
+- Models with Mamba, Mamba-2 or other recurrent layers, Gemma 3n and models with GPU offload still run multi-item
+  tiles item by item (no shared weight read). Dense, MoE, Gemma, Phi, Granite, DeepSeek MLA and Qwen3.5 (Gated
+  DeltaNet) models batch.
 - With the Neuro-Synaptic gate on, batched prefill runs the FFN token by token (each token picks its own kept
   inputs), so the gate costs the shared FFN read during prefill.
 - A tile does not record which states it was started with; the caller must pass the same states in the same

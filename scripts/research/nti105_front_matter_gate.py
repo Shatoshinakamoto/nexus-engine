@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-105 gate: `nexus-docconv --front-matter MODEL` on held-out documents through the real converter.
+"""Gate: `nexus-docconv --front-matter MODEL` on held-out documents through the real converter.
 
 Purpose
     Plan row NTI-105 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). Gate:
@@ -299,7 +299,8 @@ def main() -> int:
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
     p.add_argument("--set", choices=["1", "2", "3", "4", "5", "6", "7", "8"], default="8",
-                   help="7 = NTI-152 held-out set; 6 = NTI-151 held-out set (spent); 5 = NTI-149 held-out set (spent); 4 = NTI-145 held-out set (spent); 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
+                   help="which document set: 8 = the newest held-out set (default); 2 to 8 have all been used for a gate, "
+                        "so they count as development data now; 1 = the first development set")
     p.add_argument("--runtime-pid", type=int, help="record this runtime process's CPU time and peak memory")
     p.add_argument("--work", required=True)
     p.add_argument("--resume", action="store_true",

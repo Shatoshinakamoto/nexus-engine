@@ -97,7 +97,7 @@ describe("universal-nxm desktop parity contracts (DR-09..DR-52)", () => {
 
   it("DR-13: Models view surfaces Execution Backends & Isolation", () => {
     const modelsSrc = readFileSync(new URL("../src/views/Models.tsx", import.meta.url), "utf8");
-    assert.ok(modelsSrc.includes("Execution Backends & Isolation (DR-13)"));
+    assert.ok(modelsSrc.includes("Execution Backends & Isolation"));
   });
 
   it("DR-14: Loaded-components summary picks LRU unpinned eviction candidate and validates unload", () => {
@@ -118,7 +118,7 @@ describe("universal-nxm desktop parity contracts (DR-09..DR-52)", () => {
 
   it("DR-15: Chat view attaches images and displays cannot-see indicator when model lacks vision", () => {
     const chatSrc = readFileSync(new URL("../src/views/Chat.tsx", import.meta.url), "utf8");
-    assert.ok(chatSrc.includes("Selected model may not support vision (DR-15)"));
+    assert.ok(chatSrc.includes("Selected model may not support vision"));
   });
 
   it("DR-16: Retrieval settings round-trip and reject invalid keys", () => {

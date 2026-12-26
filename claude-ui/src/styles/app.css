@@ -101,6 +101,14 @@ kbd,
   overflow: hidden;
 }
 
+/* The part of the sidebar with the entries (layout/Shell.tsx). */
+.nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -2743,6 +2751,11 @@ button.unstyled {
   display: inline-flex;
   align-items: center;
   color: var(--text-3);
+}
+/* An answer that ended waits for the person: board changes to apply, or tool calls to allow. */
+.dev-mark.waiting {
+  font-weight: 700;
+  color: var(--warn);
 }
 .dev-mark.unread {
   width: 8px;

@@ -31,6 +31,9 @@
 //! Unix only: the stat fields git records on Windows do not carry the same meaning, so there the answer is always no.
 //! Dependencies: miniz_oxide (already a dependency of this crate) to inflate one commit object; libc for O_NOFOLLOW.
 
+// The readers below are used on Unix only (see above); on other systems they are compiled but not called.
+#![cfg_attr(not(unix), allow(dead_code))]
+
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -1247,6 +1250,23 @@ mod tests {
         assert_eq!(f("clean", &["-f", "-e", "keep"]), None);
         assert_eq!(f("clean", &["-fi"]), None);
         assert_eq!(f("clean", &["-f", "../x"]), None);
+    }
+
+    /// The Windows side of tests/nti95_clean_tree.rs: there no folder is ever called clean, so `git checkout .` and its
+    /// relatives always ask with the warning (fail closed).
+    #[cfg(not(unix))]
+    #[test]
+    fn without_unix_stat_fields_no_folder_is_called_clean() {
+        let root = crate::fsutil::test_dir("nti95-other");
+        let git_dir = root.join(".git");
+        std::fs::create_dir(&git_dir).unwrap();
+        std::fs::write(git_dir.join("config"), "[core]\n\tbare = false\n").unwrap();
+        std::fs::write(git_dir.join("index"), write_index(2, &PATHS, 0, &[])).unwrap();
+        assert!(Repo::open(&root).is_none());
+        let argv = ["git", "checkout", "."].map(String::from);
+        let risk = crate::command_risk::command_risk_in(&argv, &root);
+        assert!(risk.reason().is_some(), "{risk:?}");
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

@@ -1,0 +1,49 @@
+=== RUN   TestKeeperCatchUpAfterOffline
+--- PASS: TestKeeperCatchUpAfterOffline (0.04s)
+=== RUN   TestKeeperRemovedDeviceCutOffWhenLaterOpsWithheld
+--- PASS: TestKeeperRemovedDeviceCutOffWhenLaterOpsWithheld (0.02s)
+=== RUN   TestKeeperRemovalsFirstEvenWhenTheRestIsForged
+--- PASS: TestKeeperRemovalsFirstEvenWhenTheRestIsForged (0.02s)
+=== RUN   TestKeeperRefusesForgedReorderedTruncatedOversized
+--- PASS: TestKeeperRefusesForgedReorderedTruncatedOversized (0.08s)
+=== RUN   TestKeeperNeverRollsBack
+--- PASS: TestKeeperNeverRollsBack (0.02s)
+=== RUN   TestKeeperForkRule
+--- PASS: TestKeeperForkRule (0.07s)
+=== RUN   TestKeeperTwoFleetsNeverMix
+--- PASS: TestKeeperTwoFleetsNeverMix (0.04s)
+=== RUN   TestKeeperConcurrentWriters
+--- PASS: TestKeeperConcurrentWriters (0.36s)
+=== RUN   TestKeeperFileRules
+    keeper_test.go:440: POSIX modes and links
+--- SKIP: TestKeeperFileRules (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/fleet	1.551s
+=== RUN   TestFleetSyncCatchUpAfterOffline
+--- PASS: TestFleetSyncCatchUpAfterOffline (0.03s)
+=== RUN   TestFleetSyncCarrierRollbackAndPushOrder
+--- PASS: TestFleetSyncCarrierRollbackAndPushOrder (0.02s)
+=== RUN   TestFleetSyncHostileCarrier
+--- PASS: TestFleetSyncHostileCarrier (0.13s)
+=== RUN   TestFleetSyncFirstUseAndErrors
+--- PASS: TestFleetSyncFirstUseAndErrors (0.01s)
+=== RUN   TestFleetPeerDirectExchange
+--- PASS: TestFleetPeerDirectExchange (0.53s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.903s
+=== RUN   TestFleetDevicesReadsTheVerifiedList
+--- PASS: TestFleetDevicesReadsTheVerifiedList (0.09s)
+=== RUN   TestFleetSyncAndKeepAgainstACarrier
+--- PASS: TestFleetSyncAndKeepAgainstACarrier (0.15s)
+=== RUN   TestFleetServeBetweenTwoMachines
+--- PASS: TestFleetServeBetweenTwoMachines (0.09s)
+=== RUN   TestFleetOpWithGateway
+--- PASS: TestFleetOpWithGateway (0.09s)
+=== RUN   TestFleetOpRefusesABadCarrierLog
+--- PASS: TestFleetOpRefusesABadCarrierLog (0.07s)
+=== RUN   TestFleetOpArgumentsAndKeySources
+--- PASS: TestFleetOpArgumentsAndKeySources (0.04s)
+=== RUN   TestFleetOpOffline
+--- PASS: TestFleetOpOffline (0.06s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	0.715s

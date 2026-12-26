@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 127] = [
+pub const BRIDGE_METHODS: [&str; 128] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -106,6 +106,8 @@ pub const BRIDGE_METHODS: [&str; 127] = [
     // Documenter panel (plan DOC-10, 2026-12-07).
     "docs.get",
     "docs.act",
+    // Sheets panel (plan OMS-E8): text in, text out.
+    "sheets.calc",
     "roster.get",
     // A2A desktop entries (Develop › Agents & swarm › Outside agents), opt-in, 2026-12-22.
     "a2a.list",
@@ -207,7 +209,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
     "sessionRootGet",
     "sessionRootSet",
     "p2pProfile",
-    // 9router port (nexus-router9 under /r9 in nexus-proxy, opt-in NEXUS_ROUTER9=1): the 9router tab.
+    // 9router port (nexus-router9 under /r9 in nexus-proxy, opt-in --router9): the 9router tab.
     "r9Status",
     "r9ConfigGet",
     "r9ConfigSet",
@@ -241,7 +243,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 195] = [
+pub const RUNTIME_ACTIONS: [&str; 203] = [
     "health",
     "models",
     "safeguardsGet",
@@ -431,6 +433,15 @@ pub const RUNTIME_ACTIONS: [&str; 195] = [
     // Network training and adapter generations (NT-09): inbox status, per-model switch, generations list and changes.
     "networkTrainingGet",
     "networkTrainingSet",
+    "lessonsGet",
+    "lessonsSet",
+    // LoRA jobs for other machines (LTS-8): the list, the own key, and order, release, check and forget.
+    "loraOrders",
+    "loraOrderKey",
+    "loraOrderNew",
+    "loraOrderRelease",
+    "loraOrderCheck",
+    "loraOrderForget",
     "generationsGet",
     "generationsSet",
     // Category database for .dbrt / NEXUS models (docs/features/catdb-context.md): switch, list, operations.
@@ -492,7 +503,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 80] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -577,6 +588,13 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
     // NT-09: network training takes updates from strangers (and with publish shares this model's); enabling,
     // disabling or deleting a generation changes every later answer of that model.
     "networkTrainingSet",
+    // Lessons train models of this computer while it is idle and sign the results with its key (DST-7).
+    "lessonsSet",
+    // LTS-8: signs a job, sends the person's data to another machine, judges its work, removes an order.
+    "loraOrderNew",
+    "loraOrderRelease",
+    "loraOrderCheck",
+    "loraOrderForget",
     "generationsSet",
     // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
     "catdbConfigSet",

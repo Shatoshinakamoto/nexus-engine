@@ -24,8 +24,8 @@ built-in default (shown in the table).
 | `--folder` | path | SWP-16 (2026-12-07): codebase folder; one slice per top-level definition, ids `relative/path:line`; `--slice-chars` is the largest slice. Skips `.git`, `target`, `node_modules`, `dist`, `build`, virtualenvs, hidden folders and non-text extensions. | Links never followed (CWE-59); files above 512 KiB, more than 2,000 files or 50,000 entries skipped or stopped (CWE-400). The CLI reads any folder you name; the server only reads under `NEXUS_SWEEP_ROOTS`. |
 | `--extras` | path | 2026-12-07: opt-in extras JSON (at most 64 KiB): `policy`, `auto`, `expand` (`"hyde"`), `embedding_model` (a model **file path** here), `two_level {group}`, `votes {k, temperature}`, `min_confidence`, `parallel {shards}` (shards run on `--model`). See the feature page §9. | Strict keys and ranges (CWE-20); votes and floor only remove answers. |
 | `--slices-json` | path | Pre-cut slices `[{"id": "...", "text": "..."}]` (at most 4096, 32 KiB each). | Unknown keys and duplicate ids refused (CWE-20). |
-| `--slice-chars` | integer, 1500 | Slice size for `--file` (200..16000); cuts at paragraph, line or sentence ends. | |
-| `--mode` | `full`, `cycles`, `until-answered` (default), `incremental` | Sweep mode. | |
+| `--slice-chars` | integer, 1500 | Slice size for `--file` and `--folder` (200..16000); cuts at paragraph, line or sentence ends. Without this option a `--file` that would make more than 4,096 slices gets larger ones (about 3,100 characters for 8 MiB). | |
+| `--mode` | `full`, `cycles`, `until-answered` (default), `incremental` | Sweep mode. `full` reads every slice but stops after 256 cycles: with the default 4 slices of 1,500 characters that is about 1.5 million characters. The report then holds `stopped_early`. | |
 | `--order` | `ranked` (default), `sequential`, `stratified`, `random`, `hotspot`, `antithetic` | Slice visiting order; `ranked` is BM25 against the question; `random` / `hotspot` are seeded from the question and slices (same input, same order); `antithetic` goes 0, n-1, 1, n-2, ... (SWP-18). | |
 | `--schedule` | `fixed` (default), `doubling` | Slices per cycle: fixed, or 1, 2, 4 … up to `--slices-per-cycle`. | |
 | `--slices-per-cycle` | 1..64, default 4 | Window size. | Bounded (CWE-400). |
@@ -40,8 +40,12 @@ built-in default (shown in the table).
 | `--settings` | path | Retrieval settings file (default: `NEXUS_RETRIEVAL_SETTINGS_FILE` or the per-user file). | Broken file is an error (fail closed). |
 | `--no-settings` | flag | Ignore the settings file (benchmarks). | |
 
-**Environment.** `NEXUS_RETRIEVAL_SETTINGS_FILE`; `NEXUS_PREFIX_CACHE=<entries>` reuses the rules + question prefix
+**Environment.** `NEXUS_RETRIEVAL_SETTINGS_FILE`; `NEXUS_CHILD_SAFETY_BROAD_SCREEN`; `NEXUS_PREFIX_CACHE=<entries>` reuses the rules + question prefix
 between cycles on attention models (faster, same output); `NEXUS_VERIFY_WEIGHTS`.
+
+**Content check.** The question, every slice and every text of the model pass the same check as in the server
+([child-safety-broad-screen](../features/child-safety-broad-screen.md)). A refused text ends the command with
+`content-blocked:...` on stderr; `NEXUS_CHILD_SAFETY_BROAD_SCREEN=off` switches the broad part off.
 
 **Output.** JSON on stdout: `report` (status, answer with evidence and slice id, unverified candidate, cycles with
 outcome, tokens and time, coverage, state) and `resolved` (final options, the level that set each one, whether model

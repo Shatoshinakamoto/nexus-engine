@@ -2,7 +2,8 @@
 // File: crates/nexus-distil/src/record.rs
 // Purpose: the signed records of distillation and LoRA jobs (plan section 5, row DST-4): a plan (why this teacher),
 //          a result (what training did, kept or dropped), a check (another peer measured it again), a LoRA job, and what
-//          follows a job: claim, result and verdict (`claim`).
+//          follows a job: claim, result and verdict (`claim`), the comparison with a second provider (`replay`),
+//          and what an adapter did to benchmark scores (`effect`).
 //          Each record names the signer's previous one, so every signer has one hash chain (see `ledger`).
 // Inputs / trust boundaries: record bytes from peers (UNTRUSTED). Nothing is used before size, canonical form,
 //          shape and signature pass.
@@ -30,11 +31,13 @@ use nexus_pq_sign::hybrid::{self, Policy, Presented};
 
 use crate::answers::clearly_more;
 use crate::claim::{LoraClaim, LoraResult, LoraVerdict};
+use crate::effect::Effect;
 use nexus_pq_sign::mldsa::PqSigningKey;
 use nexus_share::canonical::canonical;
 use nexus_share::cid::{Cid, CODEC_RAW};
 
 use crate::licence::{decide, Duty, Scope, Side};
+use crate::replay::LoraReplay;
 use crate::select::{findings, proves, Evidence, Rule};
 use crate::service::LoraJob;
 
@@ -300,6 +303,10 @@ pub enum Body {
     Trained(LoraResult),
     /// The requester's own measurement of it.
     Verdict(LoraVerdict),
+    /// The requester compared two providers' adapters for the same training.
+    Replay(LoraReplay),
+    /// Benchmark scores without and with an adapter.
+    Effect(Effect),
 }
 
 /// Plan record format and signature domain.
@@ -316,6 +323,10 @@ pub const CLAIM_FORMAT: &str = "nexus-lora-claim-v1";
 pub const TRAINED_FORMAT: &str = "nexus-lora-result-v1";
 /// LoRA verdict record format and signature domain.
 pub const VERDICT_FORMAT: &str = "nexus-lora-verdict-v1";
+/// LoRA replay record format and signature domain.
+pub const REPLAY_FORMAT: &str = "nexus-lora-replay-v1";
+/// Effect record format and signature domain.
+pub const EFFECT_FORMAT: &str = "nexus-distil-effect-v1";
 
 /// A record as written: `format`, `chain`, `body`, `sig`.
 #[derive(Serialize, Deserialize)]
@@ -353,7 +364,7 @@ pub fn gate(before_micro: i64, after_micro: i64, answers: Option<&Answers>) -> b
         && (i128::from(before_micro) - i128::from(after_micro)) * 1000
             >= i128::from(before_micro) * i128::from(MIN_LOSS_GAIN_PERMILLE)
         && answers.is_none_or(|a| match (a.wins, a.losses) {
-            (Some(wins), Some(losses)) => !clearly_more(losses, wins),
+            (Some(wins), Some(losses)) => !clearly_more(losses.into(), wins.into()),
             _ => a.after >= a.before,
         })
 }
@@ -566,6 +577,8 @@ impl Body {
             Body::Claim(_) => CLAIM_FORMAT,
             Body::Trained(_) => TRAINED_FORMAT,
             Body::Verdict(_) => VERDICT_FORMAT,
+            Body::Replay(_) => REPLAY_FORMAT,
+            Body::Effect(_) => EFFECT_FORMAT,
         }
     }
 
@@ -581,6 +594,8 @@ impl Body {
             Body::Claim(b) => b.check(),
             Body::Trained(b) => b.check(),
             Body::Verdict(b) => b.check(),
+            Body::Replay(b) => b.check(),
+            Body::Effect(b) => b.check(),
         }
     }
 
@@ -593,6 +608,8 @@ impl Body {
             Body::Claim(b) => value(b),
             Body::Trained(b) => value(b),
             Body::Verdict(b) => value(b),
+            Body::Replay(b) => value(b),
+            Body::Effect(b) => value(b),
         }
     }
 
@@ -605,6 +622,8 @@ impl Body {
             CLAIM_FORMAT => typed(v).map(Body::Claim),
             TRAINED_FORMAT => typed(v).map(Body::Trained),
             VERDICT_FORMAT => typed(v).map(Body::Verdict),
+            REPLAY_FORMAT => typed(v).map(Body::Replay),
+            EFFECT_FORMAT => typed(v).map(Body::Effect),
             _ => Err("unknown_format".into()),
         }
     }
@@ -1008,14 +1027,14 @@ pub(crate) mod tests {
             None,
         );
         let verdict = LoraVerdict {
-            result_cid: did,
+            result_cid: did.clone(),
             heldout_rows: 40,
             loss,
             answers: None,
             accepted: true,
             reason: "accepted".into(),
         };
-        put(
+        let word = put(
             "verdict",
             Body::Verdict(verdict),
             link(1, Some(asked)),
@@ -1038,7 +1057,23 @@ pub(crate) mod tests {
             plan_cid: p.clone(),
             run: paired,
         };
-        put("result-paired", Body::Result(o), link(0, None), 6, None);
+        let own = put("result-paired", Body::Result(o), link(0, None), 6, None);
+        // Two machines did the same training (LTS-7); benchmarks without and with an adapter (DST-8).
+        let replay = crate::replay::LoraReplay {
+            result_cid: did,
+            second_cid: cid("second result"),
+            same_weights: false,
+            distance_micro: 3_100,
+            agrees: true,
+        };
+        put("replay", Body::Replay(replay), link(2, Some(word)), 4, None);
+        put(
+            "effect",
+            Body::Effect(crate::effect::tests::sample()),
+            link(1, Some(own)),
+            6,
+            None,
+        );
         if let Some(dir) = std::env::var_os("NEXUS_DISTIL_VECTORS") {
             for (name, bytes) in files {
                 std::fs::write(

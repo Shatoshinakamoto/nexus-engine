@@ -77,7 +77,7 @@ flowchart LR
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"task":"text-to-video","prompt":"a red sports car on a coastal road, photo","frames":8,"seed":7}' \
-  http://127.0.0.1:11434/v1/nexus/video/generate | jq -r .video_base64 | base64 -d > car.gif
+  http://127.0.0.1:11436/v1/nexus/video/generate | jq -r .video_base64 | base64 -d > car.gif
 ```
 
 Image-to-video: `POST /v1/nexus/media/upload` with `content-type: image/png` (answer `sha256`), record a
@@ -113,7 +113,7 @@ No new crate. gif =0.14.2 (already pinned for video input, OSV clean 2026-12-08)
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| refusal naming UNX-D6 | no `sd21-base` folder | fetch it |
+| "the video/audio generation render needs a loaded backend" | no `sd21-base` folder | fetch it |
 | 503 `no-image-classifier-installed` | safety classifiers missing | install them under `<models>/safety/` |
 | 400 `video-too-large` | frames x size over the budget | fewer frames or 256x256 |
 | 403 `consent-required` | image-to-video without consent | record a face-identity consent |

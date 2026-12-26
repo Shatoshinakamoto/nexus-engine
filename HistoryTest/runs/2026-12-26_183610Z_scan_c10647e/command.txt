@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/dp/scan/gitleaks git --no-banner --redact --log-opts=origin/main..HEAD .

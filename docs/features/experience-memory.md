@@ -26,12 +26,12 @@ the session id (`lesson_source` table), never the log. See [agent transcripts](a
 |---|---|
 | Record | `tool` + error text + short context. The text is scrubbed of secrets, then **normalized** into an error *shape* (numbers, ids and quoted values become placeholders; a path keeps only its file name, `<path:executor.rs>`; a quoted test or symbol name, `'tests::cap_281'` or the name after `thread`, is kept verbatim so different failing tests stay different lessons, LRN-PC-2). |
 | Group | Signature = SHA-256(`NEXUS-LESSON-V1` + tool + shape), first 16 bytes hex. Same shape = same lesson, so `file /tmp/a1/x.rs:12 not found` and `file /tmp/b7/x.rs:40 not found` count together, while `x.rs` and `y.rs` are two lessons. Shapes changed on 2026-12-12: lessons stored before that keep their old shape, so a new failure of the same kind starts a new lesson; `lessons compact` settles the old ones. |
-| Keep little | Counters per lesson; only the newest 4 raw samples per lesson and 5,000 in total are kept. Beyond 10,000 lessons the lowest-value one (confidence, count, age) is evicted. |
+| Keep little | Counters per lesson; only the newest 4 raw samples per lesson and 5,000 in total are kept. A raw error is removed when its lesson is verified or when you run `lessons compact`, not after a time. Beyond 10,000 lessons the lowest-value one (confidence, count, age) is evicted. |
 | Learn | `fix` records what fixed it: status `learned`, confidence 0.3 (agent/test), 0.6 (person) or 0.2 (peer bundle). Samples stay as evidence. |
 | Rank fixes (LRN-5) | Every proposed fix is a **candidate** with its own success/failure record (at most 8 per lesson). The shown fix is the best by posterior mean `(s+1)/(s+f+2)` (ties: newest). A verify credits the shown fix; the failure coming back after a fix debits it, so a better candidate takes over. Measured 0.62 vs 0.50 success for "latest fix". |
 | Verify | `verify` after the same kind of call succeeded: status `verified`, confidence closes half the remaining gap per success. Then **consolidate**: summary (shape, count, dates, one example, context, fix), taught to `lessons/<tool>` (replacing the old passage), **raw samples deleted**. |
 | Regress | The same failure after a verified fix (a failure while the fix is only recorded just counts): status `regressed`, confidence halved, the known fix returned with the failure, samples kept again. |
-| Settle | `lessons compact` (default 30 days): open lessons with no new failure become `unresolved`, unverified fixes are consolidated as they are; both lose their samples. |
+| Settle | `lessons compact` (default 30 days; runs only when you start it, there is no automatic run): open lessons with no new failure become `unresolved`, unverified fixes are consolidated as they are; both lose their samples. |
 | Similar (LRN-10, **off by default**) | `lessons similar` (CLI) and, only with `mcp --similar-hints`, `lesson_lookup` offer lessons of the same tool whose shape differs in exactly one ordinary word (never a test name or file). On synthetic data this looked strong, but on 300 real errors (LRN-PC-2, 2026-12-12) the old hints were right 6% of the time, so Jaccard matching was removed, name/file differences no longer count, and hints stay off until the PC re-measure shows a gain. Hints only: nothing is merged. |
 | Families (LRN-6) | `lessons merge`: lessons of one tool that share the same fix become one family; old signatures stay as aliases, so counts keep adding up. `lessons digest`: top lessons, regressions and verifications for the last N days. |
 | Loop blocker (LRN-3) | With `NEXUS_PROXY_LESSONS_DB=<file.catdb>`, the proxy's Failure Memory records every tool failure as a lesson, a blocked repeat call carries the known fix, and a later success of the same tool in the same session verifies a lesson that has a fix. |
@@ -68,7 +68,7 @@ flowchart LR
 | SQL injection | Bound parameters only; views are read-only | CWE-89, NIST AC-6 |
 | Bad labels | Tool `[A-Za-z0-9_.:/-]{1,64}`, signature 32 lower-case hex, fixed status names, category syntax as `teach` | CWE-20 |
 | Model output (LRN-7) inventing commands, relaying an injection or echoing a secret | Local endpoint only (loopback, no proxy, no redirects, bounded time and size); grounding check refuses unknown technical tokens; scrub; control characters refused; CLI-only (not an MCP tool) | OWASP LLM01, LLM09, CWE-918, CWE-312, CWE-117 |
-| Signing key theft | `lessons-signing.key` next to the catdb file, created 0600, no links, never printed (only the public key is) | CWE-522, CWE-732, NIST SC-12 |
+| Signing key theft | `lessons-signing.key` next to the catdb file, created 0600 (Windows: for your account only), no links, never printed (only the public key is). A key that another account can read or change is refused (`key_not_private`) | CWE-522, CWE-732, NIST SC-12 |
 | File tampering | catdb file is owner-only, no links, `secure_delete` | CWE-732, CWE-59 |
 
 Scrubbing is best effort. Following these controls does not by itself make a system compliant; that needs assessment.
@@ -132,6 +132,7 @@ versions before 0.17.12). Re-check with `cargo audit` on the PC pass.
 | `no_fix` on verify | Nothing to verify yet | Record a fix first |
 | `unknown argument` (MCP) | Extra field, e.g. `source` | Only the listed arguments are accepted |
 | `untrusted_publisher` | Bundle key not passed with `--trust` | Get the peer's key from its `lessons-key` over a channel you trust |
+| `key_not_private` | Another account can read or change `lessons-signing.key`, or owns it | See [the steps](hybrid-signatures.md#7-troubleshooting) |
 | `bad_bundle` | Signature, format, caps or time check failed | Re-export on the peer; check both clocks |
 | `bad_endpoint` (summarize) | Endpoint is not plain HTTP to 127.0.0.1, localhost or [::1] (with an optional port, no path) | Point it at the local server's base URL; remote endpoints are refused on purpose |
 | `failed` > 0 in a summarize report | Model unreachable or answered in an unexpected shape | Start the local server; check it serves `/v1/chat/completions` |

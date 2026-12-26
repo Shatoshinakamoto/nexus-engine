@@ -221,7 +221,8 @@ python3 -I tests/real/runtime/ogec_video_trail.py --bg still.jpg --obj object.pn
 target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
 
 # OGEC-3 text clock on any streamed text route
-curl -N http://127.0.0.1:11436/api/generate -d '{"model":"<model>","prompt":"Hello","stream":true,"nexus_timestamps":true}'
+curl -N http://127.0.0.1:11436/api/generate -H 'content-type: application/json' \
+  -d '{"model":"<model>","prompt":"Hello","stream":true,"nexus_timestamps":true}'
 
 # OGEC-4: needs MusicGen small (licence opt-in)
 python3 scripts/real/fetch_models.py fetch musicgen-small --accept-licence musicgen-small --dest ~/models

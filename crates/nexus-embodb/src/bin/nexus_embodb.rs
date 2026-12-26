@@ -58,16 +58,16 @@ enum Cmd {
         /// Task ledger file (created 0600 when missing).
         #[arg(long)]
         tasks: Option<PathBuf>,
-        /// Competence ledger file (EMB-10).
+        /// Competence ledger file.
         #[arg(long)]
         competence: Option<PathBuf>,
-        /// Associative trails file (EMB-11).
+        /// Associative trails file.
         #[arg(long)]
         trails: Option<PathBuf>,
-        /// Voice bank file (EMB-7), for vox_check against a voice.
+        /// Voice bank file, for vox_check against a voice.
         #[arg(long)]
         voices: Option<PathBuf>,
-        /// Skill library file (EMB-5; needs --atlas).
+        /// Skill library file (needs --atlas).
         #[arg(long)]
         skills: Option<PathBuf>,
         /// Project root for the code graph (indexed at start).
@@ -76,68 +76,68 @@ enum Cmd {
         /// Keep the code index in this file instead of memory.
         #[arg(long)]
         code_db: Option<PathBuf>,
-        /// Fact vault database (EMB-17): offers `vault_list` / `vault_check` (names and policies, never values).
+        /// Fact vault database: offers `vault_list` / `vault_check` (names and policies, never values).
         #[arg(long)]
         vault: Option<PathBuf>,
         /// Folder of the vault key (`embodb-vault.key`); required with --vault.
         #[arg(long)]
         vault_key_dir: Option<PathBuf>,
-        /// Saga journal file (EMB-18).
+        /// Saga journal file.
         #[arg(long)]
         saga: Option<PathBuf>,
-        /// File-acting journal (EMB-18b); needs --journal-root. Offers journal_status, and with --allow-write the
+        /// File-acting journal; needs --journal-root. Offers journal_status, and with --allow-write the
         /// journal_* action and undo tools. Approvals for irreversible steps are given only with `journal-approve`.
         #[arg(long)]
         journal: Option<PathBuf>,
         /// Folder the journal tools may change (give the narrowest folder that covers the task).
         #[arg(long)]
         journal_root: Option<PathBuf>,
-        /// Prospective memory triggers file (EMB-19).
+        /// Prospective memory triggers file.
         #[arg(long)]
         prospective: Option<PathBuf>,
-        /// Per-control affordance manual file (EMB-20).
+        /// Per-control affordance manual file.
         #[arg(long)]
         affordance: Option<PathBuf>,
-        /// Overlay rehearsal database (EMB-21).
+        /// Overlay rehearsal database.
         #[arg(long)]
         rehearsal: Option<PathBuf>,
-        /// Scoped preference ledger file (EMB-22).
+        /// Scoped preference ledger file.
         #[arg(long)]
         preferences: Option<PathBuf>,
-        /// Signed action receipt log file (EMB-23).
+        /// Signed action receipt log file.
         #[arg(long)]
         receipts: Option<PathBuf>,
-        /// Effector ladder metrics file (EMB-24).
+        /// Effector ladder metrics file.
         #[arg(long)]
         effector: Option<PathBuf>,
-        /// Confined root folder for Document Twin (EMB-25).
+        /// Confined root folder for Document Twin.
         #[arg(long)]
         doctwin_root: Option<PathBuf>,
         /// Keep Document Twin index in this file instead of memory.
         #[arg(long)]
         doctwin_db: Option<PathBuf>,
-        /// Demonstration capture database (EMB-26).
+        /// Demonstration capture database.
         #[arg(long)]
         demo_capture: Option<PathBuf>,
-        /// World device atlas file (EMB-27).
+        /// World device atlas file.
         #[arg(long)]
         world_atlas: Option<PathBuf>,
-        /// Parametric vocal gesture bank file (EMB-28).
+        /// Parametric vocal gesture bank file.
         #[arg(long)]
         vocal_gestures: Option<PathBuf>,
-        /// Machine body schema file (EMB-29).
+        /// Machine body schema file.
         #[arg(long)]
         body_schema: Option<PathBuf>,
-        /// Learned per-edge settle waits file (EMB-30).
+        /// Learned per-edge settle waits file.
         #[arg(long)]
         waits: Option<PathBuf>,
-        /// Sandboxed curiosity explorer file (EMB-31).
+        /// Sandboxed curiosity explorer file.
         #[arg(long)]
         curiosity: Option<PathBuf>,
-        /// Done-criteria proof rules file (EMB-32).
+        /// Done-criteria proof rules file.
         #[arg(long)]
         done_criteria: Option<PathBuf>,
-        /// Turn-taking pause cadence file (EMB-33).
+        /// Turn-taking pause cadence file.
         #[arg(long)]
         turn_taking: Option<PathBuf>,
         /// Offer the write tools (observe/record/label, task add/start/finish, code replace/undo).
@@ -161,7 +161,7 @@ enum Cmd {
         root: PathBuf,
         name: String,
     },
-    /// Measure bytes read per symbol vs whole-file reads over a root (EMB-3).
+    /// Measure bytes read per symbol vs whole-file reads over a root.
     CodeBench {
         #[arg(long)]
         root: PathBuf,
@@ -190,12 +190,12 @@ enum Cmd {
         #[arg(long, default_value_t = 3)]
         max_attempts: i64,
     },
-    /// Validate a `.nxvox` score and print its timeline, syllables and fit to a range (EMB-7).
+    /// Validate a `.nxvox` score and print its timeline, syllables and fit to a range.
     VoxInfo {
         #[arg(long)]
         score: PathBuf,
     },
-    /// Render a `.nxvox` score as a guide-tone WAV (EMB-7). Refuses to overwrite an existing file.
+    /// Render a `.nxvox` score as a guide-tone WAV. Refuses to overwrite an existing file.
     VoxRender {
         #[arg(long)]
         score: PathBuf,
@@ -209,8 +209,8 @@ enum Cmd {
         #[arg(long)]
         tasks: PathBuf,
     },
-    /// Store or replace a vault field (EMB-17). The value is read from stdin (first line), never from an argument,
-    /// so it is not visible in the process list or shell history.
+    /// Store or replace a vault field. The value is read from stdin (first line), never from an argument,
+    /// so it is not visible in the process list or shell history. State the rules of an existing field in full.
     VaultPut {
         #[arg(long)]
         vault: PathBuf,
@@ -228,6 +228,33 @@ enum Cmd {
         /// Most uses per 24 hours (1..=1000).
         #[arg(long, default_value_t = 20)]
         max_per_day: u32,
+        /// For a field that exists: agree that it stops asking first or may be used more often per day than before.
+        #[arg(long)]
+        loosen: bool,
+    },
+    /// Give a stored field new rules without typing its value again; also makes a field usable that an older
+    /// version stored (`rules_not_sealed`). The rules are the ones you state here, not the ones in the file; both are
+    /// printed. A field that asked first, or had a lower daily limit, needs `--loosen` to lose that.
+    VaultRules {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+        /// Field name, as `vault-list` shows it.
+        #[arg(long)]
+        name: String,
+        /// Allowed target, repeatable: app:<id>, site:<host> or site:*.<domain>. Replaces the old list.
+        #[arg(long = "allow", required = true)]
+        allow: Vec<String>,
+        /// Every use needs the person's approval.
+        #[arg(long)]
+        ask_first: bool,
+        /// Most uses per 24 hours (1..=1000).
+        #[arg(long, default_value_t = 20)]
+        max_per_day: u32,
+        /// The field may stop asking first, or be used more often per day than before.
+        #[arg(long)]
+        loosen: bool,
     },
     /// List vault fields: names, policies and uses today; never values.
     VaultList {
@@ -257,7 +284,7 @@ enum Cmd {
         target: String,
     },
     /// Scan a text file (transcript, log, pack) for stored vault values; prints only the names of fields
-    /// whose value appears, never the values (EMB-17 leak check).
+    /// whose value appears, never the values.
     VaultScan {
         #[arg(long)]
         vault: PathBuf,
@@ -282,13 +309,13 @@ enum Cmd {
         #[arg(long)]
         approved: bool,
     },
-    /// Print this machine's pack signing public key (creates the key, 0600, on first use) (EMB-14).
+    /// Print this machine's pack signing public key (creates the key, 0600, on first use).
     PackKey {
         /// Folder that holds `embodb-signing.key`.
         #[arg(long)]
         key_dir: PathBuf,
     },
-    /// Export a signed pack of the atlas and skills of the given apps (EMB-14). Never overwrites.
+    /// Export a signed pack of the atlas and skills of the given apps. Never overwrites.
     PackExport {
         #[arg(long)]
         key_dir: PathBuf,
@@ -305,20 +332,20 @@ enum Cmd {
         #[arg(long)]
         include_labels: bool,
         /// Pack v2: signed app version fingerprint, `app=label=kind:value` (repeat), kind `sha256-main-binary` or
-        /// `package-id` (ENW-11).
+        /// `package-id`.
         #[arg(long = "app-fp")]
         app_fps: Vec<String>,
-        /// Pack v2: recipes segment JSON file (EMB-45; no values).
+        /// Pack v2: recipes segment JSON file (no values).
         #[arg(long)]
         recipes: Option<PathBuf>,
-        /// Pack v2: sounds segment JSON file (ENW-14).
+        /// Pack v2: sounds segment JSON file.
         #[arg(long)]
         sounds: Option<PathBuf>,
-        /// Pack v2: vocal gestures segment JSON file (ENW-14).
+        /// Pack v2: vocal gestures segment JSON file.
         #[arg(long)]
         vocal: Option<PathBuf>,
     },
-    /// Verify a pack's signature, publisher, segments and Merkle root without importing (EMB-14).
+    /// Verify a pack's signature, publisher, segments and Merkle root without importing.
     PackVerify {
         #[arg(long = "in")]
         input: PathBuf,
@@ -329,7 +356,7 @@ enum Cmd {
         #[arg(long)]
         key_dir: Option<PathBuf>,
     },
-    /// Verify and import a pack into the local atlas and skills (EMB-14/15).
+    /// Verify and import a pack into the local atlas and skills.
     PackImport {
         #[arg(long = "in")]
         input: PathBuf,
@@ -345,7 +372,7 @@ enum Cmd {
         #[arg(long = "only")]
         only: Vec<String>,
     },
-    /// Explain a ledger task in one query (EMB-34).
+    /// Explain a ledger task in one query.
     Explain {
         #[arg(long)]
         tasks: PathBuf,
@@ -370,19 +397,19 @@ enum Cmd {
         #[arg(long)]
         pref_scope: Option<String>,
     },
-    /// Outline structural handles of a CSV/TSV/JSON/INI/Markdown document (EMB-25).
+    /// Outline structural handles of a CSV/TSV/JSON/INI/Markdown document.
     DocOutline {
         #[arg(long)]
         root: PathBuf,
         path: String,
     },
-    /// Read one document handle by ID (EMB-25).
+    /// Read one document handle by ID.
     DocRead {
         #[arg(long)]
         root: PathBuf,
         handle: String,
     },
-    /// File journal (EMB-18b): list a saga's steps and the approvals waiting for the person.
+    /// File journal: list a saga's steps and the approvals waiting for the person.
     JournalStatus {
         #[arg(long)]
         journal: PathBuf,
@@ -413,7 +440,7 @@ enum Cmd {
         #[arg(long)]
         since_minutes: Option<i64>,
     },
-    /// EMB-18b measurement: scripted organise/edit/settings run in an EMPTY scratch folder, then undo.
+    /// Scripted organise/edit/settings run in an EMPTY scratch folder, then undo.
     JournalBench {
         /// Empty folder for the generated test tree (only generated test data is ever written there).
         #[arg(long)]
@@ -423,7 +450,7 @@ enum Cmd {
         #[arg(long, default_value_t = 18)]
         seed: u64,
     },
-    /// List recorded saga journal actions (EMB-18).
+    /// List recorded saga journal actions.
     SagaList {
         #[arg(long)]
         saga: PathBuf,
@@ -432,18 +459,23 @@ enum Cmd {
         #[arg(long, default_value_t = 50)]
         limit: usize,
     },
-    /// Recommend effector ladder order for a task family (EMB-24).
+    /// Recommend effector ladder order for a task family.
     EffectorRecommend {
         #[arg(long)]
         effector: PathBuf,
         #[arg(long)]
         family: String,
     },
-    /// List parametric vocal gesture programs (EMB-28).
+    /// List parametric vocal gesture programs.
     VocalList {
         #[arg(long)]
         vocal_gestures: PathBuf,
     },
+}
+
+/// Prints a result to standard output.
+fn print_json(v: &Value) {
+    println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
 }
 
 /// Opens the vault database with the key from `key_dir` (created owner-only on first use).
@@ -661,6 +693,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             allow,
             ask_first,
             max_per_day,
+            loosen,
         } => {
             let v = open_vault(&vault, &key_dir)?;
             let mut line = String::new();
@@ -668,7 +701,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 .read_line(&mut line)
                 .map_err(|_| EmbError("io"))?;
             let value = line.trim_end_matches(['\r', '\n']);
-            v.put(
+            let change = v.replace(
                 &name,
                 value,
                 &nexus_embodb::vault::Policy {
@@ -676,8 +709,43 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                     ask_first,
                     max_per_day,
                 },
+                loosen,
             )?;
-            json!({"stored": name})
+            match change {
+                None => json!({"stored": name}),
+                Some(c) if c.applied => json!({"stored": name, "rules": c}),
+                // SECURITY: nothing was stored. The person sees both sets of rules, never a value (CWE-532).
+                Some(c) => {
+                    print_json(&json!({"field": name, "rules": c}));
+                    return Err(EmbError("rules_would_loosen"));
+                }
+            }
+        }
+        Cmd::VaultRules {
+            vault,
+            key_dir,
+            name,
+            allow,
+            ask_first,
+            max_per_day,
+            loosen,
+        } => {
+            let change = open_vault(&vault, &key_dir)?.set_policy(
+                &name,
+                &nexus_embodb::vault::Policy {
+                    allow,
+                    ask_first,
+                    max_per_day,
+                },
+                loosen,
+            )?;
+            // SECURITY: the person sees the old and the new rules in full, also when nothing was changed. Never a value.
+            let shown = json!({"field": name, "rules": change});
+            if !change.applied {
+                print_json(&shown);
+                return Err(EmbError("rules_would_loosen"));
+            }
+            shown
         }
         Cmd::VaultList { vault, key_dir } => {
             json!({"fields": open_vault(&vault, &key_dir)?.list()?})
@@ -705,7 +773,24 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
         } => {
             // SECURITY: names only; the scan result never carries a value (CWE-532).
             let t = read_template(&file)?;
-            json!({"leaked_fields": open_vault(&vault, &key_dir)?.leak_scan(&t)?})
+            let found = open_vault(&vault, &key_dir)?.leak_scan(&t)?;
+            let shown = json!({
+                "leaked_fields": found.leaked,
+                "unchecked_fields": found.unchecked,
+                "too_short_fields": found.too_short,
+            });
+            // SECURITY: a script that looks only at the exit code must not take a text for clean when a value stands in
+            // it, or when a field could not be looked for (CWE-636).
+            let problem = match (found.leaked.is_empty(), found.unchecked.is_empty()) {
+                (false, _) => Some("fields_leaked"),
+                (true, false) => Some("fields_not_checked"),
+                (true, true) => None,
+            };
+            if let Some(code) = problem {
+                print_json(&shown);
+                return Err(EmbError(code));
+            }
+            shown
         }
         Cmd::VaultFill {
             vault,
@@ -1056,7 +1141,7 @@ fn real_main() -> ExitCode {
     match run(cli) {
         Ok(Value::Null) => ExitCode::SUCCESS,
         Ok(v) => {
-            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            print_json(&v);
             ExitCode::SUCCESS
         }
         Err(e) => {

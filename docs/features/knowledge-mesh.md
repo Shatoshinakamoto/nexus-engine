@@ -192,12 +192,13 @@ NEXUS_MESH_PASSPHRASE='a long passphrase' nexus-mesh brain-export --dir <mesh di
 HTTP (runtime started with a management token; body examples):
 
 ```bash
+J='Content-Type: application/json'   # the runtime answers 415 to a JSON body sent without this header
 curl -H "Authorization: Bearer $TOKEN" $NEXUS_URL/v1/nexus/mesh/config
-curl -H "Authorization: Bearer $TOKEN" -d '{"op":"digest","namespace":"team"}' $NEXUS_URL/v1/nexus/mesh/sync
-curl -H "Authorization: Bearer $TOKEN" -d '{"op":"export_bundle","namespace":"team"}' $NEXUS_URL/v1/nexus/mesh/sync
-curl -H "Authorization: Bearer $TOKEN" -d '{"action":"revoke","peer":"<hex>"}' $NEXUS_URL/v1/nexus/mesh/peers
-curl -H "Authorization: Bearer $TOKEN" -d '{"namespace":"team","name":"rust-sec","version":"1"}' $NEXUS_URL/v1/nexus/skills/export
-curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldout_delta":0.01,"perplexity_regression":0.0}}' $NEXUS_URL/v1/nexus/skills/import
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"op":"digest","namespace":"team"}' $NEXUS_URL/v1/nexus/mesh/sync
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"op":"export_bundle","namespace":"team"}' $NEXUS_URL/v1/nexus/mesh/sync
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"action":"revoke","peer":"<hex>"}' $NEXUS_URL/v1/nexus/mesh/peers
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"namespace":"team","name":"rust-sec","version":"1"}' $NEXUS_URL/v1/nexus/skills/export
+curl -H "Authorization: Bearer $TOKEN" -H "$J" -d '{"capsule_b64":"...","bench":{"heldout_delta":0.01,"perplexity_regression":0.0}}' $NEXUS_URL/v1/nexus/skills/import
 ```
 
 `sync` ops: `digest`, `delta` (peer + its 256 bucket hashes), `import` (sender + items),
@@ -216,6 +217,7 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
 | blahaj | =0.7.0 | Shamir secret sharing (CAP-219) | OSV 2026-12-08: none (fork of `sharks` that fixes GHSA-jp37-5qhw-mffw) |
 | windows-sys | =0.61.2, optional (`tpm`, Windows only) | NCrypt TPM calls | already in Cargo.lock; OSV 2026-12-08: none |
 | nexus-airlock, nexus-store | workspace crates | advisory feed quarantine archive | in-tree |
+| nexus-pq-sign | workspace crate | owner-only key files on Unix and Windows (`key_file`, `winacl`) | in-tree |
 | nexus-zk-audit | workspace crate, optional (`zk`) | Groth16 proofs for CAP-225 ZK receipts (bellman =0.15.0, groth16 =0.2.2, bls12_381 =0.9.2, already in Cargo.lock) | OSV/RustSec 2026-12-08 (see zk-audit-disclosure.md); no new lock entries 2026-12-12 |
 | regex, serde, serde_json, sha2, hex, clap | workspace pins | scrubber, encoding, CLI | workspace audits |
 
@@ -229,6 +231,14 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
 - **Master key at rest:** with `key_protection = "file"`, `master.key` sits next to `mesh.db` (0600).
   `key_protection = "tpm"` seals it in the TPM (CAP-236), but that code is compiled only on Windows
   with `--features tpm` and is verified only on the owner's PC (FM-PC-13). YubiKey/FIDO2 is not built.
+- **Key files on Windows:** `identity.pk8`, `noise.key`, `master.key` (and `master.key.tpm`) are 0600 on Unix. On
+  Windows new ones get an access list that names only the current account, before the first byte is written (since
+  2026-12-26, `nexus_mesh::write_private`); when Windows refuses, no key is written (`key_permissions`). Key files from
+  older versions keep the permissions of their folder and the node does not check them when it loads them:
+  [commands/nexus-mesh.md](../commands/nexus-mesh.md) shows how to close them (CWE-732). The store `mesh.db` also gets
+  such an access list, but a refusal is not reported there, and SQLite's `-wal` and `-shm` files beside it keep the
+  permissions of the folder. The contents of rows and claims are encrypted per namespace; ids, names, peers and the
+  audit log in these files are not. So keep the mesh folder inside your user profile.
 - **Row verifier:** the CLI and HTTP `import` accept rows that pass the scrubber and carry a
   well-formed receipt; they do not re-run the solution. Library callers pass a real verifier.
 - **Scrubber:** lexical, not a full AST; pure-hex secrets are not caught by the entropy stage (hex has

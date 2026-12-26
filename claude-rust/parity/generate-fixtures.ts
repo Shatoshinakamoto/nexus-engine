@@ -667,6 +667,16 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "taskCancel",
   "networkTrainingGet",
   "networkTrainingSet",
+  // Lessons between models (DST-7): core/src/describe.rs tests the approval wording of the sensitive lessonsSet.
+  "lessonsGet",
+  "lessonsSet",
+  // LoRA jobs for other machines (LTS-8): core/src/describe.rs tests the approval wording.
+  "loraOrders",
+  "loraOrderKey",
+  "loraOrderNew",
+  "loraOrderRelease",
+  "loraOrderCheck",
+  "loraOrderForget",
   "generationsGet",
   "generationsSet",
   "catdbConfig",
@@ -716,6 +726,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   { model: "tiny", action: "delete", update_id: "ab".repeat(32), path: "/etc/passwd" }, { model: "tiny", action: "add", path: "/tmp/x.nxu" },
   { model: "tiny", action: "chain", update_id: "cd".repeat(32) }, { action: "__proto__" }, { action: ["enable"] }, { action: "ENABLE" },
   { model: "tiny", enabled: true, publish: true, require_dp: false, extra: 1 },
+  // Lesson bodies (DST-7): a level, a lesson now, and keys that must be dropped (a folder, a limit).
+  { level: "local", ledger: "/etc", max_minutes_per_day: 1440 }, { run: true, models: [{ path: "/x" }] },
+  // LoRA order bodies (LTS-8): a job, a release and a check, with an `op` and keys that must be dropped.
+  { op: "forget", name: "a", model: "m", data: "/d.jsonl", heldout: "/h.jsonl", placement: "open", public: true, steps: 5, seed: 7, ledger: "/etc" },
+  { op: "order", job_cid: "bafkjob", claim_cid: "bafkclaim", confirmed: true, answers: 20, data: "/etc/passwd" },
   // catdb bodies: allowed operations, refused ones (unknown, prototype name, non-string, wrong case), and extra keys
   // (a path) that must be dropped.
   { op: "teach", db: "notes", category: "science/space", text: "orbit", source: "x", path: "/etc/passwd" },
@@ -758,8 +773,8 @@ const POST_FREEZE_BODIES: unknown[] = [
   // WFR-4..9 workflow-v1 control-plane bodies: valid job_id & tenant_id, traversal rejection, extra keys dropped on approvals/verify.
   { job_id: "job_demo_01", tenant_id: "tenant_a", after_sequence: 4, limit: 25, path: "/etc/passwd" },
   { job_id: "../escape", tenant_id: "tenant_a" },
-  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", approval_id: "a1", approver_id: "owner", decision: "approved", approved_digest: "deadbeef", expires_at_ms: 9999999, extra: "drop" },
-  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", verdict: "passed", evidence_digest: "deadbeef", checks_passed: true, extra: "drop" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", approval_id: "a1", operation: "repository.write", args_digest_hex: "deadbeef", target: "t1", ttl_ms: 600000, event_id: "e1", approver_id: "owner", extra: "drop" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", verification_id: "v1", task_id: "t1", outcome: "passed", summary: "ok", evidence_sha256: "deadbeef", event_id: "e2", checks_passed: true, extra: "drop" },
   // KNOW-04 open-knowledge bodies: extra keys dropped, read-only SQL check payload.
   { query: "rust", category: "programming", destination: "index_knowledge_db", allow_non_commercial: false, require_verified_license: true, selected_ids: ["openstax-calculus-bundle"], extra: "drop" },
   { query: "SELECT gene_id FROM genes LIMIT 10", extra: "drop" },

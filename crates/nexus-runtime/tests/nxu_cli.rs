@@ -3,12 +3,14 @@
 // Purpose: End-to-end test of `nexus-runtime update sign / verify / inspect`
 //          (roadmap NT-01): a real base and adapter on disk are signed into a
 //          `.nxu`, verified, and tampered copies are refused with the right
-//          reason code and exit code 1.
+//          reason code and exit code 1. `NEXUS_REQUIRE_PQ` counts for every
+//          command that reads such a file, with or without `--require-pq`.
 // Inputs:  The built binary (CARGO_BIN_EXE_nexus-runtime) and files it writes
 //          in a fresh temporary folder. A throwaway key in that folder (never
 //          the user's key).
 // Security controls exercised: CWE-345 (signature, body hash), CWE-20 (wrong
-//          base, structure), CWE-59 (no overwrite of an existing output).
+//          base, structure), CWE-59 (no overwrite of an existing output),
+//          CWE-757 (a file with one signature where two are asked for).
 // Dependencies: std only, plus the crate's own `native_io` writer for inputs.
 // =============================================================================
 
@@ -40,11 +42,19 @@ fn st(path: &Path, tensors: &[(&str, Vec<usize>, Vec<f32>)]) {
 }
 
 fn run(args: &[&str], key: &Path) -> (bool, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
-        .args(args)
+    run_with(args, key, None)
+}
+
+/// Like [`run`], with `NEXUS_REQUIRE_PQ` set to `require_pq` (or not set, whatever the test's own environment has).
+fn run_with(args: &[&str], key: &Path, require_pq: Option<&str>) -> (bool, String) {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"));
+    c.args(args)
         .env("NEXUS_UPDATE_KEY", key)
-        .output()
-        .unwrap();
+        .env_remove("NEXUS_REQUIRE_PQ");
+    if let Some(v) = require_pq {
+        c.env("NEXUS_REQUIRE_PQ", v);
+    }
+    let out = c.output().unwrap();
     (
         out.status.success(),
         String::from_utf8_lossy(&out.stdout).to_string(),
@@ -203,6 +213,22 @@ fn update_sign_verify_inspect_and_refusals() {
     );
     let (ok, out) = run(&["update", "verify", n, "--base", b, "--require-pq"], &key);
     assert!(ok && out.contains("pq_key_id"), "{out}");
+    // A pinned ML-DSA-65 key: the printed digest is the one to pin, another key is refused, a typing error is named.
+    let v: serde_json::Value = serde_json::from_str(&out[out.find('{').unwrap()..]).unwrap();
+    let pin = v["update"]["pq_key_sha256"].as_str().unwrap().to_string();
+    let pinned = |k: &str| {
+        run(
+            &["update", "verify", n, "--base", b, "--trusted-pq-key", k],
+            &key,
+        )
+    };
+    let (ok, out) = pinned(&pin);
+    assert!(ok, "{out}");
+    let (ok, out) = pinned(&"ab".repeat(32));
+    assert!(!ok && out.contains("peer_not_trusted"), "{out}");
+    // The short key id is not the pin: refused before the file is read, so nothing is printed about the file.
+    let (ok, out) = pinned(&pin[..16]);
+    assert!(!ok && !out.contains("refusal"), "{out}");
     // `--classical` writes an old-style v1 file: it still verifies, and `--require-pq` refuses it.
     let v1 = d.join("v1.nxu");
     let (ok, out) = run(
@@ -244,6 +270,22 @@ fn update_sign_verify_inspect_and_refusals() {
         &key,
     );
     assert!(!ok && out.contains("pq_required"), "{out}");
+    // `NEXUS_REQUIRE_PQ` asks for the same without the option, in every command that reads such a file; a value nobody
+    // knows counts as on, and "off" leaves the file as good as before.
+    let old = v1.to_str().unwrap();
+    for args in [
+        &["update", "verify", old, "--base", b][..],
+        &["update", "inspect", old][..],
+    ] {
+        for on in ["1", "maybe"] {
+            let (ok, out) = run_with(args, &key, Some(on));
+            assert!(!ok && out.contains("pq_required"), "{args:?} {on}: {out}");
+        }
+    }
+    let (ok, out) = run_with(&["update", "verify", old, "--base", b], &key, Some("0"));
+    assert!(ok, "{out}");
+    let (ok, out) = run_with(&["update", "verify", n, "--base", b], &key, Some("1"));
+    assert!(ok, "a file with both signatures passes: {out}");
     // Key files are owner-only: the Ed25519 key and its ML-DSA-65 companion.
     #[cfg(unix)]
     {

@@ -1,0 +1,190 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e761efe5b38733b7fec340d08d6cb731de29c07965005caed41cb701dae7fdc4",
+   "size": 3911
+  },
+  "command.txt": {
+   "sha256": "e3ec8feb568f15d65c017f08f0671eedd377d1910fa8d5e6be0b50f9a0842ed4",
+   "size": 243
+  },
+  "environment.md": {
+   "sha256": "b276f3830ff92b2040381fd05f0373ab171d9fb55f53d59f5bbf81d6171db616",
+   "size": 125
+  },
+  "logs/bridge.log": {
+   "sha256": "9a31acaaf91e7d3e82f13b606f6dff18bf55935251c64c2bb490d16c713dacc0",
+   "size": 1869
+  },
+  "logs/build.log": {
+   "sha256": "844c26e3ab018e97d1ad66759c34b181fe105e362d0dfda0adf9c261d23671f9",
+   "size": 503
+  },
+  "logs/clippy-tail.log": {
+   "sha256": "18b453b5dc280b508478630583ecd0e55a64c4f28ad07032feb524bf1a490425",
+   "size": 1194
+  },
+  "logs/coverage.log": {
+   "sha256": "d28e15163eff565272d4b6c17e0ffc6e43a80d4e0dd0e9146d59065d6c6f7aab",
+   "size": 80
+  },
+  "logs/fmt.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/fourth.log": {
+   "sha256": "6ff19272c7486c84d001c2bd9916dca39f3e968055adbca39e9453fa0fa35c5d",
+   "size": 107
+  },
+  "logs/js-baseline-runner.log": {
+   "sha256": "1be35c58d23b63c48d56d94c549e2859c6f5c767ac4f6a7141f5d6e0c31bee8a",
+   "size": 2036
+  },
+  "logs/js-mcp-gateway.log": {
+   "sha256": "8109f35272bd8b681f1efa1015cf374729ffeaa8d81e0fb16fb96dd03c2329ee",
+   "size": 30657
+  },
+  "logs/js-nexus-cli.log": {
+   "sha256": "07b0adc38cddcc035c828279c90053e87ac73d2262d0064b2cc5f7ad9d65454b",
+   "size": 7282
+  },
+  "logs/js-nexus-desktop.log": {
+   "sha256": "d572fa69820f4b18c604dd860fa1b473968466548e52b433cb96bd7b4f579846",
+   "size": 10626
+  },
+  "logs/library-tests-summary.txt": {
+   "sha256": "5a844d3646fb88d12c3db6ed6e5526b8bd1d5460b4a3de186c15ab806f5283cc",
+   "size": 19537
+  },
+  "logs/local-http.log": {
+   "sha256": "330b68bd7f67ef7973c09acff79314c78cde63fb7e8b073f670b562583061da5",
+   "size": 52
+  },
+  "logs/markers.log": {
+   "sha256": "1dd5b2c4b554e6f25d488397e8af6fbe4f9727a8a6c085ee5cbf41d34d831fd8",
+   "size": 46
+  },
+  "logs/proxy-tests-summary.txt": {
+   "sha256": "1963bc1d03535c860b1f2f27cdcb6de2b21a727d8db228ef264016d465283f2f",
+   "size": 4309
+  },
+  "logs/py-unit.log": {
+   "sha256": "237d3ef2a9748924817598f204a05deab8a6002f62890b78beef48e9758bd1bc",
+   "size": 934
+  },
+  "logs/real-model-tests.log": {
+   "sha256": "f0e98f7dc7145b7bfab5c102d7c9a082a73c866023b819500e5d1fdfddbedd1f",
+   "size": 3209
+  },
+  "logs/release-build-tail.log": {
+   "sha256": "90fd0722579ca712efadbefcd1d29733af64b22827e4f36eb71e76a8782c4888",
+   "size": 989
+  },
+  "logs/runtime-first-run-desktop_routes.log": {
+   "sha256": "39839e9cb69cc1bec09bcb6baacf72f9f0e71d0f188a2b10430454aa8899b2b0",
+   "size": 2616
+  },
+  "logs/runtime-first-run-desktop_tasks_server.log": {
+   "sha256": "dcb1ef5778787447699245fe9e5e21506f30110e332b18050ba79148a93dd297",
+   "size": 912
+  },
+  "logs/runtime-first-run-fuse_native.log": {
+   "sha256": "2b6140533d58bc583a5b42cf4580baa14b574bc4cda68a521db14758caab519f",
+   "size": 2160
+  },
+  "logs/runtime-first-run-native_backends.log": {
+   "sha256": "34f0b9bf7b0c29973bf4f11f598a57f507befaf2dcbf68a8d41f265da00aa728",
+   "size": 8197
+  },
+  "logs/runtime-tests-first-run-summary.txt": {
+   "sha256": "884b0d678a8d2838d24b3cfcff3a94eaeac36706e82e42ece0eef9d184b1d49b",
+   "size": 29915
+  },
+  "logs/runtime-tests-repeat-summary.txt": {
+   "sha256": "d16806be578e54ca4c30d76c29c5e96ea59a9dc2e74936acad67e5f83bd673bf",
+   "size": 1019
+  },
+  "logs/tier1.log": {
+   "sha256": "4ea67c0cfbb28ebda9452bc5076b417fb527f91406c92d487f77e243a09fdac4",
+   "size": 11750
+  },
+  "logs/tier2-repeat.log": {
+   "sha256": "e8cbd87f37e9c8847976332d52b1e2ca01022ea92f46160ece7f5495a9f60064",
+   "size": 12637
+  },
+  "logs/tier2.log": {
+   "sha256": "c1fe6d0c2eafb31cd55b58c80f5b80b2aea8875d8da487f1873d064827a9471d",
+   "size": 13378
+  },
+  "logs/tier3.log": {
+   "sha256": "d1dfd79f9fcbaec7344fd3858514b9072e14f2b41dbcf9be36c5eab8cc3556c1",
+   "size": 3112
+  },
+  "logs/tier4.log": {
+   "sha256": "52fa0fe5f656c4f0381e117167bbe8905c0518b7c512e0444017beddbf19bb03",
+   "size": 1838
+  },
+  "logs/validate.log": {
+   "sha256": "afe9432cebdcca486fc3e021b8cdadfa5c34f75c695ca25a4cad2c2ca0b938e6",
+   "size": 1989
+  },
+  "logs/windows-compile-check-tail.log": {
+   "sha256": "50b158e75c173ca0de5b4d39573a67842665a0f6ce3dde1d58accf835049846e",
+   "size": 850
+  },
+  "results/summary.txt": {
+   "sha256": "64d7fc259c4e893200482fb3b91ffcc7fe9725ae1966c6d9753793d227d8ac2f",
+   "size": 284
+  },
+  "results/tier1.json": {
+   "sha256": "0121b79e25bc33feff0b039c8ae4528d76561951337f9409a9228a4f70d8a462",
+   "size": 29411
+  },
+  "results/tier2.json": {
+   "sha256": "4dd7105957696c8cc74e1b5be3b2be715add6d31aa605065e35d10a81d452b02",
+   "size": 31129
+  },
+  "results/tier3.json": {
+   "sha256": "bc89f0244c7a16e445a622f2db3b5988bebc610e1282c6296d5a9867b439909d",
+   "size": 8256
+  },
+  "results/tier4.json": {
+   "sha256": "3e04035716d792e3d717fc941e536cc49b2401d5aa2b8a5559d8a00c5dfe9682",
+   "size": 5503
+  }
+ },
+ "previous": {
+  "manifest_sha256": "52e658965cdb271a62c08c31226f06a7fd5c8468b5548051dab12abef17a7d01",
+  "run_id": "2026-12-26_201125Z_site_5a5ac4f"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "claude/safety-claims-4-1798304686557",
+  "collected_utc": "2026-12-26T20:33:20Z",
+  "commit": "6808b3c1b",
+  "count_unit": "",
+  "date_utc": "2026-12-26T20:33:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_203320Z_engine_6808b3c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5363,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Engine, proxy and repository checks of the second safety-claims branch",
+  "verdict": "pass",
+  "verdict_reason": "Everything passed at the end; the failures of the first run are explained."
+ },
+ "schema": 1
+}

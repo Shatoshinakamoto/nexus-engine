@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Middleware, Native CPU &amp; Conformance Benchmarks · NEXUS Engine</title>
-<meta name="description" content="W4 native CPU and HTTP endpoint measurements, comparative baseline-runner middleware benchmarks, and conformance suite evidence.">
+<title>Middleware and Native CPU Benchmarks · NEXUS Engine</title>
+<meta name="description" content="Measured speed of the runtime on a processor and over HTTP, a measured comparison of two ways to shorten large tool outputs, and what the simulated comparison with plain Ollama does not show.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Middleware, Native CPU &amp; Conformance Benchmarks">
-<meta property="og:description" content="W4 native CPU and HTTP endpoint measurements, comparative baseline-runner middleware benchmarks, and conformance suite evidence.">
+<meta property="og:title" content="Middleware and Native CPU Benchmarks">
+<meta property="og:description" content="Measured speed of the runtime on a processor and over HTTP, a measured comparison of two ways to shorten large tool outputs, and what the simulated comparison with plain Ollama does not show.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,80 +32,121 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Benchmarks <span class="count">1</span></summary><ul><li><a href="../benchmarks/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Measurements <span class="count">4</span></summary><ul><li><a href="../benchmarks/runtime-and-slicing.html">Runtime, Rubik's Cube &amp; Slicing Benchmarks</a></li><li><a href="../benchmarks/middleware-and-airlock.html" aria-current="page">Middleware, Native CPU &amp; Conformance Benchmarks</a></li><li><a href="../benchmarks/omnimodal-elastic-and-fusion.html">Omnimodal TTS, Cube JSONL, Elastic Precision &amp; Model Fusion</a></li><li><a href="../benchmarks/conversion-and-tuning.html">Conversion Fidelity, Structural Studies &amp; Measured Tuning (N1 / N5 / N9)</a></li></ul></details>
+<details class="side-group" open><summary>Measurements <span class="count">4</span></summary><ul><li><a href="../benchmarks/runtime-and-slicing.html">Runtime, Rubik's Cube &amp; Slicing Benchmarks</a></li><li><a href="../benchmarks/middleware-and-airlock.html" aria-current="page">Middleware and Native CPU Benchmarks</a></li><li><a href="../benchmarks/omnimodal-elastic-and-fusion.html">Omnimodal TTS, Cube JSONL, Elastic Precision &amp; Model Fusion</a></li><li><a href="../benchmarks/conversion-and-tuning.html">Conversion Fidelity, Structural Studies &amp; Measured Tuning (N1 / N5 / N9)</a></li></ul></details>
 <details class="side-group" open><summary>Hardware &amp; Roofline <span class="count">1</span></summary><ul><li><a href="../benchmarks/roofline-and-hardware.html">Hardware Roofline &amp; Feasibility Bounds (N9 / N10)</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../benchmarks/index.html">Benchmarks</a><span class="sep">/</span><span>Measurements</span><span class="sep">/</span><span>Middleware, Native CPU &amp; Conformance Benchmarks</span></p>
+<p class="crumbs"><a href="../benchmarks/index.html">Benchmarks</a><span class="sep">/</span><span>Measurements</span><span class="sep">/</span><span>Middleware and Native CPU Benchmarks</span></p>
 <article class="content prose">
-<h1 id="middleware-native-cpu--conformance-benchmarks">Middleware, Native CPU &amp; Conformance Benchmarks</h1>
-<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill pill-lab" href="../lab/capability-router.html">See it move: Capability router</a></p></div>
+<h1 id="middleware-and-native-cpu-benchmarks">Middleware and Native CPU Benchmarks</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: The checks before a tool call runs</a><a class="pill pill-lab" href="../lab/capability-router.html">See it move: Which model gets the request</a></p></div>
 
-<p>Track 1 middleware (<code>crates/nexus-proxy</code>, <code>crates/nexus-packer</code>, <code>crates/nexus-airlock</code>, <code>crates/nexus-store</code>) and Track 2 native execution (<code>crates/nexus-runtime</code>) are benchmarked with reproducible scripts that record host CPU, model SHA-256 integrity before and after every trial, and explicit limitation notices.</p>
+<p>This page has numbers for the runtime (<code>crates/nexus-runtime</code>) and for one part of the proxy, the shortening of large tool outputs. Both scripts for the runtime write down the operating system. <code>benchmark-native.py</code> also writes down the number of processor cores, and with <code>--hash-models</code> it checks the model file with SHA-256 before and after the trials.</p>
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Standard AI chat proxies resend every tool schema and every huge tool output on every single turn, burning thousands of prompt tokens and breaking KV-cache reuse. <code>benchmarks/baseline-runner</code> measures vanilla Ollama with 20 MCP tool schemas side-by-side against NEXUS Proxy + Data Airlock + Context Packer, while <code>scripts/benchmark-native.py</code> and <code>scripts/benchmark-http.py</code> time real model runs over CLI and HTTP.</p>
+<p>A model has to read everything again that stands in a chat: the descriptions of all tools and every long result. The NEXUS proxy tries to keep that short. Two scripts here time real answers of a model, and one test compares two ways to shorten a long result. A fourth program only simulates a comparison, and this page says so.</p>
 </div></aside>
 <h2 id="1-w4-native-cpu--http-endpoint-benchmark-records">1. W4 native CPU &amp; HTTP endpoint benchmark records</h2>
 <p>Parsed directly from <code>HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17/results/bench/{hardware.json,native.json,http.json}</code>:</p>
 <p><strong>Recorded Cloud Benchmark Host (W4):</strong> <code>Intel(R) Xeon(R) Processor @ 2.30GHz</code> · 4 cores · Linux-6.18.44-fc-v880-x86_64-with-glibc2.39 · GPU: <code>none (cloud container)</code>.</p>
 <div class="table-wrap"><table class="fields"><thead><tr><th>Model File</th><th>Size</th><th>Trials</th><th>Mean tok/s</th><th>Mean Wall</th><th>SHA-256 Integrity</th><th>Archived Run</th></tr></thead><tbody><tr><td><code>smollm2-q8.nexus</code></td><td>137.5 MiB</td><td class="num">3</td><td class="num">see log</td><td class="num">1.14 s</td><td><code>metadata_and_sha256_unchanged</code></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17"><code>2026-11-28_134857Z_</code></a></td></tr><tr><td><code>smollm2-q4.nexus</code></td><td>112.2 MiB</td><td class="num">3</td><td class="num">see log</td><td class="num">2.43 s</td><td><code>metadata_and_sha256_unchanged</code></td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-11-28_134857Z_w4-benchmarks_3534a17"><code>2026-11-28_134857Z_</code></a></td></tr></tbody></table></div>
 <div class="table-wrap"><table class="fields"><thead><tr><th>HTTP Endpoint</th><th>Model</th><th>Trials</th><th>Output tok/s</th><th>Mean First Content</th><th>Status</th></tr></thead><tbody><tr><td><code>runtime</code></td><td><code>smollm2-q8</code></td><td class="num">3</td><td class="num">9.52</td><td class="num">—</td><td><code>completed</code></td></tr><tr><td><code>proxy</code></td><td><code>smollm2-q8</code></td><td class="num">3</td><td class="num">0.74</td><td class="num">—</td><td><code>completed</code></td></tr></tbody></table></div>
-<h2 id="2-comparative-middleware-token--prefix-mechanics-benchmarksbaseline-runner">2. Comparative middleware token &amp; prefix mechanics (<code>benchmarks/baseline-runner</code>)</h2>
-<p>The comparative benchmark harness (<code>benchmarks/baseline-runner/src/runner.ts</code>) evaluates a 20-tool MCP environment comparing:</p>
+<h2 id="2-large-tool-outputs-concept-map-or-folding">2. Large tool outputs: concept map or folding</h2>
+<p>When a tool returns more than about 250 tokens (<code>DEFAULT_AIRLOCK_THRESHOLD</code>), the proxy stores the whole output and gives the model a short form of it. There are two short forms:</p>
+<ul>
+<li>a <strong>Concept Map</strong>, a small summary with a number under which the model can ask for more. This is the default.</li>
+<li>a <strong>fold</strong>: the lines that share words with the question, with a mark where lines were left out. It is off until you start the proxy with <code>NEXUS_AIRLOCK_FOLD=1</code>.</li>
+</ul>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_223014Z_airlock-nti8_5c19dcb/RUN.md" rel="noopener noreferrer" class="src-link">An archived test</a> used 19 recorded tool outputs of 531 to 46,606 tokens. &quot;Solved&quot; means that all lines of the answer were visible after at most three further questions:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Dimension</th>
-<th>Vanilla Ollama + 20 Raw MCP Schemas</th>
-<th>NEXUS Proxy (<code>nexus-packer</code> + <code>nexus-airlock</code> + <code>nexus-store</code>)</th>
+<th>Short form</th>
+<th class="ta-right">Solved</th>
+<th class="ta-right">Tokens in all</th>
+<th class="ta-right">Further questions</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Tool declarations per turn</td>
-<td>All 20 full JSON schemas injected every turn (~4,000–8,000 tokens)</td>
-<td>4 built-in virtual tools + top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> (<code>1–5</code>) compact <code>ToolCard</code> engrams (~180–350 tokens)</td>
+<td>Concept Map</td>
+<td class="ta-right">11 of 19</td>
+<td class="ta-right">9,110</td>
+<td class="ta-right">35</td>
 </tr>
 <tr>
-<td>Large tool outputs (&gt;250 tokens)</td>
-<td>Dumped raw into conversation history, blowing out context window</td>
-<td>Archived losslessly in SQLite <code>artifacts</code>; ~30-token Concept Map returned; sliced via <code>artifact.query</code></td>
+<td>Fold, up to 250 tokens</td>
+<td class="ta-right">18 of 19</td>
+<td class="ta-right">6,565</td>
+<td class="ta-right">3</td>
 </tr>
 <tr>
-<td>KV-cache prefix stability</td>
-<td>Mutates whenever tool lists or working memory shift</td>
-<td>Deterministic 6-segment prefix locked by SHA-256 <code>prefix_hash</code> across sections 1–3</td>
-</tr>
-<tr>
-<td>Repeated read-only tool calls</td>
-<td>Re-executed against upstream MCP servers every turn</td>
-<td>Short-circuited by <code>Readonly Cache</code> + <code>Failure Memory</code> before execution</td>
+<td>Fold, up to 500 tokens</td>
+<td class="ta-right">19 of 19</td>
+<td class="ta-right">8,959</td>
+<td class="ta-right">0</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout formula"><p class="callout-title">Token Reduction &amp; Airlock Compression Ratio</p><div class="callout-body">
-<p>Given <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>tools</mtext></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">N_{\text{tools}} = 20</annotation></semantics></math></span> full schemas of average size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>schema</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{schema}}</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> large tool outputs of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>raw</mtext></msub><mo>&gt;</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">T_{\text{raw}} &gt; 250</annotation></semantics></math></span> tokens replaced by Concept Maps of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>map</mtext></msub><mo>≈</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">T_{\text{map}} \approx 30</annotation></semantics></math></span> tokens:</p>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mtext>Saved</mtext><mtext>turn</mtext></msub><mo>=</mo><mo stretchy="false">(</mo><msub><mi>N</mi><mtext>tools</mtext></msub><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo><mo>⋅</mo><msub><mi>T</mi><mtext>schema</mtext></msub><mo>+</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><mrow><mo fence="true">(</mo><msub><mi>T</mi><mrow><mtext>raw</mtext><mo separator="true">,</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>T</mi><mtext>map</mtext></msub><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{Saved}_{\text{turn}} = (N_{\text{tools}} - k) \cdot T_{\text{schema}} + \sum_{j=1}^{M} \left(T_{\text{raw}, j} - T_{\text{map}}\right)</annotation></semantics></math></span></div>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>ρ</mi><mtext>airlock</mtext></msub><mo>=</mo><mfrac><msub><mi>T</mi><mtext>raw</mtext></msub><msub><mi>T</mi><mtext>map</mtext></msub></mfrac><mspace width="1em"/><mo stretchy="false">(</mo><mtext>e.g. </mtext><mn>3,000</mn><mtext> tok</mtext><mo>→</mo><mn>30</mn><mtext> tok</mtext><mo>=</mo><mn>100</mn><mo>×</mo><mtext> active prompt reduction</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\rho_{\text{airlock}} = \frac{T_{\text{raw}}}{T_{\text{map}}} \quad (\text{e.g. } 3{,}000\text{ tok} \to 30\text{ tok} = 100\times \text{ active prompt reduction})</annotation></semantics></math></span></div>
+<aside class="callout honest"><p class="callout-title">What this does not show</p><div class="callout-body">
+<p>The questions came from a script, not from a model at work. That is why folding is still off. A fold finds only lines that share words with the question.</p>
 </div></aside>
-<h2 id="3-running-the-benchmarks-locally">3. Running the benchmarks locally</h2>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Comparative middleware benchmark runner (unit tests + live run)</span>
-npm --prefix benchmarks/baseline-runner <span class="hljs-built_in">test</span>
+<h2 id="3-the-comparison-with-plain-ollama-is-a-simulation">3. The comparison with plain Ollama is a simulation</h2>
+<p><code>benchmarks/baseline-runner</code> has a made-up case with 20 tools. It sends no request to Ollama or to a model. Token counts are estimated from the number of characters, and the times in it are fixed values. Its other mode, <code>--mode live</code>, does not exist yet and ends with an error. So the output cannot tell you how much faster or cheaper NEXUS is. It says so itself:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">SIMULATION ONLY: token counts are estimates; latency, throughput, memory and Track 2 figures are illustrative, not measured.
+...
+Simulation complete: scenario checks passed; no live performance was measured.</code></pre></div>
+<p>What the four ideas in it do in the real proxy:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>What the proxy does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tool descriptions</td>
+<td>Sends short cards of at most 5 fitting tools (<code>DEFAULT_TOP_K_TOOLS</code>) and not every full description</td>
+</tr>
+<tr>
+<td>Large tool outputs</td>
+<td>Stores them and sends a short form, see above</td>
+</tr>
+<tr>
+<td>Same beginning of each prompt</td>
+<td>Keeps the first parts in a fixed order, so that a model can reuse its work on them. A SHA-256 value shows whether they changed</td>
+</tr>
+<tr>
+<td>Repeated calls that only read</td>
+<td>Reuses the stored answer when a call repeats exactly, for 60 seconds, or up to 24 hours if you set it. A call that may change something removes all stored answers. Answers of merely similar calls are never reused</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last row describes the main branch since 26 December 2026. In older versions the time was cut to 60 seconds.</p>
+<h2 id="4-run-the-benchmarks-yourself">4. Run the benchmarks yourself</h2>
+<p><code>MODEL</code> is a name from <code>/v1/models</code> of your runtime, <code>FILE</code> a model file.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. The simulation with 20 tools</span>
+npm install &amp;&amp; npm run build
+node benchmarks/baseline-runner/dist/index.js --mode mock
 
-<span class="hljs-comment"># 2. Native runtime benchmark (records SHA-256 integrity + warmups + trials)</span>
-python3 scripts/benchmark-native.py --runtime target/release/nexus-runtime --model path/to/model.nxm
+<span class="hljs-comment"># 2. The runtime alone: checks the model file with SHA-256, then warms up and measures</span>
+python3 scripts/benchmark-native.py --runtime target/release/nexus-runtime --model FILE \
+  --prompt <span class="hljs-string">&quot;Hello&quot;</span> --tokens 16 --repetitions 2 --hash-models --output native.json
 
-<span class="hljs-comment"># 3. HTTP endpoint benchmark (OpenAI / Ollama / NEXUS endpoints)</span>
-python3 scripts/benchmark-http.py --url http://127.0.0.1:11436 --model qwen2.5-0.5b-instruct-q4_k_m
+<span class="hljs-comment"># 3. Real requests over HTTP, for one or more programs</span>
+python3 scripts/benchmark-http.py --endpoint runtime http://127.0.0.1:11436 MODEL \
+  --prompt <span class="hljs-string">&quot;Name three colours.&quot;</span> --tokens 16 --repetitions 2 --output http.json
 
-<span class="hljs-comment"># 4. Rubik&#x27;s Cube concurrent &amp; slice matrix (RCR-14)</span>
-bash benchmarks/cube_bench_report.sh</code></pre></div>
+<span class="hljs-comment"># 4. Several chats at once, and the slices of the Rubik&#x27;s Cube runtime</span>
+cargo build --release -p nexus-runtime --example serve_bench --example cube_bench
+bash benchmarks/cube_bench_report.sh model.nexus</code></pre></div>
+<p>All options: <a href="../reference/commands/benchmark-native.html">native</a> and <a href="../reference/commands/benchmark-http.html">HTTP</a>.</p>
 
 </article>
 
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../benchmarks/runtime-and-slicing.html"><span>Previous</span>Runtime, Rubik's Cube &amp; Slicing Benchmarks</a><a class="pager-next" href="../benchmarks/omnimodal-elastic-and-fusion.html"><span>Next</span>Omnimodal TTS, Cube JSONL, Elastic Precision &amp; Model Fusion</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-w4-native-cpu--http-endpoint-benchmark-records">1. W4 native CPU &amp; HTTP endpoint benchmark records</a></li><li class="toc-l2"><a href="#2-comparative-middleware-token--prefix-mechanics-benchmarksbaseline-runner">2. Comparative middleware token &amp; prefix mechanics (benchmarks/baseline-runner)</a></li><li class="toc-l2"><a href="#3-running-the-benchmarks-locally">3. Running the benchmarks locally</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-w4-native-cpu--http-endpoint-benchmark-records">1. W4 native CPU &amp; HTTP endpoint benchmark records</a></li><li class="toc-l2"><a href="#2-large-tool-outputs-concept-map-or-folding">2. Large tool outputs: concept map or folding</a></li><li class="toc-l2"><a href="#3-the-comparison-with-plain-ollama-is-a-simulation">3. The comparison with plain Ollama is a simulation</a></li><li class="toc-l2"><a href="#4-run-the-benchmarks-yourself">4. Run the benchmarks yourself</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

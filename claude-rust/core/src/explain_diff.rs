@@ -265,6 +265,8 @@ fn check_key_line(section: &str, line: &str) -> Result<(), String> {
 /// `GIT_DIR`/`GIT_WORK_TREE` pinned to `root`; no prompt, pager, optional locks or network; stdin closed; stderr
 /// dropped (it may hold paths, CWE-209); output capped (CWE-400).
 fn git(root: &Path, args: &[&str], cap: usize) -> Result<Vec<u8>, String> {
+    // The plain `C:\...` form on Windows: git joins names with `/`, and Windows does not accept `/` after `\\?\`.
+    let root = crate::fsutil::plain_path(root);
     let mut cmd = Command::new("git");
     cmd.args([
         "-c",
@@ -547,10 +549,10 @@ mod tests {
 
     /// git on this test's own scratch folder only, with an empty HOME and no system config.
     fn sh_git(dir: &Path, args: &[&str]) -> bool {
-        Command::new("git")
+        // On Windows git also needs the system folder and a temporary folder.
+        crate::fsutil::test_os::windows_basics(Command::new("git").env_clear())
             .args(args)
             .current_dir(dir)
-            .env_clear()
             .env("PATH", std::env::var_os("PATH").unwrap_or_default())
             .env("HOME", dir)
             .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -630,6 +632,7 @@ mod tests {
         let _ = fs::remove_dir_all(&r);
     }
 
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[test]
     #[cfg(unix)]
     fn a_planted_fsmonitor_or_textconv_never_runs() {
@@ -676,6 +679,7 @@ mod tests {
         let _ = fs::remove_dir_all(&r);
     }
 
+    /// Unix only: the stand-in program is a shell script. No Windows test covers this yet.
     #[test]
     #[cfg(unix)]
     fn the_git_flags_alone_block_fsmonitor_textconv_and_external_diff() {

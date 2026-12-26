@@ -4,6 +4,9 @@
 //          (9Router-Nexus vs OmniRoute-Nexus vs Nexus Native Router), latency
 //          decomposition (T_total = T_routing + T_provider + T_inference + T_transfer),
 //          and loopback-only OmniRoute sidecar config validation.
+// State:   arithmetic and data types only. Nothing here starts, contacts or tests a
+//          router, and no program starts an OmniRoute sidecar. `nexus-bench
+//          router-compare` prints the order of turns, not a result.
 // Security references: NIST SP 800-53 SC-7 / AC-3 / AU-10, OWASP ASVS V5/V13,
 //                      CWE-20, CWE-284, CWE-532, CWE-918.
 // =============================================================================
@@ -113,7 +116,8 @@ pub fn rank_router_candidates(mut items: Vec<RankedRouterCandidate>) -> Vec<Rank
     items
 }
 
-/// Sidecar configuration for OmniRoute-Nexus inside NEXUS Desktop.
+/// Settings that an OmniRoute sidecar of NEXUS Desktop would need. No program uses them yet: the desktop does not start
+/// or configure OmniRoute.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OmniRouteSidecarConfig {

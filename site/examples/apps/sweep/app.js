@@ -3,7 +3,8 @@
  *
  * Protocol
  *   POST /v1/nexus/sweep/run
- *     {"model","question","text","slice_chars", "options":{mode, order, slices_per_cycle, max_cycles}, "state"?}
+ *     {"model","question","text","slice_chars", "options":{mode, order, slices_per_cycle, max_cycles, cycles?}, "state"?}
+ *     (`cycles` is the fixed number of cycles; the runtime wants it for the mode `cycles` only)
  *   -> {"model", "report":{status, answer:{text,evidence,slice_id,cycle,confirmed,votes}|null,
  *        unverified_candidate, cycles:[{cycle,slice_ids,outcome,answer,prompt_tokens,generated_tokens,ms}],
  *        slices_total, slices_visited, coverage, prompt_tokens_total, generated_tokens_total, total_ms, state},
@@ -104,6 +105,9 @@ async function run(state) {
       max_cycles: int('maxCycles', 1, 64, 6),
     },
   };
+  // The mode `cycles` runs a fixed number of cycles and the runtime refuses it without that number (HTTP 400). The
+  // field "Max cycles" gives it, already clamped above (CWE-20).
+  if (body.options.mode === 'cycles') body.options.cycles = body.options.max_cycles;
   if (state) body.state = state;
   else cycleRows = [];
   $('run').disabled = true;
@@ -147,10 +151,10 @@ $('connect').addEventListener('click', async () => {
   }
 });
 
-// The runtime's CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).
-// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.
+// The runtime's CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other
+// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.
 const servedLocally = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.protocol === 'http:';
 if (!servedLocally) {
-  say('This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/', 'bad', $('connStatus'));
+  say("This copy of the page is not served from your own computer, so the browser will not show it the runtime's answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/", 'bad', $('connStatus'));
 }
 else $('connect').click();

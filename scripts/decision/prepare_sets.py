@@ -19,7 +19,7 @@
 # Dependencies: Python 3 standard library only.
 # Usage: python3 -I scripts/decision/prepare_sets.py --out DIR [--arc N] [--boolq N] [--seed S]
 # =============================================================================
-"""Fetch and sample ARC-Easy and BoolQ into NXDB-27 decision item files."""
+"""Fetch and sample ARC-Easy and BoolQ into decision item files."""
 
 import argparse
 import hashlib

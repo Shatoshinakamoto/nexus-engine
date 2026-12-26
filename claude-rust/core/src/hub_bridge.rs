@@ -212,7 +212,8 @@ impl Bridge {
                 None => hub_bad(crate::source_ollama::NO_SEARCH),
             });
         }
-        // NTI-122: Civitai image models, safe content locked on (crate::source_civitai).
+        // NTI-122: Civitai image models. Mature (18+) rows are hidden unless the person switched them on in Settings;
+        // content that crate::source_civitai locks is never shown.
         if source == SourceId::Civitai {
             if let Some((r, version)) = crate::source_civitai::parse_address(text) {
                 let rev = version.map_or_else(|| "main".to_string(), |v| v.to_string());
@@ -455,7 +456,12 @@ impl Bridge {
                 Err(e) => return hub_bad(e),
             }
         };
-        let rows = crate::collections::search(crate::collections::localai(), &words, format, capability);
+        // A collection that fails its pinned digest says so instead of looking like a search without results.
+        let entries = match crate::collections::localai() {
+            Ok(e) => e,
+            Err(e) => return hub_bad(e),
+        };
+        let rows = crate::collections::search(entries, &words, format, capability);
         Self::filtered(rows, &post)
     }
 

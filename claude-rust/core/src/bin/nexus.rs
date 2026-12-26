@@ -53,6 +53,7 @@ fn usage() -> &'static str {
      \x20 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB] [--exclude GLOB] [--signatures]\n\
      \x20       [--max-tokens N]   pack a project folder into one model-ready file, secrets kept out (nexus pack --help)\n\
      \x20 nexus get TARGET [--quant NAME] [--list] [--yes]   search and download a model into the NEXUS library (nexus get --help)\n\
+     \x20 nexus check FILE... [--json]   check .nxs, JSON, YAML and NEXUS settings files (nexus check --help)\n\
      \x20 nexus explain [BASE..HEAD | --diff FILE] [--folder DIR] [--json] [-o FILE]   explain outline of a diff:\n\
      \x20                         checked / reached / assumed / unexplained per changed symbol (nexus explain --help)\n\
      \x20 nexus lean check --challenge FILE --solution FILE | nexus lean mcp   check Lean 4 proofs with the Lean kernel;\n\
@@ -259,7 +260,7 @@ fn fast_cmd(rest: &[String]) -> ExitCode {
 
 /// NTI-108: help text for `nexus explain`.
 fn explain_usage() -> &'static str {
-    "nexus explain: explain outline of a diff, where to look first (NTI-108)\n\
+    "nexus explain: explain outline of a diff, where to look first\n\
      \n\
      usage: nexus explain [RANGE] [options]\n\
      \x20 RANGE                   BASE..HEAD, or BASE (= BASE..HEAD): the commits in that range. Without RANGE and\n\
@@ -612,7 +613,7 @@ fn shown_arg(s: &str) -> String {
 
 /// NTI-5: help text for `nexus pack`.
 fn pack_usage() -> &'static str {
-    "nexus pack: pack one project folder into one model-ready Markdown or XML file (NTI-5)\n\
+    "nexus pack: pack one project folder into one model-ready Markdown or XML file\n\
      \n\
      usage: nexus pack [FOLDER] [options]      FOLDER defaults to the current folder\n\
      \n\
@@ -627,7 +628,7 @@ fn pack_usage() -> &'static str {
      \x20 --max-file-kb N         skip files over N KiB (1..4096, default 256)\n\
      \x20 --no-gitignore          do not read .gitignore files\n\
      \x20 --no-config             do not read repomix.config.json\n\
-     \x20 --tokenizer MODEL       exact token counts from the NEXUS runtime's own tokenizer for MODEL (NTI-73);\n\
+     \x20 --tokenizer MODEL       exact token counts from the NEXUS runtime's own tokenizer for MODEL;\n\
      \x20                         the budget then uses them too. Without it, counts are estimates\n\
      \x20 --endpoint URL          the runtime for --tokenizer (default http://127.0.0.1:11436; https, or http on\n\
      \x20                         this computer only)\n\
@@ -809,7 +810,7 @@ fn run_code_cmd(rest: &[String]) -> ExitCode {
         eprintln!("nexus run-code: {m}");
         ExitCode::from(2)
     };
-    let usage = "nexus run-code: run one code block from a chat answer in the sandbox, after your yes (NTI-64)\n\
+    let usage = "nexus run-code: run one code block from a chat answer in the sandbox, after your yes\n\
                  \n\
                  usage: nexus run-code [FILE | -] [options]   FILE: a saved chat answer (Markdown) or a source file\n\
                  \n\
@@ -1058,7 +1059,7 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
         eprintln!("nexus schedule: {m}");
         ExitCode::from(2)
     };
-    let usage = "nexus schedule: run a saved task on an interval, with the same approvals and budgets as a manual run (NTI-63)\n\
+    let usage = "nexus schedule: run a saved task on an interval, with the same approvals and budgets as a manual run\n\
                  \n\
                  usage:\n\
                  \x20 nexus schedule add --every 30m|2h|1d --endpoint URL --model NAME [--root DIR] [--mode ask|auto-edit|plan]\n\
@@ -1235,7 +1236,7 @@ fn usage_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
     while let Some(a) = it.next() {
         match a.as_str() {
             "-h" | "--help" => {
-                print!("nexus usage: tokens and cost of saved nexus runs, per model and per day (NTI-20)\n\n\
+                print!("nexus usage: tokens and cost of saved nexus runs, per model and per day\n\n\
                         usage: nexus usage [--days N] [--prices FILE] [--local-free]\n\
                         \x20 --days N        only runs updated in the last N days (default 30; 0 = all)\n\
                         \x20 --prices FILE   JSON {{\"currency\": \"USD\", \"models\": {{\"NAME\": {{\"input_per_mtok\": 3, \"output_per_mtok\": 15}}}}}}\n\
@@ -1275,7 +1276,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
     if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
-        println!("nexus {}", env!("CARGO_PKG_VERSION"));
+        println!("nexus {} ({})", env!("CARGO_PKG_VERSION"), claude_rust_core::BUILD_ID);
         return ExitCode::SUCCESS;
     }
     // NTI-40: `nexus fast ARGS...` runs the fast-anything fork with the person's own ARGS (its --help included), as an
@@ -1302,6 +1303,10 @@ fn main() -> ExitCode {
     // NTI-108: `nexus explain` handles its own --help, so it is dispatched before the agent's help check.
     if args.first().map(String::as_str) == Some("explain") {
         return explain_cmd(&args[1..]);
+    }
+    // OMS-E6: `nexus check FILE...` (structured files, the same checkers the agent has to pass); reads files only.
+    if args.first().map(String::as_str) == Some("check") {
+        return ExitCode::from(claude_rust_core::checkers::cli_main(&args[1..]));
     }
     // NTI-129: `nexus get TARGET` (search and download a model into the NEXUS library, like `lms get`); it handles
     // its own --help. The library lives under the home folder (claude_rust_core::model_get).

@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-`crates/nexus-proxy` is a Rust HTTP server listening by default on `127.0.0.1:11435`. In live mode both `/api/chat` and `/v1/chat/completions` forward packed prompts (including multimodal Vision Airlock deduplication) to the configured upstream (`ollama_url`, failing closed with HTTP 502 on upstream failure/malformed responses). Explicit mock mode returns labeled synthetic responses instead. `/api/embed` forwards live requests and returns HTTP 502 for upstream failures or malformed embeddings; deterministic feature-hash vectors are returned only in explicitly labeled mock mode. `/api/tags` similarly fails on upstream errors instead of inventing a live model catalog. See the [deep source audit](../reports/20261120-deep-source-followup.md) before deploying or interpreting results. The separate native runtime has its own distinct endpoints.
+`crates/nexus-proxy` is a Rust HTTP server listening by default on `127.0.0.1:11435`. In live mode both `/api/chat` and `/v1/chat/completions` forward packed prompts (including multimodal Vision Airlock deduplication) to the upstream that has the model: the native runtime when `--runtime-url` is set and it lists the model, then a registered engine, else Ollama (`--ollama-url`). They fail closed with HTTP 502 on upstream failure/malformed responses. Explicit mock mode returns labeled synthetic responses instead. `/api/embed` and `/api/ps` go to Ollama only, also when a runtime is configured. `/api/embed` returns HTTP 502 for upstream failures or malformed embeddings; deterministic feature-hash vectors are returned only in explicitly labeled mock mode. `/api/tags` answers HTTP 502 when no upstream has a catalog, instead of inventing one. See the [deep source audit](../reports/20261120-deep-source-followup.md) before deploying or interpreting results. The separate native runtime has its own distinct endpoints.
 
 It serves as the active execution gateway for Track 1, embedding:
 1. **Deterministic Mock Ollama Mode (`--mock-ollama`)** for headless CI/CD and VM testing.
@@ -25,7 +25,7 @@ It serves as the active execution gateway for Track 1, embedding:
 
 1. **Context Packing**: Intercepts chat completions, compiles Task Graph, recalls episodic memories, routes top-k ToolCards, and packs deterministic prompts.
 2. **Side-Effect Safety**: Verifies calls against trusted server-side risk/grants and JSON Schema constraints; request approval fields are not trusted as operator grants.
-3. **Caching & Airlock**: Caches eligible readonly domain and Gateway responses up to 60 seconds (rechecking cached artifact availability and TTL). Airlock archives oversized tool and `role="tool"` chat outputs above its threshold. If archival fails, tool execution returns a sanitized failure instead of raw output; the tool has already run, so an effect may have occurred and must be reconciled before retry.
+3. **Caching & Airlock**: Reuses the answers of eligible readonly domain and Gateway calls that repeat exactly, for 60 seconds unless `readonly_cache_ttl_ms` says otherwise (at most 24 hours); a call that may change something removes all stored answers when it starts and when it ends, and the answer of a readonly call that overlaps with it is not stored. Artifact availability and lifetime are checked again on every use. Airlock archives oversized tool and `role="tool"` chat outputs above its threshold. If archival fails, tool execution returns a sanitized failure instead of raw output; the tool has already run, so an effect may have occurred and must be reconciled before retry.
 
 ### HTTP Endpoints
 
@@ -34,12 +34,12 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy","version":"<crate version>","api_version":1,"build":"<NEXUS_BUILD_COMMIT or unknown>"}`; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0)) |
 | `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup (1-hour default TTL, deferred on live streams until stream completion), and `x-nexus-*` telemetry headers |
 | `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with full NEXUS Context Packer sections and `x-nexus-*` telemetry headers. Without a `prompt` (`LC-43`, 2026-12-07) it only loads the model, as Ollama does: just the model name (at most 256 characters, no control characters) goes to the model's upstream, the wait is capped at 900 s, and the answer is `{"model", "done": true, "done_reason": "load", "load_ms"}`. The desktop sends this when Chat opens (`modelWarm` action) |
-| `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |
-| `/v1/models` | `GET` | OpenAI model catalog compatibility (live `/v1/models` or `/api/tags` bridge, or labeled mock fixtures) |
-| `/api/embed` | `POST` | Live embedding proxy; labeled deterministic vectors in mock mode only |
-| `/api/tags` | `GET` | Live upstream model catalogue; labeled fixture in mock mode only |
-| `/api/show` | `POST` | Ollama model metadata inspection proxy (live forwarding or labeled mock fixture) |
-| `/api/ps` | `GET` | Ollama active loaded-model process listing proxy (live forwarding or labeled mock fixture) |
+| `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (to `/v1/chat/completions` of the upstream that has the model, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |
+| `/v1/models` | `GET` | OpenAI model catalog: the models of the runtime, of the registered engines and of Ollama (its `/v1/models`, or `/api/tags` for an older Ollama), or labeled mock fixtures |
+| `/api/embed` | `POST` | Live embedding proxy to Ollama only (`{ollama_url}/api/embed`); labeled deterministic vectors in mock mode only. For an embedding model of the runtime, ask the runtime itself (port 11436, `/api/embed` or `/v1/embeddings`; the proxy has no `/v1/embeddings`) |
+| `/api/tags` | `GET` | Live model catalogue: Ollama's, together with the models of the runtime and of the registered engines when there are any; labeled fixture in mock mode only |
+| `/api/show` | `POST` | Ollama model metadata inspection proxy (live forwarding to the upstream that has the model, or labeled mock fixture) |
+| `/api/ps` | `GET` | The models that Ollama has in memory (live forwarding to `{ollama_url}/api/ps`, or an empty labeled list in mock mode). Models loaded in the runtime are not in it; ask the runtime's own `/api/ps` (port 11436) |
 | `/nexus/airlock/ingest` | `POST` | Ingests raw tool outputs into Data Airlock |
 | `/nexus/airlock/query` | `POST` | Executes bounded structural extraction (`lines:`, `jsonpath:`, `section:`, `regex:`) against archived Airlock artifacts; since 2026-12-07 also `head:N`, `tail:N`, `bbox:L1,C1,L2,C2` (char columns) and byte spans `bytes:S-E` / `<COPY_SPAN S E>` (max 1 MiB) |
 | `/nexus/artifacts` | `GET` | Lists lightweight Airlock artifact metadata rows without loading heavy BLOBs |
@@ -51,9 +51,9 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/nexus/tools/execute` | `POST` | Verifier-gated tool execution pipeline; local archival failures return `success: false`, Gateway archival failures return HTTP 500 |
 | `/nexus/workflows/execute`| `POST` | Declarative multi-step workflow execution |
 | `/v1/nexus/engines` | `GET` | Redacted summary of operator-registered external engines (`ALR-2`: label, URL, models, `has_token`; tokens never returned) |
-| `/v1/nexus/mcp/approvals` | `GET` | Shell-only list of pending MCP-NX confirmation cards (`NTI-103`, gated by `NEXUS_MCP_NX_EXEC=1` and separate `NEXUS_MCP_NX_APPROVER_TOKEN`, fail closed) |
-| `/v1/nexus/mcp/approvals/decide` | `POST` | Shell-only decline or release of one pending MCP-NX card (`NTI-103`, gated by `NEXUS_MCP_NX_EXEC=1` and `NEXUS_MCP_NX_APPROVER_TOKEN`, single-use) |
-| `/v1/nexus/browser-agent/run` | `POST` | Opt-in browser-agent request route (`NTI-110`, gated by `NEXUS_BROWSER_AGENT=1`); rejects caller-supplied approval arguments and returns `202 approval_required` for the `NTI-78` approval pipe |
+| `/v1/nexus/mcp/approvals` | `GET` | Lists the calls that the [approval gate](mcp-nx.md#10-approval-gate-for-tools-that-write-nexus_mcp_nx_exec1) holds (`NTI-103`). Only with `NEXUS_MCP_NX_EXEC=1` and only for the holder of `NEXUS_MCP_NX_APPROVER_TOKEN` (fail closed) |
+| `/v1/nexus/mcp/approvals/decide` | `POST` | Declines one held call or lets it run once (`NTI-103`), under the same conditions; the answer never holds the signed card |
+| `/v1/nexus/browser-agent/run` | `POST` | Opt-in route (`NTI-110`, `NEXUS_BROWSER_AGENT=1`) that checks a browser task an agent asks for and answers 501 `not_started`: it starts nothing and does not pass the task to NEXUS Desktop, where the person has to type it (Tools, Browser agent). Approval arguments are refused |
 | `/nexus/memories` | `GET` / `POST` | Lists session/global episodic memories (`GET`) or inserts/updates an episodic memory record (`POST`) |
 | `/nexus/memories/delete` | `POST` | Deletes an episodic memory record by `id` (and optional `session_id` scope) |
 | `/nexus/failures` | `GET` | Lists active Failure Memory loop blocks (optionally filtered by `session_id`) |
@@ -99,7 +99,7 @@ as a framed user turn; `extend_tokens` raises `options.num_predict` of the next 
 - **Provenance Verification**: Some fact-update paths check provenance; this is not an ownership or authenticity guarantee.
 - **Events and token totals carry no content** (`CWE-200`, `CWE-532`): ids, names and counts only, never prompt text, tool arguments, tool output or error text; names lose control characters and are cut to 128 characters (`CWE-117`). The hub keeps 256 events per viewer and 8 viewers at most (`CWE-400`, `CWE-770`); the ledger tracks 1,024 sessions and 256 models and drops the one updated longest ago. Like every other route, they are readable by any local process that can reach the port.
 - **Stored tuning is re-checked** (`CWE-20`, NIST SI-10): the copy in the database is validated with the same ranges as a request, so a hand-edited database cannot bring in an out-of-range value; a bad copy is ignored (the log line leaves the content out, since it may hold system instructions) and the guards keep their safe startup values.
-- **Owner approvals through the MCP gateway** (backend idea 11): when the gateway holds a call for approval (HTTP 202), `/nexus/tools/execute` answers `success: false`, `error: "approval_required"` and the approval id in `approval_id` (and in the summary text), without a failure-memory entry; the caller sends the same call again with `"approval_id"` (32 lowercase hex characters, checked before anything is sent; such a call is never served from or written to the cache). A held workflow step (`/nexus/workflows/execute`) pauses the run there: `status: "paused"`, `paused_at_step`, and the id in that step's result; the caller sends the remaining steps again with `approval_id` on the first of them. A gateway refusal (403) is HTTP 403. An `approval.requested` event goes to `/nexus/events`.
+- **Owner approvals through the MCP gateway** (backend idea 11): when the gateway holds a call for approval (HTTP 202), `/nexus/tools/execute` answers `success: false`, `error: "approval_required"` and the approval id in `approval_id` (and in the summary text), without a failure-memory entry; the caller sends the same call again with `"approval_id"` (32 lowercase hex characters, checked before anything is sent; such a call is never served from or written to the cache). A held workflow step (`/nexus/workflows/execute`) pauses the run there: `status: "paused"`, `paused_at_step`, and the id in that step's result; the caller sends the remaining steps again with `approval_id` on the first of them. A gateway refusal (403) is HTTP 403. An `approval.requested` event goes to `/nexus/events`. The proxy's own approval gate (`NEXUS_MCP_NX_EXEC=1`, off by default) answers in the same form with HTTP 202, but takes its approval in the field `mcp_nx_approval`: see [mcp-nx](mcp-nx.md#10-approval-gate-for-tools-that-write-nexus_mcp_nx_exec1).
 - **Bind rule (changed 2026-11-24)**: a non-loopback `--host` is refused unless the P2P-AI profile with its token is on (`CWE-668`, NIST SC-7).
 - **Security status**: The presence of policy and schema checks does not establish NIST or OWASP compliance. See the [tool-path audit](../reports/20261120-tool-path-evidence-addendum.md) for cache, persistence and error-handling limitations.
 
@@ -113,6 +113,9 @@ nexus-proxy --host 127.0.0.1 --port 11435 --mock-ollama --db-path ./nexus_state.
 
 # Start proxy forwarding to live upstream Ollama
 nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --db-path ./nexus_state.db
+
+# The same, and chat with the models of the native runtime too (start it with: nexus-runtime serve --models-dir ~/models)
+nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:11436 --db-path ./nexus_state.db
 ```
 
 ---
@@ -127,16 +130,17 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 
 ## 6. Limitations & Known Risks
 
-- Chat answers (`/api/chat`, `/api/generate`, `/v1/chat/completions`) also carry `x-nexus-upstream` (`ollama`, `runtime` or `mock`: which upstream the proxy chose for the model) and `x-nexus-served-model` (the model name the proxy forwarded, at most 200 bytes, only when it is a valid header value; CWE-113). Both are exposed to the desktop window through CORS. The served model is the name the proxy routed, not a claim read back from the upstream's own reply (NSR-17).
+- Chat answers (`/api/chat`, `/api/generate`, `/v1/chat/completions`) also carry `x-nexus-upstream` (`ollama`, `runtime`, `registered` or `mock`: which upstream the proxy chose for the model) and `x-nexus-served-model` (the model name the proxy forwarded, at most 200 bytes, only when it is a valid header value; CWE-113). Both are exposed to the desktop window through CORS. The served model is the name the proxy routed, not a claim read back from the upstream's own reply (NSR-17).
 - Explicit mock `/api/chat`, `/api/generate`, and `/v1/chat/completions` JSON and streaming events carry `nexus_execution_mode: "mock"` and an `x-nexus-execution-mode: mock` header (live mode emits `x-nexus-execution-mode: live`). Older proxy versions and unrelated mock services may not label their outputs.
-- Live `/v1/chat/completions` forwarding requires the configured `ollama_url` upstream to expose an OpenAI-compatible `/v1/chat/completions` route (supported by Ollama and `nexus-runtime`); unreachable upstreams, non-2xx upstream statuses, or malformed non-JSON / `choices`-less responses fail closed with HTTP `502 Bad Gateway`.
+- Live `/v1/chat/completions` forwarding requires the upstream that has the model to expose an OpenAI-compatible `/v1/chat/completions` route (supported by Ollama and `nexus-runtime`); unreachable upstreams, non-2xx upstream statuses, or malformed non-JSON / `choices`-less responses fail closed with HTTP `502 Bad Gateway`.
 - Multimodal Vision Airlock deduplication computes SHA-256 over image payloads per session (`256` sessions x `64` hashes bounded FIFO) and replaces duplicate inline images in follow-up turns with compact token-saving markers; header metrics (`x-nexus-original-tokens`, `x-nexus-packed-tokens`, `x-nexus-tokens-saved`) use deterministic whitespace/char estimation rather than model-specific BPE counts.
-- Live `/api/tags`, `/api/ps`, `/api/show`, and `/v1/models` return HTTP 502 for upstream errors or invalid JSON/shapes. Mock catalogues carry `nexus_execution_mode: "mock"`. Catalog shape checks do not verify whether upstream model metadata is accurate.
+- `/api/embed` and `/api/ps` do not use `--runtime-url` or the registered engines (`embed_handler` in `routes/embed.rs`, `api_ps_handler` in `routes/tags.rs`). Without a running Ollama they answer HTTP 502, also when the runtime runs.
+- Live `/api/ps` and `/api/show` return HTTP 502 for upstream errors or invalid JSON/shapes. `/api/tags` and `/v1/models` do so only when no upstream has a catalog: while Ollama is down they still list the models of the runtime and of the registered engines. Mock catalogues carry `nexus_execution_mode: "mock"`. Catalog shape checks do not verify whether upstream model metadata is accurate.
 - Mock embedding vectors are 64-dimensional feature hashes, not model embeddings. Mock responses include `nexus_execution_mode: "mock"` and `nexus_embedding_kind: "deterministic-feature-hash-64"`; never mix them with live indexes. Live upstream errors, invalid JSON and invalid embedding shapes return HTTP 502; shape validation does not prove model identity or vector quality. An empty input array returns 400.
 - Events and token totals live in memory and start empty with each proxy start; events sent while no viewer is connected are not kept. The `airlock.captured` events of `/nexus/airlock/ingest` have an empty `session_id`, because that route has no session.
 - Loopback is not authentication. Session IDs are not tenant isolation; use separate trusted stores until authenticated workspace scoping exists.
 - Prompt packing and `memory.recall` no longer fall back to other sessions when the selected session has no matching memory. This changes prior implicit cross-session behavior; use the same session for continuity. Authorized shared-memory policy is not yet implemented.
-- Virtual recall and artifact queries bypass the cache, but artifact IDs do not enforce ownership. Local readonly outputs can be stale for up to 60 seconds (or a shorter TTL); omitted session IDs share `default-session`, and any caller can impersonate a session. Gateway side effects have no built-in idempotency. An archival failure after dispatch does not roll back an effect, create a durable unknown-outcome record, or prevent the client from retrying.
+- Virtual recall and artifact queries bypass the cache, but artifact IDs do not enforce ownership. Readonly outputs can be out of date for 60 seconds, or as long as `readonly_cache_ttl_ms` allows, when something outside the proxy changed the source (or a shorter TTL); omitted session IDs share `default-session`, and any caller can impersonate a session. Gateway side effects have no built-in idempotency. An archival failure after dispatch does not roll back an effect, create a durable unknown-outcome record, or prevent the client from retrying.
 - The built-in mock calculator is not a reliable general calculator; malformed or unsupported expressions can produce successful incorrect results. The Rust proxy checks only a subset of JSON Schema; the live Gateway independently enforces its documented limited profile. Task-node upserts now reject session/type collisions, but session IDs are caller-controlled and are not authentication or tenant authorization; provenance and authenticated cache scoping remain incomplete. See the [remediation plan](../reports/20261120-comprehensive-remediation-plan.md).
 
 ---
@@ -149,6 +153,7 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
   - See [who may call the local services](local-request-gate.md#7-troubleshooting).
 - **Error: `Upstream Ollama unreachable`**:
   - Verify that upstream Ollama is running on the target URL or run with `--mock-ollama`.
+  - For a model of the native runtime, check that the runtime runs and that the proxy has its address (`--runtime-url`). While the runtime does not answer, the proxy sends requests for its models to Ollama.
 
 ---
 
@@ -172,13 +177,15 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 | `POST` | `/v1/nexus/mcp/tools/route` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/mcp/tools/pin` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/mcp/tools/pipe` | Mounted in `crates/nexus-proxy/src/server.rs` |
-| `POST` | `/v1/nexus/mcp/wasi/synthesize` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/mcp/wasi/synthesize` | Mounted in `crates/nexus-proxy/src/server.rs`; tests a proposed micro-tool and answers with the approval id and a summary, never with the signed approval card |
 | `POST` | `/api/nexus/sessions/:id/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/sessions/:id/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/api/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |
-| `POST` | `/api/nexus/sessions/:id/authors` | Mounted in `crates/nexus-proxy/src/server.rs` |
-| `POST` | `/v1/nexus/sessions/:id/authors` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST`, `GET` | `/api/nexus/sessions/:id/authors` | Adds an author or a context feed to a running stream, or lists the labels. No management token: only the program that opened the stream knows its session id (a random 128-bit secret) |
+| `POST`, `GET` | `/v1/nexus/sessions/:id/authors` | The same route under `/v1` |
+| `DELETE` | `/api/nexus/sessions/:id/authors/:author` | Takes back one author of that stream at once: 204, or 404 for an unknown stream or author ([mid-prompt extensions](mid-prompt-extensions.md)). No management token: only the program that opened the stream knows its session id (a random 128-bit secret) |
+| `DELETE` | `/v1/nexus/sessions/:id/authors/:author` | The same route under `/v1` |
 | `POST` | `/api/nexus/authors/:author/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/authors/:author/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/api/nexus/sessions/:id/rewind` | Mounted in `crates/nexus-proxy/src/server.rs` |
@@ -193,6 +200,7 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 | `GET` | `/v1/nexus/layer/events` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/audit/verify` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/savepoints` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/layer/cancel` | Stops running background calls: body `{"request_id": "..."}` with the id that the call sent as `x-nexus-request-id` together with `x-nexus-priority: background`. Answers how many were stopped (`cancelled`). Needs the management token as `Authorization: Bearer`; while `NEXUS_MANAGEMENT_TOKEN` is not set, the route always answers 401 |
 | `GET` | `/v1/nexus/layer/openapi.json` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/ws` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/api-shape/stats` | Mounted in `crates/nexus-proxy/src/server.rs` |
@@ -200,27 +208,33 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 
 ### Workflow-v1 control-plane endpoints
 
-The workflow-v1 contract API is separate from the legacy in-process `/nexus/workflows/execute` pipeline.
+The workflow-v1 routes keep the records of a job: tasks, leases, files, approvals, verdicts, events. No NEXUS program works on the tasks; workers are your own programs ([workflow-v1 page](workflow-v1-runtime.md)). `/nexus/workflows/execute` is separate: it runs a list of tool calls inside the proxy.
+
+Who may call: the **operator** holds `NEXUS_MANAGEMENT_TOKEN` and may do everything. A **member** is a caller listed in `NEXUS_WORKFLOW_PRINCIPALS` whose entry allows the tenant, project and policy snapshot stored with the job. The **owner** is the member whose name is the job's `owner_id`.
 
 | Endpoint | Method | Purpose | Access control |
 |---|---|---|---|
-| `/v1/nexus/workflows` | `POST` | Validate a strict workflow-v1 job contract, then atomically persist the immutable job, task DAG, and initial `job.queued` event. | Operator-only; requires the server-side `NEXUS_MANAGEMENT_TOKEN`. Caller-supplied tenant/owner fields are not authentication. |
-| `/v1/nexus/workflows/:job_id` | `GET` | Read the persisted workflow status and contract summary for a job. | Requires operator authorization and an explicit tenant scope. |
-| `/v1/nexus/workflows/:job_id/events` | `GET` | Read durable, sequence-ordered workflow events after an optional cursor. | Requires operator authorization and an explicit tenant scope. |
-| `/v1/nexus/workflows/:job_id/tasks/:task_id/claim` | `POST` | Claim a queued workflow task with a worker lease and durable attempt record. | Operator-only; requires `NEXUS_MANAGEMENT_TOKEN` and explicit tenant scope. |
-| `/v1/nexus/workflows/:job_id/tasks/:task_id/renew` | `POST` | Renew an active worker lease for a claimed workflow task attempt. | Operator-only; requires `NEXUS_MANAGEMENT_TOKEN` and matching lease token. |
-| `/v1/nexus/workflows/:job_id/tasks/:task_id/complete` | `POST` | Complete a claimed workflow task attempt with status, result, or error. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`) matching `tenant_id` and lease token. |
-| `/v1/nexus/workflows/leases/expire` | `POST` | Sweep and expire stale workflow task leases so timed-out tasks can be reclaimed. | Operator-only; requires `NEXUS_MANAGEMENT_TOKEN`. |
-| `/v1/nexus/workflows/:job_id/cancel` | `POST` | Cancel a non-terminal workflow run and its pending/active tasks and attempts atomically. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
-| `/v1/nexus/workflows/:job_id/tasks/:task_id/revoke` | `POST` | Explicitly revoke an active worker lease and return its task to `ready`. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
-| `/v1/nexus/workflows/:job_id/artifacts` | `POST` | Upload a tenant-isolated workflow artifact with filename safety, SHA-256 verification, TTL, and tenant quota. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
-| `/v1/nexus/workflows/:job_id/artifacts/:artifact_id` | `GET` | Read an unexpired tenant-owned workflow artifact with cross-tenant isolation. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
-| `/v1/nexus/workflows/artifacts/purge` | `POST` | Sweep and delete expired workflow artifacts across tenants. | Operator-only; requires `NEXUS_MANAGEMENT_TOKEN`. |
-| `/v1/nexus/workflows/:job_id/approvals` | `POST` | Record a single-use approval bound to operation, args SHA-256 digest, target, actor, and expiry. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
-| `/v1/nexus/workflows/:job_id/verify` | `POST` | Record an independent verification verdict (`passed`, `failed`, `skipped`, `not_run`) with evidence digest. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
+| `/v1/nexus/workflows` | `POST` | Validate a strict workflow-v1 job contract, then atomically persist the immutable job, task DAG, and initial `job.queued` event. | Operator, or a member who names itself as `owner_id`. The tenant and owner written in the job are never taken as proof of who is calling. |
+| `/v1/nexus/workflows/:job_id` | `GET` | Read the status of a job and of each task (kind, status, whether it needs an approval, digest, attempts). | Operator or member; `tenant_id` is required. |
+| `/v1/nexus/workflows/:job_id/events` | `GET` | Read durable, sequence-ordered workflow events after an optional cursor. | Operator or member; `tenant_id` is required. |
+| `/v1/nexus/workflows/:job_id/tasks/:task_id/claim` | `POST` | Take a ready task with a time-limited lease. | Operator or member. A task that is not declared `read_only` also needs a fitting approval. |
+| `/v1/nexus/workflows/:job_id/tasks/:task_id/renew` | `POST` | Extend a lease that has not run out. | Only the caller who claimed the task, with the same worker and lease id. |
+| `/v1/nexus/workflows/:job_id/tasks/:task_id/complete` | `POST` | End a claimed task as succeeded or failed (with an error code). | Only the caller who claimed the task, with the same worker and lease id, while the lease runs. |
+| `/v1/nexus/workflows/leases/expire` | `POST` | Give back all tasks whose lease has run out, in every job. Not needed for normal work: the next claim in a job does the same for that job. | Operator only. |
+| `/v1/nexus/workflows/:job_id/cancel` | `POST` | Cancel a job that has not ended, with its open tasks and attempts, in one step. | Operator or owner. |
+| `/v1/nexus/workflows/:job_id/tasks/:task_id/revoke` | `POST` | Take an active lease away and return its task to `ready`. | Operator or owner. |
+| `/v1/nexus/workflows/:job_id/artifacts` | `POST` | Upload a tenant-isolated workflow artifact with filename safety, SHA-256 verification, TTL, and tenant quota. | Operator or member. |
+| `/v1/nexus/workflows/:job_id/artifacts/:artifact_id` | `GET` | Read an unexpired tenant-owned workflow artifact with cross-tenant isolation. | Operator or member. |
+| `/v1/nexus/workflows/artifacts/purge` | `POST` | Sweep and delete expired workflow artifacts across tenants. | Operator only. |
+| `/v1/nexus/workflows/:job_id/approvals` | `POST` | Record a single-use approval bound to operation, args SHA-256 digest, target, actor, and expiry. | Operator or owner; the approver may not be the worker who uses it (the operator is exempt). |
+| `/v1/nexus/workflows/:job_id/verify` | `POST` | Record an independent verification verdict (`passed`, `failed`, `skipped`, `not_run`) with evidence digest. | Operator, or a member who did not work on it. |
 
 The management token is a cluster-wide operator credential, not a tenant credential. Do not expose it to browsers, workers, models, or tool outputs. A production multi-tenant deployment should configure `NEXUS_WORKFLOW_PRINCIPALS` (`token_sha256`, expiry, revocation, tenant/owner/project/policy bindings) instead of sharing the cluster operator token. Events are read from the durable ledger; clients should persist their last sequence and resume with `after_sequence` rather than polling full job state.
 
 ### Registered multi-engine upstreams (`ALR-2`)
 
-Operators can configure `NEXUS_REGISTERED_ENGINES` as a JSON array of `{ "label", "url", "token"?, "models" }` entries (`crates/nexus-proxy/src/engine_registry.rs`, `upstream.rs`). URLs default to loopback-only (unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`), bearer tokens are redacted from debug output and attached on upstream calls, declared models merge into `/api/tags`, and routing preserves native runtime and Ollama precedence.
+Operators can configure the environment variable `NEXUS_REGISTERED_ENGINES` as a JSON array of `{ "label", "url", "token"?, "models" }` entries. The option `--registered-engines` takes the same list, but **without tokens**: since 2026-12-26 the proxy does not start when an entry there holds one, because every user of the computer can read command lines (CWE-214). An engine that needs a token therefore goes into the variable. The option wins when both are set, and a broken list stops the start in both forms (code: `crates/nexus-proxy/src/engine_registry.rs`, `upstream.rs`). URLs default to loopback-only (`NEXUS_ALLOW_REMOTE_OLLAMA=1` allows other computers over https, `plain-http` also over unencrypted http; see [environment variables](../configuration/environment-variables.md)), bearer tokens are redacted from debug output and attached on upstream calls, declared models are listed in `/api/tags` and in `/v1/models` (there as `owned_by: "registered-engine"`, without the engine's address), and requests go to the runtime first, then to a registered engine, then to Ollama.
+
+The proxy does not translate between API forms: a request to `/api/chat` goes to the engine's `/api/chat`, a request to `/v1/chat/completions` to the engine's `/v1/chat/completions`. NEXUS Desktop chats over `/api/chat`, so an engine that answers only in OpenAI form (for example `llama-server`) works for programs that call the proxy in OpenAI form, not for the desktop chat.
+
+NEXUS Desktop saves the list as `--registered-engines` (Settings, Services, NEXUS Proxy). It removes every `NEXUS_*` variable from the proxy it starts, so `NEXUS_REGISTERED_ENGINES` works only for a proxy you start yourself. In the desktop the list may have at most 512 characters, and an engine there cannot have a token. If you had typed a token into the options of the proxy by hand, the proxy no longer starts with it: remove it, replace the token at the engine, because it was visible to other users, and start the proxy yourself with the variable.

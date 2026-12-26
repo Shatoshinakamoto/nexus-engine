@@ -1,11 +1,13 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/media_signing.rs
-// Purpose: An installation signing key for provenance marks. Each mark written by
-//          `media_provenance.rs` is signed with Ed25519, so a mark can be checked
-//          for tampering and for having been made by this installation. Real-run
-//          follow-up: "signed mark" (the mark was metadata only).
-// Inputs:  The models folder (the key lives in `<models>/provenance-signing/`),
-//          bytes to sign (the canonical mark JSON).
+// Purpose: The Ed25519 signing keys of this installation. The first use is the
+//          provenance mark: each mark written by `media_provenance.rs` is signed,
+//          so it can be checked for tampering and for having been made by this
+//          installation. Other signed files, such as `.nxu` model updates, use the
+//          same type through `load_or_create_at`, with a key file of their own.
+// Inputs:  The models folder (the provenance key lives in
+//          `<models>/provenance-signing/`) or the path of another key file, and
+//          the bytes to sign (for a mark: its canonical JSON).
 // Outputs: A `MarkSignature` (algorithm, key id, public key, signature), or a
 //          verdict on one.
 // Trust boundary: the key file is local and owner-only; the bytes to verify come
@@ -14,19 +16,28 @@
 //   - CWE-327 / NIST SC-13: Ed25519 from `ring` (vetted library, no home-made
 //     crypto). The key is generated from the operating system's random source
 //     (`ring::rand::SystemRandom`), never derived from a password or a constant.
-//   - CWE-732 / NIST SC-12: the PKCS#8 key file is created with mode 0600 inside a
-//     0700 folder, written through a temporary file and renamed (no half-written
-//     key), and never logged or returned by any route. Only the public key is
-//     served.
+//   - CWE-732 / NIST SC-12: the PKCS#8 key file can be read by its owner only (mode
+//     0600 on Unix, a DACL for the current user on Windows, both in `key_file`). A
+//     folder that this code creates is owner-only too; a folder that already
+//     exists keeps its permissions. The key is written to a temporary file that is
+//     then hard-linked into place, so no half-written key appears and no existing
+//     key is replaced. A key file that other users can read or write is refused.
+//     The private key is never logged or returned by any route. Only the public
+//     key is served.
 //   - CWE-347: `verify` checks the signature over the exact bytes, and the caller
 //     separately compares the embedded public key with this installation's key
 //     (`trusted`): a valid signature by an unknown key is "valid but not ours".
+//   - NIST SC-13 (post-quantum): a `.nxu` update key can carry an ML-DSA-65
+//     companion key (`with_pq`, `pq_signing`). Provenance marks are signed with
+//     Ed25519 only.
 //   - CWE-345 note (limit): the mark is still removable by re-encoding, and anyone
 //     with the key file can sign. This is a tamper seal, not a C2PA manifest; see
-//     docs/features/real-media-production.md. TODO(security): keep the key in a
-//     FIDO-locked or OS key store (see the code-signing plan) and add a C2PA
-//     manifest (JUMBF, COSE, an X.509 certificate chain).
-// Dependencies: `ring` 0.17.14 (already in the tree through rustls; pinned).
+//     docs/features/real-media-production.md. The C2PA manifest is a separate,
+//     opt-in layer with its own certificate and key (`c2pa_manifest.rs`, build
+//     feature `c2pa`). TODO(security): keep the key in a FIDO-locked or OS key
+//     store (see the code-signing plan).
+// Dependencies: `ring` 0.17.14 (already in the tree through rustls; pinned),
+//          `key_file` and `pq_signing` of this workspace.
 // =============================================================================
 
 use std::path::{Path, PathBuf};

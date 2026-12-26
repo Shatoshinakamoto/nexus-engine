@@ -1,16 +1,19 @@
 // =============================================================================
 // File: crates/nexus-proxy/src/cache.rs
-// Purpose: Session-scoped local readonly tool cache and canonical argument hashing.
-// Inputs/Outputs: Caches local readonly outputs with bounded TTL and entry count;
-//                 does not implement write idempotency or live Gateway caching.
+// Purpose: Session-scoped readonly tool cache and canonical argument hashing. Used by the local tool pipeline
+//          (executor.rs) and for readonly calls through the MCP gateway (routes/tools.rs).
+// Inputs/Outputs: Keeps the answers of readonly calls with a bounded lifetime and entry count. An answer is found
+//                 only for the SAME session, tool, server version and arguments (SHA-256 of the sorted JSON); there
+//                 is no search for similar calls. Does not implement write idempotency.
 // Security Controls:
 //   - FIPS 180-4 / NIST SP 800-131A: SHA-256 cryptographic hashing for
 //     canonical argument digests (args_hash).
-//   - CWE-400: Bounded entry count and short TTL limit cache growth.
+//   - CWE-400: Bounded entry count and a longest lifetime limit cache growth.
 //   - OWASP ASVS L2 V5.1: Strict separation of readonly vs write/destructive tools.
 // =============================================================================
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -86,7 +89,7 @@ impl CachedToolResult {
         let ttl = self
             .ttl_ms
             .unwrap_or(DEFAULT_CACHE_TTL_MS)
-            .min(DEFAULT_CACHE_TTL_MS);
+            .min(MAX_CACHE_TTL_MS);
         ttl <= 0 || now_ms.saturating_sub(self.created_at_ms) >= ttl
     }
 }
@@ -100,14 +103,30 @@ struct ReadonlyCacheKey {
     server_version: String,
 }
 
-/// Maximum in-memory readonly entries and maximum lifetime. Not an authorization boundary.
+/// Maximum in-memory readonly entries. Not an authorization boundary.
 const MAX_READONLY_ENTRIES: usize = 1024;
+/// Lifetime of an entry stored without one; the default of the setting `readonly_cache_ttl_ms`.
 const DEFAULT_CACHE_TTL_MS: i64 = 60_000;
+/// Longest lifetime of an entry (24 hours), the largest value the setting `readonly_cache_ttl_ms` accepts. Before,
+/// every entry was cut to 60 seconds here, so a longer setting was stored and shown but had no effect.
+pub const MAX_CACHE_TTL_MS: i64 = 86_400_000;
 
-/// Session-scoped exact readonly cache for the local/mock pipeline.
-/// Live Gateway dispatch and stateful virtual tools do not use this cache.
+/// Session-scoped exact readonly cache for the local pipeline and for readonly calls through the MCP gateway.
+/// Stateful virtual tools do not use it, and an approved call always goes to the gateway.
 pub struct ToolCache {
     readonly_cache: RwLock<HashMap<ReadonlyCacheKey, CachedToolResult>>,
+    /// Counts how often [`ToolCache::forget_all`] ran. Written only under the write lock of the map.
+    changes: AtomicU64,
+}
+
+/// A call that may change something, from its start to its end (see [`ToolCache::begin_change`]).
+#[must_use = "the change ends when this value is dropped"]
+pub struct ChangeInProgress<'a>(&'a ToolCache);
+
+impl Drop for ChangeInProgress<'_> {
+    fn drop(&mut self) {
+        self.0.forget_all();
+    }
 }
 
 impl ToolCache {
@@ -115,6 +134,7 @@ impl ToolCache {
     pub fn new() -> Self {
         Self {
             readonly_cache: RwLock::new(HashMap::new()),
+            changes: AtomicU64::new(0),
         }
     }
 
@@ -150,9 +170,18 @@ impl ToolCache {
         Some(entry.clone())
     }
 
-    /// Insert a bounded, short-lived entry. Evicts the oldest entry at capacity.
+    /// The number to read before a readonly call starts and to hand to [`ToolCache::put_readonly`] after it.
+    pub fn changes(&self) -> u64 {
+        self.changes.load(Ordering::SeqCst)
+    }
+
+    /// Insert an entry whose lifetime is at most [`MAX_CACHE_TTL_MS`]. Evicts the oldest entry at capacity.
+    ///
+    /// * `seen_changes` - what [`ToolCache::changes`] said before the call started. Nothing is stored when a changing
+    ///   call began or ended since then, because the answer may be the state from before it (CWE-362).
     pub fn put_readonly(
         &self,
+        seen_changes: u64,
         session_id: &str,
         tool_name: &str,
         args_hash: &str,
@@ -169,9 +198,12 @@ impl ToolCache {
             result
                 .ttl_ms
                 .unwrap_or(DEFAULT_CACHE_TTL_MS)
-                .min(DEFAULT_CACHE_TTL_MS),
+                .min(MAX_CACHE_TTL_MS),
         );
         if let Ok(mut map) = self.readonly_cache.write() {
+            if self.changes() != seen_changes {
+                return;
+            }
             // An older in-flight request must not evict or replace newer entries.
             map.retain(|_, entry| !entry.is_expired(result.created_at_ms));
             if map
@@ -192,6 +224,24 @@ impl ToolCache {
             if !result.is_expired(result.created_at_ms) {
                 map.insert(key, result);
             }
+        }
+    }
+
+    /// Marks a call that may change something, in any session. Every stored answer is removed now and once more when
+    /// the returned value is dropped: a file or record that was read before can be different afterwards, and with a
+    /// long lifetime the old answer would be given for hours. A readonly call that overlaps is not stored.
+    ///
+    /// Limit: a tool that goes on working after its answer, or after a timeout, is not seen here.
+    pub fn begin_change(&self) -> ChangeInProgress<'_> {
+        self.forget_all();
+        ChangeInProgress(self)
+    }
+
+    /// Removes every stored answer and makes [`ToolCache::put_readonly`] refuse answers of calls that already run.
+    fn forget_all(&self) {
+        if let Ok(mut map) = self.readonly_cache.write() {
+            self.changes.fetch_add(1, Ordering::SeqCst);
+            map.clear();
         }
     }
 }

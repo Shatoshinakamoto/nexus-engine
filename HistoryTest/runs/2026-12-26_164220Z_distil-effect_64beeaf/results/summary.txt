@@ -1,0 +1,11 @@
+id: 2026-12-26_164220Z_distil-effect_64beeaf
+verdict: pass
+verdict_reason: The gate's checks all held (exit code 0). The verdict is about the gate; the lesson itself made the student worse.
+passed: 5
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 6292.0
+commit: 64beeaf8327383be8421892536a6d1c4bfdcdc51
+machine: cloud

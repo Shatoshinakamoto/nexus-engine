@@ -11,7 +11,10 @@ SHA-256 per file).
 
 - **Read by:** `claude-rust/core/src/collections.rs` (compiled in with `include_str!`; `hub.search {source: "localai"}`).
 - **Integrity:** the file's SHA-256 is pinned in `LOCALAI_COLLECTION_SHA256`; the shell refuses a collection whose
-  digest differs (fail closed, NIST SI-7, CWE-494) and re-checks every entry with the Hub patterns (CWE-22).
+  digest differs (fail closed, NIST SI-7, CWE-494) and re-checks every entry with the Hub patterns (CWE-22). A
+  refused file is reported in the search answer; it does not look like a search without results.
+- **Line ends:** the digest is taken over LF line ends. `.gitattributes` keeps the file at LF in every checkout, and
+  the shell also reads a CRLF copy as LF, so a program built on Windows has the same collection.
 - **Written by:** `scripts/research/nti124_localai_collection.py` (see [command page](../commands/nti124-localai-collection.md));
   never edited by hand.
 - **Gallery read:** `mudler/LocalAI` commit `35147a67ea05977223ff045626550c1cf8d4b78d`, file `gallery/index.yaml`,

@@ -7,7 +7,7 @@
 
 ## 1. Purpose
 
-`scripts/p2p-runtime-parity-gate.py` is a fast, deterministic, zero-network CI verification gate that checks source-level contracts across `NX-P8` (`nexus-runtime` OpenAI tool calling), P2P-AI Phase A (`nexus-p2p-profile::flow_core`), `NX-P9` (`p2pFlowTraces` / `p2pFlowValidate`), and `UNX-INV-05` (derived capabilities replacing static segment-count guesses on `/v1/nexus/format/verify` and `/api/show`).
+`scripts/p2p-runtime-parity-gate.py` is a fast, deterministic, zero-network CI verification gate that checks three things in the source text: the tool-call code of `nexus-runtime` and its wiring in the server, the tool name prefixes and flow functions of `nexus-p2p-profile` (`tools.rs`, `flow_core.rs`), and that `/v1/nexus/format/verify` no longer returns a fixed list of model capabilities. It looks for names in the source; it does not run the code.
 
 This page also documents the two `.nxm` v2 / v2.1 container subcommands added to the `nexus-ollama` CLI (`compile-nxm` and `composite-verify`).
 
@@ -23,7 +23,7 @@ python3 -I scripts/p2p-runtime-parity-gate.py
 
 - **Arguments**: None (resolves the repository root relative to `scripts/`).
 - **Exit Codes**:
-  - `0`: All 5 parity checks (`NX-P8`, `Phase A flow_core`, `NX-P9`, `UNX-INV-05`, `N3 speculative`) passed.
+  - `0`: All three checks passed.
   - `1`: One or more required routes, invariants, or structural checks failed (prints `FAIL: <reason>` to stderr).
 
 ### `nexus-ollama compile-nxm` (`UNX-CON-13`)
@@ -36,7 +36,7 @@ nexus-ollama compile-nxm <SOURCE> --output <MODEL.nxm> [--policy <POLICY>] [--gr
 |---|---|---|
 | `<SOURCE>` | required | Source `.gguf` file or `.safetensors` file/directory. |
 | `-o, --output <PATH>` | required | Output `.nxm` v2 path (must end in `.nxm`). |
-| `--policy <POLICY>` | `ternary-hybrid` | Quantization policy (`ternary-hybrid`, `ternary-all`, `q8_0`, `q4_0`). |
+| `--policy <POLICY>` | `q8_0` | Quantization policy (`q8_0`, `q4_0`, `ternary-hybrid`, `ternary-all`). The ternary policies suit only models that were trained for ternary weights. |
 | `--group-size <N>` | `128` | Column group size for 1.58-bit grouped ternary Absmean scaling. |
 | `--max-bytes <BYTES>` | `67108864` (`64 MiB`) | Maximum output container size budget enforced before completion (`CWE-400`). |
 | `--fit-card <PATH>` | none | RTM-4: a `nexus-fit --card model` JSON file to embed in SEG 0 as `fit_card`. Refused if larger than 64 KiB or not a `nexus-fit-card-v1` object (`CWE-20`, `CWE-400`); signature checked by readers, not here. See [fit cards](../files/fit-cards.md). |

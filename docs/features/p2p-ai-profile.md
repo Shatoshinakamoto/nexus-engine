@@ -114,7 +114,7 @@ No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum`
 |---|---|
 | `--profile p2p-ai needs --p2p-token-file` | give the token file |
 | `the P2P-AI token must be at least 32 bytes without spaces` | make a longer token |
-| `nexus-proxy binds only to loopback unless --profile p2p-ai is on with a token file` | bind 127.0.0.1, or turn the profile on |
+| `this server binds only to loopback unless --profile p2p-ai is on with a token file` | bind 127.0.0.1, or turn the profile on |
 | HTTP 401 | missing or wrong `Authorization: Bearer` |
 | HTTP 404 `not available in the p2p-ai profile` | the route is not one a node uses |
 | HTTP 413 / 400 / 503 | body, `max_tokens` or concurrency limit; raise the flag if the node needs more |

@@ -47,9 +47,11 @@ file, then default. **Two parts work the other way round**, and that surprises p
 | **Proxy tuning** (for example `top_k_tools`) | **Value saved by `POST /nexus/config`**, command line, environment variable, default |
 | **Direct loading** | **`direct-load.json`**, environment variable, default |
 | Growth limits | Command line, environment variable, file, default |
+| Processor threads for one answer (main branch since 26 December 2026) | `--cpu-threads`, then `NEXUS_MATVEC_THREADS` or `NEXUS_ECO=1`, then the saved value `threads`, then the number of processor cores, at most 8 |
+| [Guessing ahead](serving-engine-kv-batching-speculative.html) (main branch since 26 December 2026) | `NEXUS_SPECULATIVE`, then the saved value `speculative_decoding`, then off |
 | Sweeps over long texts | Request, your settings file, the model's own recommendation, default |
 | Answer length, temperature, top-k, top-p, repetition | Request, value saved by `POST /v1/nexus/runtime/config`, default |
-| Swarm, network training, passive training | File, default. A variable can name another file, or stop the part: `NEXUS_SWARM_NETWORK=0`, `NEXUS_NETWORK_TRAINING_LOOP=0`, `NEXUS_PASSIVE_SCHEDULER=0` |
+| Swarm, network training, passive training | File, default. A variable can name another file, or stop the part: `NEXUS_SWARM_NETWORK=0`, `NEXUS_NETWORK_TRAINING_LOOP=0`, `NEXUS_PASSIVE_SCHEDULER=0`, which stops the [lessons between your models](distillation.html) too |
 | Desktop app | Its own settings. The runtime, proxy and gateway that it starts do not get the `NEXUS_` variables of your terminal. The app itself reads only a few, such as `NEXUS_A2A_CLIENT` |
 
 We tried the two special cases. A proxy with a saved `top_k_tools` of 4 kept 4 although it was started with
@@ -69,11 +71,13 @@ folder where you start the runtime. No file exists until something writes it.
 | File | Where | What it decides | At the start |
 |---|---|---|---|
 | `direct-load.json` | Models folder | Whether GGUF, safetensors, Ollama and LM Studio files are used without converting | On |
-| `growth-limits.json` | Personal folder, or `NEXUS_GROWTH_LIMITS` | How large a grown model may get, and how much disk stays free | 10 GiB stay free |
+| `growth-limits.json` | Personal folder, or `NEXUS_GROWTH_LIMITS` | How large a grown model may get, on the main branch since 26 December 2026 also a merged one, and how much disk stays free | 10 GiB stay free |
 | `retrieval-settings.json` | Personal folder, or `NEXUS_RETRIEVAL_SETTINGS_FILE` | How [sweeps](sweep-modes.html) read long texts | Built-in values |
 | `swarm.json` | Personal folder, or `NEXUS_SWARM_SETTINGS` | Whether this computer talks to [other NEXUS computers](peer-swarm.html) | Off |
 | `network-training.json` | Personal folder, or `NEXUS_NETWORK_TRAINING` | Which models [learn together with others](network-training.html) | None |
 | `passive-training.json` | Personal folder, or `NEXUS_PASSIVE_TRAINING` | Which small models train while you are away | None |
+| `distil-auto.json` (main branch since 26 December 2026) | Personal folder, or `NEXUS_DISTIL_AUTO` | Which of your models [teach each other](distillation.html) while nobody uses the server | Off. You write the file yourself |
+| `lora-orders`, a folder (main branch since 26 December 2026) | Personal folder, or `NEXUS_LORA_ORDERS` | Your orders for [training on other computers](training-on-other-computers.html). It holds a signing key: only its folder `exchange` is meant to travel | Not there until your first order |
 | `catdb.json`, `sitelearn.json` | `.nexus-catdb` in the models folder | Knowledge databases, and reading websites into them | Off |
 | `embodb.json` | `.nexus-embodb` in the models folder | Databases about screens, tasks and code | Off |
 | `nxdb.json` | `.nexus-nxdb` in the models folder | NEXUS databases used in chats | Off |
@@ -81,8 +85,9 @@ folder where you start the runtime. No file exists until something writes it.
 | `router9.json` | `~/.nexus`, or `NEXUS_ROUTER9_CONFIG` | Several providers in turn | Not used |
 | `claude-desktop.json` | Data folder of the desktop app, see below | Everything on the Settings page of the app | Written by the app |
 
-**One variable moves four files.** With `NEXUS_GROWTH_LIMITS` set, the runtime also looks for `swarm.json`,
-`network-training.json` and `passive-training.json` in the folder of that file, unless they have a variable of their own.
+**One variable moves a whole folder.** With `NEXUS_GROWTH_LIMITS` set, the runtime also looks for `swarm.json`,
+`network-training.json`, `passive-training.json`, `distil-auto.json`, `lora-orders`, your signing keys and the record of spent privacy in the folder of that
+file. Move the [whole folder](doc:docs/configuration/growth-limits.md) with it, or the runtime starts with defaults and new keys.
 
 The **data folder of the desktop app** is named `dev.nexusengine.nexus-desktop`. On Windows it lies in `%APPDATA%`, on
 Linux in `~/.local/share` (or `$XDG_DATA_HOME`), on a Mac in `~/Library/Application Support`.
@@ -100,6 +105,7 @@ The **MCP gateway** has no settings file. It reads variables: `NEXUS_MCP_SERVERS
 |---|---|---|---|
 | `nexus-runtime serve` | `--models-dir` | `./models` | none |
 | `nexus-runtime serve` | `--port` | `11436` | none |
+| `nexus-runtime serve` | `--cpu-threads` | Processor cores, at most 8. Newer than the public download | `NEXUS_MATVEC_THREADS` |
 | `nexus-proxy` | `--port` | `11435` | `NEXUS_PROXY_PORT` |
 | `nexus-proxy` | `--runtime-url` | not set, so questions go to Ollama | `NEXUS_RUNTIME_URL` |
 | `nexus-proxy` | `--ollama-url` | `http://127.0.0.1:11434` | `NEXUS_OLLAMA_URL` |
@@ -110,7 +116,8 @@ The **MCP gateway** has no settings file. It reads variables: `NEXUS_MCP_SERVERS
 
 `--registered-engines` names other programs on your computer that can answer, and the models of each one. The proxy asks
 the runtime first, then these programs, then Ollama. It passes the question on in the form that your app used, so the
-program must understand it. Such a model appears in the list `/api/tags`, but not yet in `/v1/models`. This start line
+program must understand it. Such a model appears in the lists `/api/tags` and `/v1/models`. A program that needs a secret
+(`token`) goes into the variable: on the command line other users could read it, so the proxy does not start (CWE-214). This start line
 adds one program, and `curl http://127.0.0.1:11435/v1/nexus/engines` shows the list:
 
 ```bash
@@ -129,7 +136,7 @@ nexus-proxy --registered-engines '[{"label": "lab", "url": "http://127.0.0.1:808
 | `ollama`, `lmstudio` | `true` | Show the models of these two programs |
 | `verify_ollama_digest` | `false` | Check an Ollama file against its fingerprint before use. Safer, but it reads the whole file |
 | `identity` | `"off"` | Fingerprint other model files: `off`, `digest` or `verify` |
-| `extra_dirs` | none | Up to 8 more folders with models, each with its full path. Newer than the public download |
+| `extra_dirs` | none | Up to 8 more folders with models on this computer, each with its full path. Network folders are refused. Newer than the public download |
 
 The variables for the same things begin with `NEXUS_DIRECT_`. Folders from `NEXUS_DIRECT_DIRS` count together with
 `extra_dirs`.
@@ -163,24 +170,28 @@ Every key with its range stands in the reference, for example [swarm.json](doc:d
 
 | Question | Command |
 |---|---|
-| How does the runtime load files? | `curl http://127.0.0.1:11436/v1/nexus/direct-load` |
+| How does the runtime load files? | `curl http://127.0.0.1:11436/v1/nexus/direct-load` (with the management token, if you set one) |
 | What are the defaults for answers? | `curl http://127.0.0.1:11436/v1/nexus/runtime/config` |
 | How does the proxy work now? | `curl http://127.0.0.1:11435/nexus/config` |
 | Which growth limits hold? | `nexus-runtime growth-limits` |
 | Which sweep settings hold? | `nexus-runtime retrieval-settings` |
 | Is the swarm on? | `nexus-runtime swarm status` |
 | Who may train with others? | `nexus-runtime network-training status` |
-| What trains while I am away? | `nexus-runtime passive status` |
+| What trains while I am away? | `nexus-runtime passive status`, and for lessons `curl http://127.0.0.1:11436/v1/nexus/training/lessons` |
 | May the runtime use the internet? | `curl http://127.0.0.1:11436/v1/nexus/offline` |
 | Which options does a program know? | `nexus-runtime serve --help`, `nexus-proxy --help` |
 
 `growth-limits` prints both `stored` (the file) and `effective` (after the variables). If the two differ, a variable is
 at work.
 
-In the runtime's configuration, only five fields change how a model answers: `default_max_tokens`,
-`default_temperature`, `default_top_k`, `default_top_p` and `default_repetition_penalty`. Other fields there, such as
-`threads` and `kv_cache_dtype`, are stored and shown, but the code that runs the model does not read them. Write the
-names exactly: this route ignores a name that it does not know and still answers "ok".
+In the runtime's configuration, five fields change how a model answers: `default_max_tokens`,
+`default_temperature`, `default_top_k`, `default_top_p` and `default_repetition_penalty`. On the main branch since
+26 December 2026 two more count: `speculative_decoding` from the next question on, and `threads` from the next start.
+Eight others, such as `kv_cache_dtype` and `context_tokens`, are only saved. The answer names them under `effects`, in the
+list `saved_not_used_yet`. The mode and the quality level are only labels.
+
+One bad value, and nothing of that request is saved. But write the names exactly: this route ignores a name that it does
+not know and still answers "ok".
 
 ## Change a setting step by step
 
@@ -219,6 +230,7 @@ In PowerShell on Windows, write `$env:NEXUS_DB_PATH = ".\my-state.db"` first and
 | `growth-limits.json` | Growing and training are blocked until you repair it |
 | `retrieval-settings.json` | Sweeps are blocked until you repair it |
 | `swarm.json`, `network-training.json`, `passive-training.json` | The part stays off and reports an error |
+| `distil-auto.json` | No lesson starts, a running one ends, and the route and the desktop show the error |
 | `catdb.json`, `embodb.json`, `nxdb.json` | The part refuses to work |
 | `direct-load.json` | The file is ignored with a warning, and variables or defaults apply |
 | `router9.json` | A key with a wrong name is ignored. Other mistakes are refused |
@@ -239,7 +251,8 @@ In PowerShell on Windows, write `$env:NEXUS_DB_PATH = ".\my-state.db"` first and
 | Setting | What you give up |
 |---|---|
 | `--profile p2p-ai` with `--p2p-token-file` | Runtime or proxy may be reached from other computers that hold the token |
-| `POST /v1/nexus/offline` with `offline_mode` set to `false` | The runtime may search and download on the internet until it is restarted. At every start it may not |
+| `POST /v1/nexus/offline` with `offline_mode` set to `false` | The runtime may search and download on the internet until it is restarted. At every start it may not. On the main branch since 26 December 2026, **Strict Offline Mode** (**Runtime › Safeguards**) refuses this change, also after a restart |
+| `NEXUS_ALLOWED_HOSTS` with a name | Web pages under that name may call runtime, proxy and router, as if they came from your own computer. Add only names that you control |
 | `NEXUS_ALLOW_REMOTE_OLLAMA=1` | The proxy may send your chats to another computer, as Ollama or as a registered program |
 | `NEXUS_ALLOW_WRITE_TOOLS`, `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` | The named tools may change or delete things |
 | `NEXUS_MCP_ALLOW_REMOTE_SSE=true` | The gateway may use tool servers on the internet |
@@ -248,9 +261,15 @@ In PowerShell on Windows, write `$env:NEXUS_DB_PATH = ".\my-state.db"` first and
 | `swarm.json` with `inference` or `training` on | Other computers can see prompts or training data |
 | A secret in a `NEXUS_` variable or in a start option | Other programs of the same user may be able to read it. A start option can be visible to other users too |
 
-To make the runtime stricter, set `NEXUS_MANAGEMENT_TOKEN` before the start. Its management routes then ask for that
-secret. The [HTTP API](../api/runtime.html) marks them. The proxy's newer routes under
+To make runtime, proxy and router stricter, set `NEXUS_MANAGEMENT_TOKEN` before the start. The proxy then asks for that
+secret on every route but the model calls. The runtime asks for it on every change and on reads that show stored data;
+the [HTTP API](../api/runtime.html) marks them. The proxy's newer routes under
 `/v1/nexus/workflows`, a preview, refuse everybody until this secret or `NEXUS_WORKFLOW_PRINCIPALS` is set.
+
+`nexus-runtime serve --ephemeral-zero-retention`, off by default, serves only the model calls, the model lists, the
+version and `/health`; the other routes answer 403. On the main branch since 26 December 2026 it also keeps every prompt cache
+off, whatever the variables say, so the runtime keeps no prompt or answer after a request (CWE-524). It frees that memory but
+does not overwrite it.
 
 :::honest What does not work yet
 - **The order of precedence is not the same everywhere**, as the table above shows.

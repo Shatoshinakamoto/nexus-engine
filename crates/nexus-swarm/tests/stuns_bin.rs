@@ -241,6 +241,8 @@ async fn manager(tag: &str, pin: &str) -> SwarmManager {
         enabled: true,
         consent_version: CONSENT_VERSION,
         lan_listen: false,
+        // The test uploads slices, which is off by default.
+        seed: true,
         rendezvous: vec![pin.to_string()],
         ..Default::default()
     };

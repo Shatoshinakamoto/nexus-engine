@@ -73,7 +73,8 @@ pub mod elicit;
 /// gated worker -> findings). Human approval required for every active/offensive step;
 /// NEXUS ships only a dry-run executor. Opt-in; never on the default request path.
 pub mod engagement;
-/// Opt-in per-call approval + destructive refusal for POST /nexus/tools/execute (NEXUS_MCP_NX_EXEC=1), HX-17.
+/// Opt-in per-call approval + destructive refusal for POST /nexus/tools/execute and for every workflow step
+/// (NEXUS_MCP_NX_EXEC=1), HX-17.
 pub mod exec_gate;
 pub mod failure_gate;
 pub mod frame;

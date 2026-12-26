@@ -1,0 +1,81 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec8adcd2601385bbf118151cdf8f8a461fabffb8ecc5113da2cf4b21c73dd065",
+   "size": 1968
+  },
+  "command.txt": {
+   "sha256": "9755f51ed19403c915fd30dd4d25d59387db8110e46cfc41568a7e53f68fe25b",
+   "size": 79
+  },
+  "environment.md": {
+   "sha256": "0110d8af8973b4409ce33c5e4cca04b79289095f5fcd7224d52259bb97831fbb",
+   "size": 125
+  },
+  "logs/e-c-601b.log": {
+   "sha256": "0af80bb500992be81a97a4fd69a33169d1d5a971775e41fa3797be4b211c930b",
+   "size": 1679
+  },
+  "logs/e-t1-601b.log": {
+   "sha256": "1dbe96f7cae00c66794e064c188f29c535c8dff6fcf63770fa94a1ddc126313a",
+   "size": 45587
+  },
+  "logs/e-t2-601b.log": {
+   "sha256": "baef0e2a60d0f09184202901f00036bf44f5fa6dc26433b4dad9e137e5df9def",
+   "size": 72045
+  },
+  "logs/e-t3-601b.log": {
+   "sha256": "8cbd61f344d2d5cddccdbbfad7d5c2ac1234107e85e83894afb9e5976d9fed76",
+   "size": 153182
+  },
+  "logs/e-u-601b.log": {
+   "sha256": "dfd6ef50190046bc05337ebd4a23ccd2ed67910bc1674f0080e1cc17f81953d8",
+   "size": 178234
+  },
+  "results/summary.txt": {
+   "sha256": "a73612510991e7721fde503f3deebb8013e7c91299a0b23ff55740e5c4daff05",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "sheets",
+  "branch_or_pr": "601",
+  "collected_utc": "2026-12-26T19:17:10Z",
+  "commit": "33053cbfc7c86922c3773337056b3df5c6ef8281",
+  "count_unit": "",
+  "date_utc": "2026-12-26T19:17:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_191710Z_sheets_33053cb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4001,
+  "record": "imported",
+  "redactions": {
+   "logs/e-t2-601b.log": {
+    "secret": 1
+   },
+   "logs/e-t3-601b.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Finish the spreadsheet feature rows",
+  "shortened_logs": [],
+  "skipped": 42,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 601 after merging main e6627d6a (606)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

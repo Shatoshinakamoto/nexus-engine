@@ -34,6 +34,7 @@ pub mod config;
 pub mod config_diff;
 pub mod csp;
 pub mod describe;
+pub mod describe_direct_load;
 pub mod describe_share;
 pub mod endpoints;
 pub mod errors;
@@ -81,6 +82,8 @@ pub mod develop;
 // NTI-82: Develop board "Converge" (compare the attached folder with acceptance lines, add what is left).
 pub mod agent_auto;
 pub mod agent_cli;
+// OMS-E6: checkers for structured files (`.nxs`, JSON, YAML, sweep settings): the agent's DONE gate and `nexus check`.
+pub mod checkers;
 pub mod agent_media;
 pub mod agent_stream;
 pub mod agent_tools;
@@ -178,3 +181,7 @@ pub mod win_sandbox;
 pub mod winacl;
 pub mod window_rules;
 pub mod workspace;
+
+/// The Git commit this program was built from (its first 12 characters), or `unknown` when it was built without Git.
+/// Shown behind the version, so that a test on a computer can be matched to a commit.
+pub const BUILD_ID: &str = env!("NEXUS_BUILD_ID");

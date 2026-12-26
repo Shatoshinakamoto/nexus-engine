@@ -1,0 +1,35 @@
+
+running 4 tests
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... FAILED
+test update_aggregate_on_the_command_line_accepts_a_nexus_base ... ok
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... FAILED
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... FAILED
+
+failures:
+
+---- lora_job_trains_inspects_and_installs_an_adapter_over_http stdout ----
+
+thread 'lora_job_trains_inspects_and_installs_an_adapter_over_http' (16646) panicked at crates/nexus-runtime/tests/desktop_routes.rs:223:9:
+assertion `left == right` failed: {"error":"training refused: needs 1.00 GiB plus 10.00 GiB kept free, but only 7.17 GiB is free on the output drive"}
+  left: 422
+ right: 202
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one stdout ----
+
+thread 'grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one' (16645) panicked at crates/nexus-runtime/tests/desktop_routes.rs:356:9:
+job: {"cancel_accepted":false,"created_at":"2026-12-26T19:36:16Z","device":"cpu","error":"growth refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 7.17 GiB is free on the output drive","finished_at":"2026-12-26T19:36:16Z","id":"job_18f4e4da0bb06d89000000000001","kind":"merge","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"merge production","updated_at":"2026-12-26T19:36:16Z"} result: {"error":{"message":"Model not found: no result for that job","type":"model_not_found"}}
+
+---- updates_verify_against_a_model_and_an_aggregate_job_combines_them stdout ----
+
+thread 'updates_verify_against_a_model_and_an_aggregate_job_combines_them' (16649) panicked at crates/nexus-runtime/tests/desktop_routes.rs:628:9:
+job: {"cancel_accepted":false,"created_at":"2026-12-26T19:36:16Z","device":"cpu","error":"disk-floor: the output drive reached its free-space floor; free space and run again","finished_at":"2026-12-26T19:36:16Z","id":"job_18f4e4da10cc8ca3000000000001","kind":"fine-tune","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"fine-tune production","updated_at":"2026-12-26T19:36:16Z"} result: {"error":{"message":"Model not found: no result for that job","type":"model_not_found"}}
+
+
+failures:
+    grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one
+    lora_job_trains_inspects_and_installs_an_adapter_over_http
+    updates_verify_against_a_model_and_an_aggregate_job_combines_them
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+

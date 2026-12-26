@@ -40,7 +40,7 @@ sequenceDiagram
   back rejected drafts.
 - Used only when speculation is lossless: temperature 0, no repetition penalty, an attention-only target, no
   pictures in the prompt, no JSON constraint or thinking-budget guard, and only on the serial session path
-  (`SpecOptions::from_env`). The batching scheduler (`SpecOptions::off`) never uses it. `k` is `NEXUS_SPEC_DRAFT`
+  (`SpecOptions::from_env_or_saved`). The batching scheduler (`SpecOptions::off`) never uses it. `k` is `NEXUS_SPEC_DRAFT`
   when `NEXUS_SPECULATIVE` is set, else 4 (`DRAFT_MODEL_DEFAULT_K`), capped at `MAX_EARLY_EXIT_DRAFT`.
 - AR-10 auto-off also applies: when drafts keep failing, the session stops drafting.
 - Counters `(rounds, proposed, accepted)` per target engine: `NexusEngine::draft_stats()`.
@@ -63,13 +63,13 @@ sequenceDiagram
 ```bash
 # Attach Qwen2.5-Coder-0.5B as the draft of Qwen2.5-0.5B (both loaded on demand, no reload afterwards).
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-  -d '{"model":"qwen-0.5b","draft":"qwen-coder-0.5b"}' http://127.0.0.1:11434/v1/nexus/adapters/draft
+  -d '{"model":"qwen-0.5b","draft":"qwen-coder-0.5b"}' http://127.0.0.1:11436/v1/nexus/adapters/draft
 # Counters since the target loaded.
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" \
-  'http://127.0.0.1:11434/v1/nexus/adapters/draft?model=qwen-0.5b'
+  'http://127.0.0.1:11436/v1/nexus/adapters/draft?model=qwen-0.5b'
 # Detach.
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-  -d '{"model":"qwen-0.5b","draft":null}' http://127.0.0.1:11434/v1/nexus/adapters/draft
+  -d '{"model":"qwen-0.5b","draft":null}' http://127.0.0.1:11436/v1/nexus/adapters/draft
 ```
 
 | Field | Type | Required | Meaning |

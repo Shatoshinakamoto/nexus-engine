@@ -1,0 +1,11 @@
+id: 2026-12-26_174333Z_lora-service_d615c74
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 1875
+failed: 6
+skipped: 13
+count_unit: tests
+exit_code: 101
+duration_s: 618.8
+commit: d615c747e78d1463e76e15b505d675792600419e
+machine: cloud

@@ -183,15 +183,15 @@ export NEXUS_SQLITE_NX_PATH="$HOME/.nexus/agent.nxdb"   # optional; in-memory wh
 export NEXUS_SQLITE_NX_SEAL_KEY="<64+ hex chars from your secrets manager>"   # optional
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
   -d '{"tenant":"proj","files":[{"path":"src/lib.rs","content":"pub fn a() { b() }\npub fn b() {}"}],"full":true}' \
-  http://127.0.0.1:11434/v1/nexus/db/twin/index
+  http://127.0.0.1:11435/v1/nexus/db/twin/index
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"tenant":"proj","name":"b","depth":3}' http://127.0.0.1:11434/v1/nexus/db/twin/impact
+  -d '{"tenant":"proj","name":"b","depth":3}' http://127.0.0.1:11435/v1/nexus/db/twin/impact
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
   -d '{"tenant":"proj","hybrid":{"text":"timeout","k":5},"sql":"SELECT count(*) FROM docs","entity":{"subject":"api"}}' \
-  http://127.0.0.1:11434/v1/nexus/db/query
+  http://127.0.0.1:11435/v1/nexus/db/query
 ```
 
-(Use the port your proxy listens on.)
+(11435 is the default port of the proxy. Use the port your proxy listens on. The runtime does not serve these routes.)
 
 | Route | Body | Answer |
 |---|---|---|
