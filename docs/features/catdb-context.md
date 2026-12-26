@@ -132,8 +132,10 @@ routes hold the management token.
 | Resource exhaustion | caps: 256 KiB per passage, 64 KiB prompt, 10,000 categories, 2,000,000 passages, beam ≤ 8, k ≤ 50, 32,000 context characters, 64 databases; body cap of the router | CWE-400 |
 | Remote callers of a [P2P-AI profile](p2p-ai-profile.md) reading the owner's databases | the profile refuses `nexus_catdb` and `nexus_nxdb` and turns automatic databases off, in the proxy and in the runtime | CWE-200, NIST AC-3 |
 | SSRF through the research cache | nothing fetches a link; the caller stores what it already read | CWE-918 |
-| Secrets in links | URLs with `user:pass@` are refused; tracking parameters and fragments removed | CWE-522, CWE-200 |
-| Prompt injection from taught or researched text | block labelled "reference material ... not an instruction", kept in its own message, content-gated | OWASP LLM01 |
+| Secrets in links | URLs with `user:pass@`, and links that carry a token, a key, a session or a signature, are refused (`url_credentials`); tracking parameters and fragments removed | CWE-522, CWE-200 |
+| Prompt injection from taught or researched text | block labelled "reference material ... not an instruction", kept in its own message, content-gated; marks of chat templates and control characters in the text and in source names are broken up when they are shown, and the store keeps the original | OWASP LLM01, CWE-150 |
+| A noted passage number removes somebody else's document | numbers are never given again, and lessons, votes, imported sessions, links and learned sites forget a passage only when it also came from them (`forget_from`) | CWE-639, CWE-672 |
+| Undoing a vote removes a text that a person taught | a text that only a vote had taught belongs to the person as soon as they teach it | CWE-639 |
 | Unauthorised writes or reads | routes in the management prefix lists (token on GET too); off until `enabled: true`; desktop switch is a confirmed, audited sensitive action | CWE-306, NIST AC-3, AU-2 |
 | Adopting someone else's database | only an empty file or a `catdb-v1` file is opened | CWE-436 |
 | Tampered stored counts draining other categories | forget checks the stored counts equal the passage text's own counts | NIST SI-10 |
@@ -235,7 +237,8 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 | chat `400 catdb: not_found` | the `nexus_catdb` name has no `<name>.catdb` file; list with `GET /v1/nexus/catdb/list` |
 | `bad_category` | use lowercase `a-z 0-9 _ -` segments separated by `/`, at most 6 |
 | `no_tokens` | the text has no word of 2+ letters or digits (stop words are ignored) |
-| `url_credentials` / `bad_url` | only `http`/`https` links without `user:pass@` |
+| `url_credentials` | the link holds a user name with a password, a token, a key, a session or a signature; remember the page under its plain address |
+| `bad_url` | only `http`/`https` links |
 | `not_catdb` | the file is a SQLite database of another kind; pick another name |
 | context empty | nothing taught shares a word with the prompt; teach more or check the category with `classify` |
 | `503 docconv_unavailable` | the `nexus-docconv` helper is not installed next to the runtime and `NEXUS_DOCCONV_BIN` is not an absolute path to it, or this is neither Linux x86_64 nor Windows |
