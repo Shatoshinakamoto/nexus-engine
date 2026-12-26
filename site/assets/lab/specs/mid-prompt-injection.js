@@ -10,7 +10,8 @@
  * Source of every constant: `MAX_INJECT_TOKENS` = 4096 in engine.rs; `MAX_BOUNDARY_WAIT_TOKENS` = 32,
  *          `MAX_UNDO_POINTS` = 8 and `MAX_REWIND_TOKENS` = 131,072 in serving.rs.
  * Lab assumptions, not code: nothing else is waiting to be added, the new text already contains the marks that a
- *          chat message needs, and the whole conversation fits into the memory of the model.
+ *          chat message needs (and, for a note, the fixed sentences of `context_update_text`), and the whole
+ *          conversation fits into the memory of the model.
  */
 
 /** Most tokens that can wait to be added: `MAX_INJECT_TOKENS`. */
@@ -61,7 +62,7 @@ export default {
     const note = mode === 'note';
     const running = {
       title: 'The model is writing an answer',
-      text: `${tokens(p.answer)} of the answer ${p.answer === 1 ? 'is' : 'are'} written. For all text so far the model keeps its worked out notes in memory (the KV cache), so it does not have to read that text again.`,
+      text: `${tokens(p.answer)} of the answer ${p.answer === 1 ? 'is' : 'are'} written. For all text so far the model keeps its finished work in memory (the KV cache), so it does not have to read that text again.`,
       node: 0,
       state: 'ok',
       kv: [['Answer so far', tokens(p.answer)]],
@@ -97,7 +98,7 @@ export default {
     else placeText = `New text is always added at the end, after the last written token. It can go in at once, or wait for the end of a sentence or line (${MAX_BOUNDARY_WAIT_TOKENS} tokens at most), or wait until the answer is done.`;
 
     let workText;
-    if (rewind) workText = 'The model works out the changed text and all text after it. Text after a change must be read again, because its notes depend on what stood before it.';
+    if (rewind) workText = 'The model works out the changed text and all text after it. Text after a change must be read again, because the stored work for it depends on all text before it.';
     else if (note) workText = `The model works out the note and then a copy of its own answer, so that the new answer starts with the old words.${cut > 0 ? ` The copy is cut: only its last ${tokens(carried)} fit.` : ''}`;
     else workText = 'The model works out only the new message. Nothing before it is read again.';
 
@@ -113,7 +114,7 @@ export default {
         {
           title: rewind ? 'A changed question arrives' : 'New text arrives',
           text: rewind
-            ? `The program sends the whole new question. It may have up to ${n(MAX_REWIND_TOKENS)} tokens. Questions with pictures cannot be changed this way.`
+            ? `The program sends the whole new question, up to ${n(MAX_REWIND_TOKENS)} tokens. This does not work for a question with a picture, or for models that carry a running state, such as state-space models.`
             : 'The text is checked and put in a waiting line. The model takes it between two tokens, never in the middle of one.',
           node: 1,
           state: 'ok',

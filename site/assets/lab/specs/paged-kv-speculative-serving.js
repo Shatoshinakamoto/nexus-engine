@@ -16,7 +16,8 @@
  * Assumptions of this lab: every round finds a repeat, and every round has the same number of right guesses. The
  *          adaptive rule uses the built-in cost estimate `PRIOR_SLOPE`. A real run replaces it with its own timings.
  * What is left out: the reuse of an earlier prompt (its own lab), the other ways to guess (suffix, early-exit, mtp and
- *          a draft model) and the cut of a guess at the end of an answer.
+ *          a draft model), the cut of a guess at the end of an answer, and the cases without any guess: a temperature
+ *          above 0, a repetition penalty, or the batching scheduler, which always uses `SpecOptions::off`.
  */
 
 /** Tokens the lookup compares: `ngram_n` in `PromptLookupConfig`. */
@@ -65,7 +66,7 @@ export default {
   title: 'Guessing ahead from the text itself',
   summary: 'A model writes one token (a piece of a word) at a time. When the last few tokens appeared earlier in the text, the runtime copies what followed them as a guess. The model checks the whole guess in one pass and keeps the part that is right.',
   status: 'opt-in',
-  statusNote: 'Set NEXUS_SPECULATIVE=prompt-lookup. It works for answers without randomness (temperature 0). NEXUS_SPEC_DRAFT sets the longest guess, NEXUS_SPEC_ADAPTIVE=1 lets the length change, NEXUS_SPEC_AUTO_OFF=0 keeps guessing on.',
+  statusNote: 'Set NEXUS_SPECULATIVE=prompt-lookup. Only for answers with temperature 0 (no randomness) and no repetition penalty. NEXUS_SPEC_DRAFT sets the longest guess, NEXUS_SPEC_ADAPTIVE=1 adapts it, NEXUS_SPEC_AUTO_OFF=0 never stops.',
   sources: [
     { path: 'crates/nexus-runtime/src/speculative.rs', symbols: ['PromptLookupConfig', 'PromptLookupDrafter', 'draft', 'ngram_n', 'draft_m', 'PROMPT_LOOKUP_MAX_DRAFT_M', 'verify_greedy_speculative_step'] },
     { path: 'crates/nexus-runtime/src/spec_auto_off.rs', symbols: ['MIN_PROPOSED', 'MIN_ACCEPT_PCT', 'should_stop', 'enabled'] },

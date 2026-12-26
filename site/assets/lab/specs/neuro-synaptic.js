@@ -13,8 +13,11 @@
  *          example.
  * Lab assumption, not code: group 1 has energy 1 and every next group has a fixed share less. In a real model the
  *          energies come from the text and are different for every token.
+ *          The slider for that share starts at 1 %, because with equal groups the code would keep the last one.
  * Not modelled: the code also runs the full calculation when the layer width is not a multiple of 32, and the two
- *          settings shown here do nothing in layers that are split into experts.
+ *          settings shown here do nothing in layers that are split into experts. `matvec_tensor_active_blocks` skips
+ *          weights only for Q8_0, Q4_0, F16 and F32 weights on the processor. For other weights, and on a graphics
+ *          card, the skipped groups are set to zero but all weights are read.
  */
 
 /** Values in one group: `GATE_BLOCK`. */
@@ -32,11 +35,11 @@ const show = (v) => (v !== 0 && v < 0.001 ? 'under 0.001' : String(Math.round(v 
 export default {
   id: 'neuro-synaptic',
   title: 'Skipping weak values inside a model layer',
-  summary: 'Inside a layer many values are close to zero and change the result very little. This gate looks at groups of 32 values, measures how strong each group is and skips the weak ones. The next step then reads fewer weights. Skipped values count as zero, so answers can change.',
+  summary: 'Inside a layer many values are close to zero and change the result very little. This gate looks at groups of 32 values, measures how strong each group is and skips the weak ones. The next step can then read fewer weights. Skipped values count as zero, so answers can change.',
   status: 'opt-in',
   statusNote: 'Off by default. Set NEXUS_NNS_GATE to a value such as tau=0.1 (threshold) or keep=0.5 (share to keep) before the start, or send the setting to POST /v1/nexus/neuro/set while the server runs.',
   sources: [
-    { path: 'crates/nexus-runtime/src/neuro_gate.rs', symbols: ['ActivationGate', 'GateMode', 'parse_mode', 'select', 'zero_inactive', 'MIN_KEEP', 'MAX_TAU', 'from_env'] },
+    { path: 'crates/nexus-runtime/src/neuro_gate.rs', symbols: ['GateMode', 'parse_mode', 'from_env', 'select', 'zero_inactive', 'matvec_tensor_active_blocks', 'MIN_KEEP', 'MAX_TAU'] },
     { path: 'crates/nexus-ternary-kernels/src/block_sparse.rs', symbols: ['GATE_BLOCK'] },
     { path: 'crates/nexus-runtime/src/engine.rs', symbols: ['run_dense_mlp_block'] },
   ],
@@ -46,7 +49,7 @@ export default {
   controls: [
     { id: 'setting', label: 'Gate setting', min: 0, max: MAX_TAU, step: 0.05, value: 0.1 },
     { id: 'groups', label: 'Groups of 32 values', min: 4, max: 512, step: 4, value: 64, unit: 'groups' },
-    { id: 'drop', label: 'Weaker from group to group', min: 0, max: 50, step: 1, value: 10, unit: '%' },
+    { id: 'drop', label: 'Weaker from group to group', min: 1, max: 50, step: 1, value: 10, unit: '%' },
   ],
   modes: [
     { id: 'threshold', label: 'Threshold (tau)' },
@@ -90,7 +93,7 @@ export default {
 
     let first;
     if (off) first = { title: 'The gate is off', text: 'Without a setting the gate does nothing. All values are used and answers are exactly those of the plain model.', state: 'ok' };
-    else if (refused) first = { title: 'The setting is refused', text: `${text} is outside ${MIN_KEEP} to 1. At the start the program prints a warning and leaves the gate off, so a typing error cannot change answers.`, state: 'bad' };
+    else if (refused) first = { title: 'The setting is refused', text: `${text} is outside ${MIN_KEEP} to 1. At the start the program prints a warning and leaves the gate off, so a typing error cannot change answers. Sent to a running server, it gives an error and changes nothing.`, state: 'bad' };
     else first = { title: 'The setting is read', text: `${text} is inside the allowed range (${share ? `${MIN_KEEP} to 1` : `0 to ${MAX_TAU}`}), so the gate is on.`, state: 'ok' };
 
     let chooseText;
@@ -132,7 +135,7 @@ export default {
         {
           title: skipped > 0 ? 'Weak groups are skipped' : 'The layer runs as usual',
           text: skipped > 0
-            ? 'Skipped groups count as zero. The last multiplication of this part of the layer reads weights only for the groups that stay. The two before it still run in full.'
+            ? 'Skipped groups count as zero. The last of the three multiplications in this part of the layer then reads weights only for the groups that stay. Some weight formats and graphics cards cannot skip and still read all. The first two always run in full.'
             : 'No group is skipped, so the normal full calculation runs and nothing changes.',
           node: 3,
           state: skipped > 0 ? 'warn' : 'ok',

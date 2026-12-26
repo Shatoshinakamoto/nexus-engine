@@ -13,8 +13,9 @@
  *          in crates/nexus-proxy/src/lib.rs.
  * About "similar" requests: `semantic_cache_threshold` (0.85) exists as a setting, but no lookup reads it. The key is a
  *          SHA-256 value of the exact inputs, so a request that is only similar never gets the old answer.
- * What is left out: a shorter time limit sent with one request, and results so large that they are stored apart (when
- *          that copy is gone, the tool runs again).
+ * What is left out: a shorter time limit sent with one request; results so large that they are stored apart (when
+ *          that copy is gone, the tool runs again); the version part of the key, which is the fixed text "gateway-v1" for
+ *          every tool of a gateway; and requests without a session id, which all share the name "default-session".
  */
 
 /** Longest life of a kept answer in seconds: `DEFAULT_CACHE_TTL_MS` = 60,000 ms. A larger setting is cut to this. */
@@ -79,7 +80,7 @@ export default {
 
     let compareText;
     if (!mayKeep) compareText = 'There is no kept answer to compare with.';
-    else if (same) compareText = 'The chat, the tool, its version and all inputs are the same. The order of the input fields does not matter. So the gateway finds the kept answer.';
+    else if (same) compareText = 'The chat, the tool and all inputs are the same. The order of the input fields does not matter. So the gateway finds the kept answer.';
     else compareText = 'One input is different. The gateway compares a fingerprint (a SHA-256 value) of the exact inputs, so a request that is only similar is a new request.';
 
     let freshText;
@@ -118,7 +119,7 @@ export default {
           node: 1,
           state: mayKeep && same ? 'ok' : later,
           kv: [
-            ['Same chat, tool and version', 'yes'],
+            ['Same chat and same tool', 'yes'],
             ['Same inputs', same ? 'yes' : 'no', same ? 'good' : 'warn'],
             ['Similar is enough', 'no'],
           ],

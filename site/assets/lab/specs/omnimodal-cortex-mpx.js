@@ -15,6 +15,7 @@
  *          `interrupt_response` is true by default in realtime_ws.rs.
  * Lab assumptions, not code: 3 seconds of quiet come first (score 0), the sound keeps one loudness, only pieces that lie
  *          fully inside the sound are scored, and the sound is louder than the fixed floor of -62 dB (`ABS_FLOOR_DB`).
+ *          The code stops counting when speech has started. The lab counts on to show how far over the limit the sound is.
  */
 
 /** Length of one piece in milliseconds: `FRAME` / `SAMPLE_RATE`. */
@@ -33,7 +34,8 @@ const three = (v) => String(Math.round(v * 1000) / 1000);
 
 /** frame_probability: sigmoid((e - noise - 9.0) / 2.5 + (0.35 - flat) * 6.0). `loud` is e - noise. */
 function frameScore(loud, flat) {
-  const x = (loud - 9) / 2.5 + (0.35 - flat) * 6;
+  // Rounded to 9 digits, so that an x of exactly 0 by hand gives a score of exactly 0.5 here too.
+  const x = Math.round(((loud - 9) / 2.5 + (0.35 - flat) * 6) * 1e9) / 1e9;
   return 1 / (1 + Math.exp(-x));
 }
 
@@ -63,7 +65,7 @@ function listen(frames, p) {
 export default {
   id: 'omnimodal-cortex-mpx',
   title: 'When you start to talk, the program stops talking',
-  summary: 'In a spoken conversation you can interrupt the program. It listens in short pieces, gives each piece a score for speech and waits until the score stays high for 120 milliseconds. Only then does it stop its own voice. A cough or a click should not stop it.',
+  summary: 'In a spoken conversation you can interrupt the program. It listens in short pieces, gives each piece a score for speech and waits until the score stays high for 120 milliseconds. Only then does it stop its own voice. A short click does not reach that.',
   status: 'opt-in',
   statusNote: 'Runs only when a program opens the voice channel GET /v1/nexus/realtime/ws and speech models are installed. Inside the channel, interrupting is on by default (interrupt_response). "turn_detection": null switches the listening rule off.',
   sources: [
@@ -106,8 +108,8 @@ export default {
 
     let endText;
     if (stops) endText = 'The program stops sending its voice, throws away the sound that is still waiting and tells the speech and text models to stop. Then it listens to you.';
-    else if (started) endText = 'The program notices that you speak, but it goes on talking, because interrupting is switched off for this conversation.';
-    else if (manual) endText = 'The program goes on talking. It stops only when the using program sends a cancel message.';
+    else if (started) endText = 'The program notices that you speak, but it goes on talking, because interrupting is switched off. When you have finished and it starts to answer you, the new answer takes the place of the old one.';
+    else if (manual) endText = 'The program goes on talking. It stops when the program that uses the channel sends a cancel message, or when a new answer takes the place of the old one.';
     else endText = 'The program goes on talking. For it, nobody has started to speak.';
 
     return {
@@ -154,7 +156,7 @@ export default {
           text: endText,
           node: 3,
           state: stops ? 'ok' : 'warn',
-          kv: [['Voice of the program', stops ? 'stopped' : 'goes on', stops ? 'good' : 'warn'], ['Interrupting', manual ? 'by message only' : (mode === 'normal' ? 'on' : 'off')]],
+          kv: [['Voice of the program', stops ? 'stopped' : 'goes on', stops ? 'good' : 'warn'], ['Interrupting', manual ? 'by message' : (mode === 'normal' ? 'on' : 'off')]],
         },
       ],
     };

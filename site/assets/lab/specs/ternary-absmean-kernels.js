@@ -53,7 +53,7 @@ export default {
   title: 'Turning weights into −1, 0 and 1',
   summary: 'A model is a very large set of numbers called weights. This format keeps only the sign of each weight, or zero, plus one shared scale for each group. The scale is the average size of the weights in the group. Four weights then fit into one byte.',
   status: 'opt-in',
-  statusNote: 'Used when you convert a model with nexus-ollama compile, where --policy ternary-hybrid is the default. --group-size sets the group (default 128). A GGUF file that you load directly does not get this format.',
+  statusNote: 'Used when you convert a model, for example with nexus-ollama compile (default --policy ternary-hybrid, --group-size 128). Tables that are sensitive, such as the word table, stay more exact. A GGUF file loaded directly does not get it.',
   sources: [
     { path: 'crates/nexus-ternary-kernels/src/grouped.rs', symbols: ['GroupedTernaryMatrix', 'quantize', 'row_packed_bytes', 'to_payload_bytes'] },
     { path: 'crates/nexus-ternary-kernels/src/lib.rs', symbols: ['TernaryValue', 'to_two_bit_code', 'from_two_bit_code'] },
@@ -140,7 +140,7 @@ export default {
         {
           title: 'Work out the scale of each group',
           text: emptyGroups > 0
-            ? `${groupText} ${emptyGroups === groups ? 'All weights are 0, so the scale is 0' : 'One group holds only zeros, so its scale is 0'} and nothing is divided.`
+            ? `${groupText} ${emptyGroups === groups ? 'All weights are 0, so the scale is 0' : 'One group holds only zeros, so its scale is 0'} and nothing is divided there.`
             : `The scale is the average size of the weights, without their signs. ${groupText}`,
           node: 1,
           state: emptyGroups > 0 ? 'warn' : 'ok',
@@ -198,14 +198,15 @@ export default {
           title: 'Use the packed row',
           text: zeros === COLS
             ? 'Every weight is 0 now, so this row adds nothing to the result.'
-            : 'To use the row, the runtime adds the inputs with code 01, subtracts those with code 10 and skips the zeros. Each group then needs one multiplication, by its scale.',
+            : 'To use the row, the runtime adds the inputs with code 01, subtracts those with code 10 and skips the zeros. Each group then needs one multiplication, by its scale. A group with scale 0 is skipped as a whole.',
           node: 3,
           state: zeros === COLS ? 'warn' : 'ok',
           kv: [
             ['Inputs added', plus],
             ['Inputs subtracted', minus],
             ['Inputs skipped', zeros],
-            ['Multiplications', count(groups, 'scale', 'scales')],
+            // matmul_grouped_ternary_scalar: "if alpha == 0.0 { continue; }", so a group with scale 0 costs nothing.
+            ['Multiplications by a scale', groups - emptyGroups],
           ],
         },
       ],

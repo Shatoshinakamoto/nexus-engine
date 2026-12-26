@@ -35,7 +35,7 @@ export default {
   title: 'Keeping the screen safe during GPU work',
   summary: 'The graphics card (GPU) that does the maths often draws your screen too. A job that runs too long can make the screen go black for a moment. So NEXUS asks first, runs one job at a time, limits its size and stops waiting after 1.5 seconds.',
   status: 'opt-in',
-  statusNote: 'No GPU work without a yes: the button Test GPUs in the desktop app, the command nexus-runtime gpu-test, or nexus-gpu-bench run --yes-use-gpu. The size and time limits are fixed in the code.',
+  statusNote: 'GPU work starts only after a yes, for example the button Test GPUs in the desktop app, nexus-runtime gpu-test or nexus-gpu-bench run --yes-use-gpu. The code that cuts is only in builds with a cubecl feature.',
   sources: [
     { path: 'crates/nexus-ternary-kernels/src/gpu_safety.rs', symbols: ['MAX_SUBMISSION_MACS', 'SUBMISSION_TIMEOUT', 'check_submission', 'lock', 'wait_for_map'] },
     { path: 'crates/nexus-ternary-kernels/src/gpu_q8.rs', symbols: ['PreparedQ8Matvec', 'check_submission', 'wait_for_map'] },
@@ -83,7 +83,7 @@ export default {
     if (!yes) sizeText = 'No job is built, so there is no size to check.';
     else if (refused) sizeText = `This table needs ${n(work)} multiply-adds, more than one job may do. The built-in code does not cut it. It refuses with a message, and the GPU gets nothing.`;
     else if (jobs > 1) sizeText = `The whole table is too large for one job. It is cut into ${count(jobs, 'job', 'jobs')} of at most ${n(rowsInJob)} rows. Each job is finished before the next one starts, so the screen gets its turn in between.`;
-    else sizeText = 'One multiply-add multiplies two numbers and adds the result to a sum. Every number in the table costs one. This table stays under the limit, so it is one job.';
+    else sizeText = 'One multiply-add multiplies two numbers and adds the result to a sum. Every number in the table costs one. This table does not go over the limit, so it is one job.';
 
     let timeText;
     if (!runs) timeText = 'No job runs, so there is nothing to wait for.';

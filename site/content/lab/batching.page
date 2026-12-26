@@ -1,0 +1,11 @@
+---
+title: batching
+description: batching
+group: Inside the engine
+order: 20
+scene: batching
+---
+# batching
+
+```gen lab-spec batching
+```

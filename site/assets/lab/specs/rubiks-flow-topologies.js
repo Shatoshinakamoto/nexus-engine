@@ -13,7 +13,8 @@
  *          `SpecOptions::from_env` sets for early exit; `PromptLookupConfig::default` in speculative.rs looks for the
  *          last 6 tokens (`ngram_n`) and copies up to 10 (`draft_m`); `MIN_PROPOSED` = 24 guesses and
  *          `MIN_ACCEPT_PCT` = 15 percent in spec_auto_off.rs.
- * Not modelled: the last normalisation and the output table, which run once for every token that is guessed or checked.
+ * Not modelled: the last normalisation and the output table, which run once for every token that is guessed or checked;
+ *          models with a running state, for which `begin_session` leaves both ways of guessing off by default.
  */
 
 /** Guesses a session must have made before it can be judged: `MIN_PROPOSED`. */
@@ -40,7 +41,7 @@ export default {
   title: 'Three ways a new token can go through the layers',
   summary: 'A model writes an answer token by token (a token is a piece of a word). Each token normally goes through all layers. The runtime can also guess some tokens first and then check them all in one trip. That changes which layers run, in which order and how often.',
   status: 'opt-in',
-  statusNote: 'One token at a time is the default. NEXUS_SPECULATIVE=early-exit or NEXUS_SPECULATIVE=prompt-lookup turns guessing on. It works only at temperature 0 without a repetition penalty. NEXUS_SPEC_DRAFT sets the guesses in a round.',
+  statusNote: 'One token at a time is the default. NEXUS_SPECULATIVE=early-exit or prompt-lookup turns guessing on, and NEXUS_SPEC_DRAFT sets the guesses in a round. Only at temperature 0, without a repetition penalty and without NEXUS_BATCHING=1.',
   sources: [
     { path: 'crates/nexus-runtime/src/engine.rs', symbols: ['SpecOptions', 'early_exit_drafts', 'forward_token_layers', 'forward_chain', 'chain_takes_batched_pass', 'begin_step', 'complete_step', 'MAX_EARLY_EXIT_DRAFT'] },
     { path: 'crates/nexus-runtime/src/speculative.rs', symbols: ['PromptLookupConfig', 'PromptLookupDrafter', 'verify_greedy_speculative_step'] },

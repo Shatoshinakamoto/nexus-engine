@@ -99,7 +99,7 @@ function replay(prompt, people, steps, pages, most) {
   for (let step = 1; step <= steps; step++) {
     for (const r of running.slice()) {
       if (r.pages === 0) continue; // paused earlier in this step
-      if (r.left > 0) { r.left -= 1; continue; } // still reading its prompt again
+      if (r.left > 0) { r.left -= 1; continue; } // still reading its prompt
       makeRoom(step); // ensure_decode_headroom, before every single token
       if (r.pages === 0) continue; // this request was the one that had to go
       r.tokens += 1;
@@ -145,7 +145,10 @@ export default {
     const pages = Math.ceil(set.tokens / PAGE);
     const r = replay(p.prompt, p.people, p.steps, pages, set.running);
     const active = r.running.length;
-    const again = r.running.filter((x) => x.left > 0).length;
+    // Still reading the prompt: a late start reads it for the first time, a request that was paused reads it again.
+    const reading = r.running.filter((x) => x.left > 0).length;
+    let readingText = '';
+    if (reading > 0) readingText = reading === active ? ', but still reading the prompt' : `, and ${reading} of them ${reading === 1 ? 'is' : 'are'} still reading the prompt`;
     const used = pages - r.free;
     const promptPages = active * r.need;
     const answerPages = used - promptPages;
@@ -167,7 +170,7 @@ export default {
     if (!r.fits) grow = 'No answer is running, so the memory stays empty.';
     else if (active === 0) grow = 'The answers grew until the budget was full. Now nobody is running, so all pages are free again.';
     else if (p.steps === 0) grow = `Nothing is written yet. Each answer takes one more page after every ${PAGE} tokens.`;
-    else grow = `In every step each running answer gets one token, and after every ${PAGE} tokens it needs one more page. The free pages get fewer although nobody new starts.`;
+    else grow = `In every step each answer that is being written gets one token, and after every ${PAGE} tokens it needs one more page. So the free pages get fewer although nobody new starts.`;
 
     let pause;
     if (!r.fits) pause = 'There is nothing to pause.';
@@ -176,9 +179,11 @@ export default {
     else pause = 'There was always a free page, so nobody had to be paused. When none is left, the request that started last has to go.';
 
     let end;
-    if (active === 0) end = r.fits ? 'No answer is running any more.' : 'A larger budget or a shorter prompt is needed.';
+    if (!r.fits) end = 'A larger budget or a shorter prompt is needed.';
+    // serving.rs gives up a request after `service`, so the next one in the queue starts one step later.
+    else if (active === 0) end = outside > 0 ? 'No answer is running at this moment. The next request in the queue starts in the next step.' : 'No answer is running any more.';
     else if (active === p.people) end = 'Everybody is served at the same time.';
-    else end = `${count(active, 'answer is', 'answers are')} running${again > 0 ? `, and ${again} of them ${again === 1 ? 'is' : 'are'} reading the prompt again after a pause` : ''}. The others get their turn when an answer ends and gives its pages back.`;
+    else end = `${count(active, 'answer is', 'answers are')} running${readingText}. ${outside > 0 ? 'Those in the queue get their turn when an answer ends and gives its pages back.' : 'Nobody is left in the queue.'}${r.refused > 0 ? ' Refused requests have to be sent again.' : ''}`;
 
     let startState = 'ok';
     if (r.started === 0) startState = 'bad';
@@ -190,7 +195,7 @@ export default {
     if (!r.fits || r.failed > 0) pauseState = 'bad';
     else if (r.pauses > 0) pauseState = 'warn';
     let endState = 'ok';
-    if (active === 0) endState = 'bad';
+    if (active === 0) endState = r.fits && outside > 0 ? 'warn' : 'bad';
     else if (active < p.people) endState = 'warn';
     let growState = 'ok';
     if (!r.fits) growState = 'bad';
@@ -260,7 +265,7 @@ export default {
           state: endState,
           kv: [
             ['Answers running', active, active > 0 ? 'good' : 'bad'],
-            ['Reading the prompt again', again, again > 0 ? 'warn' : undefined],
+            ['Still reading the prompt', reading, reading > 0 ? 'warn' : undefined],
             ['Waiting to start', n(r.waiting), r.waiting > 0 ? 'warn' : undefined],
             ['Paused', n(r.paused), r.paused > 0 ? 'warn' : undefined],
             ['Refused or given up', n(r.refused + r.failed), r.refused + r.failed > 0 ? 'bad' : undefined],

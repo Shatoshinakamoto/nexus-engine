@@ -14,6 +14,8 @@
  *          `max_per_slice` = 8.
  * Lab assumptions, not code: all layers have the same size, one new chat arrives before every tick, and every
  *          chat wants one trip through the model.
+ * Not modelled: chats at one group share a read only when the model has a shared pass (`cube_begin` asks for it).
+ *          State-space models have none, so `cube_advance` runs their chats one after another.
  */
 
 /** Chats inside the cube at once: `max_sessions` in the unit test with 4 chats. */
@@ -175,8 +177,8 @@ export default {
         {
           title: 'Each group runs once for all chats in it',
           text: shared
-            ? `Chats that stand at the same group are worked on together. Its weights are read one time for all of them, up to ${MAX_PER_SLICE} chats in one run.`
-            : 'Here the chats stand at different groups, so every run serves one chat and no read is shared.',
+            ? `Chats that stand at the same group are worked on together. Its weights are read one time for all of them, up to ${MAX_PER_SLICE} chats in one run. Some models, such as state-space models, have no shared run and still read them for each chat.`
+            : 'Here no two chats stand at the same group in the same tick. Every run serves one chat, so no read is shared.',
           node: 2,
           state: shared ? 'ok' : 'warn',
           kv: [

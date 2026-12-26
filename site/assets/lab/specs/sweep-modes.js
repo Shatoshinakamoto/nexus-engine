@@ -11,7 +11,9 @@
  *          `default_slices_per_cycle` = 4, `MIN_EVIDENCE_CHARS` = 12 and the allowed part size 200 to 16,000 in
  *          `chunk_text`; `slice_chars` = 1500 is the default part size in server.rs and in the command line.
  * Lab assumptions, not code: the document has no line or sentence end in the last third of a part, so all parts are full
- *          (a row shows the other extreme); no pass finds an answer; every pass fits into the memory of the model.
+ *          (a row shows the other extreme); no pass finds an answer; every pass fits into the memory of the model. The
+ *          code also limits a part to 32 KiB and all text to 8 MiB (`MAX_SLICE_BYTES`, `MAX_TOTAL_BYTES`). Plain
+ *          English text stays below both here.
  */
 
 /** Most parts one document may have: `MAX_SLICES`. */
@@ -47,7 +49,7 @@ export default {
   title: 'Reading a long document in parts, pass by pass',
   summary: 'A document can be longer than what a model can hold at once. A sweep cuts it into parts and shows the model a few parts in each pass, the best matching ones first. The lab shows how many passes that takes when no pass finds the answer.',
   status: 'opt-in',
-  statusNote: 'Runs only when you ask for it: the command "nexus-runtime sweep" with --question and --file, or POST /v1/nexus/sweep/run. Reading until an answer is found is the default way of a sweep. The other ways are options.',
+  statusNote: 'Runs only when you ask for it: the command "nexus-runtime sweep" with --model, --question and --file, or POST /v1/nexus/sweep/run. Reading until an answer is found is the default way of a sweep. The other ways are options.',
   sources: [
     { path: 'crates/nexus-runtime/src/sweep_exec.rs', symbols: ['chunk_text', 'run_sweep_observed', 'MAX_SLICES', 'MAX_CYCLES', 'default_max_cycles', 'default_slices_per_cycle', 'Schedule', 'MIN_EVIDENCE_CHARS'] },
     { path: 'crates/nexus-runtime/src/retrieval_settings.rs', symbols: ['UntilAnswered'] },
@@ -109,7 +111,7 @@ export default {
       steps: [
         {
           title: 'The document is cut into parts',
-          text: `A part has at most ${n(p.size)} characters. The code cuts at the last paragraph, line or sentence end in the last third of a part, or at the full size if there is none. The next part starts where this one ends, with no overlap.`,
+          text: `A part has at most ${n(p.size)} characters. In the last third of a part the code looks for a paragraph end, then a line end, then a sentence end, and cuts there. If there is none, the part is full. The next part starts where this one ends.`,
           node: 0,
           state: 'ok',
           kv: cutRows,
@@ -130,7 +132,7 @@ export default {
             ? `After ${many(cap, 'pass')} the sweep stops, although ${many(left, 'part')} ${left === 1 ? 'was' : 'were'} never shown. The result says that the limit was reached.${full ? '' : ' The caller can raise the limit up to 256.'}`
             : (full
               ? 'Every part is shown once. If several passes give an answer, the answer with the most votes is taken.'
-              : `The sweep would end earlier if a pass gave an answer with a quote of at least ${MIN_EVIDENCE_CHARS} characters that really stands in the text. Here no pass does.`),
+              : `The sweep ends earlier when a pass gives an answer with a quote of at least ${MIN_EVIDENCE_CHARS} characters that really stands in a part of this pass. For an answer of more than 8 words the model is asked once more before it counts. Here no pass gives one.`),
           node: 2,
           state: left > 0 ? 'warn' : 'ok',
           kv: [['Parts read', n(read), left > 0 ? 'warn' : 'good'], ['Parts never shown', n(left), left > 0 ? 'bad' : 'good'], ['Pass limit', cap]],
@@ -145,7 +147,7 @@ export default {
         {
           title: 'The last pass',
           text: left > 0
-            ? 'The last allowed pass is as full as the others. An answer in the unread rest cannot be found.'
+            ? 'This is the last pass the limit allows. An answer that stands only in the unread rest cannot be found.'
             : (last < p.per
               ? 'The last pass shows only what is left, so it is smaller than a full one. After it the sweep reports that the text was read and no answer was found.'
               : 'The last pass is full. After it the sweep reports that the text was read and no answer was found.'),
