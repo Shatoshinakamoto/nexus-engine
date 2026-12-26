@@ -1,0 +1,11 @@
+id: 2026-12-26_162337Z_site_188fe3e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 68
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 306.3
+commit: 188fe3e2ab060df705e59ce6e08c6847d14b2d60
+machine: cloud

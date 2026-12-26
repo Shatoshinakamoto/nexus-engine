@@ -3,7 +3,7 @@
   File: site/examples/apps/router-and-tuner/index.html
   Purpose: Zero-mock standalone web application connecting to nexus-proxy (:11435)
            and nexus-runtime (:11436) for Semantic MCP Tool Routing, Speculative
-           Decoding Prompt-Lookup Replay, N9/M9 Hardware Roofline Device Tuning,
+           Decoding Prompt-Lookup Replay, Hardware Roofline Device Tuning,
            and Live Runtime Config Inspection.
   Inputs:  Loopback Proxy/Runtime base URLs, optional memory-only management Bearer
            token, tool routing query/top_k, token ID sequences, and roofline budget parameters.
@@ -59,15 +59,15 @@
           <input id="runtimeBase" type="url" value="http://127.0.0.1:11436" autocomplete="off" spellcheck="false">
         </label>
         <label class="field">
-          <span>Runtime management Bearer token (optional, memory-only)</span>
+          <span>Management token of proxy and runtime (optional, memory-only)</span>
           <input id="mgmtToken" type="password" placeholder="NEXUS_MANAGEMENT_TOKEN" autocomplete="off" spellcheck="false">
         </label>
       </div>
 
       <p class="hint">
-        Read-only routes (<code>GET /nexus/tools/route</code>, <code>GET /v1/nexus/runtime/config</code>) answer on loopback
-        without a token. Management POST routes (<code>/v1/nexus/speculative/preview</code>, <code>/v1/nexus/tune-for-device</code>)
-        send the Bearer header when filled. The token is kept strictly in page memory and is never saved to storage or printed.
+        Leave the token empty unless you started proxy or runtime with <code>NEXUS_MANAGEMENT_TOKEN</code>. Then the tool
+        search, the replay preview and the device advice need it, and the page sends it to these two addresses only. The token is
+        kept strictly in page memory and is never saved to storage or printed.
       </p>
 
       <div id="connStatus" class="status" role="status" aria-live="polite">Ready. Click "Check services &amp; load config" to probe both local services.</div>
@@ -100,8 +100,8 @@
           <input id="routeQuery" type="text" value="search git commit history and inspect diff" maxlength="512">
         </label>
         <label class="field">
-          <span>top_k (1–50)</span>
-          <input id="routeTopK" type="number" min="1" max="50" step="1" value="5">
+          <span>top_k (1–25)</span>
+          <input id="routeTopK" type="number" min="1" max="25" step="1" value="5">
         </label>
       </div>
 
@@ -143,7 +143,7 @@
         <span class="route-tag">POST :11436/v1/nexus/speculative/preview</span>
       </div>
       <p class="desc">
-        Analytic replay of model-free Prompt Lookup Decoding (<code>AG-01</code> / <code>AG-02</code>) over token IDs.
+        Analytic replay of model-free Prompt Lookup Decoding over token IDs. It runs no model.
       </p>
 
       <label class="field">
@@ -196,10 +196,10 @@
       </details>
     </section>
 
-    <!-- Panel 3: N9/M9 Hardware Roofline Device Tuner -->
+    <!-- Panel 3: Hardware Roofline Device Tuner -->
     <section class="card" aria-labelledby="tune-heading">
       <div class="card-head">
-        <h2 id="tune-heading">4. N9/M9 hardware roofline device tuner</h2>
+        <h2 id="tune-heading">4. Hardware roofline device tuner</h2>
         <span class="route-tag">POST :11436/v1/nexus/tune-for-device</span>
       </div>
       <p class="desc">
@@ -229,10 +229,10 @@
         <span>Preferred mode (optional)</span>
         <select id="tunePrefMode">
           <option value="">Auto-select best feasible</option>
-          <option value="standard">standard</option>
-          <option value="airllm">airllm</option>
-          <option value="slice_swarm">slice_swarm</option>
-          <option value="rubiks">rubiks</option>
+          <option value="native_nexus">native_nexus</option>
+          <option value="mamba_hybrid">mamba_hybrid</option>
+          <option value="fourth_mode">fourth_mode</option>
+          <option value="standard_proxy">standard_proxy</option>
         </select>
       </label>
 

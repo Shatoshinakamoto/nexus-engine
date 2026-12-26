@@ -55,8 +55,8 @@ this site promises in `site/tools/ecosystem.json` exist, links to another NEXUS 
 promises, no link goes to a repository of the project account outside the public allow-list, and no page or data file
 names a private repository ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
 
-Since 2026-12-22 it also runs the rules of `check-pages.mjs` (kind `pages`) for every hand-written page that is not on
-the list of old pages.
+Since 2026-12-22 it also runs the rules of `check-pages.mjs` (kind `pages`), since 2026-12-26 for every
+hand-written page: the list of older pages that it left out is empty and removed.
 
 Since 2026-12-22 `check.mjs` also fails on a diagram that could not be drawn (kind `diagram`). When the build cannot
 draw a Mermaid block it leaves `site/diagrams/<hash>.failed`, and the page shows the block's source text instead of
@@ -82,7 +82,8 @@ node site/tools/serve.mjs [--port 8080] [--host 127.0.0.1]
 
 Exit codes: `0` stopped with Ctrl-C; `1` port in use; `2` bad argument. Only `GET` and `HEAD` are answered; dot-files
 and everything in `site/.vercelignore` are never served; every response carries the headers from `site/vercel.json` plus
-`Cache-Control: no-store`. Serving the site from loopback is what lets the "Run against my engine" panels and the
+`Cache-Control: no-store`. The redirects work too: like Vercel, the server puts the missing slash behind a folder address
+before it looks at them. Serving the site from loopback is what lets the "Run against my engine" panels and the
 example apps reach a local runtime (the runtime's CORS allow-list accepts only localhost origins).
 
 ## `vendor.mjs`
@@ -97,7 +98,7 @@ copied file to `site/vendor/three/VERSION`.
 ## `capture.mjs`
 
 ```text
-node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME] [--dry-run]
+node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME] [--commit HASH] [--dry-run]
 ```
 
 | Flag | Type | Default | Meaning |
@@ -105,10 +106,12 @@ node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME]
 | `--only` | comma-separated ids | every plan entry | Record only these entries |
 | `--model` | model name | first model of `GET /v1/models` | Chat model used by the plan |
 | `--embed-model` | model name | same as `--model` | Model for `/v1/embeddings` |
+| `--commit` | 7 to 40 hex characters | commit of the working tree | Commit that the runtime was built from. Give it when the program is older than the tree |
 | `--dry-run` | flag | off | List the plan and exit without sending anything |
 
-Exit codes: `0` every requested entry answered 2xx; `1` at least one did not (others are still written); `2` no
-runtime answers on `127.0.0.1:11436` or the runtime lists no models.
+Exit codes: `0` every requested entry answered 2xx; `1` at least one did not (others are still written, and the earlier
+recording of the failed one stays); `2` an unknown option or entry id, no runtime answers on `127.0.0.1:11436`, or the
+runtime lists no models. `capture.test.mjs` checks this with a stand-in for the runtime.
 
 The plan is fixed in the script (ids such as `chat-basic`, `chat-stream`, `inject-chat`, `embeddings`,
 `sweep-until-answered`). Each transcript records `target`, `method`, `path`, `route`, `model`, `request_body`,

@@ -1,111 +1,84 @@
 ---
-title: "Full-stack runtime + proxy developer console"
-description: "A zero-build web console connecting to both nexus-runtime (:11436) and nexus-proxy (:11435) for dual health, SSE streaming chat, SQLite state, Data Airlock ingest/query, and ToolCard routing."
+title: Console for runtime and proxy
+description: One web page with four panels that shows whether both programs run, streams a chat, stores a long tool result and reads parts of it, and searches the tool list. With its whole source.
 group: Web pages that call the engine
 order: 25
+status: partial
+status_note: Every panel was used in Chromium on Linux with a small model and a fresh build of runtime, proxy and tool gateway. There is no archived run, and Windows, Mac and other browsers were not tried.
+ref: docs/features/nexus-proxy.md, docs/features/nexus-airlock.md, docs/features/nexus-runtime.md
 ---
-# Full-stack runtime + proxy developer console
+# Console for runtime and proxy
 
-A complete developer console that talks to **both** halves of the local NEXUS stack from one plain web page:
-`nexus-runtime` on `http://127.0.0.1:11436` for model execution and Server-Sent Events streaming, and `nexus-proxy`
-on `http://127.0.0.1:11435` for SQLite state inspection, Data Airlock payload offloading and slice queries, and hybrid
-ToolCard routing. Zero build step, zero dependencies, and zero fake mocks.
-
-[Open the page](../examples/apps/fullstack-console/) (only talks to your engine when served from your own computer;
-see [how to run](./index.html#how-to-run-any-of-the-web-pages)) · API references:
-[Runtime API](../api/runtime.html) · [Proxy API](../api/proxy.html)
-
-## What this console exercises
-
-| Panel | Service | Real HTTP route | What you see |
-|---|---|---|---|
-| 1. Dual Health &amp; Models | Runtime (`:11436`) + Proxy (`:11435`) | `GET /health`, `GET /v1/models`, `GET :11435/health` | Independent status, SIMD, model counts, and latency per service |
-| 2. SSE Streaming Chat | Runtime (`:11436`) | `POST /v1/chat/completions` (`stream: true`) | Live streamed reply with Stop button, TTFT, event count, and raw SSE frames |
-| 3. State &amp; Data Airlock | Proxy (`:11435`) | `GET /nexus/state/summary`, `POST /nexus/airlock/ingest`, `POST /nexus/airlock/query` | SQLite row counts, ~30-token Concept Map + `artifact_id`, and `lines:` / `jsonpath:` / `regex:` slices with provenance |
-| 4. Capability Tool Router | Proxy (`:11435`) | `GET /nexus/tools/route?q=&top_k=`, `GET /nexus/tools` | Hybrid BM25 + semantic ToolCard scores, signatures, and side-effect risk levels |
-
-## Try the recorded runtime requests
-
-The runtime calls below carry real recorded responses from `nexus-runtime`. Serve this site locally to re-run them
-against your own engine:
-
-```live GET runtime /health id=runtime-health
-```
-
-```live GET runtime /v1/models id=runtime-models
-```
-
-```live POST runtime /v1/chat/completions id=chat-stream stream
-{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "stream": true,
-  "messages": [
-    {
-      "role": "user",
-      "content": "Name three primary colours, comma separated."
-    }
-  ],
-  "max_tokens": 24,
-  "temperature": 0
-}
-```
-
-## Architecture
-
-```mermaid alt="Full-stack console talking to both nexus-runtime and nexus-proxy"
-sequenceDiagram
-    participant B as Browser console (127.0.0.1:8080)
-    participant R as nexus-runtime (127.0.0.1:11436)
-    participant P as nexus-proxy (127.0.0.1:11435)
-    B->>B: checkedBase(): loopback http only (CWE-918)
-    par Dual discovery
-        B->>R: GET /health and GET /v1/models
-        R-->>B: 200 status + model catalog
-    and Proxy discovery
-        B->>P: GET /health and GET /nexus/state/summary
-        P-->>B: 200 status + SQLite table counts
-    end
-    B->>R: POST /v1/chat/completions {stream: true}
-    R-->>B: SSE data: {delta} ... data: [DONE]
-    B->>P: POST /nexus/airlock/ingest {tool_name, payload}
-    P-->>B: 200 {intercepted: true, artifact_id, concept_map}
-    B->>P: POST /nexus/airlock/query {artifact_id, query: "jsonpath:$.services[0]"}
-    P-->>B: 200 {matched_content, provenance}
-    B->>P: GET /nexus/tools/route?q=...&top_k=5
-    P-->>B: 200 {results: [{card, score, bm25_score, vector_score}]}
-```
-
-:::secure Dual-service loopback controls
-- **Strict loopback allow-list (`CWE-918`, `NIST SC-7`):** both the runtime and proxy base URL inputs must match
-  `/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/` with a valid port and no credentials before any `fetch()` runs.
-  Every request sets `credentials: 'omit'` and `redirect: 'error'`.
-- **Zero `innerHTML` (`CWE-79`):** streamed tokens, Airlock slices, Concept Maps, and ToolCard fields are inserted
-  exclusively with `textContent` and `createElement`.
-- **Strict CSP (`ASVS V14.4`):** no inline scripts, no inline styles, and no `on*=` attributes; works verbatim under
-  `script-src 'self'; style-src 'self'`.
-- **Bounded work (`CWE-20`, `CWE-400`):** inputs and wire logs are length-capped, and every request carries an
-  `AbortController` timeout (plus a manual **Stop** button for active SSE streams).
+:::plain In plain English
+This page is a workbench for looking inside a running NEXUS. Two programs work on your computer: the **runtime** writes
+the answers, and the **proxy** stores long tool results and offers tools. The page has a panel for each job, like the
+dials of a machine. You try a request with a click and read the raw reply.
 :::
 
-## The page
+[The page](../examples/apps/fullstack-console/) opens here too, but it gets no answers on a public website. Start it from your own computer.
+The tutorial [Build a page that shows the state of NEXUS](../tutorials/fullstack-web-dashboard.html) builds a small version of it.
+
+## How to start it
+
+1. Start the runtime and the proxy, as in [step 1 of the tutorial](../tutorials/fullstack-web-dashboard.html).
+2. In the source code, start a small web server in the folder of the page (on Windows, `py` in place of `python3`):
+
+```sh
+cd site/examples/apps/fullstack-console
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+3. Open `http://127.0.0.1:8080/` and press **Check both & list models**.
+
+## What happened when we ran it
+
+| Panel | Press | What we saw |
+|---|---|---|
+| State and models | **Check both & list models** | "Both answered: nexus-runtime at http://127.0.0.1:11436 and nexus-proxy at http://127.0.0.1:11435." and one model in the list |
+| Chat | **Stream reply** | The answer (a short one comes in one piece), the time to the first text, the raw data |
+| Chat | **Stop** | "Stopped after 0 SSE event(s)." We pressed it before the first text came |
+| Stored results | **Ingest into Airlock** | The sample report, 448 tokens (pieces of words), became a note of 45 tokens with a number |
+| Stored results | **Query slice** | `lines:1-8`, `jsonpath:$.services[0]` and `regex:degraded` each gave back only that part |
+| Tools | **Route tools** | "Routed 0 ToolCard(s)". With [a file tool connected](../tutorials/mcp-airlock-and-sandbox.html) there were 2 |
+
+The sample report is made up. Without the proxy, the page said "Runtime is reachable; proxy is not responding. Start the
+missing service to exercise every panel." The chat needs only the runtime.
+
+## How it works
+
+```mermaid alt="The page sends chats and model lists to the runtime, and stored results and tool searches to the proxy"
+flowchart LR
+  P["The page"] -->|"state, models, chat"| R["Runtime, port 11436"]
+  P -->|"state, stored results, tools"| X["Proxy, port 11435"]
+  X --> D["Database file"]
+```
+
+- **Two addresses, one rule.** The page accepts only addresses at `127.0.0.1` or `localhost`
+  (`LOOPBACK_RE`), so a typing mistake cannot send text to another computer (CWE-918).
+- **Stored results.** The proxy keeps a long text in its database and returns a short note. With the number in it
+  you ask for some lines, one field, or a search.
+- **Only text.** All answers are shown with `textContent`. HTML in them does not run (CWE-79).
+- **Limits.** Every request has a time limit, and long texts are cut (CWE-400).
+
+The top of `app.js` lists the addresses it uses. More about them: [runtime](../api/runtime.html), [proxy](../api/proxy.html).
+
+## The source
 
 ```gen source path=site/examples/apps/fullstack-console/index.html lang=html
 ```
 
-## The JavaScript
-
 ```gen source path=site/examples/apps/fullstack-console/app.js lang=javascript
 ```
 
-## Running both services together
+The colours are in [style.css](../examples/apps/fullstack-console/style.css).
 
-Start the native runtime on port `11436` and the agent middleware proxy on port `11435`:
+:::honest What to know
+- The page measures the time to the first text it gets. The model's first word is earlier, because the runtime checks the
+  text in portions before it sends them.
+- A long text that you store with **Ingest into Airlock** stays in the proxy's database file.
+- The page has no field for a secret. If you started the proxy with `NEXUS_MANAGEMENT_TOKEN`, its tool and storage panels get
+  the answer 401.
+- The tool panel only searches and lists. It cannot start a tool, and without a tool gateway the list is empty.
+:::
 
-```sh
-NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models
-nexus-proxy --port 11435 --runtime-url http://127.0.0.1:11436
-```
-
-Then serve `site/examples/apps/fullstack-console` on loopback (`python3 -m http.server 8080 --bind 127.0.0.1`) and open
-`http://127.0.0.1:8080/`. Each panel degrades independently: if only `nexus-runtime` is up, health and SSE chat work
-while the proxy panels report clearly that port `11435` is not reachable.
+Next: [connect a tool and read a long result in parts](../tutorials/mcp-airlock-and-sandbox.html).

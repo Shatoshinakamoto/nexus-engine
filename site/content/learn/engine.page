@@ -65,10 +65,12 @@ If the model wants to use a tool, your app gets that wish, not the runtime. [How
 - **Only your computer can connect.** Runtime and proxy answer requests only on `127.0.0.1` and refuse another address
   (NIST SC-7). The exception is the profile `p2p-ai`, and it needs a token file. The [peer swarm](peer-swarm.html) opens
   a port for other computers once you turn it on.
-- **Web pages are held back.** Both programs tell the browser to give their answers only to pages from your own computer
-  (CORS). Other programs on your computer can ask freely.
-- **A token for management.** Set `NEXUS_MANAGEMENT_TOKEN`, and the runtime's management routes need that secret. The
-  [HTTP API](../api/runtime.html) marks them.
+- **Web pages are held back.** Runtime, proxy and router refuse a call under a foreign host name, and any call of a page
+  from another site that is more than a plain read (CWE-350, CWE-352). For a plain read the browser gets no permission to
+  show the answer to that page. The check on every route is newer than the public download v0.1.0-alpha.4. Other programs
+  on your computer can ask freely, unless you set a token.
+- **A token for management.** Set `NEXUS_MANAGEMENT_TOKEN`. The proxy then needs that secret on every route but the model
+  calls, the runtime on every change and on reads that show stored data. The [HTTP API](../api/runtime.html) marks them.
 :::
 
 ## What you need
