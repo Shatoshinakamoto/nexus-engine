@@ -31,9 +31,10 @@ use sha2::{Digest, Sha256};
 
 use crate::irt::IrtFile;
 use crate::pack::{VerifiedPack, MAX_LINE, MAX_PACK_ITEMS};
-use crate::record::{VerifiedResult, RESULT_FORMAT};
+use crate::parts::{item_runs, JobScore};
+use crate::record::VerifiedResult;
 use crate::registry::Registry;
-use crate::score::{model_key_result, Report};
+use crate::score::Report;
 
 /// Format tag of the review.
 pub const QUALITY_FORMAT: &str = "nexus-bench-quality-v1";
@@ -280,7 +281,9 @@ impl Default for ReviewOptions {
 /// Builds the review.
 ///
 /// * `reports`: version-1 score reports (the chosen observation per model and benchmark gives g).
-/// * `results`: verified network results (item scores for the gap tests).
+/// * `results`: verified network results (item scores for the gap tests); no shards of a job, whose items would be
+///   looked up at the wrong places of the list (see [`crate::parts::Combined::members`]).
+/// * `jobs`: jobs put together from their shards; the complete ones count like a result.
 /// * `packs`: item lists of verified packs (public / sealed digests, ids, dates).
 /// * `dates`: model key -> release or cut-off date.
 /// * `irt`: an optional IRT fit (mean item discrimination).
@@ -288,6 +291,7 @@ pub fn review(
     reg: &Registry,
     reports: &[Report],
     results: &[VerifiedResult],
+    jobs: &[JobScore],
     packs: &[PackItems],
     dates: &BTreeMap<String, String>,
     irt: Option<&IrtFile>,
@@ -312,23 +316,22 @@ pub fn review(
         .collect();
     // model -> benchmark -> (public items, sealed items), pooled over that model's records.
     let mut pooled: BTreeMap<(String, String), (Vec<f64>, Vec<f64>)> = BTreeMap::new();
-    for v in results {
-        let r = &v.record;
-        if r.format != RESULT_FORMAT || r.item_scores_micro.is_empty() {
+    for r in item_runs(results, jobs) {
+        if r.items.is_empty() {
             continue;
         }
         let ys: Vec<f64> = r
-            .item_scores_micro
+            .items
             .iter()
             .map(|x| (*x as f64 / 1e6).clamp(0.0, 1.0))
             .collect();
-        let model = model_key_result(v);
+        let model = r.model_cid.to_string();
         if let Some(p) = by_public
-            .get(r.data_sha256.as_str())
+            .get(r.data_sha256)
             .filter(|p| p.benchmark == r.benchmark)
         {
             pooled
-                .entry((model.clone(), r.benchmark.clone()))
+                .entry((model.clone(), r.benchmark.to_string()))
                 .or_default()
                 .0
                 .extend(&ys);
@@ -339,7 +342,7 @@ pub fn review(
                 } else {
                     r.n_items as usize
                 };
-                let order = run_order(&p.ids, limit, r.config.seed);
+                let order = run_order(&p.ids, limit, r.seed);
                 if order.len() == ys.len() {
                     let (mut before, mut after) = (Vec::new(), Vec::new());
                     for (pos, y) in order.iter().zip(&ys) {
@@ -351,7 +354,7 @@ pub fn review(
                     }
                     gaps.extend(gap(
                         &model,
-                        &r.benchmark,
+                        r.benchmark,
                         "dated_gap",
                         &before,
                         &after,
@@ -360,11 +363,11 @@ pub fn review(
                 }
             }
         } else if by_sealed
-            .get(r.data_sha256.as_str())
+            .get(r.data_sha256)
             .is_some_and(|p| p.benchmark == r.benchmark)
         {
             pooled
-                .entry((model, r.benchmark.clone()))
+                .entry((model, r.benchmark.to_string()))
                 .or_default()
                 .1
                 .extend(&ys);
@@ -475,7 +478,7 @@ pub fn review(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::record::{ResultRecord, RunConfig};
+    use crate::record::{ResultRecord, RunConfig, RESULT_FORMAT};
 
     fn ids(n: usize) -> Vec<String> {
         (0..n).map(|i| format!("i{i:04}")).collect()
@@ -571,6 +574,7 @@ mod tests {
             &reg,
             &[],
             &rs,
+            &[],
             &[p],
             &BTreeMap::new(),
             None,
@@ -609,6 +613,7 @@ mod tests {
             &reg,
             &[],
             &rs,
+            &[],
             &[p],
             &dates,
             None,
@@ -625,6 +630,7 @@ mod tests {
             &reg,
             &[],
             &rs,
+            &[],
             &[pack(200, true)],
             &BTreeMap::new(),
             None,
@@ -672,6 +678,7 @@ mod tests {
             &sat,
             &[],
             &[],
+            &[],
             &BTreeMap::new(),
             None,
             &ReviewOptions::default(),
@@ -686,6 +693,7 @@ mod tests {
         let r = review(
             &reg,
             &sat[..5],
+            &[],
             &[],
             &[],
             &BTreeMap::new(),

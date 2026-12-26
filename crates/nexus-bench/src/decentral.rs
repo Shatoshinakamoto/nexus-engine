@@ -5,6 +5,8 @@
 //          - `nexus-bench-job-v1`: a job signed by its submitter; job id = CIDv1 (raw) of the signed canonical bytes;
 //          - `nexus-bench-witness-v1`: a peer's signed "I saw job X at time T" (order evidence);
 //          - `nexus-bench-claim-v1`: a provider's signed lease on one shard (a heartbeat is a newer claim);
+//          - `nexus-bench-part-v1`: the producer of a result says which shard of which job it is, and whether it
+//            checks another result (NBS-36; parts.rs puts the parts of a job together);
 //          - rules every peer computes the same way: queue order (k-th witness time, then CID), claim winner
 //            (lowest rendezvous rank), signed verification draws, result agreement.
 // Security controls: CWE-347 / NIST SI-7 (hybrid Ed25519 + optional ML-DSA-65 signatures over canonical bytes, one
@@ -39,6 +41,8 @@ pub const JOB_FORMAT: &str = "nexus-bench-job-v1";
 pub const WITNESS_FORMAT: &str = "nexus-bench-witness-v1";
 /// Claim record format id and signature domain.
 pub const CLAIM_FORMAT: &str = "nexus-bench-claim-v1";
+/// Part record format id and signature domain.
+pub const PART_FORMAT: &str = "nexus-bench-part-v1";
 /// Domain of a verification draw; no other NEXUS signature starts with it.
 const DRAW_DOMAIN: &[u8] = b"NEXUS-BENCH-DRAW-V1\n";
 /// Most shards one job may have (same bound as the gateway queue).
@@ -125,6 +129,30 @@ pub struct ClaimRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result_cid: Option<String>,
     /// `verify` only: the node key's signature that won the draw for `result_cid` (see [`draw`]), 128 hex.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticket: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig: Option<SigFields>,
+}
+
+/// `nexus-bench-part-v1`: the producer of a result says which shard of which job the result is. A result record
+/// itself names no job, so without this statement peers can neither add up the shards of a job nor compare a re-run
+/// with the shard it checks. It is kept as long as a result (a claim is gone an hour after it lapses).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PartRecord {
+    pub format: String,
+    pub job_cid: String,
+    pub shard: u32,
+    /// `primary`, or `verify` / `tiebreak` for a re-run of the same shard.
+    pub role: String,
+    /// CID of the signed result record. The signer of the part must be its producer (checked where both are known).
+    pub result_cid: String,
+    pub created_at: String,
+    /// Re-run roles only: CID of the result that was run again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checks: Option<String>,
+    /// `verify` only: the signer's winning draw for `checks` (see [`draw`]), 128 hex.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ticket: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -415,6 +443,84 @@ pub fn verify_claim(bytes: &[u8], policy: Policy) -> Result<Verified<ClaimRecord
     r.check()?;
     let sig = r.sig.clone().ok_or("unsigned")?;
     let key = verify_sig(CLAIM_FORMAT, &r, &sig, policy)?;
+    Ok(Verified {
+        record: r,
+        key,
+        cid: cid_of(bytes),
+    })
+}
+
+impl PartRecord {
+    /// Checks every field.
+    ///
+    /// # Errors
+    /// A short code naming the first bad field.
+    pub fn check(&self) -> Result<(), String> {
+        let e = |c: &str| Err(c.to_string());
+        if self.format != PART_FORMAT {
+            return e("bad_format");
+        }
+        if !cid_ok(&self.job_cid) {
+            return e("bad_job_cid");
+        }
+        if self.shard >= MAX_SHARDS {
+            return e("bad_shard");
+        }
+        if !ROLES.contains(&self.role.as_str()) {
+            return e("bad_role");
+        }
+        if !cid_ok(&self.result_cid) {
+            return e("bad_result_cid");
+        }
+        if unix_secs(&self.created_at).is_none() {
+            return e("bad_created_at");
+        }
+        // SECURITY: a re-run names the result it checks, never itself; only `verify` carries a draw (CWE-20).
+        if self.checks.is_some() != (self.role != "primary")
+            || self
+                .checks
+                .as_deref()
+                .is_some_and(|c| !cid_ok(c) || c == self.result_cid)
+        {
+            return e("bad_checks");
+        }
+        if self.ticket.is_some() != (self.role == "verify")
+            || self.ticket.as_deref().is_some_and(|t| !hex_ok(t, 128))
+        {
+            return e("bad_ticket");
+        }
+        Ok(())
+    }
+
+    /// Signs in place and returns the canonical bytes.
+    ///
+    /// # Errors
+    /// Check failures and signing errors.
+    pub fn sign(
+        &mut self,
+        ed: &Ed25519KeyPair,
+        pq: Option<&PqSigningKey>,
+    ) -> Result<Vec<u8>, String> {
+        self.sig = None;
+        self.check()?;
+        self.sig = Some(sign_into(PART_FORMAT, self, ed, pq)?);
+        finish(self)
+    }
+}
+
+/// Parses and verifies a part record.
+///
+/// # Errors
+/// As [`verify_job`].
+///
+/// # Security
+/// The signature proves who made the statement, not that it is true or that the signer made the result: use the
+/// record only through [`crate::parts`], which compares its signer with the result's producer (CWE-345).
+pub fn verify_part(bytes: &[u8], policy: Policy) -> Result<Verified<PartRecord>, String> {
+    let r: PartRecord = parse_canonical(bytes)?;
+    r.check()?;
+    let sig = r.sig.clone().ok_or("unsigned")?;
+    let key = verify_sig(PART_FORMAT, &r, &sig, policy)?;
     Ok(Verified {
         record: r,
         key,
@@ -829,6 +935,66 @@ mod tests {
         assert_eq!(refused(&|c| c.result_cid = None), "bad_result_cid");
         assert_eq!(refused(&|c| c.role = "primary".into()), "bad_result_cid");
         assert_eq!(refused(&|c| c.shard = MAX_SHARDS), "bad_shard");
+    }
+
+    #[test]
+    fn parts_are_shape_checked_and_signed() {
+        const OTHER: &str = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+        let k = key(4);
+        let base = PartRecord {
+            format: PART_FORMAT.into(),
+            job_cid: CID.into(),
+            shard: 3,
+            role: "primary".into(),
+            result_cid: OTHER.into(),
+            created_at: "2026-12-26T10:00:00Z".into(),
+            checks: None,
+            ticket: None,
+            sig: None,
+        };
+        let bytes = base.clone().sign(&k, None).unwrap();
+        let v = verify_part(&bytes, Policy::default()).unwrap();
+        assert_eq!(v.key, hex::encode(k.public_key().as_ref()));
+        assert_eq!((v.record.shard, v.record.result_cid.as_str()), (3, OTHER));
+        // Another shard under the same signature is refused.
+        let t = String::from_utf8(bytes)
+            .unwrap()
+            .replace("\"shard\":3", "\"shard\":2");
+        assert_eq!(
+            verify_part(t.as_bytes(), Policy::default()).unwrap_err(),
+            "bad_signature"
+        );
+        let ticket = draw(&k, CID);
+        let refused = |f: &dyn Fn(&mut PartRecord)| {
+            let mut r = base.clone();
+            f(&mut r);
+            r.sign(&k, None).err().unwrap_or_default()
+        };
+        assert_eq!(refused(&|r| r.format = CLAIM_FORMAT.into()), "bad_format");
+        assert_eq!(refused(&|r| r.job_cid = "x".into()), "bad_job_cid");
+        assert_eq!(refused(&|r| r.shard = MAX_SHARDS), "bad_shard");
+        assert_eq!(refused(&|r| r.role = "boss".into()), "bad_role");
+        assert_eq!(refused(&|r| r.result_cid = "x".into()), "bad_result_cid");
+        assert_eq!(
+            refused(&|r| r.created_at = "2026-02-30T00:00:00Z".into()),
+            "bad_created_at"
+        );
+        // A primary run checks nothing; a re-run checks another result than itself; only `verify` has a draw.
+        assert_eq!(refused(&|r| r.checks = Some(CID.into())), "bad_checks");
+        assert_eq!(refused(&|r| r.role = "tiebreak".into()), "bad_checks");
+        let rerun = |role: &str, checks: &str, t: Option<String>| {
+            refused(&|r| {
+                r.role = role.into();
+                r.checks = Some(checks.into());
+                r.ticket = t.clone();
+            })
+        };
+        assert_eq!(rerun("tiebreak", OTHER, None), "bad_checks");
+        assert_eq!(rerun("tiebreak", CID, None), "");
+        assert_eq!(rerun("tiebreak", CID, Some(ticket.clone())), "bad_ticket");
+        assert_eq!(rerun("verify", CID, None), "bad_ticket");
+        assert_eq!(rerun("verify", CID, Some(ticket[1..].into())), "bad_ticket");
+        assert_eq!(rerun("verify", CID, Some(ticket.clone())), "");
     }
 
     #[test]

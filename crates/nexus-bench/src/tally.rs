@@ -2,7 +2,7 @@
 // File: crates/nexus-bench/src/tally.rs
 // Purpose: local verdicts and each peer's own reputation tally for decentralized benchmarking (plan section 8.7,
 //          row NBS-33). No server hands out verdicts or strikes: every peer computes them from the same public,
-//          signed records (jobs, claims, results), so no node decides alone.
+//          signed records (jobs, claims, part records, results), so no node decides alone.
 // Security controls: CWE-345 (a re-run counts only from a key the peer admits, never from the result's producer
 //          or the job's submitter; one key has one vote per result; a rejection or a strike needs at least two
 //          admitted keys whose runs match), CWE-347 / NIST SI-7 (a `verify` vote needs a winning signed draw for
@@ -11,18 +11,25 @@
 //          checked or saturating).
 // Inputs / trust boundaries: verified records from untrusted peers and relays; the caller's own admitted keys and
 //          tolerance. Outputs: one finding per result and one standing per key, in a fixed order. No I/O.
-// Dependencies: only this crate (decentral.rs rules `draw_wins` and `agree`, host.rs `HostResult`).
+// Dependencies: only this crate (decentral.rs rules `draw_wins` and `agree`, host.rs `HostResult`, parts.rs `Index`).
 // =============================================================================
 
 //! Local verdicts and reputation tally (NBS-33).
 //!
-//! **Votes.** A vote on a result `P` is a re-run by another key: a claim with role `verify` or `tiebreak` that
-//! names `P`, signed by its own node key, for a known one-shard job whose model and benchmark `P` has, plus that
-//! key's result for the same model, benchmark, benchmark version and item set with the same number of item
-//! scores, made inside the claim's time (5 minutes of clock difference allowed). A `verify` claim must carry a
-//! winning draw at the job's `verify_permille`. The vote is "for" when the item scores agree (same rule as
-//! [`agree`]) and "against" otherwise. A key votes once per result: its earliest claim, then its earliest fitting
-//! result. Tiebreak votes count only when a verify re-run disagreed.
+//! **Votes.** A vote on a result `P` is a re-run by another key for a known job whose model and benchmark `P` has:
+//! the same model, benchmark, benchmark version and item set with the same number of item scores. Two records can
+//! say that a result is such a re-run:
+//!
+//! - a part record (`nexus-bench-part-v1`, NBS-36) with role `verify` or `tiebreak` whose `checks` names `P`. In a
+//!   job of several shards `P` must have its own primary part record for the same shard. The re-run can't be older
+//!   than `P`. Looked at first, because it names the shard and is kept as long as the result.
+//! - a claim with one of these roles that names `P`, for a one-shard job; the key's result must have been made inside
+//!   the claim's time. A claim can't tell the shards of a larger job apart, so it is no vote there.
+//!
+//! Clocks may differ by 5 minutes. A `verify` vote needs a winning draw at the job's `verify_permille`. The vote is
+//! "for" when the item scores agree (same rule as [`agree`]) and "against" otherwise. A key votes once per result:
+//! its earliest usable record of the first kind, else of the second. Tiebreak votes count only when a verify re-run
+//! disagreed.
 //!
 //! **Verdict** (the gateway's rule of NBS-18, for any number of re-runs). `P`'s side is the re-runs that agree
 //! with it, plus `P` itself when its producer is an admitted key. The challenger is the largest group of
@@ -45,8 +52,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
-use crate::decentral::{agree, draw_wins, unix_secs, ClaimRecord, JobRecord, Verified, SKEW_SECS};
+use crate::decentral::{
+    agree, draw_wins, unix_secs, ClaimRecord, JobRecord, PartRecord, Verified, SKEW_SECS,
+};
 use crate::host::HostResult;
+use crate::parts::Index;
 
 /// Most records of each kind looked at; more is refused, so a flood can't make a peer spend unbounded time.
 pub const MAX_RECORDS: usize = 100_000;
@@ -121,8 +131,22 @@ pub struct Tally {
     /// Sorted by key.
     pub keys: BTreeMap<String, Standing>,
     /// Re-run claims that could not be used (unknown or sharded job, wrong model, no draw, not admitted, no
-    /// comparable result in the claim's time, or more than [`MAX_VOTES`] for one result).
+    /// comparable result in the claim's time, the key voted already, or more than [`MAX_VOTES`] for one result).
     pub unused_claims: usize,
+    /// Part records that could not be used: they don't fit their job or result (see [`Index`]), or they are a re-run
+    /// that can't vote, for the same reasons as a claim.
+    pub unused_parts: usize,
+}
+
+impl Tally {
+    /// CIDs of the results that this tally rejects.
+    pub fn rejected(&self) -> BTreeSet<&str> {
+        self.findings
+            .iter()
+            .filter(|f| f.verdict == Verdict::Rejected)
+            .map(|f| f.result_cid.as_str())
+            .collect()
+    }
 }
 
 struct Vote<'a> {
@@ -137,6 +161,83 @@ fn items(r: &HostResult) -> &[i64] {
     &r.result.record.item_scores_micro
 }
 
+/// Whether `q` is a run of the same items of the same test as `p`. Another number of items is another selection.
+fn same_test(p: &HostResult, q: &HostResult) -> bool {
+    let (p, q) = (&p.result.record, &q.result.record);
+    q.model_cid == p.model_cid
+        && q.benchmark == p.benchmark
+        && q.benchmark_version == p.benchmark_version
+        && q.data_sha256 == p.data_sha256
+        && q.item_scores_micro.len() == p.item_scores_micro.len()
+}
+
+/// The votes counted so far.
+struct Votes<'a> {
+    rules: TallyRules<'a>,
+    by_target: BTreeMap<&'a str, Vec<Vote<'a>>>,
+    voted: BTreeSet<(&'a str, &'a str)>,
+    per_role: BTreeMap<(&'a str, bool), usize>,
+    /// Results that are somebody's re-run.
+    reruns: BTreeSet<&'a str>,
+}
+
+impl<'a> Votes<'a> {
+    /// Whether `key` may still vote on `target` with this role and draw.
+    fn open(
+        &self,
+        job: &Verified<JobRecord>,
+        target: &'a HostResult,
+        key: &'a str,
+        role: &str,
+        ticket: Option<&str>,
+    ) -> bool {
+        let p = &target.result.record;
+        let admitted = self
+            .rules
+            .admitted
+            .is_none_or(|a| a.iter().any(|k| k == key));
+        // SECURITY: the producer and the submitter never check their own work, and only admitted keys count; a
+        // result without item scores can't be compared at all (CWE-345).
+        if key == target.result.producer_key
+            || key == job.key
+            || !admitted
+            || p.model_cid != job.record.model_cid
+            || p.benchmark != job.record.benchmark
+            || p.item_scores_micro.is_empty()
+        {
+            return false;
+        }
+        // SECURITY: a verify vote needs this key's winning draw for exactly this result (CWE-347).
+        if role == "verify"
+            && !ticket.is_some_and(|t| draw_wins(key, &target.cid, t, job.record.verify_permille))
+        {
+            return false;
+        }
+        let cid = target.cid.as_str();
+        // SECURITY: one key, one vote: the earlier record stands. Bounded work per result: the earliest records of
+        // each kind are the ones used (CWE-400).
+        !self.voted.contains(&(cid, key))
+            && self
+                .per_role
+                .get(&(cid, role == "tiebreak"))
+                .is_none_or(|n| *n < MAX_VOTES)
+    }
+
+    /// Counts the vote. The caller has asked [`Votes::open`] and [`same_test`].
+    fn add(&mut self, target: &'a HostResult, key: &'a str, role: &str, rerun: &'a HostResult) {
+        let (cid, tiebreak) = (target.cid.as_str(), role == "tiebreak");
+        self.voted.insert((cid, key));
+        *self.per_role.entry((cid, tiebreak)).or_default() += 1;
+        self.reruns.insert(rerun.cid.as_str());
+        self.by_target.entry(cid).or_default().push(Vote {
+            key,
+            tiebreak,
+            agrees: agree(items(target), items(rerun), self.rules.tol_permille),
+            rerun,
+        });
+    }
+}
+
 /// Computes verdicts and standings from verified records.
 ///
 /// # Errors
@@ -148,140 +249,38 @@ fn items(r: &HostResult) -> &[i64] {
 pub fn tally(
     jobs: &[Verified<JobRecord>],
     claims: &[Verified<ClaimRecord>],
+    parts: &[Verified<PartRecord>],
     results: &[HostResult],
     rules: &TallyRules<'_>,
 ) -> Result<Tally, &'static str> {
-    if jobs.len() > MAX_RECORDS || claims.len() > MAX_RECORDS || results.len() > MAX_RECORDS {
+    if claims.len() > MAX_RECORDS {
         return Err("too_many_records");
     }
     if rules.tol_permille > 1000 {
         return Err("bad_tolerance");
     }
     let tol = rules.tol_permille;
+    let index = Index::build(jobs, parts, results)?;
+    let mut votes = Votes {
+        rules: *rules,
+        by_target: BTreeMap::new(),
+        voted: BTreeSet::new(),
+        per_role: BTreeMap::new(),
+        reruns: BTreeSet::new(),
+    };
+    let unused_parts = index.unused + part_votes(&index, &mut votes);
+    let unused_claims = claim_votes(&index, claims, results, &mut votes);
     let admits = |k: &String| rules.admitted.is_none_or(|a| a.contains(k));
-    let job_by: BTreeMap<&str, &Verified<JobRecord>> =
-        jobs.iter().map(|j| (j.cid.as_str(), j)).collect();
-    let res_by: BTreeMap<&str, &HostResult> = results.iter().map(|r| (r.cid.as_str(), r)).collect();
-    // Results per producer, earliest first, so "the earliest fitting result" is one scan.
-    let mut by_producer: BTreeMap<&str, Vec<(i64, &HostResult)>> = BTreeMap::new();
-    for r in results {
-        if let Some(t) = unix_secs(&r.result.record.created_at) {
-            by_producer
-                .entry(r.result.producer_key.as_str())
-                .or_default()
-                .push((t, r));
-        }
-    }
-    for v in by_producer.values_mut() {
-        v.sort_by(|a, b| (a.0, &a.1.cid).cmp(&(b.0, &b.1.cid)));
-    }
-
-    // Re-run claims, earliest first: a key's first usable claim for a result is its vote.
-    let mut reruns: Vec<(i64, &Verified<ClaimRecord>)> = claims
-        .iter()
-        .filter(|c| c.record.role != "primary")
-        .filter_map(|c| unix_secs(&c.record.claimed_at).map(|t| (t, c)))
-        .collect();
-    reruns.sort_by(|a, b| (a.0, &a.1.cid).cmp(&(b.0, &b.1.cid)));
-
-    let mut votes: BTreeMap<&str, Vec<Vote<'_>>> = BTreeMap::new();
-    let mut voted: BTreeSet<(&str, &str)> = BTreeSet::new();
-    let mut per_role: BTreeMap<(&str, bool), usize> = BTreeMap::new();
-    let mut used_as_rerun: BTreeSet<&str> = BTreeSet::new();
-    let mut unused = 0usize;
-    for (start, c) in reruns {
-        let r = &c.record;
-        let vote = (|| {
-            let target = res_by.get(r.result_cid.as_deref()?)?;
-            let job = job_by.get(r.job_cid.as_str())?;
-            let p = &target.result.record;
-            // SECURITY: the claim's signer is the re-runner (no voting in another key's name), the producer and
-            // the submitter never check their own work, and only admitted keys count (CWE-345).
-            if c.key != r.node_key
-                || r.node_key == target.result.producer_key
-                || r.node_key == job.key
-                || !admits(&r.node_key)
-                || p.model_cid != job.record.model_cid
-                || p.benchmark != job.record.benchmark
-            {
-                return None;
-            }
-            // A result does not say which shard of a job it holds, so two results of a sharded job can't be
-            // paired safely: such jobs get no votes (their results stay unchecked). A result without item scores
-            // can't be compared at all.
-            if job.record.shards != 1 || p.item_scores_micro.is_empty() {
-                return None;
-            }
-            // SECURITY: a claim that names a result can't be older than that result (CWE-345: no claim made
-            // early to stand first in line).
-            if start.saturating_add(SKEW_SECS) < unix_secs(&p.created_at)? {
-                return None;
-            }
-            // SECURITY: a verify vote needs this key's winning draw for exactly this result (CWE-347).
-            if r.role == "verify"
-                && !draw_wins(
-                    &r.node_key,
-                    &target.cid,
-                    r.ticket.as_deref()?,
-                    job.record.verify_permille,
-                )
-            {
-                return None;
-            }
-            let tiebreak = r.role == "tiebreak";
-            if voted.contains(&(target.cid.as_str(), c.key.as_str())) {
-                return None; // one key, one vote: the earlier claim stands
-            }
-            // SECURITY: bounded work per result (CWE-400); the earliest claims of each kind are the ones used.
-            if per_role
-                .get(&(target.cid.as_str(), tiebreak))
-                .is_some_and(|n| *n >= MAX_VOTES)
-            {
-                return None;
-            }
-            let end = unix_secs(&r.expires_at)?.saturating_add(SKEW_SECS);
-            let from = start.saturating_sub(SKEW_SECS);
-            let (_, rerun) = by_producer
-                .get(r.node_key.as_str())?
-                .iter()
-                .find(|(t, x)| {
-                    let q = &x.result.record;
-                    *t >= from
-                        && *t <= end
-                        && x.cid != target.cid
-                        && q.model_cid == p.model_cid
-                        && q.benchmark == p.benchmark
-                        && q.benchmark_version == p.benchmark_version
-                        && q.data_sha256 == p.data_sha256
-                        // Another number of items is another selection of items, not a re-run of this one.
-                        && q.item_scores_micro.len() == p.item_scores_micro.len()
-                })?;
-            Some((
-                target.cid.as_str(),
-                Vote {
-                    key: c.key.as_str(),
-                    tiebreak,
-                    agrees: agree(items(target), items(rerun), tol),
-                    rerun,
-                },
-            ))
-        })();
-        match vote {
-            Some((target, v)) => {
-                voted.insert((target, v.key));
-                *per_role.entry((target, v.tiebreak)).or_default() += 1;
-                used_as_rerun.insert(v.rerun.cid.as_str());
-                votes.entry(target).or_default().push(v);
-            }
-            None => unused += 1,
-        }
-    }
 
     let mut findings = Vec::new();
     let mut keys: BTreeMap<String, Standing> = BTreeMap::new();
-    for (cid, r) in &res_by {
-        let vs = votes.get(cid).map(Vec::as_slice).unwrap_or_default();
-        if vs.is_empty() && used_as_rerun.contains(cid) {
+    for (cid, r) in &index.results {
+        let vs = votes
+            .by_target
+            .get(cid)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        if vs.is_empty() && votes.reruns.contains(cid) {
             continue; // a re-run is evidence about another result, not a result waiting for a check
         }
         let verify_against = vs.iter().any(|v| !v.tiebreak && !v.agrees);
@@ -392,19 +391,140 @@ pub fn tally(
     Ok(Tally {
         findings,
         keys,
-        unused_claims: unused,
+        unused_claims,
+        unused_parts,
     })
+}
+
+/// Counts the re-runs filed in part records, earliest first. Returns how many could not be used.
+fn part_votes<'a>(index: &Index<'a>, votes: &mut Votes<'a>) -> usize {
+    let mut filed: Vec<&'a Verified<PartRecord>> = index
+        .statements()
+        .filter(|p| p.record.checks.is_some())
+        .collect();
+    // Times are one fixed text form (`time_ok`), so text order is time order.
+    filed.sort_by(|a, b| (&a.record.created_at, &a.cid).cmp(&(&b.record.created_at, &b.cid)));
+    let mut unused = 0usize;
+    for s in filed {
+        let r = &s.record;
+        let vote = (|| {
+            let job = index.jobs.get(r.job_cid.as_str())?;
+            let target = *index.results.get(r.checks.as_deref()?)?;
+            let rerun = *index.results.get(r.result_cid.as_str())?;
+            // SECURITY: in a job of several shards both producers must say that this is the shard they ran, or an
+            // honest run of another shard could be used against the result (CWE-345).
+            if job.record.shards != 1 {
+                let t = index.statement(&r.job_cid, &target.cid)?;
+                if t.record.role != "primary" || t.record.shard != r.shard {
+                    return None;
+                }
+            }
+            // SECURITY: a check can't be older than what it checks (CWE-345).
+            let (made, checked) = (
+                unix_secs(&rerun.result.record.created_at)?,
+                unix_secs(&target.result.record.created_at)?,
+            );
+            if made.saturating_add(SKEW_SECS) < checked || !same_test(target, rerun) {
+                return None;
+            }
+            votes
+                .open(job, target, &s.key, &r.role, r.ticket.as_deref())
+                .then_some((target, rerun))
+        })();
+        match vote {
+            Some((target, rerun)) => votes.add(target, &s.key, &r.role, rerun),
+            None => unused += 1,
+        }
+    }
+    unused
+}
+
+/// Counts the re-runs of one-shard jobs that were claimed and then made in the claim's time, earliest claim first.
+/// Returns how many claims could not be used.
+fn claim_votes<'a>(
+    index: &Index<'a>,
+    claims: &'a [Verified<ClaimRecord>],
+    results: &'a [HostResult],
+    votes: &mut Votes<'a>,
+) -> usize {
+    // Results per producer, earliest first, so "the earliest fitting result" is one scan.
+    let mut by_producer: BTreeMap<&str, Vec<(i64, &HostResult)>> = BTreeMap::new();
+    for r in results {
+        if let Some(t) = unix_secs(&r.result.record.created_at) {
+            by_producer
+                .entry(r.result.producer_key.as_str())
+                .or_default()
+                .push((t, r));
+        }
+    }
+    for v in by_producer.values_mut() {
+        v.sort_by(|a, b| (a.0, &a.1.cid).cmp(&(b.0, &b.1.cid)));
+    }
+    // Re-run claims, earliest first: a key's first usable claim for a result is its vote.
+    let mut reruns: Vec<(i64, &Verified<ClaimRecord>)> = claims
+        .iter()
+        .filter(|c| c.record.role != "primary")
+        .filter_map(|c| unix_secs(&c.record.claimed_at).map(|t| (t, c)))
+        .collect();
+    reruns.sort_by(|a, b| (a.0, &a.1.cid).cmp(&(b.0, &b.1.cid)));
+    let mut unused = 0usize;
+    for (start, c) in reruns {
+        let r = &c.record;
+        let vote = (|| {
+            let target = *index.results.get(r.result_cid.as_deref()?)?;
+            let job = index.jobs.get(r.job_cid.as_str())?;
+            // SECURITY: the claim's signer is the re-runner: no voting in another key's name (CWE-345). A claim
+            // does not say which of several shards the key's result is, so only a part record can do that.
+            if c.key != r.node_key || job.record.shards != 1 {
+                return None;
+            }
+            // SECURITY: a claim that names a result can't be older than that result (CWE-345: no claim made
+            // early to stand first in line).
+            if start.saturating_add(SKEW_SECS) < unix_secs(&target.result.record.created_at)? {
+                return None;
+            }
+            if !votes.open(job, target, &c.key, &r.role, r.ticket.as_deref()) {
+                return None;
+            }
+            let end = unix_secs(&r.expires_at)?.saturating_add(SKEW_SECS);
+            let from = start.saturating_sub(SKEW_SECS);
+            let (_, rerun) = by_producer
+                .get(r.node_key.as_str())?
+                .iter()
+                .find(|(t, x)| {
+                    *t >= from && *t <= end && x.cid != target.cid && same_test(target, x)
+                })?;
+            Some((target, *rerun))
+        })();
+        match vote {
+            Some((target, rerun)) => votes.add(target, &c.key, &r.role, rerun),
+            None => unused += 1,
+        }
+    }
+    unused
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::decentral::{draw, verify_claim, verify_job, Needs, CLAIM_FORMAT, JOB_FORMAT};
+    use crate::decentral::{
+        draw, verify_claim, verify_job, verify_part, Needs, CLAIM_FORMAT, JOB_FORMAT, PART_FORMAT,
+    };
     use crate::record::{ResultRecord, RunConfig, RESULT_FORMAT};
     use nexus_pq_sign::hybrid::Policy;
     use ring::signature::{Ed25519KeyPair, KeyPair};
 
     const MODEL: &str = "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku";
+    /// The tally from claims alone (the tests with part records call `super::tally`).
+    fn tally(
+        jobs: &[Verified<JobRecord>],
+        claims: &[Verified<ClaimRecord>],
+        results: &[HostResult],
+        rules: &TallyRules<'_>,
+    ) -> Result<Tally, &'static str> {
+        super::tally(jobs, claims, &[], results, rules)
+    }
+
     // Keys: 1 submitter, 2 producer, 3..6 re-runners, 9 a stranger.
     fn key(seed: u8) -> Ed25519KeyPair {
         Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap()
@@ -878,6 +998,130 @@ mod tests {
             (f.verdict, f.votes_for.len(), t.unused_claims),
             (Verdict::Confirmed, MAX_VOTES, 3)
         );
+    }
+
+    /// A part record by `signer` for `r`; `checks` = (role, result CID it checks, key that draws the ticket).
+    fn part(
+        signer: u8,
+        job: &str,
+        shard: u32,
+        r: &HostResult,
+        checks: Option<(&str, &str, u8)>,
+    ) -> Verified<PartRecord> {
+        let mut p = PartRecord {
+            format: PART_FORMAT.into(),
+            job_cid: job.into(),
+            shard,
+            role: checks.map_or("primary", |c| c.0).into(),
+            result_cid: r.cid.clone(),
+            created_at: T2.into(),
+            checks: checks.map(|c| c.1.into()),
+            ticket: checks
+                .filter(|c| c.0 == "verify")
+                .map(|c| draw(&key(c.2), c.1)),
+            sig: None,
+        };
+        verify_part(&p.sign(&key(signer), None).unwrap(), Policy::default()).unwrap()
+    }
+
+    #[test]
+    fn part_records_let_one_shard_be_checked() {
+        let j = job_shards(1000, 2);
+        let jobs = std::slice::from_ref(&j);
+        // Shard 0 by key 2 (a lie), shard 1 by key 7.
+        let (p0, p1) = (result(2, 60, T0, &|_| {}), result(7, 30, T0, &|_| {}));
+        let own = [part(2, &j.cid, 0, &p0, None), part(7, &j.cid, 1, &p1, None)];
+        let r3 = result(3, 20, T2, &|_| {});
+        let r4 = result(4, 20, T2, &|_| {});
+        let v = part(3, &j.cid, 0, &r3, Some(("verify", &p0.cid, 3)));
+        let tb = part(4, &j.cid, 0, &r4, Some(("tiebreak", &p0.cid, 4)));
+        let run = |more: &[Verified<PartRecord>], results: &[HostResult]| {
+            let mut ps = own.to_vec();
+            ps.extend_from_slice(more);
+            let mut rs = vec![p0.clone(), p1.clone()];
+            rs.extend_from_slice(results);
+            super::tally(jobs, &[], &ps, &rs, &ALL).unwrap()
+        };
+        let t = run(&[v.clone(), tb], &[r3.clone(), r4]);
+        let f = one(&t, &p0.cid);
+        assert_eq!(
+            (f.verdict, &f.strikes),
+            (Verdict::Rejected, &vec![hexkey(2)])
+        );
+        // The other shard is untouched, the re-runs are no results of their own, and nothing is left over.
+        assert_eq!(one(&t, &p1.cid).verdict, Verdict::Unchecked);
+        assert_eq!((t.findings.len(), t.unused_parts), (2, 0));
+        // An honest run of shard 1 labelled as a check of shard 0's result, and one labelled as shard 1.
+        let wrong_shard = part(3, &j.cid, 1, &r3, Some(("verify", &p0.cid, 3)));
+        let t = run(&[wrong_shard], std::slice::from_ref(&r3));
+        assert_eq!(
+            (one(&t, &p0.cid).verdict, t.unused_parts),
+            (Verdict::Unchecked, 1)
+        );
+        // Without the first producer's own statement nobody knows which shard its result is.
+        let t = super::tally(jobs, &[], &[v], &[p0.clone(), r3], &ALL).unwrap();
+        assert_eq!(
+            (one(&t, &p0.cid).verdict, t.unused_parts),
+            (Verdict::Unchecked, 1)
+        );
+    }
+
+    #[test]
+    fn part_records_that_must_not_vote() {
+        let j = job(1000);
+        let p = result(2, 60, T0, &|_| {});
+        let r3 = result(3, 60, T2, &|_| {});
+        let run = |claims: &[Verified<ClaimRecord>],
+                   parts: &[Verified<PartRecord>],
+                   more: &[HostResult],
+                   rules: &TallyRules<'_>| {
+            let mut rs = vec![p.clone()];
+            rs.extend_from_slice(more);
+            let t = super::tally(std::slice::from_ref(&j), claims, parts, &rs, rules).unwrap();
+            let f = one(&t, &p.cid);
+            (
+                f.verdict,
+                f.votes_for.len() + f.votes_against.len(),
+                t.unused_parts,
+                t.unused_claims,
+            )
+        };
+        let one_part = |x: Verified<PartRecord>, r: &HostResult, rules: &TallyRules<'_>| {
+            run(&[], &[x], std::slice::from_ref(r), rules)
+        };
+        let check = |who: u8, r: &HostResult| {
+            part(who, &j.cid, 0, r, Some(("verify", p.cid.as_str(), who)))
+        };
+        let no = (Verdict::Unchecked, 0, 1, 0);
+        // A one-shard job needs no statement by the first producer.
+        let yes = (Verdict::Confirmed, 1, 0, 0);
+        assert_eq!(one_part(check(3, &r3), &r3, &ALL), yes);
+        // Signed by another key than the result; a ticket drawn by another key; a key the peer does not admit.
+        let foreign = part(9, &j.cid, 0, &r3, Some(("verify", &p.cid, 9)));
+        assert_eq!(one_part(foreign, &r3, &ALL), no);
+        let borrowed = part(3, &j.cid, 0, &r3, Some(("verify", &p.cid, 4)));
+        assert_eq!(one_part(borrowed, &r3, &ALL), no);
+        let nobody = TallyRules {
+            admitted: Some(&[]),
+            tol_permille: 950,
+        };
+        assert_eq!(one_part(check(3, &r3), &r3, &nobody), no);
+        // The producer checks itself; the submitter checks its own job.
+        let own = result(2, 60, T2, &|r| r.hardware = "other".into());
+        assert_eq!(one_part(check(2, &own), &own, &ALL), no);
+        let sub = result(1, 60, T2, &|_| {});
+        assert_eq!(one_part(check(1, &sub), &sub, &ALL), no);
+        // A run older than the result it is said to check; one with another harness version of the benchmark.
+        let old = result(3, 60, "2026-12-22T08:20:00Z", &|_| {});
+        assert_eq!(one_part(check(3, &old), &old, &ALL), no);
+        let other = result(3, 60, T2, &|r| r.benchmark_version = "2".into());
+        assert_eq!(one_part(check(3, &other), &other, &ALL), no);
+        // One key, one vote: a second statement and a claim by the same key add nothing.
+        let flip = result(3, 10, "2026-12-22T09:30:00Z", &|_| {});
+        let c3 = claim(&j.cid, 3, "verify", &p.cid, T1);
+        let both = [check(3, &r3), check(3, &flip)];
+        let (_, n, unused_parts, unused_claims) = run(&[c3], &both, &[r3.clone(), flip], &ALL);
+        assert_eq!((n, unused_parts, unused_claims), (1, 1, 1));
     }
 
     #[test]

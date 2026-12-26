@@ -31,6 +31,7 @@ pub mod judge;
 pub mod markdown;
 pub mod normalize;
 pub mod pack;
+pub mod parts;
 pub mod profile;
 pub mod quality;
 pub mod record;

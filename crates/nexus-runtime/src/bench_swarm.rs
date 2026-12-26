@@ -233,7 +233,7 @@ pub struct ListParams {
     pub epoch: Option<String>,
     /// `next` of the last answer.
     pub after: Option<u64>,
-    /// `job`, `witness`, `claim`, `result` or `host`.
+    /// `job`, `witness`, `claim`, `result`, `part` or `host`.
     pub kind: Option<String>,
     /// 1 to 1000, default 200.
     pub limit: Option<usize>,
@@ -246,7 +246,7 @@ pub struct ListParams {
 pub fn list(store: &RecordStore, p: &ListParams) -> Result<Value, &'static str> {
     let kind = match p.kind.as_deref() {
         None => None,
-        Some(k) => Some(Kind::parse(k).ok_or("kind must be job, witness, claim, result or host")?),
+        Some(k) => Some(Kind::parse(k).ok_or("kind must be job, witness, claim, result, part or host")?),
     };
     let limit = p.limit.unwrap_or(200);
     if !(1..=swarm::MAX_LIST).contains(&limit) {

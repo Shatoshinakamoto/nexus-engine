@@ -71,10 +71,21 @@ pub enum Kind {
     Witness,
     Claim,
     Result,
+    Part,
     Host,
 }
 
 impl Kind {
+    /// Every kind, in the order the docs name them.
+    pub const ALL: [Kind; 6] = [
+        Kind::Job,
+        Kind::Witness,
+        Kind::Claim,
+        Kind::Result,
+        Kind::Part,
+        Kind::Host,
+    ];
+
     /// Lowercase name for APIs.
     pub fn name(self) -> &'static str {
         match self {
@@ -82,21 +93,14 @@ impl Kind {
             Kind::Witness => "witness",
             Kind::Claim => "claim",
             Kind::Result => "result",
+            Kind::Part => "part",
             Kind::Host => "host",
         }
     }
 
     /// The kind with this name.
     pub fn parse(s: &str) -> Option<Kind> {
-        [
-            Kind::Job,
-            Kind::Witness,
-            Kind::Claim,
-            Kind::Result,
-            Kind::Host,
-        ]
-        .into_iter()
-        .find(|k| k.name() == s)
+        Kind::ALL.into_iter().find(|k| k.name() == s)
     }
 }
 
@@ -131,7 +135,7 @@ pub fn check(bytes: &[u8], policy: Policy, now: i64) -> Result<Meta, String> {
     let head: Head = serde_json::from_slice(bytes).map_err(|_| "bad_json")?;
     let secs = |t: &str| unix_secs(t).ok_or_else(|| "bad_time".to_string());
     // Life per kind: jobs and their witnesses 30 days, claims until they lapse (kept one more hour so late peers see
-    // who held a shard), results 90 days, host cards until they expire.
+    // who held a shard), results and their part statements 90 days, host cards until they expire.
     let (kind, key, made, until) = match head.format.as_str() {
         decentral::JOB_FORMAT => {
             let v = decentral::verify_job(bytes, policy)?;
@@ -152,6 +156,11 @@ pub fn check(bytes: &[u8], policy: Policy, now: i64) -> Result<Meta, String> {
             let v = record::verify_result(bytes, policy)?;
             let t = secs(&v.record.created_at)?;
             (Kind::Result, v.producer_key, t, t + 90 * DAY)
+        }
+        decentral::PART_FORMAT => {
+            let v = decentral::verify_part(bytes, policy)?;
+            let t = secs(&v.record.created_at)?;
+            (Kind::Part, v.key, t, t + 90 * DAY)
         }
         host::HOST_FORMAT => {
             let v = host::verify_host(bytes, policy)?;
