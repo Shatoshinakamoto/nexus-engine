@@ -82,7 +82,8 @@ node site/tools/serve.mjs [--port 8080] [--host 127.0.0.1]
 
 Exit codes: `0` stopped with Ctrl-C; `1` port in use; `2` bad argument. Only `GET` and `HEAD` are answered; dot-files
 and everything in `site/.vercelignore` are never served; every response carries the headers from `site/vercel.json` plus
-`Cache-Control: no-store`. Serving the site from loopback is what lets the "Run against my engine" panels and the
+`Cache-Control: no-store`. The redirects work too: like Vercel, the server puts the missing slash behind a folder address
+before it looks at them. Serving the site from loopback is what lets the "Run against my engine" panels and the
 example apps reach a local runtime (the runtime's CORS allow-list accepts only localhost origins).
 
 ## `vendor.mjs`
