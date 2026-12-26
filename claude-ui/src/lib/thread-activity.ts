@@ -2,7 +2,8 @@
  * File: claude-ui/src/lib/thread-activity.ts
  * Purpose: NTI-38 (Bionic-style project view): which Develop chats are answering right now ("running") and which
  *          finished an answer the person has not looked at yet ("unread"), for the spinner and the dot in the Develop
- *          rail. Pure functions over the board's threads and the chat store's conversations; the rail keeps the
+ *          rail. A chat whose answer asked for something only the person can decide is marked too ("waiting").
+ *          Pure functions over the board's threads and the chat store's conversations; the rail keeps the
  *          "seen" map in memory only (nothing is written to disk).
  * Inputs: threads (id, conversationId), conversations (id, turns with role/streaming/error), the "seen" map
  *         (thread id -> id of the last answer the person saw), the open thread. Outputs: marks per thread and the next
@@ -29,6 +30,8 @@ export interface ActivityConversation {
 export interface ThreadMark {
   running: boolean;
   unread: boolean;
+  /** Set when board changes or tool calls of an answer wait for the person (views/developReplies.ts). */
+  waiting?: boolean;
 }
 
 /** The last finished answer of a conversation (not streaming, not an error), or null. */
@@ -50,6 +53,7 @@ export function lastAnswerId(c: ActivityConversation | undefined): string | null
  * @param convs      the chat store's conversations.
  * @param seen       thread id -> last answer id the person saw (not changed; a new map is returned).
  * @param open       the thread open in the window, or null.
+ * @param waiting    threads that wait for the person's decision.
  * @returns `{ marks, seen }`; only threads with a conversation appear in `marks`.
  */
 export function threadMarks(
@@ -57,6 +61,7 @@ export function threadMarks(
   convs: readonly ActivityConversation[],
   seen: ReadonlyMap<string, string | null>,
   open: string | null,
+  waiting?: ReadonlySet<string>,
 ): { marks: Map<string, ThreadMark>; seen: Map<string, string | null> } {
   const byId = new Map(convs.map((c) => [c.id, c]));
   const marks = new Map<string, ThreadMark>();
@@ -70,7 +75,7 @@ export function threadMarks(
     const before = seen.has(t.id) ? (seen.get(t.id) ?? null) : last;
     const now = t.id === open ? last : before;
     next.set(t.id, now);
-    marks.set(t.id, { running, unread: !running && last !== null && last !== now });
+    marks.set(t.id, { running, unread: !running && last !== null && last !== now, ...(waiting?.has(t.id) ? { waiting: true } : {}) });
   }
   return { marks, seen: next };
 }
@@ -79,6 +84,7 @@ export function threadMarks(
 export function markLabel(m: ThreadMark | undefined): string {
   if (!m) return "";
   if (m.running) return "Answering";
+  if (m.waiting) return "Waits for your decision";
   return m.unread ? "New answer" : "";
 }
 

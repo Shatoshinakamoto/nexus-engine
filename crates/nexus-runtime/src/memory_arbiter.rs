@@ -376,7 +376,7 @@ impl MemoryArbiter {
         json!({
             "budgets": self.budgets,
             "reservations": self.reservations,
-            "note": "every reservation figure is the UNX-DET-13 header-derived estimate, labelled an estimate - never a measured figure; the real ceiling comes from the host figures (UNX-RUN-03 reads the same one)",
+            "note": "every reservation figure is an estimate derived from the model header, labelled an estimate - never a measured figure; the real ceiling comes from the host figures (the backend health check reads the same one)",
         })
     }
 }
@@ -384,14 +384,14 @@ impl MemoryArbiter {
 /// The contract served on `GET /v1/nexus/memory/state`.
 pub fn contract_json() -> serde_json::Value {
     json!({
-        "role": "the memory arbiter (UNX-RUN-25): the memory budget across several loaded backends",
+        "role": "the memory arbiter: the memory budget across several loaded backends",
         "fit_check": "plan_fit is the pure pre-load check; reserve applies it - a load that would not fit is refused or evicts by policy, and the answer carries the numbers (the desktop is told why)",
         "policies": ["lru", "largest-first"],
         "pin_rule": "a pinned reservation is never an eviction victim; the refusal names the pinned bytes",
         "fail_closed": "every load is refused until a device ceiling is configured",
-        "devices": "cpu and gpu:<n> ceilings are configured separately; the host CPU ceiling and the GPU VRAM figures come from the host (UNX-RUN-03's health evaluation reads the same ceiling)",
-        "estimate_source": "the UNX-DET-13 header-derived estimate (labelled an estimate, never presented as measured)",
-        "relationship": "the UNX-RUN-04 capability router plans routes over its own budget; this arbiter owns the device ceilings and the pre-load fit admission; process lifecycle stays with the supervisor (UNX-RUN-02)",
+        "devices": "cpu and gpu:<n> ceilings are configured separately; the host CPU ceiling and the GPU VRAM figures come from the host (the backend health check reads the same ceiling)",
+        "estimate_source": "an estimate derived from the model header (labelled an estimate, never presented as measured)",
+        "relationship": "the capability router plans routes over its own budget; this arbiter owns the device ceilings and the pre-load fit admission; process lifecycle stays with the supervisor",
         "caps": { "max_reservations": MAX_RESERVATIONS, "max_devices": MAX_DEVICES },
     })
 }
@@ -559,7 +559,7 @@ mod tests {
         assert!(contract["relationship"]
             .as_str()
             .unwrap()
-            .contains("UNX-RUN-04"));
+            .contains("capability router"));
     }
 
     #[test]

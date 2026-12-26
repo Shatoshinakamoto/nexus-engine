@@ -1,59 +1,76 @@
 ---
-title: "Search notes by meaning"
-description: "Embeds your notes with /v1/embeddings, embeds a question, and ranks the notes by cosine similarity, all on your computer."
+title: Search notes by meaning
+description: A finished web page with its whole source. It finds the notes that fit a question even when they share no word with it, all on your own computer.
 group: Web pages that call the engine
 order: 40
+status: partial
+status_note: Tested in Chromium on Linux with a chat model (archived run) and with a real search model on a fresh build. Windows, Mac and other browsers were not tried.
+ref: docs/features/native-embeddings.md
 ---
 # Search notes by meaning
 
-Type some notes, one per line. The page turns each note into an embedding (a list of numbers), turns your question
-into one too, and ranks the notes by how close their numbers are. Notes about the same thing rank high even when
-they share no words with the question.
+:::plain In plain English
+You write some notes, one per line, and ask a question. The page shows the notes that fit best at the top, also when they
+use other words than you. It is like asking a librarian and not a word list. A small model on your own computer turns
+every text into numbers, and the page compares them.
+:::
 
-[Open the page](../examples/apps/semantic-search/) · tutorial: [Search by meaning with embeddings](../tutorials/semantic-search.html)
+[The page](../examples/apps/semantic-search/) opens here too, but it gets no answers on a public website. Start it from your own
+computer. The tutorial [Search your own notes by meaning](../tutorials/semantic-search.html) explains every step.
+
+## How to start it
+
+1. Start the runtime: [Start the NEXUS runtime](../tutorials/run-the-runtime.html). Put a model made for search into its models
+   folder; [step 1 of the tutorial](../tutorials/semantic-search.html) gives the command.
+2. With the source code, go to the folder of the page. Without it, copy the source below into `index.html` and `app.js`
+   in an empty folder, and save [style.css](../examples/apps/semantic-search/style.css) beside them.
+3. Start a small web server there (on Windows, `py` in place of `python3`):
+
+```sh
+cd site/examples/apps/semantic-search
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+4. Open `http://127.0.0.1:8080/`, choose the search model, press **Embed notes**, then **Search**.
 
 ## What happened when we ran it
 
-Eight notes, question "Which payments are late?", model `qwen2.5-0.5b-instruct-q4_k_m`:
+The page comes with eight notes and the question "Which payments are late?". These are the first three places with two models:
 
-| Score | Note |
-|---|---|
-| 0.302 | The invoice for March is overdue by two weeks. |
-| 0.271 | The quarterly bill from the supplier has not been paid yet. |
-| 0.190 | Book a table for four on Friday night. |
+| Place | all-MiniLM-L6-v2, made for search | Qwen2.5 0.5B, a chat model |
+|---|---|---|
+| 1 | 0.474 The quarterly bill from the supplier has not been paid yet. | 0.302 The invoice for March is overdue by two weeks. |
+| 2 | 0.410 The invoice for March is overdue by two weeks. | 0.271 The quarterly bill from the supplier has not been paid yet. |
+| 3 | 0.116 Book a table for four on Friday night. | 0.190 Book a table for four on Friday night. |
 
-The two notes about late payments came first although neither contains the words "payments" or "late". Embedding all
-eight notes took 17 ms (94 tokens); each vector has 896 numbers, the hidden size of this model.
+Both found the right two notes. Only the search model shows a clear gap to the rest. For "What should I do in the garden?" it put
+the tomato plants first, while the chat model put a flight to Lisbon first.
 
-:::honest A chat model is not an embedding model
-The runtime embeds with the loaded model's mean-pooled hidden states (`crates/nexus-runtime/src/embed_rerank.rs`).
-With a small chat model the scores are close together (0.19 to 0.30 here) and the ranking is rough. A model trained
-for embeddings separates topics much more clearly. The response says which space it used in `nexus_embedding_space`
-so you never compare vectors from two different models by mistake.
-:::
+The chat model's three lines come from [an archived run](repo:HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md). We
+tried the search model later, on Linux in Chromium.
 
-```gen transcript id=embeddings
-```
+## How it works
 
-## The math
+- **Embed notes** sends all notes in one request to `POST /v1/embeddings`. Each note comes back as a list of numbers.
+- **Search** sends the question in the same way.
+- The score says how far two lists point in the same direction. 1 is the same, 0 is unrelated. The page sorts the notes by it.
+- **Safety.** The page talks only to your own computer (CWE-918) and shows notes as plain text (CWE-79). It keeps them only while it is open.
 
-Cosine similarity compares the direction of two vectors and ignores their length:
-
-$$\cos(\mathbf a, \mathbf b) = \frac{\mathbf a \cdot \mathbf b}{\lVert \mathbf a\rVert\,\lVert \mathbf b\rVert} = \frac{\sum_i a_i b_i}{\sqrt{\sum_i a_i^2}\,\sqrt{\sum_i b_i^2}}$$
-
-The page divides every vector by its length once (`normalise`), so ranking is just a dot product. The runtime already
-returns unit vectors (`"l2_normalized": true`), so this step changes nothing here, but it keeps the page correct for
-any server.
-
-Mean pooling turns the per-token hidden states $\mathbf h_1 \dots \mathbf h_T$ of the last layer into one vector:
-$\mathbf e = \frac{1}{T}\sum_{t=1}^{T} \mathbf h_t$, then $\mathbf e / \lVert \mathbf e \rVert$.
-
-## The page
+## The source
 
 ```gen source path=site/examples/apps/semantic-search/index.html lang=html
 ```
 
-## The JavaScript
-
 ```gen source path=site/examples/apps/semantic-search/app.js lang=javascript
 ```
+
+:::honest What it does not do
+- It takes at most 64 notes with 1,000 characters each. Longer notes are cut without a message.
+- After a reload you have to embed the notes again.
+- If you change your notes, press **Embed notes** again. Until then it searches the old ones.
+- With a chat model it works, but badly. The runtime then only averages stored numbers and does not run the model.
+- A score is no proof. There is always a first place, also when no note fits.
+- Tried only in Chromium on Linux.
+:::
+
+Next: [all examples](index.html).

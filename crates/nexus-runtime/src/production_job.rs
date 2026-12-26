@@ -359,15 +359,17 @@ pub fn build_sr24_backend_env(
     env
 }
 
-/// A validated output name: no path separators, no control chars
+/// A validated output name: no path separators, no control chars, no `:`
 /// (`CWE-22`). The runner writes under the job folder by this name only.
+/// Windows reads `C:name` as a place on another drive and `name:x` as a
+/// hidden part of the file `name`, so a `:` would leave the job folder.
 fn validate_output_name(name: &str) -> Result<(), &'static str> {
     if name.is_empty() || name.len() > 128 {
         return Err("invalid output name");
     }
     if name
         .chars()
-        .any(|c| c == '/' || c == '\\' || c.is_control())
+        .any(|c| matches!(c, '/' | '\\' | ':') || c.is_control())
     {
         return Err("invalid output name");
     }
@@ -704,6 +706,22 @@ mod run27_tests {
         assert_eq!(ProductionJobKind::Convert.to_job_kind(), JobKind::Convert);
         assert_eq!(ProductionJobKind::Merge.as_str(), "merge");
         assert_eq!(ProductionJobKind::Quantize.as_str(), "quantise");
+    }
+
+    #[test]
+    fn an_output_name_is_one_plain_name() {
+        for good in ["merged-model", "my model v2", "llama3.1_8b"] {
+            assert_eq!(validate_output_name(good), Ok(()), "{good}");
+        }
+        // `C:out` is a place on another drive for Windows, and `out:x` a hidden part of the file `out`.
+        for bad in ["", "a/b", "a\\b", "../out", "C:out", "out:x", "a\nb"] {
+            assert_eq!(
+                validate_output_name(bad),
+                Err("invalid output name"),
+                "{bad:?}"
+            );
+        }
+        assert!(validate_output_name(&"a".repeat(129)).is_err());
     }
 
     #[test]

@@ -131,7 +131,8 @@ request, so a recompute after preemption reuses it again. Unlike the prefix cach
 id, so one client cannot reuse or time another's conversation. Entries expire, are bounded by count
 (`NEXUS_LINGER_SESSIONS`, default 4, at most 16) and tokens (`NEXUS_LINGER_TOKENS`, default 65536), and are dropped
 whenever weights, adapters or gates change. SSM and hybrid models, session adapters and picture prompts do not
-linger (their state cannot be cut back to a shared prefix).
+linger (their state cannot be cut back to a shared prefix). In zero-retention ephemeral mode nothing lingers: the
+request is answered as usual, without `nexus_linger`.
 
 **Rewind and branch (`MPX-11`).** `POST /v1/nexus/sessions/{id}/rewind` takes `messages` (rendered with the
 model's chat template) or `prompt` (raw text). The route tokenizes it and queues a rewind; at the next step boundary

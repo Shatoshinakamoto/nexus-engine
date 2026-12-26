@@ -5,7 +5,14 @@
 //          ToolCard/operator policy and Gateway-backed external calls. A step's
 //          `approval_id` is only passed on: the gateway decides whether it fits
 //          the call. A step that the gateway holds pauses the run (CWE-862).
-// Security references: CWE-862 (missing authorization), CWE-20 (input validation).
+//          With NEXUS_MCP_NX_EXEC=1 each step also asks the proxy's own approval
+//          gate, and the route needs the management token like a single call.
+//          The `/v1/nexus/workflows` routes (workflow-v1) only keep a job's records: no program in NEXUS
+//          carries out its tasks. Every one of them compares the caller with tenant, project and policy
+//          snapshot of the stored job; cancelling, revoking a lease and approving also need the job's owner or
+//          the operator. The rules for leases, approvals and verdicts are in nexus-store/src/workflow.rs.
+// Security references: CWE-862 (missing authorization), CWE-639 (a key that the caller chooses),
+//          CWE-20 (input validation), NIST SP 800-53 AC-3 / AC-5.
 // =============================================================================
 
 use axum::body::Bytes;
@@ -13,13 +20,16 @@ use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use nexus_store::workflow::{WorkflowActor, WorkflowClaim, WorkflowClaimOutcome};
 use nexus_store::TaskNode;
 use serde::Deserialize;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::tools::{execute_gateway_tool, is_virtual_tool, APPROVAL_REQUIRED};
+use super::tools::{execute_gateway_tool, is_virtual_tool};
 use crate::error::ProxyError;
-use crate::executor::{execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse};
+use crate::executor::{
+    execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse, APPROVAL_REQUIRED,
+};
 use crate::server::AppState;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
 use crate::workflows::{
@@ -48,7 +58,6 @@ fn extract_token(headers: &HeaderMap) -> &str {
         .unwrap_or("")
 }
 
-/// WFR-4: Authenticated principal bound to an explicit allow-list of tenants.
 /// WFR-4: Authenticated principal bound to an explicit allow-list of tenants (and optional
 /// project / policy-snapshot allow-lists), supporting SHA-256 token digests (`token_sha256`),
 /// explicit `revoked` flags, and Unix-ms `expires_at_ms` TTLs.
@@ -71,67 +80,36 @@ pub struct WorkflowPrincipal {
     pub policy_snapshots: Vec<String>,
 }
 
+/// Name of the holder of the management token in events and approvals.
+const OPERATOR_NAME: &str = "operator:management";
+
+/// The authenticated caller of a workflow-v1 route.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AuthSubject {
-    Operator,
-    Principal(String),
+pub struct WorkflowCaller {
+    /// `principal` of the matching entry, or [`OPERATOR_NAME`].
+    pub name: String,
+    /// True only for the management token.
+    pub operator: bool,
 }
 
-/// WFR-4: Authorizes workflow ingress/status/events against `NEXUS_WORKFLOW_PRINCIPALS` (JSON array of
-/// `{principal, token, tenants}`) or falls back to `NEXUS_MANAGEMENT_TOKEN` (cluster operator).
-/// Malformed `NEXUS_WORKFLOW_PRINCIPALS` fails closed (denies all requests).
-pub fn authorize_workflow_tenant(
-    headers: &HeaderMap,
-    mgmt_token: &str,
-    principals_json: Option<&str>,
-    requested_tenant: &str,
-    requested_owner: Option<&str>,
-) -> Result<AuthSubject, StatusCode> {
-    if let Some(origin) = headers.get(header::ORIGIN) {
-        if !origin
-            .to_str()
-            .is_ok_and(crate::server::is_allowed_localhost_origin)
-        {
-            return Err(StatusCode::FORBIDDEN);
+impl WorkflowCaller {
+    /// The form that the ledger takes.
+    fn as_actor(&self) -> WorkflowActor<'_> {
+        WorkflowActor {
+            id: &self.name,
+            operator: self.operator,
         }
     }
-    let supplied = extract_token(headers);
-    if supplied.is_empty() {
-        return Err(StatusCode::UNAUTHORIZED);
-    }
-    if !mgmt_token.is_empty() && crate::server::token_eq(mgmt_token.as_bytes(), supplied.as_bytes())
-    {
-        return Ok(AuthSubject::Operator);
-    }
-    if let Some(raw) = principals_json {
-        let trimmed = raw.trim();
-        if !trimmed.is_empty() {
-            let Ok(principals) = serde_json::from_str::<Vec<WorkflowPrincipal>>(trimmed) else {
-                return Err(StatusCode::UNAUTHORIZED);
-            };
-            // Constant-time scan: evaluate every entry without early return on token mismatch.
-            let mut matched: Option<&WorkflowPrincipal> = None;
-            for p in &principals {
-                if !p.token.is_empty()
-                    && crate::server::token_eq(p.token.as_bytes(), supplied.as_bytes())
-                {
-                    matched = Some(p);
-                }
-            }
-            if let Some(p) = matched {
-                if !p.tenants.iter().any(|t| t == requested_tenant) {
-                    return Err(StatusCode::FORBIDDEN);
-                }
-                if let Some(owner) = requested_owner {
-                    if owner != p.principal {
-                        return Err(StatusCode::FORBIDDEN);
-                    }
-                }
-                return Ok(AuthSubject::Principal(p.principal.clone()));
-            }
-        }
-    }
-    Err(StatusCode::UNAUTHORIZED)
+}
+
+/// What a caller wants to touch. `None` means "not known yet": the check is then repeated with the stored job.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct WorkflowScope<'a> {
+    pub tenant_id: Option<&'a str>,
+    /// Set where only the owner of the job (or the operator) may act.
+    pub owner_id: Option<&'a str>,
+    pub project_id: Option<&'a str>,
+    pub policy_snapshot_id: Option<&'a str>,
 }
 
 fn operator_auth_error(headers: &HeaderMap, expected: &str) -> Option<StatusCode> {
@@ -172,9 +150,9 @@ pub struct WorkflowEventsQuery {
 
 /// `POST /v1/nexus/workflows`: validates and durably queues a workflow-v1 contract.
 ///
-/// This is an operator-only ingress endpoint, not a worker dispatch endpoint. The cluster-wide
-/// management token is required and must not be exposed to untrusted clients. Tenant/owner fields
-/// are operator-selected until a first-class authenticated tenant principal mapper is available.
+/// The job is only stored: nothing in NEXUS carries out its tasks, workers have to claim them. The caller is the
+/// operator (management token) or a principal of `NEXUS_WORKFLOW_PRINCIPALS`, whose tenant, name, project and
+/// policy snapshot must fit the contract. Neither token may be given to untrusted clients.
 /// The transaction stores the immutable contract, DAG, and initial `job.queued` event together.
 pub async fn workflow_contract_submit_handler(
     State(state): State<AppState>,
@@ -184,25 +162,13 @@ pub async fn workflow_contract_submit_handler(
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
     let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
     // Pre-check token/origin/revocation/expiry before reading body; tenant/owner/project/policy binding is checked after parsing.
-    if authorize_workflow_scope_extended(
+    if let Err(status) = authorize_workflow_scope(
         &headers,
         &expected,
         principals.as_deref(),
-        "",
-        None,
-        None,
-        None,
-    ) == Err(StatusCode::UNAUTHORIZED)
-    {
-        return operator_auth_failure(StatusCode::UNAUTHORIZED);
-    }
-    if let Some(origin) = headers.get(header::ORIGIN) {
-        if !origin
-            .to_str()
-            .is_ok_and(crate::server::is_allowed_localhost_origin)
-        {
-            return operator_auth_failure(StatusCode::FORBIDDEN);
-        }
+        WorkflowScope::default(),
+    ) {
+        return operator_auth_failure(status);
     }
     let content_type = headers
         .get(header::CONTENT_TYPE)
@@ -246,21 +212,24 @@ pub async fn workflow_contract_submit_handler(
         )
             .into_response();
     }
-    if let Err(status) = authorize_workflow_scope_extended(
+    if let Err(status) = authorize_workflow_scope(
         &headers,
         &expected,
         principals.as_deref(),
-        &job.tenant_id,
-        Some(&job.owner_id),
-        Some(&job.project_id),
-        Some(&job.policy_snapshot_id),
+        WorkflowScope {
+            tenant_id: Some(&job.tenant_id),
+            owner_id: Some(&job.owner_id),
+            project_id: Some(&job.project_id),
+            policy_snapshot_id: Some(&job.policy_snapshot_id),
+        },
     ) {
         return operator_auth_failure(status);
     }
+    // SECURITY: a count that cannot be read counts as "full", so the quota never opens on an error (CWE-636).
     if state
         .store
         .count_active_tenant_runs(&job.tenant_id)
-        .unwrap_or(0)
+        .unwrap_or(i64::MAX)
         >= nexus_store::workflow::MAX_ACTIVE_RUNS_PER_TENANT
     {
         return (
@@ -342,50 +311,39 @@ pub async fn workflow_contract_submit_handler(
         .into_response()
 }
 
-/// `GET /v1/nexus/workflows/:job_id`: operator-only durable run status.
+/// `GET /v1/nexus/workflows/:job_id`: durable run status, and per task what a person needs to approve it.
 pub async fn workflow_status_handler(
     State(state): State<AppState>,
     Path(job_id): Path<String>,
     Query(query): Query<WorkflowTenantQuery>,
     headers: HeaderMap,
 ) -> Response {
-    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
-    if query.tenant_id.is_empty() {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({"error": "tenant_id is required"})),
-        )
-            .into_response();
+    if let Err(r) = require_tenant(&query.tenant_id) {
+        return r;
     }
-    if let Err(status) = authorize_workflow_scope_extended(
+    let (tenant_id, _) = match authorize_job_route(
         &headers,
-        &expected,
-        principals.as_deref(),
-        &query.tenant_id,
-        None,
-        None,
-        None,
+        &state.store,
+        &job_id,
+        Some(&query.tenant_id),
+        JobRight::Member,
     ) {
-        return operator_auth_failure(status);
-    }
-    match state
-        .store
-        .get_workflow_run_version(&query.tenant_id, &job_id)
-    {
-        Ok(Some(run)) => Json(serde_json::json!({
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let run = state.store.get_workflow_run_version(&tenant_id, &job_id);
+    let tasks = state.store.list_workflow_tasks(&tenant_id, &job_id);
+    match (run, tasks) {
+        (Ok(Some(run)), Ok(tasks)) => Json(serde_json::json!({
             "job_id": job_id,
-            "tenant_id": query.tenant_id,
+            "tenant_id": tenant_id,
             "status": run.status,
-            "version": run.version
+            "version": run.version,
+            "tasks": tasks
         }))
         .into_response(),
-        Ok(None) => (
-            StatusCode::NOT_FOUND,
-            Json(serde_json::json!({"error": "workflow job not found"})),
-        )
-            .into_response(),
-        Err(_) => (
+        (Ok(None), _) => job_not_found(),
+        _ => (
             StatusCode::BAD_REQUEST,
             Json(serde_json::json!({"error": "invalid workflow identity"})),
         )
@@ -400,31 +358,24 @@ pub async fn workflow_events_handler(
     Query(query): Query<WorkflowEventsQuery>,
     headers: HeaderMap,
 ) -> Response {
-    let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
-    let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
-    if query.tenant_id.is_empty() {
-        return (
-            StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({"error": "tenant_id is required"})),
-        )
-            .into_response();
+    if let Err(r) = require_tenant(&query.tenant_id) {
+        return r;
     }
-    if let Err(status) = authorize_workflow_scope_extended(
+    let (tenant_id, _) = match authorize_job_route(
         &headers,
-        &expected,
-        principals.as_deref(),
-        &query.tenant_id,
-        None,
-        None,
-        None,
+        &state.store,
+        &job_id,
+        Some(&query.tenant_id),
+        JobRight::Member,
     ) {
-        return operator_auth_failure(status);
-    }
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     let after_sequence = query.after_sequence.unwrap_or(0);
     let limit = query.limit.unwrap_or(100);
     match state
         .store
-        .list_workflow_events(&query.tenant_id, &job_id, after_sequence, limit)
+        .list_workflow_events(&tenant_id, &job_id, after_sequence, limit)
     {
         Ok(events) => {
             let next_after_sequence = events
@@ -433,7 +384,7 @@ pub async fn workflow_events_handler(
                 .unwrap_or(after_sequence);
             Json(serde_json::json!({
                 "job_id": job_id,
-                "tenant_id": query.tenant_id,
+                "tenant_id": tenant_id,
                 "events": events,
                 "next_after_sequence": next_after_sequence
             }))
@@ -451,9 +402,12 @@ pub async fn workflow_events_handler(
 pub struct WorkflowClaimRequest {
     tenant_id: String,
     attempt_id: String,
+    /// The worker's own label. The lease is bound to the authenticated caller, not to this.
     worker_id: String,
     lease_id: String,
     lease_ttl_ms: Option<i64>,
+    /// Approval to use up. Needed for every task that is not declared `read_only`.
+    approval_id: Option<String>,
     event_id: String,
 }
 
@@ -486,29 +440,46 @@ fn current_epoch_ms() -> i64 {
 }
 
 /// WFR-6: `POST /v1/nexus/workflows/:job_id/tasks/:task_id/claim`.
+///
+/// Answers 409 when the task cannot be taken now, and 403 when it needs an approval that the claim does not bring
+/// or that does not fit. SECURITY: the approval check is in the ledger, in the same transaction as the claim.
 pub async fn workflow_task_claim_handler(
     State(state): State<AppState>,
     Path((job_id, task_id)): Path<(String, String)>,
     headers: HeaderMap,
     Json(req): Json<WorkflowClaimRequest>,
 ) -> Response {
-    if let Err(r) = authorize_job_route(&headers, &state.store, &job_id, Some(&req.tenant_id)) {
-        return r;
-    }
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        Some(&req.tenant_id),
+        JobRight::Member,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     let now_ms = current_epoch_ms();
     let ttl_ms = req.lease_ttl_ms.unwrap_or(60_000).clamp(1_000, 3_600_000);
+    let refused = |status: StatusCode, message: &str| {
+        (status, Json(serde_json::json!({ "error": message }))).into_response()
+    };
     match state.store.claim_workflow_task(
-        &req.tenant_id,
-        &job_id,
-        &task_id,
-        &req.attempt_id,
-        &req.worker_id,
-        &req.lease_id,
-        now_ms,
-        now_ms.saturating_add(ttl_ms),
-        &req.event_id,
+        caller.as_actor(),
+        &WorkflowClaim {
+            tenant_id: &tenant_id,
+            job_id: &job_id,
+            task_id: &task_id,
+            attempt_id: &req.attempt_id,
+            worker_id: &req.worker_id,
+            lease_id: &req.lease_id,
+            approval_id: req.approval_id.as_deref(),
+            now_ms,
+            lease_expires_at_ms: now_ms.saturating_add(ttl_ms),
+            event_id: &req.event_id,
+        },
     ) {
-        Ok(Some(att)) => Json(serde_json::json!({
+        Ok(WorkflowClaimOutcome::Claimed(att)) => Json(serde_json::json!({
             "job_id": att.job_id,
             "task_id": att.task_id,
             "attempt_id": att.attempt_id,
@@ -518,16 +489,19 @@ pub async fn workflow_task_claim_handler(
             "status": att.status,
         }))
         .into_response(),
-        Ok(None) => (
+        Ok(WorkflowClaimOutcome::NotAvailable) => refused(
             StatusCode::CONFLICT,
-            Json(serde_json::json!({"error": "task not ready or not owned by tenant"})),
-        )
-            .into_response(),
-        Err(_) => (
-            StatusCode::BAD_REQUEST,
-            Json(serde_json::json!({"error": "invalid workflow claim request"})),
-        )
-            .into_response(),
+            "task not ready or not owned by tenant",
+        ),
+        Ok(WorkflowClaimOutcome::ApprovalRequired) => refused(
+            StatusCode::FORBIDDEN,
+            "this task is not declared read_only: it needs an approval, name it in approval_id",
+        ),
+        Ok(WorkflowClaimOutcome::ApprovalRefused) => refused(
+            StatusCode::FORBIDDEN,
+            "the approval does not fit this task, is used or expired, or was given by this worker",
+        ),
+        Err(_) => refused(StatusCode::BAD_REQUEST, "invalid workflow claim request"),
     }
 }
 
@@ -538,14 +512,22 @@ pub async fn workflow_lease_renew_handler(
     headers: HeaderMap,
     Json(req): Json<WorkflowRenewRequest>,
 ) -> Response {
-    if let Err(r) = authorize_job_route(&headers, &state.store, &job_id, Some(&req.tenant_id)) {
-        return r;
-    }
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        Some(&req.tenant_id),
+        JobRight::Member,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     let now_ms = current_epoch_ms();
     let ttl_ms = req.lease_ttl_ms.unwrap_or(60_000).clamp(1_000, 3_600_000);
     let new_exp = now_ms.saturating_add(ttl_ms);
     match state.store.renew_workflow_lease(
-        &req.tenant_id,
+        &caller.name,
+        &tenant_id,
         &job_id,
         &task_id,
         &req.attempt_id,
@@ -582,12 +564,20 @@ pub async fn workflow_attempt_complete_handler(
     headers: HeaderMap,
     Json(req): Json<WorkflowCompleteRequest>,
 ) -> Response {
-    if let Err(r) = authorize_job_route(&headers, &state.store, &job_id, Some(&req.tenant_id)) {
-        return r;
-    }
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        Some(&req.tenant_id),
+        JobRight::Member,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     let now_ms = current_epoch_ms();
     match state.store.complete_workflow_attempt(
-        &req.tenant_id,
+        &caller.name,
+        &tenant_id,
         &job_id,
         &task_id,
         &req.attempt_id,
@@ -605,7 +595,9 @@ pub async fn workflow_attempt_complete_handler(
         .into_response(),
         Ok(false) => (
             StatusCode::CONFLICT,
-            Json(serde_json::json!({"error": "attempt not active or lease mismatch"})),
+            Json(
+                serde_json::json!({"error": "attempt not active, lease expired, or owned by another worker"}),
+            ),
         )
             .into_response(),
         Err(_) => (
@@ -656,8 +648,13 @@ fn current_unix_ms() -> Result<i64, Response> {
     })
 }
 
+/// True when `supplied` is the token of this entry and the entry is in force.
+/// SECURITY: a name that starts with `operator:` or `system:` never matches, so no entry can look like the
+/// operator or the ledger itself in the event log (CWE-290).
 fn workflow_principal_matches(p: &WorkflowPrincipal, supplied: &str, now_ms: i64) -> bool {
     if p.principal.trim().is_empty()
+        || p.principal.starts_with("operator:")
+        || p.principal.starts_with("system:")
         || p.revoked
         || p.expires_at_ms.is_some_and(|exp| exp <= now_ms)
     {
@@ -677,18 +674,20 @@ fn workflow_principal_matches(p: &WorkflowPrincipal, supplied: &str, now_ms: i64
     !p.token.is_empty() && crate::server::token_eq(p.token.as_bytes(), supplied.as_bytes())
 }
 
-/// WFR-4: Authorizes an ingress or job route against SHA-256 or literal principals with revocation,
-/// expiry, tenant, owner, project, and policy-snapshot bindings; falls back cleanly to `NEXUS_MANAGEMENT_TOKEN`
-/// only when `NEXUS_WORKFLOW_PRINCIPALS` is unset.
-pub fn authorize_workflow_scope_extended(
+/// WFR-4: Authenticates the caller of a workflow-v1 route and checks what it may touch.
+///
+/// The management token is looked at first and may do everything, whether `NEXUS_WORKFLOW_PRINCIPALS` is set or
+/// not. Any other token must belong to an entry that is in force and that allows tenant, owner, project and
+/// policy snapshot of `scope` (an empty project or policy list allows all of the entry's tenants).
+///
+/// Errors: 403 for a foreign origin or a scope that is not allowed, 401 for everything else.
+/// SECURITY: deny by default; an unreadable principal list lets nobody in but the operator (CWE-863, NIST AC-3).
+pub fn authorize_workflow_scope(
     headers: &HeaderMap,
     management_token: &str,
     principals_json: Option<&str>,
-    tenant_id: &str,
-    owner_id: Option<&str>,
-    project_id: Option<&str>,
-    policy_snapshot_id: Option<&str>,
-) -> Result<String, StatusCode> {
+    scope: WorkflowScope<'_>,
+) -> Result<WorkflowCaller, StatusCode> {
     if let Some(origin) = headers.get(header::ORIGIN) {
         if !origin
             .to_str()
@@ -697,100 +696,118 @@ pub fn authorize_workflow_scope_extended(
             return Err(StatusCode::FORBIDDEN);
         }
     }
+    if has_management_token(headers, management_token) {
+        return Ok(WorkflowCaller {
+            name: OPERATOR_NAME.into(),
+            operator: true,
+        });
+    }
+    let supplied = extract_token(headers);
+    let raw = principals_json.map(str::trim).unwrap_or("");
+    if supplied.is_empty() || raw.is_empty() {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    let Ok(principals) = serde_json::from_str::<Vec<WorkflowPrincipal>>(raw) else {
+        return Err(StatusCode::UNAUTHORIZED);
+    };
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .ok()
         .and_then(|d| i64::try_from(d.as_millis()).ok())
-        .unwrap_or(0);
-    if let Some(raw) = principals_json {
-        let trimmed = raw.trim();
-        if !trimmed.is_empty() {
-            let Ok(principals) = serde_json::from_str::<Vec<WorkflowPrincipal>>(trimmed) else {
-                return Err(StatusCode::UNAUTHORIZED);
-            };
-            let supplied = extract_token(headers);
-            if supplied.is_empty() {
-                return Err(StatusCode::UNAUTHORIZED);
-            }
-            let matched = principals
-                .iter()
-                .find(|p| workflow_principal_matches(p, supplied, now_ms))
-                .ok_or(StatusCode::UNAUTHORIZED)?;
-            if !tenant_id.is_empty() && !matched.tenants.iter().any(|t| t == tenant_id) {
-                return Err(StatusCode::FORBIDDEN);
-            }
-            if let Some(owner) = owner_id {
-                if matched.principal != owner {
-                    return Err(StatusCode::FORBIDDEN);
-                }
-            }
-            if let Some(proj) = project_id {
-                if !matched.projects.is_empty() && !matched.projects.iter().any(|p| p == proj) {
-                    return Err(StatusCode::FORBIDDEN);
-                }
-            }
-            if let Some(pol) = policy_snapshot_id {
-                if !matched.policy_snapshots.is_empty()
-                    && !matched.policy_snapshots.iter().any(|s| s == pol)
-                {
-                    return Err(StatusCode::FORBIDDEN);
-                }
-            }
-            return Ok(matched.principal.clone());
-        }
+        // SECURITY: without a clock no entry with an expiry is in force (CWE-613).
+        .unwrap_or(i64::MAX);
+    let matched = principals
+        .iter()
+        .find(|p| workflow_principal_matches(p, supplied, now_ms))
+        .ok_or(StatusCode::UNAUTHORIZED)?;
+    let listed_or_open = |list: &[String], wanted: Option<&str>| {
+        list.is_empty() || wanted.is_none_or(|w| list.iter().any(|x| x == w))
+    };
+    let allowed = scope
+        .tenant_id
+        .is_none_or(|t| matched.tenants.iter().any(|x| x == t))
+        && scope.owner_id.is_none_or(|o| matched.principal == o)
+        && listed_or_open(&matched.projects, scope.project_id)
+        && listed_or_open(&matched.policy_snapshots, scope.policy_snapshot_id);
+    if !allowed {
+        return Err(StatusCode::FORBIDDEN);
     }
-    if has_management_token(headers, management_token) {
-        Ok("operator:management".into())
-    } else {
-        Err(StatusCode::UNAUTHORIZED)
-    }
+    Ok(WorkflowCaller {
+        name: matched.principal.clone(),
+        operator: false,
+    })
 }
 
+/// How close a caller has to be to a job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum JobRight {
+    /// Tenant, project and policy snapshot of the job are on the caller's lists: read, work, store files, judge.
+    Member,
+    /// The job is the caller's own (or the caller is the operator): cancel, revoke a lease, approve a task.
+    Owner,
+}
+
+fn job_not_found() -> Response {
+    (
+        StatusCode::NOT_FOUND,
+        Json(serde_json::json!({"error": "workflow job not found"})),
+    )
+        .into_response()
+}
+
+fn require_tenant(tenant_id: &str) -> Result<(), Response> {
+    if tenant_id.is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "tenant_id is required"})),
+        )
+            .into_response());
+    }
+    Ok(())
+}
+
+/// Authorizes one call on a stored job. Returns the job's tenant and the caller.
+///
+/// SECURITY: the caller is authenticated before the store is asked, so an unknown job id tells nothing to a
+/// stranger; then the check is made again with tenant, project and policy snapshot of the STORED job, never with
+/// what the request says about them (CWE-639, OWASP API1 broken object level authorization).
 fn authorize_job_route(
     headers: &HeaderMap,
     store: &nexus_store::NexusStore,
     job_id: &str,
     expected_tenant: Option<&str>,
-) -> Result<(String, String), Response> {
+    right: JobRight,
+) -> Result<(String, WorkflowCaller), Response> {
     let expected = std::env::var("NEXUS_MANAGEMENT_TOKEN").unwrap_or_default();
     let principals = std::env::var("NEXUS_WORKFLOW_PRINCIPALS").ok();
-    // Authenticate caller before querying the store so unknown job IDs do not leak as 404 to unauthenticated probes.
-    authorize_workflow_scope_extended(
-        headers,
-        &expected,
-        principals.as_deref(),
-        expected_tenant.unwrap_or(""),
-        None,
-        None,
-        None,
-    )
-    .map_err(operator_auth_failure)?;
-    let owner_tenant = store
-        .get_workflow_run_tenant_for_operator(job_id)
-        .map_err(|_| operator_auth_failure(StatusCode::BAD_REQUEST))?
-        .ok_or_else(|| {
+    let check = |scope: WorkflowScope<'_>| {
+        authorize_workflow_scope(headers, &expected, principals.as_deref(), scope)
+            .map_err(operator_auth_failure)
+    };
+    check(WorkflowScope {
+        tenant_id: expected_tenant,
+        ..WorkflowScope::default()
+    })?;
+    let job = store
+        .get_workflow_run_scope(job_id)
+        .map_err(|_| {
             (
-                StatusCode::NOT_FOUND,
-                Json(serde_json::json!({"error": "workflow job not found"})),
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({"error": "invalid workflow identity"})),
             )
                 .into_response()
-        })?;
-    if let Some(req_t) = expected_tenant {
-        if req_t != owner_tenant {
-            return Err(operator_auth_failure(StatusCode::FORBIDDEN));
-        }
+        })?
+        .ok_or_else(job_not_found)?;
+    if expected_tenant.is_some_and(|t| t != job.tenant_id) {
+        return Err(operator_auth_failure(StatusCode::FORBIDDEN));
     }
-    let actor = authorize_workflow_scope_extended(
-        headers,
-        &expected,
-        principals.as_deref(),
-        &owner_tenant,
-        None,
-        None,
-        None,
-    )
-    .map_err(operator_auth_failure)?;
-    Ok((owner_tenant, actor))
+    let caller = check(WorkflowScope {
+        tenant_id: Some(&job.tenant_id),
+        owner_id: (right == JobRight::Owner).then_some(job.owner_id.as_str()),
+        project_id: Some(&job.project_id),
+        policy_snapshot_id: Some(&job.policy_snapshot_id),
+    })?;
+    Ok((job.tenant_id, caller))
 }
 
 #[derive(Debug, Deserialize)]
@@ -807,18 +824,23 @@ pub async fn workflow_cancel_handler(
     headers: HeaderMap,
     Json(req): Json<WorkflowCancelRequest>,
 ) -> Response {
-    let (tenant_id, actor) =
-        match authorize_job_route(&headers, &state.store, &job_id, req.tenant_id.as_deref()) {
-            Ok(v) => v,
-            Err(r) => return r,
-        };
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        req.tenant_id.as_deref(),
+        JobRight::Owner,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     let now_ms = match current_unix_ms() {
         Ok(t) => t,
         Err(r) => return r,
     };
     match state
         .store
-        .cancel_workflow_run(&tenant_id, &job_id, &req.event_id, &actor, now_ms)
+        .cancel_workflow_run(&tenant_id, &job_id, &req.event_id, &caller.name, now_ms)
     {
         Ok(Some(v)) => (
             StatusCode::OK,
@@ -853,11 +875,16 @@ pub async fn workflow_lease_revoke_handler(
     headers: HeaderMap,
     Json(req): Json<WorkflowRevokeLeaseRequest>,
 ) -> Response {
-    let (tenant_id, actor) =
-        match authorize_job_route(&headers, &state.store, &job_id, req.tenant_id.as_deref()) {
-            Ok(v) => v,
-            Err(r) => return r,
-        };
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        req.tenant_id.as_deref(),
+        JobRight::Owner,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     let now_ms = match current_unix_ms() {
         Ok(t) => t,
         Err(r) => return r,
@@ -868,7 +895,7 @@ pub async fn workflow_lease_revoke_handler(
         &task_id,
         &req.attempt_id,
         &req.event_id,
-        &actor,
+        &caller.name,
         now_ms,
     ) {
         Ok(true) => (
@@ -909,11 +936,16 @@ pub async fn workflow_artifact_upload_handler(
     headers: HeaderMap,
     Json(req): Json<WorkflowArtifactUploadRequest>,
 ) -> Response {
-    let (tenant_id, actor) =
-        match authorize_job_route(&headers, &state.store, &job_id, req.tenant_id.as_deref()) {
-            Ok(v) => v,
-            Err(r) => return r,
-        };
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        req.tenant_id.as_deref(),
+        JobRight::Member,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     if req.ttl_ms <= 0
         || req.payload_hex.len() > 2 * nexus_store::workflow::MAX_WORKFLOW_ARTIFACT_BYTES
     {
@@ -946,7 +978,7 @@ pub async fn workflow_artifact_upload_handler(
         expires_at_ms,
         now_ms,
         &req.event_id,
-        &actor,
+        &caller.name,
     ) {
         Ok(meta) => (
             StatusCode::CREATED,
@@ -969,8 +1001,13 @@ pub async fn workflow_artifact_download_handler(
     Query(q): Query<WorkflowTenantQuery>,
 ) -> Response {
     let expected_t = (!q.tenant_id.is_empty()).then_some(q.tenant_id.as_str());
-    let (tenant_id, _actor) = match authorize_job_route(&headers, &state.store, &job_id, expected_t)
-    {
+    let (tenant_id, _) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        expected_t,
+        JobRight::Member,
+    ) {
         Ok(v) => v,
         Err(r) => return r,
     };
@@ -1039,18 +1076,24 @@ pub struct WorkflowApprovalGrantRequest {
     pub event_id: String,
 }
 
-/// WFR-9: `POST /v1/nexus/workflows/:job_id/approvals` — records a strictly bound operator approval.
+/// WFR-9: `POST /v1/nexus/workflows/:job_id/approvals`: the owner of the job (or the operator) approves one task.
+/// `operation`, `target` and `args_digest_hex` are `kind`, `task_id` and `task_sha256` of the status route.
 pub async fn workflow_approval_grant_handler(
     State(state): State<AppState>,
     Path(job_id): Path<String>,
     headers: HeaderMap,
     Json(req): Json<WorkflowApprovalGrantRequest>,
 ) -> Response {
-    let (tenant_id, actor) =
-        match authorize_job_route(&headers, &state.store, &job_id, req.tenant_id.as_deref()) {
-            Ok(v) => v,
-            Err(r) => return r,
-        };
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        req.tenant_id.as_deref(),
+        JobRight::Owner,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     if req.ttl_ms <= 0 {
         return (
             StatusCode::BAD_REQUEST,
@@ -1070,7 +1113,7 @@ pub async fn workflow_approval_grant_handler(
         &req.operation,
         &req.args_digest_hex,
         &req.target,
-        &actor,
+        &caller.name,
         expires_at_ms,
         now_ms,
         &req.event_id,
@@ -1102,23 +1145,30 @@ pub struct WorkflowVerificationRequest {
     pub event_id: String,
 }
 
-/// WFR-9: `POST /v1/nexus/workflows/:job_id/verify` — records an independent verification verdict.
+/// WFR-9: `POST /v1/nexus/workflows/:job_id/verify`: records a verdict. `passed` and `failed` are refused from a
+/// caller that worked on the task, and `passed` without evidence that is stored in the job.
 pub async fn workflow_verify_handler(
     State(state): State<AppState>,
     Path(job_id): Path<String>,
     headers: HeaderMap,
     Json(req): Json<WorkflowVerificationRequest>,
 ) -> Response {
-    let (tenant_id, actor) =
-        match authorize_job_route(&headers, &state.store, &job_id, req.tenant_id.as_deref()) {
-            Ok(v) => v,
-            Err(r) => return r,
-        };
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        req.tenant_id.as_deref(),
+        JobRight::Member,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
     let now_ms = match current_unix_ms() {
         Ok(t) => t,
         Err(r) => return r,
     };
     match state.store.record_workflow_verification(
+        caller.as_actor(),
         &tenant_id,
         &job_id,
         &req.verification_id,
@@ -1126,7 +1176,6 @@ pub async fn workflow_verify_handler(
         &req.outcome,
         &req.summary,
         req.evidence_sha256.as_deref(),
-        &actor,
         &req.event_id,
         now_ms,
     ) {
@@ -1146,10 +1195,19 @@ pub async fn workflow_verify_handler(
 }
 
 /// `POST /nexus/workflows/execute` handler.
+///
+/// SECURITY: with the approval gate on (`NEXUS_MCP_NX_EXEC=1`) it asks for the same Origin and management token as
+/// `POST /nexus/tools/execute`, and every step that writes or deletes asks the gate (CWE-862, NIST AC-3).
 pub async fn workflows_execute_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<WorkflowRequest>,
-) -> Result<impl IntoResponse, ProxyError> {
+) -> Result<Response, ProxyError> {
+    if crate::mcp_nx::exec_gate::enabled() {
+        if let Some(refusal) = super::mcp_nx::guard(&headers) {
+            return Ok(refusal);
+        }
+    }
     let tuning = state.current_tuning().await;
     let resp = if state.mcp_gateway.is_some() {
         execute_gateway_workflow(req, &state).await
@@ -1164,7 +1222,7 @@ pub async fn workflows_execute_handler(
             &tuning,
         )
     };
-    Ok(Json(resp))
+    Ok(Json(resp).into_response())
 }
 
 async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> WorkflowResponse {
@@ -1239,8 +1297,20 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             };
         }
 
+        // SECURITY: the proxy's own approval gate asks here as for a single call, so a one-step workflow is no way
+        // around it (CWE-862).
+        let call_id = format!("wf-step-{workflow_run_id}-{idx}");
+        let stopped = crate::mcp_nx::exec_gate::stop_step(
+            &session_id,
+            policy_name,
+            &side_effect_level,
+            &step.args,
+            step.mcp_nx_approval.as_ref(),
+            &call_id,
+        );
+
         let tool_req = ToolExecuteRequest {
-            tool_call_id: Some(format!("wf-step-{workflow_run_id}-{idx}")),
+            tool_call_id: Some(call_id),
             session_id: Some(session_id.clone()),
             tool_name: tool_name.to_string(),
             args: step.args.clone(),
@@ -1258,7 +1328,9 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             approval_id: step.approval_id.clone(),
             ask: None,
         };
-        let step_resp = if virtual_tool {
+        let step_resp = if let Some(answer) = stopped {
+            answer
+        } else if virtual_tool {
             execute_tool_pipeline_tuned(
                 tool_req,
                 &state.store,
@@ -1291,8 +1363,9 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             }
         };
 
-        // The gateway holds this step for the owner's yes: nothing ran and nothing failed, so the run is paused
-        // there. The step's result carries the approval id; the caller sends the remaining steps again with it.
+        // The gateway or the proxy's gate holds this step for a person's yes: nothing ran and nothing failed, so the
+        // run is paused there. The step's result carries the approval id; the caller sends the remaining steps again
+        // with it.
         let held = step_resp.error.as_deref() == Some(APPROVAL_REQUIRED);
         let status = if step_resp.success {
             "completed"
@@ -1372,74 +1445,74 @@ mod workflow_ingress_auth_tests {
         );
     }
 
+    /// What NEXUS Desktop sends (tested against the same file in claude-rust/core/src/endpoints.rs) is what these
+    /// routes accept; every request type refuses unknown and missing fields.
     #[test]
-    fn wfr6_dispatch_lifecycle_enforces_claim_renew_and_complete() {
-        let store = nexus_store::NexusStore::open_in_memory().unwrap();
-        let run = nexus_store::workflow::NewWorkflowRun {
-            job_id: "job-wfr6".into(),
-            tenant_id: "tenant-1".into(),
-            owner_id: "owner-1".into(),
-            project_id: "proj-1".into(),
-            policy_snapshot_id: "pol-1".into(),
-            contract_json: r#"{"schema_version":"1.0"}"#.into(),
-            created_at_ms: 100,
-            tasks: vec![nexus_store::workflow::NewWorkflowTask {
-                task_id: "step-1".into(),
-                kind: "read".into(),
-                initial_status: "ready".into(),
-                depends_on_json: "[]".into(),
-                task_json: r#"{"task_id":"step-1"}"#.into(),
-            }],
-        };
-        store.create_workflow_run(&run).unwrap();
-        let att = store
-            .claim_workflow_task(
-                "tenant-1", "job-wfr6", "step-1", "a1", "w1", "l1", 100, 200, "e1",
-            )
-            .unwrap()
-            .unwrap();
-        assert_eq!(att.status, "leased");
-        assert!(store
-            .claim_workflow_task("tenant-1", "job-wfr6", "step-1", "a2", "w2", "l2", 110, 210, "e2")
-            .unwrap()
-            .is_none());
-        assert!(store
-            .renew_workflow_lease(
-                "tenant-1", "job-wfr6", "step-1", "a1", "w1", "l1", 150, 300, "e3"
-            )
-            .unwrap());
-        assert!(store
-            .complete_workflow_attempt(
-                "tenant-1", "job-wfr6", "step-1", "a1", "w1", "l1", true, None, 200, "e4"
-            )
-            .unwrap());
+    fn desktop_calls_fit_the_request_types() {
+        let example: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../registry/examples/workflow-v1/desktop-calls.example.json"
+        ))
+        .unwrap();
+        let body = |action: &str| example[action]["body"].clone();
+        serde_json::from_value::<WorkflowCancelRequest>(body("workflowV1Cancel")).unwrap();
+        serde_json::from_value::<WorkflowApprovalGrantRequest>(body("workflowV1Approve")).unwrap();
+        serde_json::from_value::<WorkflowVerificationRequest>(body("workflowV1Verify")).unwrap();
+        assert_eq!(example.as_object().unwrap().len(), 3);
     }
 
+    /// The rules for tenant, owner, project, policy snapshot, reserved names and the operator, on one list.
     #[test]
-    fn wfr4_principal_enforces_tenant_and_owner_isolation() {
-        let principals = r#"[{"principal":"alice","token":"tok-alice","tenants":["tenant-a"]}]"#;
-        let mut headers = HeaderMap::new();
+    fn principals_reach_only_their_own_scope_and_the_operator_reaches_all() {
+        let principals = r#"[
+            {"principal":"alice","token":"tok-alice","tenants":["tenant-a"],"projects":["p1"],"policy_snapshots":["v1"]},
+            {"principal":"operator:management","token":"tok-fake","tenants":["tenant-a"]},
+            {"principal":"old","token":"tok-old","tenants":["tenant-a"],"expires_at_ms":1000}
+        ]"#;
+        let scope = |tenant, owner, project, policy| WorkflowScope {
+            tenant_id: tenant,
+            owner_id: owner,
+            project_id: project,
+            policy_snapshot_id: policy,
+        };
+        let ask = |token: &str, principals: Option<&str>, wanted: WorkflowScope<'_>| {
+            let mut headers = HeaderMap::new();
+            if !token.is_empty() {
+                headers.insert(
+                    header::AUTHORIZATION,
+                    format!("Bearer {token}").parse().unwrap(),
+                );
+            }
+            authorize_workflow_scope(&headers, "tok-op", principals, wanted).map(|c| c.operator)
+        };
+        let own = scope(Some("tenant-a"), Some("alice"), Some("p1"), Some("v1"));
+        assert_eq!(ask("tok-alice", Some(principals), own), Ok(false));
+        for foreign in [
+            scope(Some("tenant-b"), None, None, None),
+            scope(Some("tenant-a"), Some("bob"), None, None),
+            scope(Some("tenant-a"), None, Some("p2"), None),
+            scope(Some("tenant-a"), None, Some("p1"), Some("v2")),
+        ] {
+            assert_eq!(
+                ask("tok-alice", Some(principals), foreign),
+                Err(StatusCode::FORBIDDEN),
+                "{foreign:?}"
+            );
+        }
+        // Nobody, a wrong token, a reserved name, an expired entry, and a list that cannot be read.
+        for token in ["", "nope", "tok-fake", "tok-old"] {
+            assert_eq!(
+                ask(token, Some(principals), own),
+                Err(StatusCode::UNAUTHORIZED),
+                "{token}"
+            );
+        }
         assert_eq!(
-            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("alice")),
+            ask("tok-alice", Some("{bad"), own),
             Err(StatusCode::UNAUTHORIZED)
         );
-        headers.insert(header::AUTHORIZATION, "Bearer tok-alice".parse().unwrap());
-        assert_eq!(
-            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("alice")),
-            Ok(AuthSubject::Principal("alice".into()))
-        );
-        assert_eq!(
-            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-b", Some("alice")),
-            Err(StatusCode::FORBIDDEN)
-        );
-        assert_eq!(
-            authorize_workflow_tenant(&headers, "", Some(principals), "tenant-a", Some("bob")),
-            Err(StatusCode::FORBIDDEN)
-        );
-        // Malformed principals JSON fails closed.
-        assert_eq!(
-            authorize_workflow_tenant(&headers, "", Some("{bad"), "tenant-a", Some("alice")),
-            Err(StatusCode::UNAUTHORIZED)
-        );
+        // The operator gets in with and without a list, also when the list cannot be read.
+        for list in [None, Some(principals), Some("{bad")] {
+            assert_eq!(ask("tok-op", list, own), Ok(true), "{list:?}");
+        }
     }
 }

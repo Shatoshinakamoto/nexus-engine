@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac8c02c74e76f891a80384fa03718791f31a3515a6f4b4ce25975b4870fc9e9c",
+   "size": 1655
+  },
+  "command.txt": {
+   "sha256": "ce4ee15e9edfdbfdf57ea089fa533010ee99bba678fb3e79ac466c38c13a75a5",
+   "size": 419
+  },
+  "environment.md": {
+   "sha256": "1e7ec0b32d62d637758e3cdc7dad90a56ada30bc7b3b531188d00f9712e98408",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "a985df4c54f8213034391d91da860b6a9320613bd7a2edf4952d6cdb72cbd960",
+   "size": 15557
+  },
+  "results/summary.txt": {
+   "sha256": "d73d8c3f04035ad5d5ce6748fb19720ab13fbd8ed6041f9dac403e14c0641072",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "824e248a1715e9cfb8e17d216bab07a633f70d26fa19b9b4862a20e884083975",
+  "run_id": "2026-12-26_163921Z_e2e_1b4a4da"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1b4a4da53d53365410d976f435f896dff1488f11",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T16:40:41Z",
+  "dirty": false,
+  "duration_s": 235.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_164041Z_site_1b4a4da",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 68,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Whole engine site at desktop and phone size, final content of the large site pull request",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

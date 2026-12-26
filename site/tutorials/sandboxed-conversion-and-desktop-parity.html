@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sandboxed Model Conversion &amp; Desktop Parity · NEXUS Engine</title>
-<meta name="description" content="Convert untrusted checkpoints inside a Linux seccomp-BPF child sandbox (UNX-SEC-03), enforce fidelity thresholds (UNX-QA-12), and use all 52 Universal .nxm desktop parity surfaces (DR-01..DR-52).">
+<title>Open a PyTorch model safely, and what the desktop app can do · NEXUS Engine</title>
+<meta name="description" content="Turn a PyTorch model file into a safe format inside a restricted helper program, try it with a file that carries a hidden command, and see which commands have a screen in the desktop app.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Sandboxed Model Conversion &amp; Desktop Parity">
-<meta property="og:description" content="Convert untrusted checkpoints inside a Linux seccomp-BPF child sandbox (UNX-SEC-03), enforce fidelity thresholds (UNX-QA-12), and use all 52 Universal .nxm desktop parity surfaces (DR-01..DR-52).">
+<meta property="og:title" content="Open a PyTorch model safely, and what the desktop app can do">
+<meta property="og:description" content="Turn a PyTorch model file into a safe format inside a restricted helper program, try it with a file that carries a hidden command, and see which commands have a screen in the desktop app.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -33,54 +33,193 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
-<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">.dbrt Database Containers &amp; Embodied Memory</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Blind Fact Vault &amp; Embodied Faculties (EMB-17..34)</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html" aria-current="page">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
-<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Ask a question about a very long document</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html" aria-current="page">Open a PyTorch model safely, and what the desktop app can do</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>Sandboxed Model Conversion &amp; Desktop Parity</span></p>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>Open a PyTorch model safely, and what the desktop app can do</span></p>
 <article class="content prose">
-<h1 id="sandboxed-model-conversion--desktop-parity">Sandboxed Model Conversion &amp; Desktop Parity</h1>
-<p>This tutorial shows how NEXUS converts untrusted third-party model checkpoints safely using <strong><code>UNX-SEC-03</code> child-side seccomp-BPF hardening</strong>, enforces <strong><code>UNX-QA-12</code> fidelity thresholds</strong>, and exposes the complete <strong><code>DR-01</code>..<code>DR-52</code> Universal <code>.nxm</code> desktop parity</strong> surface.</p>
-<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Third-party model files (especially pickle-based <code>.pt</code>/<code>.bin</code> checkpoints) are treated as untrusted input. Before the converter parses a single byte of checkpoint data, the child process installs a Linux seccomp-BPF filter that permanently blocks <code>execve</code>, networking, file deletion, and write/create <code>openat</code> calls at the kernel boundary.</p>
-</div></aside>
-<h2 id="1-run-the-sandboxed-converter-test-suite">1. Run the sandboxed converter test suite</h2>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Verify live kernel seccomp-BPF enforcement in a forked child process</span>
-cargo <span class="hljs-built_in">test</span> -p nexus-runtime --lib sandboxed_converter -- --nocapture</code></pre></div>
-<p>What the live kernel test proves (<code>HistoryTest/runs/2026-12-10_021339Z_unx-sec03-child-hardening_b253fe1</code>):</p>
-<ul>
-<li><code>PR_SET_NO_NEW_PRIVS</code> + <code>SECCOMP_SET_MODE_FILTER</code> installs cleanly.</li>
-<li><code>execve(&quot;/bin/true&quot;)</code> fails with <code>EPERM</code>.</li>
-<li><code>openat(..., O_WRONLY | O_CREAT)</code> fails with <code>EPERM</code>.</li>
-<li><code>unlink(...)</code> fails with <code>EPERM</code>.</li>
-<li><code>socket(AF_INET, SOCK_STREAM, 0)</code> fails with <code>EPERM</code>.</li>
-</ul>
-<h2 id="2-inspect-model-capabilities-fit-and-composite-parts">2. Inspect model capabilities, fit, and composite parts</h2>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Explain any local model&#x27;s detected format, roles, and capability chips (DR-01..DR-08)</span>
-curl -s <span class="hljs-string">&quot;http://127.0.0.1:11436/nexus/models/explain?path=my-model.nxm&quot;</span>
+<h1 id="open-a-pytorch-model-safely-and-what-the-desktop-app-can-do">Open a PyTorch model safely, and what the desktop app can do</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Steps 1 to 4 ran on a Linux cloud computer with a fresh build and with the public download. An archived run covers the converter on Windows, but not these lines. The table in step 5 was read from the source code of the app.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/sandbox-os-airlock.html">See it move: A closed space for code from a chat</a><a class="pill pill-lab" href="../lab/file-formats.html">See it move: Inside a .nxm model file</a><a class="pill" href="../reference/files/helper-sandbox-calls.html">Full reference: System calls of the helper sandboxes</a><a class="pill" href="../reference/specs/unx-backend-protocol-and-isolation.html">Full reference: UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a><a class="pill" href="../reference/features/claude-desktop.html">Full reference: NEXUS Desktop (redesign): the Tauri app and its interface</a></p></div>
 
-<span class="hljs-comment"># Inspect the declared runtime HTTP API surface (DR-37)</span>
-curl -s http://127.0.0.1:11436/v1/nexus/api/surface</code></pre></div>
-<h2 id="3-desktop-parity-contracts-dr-01dr-52">3. Desktop Parity Contracts (<code>DR-01</code>..<code>DR-52</code>)</h2>
-<p>All 52 desktop parity requirements are backed by strictly-typed, fail-closed contracts in <code>claude-ui/src/lib/unxParity.ts</code>, <code>runtimeLoad.ts</code>, <code>links.ts</code>, <code>setup.ts</code>, and <code>documentAnswer.ts</code>:</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> claude-ui
-npm <span class="hljs-built_in">test</span>          <span class="hljs-comment"># 458+ unit &amp; contract tests including DR-09..DR-52</span>
-npm run build     <span class="hljs-comment"># TypeScript strict check + Vite production bundle</span></code></pre></div>
-<p>Key desktop safeguards verified by the contract suite:</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Some model files are like a parcel that can contain a wound-up spring: open it the usual way, and something jumps out.
+Files of the program library <strong>PyTorch</strong> are of this kind. They can carry commands that run when the file is opened.
+NEXUS opens them in a separate room, takes out only the numbers and writes these into a safe file. You do this with a
+small real model, and then with a file that has a trap in it.</p>
+</div></aside>
+<h2 id="what-you-need">What you need</h2>
 <ul>
-<li><strong>Off-loopback API exposure (<code>DR-17</code>)</strong>: off by default; binding outside <code>127.0.0.1</code>/<code>localhost</code>/<code>::1</code> requires a 16+ character API key and displays an explicit warning.</li>
-<li><strong><code>nexus://</code> link handler (<code>DR-50</code>)</strong>: off until enabled in Settings; rejects <code>..</code> and <code>%2e</code> before URL normalization and shows a read-only proposal before any action runs.</li>
-<li><strong>Voice &amp; identifiable-people consent (<code>DR-25</code>, <code>DR-43</code>)</strong>: fail-closed without explicit recorded consent, with revocation quarantine tracking.</li>
-<li><strong>Unverified productions (<code>DR-46</code>)</strong>: always badged <code>&quot;produced here, not verified&quot;</code> until a conformance run passes.</li>
+<li>The programs in a folder <code>bin</code>, from <a href="run-the-runtime.html">Start the NEXUS runtime</a>, and <code>curl</code> (on Windows <code>curl.exe</code>).</li>
+<li>For step 4, <a href="https://www.python.org" rel="noopener noreferrer" class="ext">Python</a>.</li>
 </ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Can it convert PyTorch files?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux, x86-64 processor</td>
+<td>Yes, also with the public download</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Only when <code>nexus-s2-converter.exe</code> lies beside the runtime. It comes from the source code (<code>cargo build --release -p nexus-runtime</code>), not with the public download</td>
+</tr>
+<tr>
+<td>Mac and others</td>
+<td>No. The runtime refuses, because it has no closed room there</td>
+</tr>
+</tbody>
+</table></div>
+<p>It runs only when you ask for it. A PyTorch file that merely lies in your models folder is never opened.</p>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Get a small PyTorch model<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>This model writes children's stories. It has three files, 10 MB together. In PowerShell the first line is
+<code>$U = &quot;https://...&quot;</code>:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">U=https://huggingface.co/Maykeye/TinyLLama-v0/resolve/main
+curl -L --create-dirs -o workshop/toy/config.json <span class="hljs-variable">$U</span>/config.json
+curl -L -o workshop/toy/tokenizer.model <span class="hljs-variable">$U</span>/tokenizer.model
+curl -L -o workshop/toy/pytorch_model.bin <span class="hljs-variable">$U</span>/pytorch_model.bin
+./bin/nexus-runtime serve --models-dir workshop</code></pre></div>
+<p><code>curl http://127.0.0.1:11436/api/tags</code> lists the models. <code>toy</code> is not among them, because the runtime does not open its
+PyTorch file.</p>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Convert it<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>In a second window:</p>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="Linux"><div class="code-title">Linux</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/converter/sandboxed -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;source&quot;: &quot;toy/pytorch_model.bin&quot;, &quot;output_name&quot;: &quot;model&quot;, &quot;format&quot;: &quot;pytorch-bin&quot;}&#x27;</span></code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/nexus/converter/sandboxed <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> `
+  <span class="hljs-literal">-Body</span> <span class="hljs-string">&#x27;{&quot;source&quot;: &quot;toy/pytorch_model.bin&quot;, &quot;output_name&quot;: &quot;model&quot;, &quot;format&quot;: &quot;pytorch-bin&quot;}&#x27;</span></code></pre></div>
+</div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"converter":"bundled","outcome":"completed","result":{"exit_code":0,"input_len":9269994, ...
+ "output_len":9251688, ... "stderr_tail":"converted 83 tensors to safetensors"}}</code></pre></div>
+<p>A <strong>tensor</strong> is a table of numbers. All 83 are now in <code>workshop/toy/model.safetensors</code>, a format that holds only numbers.
+The original stays. Look at the word <code>outcome</code>: a refused file is reported there. If you use a
+<code>NEXUS_MANAGEMENT_TOKEN</code>, add <code>-H &quot;Authorization: Bearer &lt;your token&gt;&quot;</code>.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Ask the model<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>On Windows use the lines of <a href="first-chat.html">Your first chat request</a>.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;toy&quot;, &quot;temperature&quot;: 0, &quot;max_tokens&quot;: 40,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Once upon a time&quot;}]}&#x27;</span></code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"content":" \"I'm too dark!\"\nMom smiled and said, \"Yes, you can go to the park. ..."</code></pre></div>
+<p>English, but not very sensible: the model is tiny.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Try a file with a trap<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Save this as <code>trap.py</code> and run it with Python. It makes a file that looks like a PyTorch model. Whoever
+opens it with Python's own reader starts the command inside. This command is harmless: it writes a file <code>it-ran.txt</code>.</p>
+<div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> os, pickle, zipfile
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Trap</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__reduce__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> (os.system, (<span class="hljs-string">&quot;echo it ran &gt; it-ran.txt&quot;</span>,))
+
+os.makedirs(<span class="hljs-string">&quot;workshop/trap&quot;</span>, exist_ok=<span class="hljs-literal">True</span>)
+<span class="hljs-keyword">with</span> zipfile.ZipFile(<span class="hljs-string">&quot;workshop/trap/pytorch_model.bin&quot;</span>, <span class="hljs-string">&quot;w&quot;</span>) <span class="hljs-keyword">as</span> z:
+    z.writestr(<span class="hljs-string">&quot;archive/data.pkl&quot;</span>, pickle.dumps({<span class="hljs-string">&quot;weight&quot;</span>: Trap()}, protocol=<span class="hljs-number">2</span>))</code></pre></div>
+<p>Now send the request of step 2 with <code>&quot;source&quot;: &quot;trap/pytorch_model.bin&quot;</code>:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"outcome":"converter-failed","reason":"the converter exited with 2; the output was not accepted
+ (diagnostics: refused: the checkpoint holds no tensors this converter can read)"}</code></pre></div>
+<p>No <code>it-ran.txt</code> appeared. The helper reads such a file as data and never carries out what is in it. When we opened the same
+file with Python's <code>pickle.loads</code>, the command ran.</p>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>See what the desktop app can do<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>NEXUS Desktop is <a href="../learn/desktop-cogentic-and-safeguards.html">built from the source code</a>. It has a screen for many commands, not for all:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What you want</th>
+<th>Command or address</th>
+<th>In the desktop app</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Talk to a model</td>
+<td><code>nexus-runtime run</code></td>
+<td><strong>Chat</strong></td>
+</tr>
+<tr>
+<td>Make a <code>.nexus</code> file from GGUF or safetensors</td>
+<td><code>nexus-ollama compile</code></td>
+<td><strong>Models › Model Workshop</strong>, step <strong>Convert</strong></td>
+</tr>
+<tr>
+<td>Grow a model, train an add-on</td>
+<td><code>nexus-runtime grow</code>, <code>train-lora</code></td>
+<td>There too, <strong>Grow</strong> and <strong>Train LoRA</strong></td>
+</tr>
+<tr>
+<td>Ask a long document</td>
+<td><code>nexus-runtime sweep</code></td>
+<td><strong>Chat</strong>, button <strong>Answer from a document</strong></td>
+</tr>
+<tr>
+<td>Run a big model in slices</td>
+<td><code>nexus-ollama slice-plan</code>, <code>slice-run</code></td>
+<td><strong>Model Workshop</strong>, step <strong>Big models</strong></td>
+</tr>
+<tr>
+<td>Share with other computers</td>
+<td><code>nexus-runtime swarm</code></td>
+<td><strong>Swarm &amp; Graph</strong></td>
+</tr>
+<tr>
+<td>Convert a PyTorch file</td>
+<td>The address of step 2</td>
+<td>Not yet</td>
+</tr>
+<tr>
+<td>Measure the speed of a model</td>
+<td><code>nexus-runtime bench</code></td>
+<td>No button. <strong>Chat</strong> shows the speed of each answer</td>
+</tr>
+<tr>
+<td>Find out the licence of a model</td>
+<td><code>nexus-runtime licence-detect</code></td>
+<td>No button</td>
+</tr>
+<tr>
+<td>Teach a small model with a bigger one</td>
+<td><code>nexus-runtime distil</code></td>
+<td>No button</td>
+</tr>
+</tbody>
+</table></div>
+<p>Only the app starts and stops the services with a button, and stores your chats encrypted.</p>
+</div></section>
+<h2 id="how-the-helper-is-kept-apart">How the helper is kept apart</h2>
+<ul>
+<li>It gets the open file and a place for the result, and nothing else from the runtime: no settings, no keys.</li>
+<li><strong>Linux:</strong> a filter in the system refuses it the network and other programs. Before it reads the first byte, it also gives up
+writing files. Memory and time are limited.</li>
+<li><strong>Windows:</strong> it runs in an AppContainer, the kind of box that Store apps use.</li>
+<li>The result must be a real safetensors file. An existing file is never replaced.</li>
+</ul>
+<p>On a Windows PC, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md" rel="noopener noreferrer" class="src-link">26 of 26 checks passed</a>, also with
+this small model and with harmful files. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_064122Z_s2-converter-pc_3bc0b48/RUN.md" rel="noopener noreferrer" class="src-link">The try before</a>
+had failed 16 of 22.</p>
+<aside class="callout honest"><p class="callout-title">What is not covered</p><div class="callout-body">
+<ul>
+<li>On Linux the filter is no complete isolation: the helper could still read other files of your account.</li>
+<li>It reads files made with <code>torch.save</code>. Keras, TensorFlow and ONNX files are not converted.</li>
+<li>A safe format does not make the answers right.</li>
+<li>The PowerShell request ran in PowerShell 7 on Linux only.</li>
+</ul>
+</div></aside>
+<p>Next: <a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits helper programs</a>, or <a href="../learn/file-formats.html">which format is good for what</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/fact-vault-and-blind-form-filling.html"><span>Previous</span>Blind Fact Vault &amp; Embodied Faculties (EMB-17..34)</a><a class="pager-next" href="../tutorials/peer-swarm-and-network-training.html"><span>Next</span>Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/fact-vault-and-blind-form-filling.html"><span>Previous</span>Fill in a form without showing the model your data</a><a class="pager-next" href="../tutorials/peer-swarm-and-network-training.html"><span>Next</span>Look at the peer network on one computer</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-run-the-sandboxed-converter-test-suite">1. Run the sandboxed converter test suite</a></li><li class="toc-l2"><a href="#2-inspect-model-capabilities-fit-and-composite-parts">2. Inspect model capabilities, fit, and composite parts</a></li><li class="toc-l2"><a href="#3-desktop-parity-contracts-dr-01dr-52">3. Desktop Parity Contracts (DR-01..DR-52)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Get a small PyTorch model</a></li><li class="toc-l3"><a href="#step-2">2. Convert it</a></li><li class="toc-l3"><a href="#step-3">3. Ask the model</a></li><li class="toc-l3"><a href="#step-4">4. Try a file with a trap</a></li><li class="toc-l3"><a href="#step-5">5. See what the desktop app can do</a></li><li class="toc-l2"><a href="#how-the-helper-is-kept-apart">How the helper is kept apart</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

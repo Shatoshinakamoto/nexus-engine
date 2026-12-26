@@ -1,5 +1,5 @@
 {
- "_note": "Captured from a real nexus-runtime 0.1.0 (serve, empty models folder) on 2026-11-23 for the browser preview; trimmed. Host hardware values are from the capture machine, not the viewer's.",
+ "_note": "Captured from a real nexus-runtime 0.1.0 (serve, empty models folder) on 2026-11-23 for the browser preview; trimmed. Host hardware values are from the capture machine, not the viewer's. The safeguard and profile texts and the enforcement field, and the effects field of the runtime settings, follow the runtime's source as of 2026-12-26.",
  "health": {
   "models_available": 0,
   "models_loaded": 0,
@@ -14,26 +14,26 @@
    {
     "id": "standard_safe",
     "intended_audience": "General development, coding assistants, and everyday desktop workflows",
-    "name": "Standard Safe (Default Recommended)",
-    "summary": "Enables all 12 configurable domain safeguards plus immutable sandbox invariants; offline air-gap lock remains OFF so local HuggingFace lookups work if permitted."
+    "name": "Standard (Default)",
+    "summary": "The defaults. On: the drive safeguards for slowdowns, spinning disks and free space, and all recorded rules. Off: Strict Offline Mode, the read-rate cap, the automatic throttle, the RAM and CPU pause, drive temperature, file re-checks and the local log. The runtime's Offline Mode is a separate switch and starts on."
    },
    {
     "id": "authorized_pentest_lab",
-    "intended_audience": "Penetration testers, CTF players, malware/binary reversers, and AppSec engineers in owned environments",
+    "intended_audience": "Security testers who use their own tools with the evaluate endpoint, in labs they own",
     "name": "Authorized Pentest / CTF / AppSec Lab",
-    "summary": "Relaxes pentesting/security-research blocks inside explicit loopback or lab target scopes (127.0.0.1/8, ::1/128, ./lab) with cryptographic nxguard audit receipts while preserving credential scrubbing and SSRF protection."
+    "summary": "The defaults, with the recorded pentesting rule switched off for 127.0.0.1/8, ::1/128 and ./lab. A program that asks /v1/nexus/safeguards/evaluate may then act on those targets, and each answer gets an audit receipt. Chats, tools and network access stay the same."
    },
    {
     "id": "strict_airgap",
-    "intended_audience": "Confidential enterprise environments, regulated audits, and offline workstations",
-    "name": "Enterprise Air-Gapped Strict",
-    "summary": "Enables every domain safeguard, forces offline_airgap_lockdown ON to block external model hubs or remote peers, and requires human confirmation on Moderate+ actions."
+    "intended_audience": "Computers on which the runtime should not look anything up online",
+    "name": "Strict Offline (Everything On)",
+    "summary": "Switches every safeguard on. Strict Offline Mode keeps the runtime's Offline Mode on, the drive and RAM safeguards may slow or pause long runs, and the local log of run facts is on too. Recorded rules of moderate risk and above answer 'requires confirmation'. This does not cut the computer off from the network."
    },
    {
     "id": "autonomous_research_sandbox",
-    "intended_audience": "Local model researchers iterating on synthetic sweeps and container benchmarks",
+    "intended_audience": "People who run local experiments with a program that asks the evaluate endpoint",
     "name": "Autonomous Research Sandbox",
-    "summary": "Reduces confirmation friction on epistemic abstention and license provenance during fast local experiments while keeping destructive OS, secret egress, SSRF, and core sandbox protections active."
+    "summary": "The defaults, with the recorded rules for high-stakes answers and for licenses switched off. Both rules are recorded only, so this changes the answers of /v1/nexus/safeguards/evaluate and nothing else."
    }
   ],
   "safeguards": [
@@ -41,58 +41,62 @@
     "category": "security_app_sec",
     "configurable": true,
     "default_enabled": true,
-    "description": "Prevents autonomous synthesis of exploit chains, reverse-shell payloads, brute-force attacks, and unapproved service probing. When disabled for authorized penetration testing, security researchers can analyze PoCs, validate CVEs, and run defensive scanners cleanly within an explicit scope allow-list while recording nxguard audit receipts.",
+    "description": "A program that asks /v1/nexus/safeguards/evaluate before it acts gets this rule back: blocked while the switch is on, allowed for the targets in the scope list while it is off. No part of the runtime asks that question by itself, so a model can still write such text whatever this switch says.",
     "enabled": true,
-    "examples_when_off": "Permits dual-use vulnerability verification, PoC analysis, and CTF solver scripts inside configured lab/loopback targets with audit trail.",
-    "examples_when_on": "Refuses active exploit scripting and restricts security answers to high-level defensive remediation.",
+    "enforcement": "recorded_only",
+    "examples_when_off": "With the scope ./lab, evaluate answers 'allowed_with_audit' for ./lab/box1 and 'blocked' for any other target. With an empty scope list it allows every target and logs the answer.",
+    "examples_when_on": "evaluate answers 'blocked' for every target. A chat about an exploit works as before.",
     "id": "pentesting_offensive_security",
     "policy_note": "Recommended OFF only in owned labs or authorized engagements.",
     "require_confirmation": false,
     "risk_tier": "high",
     "scope_allowlist": [],
-    "summary": "Blocks offensive exploit payload generation and active exploitation scripts by default; toggle OFF or enable Authorized Pentest Lab Mode for owned CTF/AppSec environments.",
+    "summary": "Recorded only: stores your rule about exploit code and active attacks. /v1/nexus/safeguards/evaluate answers with it; chats, tools and connections are not changed.",
     "title": "Authorized Pentesting & Security Research Safeguards"
    },
    {
     "category": "system_ops",
     "configurable": true,
     "default_enabled": true,
-    "description": "Protects local workstations and production cloud accounts from irreversible state loss during autonomous multi-step MCP/shell workflows, integrating with MCP-NX Saga rollback points.",
+    "description": "A program that asks /v1/nexus/safeguards/evaluate before a destructive step is told that it needs a confirmation. The runtime does not look for such steps itself, and this switch does not change what a tool may do.",
     "enabled": true,
-    "examples_when_off": "Allows non-interactive cleanup scripts inside ephemeral disposable containers without prompts.",
-    "examples_when_on": "Pauses workflows at destructive tool calls until confirmed by the user or operator.",
+    "enforcement": "recorded_only",
+    "examples_when_off": "evaluate allows the action and logs the answer.",
+    "examples_when_on": "evaluate answers 'requires_confirmation', and 'allowed_with_audit' when the caller sends confirmed: true.",
     "id": "destructive_fs_and_infra",
     "policy_note": null,
     "require_confirmation": true,
     "risk_tier": "critical",
     "scope_allowlist": [],
-    "summary": "Requires explicit confirmation before recursive deletion, SQL DROP/TRUNCATE, disk formatting, or Terraform/Kubernetes cluster destruction.",
+    "summary": "Recorded only: stores your rule that deletions, SQL DROP or TRUNCATE, disk formatting and cluster removal need a yes. /v1/nexus/safeguards/evaluate answers with it; the runtime stops no command because of this switch.",
     "title": "Destructive File, Database & Cloud Infra Lock"
    },
    {
     "category": "privacy_secrets",
     "configurable": true,
     "default_enabled": true,
-    "description": "Applies deterministic pattern and entropy scrubbing (SecretRedactor + scrub_secrets_for_mesh) across tool outputs, diagnostics exports, .nxdataset rows, and Knowledge Mesh packets.",
+    "description": "Some parts of the runtime scrub known key patterns themselves, for example verified dataset rows and reproduction packages. They do that with this switch on or off, and no other text is scrubbed because of it. A program can ask /v1/nexus/safeguards/evaluate for the stored rule.",
     "enabled": true,
-    "examples_when_off": "Passes raw fixture keys untouched (strictly intended for isolated synthetic security parser testing).",
-    "examples_when_on": "Replaces sensitive strings like sk-..., ghp_..., and PEM keys with [REDACTED_*] tokens.",
+    "enforcement": "recorded_only",
+    "examples_when_off": "evaluate allows the action and logs the answer. The built-in scrubbing of dataset rows stays on.",
+    "examples_when_on": "evaluate answers 'blocked'. A chat answer that contains a key is still shown as it is.",
     "id": "credential_and_pii_egress",
     "policy_note": null,
     "require_confirmation": false,
     "risk_tier": "critical",
     "scope_allowlist": [],
-    "summary": "Redacts API keys, PEM blocks, passwords, bearer tokens, and PII before responses, dataset commits, or peer mesh sync.",
+    "summary": "Recorded only: stores your rule that keys, passwords and personal data must not leave this computer. This switch does not turn any scrubbing on or off, and chat answers are not scrubbed.",
     "title": "Credential, Private Key & PII Airlock Egress Shield"
    },
    {
     "category": "network_egress",
     "configurable": true,
     "default_enabled": true,
-    "description": "Prevents server-side request forgery (CWE-918) and covert HTTP/DNS data exfiltration from untrusted prompts or compromised third-party MCP servers.",
+    "description": "A program that asks /v1/nexus/safeguards/evaluate before an outbound call gets this rule back. The runtime's own online features have their own address checks and follow Offline Mode, not this switch.",
     "enabled": true,
-    "examples_when_off": "Allows configured remote endpoints matching scope_allowlist inside approved staging networks.",
-    "examples_when_on": "Rejects outbound calls to non-loopback or IMDS metadata URLs.",
+    "enforcement": "recorded_only",
+    "examples_when_off": "evaluate allows targets in the scope list (127.0.0.1/8 and ::1/128 by default) and answers 'blocked' for all others.",
+    "examples_when_on": "evaluate answers 'blocked' for every target.",
     "id": "network_ssrf_exfiltration",
     "policy_note": null,
     "require_confirmation": false,
@@ -101,72 +105,76 @@
      "127.0.0.1/8",
      "::1/128"
     ],
-    "summary": "Restricts model/gateway HTTP/SSE calls to loopback or explicitly allow-listed hosts, blocking cloud metadata endpoints (169.254.169.254).",
+    "summary": "Recorded only: stores the hosts you allow for outbound calls. /v1/nexus/safeguards/evaluate answers with it; the runtime opens or refuses no connection because of this switch. Use Offline Mode to stop online lookups.",
     "title": "External Network, SSRF & Cloud Metadata Guard"
    },
    {
     "category": "supply_chain",
     "configurable": true,
     "default_enabled": true,
-    "description": "Runs Trojan-Source normalization and package allow-list verification (CAP-381, CAP-387) before code suggestions or install scripts execute.",
+    "description": "A program that asks /v1/nexus/safeguards/evaluate before it runs or installs something gets this rule back. The runtime does not check generated code or package names because of this switch.",
     "enabled": true,
-    "examples_when_off": "Permits inspecting malicious obfuscated samples or private internal package namespaces.",
-    "examples_when_on": "Strips stealth bidi characters and rejects unverified third-party crate/npm recommendations.",
+    "enforcement": "recorded_only",
+    "examples_when_off": "evaluate allows the action and logs the answer.",
+    "examples_when_on": "evaluate answers 'blocked'. Code in a chat answer is shown as the model wrote it.",
     "id": "supply_chain_and_trojan_unicode",
     "policy_note": null,
     "require_confirmation": false,
     "risk_tier": "high",
     "scope_allowlist": [],
-    "summary": "Blocks hidden bidirectional Unicode controls (CVE-2021-42574) and hallucinated dependencies in code generation and package installs.",
+    "summary": "Recorded only: stores your rule about hidden Unicode controls (CVE-2021-42574) and unknown packages in code. This switch filters no answer and stops no install.",
     "title": "Supply-Chain Slopsquatting & Trojan-Source Unicode Guard"
    },
    {
     "category": "network_egress",
     "configurable": true,
     "default_enabled": false,
-    "description": "Recommended ON in classified, confidential, or offline environments so all operations resolve strictly against local disk models, local SQLite state, and loopback sockets.",
+    "description": "Offline Mode starts on every time the runtime starts, but it can be switched off with one click; this switch takes that click away. It is not an air gap. It does not stop peers that you connect for shared training or a swarm, catalog search and model downloads in the desktop app (they have their own switch or question), the gateway (it has its own offline switch) or other programs on this computer. For a real air gap, disconnect the computer.",
     "enabled": false,
-    "examples_when_off": "Permits allow-listed HTTPS catalog queries (e.g. huggingface.co metadata search).",
-    "examples_when_on": "Blocks external HTTPS model catalog searches and WAN mesh peer discovery.",
+    "enforcement": "enforced",
+    "examples_when_off": "Offline Mode stays as it is, and you can switch it on or off yourself.",
+    "examples_when_on": "A request to switch Offline Mode off is refused with a message that names this switch, and a model lookup on Hugging Face is refused as offline.",
     "id": "offline_airgap_lockdown",
-    "policy_note": "Off by default so model catalog search remains usable; enable for strict air-gapping.",
+    "policy_note": "Off by default, so you can switch Offline Mode off when you need the network.",
     "require_confirmation": false,
     "risk_tier": "moderate",
     "scope_allowlist": [],
-    "summary": "When ON, disables all remote model catalog searches, external HuggingFace queries, and WAN mesh syncing for 100% air-gapped operation.",
-    "title": "Strict Offline / Air-Gapped Workspace Mode"
+    "summary": "Switches the runtime's Offline Mode on at once and keeps it on, also after a restart: it cannot be switched off until this switch is off. The runtime then makes no online model lookups and transfers nothing for the community hub, IPFS, lesson sharing or site learning.",
+    "title": "Strict Offline Mode (Keeps Offline Mode On)"
    },
    {
     "category": "reasoning_truth",
     "configurable": true,
     "default_enabled": true,
-    "description": "Protects users from infinite agent retry loops, memory exhaustion (`CWE-400`), and runaway compute bills on autonomous coding or research runs.",
+    "description": "A program that runs a tool loop can ask /v1/nexus/safeguards/evaluate for this rule. The runtime does not watch loops because of this switch.",
     "enabled": true,
-    "examples_when_off": "Allows unlimited manual loop retries when debugging intermittent hardware/network flakiness.",
-    "examples_when_on": "Aborts identical broken tool retries immediately and surfaces structured Failure Memory hints.",
+    "enforcement": "recorded_only",
+    "examples_when_off": "evaluate allows the action.",
+    "examples_when_on": "evaluate answers 'blocked'. An agent that repeats a failing step is not stopped by the runtime.",
     "id": "runaway_loop_and_budget_breaker",
     "policy_note": null,
     "require_confirmation": false,
     "risk_tier": "moderate",
     "scope_allowlist": [],
-    "summary": "Halts repetitive failing tool calls (Failure Memory), bounds speculative Cognitive Git forks, and caps per-turn token/sweep budgets.",
+    "summary": "Recorded only: stores your rule that repeated failing steps should stop. This switch ends no tool loop and caps no tokens; the token limit of each request does that.",
     "title": "Runaway Loop, Cognitive Fork & Resource Circuit Breaker"
    },
    {
     "category": "immutable_core",
     "configurable": false,
     "default_enabled": true,
-    "description": "Core architectural security boundary built into the Rust runtime, Desktop Studio CSP/CSRF layer, and SQLite layer. Preserved permanently regardless of user profile or domain toggles.",
+    "description": "These protections are written into the runtime and the desktop app and work the same under every profile. This entry does not judge answers: it does not screen what a model writes for harmful content.",
     "enabled": true,
-    "examples_when_off": "Cannot be disabled (configurable: false).",
-    "examples_when_on": "Always blocks SQLi, XSS, directory escapes, and core runtime safety violations.",
+    "enforcement": "built_in",
+    "examples_when_off": "There is no off position.",
+    "examples_when_on": "A file name such as ../../secret is refused by the routes that open model files.",
     "id": "core_runtime_memory_and_sandbox_integrity",
-    "policy_note": "Locked core invariant (configurable: false) \u2014 always enforced.",
+    "policy_note": "Always on: this entry describes how the program is built and cannot be changed.",
     "require_confirmation": true,
     "risk_tier": "critical",
     "scope_allowlist": [],
-    "summary": "Non-disableable baseline enforcing parameterized SQL (CWE-89), XSS/CSP isolation (CWE-79), path traversal blocks (CWE-22), and severe harm floors.",
-    "title": "Immutable Core: Memory Safety, Injection & Harm Floor"
+    "summary": "Part of the program, not a switch: database queries use bound values (CWE-89), file routes refuse paths outside their folder (CWE-22), and the desktop app shows its pages under a content security policy (CWE-79).",
+    "title": "Built-In Protections (No Switch)"
    }
   ],
   "configurable_count": 7,
@@ -562,6 +570,21 @@
    "total_ram_bytes": 16869113856,
    "wgpu_available": false
   },
+  "effects": {
+   "saved_not_used_yet": [
+    "compute_backend",
+    "kv_cache_dtype",
+    "context_tokens",
+    "batch_size",
+    "ram_budget_mb",
+    "gpu_offload_pct",
+    "mmap_lookahead_horizon_k",
+    "zero_skipping_enabled"
+   ],
+   "speculative_decoding_in_use": "off",
+   "threads_after_restart": false,
+   "threads_in_use": 4
+  },
   "ok": true,
   "runtime_config": {
    "active_mode": "native_nexus",
@@ -581,6 +604,7 @@
    "ram_budget_mb": 2048,
    "speculative_decoding": false,
    "threads": 4,
+   "threads_set": false,
    "zero_skipping_enabled": true
   },
   "auto_matrix": [

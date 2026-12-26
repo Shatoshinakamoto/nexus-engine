@@ -1808,7 +1808,7 @@ fn validate_binding(components: &[CompositeComponent], binding: &CompositeBindin
     let find = |id: &str| components.iter().find(|c| c.id == id);
     let Some(from) = find(&binding.from_component) else {
         return fmt_err(format!(
-            "binding references unknown component '{}' (invalid binding refused with a reason, `UNX-CMP-03`)",
+            "binding references unknown component '{}' (the binding is invalid and was refused)",
             binding.from_component
         ));
     };
@@ -2441,6 +2441,22 @@ pub fn parse_directory_superblock(dir_bytes: &[u8]) -> Result<NxmV21Directory> {
     Ok(directory)
 }
 
+/// The format name of an `.nxm` file for lists: `nxm-v2.1` when Page 0 holds a v2.1 locator slot, else `nxm-v2`. Both
+/// kinds have the same magic, so the magic alone cannot tell them apart.
+///
+/// This is a label and no check: it reads only the start of the file. [`open_composite`] and [`verify_composite`]
+/// decide whether the composite is valid. A file that cannot be read keeps the general name.
+pub fn nxm_format_name(path: &Path) -> &'static str {
+    let mut head = [0u8; SLOT_B_OFFSET + LOCATOR_MAGIC.len()];
+    let read = File::open(path).and_then(|mut file| file.read_exact(&mut head));
+    let locator_at = |at: usize| head[at..at + LOCATOR_MAGIC.len()] == LOCATOR_MAGIC[..];
+    if read.is_ok() && (locator_at(SLOT_A_OFFSET) || locator_at(SLOT_B_OFFSET)) {
+        "nxm-v2.1"
+    } else {
+        "nxm-v2"
+    }
+}
+
 #[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
     let mut file = File::open(path)?;
@@ -2456,7 +2472,7 @@ pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
     }
     // SECURITY (UNX-CON-12): v2.1 forbids legacy per-segment encryption.
     if page0[8] != 0 {
-        return fmt_err("UNX-CON-12: encrypted_segments_mask != 0 is forbidden in .nxm v2.1");
+        return fmt_err("encrypted_segments_mask != 0 is forbidden in .nxm v2.1");
     }
     if page0[9..16].iter().any(|&b| b != 0)
         || page0[176..512].iter().any(|&b| b != 0)
@@ -2517,7 +2533,7 @@ pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
                 if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&seg0) {
                     if v.get("nxm_profile").and_then(|x| x.as_str()) == Some("2.1-composite") {
                         return fmt_err(
-                            "UNX-SR-07: extension lost — SEG 0 declares 2.1-composite but both Page 0 locator slots are empty",
+                            "extension lost — SEG 0 declares 2.1-composite but both Page 0 locator slots are empty",
                         );
                     }
                 }
@@ -2638,9 +2654,7 @@ pub fn verify_composite(
         let mut tail = vec![0u8; win as usize];
         f.read_exact(&mut tail)?;
         if contains_zip_eocd(&tail) {
-            return fmt_err(
-                "UNX-SR-02: ZIP End-Of-Central-Directory polyglot signature found in tail",
-            );
+            return fmt_err("ZIP End-Of-Central-Directory polyglot signature found in tail");
         }
     }
 
@@ -2764,7 +2778,7 @@ pub fn add_component(
             .is_some_and(|loc| loc == "remote");
         if is_remote {
             return fmt_err(format!(
-                "component '{}' carries subject.location=remote and can never make this composite available; download it first or add it as optional (UNX-DET-16)",
+                "component '{}' carries subject.location=remote and can never make this composite available; download it first or add it as optional",
                 component.id
             ));
         }
@@ -5744,7 +5758,7 @@ fn validate_non_overlapping_extents(
         }
         if a_end > b_start {
             return fmt_err(format!(
-                "UNX-SR-01: overlapping container extents '{a_name}' [{a_start}..{a_end}) and '{b_name}' [{b_start}..{b_end})"
+                "overlapping container extents '{a_name}' [{a_start}..{a_end}) and '{b_name}' [{b_start}..{b_end})"
             ));
         }
     }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   buildProviderCapacityOffer,
@@ -39,4 +40,14 @@ test("NEXUS Desktop provider capacity builder matches cross-repo v1 contract", (
   assert.equal(res.reach.path, "relay");
   assert.equal(isPublicEndpointUrl("https://169.254.169.254/meta", true), false);
   assert.equal(chooseReachPath({ direct_urls: [], rendezvous_urls: [], relay_urls: [] }).path, "unavailable");
+});
+
+test("the provider capacity card says that it is a preview and claims no protection", () => {
+  const card = readFileSync(new URL("../src/components/ProviderCapacityCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /This offer is not saved, sent or published, and NEXUS does not enforce these limits yet/);
+  assert.match(card, /not tested/);
+  // No address is filled in for the person, and nothing promises an undisturbed window.
+  assert.match(card, /rendezvousUrl: "",/);
+  assert.match(card, /relayUrl: "",/);
+  assert.doesNotMatch(card, /never interrupt|Validated \$|pickFolder/);
 });

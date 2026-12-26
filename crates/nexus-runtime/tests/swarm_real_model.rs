@@ -84,6 +84,8 @@ async fn manager(
         enabled: true,
         consent_version: CONSENT_VERSION,
         lan_listen: false,
+        // The test uploads slices, which is off by default.
+        seed: true,
         rendezvous: vec![rendezvous.to_string()],
         relays,
         max_disk_mb: 8 * 1024,

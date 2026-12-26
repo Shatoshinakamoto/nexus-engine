@@ -64,7 +64,9 @@ All routes below are **management routes**: when a management token is configure
 - **Overview:** isolated multi-tenant workspaces. Each `(tenant_id, workspace)` gets its own NexusStore database
   (`<models>/.workspaces/<tenant>/<workspace>/state.db`), its own cognitive git repository, its own `overlay.nxdelta`
   and a `TenantVault` whose values are sealed with keys derived from one root key
-  (`<models>/.workspaces/tenancy.key`, created 0600 on first use) and the tenant + workspace names.
+  (`<models>/.workspaces/tenancy.key`, created on first use and readable by its owner only: mode 0600 on Unix, an
+  access list with only the current user on Windows since 2026-12-26; a key that an older version made on Windows keeps
+  the permissions of its folder) and the tenant + workspace names.
 - **Bodies:** `create {"tenant_id","workspace"}`; `put {"tenant_id","workspace","key","value"}`;
   `get {"tenant_id","workspace","key"}`. An isolation probe `get` with `from_tenant`/`from_workspace` tries to open
   another workspace's sealed value with this workspace's keys and must answer `403`.

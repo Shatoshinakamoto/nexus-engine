@@ -6,12 +6,12 @@
     "deploymentEnabled": { "**": false, "site-live": true, "site-preview/**": true }
   },
   "redirects": [
-    { "source": "/wiki(\\.html)?", "destination": "/reference/", "permanent": false },
-    { "source": "/visuals(\\.html)?", "destination": "/lab/", "permanent": false },
-    { "source": "/status(\\.html)?", "destination": "/roadmap/", "permanent": false },
-    { "source": "/screenshots(\\.html)?", "destination": "/gallery/", "permanent": false },
-    { "source": "/architecture(\\.html)?", "destination": "/learn/architecture.html", "permanent": false },
-    { "source": "/whitepaper(\\.html)?", "destination": "/learn/", "permanent": false },
+    { "source": "/wiki(\\.html|/)?", "destination": "/reference/", "permanent": false },
+    { "source": "/visuals(\\.html|/)?", "destination": "/lab/", "permanent": false },
+    { "source": "/status(\\.html|/)?", "destination": "/roadmap/", "permanent": false },
+    { "source": "/screenshots(\\.html|/)?", "destination": "/gallery/", "permanent": false },
+    { "source": "/architecture(\\.html|/)?", "destination": "/learn/full-stack-architecture.html", "permanent": false },
+    { "source": "/whitepaper(\\.html|/)?", "destination": "/learn/", "permanent": false },
     { "source": "/(api|tutorials|examples)\\.html", "destination": "/$1/", "permanent": false },
     { "source": "/example/(.*)", "destination": "/examples/", "permanent": false }
   ],

@@ -25,8 +25,13 @@ verify, unless the person turns on `NEXUS_REQUIRE_PQ=1`.
 Each ML-DSA-65 key sits next to the Ed25519 key it pairs with, and the Ed25519 key stays the publisher's name in
 every trust list (`trusted_bundle_keys`, `trusted_lesson_keys`, pack `--trust`, archive `trusted_keys`).
 
-Not yet covered (next part of `NTI-106`): swarm grants (`swarm_grants`) and node identities. They are short tokens
-sent on every connection, so the size of an ML-DSA-65 signature (3,309 bytes) needs its own design.
+Swarm grants have a version 2 as well, with their own field names (`pq_alg`, `pq_issuer_key`, `pq_sig`), and there the
+person can pin the issuer's ML-DSA-65 key: see [swarm-grants.md](swarm-grants.md). No gateway that signs version 2
+grants has been tested with NEXUS yet.
+
+Not covered: node identities. The code for a second node key (`HybridNodeIdentity` in
+`crates/nexus-swarm/src/identity.rs`) and for remembering a peer's ML-DSA-65 key (`observe_pq` in `tofu.rs`) exists
+and has unit tests, but nothing in the running program uses it. Peers identify themselves with Ed25519 only.
 
 ## 2. How it works
 
@@ -71,9 +76,9 @@ list, then the format's own content checks (scope, caps, Merkle root, consent re
 
 | Threat | Control | Standard |
 |---|---|---|
-| A future quantum computer forges Ed25519 | ML-DSA-65 must also verify; a forgery needs both schemes broken | NIST FIPS 204, SP 800-131A, CNSA 2.0 hybrid transition, CWE-347 |
+| A future quantum computer forges Ed25519 | ML-DSA-65 must also verify. This stops the forger **only where the publisher's ML-DSA-65 key is pinned** (swarm grants, `grants.pq_issuers`). The formats in the table above trust a publisher by the Ed25519 key alone, and the file brings its own ML-DSA-65 key, so there someone who can forge Ed25519 can sign with an ML-DSA-65 key of their own and is accepted (see section 6) | NIST FIPS 204, SP 800-131A, CWE-347, CWE-295 |
 | A flaw in the newer ML-DSA code | The Ed25519 signature must still verify (hybrid AND) | CWE-327 |
-| Pairing a victim's Ed25519 signature with an attacker's ML-DSA key | Both public keys are inside the signed message, so each signature vouches for the other key | CWE-347 |
+| Pairing a victim's existing Ed25519 signature with an attacker's ML-DSA key | Both public keys are inside the signed message, so each signature vouches for the other key | CWE-347 |
 | Downgrade by deleting the pq fields | The v2 Ed25519 signature is over the prefixed message, not the payload, so the stripped file is not a valid v1 file; a partial pq field set is malformed, never v1 | CWE-757 |
 | A freshly forged v1 file | `NEXUS_REQUIRE_PQ=1` refuses every v1 signature (`pq_required`); unknown values of the switch count as on | CWE-636, NIST SC-13 |
 | Replaying a signature in another format | The domain label is inside the signed message | CWE-347 |
@@ -128,12 +133,18 @@ No new crate entered Cargo.lock: `nexus-pq-sign` is a workspace crate built from
 
 - **Old NEXUS builds cannot read v2 files.** Their envelopes refuse unknown fields, so a node older than 2026-12-13
   rejects bundles and packs from an upgraded node (`bad_bundle` / `bad_pack`). Upgrade both sides.
-- **Trust lists name the Ed25519 key only.** A list entry does not pin the publisher's ML-DSA-65 key yet. With
-  `NEXUS_REQUIRE_PQ` off, a v1 file forged with a broken Ed25519 key would still be accepted; turn the switch on
-  once every peer has upgraded. Pinning the ML-DSA key per trusted publisher is a follow-up.
+- **Trust lists name the Ed25519 key only.** A list entry (`trusted_bundle_keys`, `trusted_lesson_keys`, pack
+  `--trust`, archive `trusted_keys`) does not pin the publisher's ML-DSA-65 key. So these formats are not yet safe
+  against someone who can forge Ed25519: `NEXUS_REQUIRE_PQ=1` refuses v1 files, but a forger can still make a v2 file
+  with an ML-DSA-65 key of their own. Today the second signature protects against a flaw in one signature library and
+  against changed files, and it lets a pin be added later without a new format. Pinning the ML-DSA-65 key per trusted
+  publisher is not built for these formats.
 - **Size.** Each signed file grows by about 10.5 KB (two hex fields). Bundles and packs are capped by their payload,
   so this never pushes a file over its cap.
-- **Swarm grants and node identities** are still Ed25519 only (second part of `NTI-106`).
+- **Swarm grants** need a pinned ML-DSA-65 key as soon as post-quantum signatures are required. With
+  `NEXUS_REQUIRE_PQ=1` or `grants.require_pq` on and no pinned key, every grant is refused
+  (`grant-pq-required` for v1, `grant-pq-issuer-not-pinned` for v2).
+- **Node identities** are Ed25519 only: the ML-DSA-65 code for them is not in use (see section 1).
 - **Windows** key files use the same `winacl.rs` code that passed `NTI-PC-91b`, moved without changes; the cloud
   has no Windows target this time, so the build and the new key files are checked on the PC (`NTI-PC-106`).
 - **ML-DSA signatures are randomized** (FIPS 204 hedged mode), so signing the same payload twice gives two different

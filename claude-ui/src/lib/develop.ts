@@ -716,6 +716,21 @@ export function withWindowContext(a: ParsedAction, ctx: { workspaceId?: string; 
   return { ...a, payload };
 }
 
+/**
+ * True when an action of a reply is aimed at a project other than the chat's own: it names another `projectId`, or its
+ * `id` belongs to a record of another project. A new project (`projectCreate`) belongs to nobody yet and is no target.
+ * SECURITY: an answer is untrusted text (a web page or a file can steer it), so it may change only the board part of the
+ * project its chat belongs to (CWE-863, OWASP LLM01). An id that no record has is left to the shell, which refuses it.
+ */
+export function targetsOtherProject(board: DevBoard, projectId: string, a: ParsedAction): boolean {
+  if (a.action === "projectCreate") return false;
+  const p = a.payload;
+  if (p.projectId !== undefined && p.projectId !== null && p.projectId !== projectId) return true;
+  if (a.action === "projectUpdate") return typeof p.id === "string" && p.id !== projectId;
+  const lists: { id: string; projectId: string }[][] = [board.threads, board.items, board.notes, board.checks, board.credits];
+  return lists.some((l) => l.some((x) => x.id === p.id && x.projectId !== projectId));
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Converge (NTI-82): compare the attached folder with the project's acceptance lines (core develop_converge.rs).
 // ---------------------------------------------------------------------------------------------------------------

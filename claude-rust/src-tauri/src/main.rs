@@ -186,7 +186,12 @@ fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>, updates_o
         emit,
     );
     opts.separate_data_dir = separate_data_dir;
-    opts.version = handle.package_info().version.to_string();
+    // The version for people, with the commit behind it. The updater compares its own package version, not this text.
+    opts.version = format!(
+        "{} ({})",
+        handle.package_info().version,
+        claude_rust_core::BUILD_ID
+    );
     opts.shell_version = tauri::VERSION.to_string();
     opts.versions = versions(handle);
     opts.extra_program_dirs = program_dirs(handle);

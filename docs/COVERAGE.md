@@ -26,7 +26,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 30 |
 | F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 45 |
 | F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/coordinator-workflows.md` | `tests/e2e/harness.py` | 23 |
-| F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 18 |
+| F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 17 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
 | F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/features/a2a-client.md` | `tests/e2e/run_e2e.py` | 28 |
 | F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 16 |
@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 12 |
 
-**Features tracked:** 38 · **HTTP routes:** 596 (`86` proxy + `510` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 599 (`86` proxy + `513` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -585,6 +585,9 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/swarm/share/keep/stop` | yes |
 | `POST /v1/nexus/swarm/share/keepers` | yes |
 | `POST /v1/nexus/swarm/share/space` | yes |
+| `GET /v1/nexus/swarm/share/related` | NO |
+| `GET /v1/nexus/swarm/share/collection` | NO |
+| `POST /v1/nexus/swarm/share/report` | NO |
 | `GET /v1/nexus/swarm/share/installed` | yes |
 | `POST /v1/nexus/swarm/share/use` | yes |
 | `POST /v1/nexus/swarm/share/stop` | yes |
@@ -676,4 +679,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 596 routes and 13 CLI commands documented.
+**3 gap(s) found:**
+- GET /v1/nexus/swarm/share/related: missing from docs/features/nexus-runtime.md
+- GET /v1/nexus/swarm/share/collection: missing from docs/features/nexus-runtime.md
+- POST /v1/nexus/swarm/share/report: missing from docs/features/nexus-runtime.md

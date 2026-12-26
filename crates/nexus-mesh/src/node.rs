@@ -1,7 +1,8 @@
 //! File: crates/nexus-mesh/src/node.rs
 //!
 //! Purpose: opens a node's mesh folder in one call for the CLI and the runtime routes
-//! (`CAP-537`). Folder layout (all files 0600 on Unix):
+//! (`CAP-537`). Folder layout (all files 0600 on Unix; on Windows the two keys and the store are
+//! owner-only, the other files keep the permissions of the folder):
 //! `nexus-mesh.toml` (config), `identity.pk8` (node key), `master.key` (namespace master key
 //! unless `NEXUS_MESH_MASTER_KEY` is set), `mesh.db` (store), `cert.json` (this node's CA-signed
 //! certificate, optional), `pages/` (4 KiB page store).
@@ -9,7 +10,7 @@
 //! Trust boundary: the folder is owner-controlled local state.
 //!
 //! Security controls: the mesh is refused unless `enabled = true` (`mesh_disabled`, NIST CM-7);
-//! key files are created 0600 and never replaced; config is strictly validated.
+//! key files are created owner-only and never replaced; config is strictly validated.
 //!
 //! Dependencies: config, identity, namespace, store.
 

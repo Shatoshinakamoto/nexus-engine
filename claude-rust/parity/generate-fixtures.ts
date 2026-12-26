@@ -779,8 +779,8 @@ const POST_FREEZE_BODIES: unknown[] = [
   // WFR-4..9 workflow-v1 control-plane bodies: valid job_id & tenant_id, traversal rejection, extra keys dropped on approvals/verify.
   { job_id: "job_demo_01", tenant_id: "tenant_a", after_sequence: 4, limit: 25, path: "/etc/passwd" },
   { job_id: "../escape", tenant_id: "tenant_a" },
-  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", approval_id: "a1", approver_id: "owner", decision: "approved", approved_digest: "deadbeef", expires_at_ms: 9999999, extra: "drop" },
-  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", verdict: "passed", evidence_digest: "deadbeef", checks_passed: true, extra: "drop" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", approval_id: "a1", operation: "repository.write", args_digest_hex: "deadbeef", target: "t1", ttl_ms: 600000, event_id: "e1", approver_id: "owner", extra: "drop" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", verification_id: "v1", task_id: "t1", outcome: "passed", summary: "ok", evidence_sha256: "deadbeef", event_id: "e2", checks_passed: true, extra: "drop" },
   // KNOW-04 open-knowledge bodies: extra keys dropped, read-only SQL check payload.
   { query: "rust", category: "programming", destination: "index_knowledge_db", allow_non_commercial: false, require_verified_license: true, selected_ids: ["openstax-calculus-bundle"], extra: "drop" },
   { query: "SELECT gene_id FROM genes LIMIT 10", extra: "drop" },

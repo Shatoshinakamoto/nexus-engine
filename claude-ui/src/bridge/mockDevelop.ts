@@ -164,7 +164,7 @@ function seed(): DevBoard {
     items: [
       goal,
       item("todo", "Credits scan for ported code", "queued", 2),
-      item("roadmap", "NEXUS terminal CLI (code + media)", "queued", 1, { milestone: "CLI-1" }),
+      item("roadmap", "NEXUS terminal CLI (code + media)", "queued", 1, { milestone: "First release" }),
       item("plan", "Routing tiers UI", "review", 1),
     ],
     checks: [check],

@@ -52,7 +52,7 @@ export function MediaRulesCard() {
       got.refresh();
       return;
     }
-    toast(enabled ? "ok" : "info", `${mediaRuleTitle(row.rule.id)} turned ${enabled ? "on" : "off"}`, enabled ? undefined : "Until the runtime restarts. Set it at start-up with NEXUS_CHILD_SAFETY_BROAD_SCREEN for the broad screen.");
+    toast(enabled ? "ok" : "info", `${mediaRuleTitle(row.rule.id)} turned ${enabled ? "on" : "off"}`, enabled ? undefined : "Until the runtime restarts. The runtime that this app starts then has it on again.");
     got.refresh();
   };
 

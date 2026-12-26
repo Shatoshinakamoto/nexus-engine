@@ -19,6 +19,7 @@ import { configChanges } from "../shared/config-diff";
 import { candidatePaths, checkFolder, checkProgramPath, downloadBytes, parseOllamaTags } from "../shared/setup";
 import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
+import { STRICT_OFFLINE_SWITCH } from "../lib/safeguardSwitches";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import { createMockHub, readLinkDemo } from "./mockHub";
 import { createCommunityDemo, DEMO_KIT, DEMO_LISTINGS, DEMO_SHARE_CID } from "./mockCommunity";
@@ -555,18 +556,29 @@ export function createMockBridge(): Bridge {
         return ok({ findings: [], demo: true });
       case "registeredEnginesList":
         return ok({ engines: [] });
+      // Demo answers with the shape of the real proxy, for one task that needs an approval. The three changing calls
+      // check their fields as the proxy does, so a wrong field name fails in demo mode and in tests too.
       case "workflowV1Submit":
-        return ok({ accepted: true, persisted_only: true, job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued" });
+        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", event_sequence: 1, task_count: 1, execution: "persisted_only" });
       case "workflowV1Status":
-        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", tasks: [], leases: [], artifacts: [], approvals: [], verifications: [] });
+        return ok({
+          job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", version: 1,
+          tasks: [{ task_id: "demo_write", kind: "repository.write", status: "ready", side_effect_class: "write", needs_approval: true, task_sha256: "ab".repeat(32), attempt_count: 0 }],
+        });
       case "workflowV1Events":
-        return ok({ events: [] });
+        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), events: [], next_after_sequence: 0 });
       case "workflowV1Cancel":
-        return ok({ cancelled: true, job_id: String(b.job_id ?? "wf_demo_job") });
       case "workflowV1Approve":
-        return ok({ recorded: true, decision: String(b.decision ?? "approved") });
-      case "workflowV1Verify":
-        return ok({ recorded: true, verdict: String(b.verdict ?? "passed") });
+      case "workflowV1Verify": {
+        const needed = {
+          workflowV1Cancel: ["event_id"],
+          workflowV1Approve: ["approval_id", "operation", "args_digest_hex", "target", "ttl_ms", "event_id"],
+          workflowV1Verify: ["verification_id", "outcome", "summary", "event_id"],
+        }[action as "workflowV1Cancel" | "workflowV1Approve" | "workflowV1Verify"];
+        const missing = needed.filter((k) => b[k] === undefined);
+        if (missing.length > 0) return err(`Failed to deserialize the JSON body into the target type: missing field ${missing[0]}`, "E_BAD_REQUEST", 422);
+        return ok({ demo: true, job_id: String(b.job_id ?? "wf_demo_job") });
+      }
       case "r9BenchGet":
         return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
           models: [
@@ -617,6 +629,8 @@ export function createMockBridge(): Bridge {
         if (!item.configurable && b.enabled === false)
           return err(`Security violation: Safeguard '${item.title}' (${item.id}) is a locked runtime core invariant and cannot be disabled`, "E_UPSTREAM", 400);
         item.enabled = Boolean(b.enabled);
+        // Like the runtime: Strict Offline Mode switches Offline Mode on, and leaves it on when it is switched off.
+        if (item.id === STRICT_OFFLINE_SWITCH && item.enabled) offlineMode = true;
         rt.safeguards.active_profile = "custom";
         rt.safeguards.enabled_count = rt.safeguards.safeguards.filter((x) => x.enabled).length;
         return ok({
@@ -637,7 +651,8 @@ export function createMockBridge(): Bridge {
         const profile = rt.safeguards.profiles.find((x) => x.id === b.profile_id);
         if (!profile) return err("Failed to deserialize the JSON body into the target type: profile_id: unknown variant", "E_BAD_REQUEST", 422);
         rt.safeguards.active_profile = profile.id;
-        for (const x of rt.safeguards.safeguards) x.enabled = x.configurable ? (profile.id === "authorized_pentest_lab" && x.id === "pentesting_offensive_security" ? false : x.id === "offline_airgap_lockdown" ? profile.id === "strict_airgap" : true) : true;
+        for (const x of rt.safeguards.safeguards) x.enabled = x.configurable ? (profile.id === "authorized_pentest_lab" && x.id === "pentesting_offensive_security" ? false : x.id === STRICT_OFFLINE_SWITCH ? profile.id === "strict_airgap" : true) : true;
+        if (profile.id === "strict_airgap") offlineMode = true;
         rt.safeguards.enabled_count = rt.safeguards.safeguards.filter((x) => x.enabled).length;
         return ok({ status: "profile_applied", active_profile: profile.id, total_safeguards: rt.safeguards.safeguards.length, enabled_count: rt.safeguards.enabled_count, profiles: rt.safeguards.profiles, safeguards: rt.safeguards.safeguards, audit_log: [] });
       }
@@ -812,7 +827,7 @@ export function createMockBridge(): Bridge {
         if ("max_parameters" in b) next.max_parameters = b.max_parameters ?? null;
         if ("max_storage_bytes" in b) next.max_storage_bytes = b.max_storage_bytes ?? null;
         if (typeof b.min_free_disk_bytes === "number") next.min_free_disk_bytes = b.min_free_disk_bytes;
-        if (next.max_parameters === 0 || next.max_storage_bytes === 0) return { ok: false, error: "max_parameters must be 1..=1e18 (or null for no cap)", status: 422, code: "E_UPSTREAM" };
+        if (next.max_parameters === 0 || next.max_storage_bytes === 0) return { ok: false, error: "max_parameters must be 1..=1e15 (or null for no cap)", status: 422, code: "E_UPSTREAM" };
         growthLimits = next;
         return ok({ ok: true, limits: growthLimits, summary: "mock", persisted: false, models_drive_free_bytes: 500 * 2 ** 30 });
       }
@@ -1132,9 +1147,10 @@ export function createMockBridge(): Bridge {
           settings: {
             enabled: false,
             consent_accepted_version: 0,
+            // The same defaults as the runtime: only listening on the local network is on.
             lan_listen: true,
-            seed: true,
-            share_nxn: true,
+            seed: false,
+            share_nxn: false,
             share_nxu: false,
             share_diag: false,
             share_community: false,
@@ -1190,6 +1206,9 @@ export function createMockBridge(): Bridge {
         return ok({ offline_mode: offlineMode, allow_loopback_backends: true, allow_lan_p2p: false, blocked_outbound_attempts: blockedOutboundAttempts });
       case "offlineSet": {
         const b = (body ?? {}) as { offline_mode?: boolean; allow_lan_p2p?: boolean };
+        // Like the runtime: Offline Mode cannot be switched off while Strict Offline Mode is on.
+        if (b.offline_mode === false && rt.safeguards.safeguards.some((x) => x.id === STRICT_OFFLINE_SWITCH && x.enabled))
+          return err("Strict Offline Mode is on, so Offline Mode stays on. Switch Strict Offline Mode off under Safeguards first.", "E_UPSTREAM", 409);
         offlineMode = b.offline_mode ?? true;
         return ok({ offline_mode: offlineMode, allow_loopback_backends: true, allow_lan_p2p: Boolean(b.allow_lan_p2p && !offlineMode), blocked_outbound_attempts: blockedOutboundAttempts });
       }
@@ -1407,15 +1426,40 @@ export function createMockBridge(): Bridge {
         const sg = rt.safeguards.safeguards.find((x) => x.id === sgId);
         const summary = String(b.action_summary ?? "");
         const scope = typeof b.target_scope === "string" && b.target_scope.trim() ? b.target_scope.trim() : null;
-        const allowed = !sg?.enabled || (scope !== null && (sg.scope_allowlist as string[]).includes(scope)) || (!sg.require_confirmation && !/rm -rf|drop table|exploit/i.test(summary));
+        if (!sg) return err(`Invalid input: Unknown safeguard ID '${sgId}'`, "E_UPSTREAM", 400);
+        if (!summary.trim() || summary.length > 1024) return err("Invalid input: action_summary must be 1..=1024 characters", "E_UPSTREAM", 400);
+        // The runtime's own rule table (`evaluate_action`), with exact scope matches only. The words of the action do
+        // not decide anything there, so they do not here either.
+        const inScope = scope !== null && (sg.scope_allowlist as string[]).includes(scope);
+        const status = !sg.configurable
+          ? "blocked_locked_core"
+          : sg.enabled
+            ? sg.require_confirmation
+              ? b.confirmed === true
+                ? "allowed_with_audit"
+                : "requires_confirmation"
+              : "blocked"
+            : sg.scope_allowlist.length > 0
+              ? inScope
+                ? "allowed_with_audit"
+                : "blocked"
+              : sg.risk_tier === "high" || sg.risk_tier === "critical"
+                ? "allowed_with_audit"
+                : "allowed";
+        const permitted = status === "allowed" || status === "allowed_with_audit";
+        const note = sg.enforcement === "recorded_only" ? " Recorded only: the program that asked must follow this answer, the runtime does not enforce it." : "";
         return ok({
-          permitted: allowed,
-          status: allowed ? "permitted" : "blocked",
           safeguard_id: sgId,
-          requires_confirmation: Boolean(sg?.enabled && sg?.require_confirmation && !b.confirmed),
-          explanation: allowed ? "Permitted under active safeguard posture and scope rules." : `Blocked by active safeguard '${sg?.title ?? sgId}'.`,
+          status,
+          permitted,
+          enabled: sg.enabled,
+          configurable: sg.configurable,
+          risk_tier: sg.risk_tier,
+          matched_scope: inScope ? scope : null,
+          summary: sg.summary,
+          explanation: `${permitted ? "Allowed" : "Not allowed"} by the stored rule '${sg.title}'.${note}`,
           audit_receipt: `nxguard_${hex(12)}`,
-          matched_scope: scope,
+          enforcement: sg.enforcement,
         });
       }
       case "autoConfigure":
@@ -1455,6 +1499,9 @@ export function createMockBridge(): Bridge {
         const applied_fields: string[] = [];
         if (apply) {
           rt.runtimeConfig.runtime_config.threads = threads;
+          rt.runtimeConfig.runtime_config.threads_set = true;
+          // Like the runtime: a saved thread count waits for the next start.
+          rt.runtimeConfig.effects.threads_after_restart = threads !== rt.runtimeConfig.effects.threads_in_use;
           rt.runtimeConfig.runtime_config.speculative_decoding = false;
           applied_fields.push("threads", "speculative_decoding");
         }
@@ -1469,15 +1516,15 @@ export function createMockBridge(): Bridge {
             kind: "convert",
             status: "completed",
             target: outName,
-            policy: String(b.policy ?? "ternary-hybrid"),
+            policy: String(b.policy ?? "q8_0"),
             format: String(b.format ?? "nxm"),
             fidelity_report: {
               compression_ratio: 1.84,
-              mean_cosine_similarity: 0.964,
+              mean_cosine_similarity: 0.9996,
               gate_verdict: "passed",
             },
           },
-          note: "Demo conversion job finished cleanly with ternary hybrid fidelity gate.",
+          note: "Demo data: no model was converted.",
         });
       }
       // Demo answers in the real runtime's shapes (job record `{ id, state }`, result `{ report, published }`);
@@ -1667,7 +1714,12 @@ export function createMockBridge(): Bridge {
         const fileDemo = /edit the readme/i.test(last) && sys.includes("nexus-file")
           ? `\n\nHere is the change:\n\n\`\`\`nexus-file path="README.md"\n# Demo project\n\nA tiny project used by the NEXUS Desktop preview.\n\n## Build\n\nRun \`cargo build\`.\n\`\`\`\n`
           : "";
-        const words = (reply + fileDemo).split(/(?<=\s)/);
+        // Asked to add a demo goal in a Develop chat, the demo model writes the board block a real model would write.
+        const project = /"projectId":"(pj_[0-9a-f]{16})"/.exec(sys)?.[1];
+        const boardDemo = /add a demo goal/i.test(last) && project
+          ? `\n\n\`\`\`nexus-develop\n[{"action":"itemAdd","payload":{"projectId":"${project}","kind":"goal","title":"Demo goal from an answer"}}]\n\`\`\`\n`
+          : "";
+        const words = (reply + fileDemo + boardDemo).split(/(?<=\s)/);
         let i = 0;
         setTimeout(() => emit({ type: "chat", event: { streamId, type: "meta", headers: { "x-nexus-original-tokens": "4812", "x-nexus-packed-tokens": "412", "x-nexus-tokens-saved": "4400", "x-nexus-prefix-hash": "9f3c2a71b0e44d1c", "x-nexus-execution-mode": "mock" } } }), 60);
         const timer = setInterval(() => {
@@ -1706,7 +1758,7 @@ export function createMockBridge(): Bridge {
         // DR-28: a pull downloads from ollama.com, so it is refused while Offline Mode is on.
         if (offlineMode) {
           blockedOutboundAttempts += 1;
-          addAudit("models.pull", model.slice(0, 120), "declined", "Blocked by Offline Mode (DR-28)");
+          addAudit("models.pull", model.slice(0, 120), "declined", "Blocked by Offline Mode");
           return { ok: false, error: "Offline Mode is on in Settings › Privacy; model downloads are refused until it is turned off." };
         }
         const pullId = `pull_${hex(4)}`;
@@ -1733,7 +1785,7 @@ export function createMockBridge(): Bridge {
         // DR-28: a search sends the typed words to huggingface.co, so it is refused while Offline Mode is on.
         if (offlineMode) {
           blockedOutboundAttempts += 1;
-          addAudit("catalog.search", `${source} ${query}`.slice(0, 120), "declined", "Blocked by Offline Mode (DR-28)");
+          addAudit("catalog.search", `${source} ${query}`.slice(0, 120), "declined", "Blocked by Offline Mode");
           return { ok: false, items: [], error: "Offline Mode is on in Settings › Privacy; catalog search is refused until it is turned off." };
         }
         if (source === "ollama") return { ok: false, items: [], error: "Ollama has no public search API; enter a model name to pull it" };
@@ -1747,7 +1799,7 @@ export function createMockBridge(): Bridge {
         // DR-28: an update check contacts the update feed, so it is refused while Offline Mode is on.
         if (offlineMode) {
           blockedOutboundAttempts += 1;
-          addAudit("updates.check", "update feed", "declined", "Blocked by Offline Mode (DR-28)");
+          addAudit("updates.check", "update feed", "declined", "Blocked by Offline Mode");
           return { ok: false, error: "Offline Mode is on in Settings › Privacy; update checks are refused until it is turned off.", code: "E_NOT_ALLOWED" };
         }
         if (!config.privacy.allowUpdateChecks) return { ok: false, error: "Update checks are turned off in Settings › Privacy.", code: "E_PRIVACY_LOCK" };

@@ -54,6 +54,16 @@ test("demo shape passes through; junk does not throw", () => {
   assert.equal(adaptFit({ verdict: "too_large", badge_label: "Too large", reason: "r", total_estimated_bytes: 5 })?.level, "too_large");
 });
 
+test("an unknown fit is neutral, and an .nxm composite shows its version", () => {
+  const fit = adaptFit({ verdict: "unknown", badge_label: "Fit unknown", reason: "No estimate: the size of the weights is not known.", total_estimated_bytes: 0 })!;
+  assert.equal(fit.badge, "Fit unknown");
+  assert.equal(fitBadgeTone(fit.level), "neutral");
+  const nxm = (sniff: unknown) => adaptExplained({ record: { format: { container: "nxm-v2" } }, sniff })!.record?.format?.primary;
+  assert.equal(nxm({ format: "nxm-v2", format_version: "2.1" }), "nxm-v2.1");
+  assert.equal(nxm({ format: "nxm-v2" }), "nxm-v2");
+  assert.equal(nxm("junk"), "nxm-v2");
+});
+
 // UNX-DET-09 (desktop half, 2026-12-07): "Why this tag" lines come from the real record's evidence.
 test("real explain answer carries the why-this-tag evidence", () => {
   const c = adaptExplained(real)!;

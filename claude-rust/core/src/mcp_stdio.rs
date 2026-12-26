@@ -145,7 +145,8 @@ fn has_control(s: &str) -> bool {
     s.chars().any(|c| c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'))
 }
 
-/// True for an absolute folder path without `..`, `.` or control characters.
+/// True for an absolute folder path without `..`, `.` or control characters that names a folder below the root: `/`,
+/// a whole drive (`C:\`) and a whole network share are refused.
 pub fn is_absolute_folder(p: &str) -> bool {
     if p.is_empty() || p.len() > MAX_ARG_CHARS || has_control(p) {
         return false;
@@ -154,7 +155,9 @@ pub fn is_absolute_folder(p: &str) -> bool {
     // SECURITY: no `..` / `.` parts, so the shared folder is exactly what the dialog showed (CWE-22).
     path.is_absolute()
         && path.components().all(|c| matches!(c, std::path::Component::RootDir | std::path::Component::Prefix(_) | std::path::Component::Normal(_)))
-        && path.components().count() >= 2
+        // SECURITY: at least one named folder. Counting parts was not enough: on Windows the drive and the root are
+        // two parts already, so a whole drive could be shared (CWE-552, NIST AC-6).
+        && path.components().any(|c| matches!(c, std::path::Component::Normal(_)))
 }
 
 /// Checks a connector description from the window.
@@ -842,6 +845,7 @@ for line in sys.stdin:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fsutil::test_os::abs;
 
     fn ok(v: Value) -> LocalConnector {
         check_local(&v).expect("valid")
@@ -869,8 +873,8 @@ mod tests {
             ("env", json!([{"var":"lower","key":"K"}])),
             ("env", json!([{"var":"GITHUB_TOKEN","key":"bad name!"}])),
             ("folders", json!(["relative/dir"])),
-            ("folders", json!(["/home/u/../etc"])),
-            ("folders", json!(["/"])),
+            ("folders", json!([abs("/home/u/../etc")])),
+            ("folders", json!([abs("/")])),
             ("name", json!("")),
         ] {
             let mut v = base.clone();
@@ -879,10 +883,11 @@ mod tests {
         }
         let mut v = base.clone();
         v["env"] = json!([{"var":"GITHUB_TOKEN","key":"GITHUB_TOKEN"}]);
-        v["folders"] = json!(["/srv/notes", "/srv/notes"]);
+        let notes = abs("/srv/notes");
+        v["folders"] = json!([notes, notes]);
         v["network"] = json!(false);
         let c = ok(v);
-        assert_eq!(c.folders, vec!["/srv/notes"]);
+        assert_eq!(c.folders, vec![notes]);
         assert!(!c.network);
         assert_ne!(c.digest(), ok(base).digest());
     }
@@ -897,6 +902,31 @@ mod tests {
         assert_eq!(State::from_value(&st.to_value()).items, st.items);
     }
 
+    /// A whole drive or share is as wide as `/` and is refused like it.
+    #[cfg(windows)]
+    #[test]
+    fn a_whole_drive_or_share_is_never_a_shared_folder() {
+        for whole in ["C:\\", "D:/", r"\\server\share\", r"\\?\C:\", "C:", "C:notes", "/srv/notes"] {
+            assert!(!is_absolute_folder(whole), "{whole}");
+        }
+        assert!(is_absolute_folder(r"C:\srv\notes") && is_absolute_folder(r"\\server\share\notes"));
+    }
+
+    /// On every system: without bubblewrap or Seatbelt the program is started as typed. The Windows limits (Job Object,
+    /// low-integrity token) are put on by `Session::start`, not by the command line.
+    #[test]
+    fn without_a_wrapping_sandbox_the_command_line_is_unchanged() {
+        let c = ok(json!({"id":"stdio-x","name":"X","argv":["cargo","check"],"folders":[abs("/srv/notes")],"network":false}));
+        let (work, home) = (PathBuf::from(abs("/w")), PathBuf::from(abs("/home/u")));
+        for iso in [Isolation::WindowsJob, Isolation::WindowsLowIntegrity, Isolation::None] {
+            assert_eq!(spawn_argv(&c, &iso, &work, &home, "", &[]), c.argv, "{}", iso.label());
+        }
+    }
+
+    // The tests of the bubblewrap and Seatbelt command lines are `#[cfg(unix)]`: both exist only on Linux and macOS,
+    // and the lines are built from paths with `/` and `:`. For Windows see the test above and those in win_sandbox.rs.
+
+    #[cfg(unix)]
     #[test]
     fn sandbox_shares_only_the_workdir_folders_and_tool_dirs() {
         let mut c = ok(json!({"id":"stdio-fs","name":"Files","argv":["npx","-y","pkg","/srv/notes"],"folders":["/srv/notes"],"network":false}));
@@ -922,10 +952,13 @@ mod tests {
     #[test]
     fn rustup_home_is_shared_only_with_cargo_on_path() {
         // NTI-44: rustup's cargo proxy in ~/.cargo/bin needs ~/.rustup, or `cargo` fails with no default toolchain.
-        let home = Path::new("/home/u");
-        let with = home_tool_dirs(home, "/home/u/.cargo/bin:/usr/bin");
-        assert!(with.contains(&PathBuf::from("/home/u/.cargo")) && with.contains(&PathBuf::from("/home/u/.rustup")));
-        let without = home_tool_dirs(home, "/home/u/.nvm/versions/node/v22/bin:/usr/bin");
+        let home = PathBuf::from(abs("/home/u"));
+        let home = home.as_path();
+        // PATH with this system's own separator (`:` or `;`).
+        let path_var = |dirs: [&str; 2]| std::env::join_paths(dirs.map(abs)).unwrap().into_string().unwrap();
+        let with = home_tool_dirs(home, &path_var(["/home/u/.cargo/bin", "/usr/bin"]));
+        assert!(with.contains(&home.join(".cargo")) && with.contains(&home.join(".rustup")));
+        let without = home_tool_dirs(home, &path_var(["/home/u/.nvm/versions/node/v22/bin", "/usr/bin"]));
         assert!(
             !without.iter().any(|d| d.ends_with(".rustup")),
             "no cargo on PATH, no rustup folder"
@@ -934,6 +967,7 @@ mod tests {
     }
 
     /// A scratch home with `.cargo/bin` and a planted registry token (the token text is fake test data).
+    #[cfg(unix)]
     fn scratch_cargo_home(tag: &str) -> PathBuf {
         let home = std::env::temp_dir().join(format!("nexus-mask-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&home);
@@ -946,6 +980,7 @@ mod tests {
         home
     }
 
+    #[cfg(unix)]
     #[test]
     fn bubblewrap_masks_cargo_credentials_that_exist() {
         let home = scratch_cargo_home("bwrap");
@@ -975,6 +1010,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&home);
     }
 
+    #[cfg(unix)]
     #[test]
     fn seatbelt_denies_cargo_credentials_after_the_allows() {
         let c = ok(json!({"id":"stdio-x","name":"X","argv":["cargo","check"],"network":false}));
@@ -1002,7 +1038,8 @@ mod tests {
     }
 
     /// Real bubblewrap: the sandboxed program reads an empty file where the token was. Skips (passes) when this
-    /// computer has no working bubblewrap (macOS, Windows, containers without user namespaces).
+    /// computer has no working bubblewrap (macOS, containers without user namespaces).
+    #[cfg(unix)]
     #[test]
     fn real_bubblewrap_hides_the_token() {
         let Isolation::Bubblewrap(bwrap) = Isolation::detect() else {
@@ -1033,6 +1070,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn seatbelt_profile_takes_paths_only_as_parameters() {
         let c = ok(json!({"id":"stdio-fs","name":"Files","argv":["npx","-y","pkg"],"folders":["/Users/u/Notes \") (allow file-write* (subpath \"/"],"network":false}));
@@ -1128,18 +1166,18 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
     }
 
-    /// A tiny MCP server in Python speaks the stdio transport for real (skipped when python3 is missing).
+    /// A tiny MCP server in Python speaks the stdio transport for real (skipped when Python 3 is missing).
     #[tokio::test]
     async fn talks_to_a_real_stdio_server() {
-        let Some(py) = ["/usr/bin/python3", "/usr/local/bin/python3"].into_iter().find(|p| Path::new(p).is_file()) else {
-            eprintln!("skipped: no python3");
+        let Some(py) = crate::code_runner::test_python() else {
+            eprintln!("skipped: no Python 3");
             return;
         };
         let dir = std::env::temp_dir().join(format!("nexus-stdio-{}", crate::rng::random_hex(6).unwrap()));
         std::fs::create_dir_all(&dir).unwrap();
         let script = dir.join("server.py");
         std::fs::write(&script, TINY_SERVER).unwrap();
-        let argv = vec![py.to_string(), "-I".into(), script.to_string_lossy().into_owned()];
+        let argv = vec![py, "-I".into(), script.to_string_lossy().into_owned()];
         let env = spawn_env(&dir, &[], false);
         let mut s = Session::start(&argv, &env, &dir, "d".into(), "test", &Isolation::None).await.expect("start");
         let tools = s.rpc(|id| Ok(crate::mcp_client::tools_list(id, None))).await.expect("list");

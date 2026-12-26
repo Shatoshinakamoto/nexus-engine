@@ -19,8 +19,8 @@ export interface GrowthLimits {
 }
 
 const GIB = 2 ** 30;
-/** Same ceilings as the runtime (`growth_limits.rs`): 1e18 parameters, 2^60 bytes. */
-const MAX_PARAMS = 1e18;
+/** Same ceilings as the runtime (`growth_limits.rs`): 1e15 parameters, 2^60 bytes. */
+const MAX_PARAMS = 1e15;
 const MAX_BYTES = 2 ** 60;
 
 /** The text form the settings card shows: billions and GiB, blank for "no cap". */

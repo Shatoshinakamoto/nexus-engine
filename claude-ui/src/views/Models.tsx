@@ -108,7 +108,7 @@ function OfflineModeBar() {
 
   return (
     <div className="row" style={{ gap: 10 }}>
-      <Badge tone={isOffline ? "ok" : "warn"}>{isOffline ? "Offline Mode: ON (no outbound calls)" : "Offline Mode: OFF"}</Badge>
+      <Badge tone={isOffline ? "ok" : "warn"}>{isOffline ? "Offline Mode: ON" : "Offline Mode: OFF"}</Badge>
       {runtimeUp ? (
         <Switch label="Runtime Offline Mode" checked={isOffline} onChange={(v) => void toggleOffline(v)} />
       ) : null}
@@ -311,7 +311,9 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
             </div>
             {fitDetail?.fit ? (
               <div className="small muted" style={{ marginTop: 6 }}>
-                Context len: {fmtNumber(Number((fitDetail.fit as { context_len_used?: number }).context_len_used ?? 0))} · Estimated total: {fmtBytes(Number((fitDetail.fit as { estimated_total_bytes?: number }).estimated_total_bytes ?? 0))}
+                {Number((fitDetail.fit as { estimated_total_bytes?: number }).estimated_total_bytes ?? 0) > 0
+                  ? `Context len: ${fmtNumber(Number((fitDetail.fit as { context_len_used?: number }).context_len_used ?? 0))} · Estimated total: ${fmtBytes(Number((fitDetail.fit as { estimated_total_bytes?: number }).estimated_total_bytes ?? 0))}`
+                  : "The runtime gave no estimate for this file."}
               </div>
             ) : null}
           </div>
@@ -648,7 +650,7 @@ function BackendsAndStores() {
     return (
       <Card>
         <EmptyState icon="cpu" title="NEXUS Runtime is not running" action={<Button variant="primary" icon="play" onClick={() => void bridge.services.start("runtime")}>Start runtime</Button>}>
-          Start the runtime to inspect execution backends, store discovery (`DR-05`), and the live UNX capability taxonomy (`DR-08`).
+          Start the runtime to inspect execution backends, the model stores it found, and the formats and capabilities it knows.
         </EmptyState>
       </Card>
     );
@@ -656,7 +658,7 @@ function BackendsAndStores() {
   const bList = backends.data?.backends ?? [];
   return (
     <div className="stack">
-      <Card title="Execution Backends & Isolation (DR-13)" subtitle="Declared local inference workers, licences, and unlocked capabilities">
+      <Card title="Execution Backends & Isolation" subtitle="Declared local inference workers, licences, and unlocked capabilities">
         {bList.length === 0 ? (
           <Skeleton lines={3} />
         ) : (
@@ -692,7 +694,7 @@ function BackendsAndStores() {
         )}
       </Card>
       <div className="grid cols-2">
-        <Card title="Discovered Model Stores (DR-05)" subtitle="Read-only store discovery reported by the runtime">
+        <Card title="Discovered Model Stores" subtitle="Read-only store discovery reported by the runtime">
           {stores.data ? (
             <div className="stack small">
               <div>Root folder: <code className="code-inline">{stores.data.models_dir ?? "—"}</code></div>
@@ -704,7 +706,7 @@ function BackendsAndStores() {
             <Skeleton lines={2} />
           )}
         </Card>
-        <Card title="Live UNX Taxonomy (DR-08)" subtitle="Formats and capabilities registered by nexus-runtime">
+        <Card title="Known formats and capabilities" subtitle="Formats and capabilities registered by nexus-runtime">
           {taxonomy.data ? (
             <div className="stack small">
               <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>

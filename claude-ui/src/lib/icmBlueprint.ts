@@ -1,7 +1,8 @@
 /**
  * File: claude-ui/src/lib/icmBlueprint.ts
- * Purpose: ICM-03 pure blueprint generator for exporting/initializing an Interpretable Context Methodology (ICM)
- *          folder layout (`AGENTS.md`, `CATALOG.md`, `01_intake/`, `02_research/`, `03_build/`, `04_verify/`).
+ * Purpose: Makes the texts of an Interpretable Context Methodology (ICM) folder layout (`AGENTS.md`, `CATALOG.md`,
+ *          `01_intake/`, `02_research/`, `03_build/`, `04_verify/`). The layout is a convention: no NEXUS program
+ *          reads these folders or stops work that skips a stage, and the texts say so (CWE-451).
  * Security: strict slug & goal validation (CWE-22 no path separators or `..`, CWE-117 no control characters,
  *           length caps). Emits plain text records only; never performs disk writes or executes commands.
  */
@@ -32,7 +33,7 @@ function hasControlChars(s: string): boolean {
 
 /**
  * Validates project metadata and returns a deterministic ICM folder blueprint.
- * Sequence folders (`01_intake`..`04_verify`) pass the Nexus-Mono-Repo Walk Test validator (`tools/icm/walk_test.py`).
+ * The numbered folders follow the ICM naming; this repository has no program that checks them.
  */
 export function buildIcmBlueprint(input: {
   slug: string;
@@ -61,7 +62,7 @@ export function buildIcmBlueprint(input: {
         "",
         "1. Read [CATALOG.md](CATALOG.md) first to locate the active stage and evidence files.",
         "2. Follow the numbered sequence strictly (`01_intake` -> `02_research` -> `03_build` -> `04_verify`).",
-        "3. Security gates, approvals, and state transitions are enforced by Nexus code — never bypass them with prompt notes.",
+        "3. These stages are a convention; no program enforces them. Ask a person before you move from one stage to the next, and write down who agreed.",
         "4. Never store API keys, tokens, or secrets inside this folder.",
         "",
       ].join("\n"),

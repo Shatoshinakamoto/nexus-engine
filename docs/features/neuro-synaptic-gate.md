@@ -57,8 +57,11 @@ every dense FFN layer, finds the smallest keep (grid 0.1 to 0.9) whose dropped a
 `set_gate_profile` installs it and the `profile` mode uses it. `GateProfile::from_json` reads a saved profile with a
 strict schema. Measured result: no better than one level for all layers (plan section 7.3).
 
-Scope: the token-by-token path (`forward_token`, used by decode). The batched prefill path (`forward_batch`) and MoE
-experts are not gated yet (`NNS-2`).
+Scope: the feed-forward (FFN) layers, both while the model writes an answer and while it reads a prompt. The experts
+of MoE layers are gated too (`NNS-2`; not in the block modes `keep=` / `tau=`). When a prompt is read in chunks
+(`forward_batch`), a gated layer runs token by token, because each token picks its own inputs: the result is the same
+as without chunks, but the shared weight read of that layer is lost, so reading a prompt with the gate on can be slower.
+Attention projections are not gated.
 
 ## 3. How it is secure
 
@@ -68,7 +71,7 @@ experts are not gated yet (`NNS-2`).
 | Hostile profile file | `GateProfile::from_json`: 1 MiB cap, `deny_unknown_fields`, version 1 only, at most 4096 layers, keeps in `0.05..=1`, no repeated layer; a profile only holds numbers, never names or paths. | CWE-20, CWE-400, CWE-915 |
 | Activation capture for `tpred` training (NNS-5) | `set_ffn_capture` is off by default, records only while an operator or test turns it on, holds FFN inputs in RAM only (never written), and stops at 2 GiB; training uses at most 65,536 rows per layer, rank <= 1024, <= 200 epochs, all predictors under 1 GiB; a diverged fit is dropped (layer runs dense). Run captures only on chosen calibration text, never while serving others' requests. | CWE-200, CWE-400, CWE-754 |
 | RAM exhaustion by NNS-5 predictors | `lpred` predictors are built only when that mode is on, with checked sizes, at most 2^31 weights per matrix, and all of one model's predictors under 1 GiB; past the cap the layer runs dense. Non-finite weights are refused. | CWE-400, CWE-190, CWE-20 |
-| RAM exhaustion by input-major copies | Built only when `sdown` / `sffn` is on; each copy is capped at 2^31 elements with checked size arithmetic. | CWE-400, CWE-190 |
+| RAM exhaustion by input-major copies | Built only when a gate mode uses them and freed when the gate goes off; each copy is capped at 2^31 elements with checked size arithmetic. | CWE-400, CWE-190 |
 | Bad settings | Allow-list grammar, range checks, 32-byte input cap; `parse_mode` returns a named error; an invalid `NEXUS_NNS_GATE` leaves the gate off with one warning. | CWE-20, CWE-400, `NNS-SR-2`, NIST SI-10 |
 | Out-of-bounds reads in kernels | Shape, byte length and the active-block list (strictly increasing, in range) are checked before any loop; AVX2 runs only after runtime detection. | CWE-125, CWE-787, CWE-190 |
 | Data races | Each thread writes a disjoint output range; thread count bounded by `matvec_threads()`. | CWE-362, CWE-400 |
@@ -96,7 +99,7 @@ Environment variables (read once when a model loads):
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
-| `NEXUS_NNS_GATE` | `off`, `profile`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>`, `pred=<f>`, `lpred=<f>`, `tpred=<f>` | `off` | Gate mode; invalid values leave it off. `pred` (NNS-5): the gate projection picks the neurons that run; `lpred`: a low-rank predictor picks them (research, measured worse); `tpred`: a predictor trained in this process with `NexusEngine::train_ffn_predictors` picks them (research, measured worse; layers without one run dense, so from the environment alone it is a no-op). Dense FFN layers only; with an adapter active they run dense. |
+| `NEXUS_NNS_GATE` | `off`, `profile`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>`, `pred=<f>`, `lpred=<f>`, `tpred=<f>` | `off` | Gate mode; invalid values leave it off. `pred` (NNS-5): the gate projection picks the neurons that run; `lpred`: a low-rank predictor picks them (research, measured worse); `tpred`: a predictor trained in this process with `NexusEngine::train_ffn_predictors` picks them (research, measured worse). No command and no HTTP route trains one, so the runtime refuses `tpred` from this variable with one warning and leaves the gate off; `POST /v1/nexus/neuro/set` refuses it with HTTP 400. Only Rust code that trained the model's predictors can use it. Dense FFN layers only; with an adapter active they run dense. |
 | `NEXUS_NNS_PROFILE` | `1` | unset | Records the block energy histogram on every dense FFN call. |
 
 Over HTTP and in the desktop (`NNS-13`): `GET /v1/nexus/neuro` returns `{"models":[{"model","gate","expert_mass",
@@ -132,12 +135,12 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
   adapter also slightly worsens the dense model (20.42), so it is meant only for use with the gate on. A larger run
   over 112k WikiText tokens (`NNS-1e`) plateaued at 16 to 61 % of the gap, so a small adapter cannot make 50 %
   sparsity free on this model (plan section 7.7).
-- `profile` mode has no environment loader yet: profiles are installed through the API (the signed `.nxn` file is
-  `NNS-6`). They also hold an extra copy of each gated projection in RAM (about 1.06 bytes per weight)
+- `profile` mode needs an installed profile: from a signed `.nxn` file named by `NEXUS_NNS_NXN`
+  ([`.nxn` profiles](neuro-synaptic-nxn.md)) or through the Rust API. Profiles also hold an extra copy of each gated projection in RAM (about 1.06 bytes per weight)
   and re-quantise it along the other axis (with nothing dropped, Qwen2.5 0.5B moves from 19.65 to 19.69).
-- Token-by-token path only: dense FFNs and, since `NNS-2`, the routed and shared experts of MoE layers (`sffn`,
-  `sdown`, `ekeep` and profile keeps; the block modes `keep=` / `tau=` stay dense-only). Attention projections and
-  batched prefill are not gated. On Granite 4.0 H Tiny the MoE gate costs +2 to +6 % perplexity but gives almost no
+- Gated layers always run token by token, also while a prompt is read in chunks: dense FFNs and, since `NNS-2`, the
+  routed and shared experts of MoE layers (`sffn`, `sdown`, `ekeep` and profile keeps; the block modes `keep=` /
+  `tau=` stay dense-only). Attention projections are not gated. On Granite 4.0 H Tiny the MoE gate costs +2 to +6 % perplexity but gives almost no
   speed-up and holds about 5 GiB of sparse copies (plan section 7.8).
 - Adaptive expert count (`NNS-3`, `NEXUS_NNS_EXPERTS=mass=<0.5..1>`, separate from `NEXUS_NNS_GATE`): skips the
   weakest routed experts of each token. On Granite 4.0 H Tiny `mass=0.8` skips a quarter of the experts for +5.8 %
@@ -146,14 +149,17 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
   default.
 - The sparse copies of all projections are capped at 6 GiB per engine (CWE-400); projections past the cap run the
   dense kernel on the sparsified input (same output, no speed-up). `NexusEngine::input_major_bytes()` reports the use.
+  The copies are freed when the gate is set to `off` or to a mode that does not use them. A request that is inside a
+  gated layer at that moment keeps its copy until the layer is done. Turning the gate on again builds the copies again,
+  which makes the first tokens slower. Copies that only a peer stage's own gate built stay until the gate is set again or the model unloads.
 - Measured on one small model so far; larger models may tolerate more sparsity and must be measured before a level is
-  suggested (the `.nxn` profile, `NNS-6`, will record safe levels per model).
+  suggested (a signed `.nxn` profile records what was measured for one model).
 
 ## 7. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `NEXUS_NNS_GATE ignored, gate stays off` on stderr | The value is not `off`, `keep=`, `tau=`, `ekeep=`, `sdown=` or `sffn=` in range. | Use a value from the table in section 4. |
+| `NEXUS_NNS_GATE ignored, gate stays off` on stderr | The value is not a gate mode of section 4 in range, or it is `tpred=`, which needs a predictor trained by Rust code in the same process. | Use another value from the table in section 4. |
 | No blocks skipped | The FFN width is not a multiple of 32, every block passed the threshold, or the model is MoE-only. | Check `neuro_gate::stats()`; use `keep=`. |
 | Answers got worse | That is the measured cost of gating. | Turn it off, or use `tau=0.1` (3 % skipped, perplexity +0.6 %). |
 

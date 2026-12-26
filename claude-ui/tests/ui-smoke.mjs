@@ -5,8 +5,9 @@
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
  *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
- *          "Explain the changes" card (NTI-108), the installed community items (CSH-46/48: use, stop, remove, attach a
- *          skill in Develop; CSH-28: the signed test records of an item), and fails on console errors, page errors,
+ *          "Explain the changes" card (NTI-108), Develop › Teams with an answer that ends while its chat is closed, the
+ *          installed community items (CSH-46/48: use, stop, remove, attach a skill in Develop; CSH-28: the signed test
+ *          records of an item), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -209,7 +210,7 @@ async function run(theme) {
   await page.getByRole("button", { name: "Save mission" }).click();
   await page.getByRole("button", { name: "Run and check" }).first().click();
   check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
-  // The person can switch it on since #573; it must be off until they do.
+  // The switch works since the proxy refuses writing steps for such a run; it must be off until the person turns it on.
   check(`[${theme}] sandboxed runs are off by default`, !(await page.getByRole("switch", { name: "Run missions in a sandbox" }).isChecked()));
   await axe(page, `[${theme}] Workflows › Missions`);
 
@@ -252,7 +253,7 @@ async function run(theme) {
   // the window must not blank (React error #31).
   await openView(page, "Models");
   await page.getByRole("tab", { name: "Backends & Stores" }).click();
-  check(`[${theme}] Backends & Stores shows the taxonomy formats`, await page.getByText("Live UNX Taxonomy (DR-08)").waitFor({ timeout: 4000 }).then(() => true, () => false));
+  check(`[${theme}] Backends & Stores shows the taxonomy formats`, await page.getByText("Known formats and capabilities").waitFor({ timeout: 4000 }).then(() => true, () => false));
   check(`[${theme}] Backends & Stores: the window is still there`, (await page.getByRole("tab", { name: "Installed" }).count()) === 1 && (await page.getByRole("alert").filter({ hasText: "hit a problem" }).count()) === 0);
   await axe(page, `[${theme}] Models › Backends & Stores`);
 
@@ -693,6 +694,55 @@ async function developPalette(browser, theme) {
 }
 
 /**
+ * Develop › Teams, and answers that end while their chat is closed: a running chat is shown as answering, its board change
+ * is applied once although another page is open (Auto), and in Plan mode it waits in a marked chat until it is applied.
+ */
+async function developTeams(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(URL_BASE);
+  await page.getByText("Demo data").first().waitFor();
+  await openView(page, "Develop");
+  await page.getByText("NEXUS Engine").first().click();
+  await page.getByText("Subagent: credits scan").first().click();
+  const msg = page.getByRole("textbox", { name: "Message", exact: true });
+  await msg.waitFor({ timeout: 5000 });
+  await msg.fill("add a demo goal");
+  await msg.press("Enter");
+  await page.getByRole("tab", { name: /^Work · Teams · Plan/ }).click();
+  await page.getByRole("tab", { name: /Teams · Mission Control/ }).click();
+  const teams = page.getByLabel("Teams Mission Control");
+  check(`[${theme}] Teams shows a running chat as answering`, await shows(teams.getByText("answering", { exact: true }).first()));
+  await axe(page, `[${theme}] Develop › Teams`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-develop-teams.png`) });
+  await openView(page, "Home");
+  check(`[${theme}] an answer that ends on another page changes the board and says so`, await shows(page.getByText("The answer changed the board: 1 applied, 0 skipped."), 15000));
+  await openView(page, "Develop");
+  await page.getByText("NEXUS Engine").first().click();
+  await page.getByRole("tab", { name: /^Work · Teams · Plan/ }).click();
+  await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
+  const goal = page.locator(".card", { hasText: "Today's focus" }).getByText("Demo goal from an answer", { exact: true });
+  check(`[${theme}] the board change is there once`, (await shows(goal.first())) && (await goal.count()) === 1);
+  // Plan mode: the same answer waits for the person, and the rail says which chat it is.
+  await page.getByRole("tab", { name: /^Chat/ }).click();
+  await page.getByText("Subagent: credits scan").first().click();
+  await msg.waitFor({ timeout: 5000 });
+  await msg.fill("/mode plan");
+  await msg.press("Enter");
+  await msg.fill("add a demo goal");
+  await msg.press("Enter");
+  await openView(page, "Home");
+  check(`[${theme}] in Plan mode the change waits`, await shows(page.getByText("1 board change waits for you. Open the chat to decide."), 15000));
+  await openView(page, "Develop");
+  await page.getByText("NEXUS Engine").first().click();
+  check(`[${theme}] the rail marks the chat that waits`, await shows(page.getByRole("img", { name: "Waits for your decision" }).first()));
+  await page.getByText("Subagent: credits scan").first().click();
+  await page.getByRole("button", { name: "Apply all" }).click();
+  check(`[${theme}] applying takes the mark away`, await hides(page.getByRole("img", { name: "Waits for your decision" })));
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
+/**
  * "My community items" on the Swarm page (CSH-46, CSH-48): what is installed and what uses it; an adapter is stopped
  * and used again with the one model that fits, a quorum shows up in Runtime › Quorums, a skill is copied and attached
  * in Develop on its own, and a withdrawn item can only be stopped and removed.
@@ -834,6 +884,7 @@ async function setupFlows(theme) {
     await setupAgain(browser, theme);
     await inboxAndLeftRunning(browser, theme);
     await developPalette(browser, theme);
+    await developTeams(browser, theme);
     await communityItems(browser, theme);
   } finally {
     await browser.close();

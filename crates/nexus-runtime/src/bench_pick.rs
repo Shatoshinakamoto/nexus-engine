@@ -12,9 +12,9 @@
 //! (management token).
 //!
 //! Inputs/outputs and trust boundaries:
-//! - `NEXUS_BENCH_PICK_KEY`: this computer's result-signing public key (64 hex). `NEXUS_BENCH_PICK_RESULTS`: a folder
-//!   of this computer's signed result records. Both come from the person who starts the runtime; without both the
-//!   route answers 409 and reads nothing (off by default).
+//! - `--bench-pick-key` or `NEXUS_BENCH_PICK_KEY`: this computer's result-signing public key (64 hex).
+//!   `--bench-pick-results` or `NEXUS_BENCH_PICK_RESULTS`: a folder of this computer's signed result records. Both come
+//!   from the person who starts the runtime; without both the route answers 409 and reads nothing (off by default).
 //! - Result files are untrusted until `HostResult::verify` passes. Query values are untrusted and range-checked.
 //! - Output: model name, content id, size and the result that proved it; fixed reason codes for the others.
 //!
@@ -88,6 +88,28 @@ pub fn settings_from(
         return Err("bad_results_dir");
     }
     Ok(Some(Settings { key, results: dir }))
+}
+
+/// `--bench-pick-key` and `--bench-pick-results` of `nexus-runtime serve`.
+static FROM_OPTIONS: OnceLock<(Option<String>, Option<String>)> = OnceLock::new();
+
+/// Keeps the two settings from the command line; call it once, before the server starts.
+///
+/// They are not checked here: a wrong value must not stop the runtime, and [`handle_pick`] names it in its answer.
+pub fn set_from_options(key: Option<String>, results: Option<String>) {
+    let _ = FROM_OPTIONS.set((key, results));
+}
+
+/// Each setting from its option, else from its environment variable (`env`).
+fn configured(
+    options: Option<&(Option<String>, Option<String>)>,
+    env: impl Fn(&str) -> Option<String>,
+) -> Result<Option<Settings>, &'static str> {
+    let (key, results) = options.cloned().unwrap_or_default();
+    settings_from(
+        key.or_else(|| env("NEXUS_BENCH_PICK_KEY")),
+        results.or_else(|| env("NEXUS_BENCH_PICK_RESULTS")),
+    )
 }
 
 /// Reads and verifies the result records directly in `dir`. Returns the valid ones and how many files were skipped.
@@ -183,11 +205,8 @@ pub fn installed(models_dir: &Path) -> Vec<Installed> {
             if !m.is_file() {
                 return None;
             }
-            let ext = path.extension()?.to_str()?.to_ascii_lowercase();
-            if !matches!(
-                ext.as_str(),
-                "gguf" | "safetensors" | "nexus" | "nxm" | "dbrt"
-            ) {
+            // The same list as `nexus-bench host pick`.
+            if !nexus_bench::host::is_weight_file_name(&path) {
                 return None;
             }
             let name = path.file_stem()?.to_str()?.to_string();
@@ -402,10 +421,7 @@ pub async fn handle_pick(
     State(state): State<Arc<RuntimeAppState>>,
     Query(p): Query<PickParams>,
 ) -> Response {
-    let set = match settings_from(
-        std::env::var("NEXUS_BENCH_PICK_KEY").ok(),
-        std::env::var("NEXUS_BENCH_PICK_RESULTS").ok(),
-    ) {
+    let set = match configured(FROM_OPTIONS.get(), |name| std::env::var(name).ok()) {
         Ok(Some(s)) => s,
         Ok(None) => return err(StatusCode::CONFLICT, "not_configured"),
         Err(e) => return err(StatusCode::CONFLICT, e),
@@ -558,6 +574,36 @@ pub(crate) mod tests {
         assert_eq!(s.key, hexkey(1));
     }
 
+    /// NEXUS Desktop starts the runtime without the variables, so the options must be enough on their own.
+    #[test]
+    fn options_win_over_the_variables() {
+        let env = |name: &str| match name {
+            "NEXUS_BENCH_PICK_KEY" => Some(hexkey(1)),
+            _ => Some("/from-env".to_string()),
+        };
+        let none = |_: &str| None;
+        assert_eq!(configured(None, none), Ok(None));
+        let s = configured(None, env).unwrap().unwrap();
+        assert_eq!((s.key, s.results), (hexkey(1), PathBuf::from("/from-env")));
+        let options = (Some(hexkey(2)), Some("/from-option".to_string()));
+        for s in [
+            configured(Some(&options), none),
+            configured(Some(&options), env),
+        ] {
+            let s = s.unwrap().unwrap();
+            assert_eq!(
+                (s.key, s.results),
+                (hexkey(2), PathBuf::from("/from-option"))
+            );
+        }
+        // One option next to the other variable, and a wrong option, which must not fall back to the variable.
+        let key_only = (Some(hexkey(2)), None);
+        let s = configured(Some(&key_only), env).unwrap().unwrap();
+        assert_eq!(s.results, PathBuf::from("/from-env"));
+        let bad = (Some("zz".to_string()), None);
+        assert_eq!(configured(Some(&bad), env), Err("bad_key"));
+    }
+
     #[test]
     fn asked_values_are_range_checked() {
         let ok = PickParams {
@@ -622,6 +668,10 @@ pub(crate) mod tests {
         let models = installed(&d.join("models"));
         let names: Vec<&str> = models.iter().map(|m| m.name.as_str()).collect();
         assert_eq!(names, ["small", "middle", "large"]); // link, folder and notes are not models
+                                                         // The same files as `nexus-bench host pick` takes, by its own rule.
+        assert!(models
+            .iter()
+            .all(|m| nexus_bench::host::is_weight_file_name(&m.path)));
         let reg = Registry::builtin();
         let mut cache = CidCache::default();
         let go = |limit: i64, key: &str, cache: &mut CidCache| {

@@ -67,8 +67,8 @@ audit). The card can only send the two switches, and "agents may write" is sent 
 This turns on read-only use: an agent can plan routes, read tasks and ask for competence advice, but cannot record
 anything. Set `allow_write` to `true` only when the agent should build its own atlas, ledger and skills.
 
-To share an app with other NEXUS nodes (EMB-15), list it and turn on the swarm switch `share_skills` in
-[`swarm.json`](swarm-json.md); a receiving node sets `swarm_import: true` and lists the sender's key (`nexus-embodb
+To share an app with other NEXUS nodes (EMB-15), list it and set `share_skills` to `true` in
+[`swarm.json`](swarm-json.md) with a text editor (neither the desktop nor the command line has a switch for it); a receiving node sets `swarm_import: true` and lists the sender's key (`nexus-embodb
 pack-key`) in `trusted_pack_keys`:
 
 ```json

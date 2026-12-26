@@ -4,7 +4,7 @@ description: Publish and find skills, tool packs, LoRA adapters, datasets and mo
 group: Scores, sharing and licences
 order: 20
 status: partial
-status_note: The programs were tested end to end in cloud containers. Checks on Windows found faults that are fixed since; the last two fixes are not checked again on Windows yet, and no Windows run is archived.
+status_note: The programs were tested end to end in cloud containers. Checks on Windows found faults that are fixed since; the last fixes are not checked again on Windows yet, and no Windows run is archived.
 ref: docs/features/community-sharing-hub.md, docs/features/tool-share-connector.md, docs/features/skill-import.md, docs/commands/nexus-share.md, docs/files/share-package-format.md
 lab: peer-swarm
 tutorial: peer-swarm-and-network-training
@@ -23,8 +23,9 @@ a way to share it and press another button.
 
 - **Publish** a folder as one of 13 package kinds, for example skill, tool pack, LoRA adapter, workflow or model.
 - **Find** packages by words, kind, licence, size or "fits my models".
-- **Install** a package. Its signature, its file list and every file are checked again first.
-- **Check a LoRA adapter** against the models you have, before you download it.
+- **Install** a package after its signature and every file are checked. Adapters, skills, models and quorums can then be used
+  with one button.
+- **Check a LoRA adapter** against your models before you download it.
 - **Vote** whether a package works for you.
 - **Lend a tool**: on the Tools page, under Share, let members of a P2P-AI project call tools that run on your computer.
 
@@ -37,32 +38,32 @@ a way to share it and press another button.
 | Community hub (a server that lists packages) | Off, no address is set | "Set up a hub" in the card "Community hub"; works without the peer swarm |
 | Public IPFS (an open file network) | Off | The switch "Also use public IPFS", or `NEXUS_SHARE_IPFS=on`; works without the peer swarm, refused in Offline Mode |
 | Datasets | Off, for packing and for installing | `NEXUS_SHARE_DATASETS=on` |
-| Lending tools to a P2P-AI project | Off | Start the runtime with `--enable-p2p-control`, set `NEXUS_MCP_GATEWAY_URL` and `NEXUS_MCP_GATEWAY_TOKEN`, then press "Start sharing"; the P2P-AI server needs `GATEWAY_TOOL_SHARES=on` |
-| Votes | Command line only, there is no button in the desktop app | `nexus-share vote` and `nexus-share votes` |
+| Lending tools to a P2P-AI project | Off | Start the runtime with `--enable-p2p-control` (a switch in Settings), set `NEXUS_MCP_GATEWAY_URL` and `NEXUS_MCP_GATEWAY_TOKEN`, then press "Start sharing"; the P2P-AI server needs `GATEWAY_TOOL_SHARES=on` |
+| Using an installed package | Nothing until you choose it | Swarm & Graph page, "My community items" |
+| Votes | Command line only | `nexus-share vote` and `nexus-share votes` |
+
+Set the variables in a terminal and start the runtime there: one that the desktop app starts does not get them.
 
 ## How publishing works, step by step
 
 1. Open "Publish to the community", choose the folder and the kind, and fill in name, version, title, summary and
    licence.
-2. Press "Check folder". This is a rehearsal: nothing is signed and no copy is kept. You see the number of files, and for
-   each finding the file, the line and the sort of secret. The secret itself is never shown.
+2. Press "Check folder". This is a rehearsal: nothing is signed and no copy is kept. For each
+   finding you see the file, the line and the sort of secret, never the secret itself.
 3. If something was found, "Sign package" stays blocked until you turn on "Publish the cleaned copy". NEXUS then packs a copy
    with the findings replaced. Your own files are never changed.
 4. Press "Sign package". You get a manifest (the signed list of contents) and one content file. The seal is an Ed25519
    signature. "Add a post-quantum signature" adds a second one, `ML-DSA-65`, meant to hold against future quantum
    computers.
-5. Press "Seed to the community" if other computers may fetch it from yours, or "List on the hub" if you set a hub.
-
-You can also share only a link to the original.
+5. Press "Seed to the community" if other computers may fetch it from yours, or "List on the hub".
 
 ## How search and fit grades work
 
-Search looks at the list on **your** computer: packages you seeded, installed, pasted in or loaded from a hub. There is
-no search across all computers without a hub. A package you fetch from other computers is also passed on from yours, as
-long as sharing is on.
+Search looks at the list on **your** computer: packages you seeded, installed, pasted in or loaded from a hub. Other
+computers are not searched. A package you fetch from other computers is also passed on from yours while sharing is on.
 
-A LoRA adapter only works on models with the same inner shapes. "Check against my models" reads the shape information in
-the file headers and gives each of your models a grade:
+A LoRA adapter only works on models with the same inner shapes. "Check against my models" reads the file headers
+and gives each of your models a grade:
 
 - "Made for this model", "Same weights, other format" and "Compatible variant": every layer the adapter changes exists with
   the right size, so it should load. A compatible variant can still give different results.
@@ -71,16 +72,22 @@ the file headers and gives each of your models a grade:
 
 The check says nothing about quality.
 
+## Using what you installed
+
+The card "My community items" has a button for adapters, skills, models and quorums (groups of models that answer
+together). A dialog asks you first, then the signature and every file are checked again. An adapter is fitted to your exact
+model file, which is never changed. It is refused when a layer does not match or would change by more than 50 %. "Stop
+using" brings back the earlier answers.
+
 ## Licence rules and votes
 
 For **models and datasets**, the licence decides what is possible. When the licence is unknown, or does not allow
 passing the files on, the package can only be a link to the original source, and seeding it is refused. When the licence asks for
-credit, the package must hold a licence or notice file. Other kinds carry a licence label, but this gate does not check
-them. How NEXUS reads licences is on the page [licences and routing](licences-and-routing.html).
+credit, the package must hold a licence or notice file. Other kinds carry a licence label that is not checked.
+More on the page [licences and routing](licences-and-routing.html).
 
 A vote is a small signed file that says "works" or "broken" for one version of a package. One key counts once per version
-and tested model, the newest vote wins, and the publisher's own key is ignored. You pass vote files on yourself; the
-desktop app does not use them yet.
+and tested model, the newest vote wins, and the publisher's own key is ignored. You pass vote files on yourself.
 
 :::secure How it is kept safe
 - Every block is compared with its fingerprint before it is stored, and a peer that sends a wrong block is dropped for that
@@ -102,24 +109,28 @@ All of these ran in cloud containers.
 - Two and three real swarm nodes passed a signed package on, also after the first publisher had left, and shut out a bad
   peer: [passed](repo:HistoryTest/runs/2026-12-21_092018Z_share_129f267/RUN.md).
 - Two real runtimes and a real hub, with a withdrawn package and wrong keys:
-  [36 of 36 checks passed](repo:HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md). The browser check in the same
-  run passed 287 steps and failed 2 that belong to other features.
-- Fit grades over HTTP on a real runtime: [50 checks passed](repo:HistoryTest/runs/2026-12-22_125827Z_share_a9c3d75/RUN.md).
-- A real published LoRA for Qwen2.5 0.5B was graded as a compatible variant of the 0.5B model and as not fitting the 1.5B
-  model. The IPFS program Kubo computed
-  [the same package address](repo:HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md).
+  [36 of 36 checks passed](repo:HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md). Two browser checks
+  that failed in the same run belong to other features.
+- Three public adapters in use on the small model SmolLM2 135M: it answered
+  [word for word like a copy with the adapter built in](repo:HistoryTest/runs/2026-12-22_174522Z_share_45dc2be/RUN.md).
+- A real LoRA for Qwen2.5 0.5B was graded as
+  [a compatible variant of that model](repo:HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md) and as not fitting the 1.5B model.
 
 :::honest What does not work yet
+- The hub is newer than the public download v0.1.0-alpha.4 and only in the source.
+- A model uses one adapter at a time. Adapters made with the DoRA method are refused.
 - The secret search uses patterns and can miss a secret in an unusual form. Files that are not text are not searched; the
   review lists them.
 - On Windows, skills with Windows line endings were refused, and a second copy of the app used the first copy's signing
   key. Both are fixed and [checked in the cloud](repo:HistoryTest/runs/2026-12-22_134540Z_share_8b4645a/RUN.md), but not yet
   again on Windows.
-- Listings from other computers reach you only through a hub or a pasted manifest. A hub sees what you ask for and can
-  hide listings, but it can't forge them.
+- A hub sees what you ask for and can hide listings, but it can't forge them.
 - The licence is what the publisher claims. NEXUS checks the claim against its rules, not whether it is true.
 - Public IPFS services can see which package you ask for. Computers in the swarm can see that you share something.
-- Datasets must be `.jsonl`, `.csv` or `.tsv` files; Parquet is not accepted.
+- Datasets must be `.jsonl`, `.csv` or `.tsv` files; Parquet is not accepted. Public data:
+  [open knowledge](open-knowledge.html).
+- Sharing what agents learned about app screens is separate and off. It needs `share_skills` in the file `swarm.json`,
+  which no button or command sets, and a list of apps (`share_apps`).
 :::
 
 ## Try it
@@ -132,7 +143,7 @@ nexus-share pack ./my-skill --dry-run --kind skill --name my-skill --version 1.0
   --title "My skill" --summary "What it helps with." --licence MIT
 ```
 
-Now sign it, check it and install it:
+Sign, check and install it:
 
 ```bash
 nexus-share pack ./my-skill --out ./my-skill-pkg --kind skill --name my-skill --version 1.0.0 \
@@ -141,12 +152,12 @@ nexus-share verify ./my-skill-pkg
 nexus-share install ./my-skill-pkg --to ./my-skill-installed
 ```
 
-`nexus-catdb --db skills.db skills import --from DIR --collection NAME` reads a folder of skills into a local database as
-plain text and never runs their scripts.
+`nexus-catdb --db skills.db skills import --from DIR --collection NAME` reads a folder of skills as plain text and never
+runs their scripts.
 
 :::code Where it lives in the code
 - [crates/nexus-share](repo:crates/nexus-share/src/lib.rs): packages, licences, fit grades, search, votes.
-- [share_routes.rs](repo:crates/nexus-runtime/src/share_routes.rs), [share_hub.rs](repo:crates/nexus-runtime/src/share_hub.rs)
+- [share_routes.rs](repo:crates/nexus-runtime/src/share_routes.rs), [share_use.rs](repo:crates/nexus-runtime/src/share_use.rs), [share_hub.rs](repo:crates/nexus-runtime/src/share_hub.rs)
   and [share_ipfs.rs](repo:crates/nexus-runtime/src/share_ipfs.rs): the runtime side.
 - [CommunityPublish.tsx](repo:claude-ui/src/components/CommunityPublish.tsx) and
   [CommunityShare.tsx](repo:claude-ui/src/components/CommunityShare.tsx): the desktop cards.
