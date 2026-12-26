@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "06f655499fdc5a9e8c9fbbe79965e51114ff95df40f3f33c4111ba43befa795e",
+   "size": 1398
+  },
+  "command.txt": {
+   "sha256": "bd1a87dc721ada50804ba15cbfb5e8782959d1152e100b2d39b27268402316ea",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "77a7ad982784a1d2b7c3c869efcff346a0e8a4f9ee310c7ec532993b4e2de5a4",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "ba0f216da2df3e785808926db142fee112eb6a789f6ec6f9f95cb23f0fee1338",
+   "size": 23664
+  },
+  "results/summary.txt": {
+   "sha256": "3e68d3b240760fb5d9337afcaec58092c2469a2754b6e39c7ccfaa9d52b07629",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "70550f8c766b28db9558a04e91b13243fd488070bb15913edf2f0a011354f488",
+  "run_id": "2026-12-26_161522Z_claude-ui_070f007"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "070f00787a6147e4068deeb9df4bd151713cd05f",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:24:28Z",
+  "dirty": false,
+  "duration_s": 47.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_162428Z_e2e_070f007",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 1 and 2, merged with the IDE chooser",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

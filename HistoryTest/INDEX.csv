@@ -2850,3 +2850,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
 2026-12-26_155232Z_e2e_a53affe,2026-12-26T15:52:32Z,e2e,a53affe,,cloud container,pass,,,,End-to-end tiers after the merge
 2026-12-26_155509Z_claude-ui_a53affe,2026-12-26T15:55:09Z,claude-ui,a53affe,,cloud container,pass,,,,NEXUS Desktop browser test on the merged tree
+2026-12-26_161522Z_claude-ui_070f007,2026-12-26T16:15:22Z,claude-ui,070f007,,cloud container,pass,,,,"NEXUS Desktop in the browser, merged with the IDE chooser"
+2026-12-26_162428Z_e2e_070f007,2026-12-26T16:24:28Z,e2e,070f007,,cloud container,pass,,,,"End-to-end tiers 1 and 2, merged with the IDE chooser"
+2026-12-26_162723Z_claude-rust_070f007,2026-12-26T16:27:23Z,claude-rust,070f007,,cloud container,pass,51,0,0,"NEXUS Desktop checks of ci.yml, merged with the IDE chooser"
