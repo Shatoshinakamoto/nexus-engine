@@ -157,6 +157,21 @@ impl HubSettings {
         Ok(format!("{}/v1/hub/listings/{c}/votes", self.url))
     }
 
+    /// Where a signed provider lease is posted (CSH-51).
+    pub fn leases_url(&self) -> String {
+        format!("{}/v1/hub/leases", self.url)
+    }
+
+    /// The leases for one listing.
+    ///
+    /// # Errors
+    /// `bad_cid`.
+    pub fn listing_leases_url(&self, manifest_cid: &str) -> Result<String, String> {
+        // SECURITY: only a re-parsed CID goes into the path (CWE-22, CWE-918).
+        let c = crate::cid::Cid::parse(manifest_cid).map_err(|_| "bad_cid")?;
+        Ok(format!("{}/v1/hub/listings/{c}/leases", self.url))
+    }
+
     /// The mirrored CAR of one listing.
     ///
     /// # Errors
@@ -292,6 +307,41 @@ pub fn parse_votes(
         .filter_map(|t| crate::vote::verify(t.as_bytes(), policy, now).ok())
         .collect();
     Ok(crate::vote::tally(&votes, manifest_cid, publisher_key))
+}
+
+/// Largest leases answer read: 64 providers with up to 16 KiB each, with escaped quotes.
+pub const MAX_LEASES_BYTES: usize = 3 << 20;
+
+/// Reads the answer of `GET /v1/hub/listings/{cid}/leases` and counts the providers again (CSH-51).
+///
+/// # Errors
+/// `bad_leases` when the answer is not the expected list.
+///
+/// # Security
+/// The body is UNTRUSTED (CWE-345): every lease is verified here and must name exactly this listing and content; the
+/// hub's own count is not used. Count and size are capped (CWE-400).
+pub fn parse_leases(
+    body: &[u8],
+    manifest_cid: &str,
+    root_cid: &str,
+    publisher_key: &str,
+    policy: nexus_pq_sign::hybrid::Policy,
+    now: u64,
+) -> Result<crate::lease::Availability, String> {
+    if body.len() > MAX_LEASES_BYTES {
+        return Err("bad_leases".into());
+    }
+    let v: serde_json::Value = serde_json::from_slice(body).map_err(|_| "bad_leases")?;
+    let leases: Vec<crate::lease::VerifiedLease> = v["data"]
+        .as_array()
+        .ok_or("bad_leases")?
+        .iter()
+        .take(64)
+        .filter_map(|t| t.as_str())
+        .filter_map(|t| crate::lease::verify(t.as_bytes(), policy, now).ok())
+        .filter(|l| l.lease.manifest_cid == manifest_cid && l.lease.root_cid == root_cid)
+        .collect();
+    Ok(crate::lease::availability(&leases, publisher_key, now))
 }
 
 /// One page of listings: signed manifest texts (NOT yet verified) and where the next page starts.
@@ -622,5 +672,38 @@ mod tests {
         assert_eq!(e(&other, key, now), "revocations_signature");
         assert_eq!(e(&raw, key, now - FUTURE_MS - 1), "revocations_from_future");
         assert_eq!(e(b"{}", key, now), "bad_revocations");
+    }
+
+    /// CSH-51: only genuine leases for exactly this item count, whatever the hub says.
+    #[test]
+    fn leases_of_a_hub_are_checked_and_counted_here() {
+        use crate::cid::{Cid, CODEC_RAW};
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let now = 1_800_000_000;
+        let key = || {
+            let p = Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new()).unwrap();
+            Ed25519KeyPair::from_pkcs8(p.as_ref()).unwrap()
+        };
+        let c = |n: u8| Cid::of(CODEC_RAW, &[n]);
+        let lease = |k: &Ed25519KeyPair, item: u8, root: u8| {
+            let b = crate::lease::Lease::new(&c(item), &c(root), None, now, 14)
+                .sign(k, None, now)
+                .unwrap();
+            String::from_utf8(b).unwrap()
+        };
+        let (publisher, other) = (key(), key());
+        let me = hex::encode(publisher.public_key().as_ref());
+        let forged = lease(&other, 1, 2).replace("1800000000", "1800000001");
+        let body = serde_json::json!({"availability": {"providers": 50}, "data": [
+            lease(&other, 1, 2), lease(&other, 1, 2), lease(&publisher, 1, 2), lease(&key(), 3, 2),
+            lease(&key(), 1, 4), forged, 7]});
+        let read = |b: &[u8]| {
+            let p = nexus_pq_sign::hybrid::Policy::default();
+            parse_leases(b, &c(1).to_string(), &c(2).to_string(), &me, p, now)
+        };
+        let a = read(body.to_string().as_bytes()).unwrap();
+        assert_eq!((a.providers, a.publisher_online), (2, true));
+        assert_eq!(a.covered_until, now + 14 * 86_400);
+        assert_eq!(read(b"{}").unwrap_err(), "bad_leases");
     }
 }
