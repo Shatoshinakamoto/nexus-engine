@@ -28,7 +28,8 @@ guide of Kairos. This page does not take them over. The option names, the reason
 are our own. The numbers 0 (done) and 1 (failed) are the usual ones for command-line programs, and ordinary words such
 as `version`, `open`, `command` and `commit` appear on both sides.
 
-We have not compared this page with Kairos. The project thread that wrote it also made the plan, and its planning
+On 2026-12-26 the thread that works on the fork compared this page with Kairos at commit `70c2dd9b` and found nothing in
+common. The project thread that wrote it also made the plan, and its planning
 agents read parts of the Kairos source on 2026-12-22, before the owner's decision that day. Since then the agents that
 work on NEXUS may not open Kairos. This is not a clean-room page. From now on every change starts on this page, and the
 fork follows it.

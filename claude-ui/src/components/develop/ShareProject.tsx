@@ -12,13 +12,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DevelopAction, DevProject, HandoffApplied, HandoffExported, HandoffOpened, HandoffPreview } from "../../bridge/develop-types";
 import { useBridge } from "../../lib/bridge-context";
-import { changesNothing, count, fieldText, NO_CHOICES, openConflicts, previewText, redactionText, toggled, type HandoffChoices } from "../../lib/shareProject";
+import { appliedText, changesNothing, count, fieldText, NO_CHOICES, openConflicts, previewText, redactionText, toggled, type HandoffChoices } from "../../lib/shareProject";
 import { toast } from "../../lib/store";
-import { Button, Callout, Card, Field, KeyValues, Select } from "../ui";
+import { Button, Callout, Card, Field, KeyValues, Select, Skeleton } from "../ui";
 
 export default function ShareProject() {
   const bridge = useBridge();
-  const [projects, setProjects] = useState<DevProject[]>([]);
+  const [projects, setProjects] = useState<DevProject[] | null>(null);
   const [projectId, setProjectId] = useState("");
   const [preview, setPreview] = useState<HandoffPreview | null>(null);
   const [opened, setOpened] = useState<HandoffOpened | null>(null);
@@ -45,13 +45,15 @@ export default function ShareProject() {
   const act = useCallback(
     async <T,>(action: DevelopAction, payload: Record<string, unknown>): Promise<T | null> => {
       setBusy(true);
-      const r = await bridge.develop.act(action, payload).catch(() => ({ ok: false as const, error: "NEXUS Desktop did not answer.", declined: false }));
+      const r = await bridge.develop.act(action, payload).catch(() => ({ ok: false as const, error: "NEXUS Desktop did not answer.", code: "", declined: false }));
       setBusy(false);
       if (r.ok) {
         setError(null);
         return r.value as T;
       }
       if (!r.declined) setError(r.error);
+      // The opened folder is no longer valid: it was used in part, the project changed, or ten minutes have passed.
+      if (action === "handoffApply" && (r.code === "E_NOT_FOUND" || r.code === "E_IO")) setOpened(null);
       return null;
     },
     [bridge],
@@ -72,7 +74,9 @@ export default function ShareProject() {
 
   async function save() {
     const done = await act<HandoffExported>("handoffExport", { projectId });
-    if (done) toast("ok", "The folder was written.", done.folder);
+    if (!done) return;
+    toast("ok", "The folder was written.", done.folder);
+    if (!done.private) toast("info", "Others may read this folder.", "The place you chose does not limit it to your account.");
   }
 
   async function open() {
@@ -89,7 +93,7 @@ export default function ShareProject() {
     setOpened(null);
     setChoices(NO_CHOICES);
     setPreview(null);
-    toast("ok", `Taken in: ${done.added} added, ${done.updated} updated, ${done.deleted} deleted, ${done.kept} kept as they were.`);
+    toast("ok", "The folder was taken in.", appliedText(done));
   }
 
   const redacted = preview ? redactionText(preview.redactions) : null;
@@ -97,7 +101,9 @@ export default function ShareProject() {
     <Card title="Share this project" subtitle="Write a project's tasks, plans, checks and notes into a folder that your IDE can read, or take such a folder in.">
       <div className="stack">
         {error ? <Callout tone="danger">{error}</Callout> : null}
-        {!projects.length ? (
+        {projects === null ? (
+          error ? null : <Skeleton lines={2} />
+        ) : !projects.length ? (
           <p className="muted small">There is no project yet. Make one in the Develop tab.</p>
         ) : (
           <>
@@ -139,13 +145,15 @@ export function Opened({ o, choices, setChoices, busy, onApply, onClose }: { o: 
       <KeyValues
         items={[
           ["New", tally(o.added)],
-          ["Changed only there", tally(o.updated)],
           ["The same here", String(o.same)],
+          ...(o.stayDeleted ? ([["Deleted here before, stays deleted", String(o.stayDeleted)]] as [string, string][]) : []),
+          ...(o.newerHere ? ([["Deleted there, but changed here later: kept", String(o.newerHere)]] as [string, string][]) : []),
+          ...(o.doneToReview ? ([["Finished tasks that go to review", String(o.doneToReview)]] as [string, string][]) : []),
         ]}
       />
       {o.conflicts.map((c) => (
         <fieldset key={c.id} className="stack" style={{ border: "1px solid var(--border)", borderRadius: "var(--r-md)", padding: "var(--s-3)", margin: 0 }}>
-          <legend className="small">Changed on both sides: {fieldText(c.local.title ?? c.local.name ?? c.id)}</legend>
+          <legend className="small">Different here: {c.title || c.id}</legend>
           {(["local", "incoming"] as const).map((side) => (
             <label key={side} className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
               <input type="radio" name={`conflict-${c.id}`} checked={choices.resolve[c.id] === side} disabled={busy} onChange={() => setChoices({ ...choices, resolve: { ...choices.resolve, [c.id]: side } })} />
@@ -158,12 +166,12 @@ export function Opened({ o, choices, setChoices, busy, onApply, onClose }: { o: 
         </fieldset>
       ))}
       {o.deletions.length ? <Picks title="Deleted there. Delete here too?" entries={o.deletions.map((d) => [d.id, d.title])} chosen={choices.deletions} busy={busy} onChange={(deletions) => setChoices({ ...choices, deletions })} /> : null}
-      {o.memory.length ? <Picks title="Memory notes. Take which ones?" entries={o.memory.map((m) => [m.name, `${m.name}: ${m.description}`])} chosen={choices.memory} busy={busy} onChange={(memory) => setChoices({ ...choices, memory })} /> : null}
+      {o.memory.length ? <Picks title="Memory notes. Take which ones?" entries={o.memory.map((m) => [m.name, `${m.name}: ${m.description}`, m.problem])} chosen={choices.memory} busy={busy} onChange={(memory) => setChoices({ ...choices, memory })} /> : null}
       {o.rules.length ? (
-        <Texts title={`Rules in the folder (${o.rules.length}). NEXUS shows them and does not take them in.`} texts={o.rules.map((r) => r.text)} />
+        <Texts title={`Rules in the folder (${o.rules.length}). They do nothing until you accept them in the Coordinator tab.`} texts={o.rules.map((r) => (r.problem ? `${r.text}\nLeft out: ${r.problem}` : r.text))} />
       ) : null}
-      {o.texts.length ? <Texts title={`Texts from outside that your models could read later (${o.texts.length}${o.cut ? ", list cut short" : ""})`} texts={o.texts.map((t) => `${t.where}: ${t.text}`)} /> : null}
-      {left ? <p className="muted small">Still to choose: {left} changed on both sides.</p> : changesNothing(o, choices) ? <p className="muted small">With these choices nothing would change.</p> : null}
+      {o.texts.length ? <Texts title={`Texts from outside that your models could read later (${o.texts.length}${o.texts.some((t) => t.cut) ? ", cut short" : ""})`} texts={o.texts.map((t) => `${t.where}: ${t.text}`)} /> : null}
+      {left ? <p className="muted small">Still to choose: {left}.</p> : changesNothing(o, choices) ? <p className="muted small">With these choices nothing would change.</p> : null}
       <div className="row">
         <Button size="sm" variant="primary" disabled={busy || left > 0 || changesNothing(o, choices)} onClick={onApply}>
           Take it in
@@ -177,14 +185,15 @@ export function Opened({ o, choices, setChoices, busy, onApply, onClose }: { o: 
 }
 
 /** A list of check boxes that starts empty. */
-function Picks({ title, entries, chosen, busy, onChange }: { title: string; entries: [string, string][]; chosen: string[]; busy: boolean; onChange: (next: string[]) => void }) {
+function Picks({ title, entries, chosen, busy, onChange }: { title: string; entries: [string, string, string?][]; chosen: string[]; busy: boolean; onChange: (next: string[]) => void }) {
   return (
     <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
       <legend className="small">{title}</legend>
-      {entries.map(([id, text]) => (
+      {entries.map(([id, text, problem]) => (
         <label key={id} className="row small" style={{ flexWrap: "nowrap", overflowWrap: "anywhere" }}>
-          <input type="checkbox" checked={chosen.includes(id)} disabled={busy} onChange={(e) => onChange(toggled(chosen, id, e.target.checked))} />
+          <input type="checkbox" checked={chosen.includes(id)} disabled={busy || !!problem} onChange={(e) => onChange(toggled(chosen, id, e.target.checked))} />
           {text}
+          {problem ? ` (cannot be taken: ${problem})` : ""}
         </label>
       ))}
     </fieldset>

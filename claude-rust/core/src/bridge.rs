@@ -438,6 +438,8 @@ pub struct Bridge {
     hub: std::sync::OnceLock<Arc<crate::hub_downloads::Downloads>>,
     /// Limits of "Choose your IDE"; the lock allows one open question at a time (crate::ide_bridge).
     ide_turns: tokio::sync::Mutex<ide_bridge::IdeTurns>,
+    /// The hand-off folder that was opened last; the lock allows one open question at a time (crate::handoff).
+    handoff: tokio::sync::Mutex<Option<Arc<handoff_bridge::Pending>>>,
 }
 
 impl Bridge {
@@ -457,6 +459,7 @@ impl Bridge {
             connections_turn: tokio::sync::Mutex::new(()),
             hub: std::sync::OnceLock::new(),
             ide_turns: tokio::sync::Mutex::default(),
+            handoff: tokio::sync::Mutex::default(),
         })
     }
 
@@ -2122,6 +2125,9 @@ impl Bridge {
 // drop the feature.
 #[path = "develop_bridge.rs"]
 mod develop_bridge;
+// The project hand-off folder (plan row FQK-6); remove with its match arm in develop_bridge to drop it.
+#[path = "handoff_bridge.rs"]
+mod handoff_bridge;
 
 // NTI-41: the Develop "Speed up this project" card (fast-anything); remove with its match arm in develop_bridge.
 #[path = "fast_bridge.rs"]

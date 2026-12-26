@@ -83,7 +83,8 @@ import workflows) without a dialog per command. A red banner shows the time left
 Still refused inside the window: shell interpreters (`bash`, `sh`, `pwsh`, `cmd`, `env`, `xargs`, `wsl`, `busybox`,
 ...), inline code (`python -c`, `node -e`, ...), privilege raising (`sudo`, `su`, `doas`, `runas`, ...), commands that
 delete, overwrite, rewrite history or publish (`rm -r` outside build folders, `git push --force`, `reset --hard`,
-`clean -f`, SQL drops, cloud deletes, `npm publish`, ...; NTI-81, see [command-risk.md](command-risk.md)), and every
+`clean -f`, SQL drops, cloud deletes, `npm publish`, ...; NTI-81, see [command-risk.md](command-risk.md)), checks that
+came from an imported file (v1 text or [hand-off folder](handoff-folder.md)), and every
 person-only action
 (routing, project instructions and knowledge, removing projects, confirming credits, forcing done). Runs keep the
 usual limits: inside the attached folder, reduced environment without keys, time limit, one at a time. Each model
@@ -546,6 +547,7 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 | "The Develop board is busy" | `nexus-develop` held the lock; try again (a lock older than 30 s is taken over). |
 | "Check … has not passed with its approved command." | Run the check, or use **Mark done anyway**. |
 | "Bypass permissions are off for this project." | The window ended or was stopped; pick Bypass again. |
+| "This check came from an imported file, so it still needs your approval, even with Bypass permissions." | Read the command and approve it yourself in Checks. |
 | "Shell commands still need your approval, even with Bypass permissions." | Approve that check yourself in Checks. |
 | "Commands that delete, overwrite, rewrite history or publish still need your approval, even with Bypass permissions." | NTI-81: approve that check yourself in Checks; the dialog names the harm. |
 | A file was skipped when attaching | Only pictures and text/code files (`.md`, `.rs`, `.ts`, `.py`, `.json`, ...) attach. |

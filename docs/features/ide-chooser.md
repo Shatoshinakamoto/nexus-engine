@@ -61,14 +61,14 @@ somebody sent you, a page script in the app window.
 
 | Threat | Control | References |
 |---|---|---|
-| A model, an agent or a tool changes the choice or opens an IDE | The five calls exist only for the window and refuse every caller that says it is not the person. No board action, coordinator action or MCP tool reaches them. A test makes 40 such tries | NIST AC-3, AC-6; CWE-862 |
+| A model, an agent or a tool changes the choice or opens an IDE | The five calls exist only for the window. The four that change or start something refuse every caller that says it is not the person; `ide.get` only reads. No board action, coordinator action or MCP tool reaches them. A test makes 40 such tries | NIST AC-3, AC-6; CWE-862 |
 | A page script sends a path | The page can send an id from a list of two, a switch, or one of two words. A path comes only from the system file dialog | CWE-73, CWE-88; ASVS 4.0.3 V5.1 |
 | A settings import, a share code or a hand-off folder changes the choice | The choice is in a file of its own, and nothing else reads or writes it | CWE-862 |
 | A false program is started | One absolute local path; the exact file name; no link or junction anywhere in the path; the owner must be you, root, Administrators or SYSTEM, and no other account may change the file or a folder above it. On Windows also: a fixed drive, inside your profile, an `.exe` | CWE-426, CWE-427, CWE-59, CWE-732 |
 | The program changes between the check and the start | The first start of each file asks you and shows its path and SHA-256. After your yes everything is checked again. The file stays open until the start call has returned; on Windows nobody can replace it in that time | CWE-367; NIST SI-7 |
 | Text in a path hides or fakes something | Control characters, invisible characters and characters that turn the writing direction are refused | CWE-451 |
 | Shell or argument tricks | No shell, no arguments, no project path. Batch files and scripts are refused on Windows | CWE-78, CWE-88 |
-| Keys of NEXUS reach the IDE | A new environment. Linux: a fixed `PATH`, `HOME` and twelve names that a desktop program needs. Windows: your normal environment as the Start menu gives it, without `NEXUS_*`, keys, tokens, secrets, passwords, proxy settings and names that load code | CWE-526, CWE-200 |
+| Keys of NEXUS reach the IDE | A new environment. Linux: a fixed `PATH`, `HOME` and twelve names that a desktop program needs. Windows: your normal environment as the Start menu gives it, without names that begin with `NEXUS_`, `KAIROS_`, `LD_` or `DYLD_`, that end in `_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD` or `_PROXY`, and four names that load code (`NODE_OPTIONS`, `NODE_PATH`, `BASH_ENV`, `ENV`) | CWE-526, CWE-200 |
 | The IDE runs with administrator rights | Open is off while NEXUS has them | CWE-250 |
 | Pop-ups flood the person | One question at a time, three changes and three starts per minute | CWE-799 |
 | Nobody can tell what happened | Every answer, start and failed start is in the activity log, in fixed words | NIST AU-2, AU-3 |
@@ -104,6 +104,8 @@ linked or shipped. The live check of the advisories is recorded in the [security
 - A program that already runs as you can change `ide-choice.json` or a file in your profile. Nothing on a desktop stops
   that. The pop-up with the path and the SHA-256 is there so that you can notice it.
 - NEXUS does not know who made a program. The installers of our own IDE are not signed by a certificate authority.
+- Windows: a secret in a variable with another name, such as `GITHUB_PAT` or `DATABASE_URL`, reaches the IDE, as it does
+  when you start the IDE from the Start menu.
 - Windows: an IDE that is installed for all users (for example with an MSI file in `C:\Program Files`) is refused, because
   the program must lie inside your profile.
 - Linux: a program in a folder that your group may change is refused, and an AppImage does not have the expected name.

@@ -220,23 +220,25 @@ mod platform {
 
     /// The native GTK file chooser: several model files, one folder, or one program file.
     /// @returns the chosen paths, or None when the person cancelled or the dialog could not be shown.
-    /// Security: the OS dialog chooses the paths; the core's model_intake or ide_program validates them before use
-    /// (CWE-22, CWE-59).
+    /// Security: the OS dialog chooses the paths; the core's model_intake, ide_program or handoff validates them
+    /// before use (CWE-22, CWE-59).
     pub async fn pick<R: Runtime>(handle: &AppHandle<R>, what: Pick) -> Option<Vec<std::path::PathBuf>> {
         use gtk::{FileChooserAction, FileChooserDialog, FileFilter};
         let (tx, rx) = tokio::sync::oneshot::channel::<Option<Vec<std::path::PathBuf>>>();
         let h = handle.clone();
+        // The model pickers add to a list; the others choose one thing.
+        let adds = matches!(what, Pick::Models | Pick::Folder);
         handle
             .run_on_main_thread(move || {
                 let parent = h.get_webview_window(MAIN).and_then(|w| w.gtk_window().ok());
-                let action = if what == Pick::Folder { FileChooserAction::SelectFolder } else { FileChooserAction::Open };
+                let action = if what.is_folder() { FileChooserAction::SelectFolder } else { FileChooserAction::Open };
                 let dialog = FileChooserDialog::with_buttons(
-                    Some(what.title()),
+                    Some(super::plain_text(&what.title()).as_str()),
                     parent.as_ref(),
                     action,
                     &[
                         (CANCEL_LABEL, ResponseType::Cancel),
-                        (if what == Pick::Program { "Choose" } else { "Add" }, ResponseType::Accept),
+                        (if adds { "Add" } else { "Choose" }, ResponseType::Accept),
                     ],
                 );
                 dialog.set_modal(true);
@@ -424,7 +426,7 @@ mod platform {
                 if let Some(window) = h.get_webview_window(MAIN) {
                     dialog = dialog.set_parent(&window);
                 }
-                let fut: std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<std::path::PathBuf>>> + Send>> = if what == Pick::Folder {
+                let fut: std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<std::path::PathBuf>>> + Send>> = if what.is_folder() {
                     let d = dialog.set_title(what.title());
                     Box::pin(async move { d.pick_folder().await.map(|f| vec![f.path().to_path_buf()]) })
                 } else if what == Pick::Program {
@@ -479,7 +481,7 @@ mod platform {
 }
 
 /// What the native file dialog asks for.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum Pick {
     /// Several model files.
     Models,
@@ -487,15 +489,22 @@ pub enum Pick {
     Folder,
     /// The program file of our own IDE ("Choose your IDE", plan FQK-3).
     Program,
+    /// One folder for the core, with the caption it gives (the hand-off folder, plan FQK-6).
+    FolderFor(String),
 }
 
 impl Pick {
-    fn title(self) -> &'static str {
+    fn title(&self) -> String {
         match self {
-            Pick::Models => "Choose model files",
-            Pick::Folder => "Choose a folder of models",
-            Pick::Program => "Choose the program file of NEXUS P2P IDE",
+            Pick::Models => "Choose model files".into(),
+            Pick::Folder => "Choose a folder of models".into(),
+            Pick::Program => "Choose the program file of NEXUS P2P IDE".into(),
+            Pick::FolderFor(title) => title.clone(),
         }
+    }
+
+    fn is_folder(&self) -> bool {
+        matches!(self, Pick::Folder | Pick::FolderFor(_))
     }
 }
 
@@ -553,6 +562,13 @@ impl<R: Runtime> DialogPort for NativeDialog<R> {
     fn pick_program(&self) -> BoxFuture<Option<std::path::PathBuf>> {
         let handle = self.handle.clone();
         Box::pin(async move { platform::pick(&handle, Pick::Program).await?.pop() })
+    }
+
+    /// One folder, with a caption from the core (see claude_rust_core::handoff for the checks).
+    fn pick_folder(&self, title: &str) -> BoxFuture<Option<std::path::PathBuf>> {
+        let handle = self.handle.clone();
+        let what = Pick::FolderFor(title.to_string());
+        Box::pin(async move { platform::pick(&handle, what).await?.pop() })
     }
 
     /// "Save as" for the Develop pack (NTI-PC-7).

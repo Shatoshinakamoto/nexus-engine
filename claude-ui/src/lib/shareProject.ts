@@ -8,7 +8,7 @@
  *           limits are enforced again in the app (CWE-602).
  */
 
-import type { HandoffOpened, HandoffPreview } from "../bridge/develop-types";
+import type { HandoffApplied, HandoffCounts, HandoffOpened, HandoffPreview } from "../bridge/develop-types";
 
 /** "1 task", "2 tasks". */
 export function count(n: number, one: string, many = `${one}s`): string {
@@ -49,10 +49,22 @@ export function openConflicts(o: HandoffOpened, c: HandoffChoices): number {
   return o.conflicts.filter((x) => c.resolve[x.id] === undefined).length;
 }
 
+const sum = (k: HandoffCounts) => k.items + k.checks + k.notes;
+
+/** What was done, for the message after it. */
+export function appliedText(d: HandoffApplied): string {
+  const more = [
+    d.memory ? `${count(d.memory, "memory note")} saved` : "",
+    d.suggestions ? `${count(d.suggestions, "suggested rule")} waiting in the Coordinator tab` : "",
+    d.doneToReview ? `${count(d.doneToReview, "finished task")} back in review` : "",
+    d.approvalsCleared ? `${count(d.approvalsCleared, "check")} to approve again` : "",
+  ].filter(Boolean);
+  return `${sum(d.added)} added, ${sum(d.updated)} replaced, ${d.deleted} deleted, ${d.kept} kept as they were.${more.length ? ` ${more.join(", ")}.` : ""}`;
+}
+
 /** True when taking the folder in would change nothing. */
 export function changesNothing(o: HandoffOpened, c: HandoffChoices): boolean {
-  const sum = (k: HandoffOpened["added"]) => k.items + k.checks + k.notes;
-  return sum(o.added) + sum(o.updated) === 0 && !c.deletions.length && !c.memory.length && !Object.values(c.resolve).includes("incoming");
+  return sum(o.added) === 0 && !c.deletions.length && !c.memory.length && !o.rules.some((r) => !r.problem) && !Object.values(c.resolve).includes("incoming");
 }
 
 /** A field of a conflict as text. */

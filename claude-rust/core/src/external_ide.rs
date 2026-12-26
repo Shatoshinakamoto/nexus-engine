@@ -313,7 +313,9 @@ mod tests {
         assert_eq!(Command::Health.arguments(), ["health", "--wait-ms", "3000"]);
         assert_eq!(Command::Open.arguments(), ["open", "--wait-ms", "30000"]);
         assert_eq!([5_000, 5_000, 32_000], [Command::Version, Command::Health, Command::Open].map(Command::patience_ms));
-        assert!(PAGE.contains("NEXUS uses 3000 for\n  `health` and 30000 for `open`"));
+        // Words only: a Windows checkout may give the page CR LF line ends.
+        let words = PAGE.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(words.contains("NEXUS uses 3000 for `health` and 30000 for `open`"));
     }
 
     #[test]

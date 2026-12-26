@@ -71,6 +71,9 @@ pub mod config_store;
 pub mod connections;
 pub mod crypto;
 // Develop tab board (owner 2026-12-05, plan DEV-1..DEV-9); remove this line to drop the feature.
+// FQK-13: made-up secrets and harmless sentences for the tests of the stores and exports.
+#[cfg(test)]
+pub(crate) mod canaries;
 pub mod coord;
 pub mod coord_runner;
 pub mod credit_match;
@@ -121,6 +124,8 @@ pub mod forge;
 pub mod fsutil;
 pub mod gguf_head;
 pub mod github;
+// FQK-6: the open hand-off folder (nexus-handoff/v1) of a Develop project.
+pub mod handoff;
 pub mod http;
 pub mod hub;
 pub mod hub_downloads;
