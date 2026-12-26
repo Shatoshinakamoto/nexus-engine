@@ -1,0 +1,225 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 1m 17s
+     Running tests/grow_native.rs (target/debug/build/nexus-runtime/18c388704228ec00/out/grow_native-18c388704228ec00)
+
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/hands_presence_http.rs (target/debug/build/nexus-runtime/2add6893e3d45061/out/hands_presence_http-2add6893e3d45061)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/hf_sentencepiece_tokenizer.rs (target/debug/build/nexus-runtime/6979115af803e376/out/hf_sentencepiece_tokenizer-6979115af803e376)
+
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/hot_expert_cache.rs (target/debug/build/nexus-runtime/7ca83acb68510bb9/out/hot_expert_cache-7ca83acb68510bb9)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/integrity_watch_task.rs (target/debug/build/nexus-runtime/e9479bd8da5ef231/out/integrity_watch_task-e9479bd8da5ef231)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/kquant_native.rs (target/debug/build/nexus-runtime/ff04b5fa989db5b5/out/kquant_native-ff04b5fa989db5b5)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lat11_prefill_attention.rs (target/debug/build/nexus-runtime/436c42e6a3dc55bf/out/lat11_prefill_attention-436c42e6a3dc55bf)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/lat_prefill_logits.rs (target/debug/build/nexus-runtime/55b7d5364e6f72b9/out/lat_prefill_logits-55b7d5364e6f72b9)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/lc40_prefix_cache_default.rs (target/debug/build/nexus-runtime/865b97e996dc29fe/out/lc40_prefix_cache_default-865b97e996dc29fe)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/lessons_share_lab.rs (target/debug/build/nexus-runtime/5f4b0b88adf419ce/out/lessons_share_lab-5f4b0b88adf419ce)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/lfm2_native.rs (target/debug/build/nexus-runtime/71e04307ed90f1e0/out/lfm2_native-71e04307ed90f1e0)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/library_dirs.rs (target/debug/build/nexus-runtime/b71233f7180fad0e/out/library_dirs-b71233f7180fad0e)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/load_singleflight.rs (target/debug/build/nexus-runtime/c19cd67e22ac56c3/out/load_singleflight-c19cd67e22ac56c3)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/lora_deepseek.rs (target/debug/build/nexus-runtime/c91aa1d2cdb43d2b/out/lora_deepseek-c91aa1d2cdb43d2b)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.23s
+
+     Running tests/lora_dp.rs (target/debug/build/nexus-runtime/6922dcf8122b6075/out/lora_dp-6922dcf8122b6075)
+
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.67s
+
+     Running tests/lora_moe_gemma.rs (target/debug/build/nexus-runtime/291ba3814b0b2462/out/lora_moe_gemma-291ba3814b0b2462)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.45s
+
+     Running tests/lora_native.rs (target/debug/build/nexus-runtime/2873d58f258dfbf7/out/lora_native-2873d58f258dfbf7)
+
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.41s
+
+     Running tests/media_plan_route.rs (target/debug/build/nexus-runtime/8f853e110c5f680b/out/media_plan_route-8f853e110c5f680b)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/memory_arbiter_engine_loads.rs (target/debug/build/nexus-runtime/1500f4d88b8ac258/out/memory_arbiter_engine_loads-1500f4d88b8ac258)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/ministral3_real.rs (target/debug/build/nexus-runtime/bcd9ce1bcbb80398/out/ministral3_real-bcd9ce1bcbb80398)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mla_kv_compressed.rs (target/debug/build/nexus-runtime/58297795ca375b23/out/mla_kv_compressed-58297795ca375b23)
+
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/mla_native.rs (target/debug/build/nexus-runtime/8680ea03cd5f8b2d/out/mla_native-8680ea03cd5f8b2d)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/mpi_inject_families.rs (target/debug/build/nexus-runtime/8162c7b8b34ec6ab/out/mpi_inject_families-8162c7b8b34ec6ab)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+     Running tests/mpi_inject_http.rs (target/debug/build/nexus-runtime/8280ca323aa7c044/out/mpi_inject_http-8280ca323aa7c044)
+
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.49s
+
+     Running tests/mpi_inject_image.rs (target/debug/build/nexus-runtime/e0acfbcf8daecba7/out/mpi_inject_image-e0acfbcf8daecba7)
+
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/mpi_inject_real.rs (target/debug/build/nexus-runtime/3a260dab8d48c438/out/mpi_inject_real-3a260dab8d48c438)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpi_media_real.rs (target/debug/build/nexus-runtime/9a15bdb13b3bb4b6/out/mpi_media_real-9a15bdb13b3bb4b6)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/mpx_authors_real.rs (target/debug/build/nexus-runtime/5ff4a71886b14a6b/out/mpx_authors_real-5ff4a71886b14a6b)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_compact.rs (target/debug/build/nexus-runtime/2dfd492cb6c1a861/out/mpx_compact-2dfd492cb6c1a861)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.19s
+
+     Running tests/mpx_compact_real.rs (target/debug/build/nexus-runtime/1fddddc0103077cf/out/mpx_compact_real-1fddddc0103077cf)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_follow_up.rs (target/debug/build/nexus-runtime/cc93a9cc58845ec4/out/mpx_follow_up-cc93a9cc58845ec4)
+
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+
+     Running tests/mpx_linger.rs (target/debug/build/nexus-runtime/8e85b289123f10bb/out/mpx_linger-8e85b289123f10bb)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/mpx_linger_real.rs (target/debug/build/nexus-runtime/fc7fb247f177a30a/out/mpx_linger_real-fc7fb247f177a30a)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_live_params.rs (target/debug/build/nexus-runtime/d78c0be780ac88dc/out/mpx_live_params-d78c0be780ac88dc)
+
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+
+     Running tests/mpx_live_params_real.rs (target/debug/build/nexus-runtime/f3fc488af6ee3db0/out/mpx_live_params_real-f3fc488af6ee3db0)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_real.rs (target/debug/build/nexus-runtime/336a0ff7ab98834b/out/mpx_real-336a0ff7ab98834b)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_rewind_branch.rs (target/debug/build/nexus-runtime/63cfb5b72b18c285/out/mpx_rewind_branch-63cfb5b72b18c285)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/mpx_rewind_branch_real.rs (target/debug/build/nexus-runtime/113e5b8d19555088/out/mpx_rewind_branch_real-113e5b8d19555088)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_think.rs (target/debug/build/nexus-runtime/33d7fb4e537736d3/out/mpx_think-33d7fb4e537736d3)
+
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/mpx_tool_result.rs (target/debug/build/nexus-runtime/564a1f5bcfd838a1/out/mpx_tool_result-564a1f5bcfd838a1)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

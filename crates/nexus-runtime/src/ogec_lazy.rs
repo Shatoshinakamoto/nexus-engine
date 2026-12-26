@@ -57,6 +57,8 @@ pub enum Kind {
     ImageTurbo,
     /// `RuntimeAppState::image_sd2_engine` (SD 2 multi-step).
     ImageMultiStep,
+    /// `image_diffusion_sana::ENGINE` (Sana-Sprint, LTX-E31).
+    ImageSana,
     /// `RuntimeAppState::audio_engine` (MusicGen).
     Music,
     /// `RuntimeAppState::speech_engine` (Parler-TTS tiny) and
@@ -66,9 +68,10 @@ pub enum Kind {
 
 impl Kind {
     /// Every kind, in a fixed order (index into `UseClock`).
-    pub const ALL: [Kind; 4] = [
+    pub const ALL: [Kind; 5] = [
         Kind::ImageTurbo,
         Kind::ImageMultiStep,
+        Kind::ImageSana,
         Kind::Music,
         Kind::Speech,
     ];
@@ -78,6 +81,7 @@ impl Kind {
         match self {
             Kind::ImageTurbo => "image-sd-turbo",
             Kind::ImageMultiStep => "image-sd2-multistep",
+            Kind::ImageSana => "image-sana-sprint",
             Kind::Music => "music-musicgen",
             Kind::Speech => "speech-parler",
         }
@@ -89,6 +93,7 @@ impl Kind {
             Kind::ImageMultiStep => 1,
             Kind::Music => 2,
             Kind::Speech => 3,
+            Kind::ImageSana => 4,
         }
     }
 }
@@ -151,8 +156,8 @@ fn read_bounded(name: &str, default: u64, max: u64) -> u64 {
 #[derive(Debug)]
 pub struct UseClock {
     start: Instant,
-    last_use_ms: [AtomicU64; 4],
-    releases: [AtomicU64; 4],
+    last_use_ms: [AtomicU64; Kind::ALL.len()],
+    releases: [AtomicU64; Kind::ALL.len()],
 }
 
 impl Default for UseClock {
@@ -306,6 +311,16 @@ pub fn release_pass(state: &crate::server::RuntimeAppState, policy: &ReleasePoli
         drop(e);
         released += 1;
     }
+    if let Some(e) = take_if_releasable(
+        &crate::image_diffusion_sana::ENGINE,
+        Kind::ImageSana,
+        clock,
+        policy,
+        avail,
+    ) {
+        drop(e);
+        released += 1;
+    }
     if let Some(e) = take_if_releasable(&state.audio_engine, Kind::Music, clock, policy, avail) {
         drop(e);
         released += 1;
@@ -334,6 +349,10 @@ pub fn status_json(state: &crate::server::RuntimeAppState) -> serde_json::Value 
         match k {
             Kind::ImageTurbo => state.image_engine.try_lock().map(|g| g.is_some()).ok(),
             Kind::ImageMultiStep => state.image_sd2_engine.try_lock().map(|g| g.is_some()).ok(),
+            Kind::ImageSana => crate::image_diffusion_sana::ENGINE
+                .try_lock()
+                .map(|g| g.is_some())
+                .ok(),
             Kind::Music => state.audio_engine.try_lock().map(|g| g.is_some()).ok(),
             Kind::Speech => {
                 let parler = state.speech_engine.try_lock().map(|g| g.is_some()).ok();

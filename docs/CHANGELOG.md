@@ -1,3 +1,35 @@
+## 2026-12-26 - Sana-Sprint, a native picture model for 1,024 pixels; faster loading of models that are copied to 8 bits; Gemma and Llama 2 folders are read with the right word list (LTX-E31 and LTX-E33, opt-in)
+
+### Added
+- `NEXUS_SANA=1`: the picture routes can use an installed **Sana-Sprint** folder. 1,024-pixel pictures in two steps, in two
+  thirds of the time the authors' code needs on the same processor (26 against 40 s, 512 pixels 8 against 12.6 s), with 5.9 GiB
+  loaded and 7.4 GiB at the highest point. The runtime's first diffusion
+  transformer: no Python, no other program, no new dependency. Off by default; nothing is downloaded or bundled
+  ([page](features/native-sana.md)).
+- The [media job planner](features/media-job-planner.md) knows Sana-Sprint. With `NEXUS_MEDIA_PLAN_HOOK=1` a picture that would not fit in the free
+  memory is refused before 6 GiB are loaded, and `POST /v1/nexus/media/plan` answers for it (LTX-E33).
+- Gemma 2 loads from Hugging Face folders (safetensors), for chat too. Before, only its GGUF form worked. Gemma 1 and 3
+  folders are still refused (MA-23).
+- `sana_sprint_probe` (times, memory, comparison with the authors' code part by part), `ltx_e31_sana_reference.py` (writes the
+  numbers to compare with) and `live_media_sana.py` (the engine through the real server).
+
+### Changed
+- **Models that are copied to 8 bits when they load, load faster.** The copy is made on all cores instead of one: Hugging
+  Face folders, BF16 files and the GGUF kinds without a kernel of their own. Converting Qwen 2.5 0.5B to `q8_0` takes 3.9 instead of
+  7.8 s. The weights are the same byte for byte.
+  Conversions (`nexus-ollama compile`) to `q8_0` and `q4_0` use the same code; the similarity figures they print can differ
+  in the last digits, because they are now summed in pieces.
+- The byte cap of the safetensors reader for picture models counts the tensors that are read, not the whole file.
+
+### Fixed
+- **Hugging Face folders whose `tokenizer.json` holds a SentencePiece word list** (Gemma, Llama 2, TinyLlama, Phi-3, Mistral)
+  were read as if it were a GPT-2 list. Prompts were split into the wrong pieces and answers showed `▁` in place of spaces.
+  They are now split exactly as Hugging Face's own library does it, checked with four public lists
+  ([details](features/nexus-ollama.md)). **A `.nexus` file that was converted from such a folder must be converted again.**
+  GGUF files and Ollama models were never affected.
+
+Run: [`2026-12-26_125700Z_runtime-ltx-sana_1c78f1d`](../HistoryTest/runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

@@ -5041,6 +5041,44 @@ impl NexusEngine {
         Ok(hidden)
     }
 
+    /// The model's last hidden states (after the final norm) for `token_ids` at positions `start_pos..`, appending to
+    /// `state`: what Hugging Face calls `last_hidden_state`. LTX-E31: a picture model reads its prompt this way. The
+    /// answer has one row of `hidden_size` numbers per token; nothing is generated.
+    ///
+    /// # Security
+    /// Ids, block size and positions are checked before any weight is read ([`Self::token_embedding`],
+    /// [`Self::embeddings_block_hidden`]; `CWE-125`, `CWE-400`).
+    pub fn final_hidden_states(
+        &self,
+        token_ids: &[u32],
+        start_pos: usize,
+        state: &mut InferenceState,
+    ) -> Result<Vec<Vec<f32>>> {
+        // SECURITY: refuse an oversized block before an embedding is made for it (CWE-400).
+        if token_ids.len() > MAX_EMBED_BLOCK {
+            return Err(RuntimeError::InvalidInput(
+                "a block holds at most 4096 tokens".into(),
+            ));
+        }
+        let embeds = token_ids
+            .iter()
+            .map(|&id| self.token_embedding(id))
+            .collect::<Result<Vec<_>>>()?;
+        let hidden = self.embeddings_block_hidden(&embeds, start_pos, state, false)?;
+        let norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
+            RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
+        })?;
+        let eps = self.file.manifest().architecture.rms_norm_eps;
+        hidden
+            .iter()
+            .map(|h| {
+                let mut row = vec![0.0f32; h.len()];
+                rmsnorm(h, norm, eps, &mut row)?;
+                Ok(row)
+            })
+            .collect()
+    }
+
     /// Layer-range form of the embedding-block pass (RCR-3 part 2): runs the residual streams `hidden` of one block
     /// (one per position `start_pos..start_pos + hidden.len()`) through layers `layers` only, appending to `state`'s
     /// KV caches for those layers. An image's soft tokens can therefore enter a Rubik's Cube slice lattice: running

@@ -1,0 +1,130 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 2m 45s
+     Running tests/storage_reports_route.rs (target/debug/build/nexus-runtime/35d4980c2dba4caf/out/storage_reports_route-35d4980c2dba4caf)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/swa_reclaim.rs (target/debug/build/nexus-runtime/ce19cb5074e18ccd/out/swa_reclaim-ce19cb5074e18ccd)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/swarm_profile_lab.rs (target/debug/build/nexus-runtime/1e94204f6c4bc9dd/out/swarm_profile_lab-1e94204f6c4bc9dd)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/swarm_real_model.rs (target/debug/build/nexus-runtime/a3ca467b5fefcf23/out/swarm_real_model-a3ca467b5fefcf23)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/swarm_routes.rs (target/debug/build/nexus-runtime/01a7bc300190cdd7/out/swarm_routes-01a7bc300190cdd7)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/swarm_shard_ring_lab.rs (target/debug/build/nexus-runtime/e864bfda8ee26f55/out/swarm_shard_ring_lab-e864bfda8ee26f55)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.64s
+
+     Running tests/swarm_stage_lab.rs (target/debug/build/nexus-runtime/b88bae892595c486/out/swarm_stage_lab-b88bae892595c486)
+
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+
+     Running tests/sweep_routes_http.rs (target/debug/build/nexus-runtime/6ae3e16c9bc8e22e/out/sweep_routes_http-6ae3e16c9bc8e22e)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.07s
+
+     Running tests/tag_routes.rs (target/debug/build/nexus-runtime/a0bcf9d185210b7f/out/tag_routes-a0bcf9d185210b7f)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/telemetry_recent_tail.rs (target/debug/build/nexus-runtime/837e6ec17a828197/out/telemetry_recent_tail-837e6ec17a828197)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/tool_share_flow.rs (target/debug/build/nexus-runtime/e9364823991d8b74/out/tool_share_flow-e9364823991d8b74)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/twil_dbrt_parity_real.rs (target/debug/build/nexus-runtime/b192a574d19950b9/out/twil_dbrt_parity_real-b192a574d19950b9)
+
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/unified_loader.rs (target/debug/build/nexus-runtime/10a90dddc1875f0a/out/unified_loader-10a90dddc1875f0a)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/vad_real_speech.rs (target/debug/build/nexus-runtime/45baa2ca2a649e5f/out/vad_real_speech-45baa2ca2a649e5f)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/vision_native.rs (target/debug/build/nexus-runtime/baaa9f1142b1a739/out/vision_native-baaa9f1142b1a739)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/vision_pixtral_real.rs (target/debug/build/nexus-runtime/f25eedfcaea13864/out/vision_pixtral_real-f25eedfcaea13864)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_qwen25vl_real.rs (target/debug/build/nexus-runtime/626638c705c3ecf7/out/vision_qwen25vl_real-626638c705c3ecf7)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_qwen2vl_real.rs (target/debug/build/nexus-runtime/612915a296d7021e/out/vision_qwen2vl_real-612915a296d7021e)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_qwen3vl_real.rs (target/debug/build/nexus-runtime/94acb2ecc4fe4354/out/vision_qwen3vl_real-94acb2ecc4fe4354)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_smolvlm_real.rs (target/debug/build/nexus-runtime/d3e3c2d42dbd5865/out/vision_smolvlm_real-d3e3c2d42dbd5865)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/voice_clone_real.rs (target/debug/build/nexus-runtime/c96ded795ae84b2a/out/voice_clone_real-c96ded795ae84b2a)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

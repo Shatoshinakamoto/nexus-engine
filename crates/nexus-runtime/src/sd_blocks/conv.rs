@@ -44,6 +44,9 @@ const WINOGRAD_FROM: usize = 2048;
 /// 2x2 output tiles one `winograd` product handles.
 const TILES: usize = 256;
 
+/// A last step on a finished band of output rows: one slice per channel, and the band's first pixel in its plane.
+pub(crate) type Finish<'a> = &'a (dyn Fn(&mut [&mut [f32]], usize) + Sync);
+
 /// How the kernel weights are held.
 #[derive(Debug)]
 enum Weights {
@@ -55,7 +58,7 @@ enum Weights {
 
 /// Which layout a new layer takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Layout {
+pub(crate) enum Layout {
     /// A re-laid copy and the plain product.
     Relaid,
     /// The model's tensor, and `winograd` for a 3x3 kernel on large planes.
@@ -64,7 +67,7 @@ pub(super) enum Layout {
 
 /// A stride 1 convolution that keeps the picture's size: 3x3 with padding 1, or 1x1.
 #[derive(Debug)]
-pub(super) struct Conv {
+pub(crate) struct Conv {
     weights: Weights,
     bias: Vec<f32>,
     /// Kernel values per input channel: 9 or 1.
@@ -78,7 +81,7 @@ impl Conv {
     ///
     /// # Errors
     /// Another kernel size, a bias of another length, or tensors that are not CPU f32.
-    pub(super) fn new(w: &Tensor, b: Option<&Tensor>, layout: Layout) -> Result<Self> {
+    pub(crate) fn new(w: &Tensor, b: Option<&Tensor>, layout: Layout) -> Result<Self> {
         let (c_out, c_in, kh, kw) = w.dims4()?;
         let taps = match (kh, kw) {
             (3, 3) => 9,
@@ -116,11 +119,40 @@ impl Conv {
     ///
     /// # Errors
     /// Another channel count, or an input that is not CPU f32.
-    pub(super) fn forward(&self, x: &Tensor) -> Result<Tensor> {
+    pub(crate) fn forward(&self, x: &Tensor) -> Result<Tensor> {
+        self.forward_then(x, false, None)
+    }
+
+    /// As [`Conv::forward`], with two things joined in so that no picture-sized buffer is needed for them:
+    /// `doubled` first makes the input twice as large in both directions (nearest pixel), and `finish` runs on every
+    /// band of output rows while the band is still in the cache of the core that made it.
+    ///
+    /// # Errors
+    /// An input that is not CPU f32 `[batch, c_in, height, width]`; more than one picture together with `finish`.
+    pub(crate) fn forward_then(
+        &self,
+        x: &Tensor,
+        doubled: bool,
+        finish: Option<Finish>,
+    ) -> Result<Tensor> {
         let (n, c, h, w) = x.dims4()?;
+        if finish.is_some() && n != 1 {
+            bail!("a finishing step takes one picture, got {n}");
+        }
+        if doubled {
+            let size = (mul(&[2, h])?, mul(&[2, w])?);
+            if self.taps != 9
+                || !matches!(self.weights, Weights::Shared(_))
+                || mul(&[size.0, size.1])? < WINOGRAD_FROM
+            {
+                return self.forward_then(&super::par::upsample_2x(x)?, false, finish);
+            }
+        }
         if c != self.c_in {
             bail!("conv input has {c} channels, kernel wants {}", self.c_in);
         }
+        // From here on the size of the output.
+        let (h, w) = if doubled { (2 * h, 2 * w) } else { (h, w) };
         let shape = (n, self.c_out, h, w);
         let hw = mul(&[h, w])?;
         let per_in = mul(&[c, hw])?;
@@ -132,22 +164,24 @@ impl Conv {
             return Tensor::from_vec(out, shape, x.device());
         }
         with_f32(x, |xs| -> Result<()> {
-            let pictures = out.chunks_mut(per_out).zip(xs.chunks(per_in));
+            let pictures =
+                out.chunks_mut(per_out)
+                    .zip(xs.chunks(if doubled { per_in / 4 } else { per_in }));
             match &self.weights {
                 Weights::Shared(t) if self.taps == 9 && hw >= WINOGRAD_FROM => with_f32(t, |k| {
                     let k = transform_kernel(k, c, self.c_out);
                     for (o, x) in pictures {
-                        self.winograd(&k, x, o, (h, w));
+                        self.winograd(&k, x, o, (h, w), doubled, finish);
                     }
                 }),
                 Weights::Shared(t) => with_f32(t, |k| {
                     for (o, x) in pictures {
-                        self.product(k, false, x, o, (h, w), unfolded);
+                        self.product(k, false, x, o, (h, w), unfolded, finish);
                     }
                 }),
                 Weights::Relaid(k) => {
                     for (o, x) in pictures {
-                        self.product(k, true, x, o, (h, w), unfolded);
+                        self.product(k, true, x, o, (h, w), unfolded, finish);
                     }
                     Ok(())
                 }
@@ -165,11 +199,19 @@ impl Conv {
         out: &mut [f32],
         (h, w): (usize, usize),
         unfolded: usize,
+        finish: Option<Finish>,
     ) {
         if unfolded <= WHOLE_UP_TO {
             self.whole(kernel, by_tap, x, out, (h, w));
+            if let Some(finish) = finish {
+                let band = (h.div_ceil(4 * rayon::current_num_threads().max(1))) * w;
+                split_rows(out, h * w, band)
+                    .into_par_iter()
+                    .enumerate()
+                    .for_each(|(i, mut planes)| finish(&mut planes, i * band));
+            }
         } else {
-            self.banded(kernel, by_tap, x, out, (h, w));
+            self.banded(kernel, by_tap, x, out, (h, w), finish);
         }
     }
 
@@ -243,10 +285,13 @@ impl Conv {
         x: &[f32],
         out: &mut [f32],
         (h, w): (usize, usize),
+        finish: Option<Finish>,
     ) {
         let (k, hw) = (self.taps * self.c_in, h * w);
         let pixels = (TASK_BUDGET / k).max(64);
-        let rows = (pixels / w).clamp(1, h);
+        // Two bands per core at least, or a picture of few rows leaves cores without work.
+        let share = h.div_ceil(2 * rayon::current_num_threads().max(1)).max(1);
+        let rows = (pixels / w).clamp(1, share);
         let piece = pixels.min(w);
         split_rows(out, hw, rows * w)
             .into_par_iter()
@@ -299,6 +344,9 @@ impl Conv {
                         }
                         x0 += bw;
                     }
+                    if let Some(finish) = finish {
+                        finish(&mut planes, y0 * w);
+                    }
                 },
             );
     }
@@ -307,7 +355,19 @@ impl Conv {
     ///
     /// For each 2x2 output tile the 4x4 input patch `d` becomes `B' d B`; its 16 values are 16 independent small
     /// problems, each one a matrix product over all channels; `A' m A` turns the 16 results into 4 pixels.
-    fn winograd(&self, kernel: &[f32], x: &[f32], out: &mut [f32], (h, w): (usize, usize)) {
+    ///
+    /// `doubled`: `x` has half the height and width, and every tile of 2x2 output pixels sits on one input pixel that
+    /// stands for four. Two of the patch's four rows are then equal, and so are two of its four columns, which makes
+    /// 7 of the 16 values zero: 9 products are left where the plain way needs 36 multiplications.
+    fn winograd(
+        &self,
+        kernel: &[f32],
+        x: &[f32],
+        out: &mut [f32],
+        (h, w): (usize, usize),
+        doubled: bool,
+        finish: Option<Finish>,
+    ) {
         let (ci, co, hw) = (self.c_in, self.c_out, h * w);
         let (tiles_y, tiles_x) = (h.div_ceil(2), w.div_ceil(2));
         let across = tiles_x.min(TILES);
@@ -327,13 +387,23 @@ impl Conv {
                     while tx < tiles_x {
                         let cx = across.min(tiles_x - tx);
                         let n = rows * cx;
-                        for (ch, plane) in x.chunks(hw).enumerate() {
+                        for (ch, plane) in x.chunks(x.len() / ci).enumerate() {
                             for r in 0..rows {
-                                s.patch(plane, (h, w), (2 * (ty + r), 2 * tx), cx);
-                                s.input(arch, (ch, ci), (n, r * cx, cx));
+                                if doubled {
+                                    s.half_patch(plane, (h / 2, w / 2), (ty + r, tx), cx);
+                                    s.half_input(arch, (ch, ci), (n, r * cx, cx));
+                                } else {
+                                    s.patch(plane, (h, w), (2 * (ty + r), 2 * tx), cx);
+                                    s.input(arch, (ch, ci), (n, r * cx, cx));
+                                }
                             }
                         }
+                        // Doubled: row and column 2 of the 4x4 values are zero, and so are their products.
                         for f in 0..16 {
+                            if doubled && (f / 4 == 2 || f % 4 == 2) {
+                                s.products[f * co * n..(f + 1) * co * n].fill(0.0);
+                                continue;
+                            }
                             gemm_f32(
                                 (co, n, ci),
                                 &mut s.products,
@@ -362,13 +432,16 @@ impl Conv {
                         }
                         tx += cx;
                     }
+                    if let Some(finish) = finish {
+                        finish(&mut planes, 2 * ty * w);
+                    }
                 },
             );
     }
 }
 
 /// Splits `out` (planes of `plane` values) into bands of `band` values: element `i` holds band `i` of every plane.
-fn split_rows(out: &mut [f32], plane: usize, band: usize) -> Vec<Vec<&mut [f32]>> {
+pub(crate) fn split_rows(out: &mut [f32], plane: usize, band: usize) -> Vec<Vec<&mut [f32]>> {
     let planes = out.len() / plane;
     let mut bands: Vec<Vec<&mut [f32]>> = (0..plane.div_ceil(band))
         .map(|_| Vec::with_capacity(planes))
@@ -473,6 +546,43 @@ impl Scratch {
         }
     }
 
+    /// Reads the three input rows around the `cx` pixels from (`y`, `x`) on, for a doubled input.
+    fn half_patch(
+        &mut self,
+        plane: &[f32],
+        size: (usize, usize),
+        (y, x): (usize, usize),
+        cx: usize,
+    ) {
+        for (r, row) in self.patch.iter_mut().take(3).enumerate() {
+            shifted_row(plane, &mut row[..cx + 2], size, y + r, x);
+        }
+    }
+
+    /// `B' d B` where every pixel of the patch rows stands for two by two: the nine values that are not zero.
+    fn half_input(
+        &mut self,
+        arch: pulp::Arch,
+        (ch, c_in): (usize, usize),
+        (n, at, cx): (usize, usize, usize),
+    ) {
+        let [d0, d1, d2, _] = self
+            .patch
+            .each_ref()
+            .map(|d| d.get(..cx + 2).unwrap_or(&[]));
+        let [t0, t1, t3, _] = self.rows.each_mut().map(|t| &mut t[..]);
+        half_columns(
+            arch,
+            [d0, d1, d2],
+            [&mut t0[..cx + 2], &mut t1[..cx + 2], &mut t3[..cx + 2]],
+        );
+        for (a, t) in [0, 1, 3].into_iter().zip(&self.rows) {
+            let from = |b: usize| ((4 * a + b) * c_in + ch) * n + at;
+            let o = four(&mut self.inputs, [from(0), from(1), from(2), from(3)], cx);
+            half_rows(arch, &t[..cx + 2], o);
+        }
+    }
+
     /// `B' d B` for `cx` tiles of input channel `ch` of `c_in`, stored from tile `at` of `n`.
     fn input(
         &mut self,
@@ -523,6 +633,35 @@ wide! {
             t1[i] = d1[i] + d2[i];
             t2[i] = d2[i] - d1[i];
             t3[i] = d1[i] - d3[i];
+        }
+    }
+}
+
+wide! {
+    /// `B'` down patches of rows `a, b, b, c`: `a - b`, `2b` and `b - c` (the fourth value is zero).
+    fn half_columns<'a>(d: [&'a [f32]; 3], t: [&'a mut [f32]; 3]) {
+        let n = d[0].len();
+        let [a, b, c] = d.map(|d| &d[..n]);
+        let [t0, t1, t3] = t.map(|t| &mut t[..n]);
+        for i in 0..n {
+            t0[i] = a[i] - b[i];
+            t1[i] = b[i] + b[i];
+            t3[i] = b[i] - c[i];
+        }
+    }
+}
+
+wide! {
+    /// `B` along a row whose inner pixels stand for two. `o[2]` stays zero.
+    fn half_rows<'a>(t: &'a [f32], o: [&'a mut [f32]; 4]) {
+        let n = o[0].len();
+        let [o0, o1, _, o3] = o.map(|o| &mut o[..n]);
+        let t = &t[..n + 2];
+        for i in 0..n {
+            let (a, b, c) = (t[i], t[i + 1], t[i + 2]);
+            o0[i] = a - b;
+            o1[i] = b + b;
+            o3[i] = b - c;
         }
     }
 }
@@ -658,13 +797,64 @@ mod tests {
             let x = with_f32(&x, |s| s.to_vec()).unwrap();
             let (mut one, mut many) = (vec![0f32; co * h * w], vec![0f32; co * h * w]);
             conv.whole(kernel, true, &x, &mut one, (h, w));
-            conv.banded(kernel, true, &x, &mut many, (h, w));
+            conv.banded(kernel, true, &x, &mut many, (h, w), None);
             let same = one
                 .iter()
                 .zip(&many)
                 .all(|(a, b)| a.to_bits() == b.to_bits());
             assert!(same, "{:?} {side}x{side}", (c, co, h, w));
         }
+    }
+
+    /// A doubled input gives what the convolution of the enlarged input gives, on both paths.
+    #[test]
+    fn a_doubled_input_matches_the_enlarged_one() {
+        for shape in [
+            (1, 6, 5, 24, 31),
+            (2, 33, 40, 40, 77),
+            (1, 3, 4, 5, 7),
+            (1, 4, 3, 1, 900),
+        ] {
+            let (x, k, b) = random(shape, 3);
+            let (_, _, _, h, w) = shape;
+            let want = candle(&x.upsample_nearest2d(2 * h, 2 * w).unwrap(), &k, &b);
+            for layout in [Layout::Relaid, Layout::Shared] {
+                let conv = Conv::new(&k, Some(&b), layout).unwrap();
+                let e = error(&conv.forward_then(&x, true, None).unwrap(), &want);
+                assert!(e < 2e-5, "{layout:?} {shape:?}: {e}");
+            }
+        }
+    }
+
+    /// The finishing step sees every output pixel once, with the right place, on every path.
+    #[test]
+    fn the_finishing_step_sees_every_pixel_once() {
+        for (shape, side) in [
+            ((1, 3, 4, 9, 6), 3),
+            ((1, 70, 33, 129, 64), 1),
+            ((1, 6, 5, 51, 48), 3),
+        ] {
+            let (x, k, b) = random(shape, side);
+            let (_, _, co, h, w) = shape;
+            let conv = Conv::new(&k, Some(&b), Layout::Shared).unwrap();
+            let want = conv.forward(&x).unwrap();
+            let add = |planes: &mut [&mut [f32]], at: usize| {
+                for (c, p) in planes.iter_mut().enumerate() {
+                    for (i, v) in p.iter_mut().enumerate() {
+                        *v += (c * h * w + at + i) as f32;
+                    }
+                }
+            };
+            let got = conv.forward_then(&x, false, Some(&add)).unwrap();
+            let count = Tensor::arange(0f32, (co * h * w) as f32, &Device::Cpu).unwrap();
+            let want = (want + count.reshape((1, co, h, w)).unwrap()).unwrap();
+            assert!(error(&got, &want) < 1e-6, "{shape:?}");
+        }
+        let (x, k, b) = random((2, 3, 4, 9, 6), 3);
+        let conv = Conv::new(&k, Some(&b), Layout::Shared).unwrap();
+        assert!(conv
+            .forward_then(&x, false, Some(&|_: &mut [&mut [f32]], _| {}))
+            .is_err());
     }
 
     /// The model's own tensor is used, not a copy of it.

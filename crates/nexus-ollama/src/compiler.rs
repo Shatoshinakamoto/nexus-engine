@@ -31,7 +31,7 @@ use crate::nexus_format::{
 use crate::ollama::{
     discover_models_dir, list_ollama_models, resolve_ollama_model, verify_file_sha256,
 };
-use crate::quant::{dequantize, f32_to_f16, quantize_q4_0, quantize_q8_0, GgmlType};
+use crate::quant::{dequantize, f32_to_f16, GgmlType};
 use crate::safetensors::SafetensorsModel;
 use nexus_ternary_kernels::GroupedTernaryMatrix;
 use serde::{Deserialize, Serialize};
@@ -873,15 +873,28 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
         ..Default::default()
     };
 
-    crate::arch::check_unmapped_layer_tensors(st.tensors.iter().map(|t| t.name.as_str()))?;
+    // LTX-E31: Gemma 2 names its norms differently and stores them as `w` where the graph multiplies by `1 + w`.
+    let gemma2 = crate::arch::safetensors_family(st).as_deref() == Some("gemma2");
+    let source_name = |raw: &str| {
+        if gemma2 {
+            crate::arch::gemma2_safetensors_name(raw)
+        } else {
+            raw.to_owned()
+        }
+    };
+    let names: Vec<String> = st.tensors.iter().map(|t| source_name(&t.name)).collect();
+    crate::arch::check_unmapped_layer_tensors(names.iter().map(String::as_str))?;
     note_skipped_towers(st.tensors.iter().map(|t| t.name.as_str()));
-    for info in &st.tensors {
+    for (info, name) in st.tensors.iter().zip(&names) {
         // The native graph is text-only: vision/audio tower tensors are left out (see `is_multimodal_tower_tensor`).
         if crate::arch::is_multimodal_tower_tensor(&info.name) {
             continue;
         }
-        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        let (canon_name, layer_role) = canonicalize_tensor_name(name);
+        let add_one = gemma2 && info.shape.len() == 1 && canon_name.ends_with("norm.weight");
         let in_place = match info.dtype.as_str() {
+            // A norm that changes on the way can't be read from the source file.
+            _ if add_one => None,
             "F32" => Some(NexusTensorDtype::F32),
             "F16" => Some(NexusTensorDtype::F16),
             _ => None,
@@ -900,7 +913,10 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
             }
         }
         let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
-        let weights_f32 = st.read_tensor_f32_by_info(info)?;
+        let mut weights_f32 = st.read_tensor_f32_by_info(info)?;
+        if add_one {
+            weights_f32.iter_mut().for_each(|w| *w += 1.0);
+        }
         let encoded = encode_tensor(&canon_name, role_str, &info.shape, &weights_f32, opts)?;
         tally.encoded(
             canon_name.clone(),
@@ -1798,9 +1814,8 @@ pub fn encode_tensor(
             })
         }
         NexusTensorDtype::Q8_0 => {
-            let bytes = quantize_q8_0(weights_f32)?;
-            let recon = dequantize(GgmlType::Q8_0, &bytes, weights_f32.len())?;
-            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
+            let (bytes, cosine_similarity, mse) =
+                crate::par_encode::pack(GgmlType::Q8_0, weights_f32)?;
             Ok(EncodedTensor {
                 dtype: NexusTensorDtype::Q8_0,
                 bytes,
@@ -1811,9 +1826,8 @@ pub fn encode_tensor(
             })
         }
         NexusTensorDtype::Q4_0 => {
-            let bytes = quantize_q4_0(weights_f32)?;
-            let recon = dequantize(GgmlType::Q4_0, &bytes, weights_f32.len())?;
-            let (cosine_similarity, mse) = compute_fidelity(weights_f32, &recon);
+            let (bytes, cosine_similarity, mse) =
+                crate::par_encode::pack(GgmlType::Q4_0, weights_f32)?;
             Ok(EncodedTensor {
                 dtype: NexusTensorDtype::Q4_0,
                 bytes,
@@ -1873,31 +1887,9 @@ fn compute_fidelity(orig: &[f32], recon: &[f32]) -> (f64, f64) {
     if orig.is_empty() || orig.len() != recon.len() {
         return (1.0, 0.0);
     }
-    let mut dot = 0.0f64;
-    let mut norm_a = 0.0f64;
-    let mut norm_b = 0.0f64;
-    let mut se = 0.0f64;
-
-    for (&a, &b) in orig.iter().zip(recon.iter()) {
-        let af = a as f64;
-        let bf = b as f64;
-        dot += af * bf;
-        norm_a += af * af;
-        norm_b += bf * bf;
-        let diff = af - bf;
-        se += diff * diff;
-    }
-
-    let mse = se / (orig.len() as f64);
-    let denom = norm_a.sqrt() * norm_b.sqrt();
-    let cos = if denom > 0.0 {
-        (dot / denom).clamp(-1.0, 1.0)
-    } else if norm_a == 0.0 && norm_b == 0.0 {
-        1.0
-    } else {
-        0.0
-    };
-    (cos, mse)
+    let mut sums = crate::par_encode::Sums::default();
+    sums.add(orig, recon);
+    sums.finish(orig.len())
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -1,0 +1,263 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 1m 00s
+     Running tests/embodb_swarm_lab_nxdb.rs (target/debug/build/nexus-runtime/e926a0bbf7128909/out/embodb_swarm_lab_nxdb-e926a0bbf7128909)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/encoder_bert_real.rs (target/debug/build/nexus-runtime/0b52c3df7d0bf106/out/encoder_bert_real-0b52c3df7d0bf106)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fit_route_http.rs (target/debug/build/nexus-runtime/12c3666f03aa76ee/out/fit_route_http-12c3666f03aa76ee)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/build/nexus-runtime/762245665f79ff26/out/fourth_mode_cap_contracts-762245665f79ff26)
+
+test cap424_interactive_chat_preempts_background_sweep ... FAILED
+test cap405_calibrated_anchor_subspace has been running for over 60 seconds
+
+failures:
+
+---- cap424_interactive_chat_preempts_background_sweep stdout ----
+cap424 yield latency 4622.594 us (max 4622.594 us)
+
+thread 'cap424_interactive_chat_preempts_background_sweep' (10062) panicked at crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs:2782:5:
+yield took 4622.594 us
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cap424_interactive_chat_preempts_background_sweep
+
+test result: FAILED. 124 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 79.69s
+
+error: test failed, to rerun pass `-p nexus-runtime --test fourth_mode_cap_contracts`
+     Running tests/fourth_mode_deep_grid_harness.rs (target/debug/build/nexus-runtime/2a41403150919560/out/fourth_mode_deep_grid_harness-2a41403150919560)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fourth_mode_deep_i_ii_caps.rs (target/debug/build/nexus-runtime/d1e758f553d58b3a/out/fourth_mode_deep_i_ii_caps-d1e758f553d58b3a)
+
+
+test result: ok. 244 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 27.28s
+
+     Running tests/fourth_mode_domain_i_ii_finish.rs (target/debug/build/nexus-runtime/ec908337b6f64956/out/fourth_mode_domain_i_ii_finish-ec908337b6f64956)
+
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.62s
+
+     Running tests/fourth_mode_gpu_cells.rs (target/debug/build/nexus-runtime/175a5c193e534bfa/out/fourth_mode_gpu_cells-175a5c193e534bfa)
+
+
+test result: ok. 0 passed; 0 failed; 35 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fourth_mode_iii_v_caps.rs (target/debug/build/nexus-runtime/01d8f4190ac1e3cc/out/fourth_mode_iii_v_caps-01d8f4190ac1e3cc)
+
+
+test result: ok. 141 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+
+     Running tests/fourth_mode_iii_v_deep.rs (target/debug/build/nexus-runtime/fbc878d7aca1b4e7/out/fourth_mode_iii_v_deep-fbc878d7aca1b4e7)
+
+
+test result: ok. 122 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.69s
+
+     Running tests/fourth_mode_ix_x_close.rs (target/debug/build/nexus-runtime/016afc85da4f82a5/out/fourth_mode_ix_x_close-016afc85da4f82a5)
+
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.30s
+
+     Running tests/fourth_mode_ix_x_contracts.rs (target/debug/build/nexus-runtime/4e31ecbbed2de645/out/fourth_mode_ix_x_contracts-4e31ecbbed2de645)
+
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+
+     Running tests/fourth_mode_ix_x_deep.rs (target/debug/build/nexus-runtime/1db0379983e876a8/out/fourth_mode_ix_x_deep-1db0379983e876a8)
+
+
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.95s
+
+     Running tests/fourth_mode_ix_x_ephemeral.rs (target/debug/build/nexus-runtime/54d4c493a2a6442a/out/fourth_mode_ix_x_ephemeral-54d4c493a2a6442a)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/fourth_mode_ix_x_hoare.rs (target/debug/build/nexus-runtime/be792ec260bec38e/out/fourth_mode_ix_x_hoare-be792ec260bec38e)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/fourth_mode_ix_x_profiles.rs (target/debug/build/nexus-runtime/9df92ad3d73991f6/out/fourth_mode_ix_x_profiles-9df92ad3d73991f6)
+
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/fourth_mode_ix_x_real.rs (target/debug/build/nexus-runtime/bff0a62b5d184317/out/fourth_mode_ix_x_real-bff0a62b5d184317)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/fourth_mode_ix_x_slices.rs (target/debug/build/nexus-runtime/6421fdab757c5bcb/out/fourth_mode_ix_x_slices-6421fdab757c5bcb)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/fourth_mode_mesh_deep.rs (target/debug/build/nexus-runtime/0f1535f3ad09ae5f/out/fourth_mode_mesh_deep-0f1535f3ad09ae5f)
+
+test deep_vi_bundle_divergence has been running for over 60 seconds
+test deep_vi_bundle_power has been running for over 60 seconds
+
+test result: ok. 118 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 227.87s
+
+     Running tests/fourth_mode_mesh_profiles.rs (target/debug/build/nexus-runtime/a69b98c39666d0ab/out/fourth_mode_mesh_profiles-a69b98c39666d0ab)
+
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.70s
+
+     Running tests/fourth_mode_pcie_caps.rs (target/debug/build/nexus-runtime/188c962e83dc03f5/out/fourth_mode_pcie_caps-188c962e83dc03f5)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/fourth_mode_pcie_pc.rs (target/debug/build/nexus-runtime/916b9686c9b9410b/out/fourth_mode_pcie_pc-916b9686c9b9410b)
+
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fourth_mode_swarm_sweep_caps.rs (target/debug/build/nexus-runtime/782f2683c2c1487e/out/fourth_mode_swarm_sweep_caps-782f2683c2c1487e)
+
+
+test result: ok. 98 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/fourth_mode_xi_deep.rs (target/debug/build/nexus-runtime/cbc3630df11f879a/out/fourth_mode_xi_deep-cbc3630df11f879a)
+
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.38s
+
+     Running tests/fourth_mode_xii_xiii_contracts.rs (target/debug/build/nexus-runtime/1d03972c6389205a/out/fourth_mode_xii_xiii_contracts-1d03972c6389205a)
+
+
+test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.65s
+
+     Running tests/fourth_mode_xii_xiii_deep.rs (target/debug/build/nexus-runtime/a9e131810a836644/out/fourth_mode_xii_xiii_deep-a9e131810a836644)
+
+
+test result: ok. 75 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 16.01s
+
+     Running tests/fourth_mode_xii_xiii_more.rs (target/debug/build/nexus-runtime/cf194117f9f5c9e5/out/fourth_mode_xii_xiii_more-cf194117f9f5c9e5)
+
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.15s
+
+     Running tests/fourth_mode_xii_xiii_profiles.rs (target/debug/build/nexus-runtime/0683bfcb1a249e1b/out/fourth_mode_xii_xiii_profiles-0683bfcb1a249e1b)
+
+
+test result: ok. 12 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 6.75s
+
+     Running tests/fourth_mode_xiv_api.rs (target/debug/build/nexus-runtime/51448d8c597bafad/out/fourth_mode_xiv_api-51448d8c597bafad)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.43s
+
+     Running tests/fourth_mode_xiv_engine_layer.rs (target/debug/build/nexus-runtime/6561564e2b533160/out/fourth_mode_xiv_engine_layer-6561564e2b533160)
+
+test xiv_engine_canary_every_endpoint has been running for over 60 seconds
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 138.76s
+
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/build/nexus-runtime/5ea42dcad87d2a91/out/fourth_mode_xiv_layer-5ea42dcad87d2a91)
+
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.98s
+
+     Running tests/fourth_mode_xiv_profile_rows.rs (target/debug/build/nexus-runtime/db9dddd20b87cf02/out/fourth_mode_xiv_profile_rows-db9dddd20b87cf02)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.06s
+
+     Running tests/front_matter_stays_local.rs (target/debug/build/nexus-runtime/7a6d0a9e68b8032e/out/front_matter_stays_local-7a6d0a9e68b8032e)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fuse_native.rs (target/debug/build/nexus-runtime/185cfc28fb00a5f8/out/fuse_native-185cfc28fb00a5f8)
+
+test gguf_models_fuse_to_a_gguf_that_converts_to_nxm ... FAILED
+
+failures:
+
+---- gguf_models_fuse_to_a_gguf_that_converts_to_nxm stdout ----
+
+thread 'gguf_models_fuse_to_a_gguf_that_converts_to_nxm' (14688) panicked at crates/nexus-runtime/tests/fuse_native.rs:339:5:
+assertion `left == right` failed: {"cancel_accepted":false,"created_at":"2026-12-26T14:31:11Z","device":"cpu","error":"disk-floor: the output drive reached its free-space floor; free space and run again","finished_at":"2026-12-26T14:31:11Z","id":"job_18f4d434339aa318000000000001","kind":"merge","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"merge production","updated_at":"2026-12-26T14:31:11Z"} {"error":{"message":"Model not found: no result for that job","type":"model_not_found"}}
+  left: String("failed")
+ right: "completed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gguf_models_fuse_to_a_gguf_that_converts_to_nxm
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+error: test failed, to rerun pass `-p nexus-runtime --test fuse_native`
+     Running tests/gemma3_pan_scan_real.rs (target/debug/build/nexus-runtime/21ba6bab6deab338/out/gemma3_pan_scan_real-21ba6bab6deab338)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/gemma3n_audio_native.rs (target/debug/build/nexus-runtime/f47cce01cdd0be36/out/gemma3n_audio_native-f47cce01cdd0be36)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma3n_native.rs (target/debug/build/nexus-runtime/9f43992af9ac4a9f/out/gemma3n_native-9f43992af9ac4a9f)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma4_e2b_native.rs (target/debug/build/nexus-runtime/985d81e55d3a16e7/out/gemma4_e2b_native-985d81e55d3a16e7)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma4_moe_synthetic.rs (target/debug/build/nexus-runtime/dcbac939cabe404e/out/gemma4_moe_synthetic-dcbac939cabe404e)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/graceful_shutdown.rs (target/debug/build/nexus-runtime/ac776f9893952f03/out/graceful_shutdown-ac776f9893952f03)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: 2 targets failed:
+    `-p nexus-runtime --test fourth_mode_cap_contracts`
+    `-p nexus-runtime --test fuse_native`

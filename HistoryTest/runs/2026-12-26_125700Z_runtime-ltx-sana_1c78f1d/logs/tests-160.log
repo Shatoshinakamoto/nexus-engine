@@ -1,0 +1,226 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 1m 02s
+     Running tests/nxdb_nxm_real.rs (target/debug/build/nexus-runtime/f8d6f2f34992bb2b/out/nxdb_nxm_real-f8d6f2f34992bb2b)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_projector_real.rs (target/debug/build/nexus-runtime/068f3a2dd83509e4/out/nxdb_projector_real-068f3a2dd83509e4)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_vision_cache_real.rs (target/debug/build/nexus-runtime/9f6cf64c3ea37163/out/nxdb_vision_cache_real-9f6cf64c3ea37163)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxu_cli.rs (target/debug/build/nexus-runtime/add64d6f7ba906be/out/nxu_cli-add64d6f7ba906be)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/nxz_cli.rs (target/debug/build/nexus-runtime/b68a4e3248c88c53/out/nxz_cli-b68a4e3248c88c53)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/ogec_text_clock_http.rs (target/debug/build/nexus-runtime/d783144ec650f3e6/out/ogec_text_clock_http-d783144ec650f3e6)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running tests/ollama_direct_compat.rs (target/debug/build/nexus-runtime/ca83d9a466ca01a6/out/ollama_direct_compat-ca83d9a466ca01a6)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/ollama_tools_stream_http.rs (target/debug/build/nexus-runtime/d5e7a068e14a4a72/out/ollama_tools_stream_http-d5e7a068e14a4a72)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+
+     Running tests/ordered_reader.rs (target/debug/build/nexus-runtime/fa21ac9d1c93374f/out/ordered_reader-fa21ac9d1c93374f)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/p2p_account_routes.rs (target/debug/build/nexus-runtime/2e9be83b5d33611d/out/p2p_account_routes-2e9be83b5d33611d)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+
+     Running tests/p2p_control_routes.rs (target/debug/build/nexus-runtime/b40c4abb17fc4e8d/out/p2p_control_routes-b40c4abb17fc4e8d)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/p2p_files_routes.rs (target/debug/build/nexus-runtime/6b09f60a0ae6a95f/out/p2p_files_routes-6b09f60a0ae6a95f)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/p2p_node_live.rs (target/debug/build/nexus-runtime/ddf26b019f835f31/out/p2p_node_live-ddf26b019f835f31)
+
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/p2p_node_routes.rs (target/debug/build/nexus-runtime/13b82917e2f25c6c/out/p2p_node_routes-13b82917e2f25c6c)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/p2p_profile.rs (target/debug/build/nexus-runtime/757a851d4b200bfc/out/p2p_profile-757a851d4b200bfc)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/p2p_split_routes.rs (target/debug/build/nexus-runtime/809381695c994a60/out/p2p_split_routes-809381695c994a60)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/p2pg_stage.rs (target/debug/build/nexus-runtime/a78fc5a90c8e082b/out/p2pg_stage-a78fc5a90c8e082b)
+
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/passive_cli.rs (target/debug/build/nexus-runtime/60429b7269fb9966/out/passive_cli-60429b7269fb9966)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/passive_server.rs (target/debug/build/nexus-runtime/95d52f15b6959e4d/out/passive_server-95d52f15b6959e4d)
+
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.38s
+
+     Running tests/prc12b_llamafile.rs (target/debug/build/nexus-runtime/8bcad522009f1a19/out/prc12b_llamafile-8bcad522009f1a19)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/prc45b_batch_width.rs (target/debug/build/nexus-runtime/ee24772b3551f664/out/prc45b_batch_width-ee24772b3551f664)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/qwen2_audio_real.rs (target/debug/build/nexus-runtime/6700c13468b29f45/out/qwen2_audio_real-6700c13468b29f45)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/qwen35_native.rs (target/debug/build/nexus-runtime/fd63b34720884a3c/out/qwen35_native-fd63b34720884a3c)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/qwen35_synthetic.rs (target/debug/build/nexus-runtime/534f597ceb5ad194/out/qwen35_synthetic-534f597ceb5ad194)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/qwen35_token_trace.rs (target/debug/build/nexus-runtime/1ef2694eba1dc576/out/qwen35_token_trace-1ef2694eba1dc576)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_merge_quant.rs (target/debug/build/nexus-runtime/a2d21a73748499b7/out/real_merge_quant-a2d21a73748499b7)
+
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/rerank_real.rs (target/debug/build/nexus-runtime/b94257a033b810ed/out/rerank_real-b94257a033b810ed)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/residency_budget.rs (target/debug/build/nexus-runtime/55fe486ff06d49b0/out/residency_budget-55fe486ff06d49b0)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/rtm2_fit_facts_formats.rs (target/debug/build/nexus-runtime/a0287d5ce9c080bd/out/rtm2_fit_facts_formats-a0287d5ce9c080bd)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/rtm4_nxm_model_card.rs (target/debug/build/nexus-runtime/49d7c5d193302b5d/out/rtm4_nxm_model_card-49d7c5d193302b5d)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/rtm6_width_costs.rs (target/debug/build/nexus-runtime/b635440b107b054a/out/rtm6_width_costs-b635440b107b054a)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/runtime_integration.rs (target/debug/build/nexus-runtime/85f390201a4afb46/out/runtime_integration-85f390201a4afb46)
+
+
+test result: ok. 65 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 3.82s
+
+     Running tests/sandbox_refusals.rs (target/debug/build/nexus-runtime/577ebbc32c126da3/out/sandbox_refusals-577ebbc32c126da3)
+
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/sd_multistep_real.rs (target/debug/build/nexus-runtime/c9536e384d9a4306/out/sd_multistep_real-c9536e384d9a4306)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/share_community_lab.rs (target/debug/build/nexus-runtime/221c3e024868ec58/out/share_community_lab-221c3e024868ec58)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/share_hub_lab.rs (target/debug/build/nexus-runtime/4d712525893c711c/out/share_hub_lab-4d712525893c711c)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/share_ipfs_lab.rs (target/debug/build/nexus-runtime/a8db1bb144de2d5c/out/share_ipfs_lab-a8db1bb144de2d5c)
+
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/share_use_http.rs (target/debug/build/nexus-runtime/b379c64467c17b0d/out/share_use_http-b379c64467c17b0d)
+
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.53s
+
+     Running tests/sitelearn_http.rs (target/debug/build/nexus-runtime/665e32e0e7dbb102/out/sitelearn_http-665e32e0e7dbb102)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.03s
+
+     Running tests/sitelearn_swarm_lab.rs (target/debug/build/nexus-runtime/085af59629d8788e/out/sitelearn_swarm_lab-085af59629d8788e)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s
+

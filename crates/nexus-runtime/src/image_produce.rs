@@ -87,6 +87,53 @@ pub enum Backend {
     Instruct(std::path::PathBuf),
     /// PRC-20: native SDXL (text-to-image only), opt-in with `NEXUS_SDXL=1`.
     Sdxl(std::path::PathBuf),
+    /// LTX-E31: native Sana-Sprint (text-to-image in 1 to 4 steps), opt-in with `NEXUS_SANA=1`.
+    Sana(std::path::PathBuf),
+}
+
+/// LTX-E31: the Sana-Sprint backend is opt-in. SECURITY: only the literal `1` turns it on (allow-list, CWE-20); it
+/// loads about 6 GB, so it never starts by surprise (CWE-400).
+pub fn sana_enabled() -> bool {
+    std::env::var("NEXUS_SANA").is_ok_and(|v| v.trim() == "1")
+}
+
+/// LTX-E31: true when Sana-Sprint can do everything the request asks for: it has no negative prompt and no choice
+/// of sampler, and it paints in at most [`image_diffusion_sana::MAX_STEPS`](crate::image_diffusion_sana::MAX_STEPS)
+/// steps. A request that asks for more goes to the backend that has it.
+fn sana_serves(req: &ImageRequest) -> bool {
+    check_limits_sana(req).is_none()
+}
+
+/// LTX-E31: limits of the Sana-Sprint backend, as a named refusal or `None` (CWE-20, CWE-400).
+pub fn check_limits_sana(req: &ImageRequest) -> Option<String> {
+    // SECURITY: what the model can't do is refused by name, never left out in silence.
+    if req
+        .negative
+        .as_deref()
+        .is_some_and(|n| !n.trim().is_empty())
+    {
+        return Some("negative-prompt-unsupported-by-sana-backend".into());
+    }
+    if req.sampler.is_some() {
+        return Some("sampler-unsupported-by-sana-backend".into());
+    }
+    sana_request(req, 0).check().err().or_else(|| {
+        (req.init.is_some() || req.instruct.is_some())
+            .then(|| "image-to-image-unsupported-by-sana-backend".into())
+    })
+}
+
+/// LTX-E31: the request in the engine's words, with the authors' defaults for what it leaves open.
+fn sana_request(req: &ImageRequest, seed: u64) -> crate::image_diffusion_sana::SanaRequest<'_> {
+    use crate::image_diffusion_sana as sana;
+    sana::SanaRequest {
+        prompt: &req.prompt,
+        width: req.width,
+        height: req.height,
+        steps: req.steps.unwrap_or(sana::DEFAULT_STEPS),
+        guidance: req.guidance.unwrap_or(sana::DEFAULT_GUIDANCE),
+        seed,
+    }
 }
 
 /// PRC-20: SDXL default guidance (diffusers' SDXL default).
@@ -183,9 +230,18 @@ pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<
     if req.instruct.is_some() {
         return crate::image_instruct_edit::find_dir(models_dir).map(Backend::Instruct);
     }
+    // LTX-E31: with NEXUS_SANA=1, a text-to-image request that Sana-Sprint can fulfil goes to it when its folder is
+    // installed. When it is the only installed model it also gets the others, and refuses them by name.
+    let plain = req.init.is_none() && req.adapters.is_empty() && !req.preview;
+    let sana = (sana_enabled() && plain)
+        .then(|| crate::image_diffusion_sana::find_sana_dir(models_dir))
+        .flatten();
+    if sana.is_some() && sana_serves(req) {
+        return sana.map(Backend::Sana);
+    }
     // PRC-20: with NEXUS_SDXL=1, plain text-to-image (no starting picture, no adapters, no preview) goes to SDXL
     // when an SDXL folder is installed; everything else keeps its backend.
-    if sdxl_enabled() && req.init.is_none() && req.adapters.is_empty() && !req.preview {
+    if sdxl_enabled() && plain {
         if let Some(d) = crate::image_diffusion_sdxl::find_sdxl_dir(models_dir) {
             return Some(Backend::Sdxl(d));
         }
@@ -205,7 +261,7 @@ pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<
         }),
         (Some(t), None) => Some(Backend::Turbo(t)),
         (None, Some(m)) => Some(Backend::MultiStep(m)),
-        (None, None) => None,
+        (None, None) => sana.map(Backend::Sana),
     }
 }
 
@@ -326,6 +382,8 @@ pub fn backend_installed(state: &RuntimeAppState) -> bool {
         || crate::image_instruct_edit::find_dir(&state.models_dir).is_some()
         || (sdxl_enabled()
             && crate::image_diffusion_sdxl::find_sdxl_dir(&state.models_dir).is_some())
+        || (sana_enabled()
+            && crate::image_diffusion_sana::find_sana_dir(&state.models_dir).is_some())
 }
 
 /// The size, steps and prompt limits of the backend, as a named refusal or `None`.
@@ -370,7 +428,12 @@ async fn run(
     // SECURITY: each backend's own limits are checked before any consent, gate or model work (CWE-20, CWE-400).
     // SECURITY: a preview the backend cannot make is refused, never silently
     // turned into a full decode (CWE-20, honest refusal).
-    if req.preview && matches!(backend, Backend::MultiStep(_) | Backend::Sdxl(_)) {
+    if req.preview
+        && matches!(
+            backend,
+            Backend::MultiStep(_) | Backend::Sdxl(_) | Backend::Sana(_)
+        )
+    {
         return Err((StatusCode::BAD_REQUEST, "preview-needs-sd-turbo".into()));
     }
     // SECURITY: adapters are merged only into the multi-step SD 2 backend; any other backend refuses them rather
@@ -398,6 +461,7 @@ async fn run(
         }
         Backend::MultiStep(_) => check_limits_multistep(&req),
         Backend::Sdxl(_) => check_limits_sdxl(&req),
+        Backend::Sana(_) => check_limits_sana(&req),
         Backend::Instruct(_) => check_limits_multistep(&req).or_else(|| {
             if req.init.is_none() {
                 Some("instruction-editing-needs-a-picture".into())
@@ -556,13 +620,11 @@ async fn run(
     let st = state.clone();
     let (prompt, w, h, strength) = (req.prompt.clone(), req.width, req.height, req.strength);
     let negative = req.negative.clone().unwrap_or_default();
-    let guidance = req
-        .guidance
-        .unwrap_or(if matches!(backend, Backend::Sdxl(_)) {
-            SDXL_DEFAULT_GUIDANCE
-        } else {
-            MULTISTEP_DEFAULT_GUIDANCE
-        });
+    let guidance = req.guidance.unwrap_or(match backend {
+        Backend::Sdxl(_) => SDXL_DEFAULT_GUIDANCE,
+        Backend::Sana(_) => crate::image_diffusion_sana::DEFAULT_GUIDANCE,
+        _ => MULTISTEP_DEFAULT_GUIDANCE,
+    });
     let sdxl_scheduler = sdxl_scheduler_for(req.sampler.as_deref());
     let scheduler = scheduler_for(req.sampler.as_deref());
     let preview = req.preview;
@@ -576,6 +638,7 @@ async fn run(
         Backend::MultiStep(_) => ("sd2-multistep", "candle-sd2-multistep"),
         Backend::Instruct(_) => ("instruct-pix2pix", "candle-instruct-pix2pix"),
         Backend::Sdxl(_) => ("sdxl", "nexus-sdxl-native"),
+        Backend::Sana(_) => ("sana-sprint", "nexus-sana-native"),
     };
     let image_guidance = req.instruct;
     let req_steps = req.steps;
@@ -740,6 +803,51 @@ async fn run(
                     };
                     Ok((out.pixels, out.model_sha256, Vec::new()))
                 }
+                Backend::Sana(dir) => {
+                    use crate::image_diffusion_sana as sana;
+                    // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
+                    if init_px.is_some() {
+                        return Err("image-to-image-unsupported-by-sana-backend".into());
+                    }
+                    // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                    let _in_use = st
+                        .generator_use
+                        .touch_guard(crate::ogec_lazy::Kind::ImageSana);
+                    // One resident pipeline, one request at a time (the lock); loaded on first use.
+                    let mut slot = sana::ENGINE
+                        .lock()
+                        .map_err(|_| "engine-lock-poisoned".to_string())?;
+                    if slot.as_ref().is_some_and(|p| p.dir != dir) {
+                        *slot = None;
+                    }
+                    let sreq = sana::SanaRequest {
+                        prompt: &prompt,
+                        width: w,
+                        height: h,
+                        steps: req_steps.unwrap_or(sana::DEFAULT_STEPS),
+                        guidance,
+                        seed,
+                    };
+                    // LTX-E33 (opt-in, the same switch as for SD-Turbo): price the job first and refuse one that
+                    // does not fit BEFORE about 6 GiB are loaded.
+                    // SECURITY: CWE-400 - the refusal costs no memory.
+                    if let Some(sw) = crate::media_plan_hook::switch() {
+                        let out = crate::media_plan_hook::run_sana(
+                            sw,
+                            &crate::media_plan_route::state_path(&st.models_dir),
+                            &mut slot,
+                            &dir,
+                            &sreq,
+                            crate::media_plan_route::available_now(),
+                        )?;
+                        return Ok((out.pixels, out.model_sha256, Vec::new()));
+                    }
+                    if slot.is_none() {
+                        *slot = Some(sana::SanaPipeline::load(&dir)?);
+                    }
+                    let out = slot.as_ref().ok_or("engine-missing")?.generate(&sreq)?;
+                    Ok((out.pixels, out.model_sha256, Vec::new()))
+                }
             }
         },
     )
@@ -857,6 +965,29 @@ mod tests {
             check_limits_sdxl(&r).as_deref(),
             Some("prompt-length-invalid")
         );
+    }
+
+    /// LTX-E31: Sana-Sprint gets what it can do; everything else is refused by name (CWE-20).
+    #[test]
+    fn sana_limits_name_what_the_model_does_not_do() {
+        assert!(check_limits_sana(&sdxl_req(1024, 1024, None, None)).is_none());
+        assert!(check_limits_sana(&sdxl_req(512, 768, Some(4), Some(1.0))).is_none());
+        let refused = |r: &ImageRequest, code: &str| {
+            assert!(check_limits_sana(r).unwrap().starts_with(code), "{code}");
+        };
+        refused(&sdxl_req(1088, 1024, None, None), "size-unsupported");
+        refused(&sdxl_req(512, 512, Some(20), None), "steps-out-of-range");
+        refused(&sdxl_req(512, 512, None, Some(f64::NAN)), "guidance");
+        let mut r = sdxl_req(512, 512, None, None);
+        r.negative = Some("blurry".into());
+        refused(&r, "negative-prompt-unsupported");
+        r.negative = Some("  ".into());
+        assert!(check_limits_sana(&r).is_none());
+        r.sampler = Some("Euler".into());
+        refused(&r, "sampler-unsupported");
+        r.sampler = None;
+        r.init = Some(InitSource::Output("x".into()));
+        refused(&r, "image-to-image-unsupported");
     }
 
     #[test]

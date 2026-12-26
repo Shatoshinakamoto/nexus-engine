@@ -328,6 +328,8 @@ pub mod hub_lookup;
 pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
+/// LTX-E31 (2026-12-22): native Sana-Sprint, a two-step diffusion transformer; opt-in, not in the default route.
+pub mod image_diffusion_sana;
 pub mod image_diffusion_sd;
 /// PRC-20 (2026-12-12): native SDXL (NEXUS-owned U-Net with the text_time add-embedding); opt-in, not in the default route.
 pub mod image_diffusion_sdxl;

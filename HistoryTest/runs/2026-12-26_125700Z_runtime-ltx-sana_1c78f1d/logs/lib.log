@@ -1,0 +1,50 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 2m 58s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/5b7fe58e9805f247/out/nexus_runtime-5b7fe58e9805f247)
+
+
+test result: ok. 1764 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 36.48s
+
+     Running unittests src/bin/nexus-fit.rs (target/debug/build/nexus-runtime/a5f57e59b0f5cbd9/out/nexus_fit-a5f57e59b0f5cbd9)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus-mirage.rs (target/debug/build/nexus-runtime/87562828d51d3317/out/nexus_mirage-87562828d51d3317)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nexus-runtime/f594ac05c16b2a10/out/nexus_runtime-f594ac05c16b2a10)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/bin/nexus_s2_converter.rs (target/debug/build/nexus-runtime/16b331b3749b69a8/out/nexus_s2_converter-16b331b3749b69a8)
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
