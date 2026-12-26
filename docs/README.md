@@ -102,6 +102,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/features/nexus-schedule.md`](./features/nexus-schedule.md) | Scheduled local prompts and maintenance tasks. |
 | [`docs/features/test-rail.md`](./features/test-rail.md) | Test rail (SHP-8): `nexus rail run -- COMMAND` shows the tests of any test command live, in the terminal and in Develop. |
 | [`docs/features/durable-turns.md`](./features/durable-turns.md) | Durable turns (SHP-11): what was on its way when a program died is held for review and never sent again by itself. |
+| [`docs/features/demo-mode.md`](./features/demo-mode.md) | Demo mode (SHP-23): every screen on made-up data, with a journal of what each click would have done. |
 | [`docs/features/ui-mods.md`](./features/ui-mods.md) | UI mods (SHP-21): a JSON file adds status items, side panels and palette commands; no code runs, off by default. |
 | [`docs/features/needs-you.md`](./features/needs-you.md) | Needs you (SHP-19): one list of what waits for you, what runs and what is done, answered in the row. |
 | [`docs/features/usage-limit-switch.md`](./features/usage-limit-switch.md) | Usage limit (SHP-15): when a provider's quota is used up, switch and share the context with another model, or stay. |

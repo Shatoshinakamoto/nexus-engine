@@ -1,3 +1,13 @@
+## 2026-12-26 — Demo mode is walled off from real stores and the network (SHP-23)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-451, CWE-532, CWE-200, CWE-770, CWE-636; NIST SP 800-53 SC-7, AC-4
+- **Severity:** not scored; no weakness was found.
+- **Affected:** `claude-ui/src/{lib/demoMode.ts,bridge/demoStart.ts,bridge/demoBridge.ts,bridge/transport.ts,components/DemoMode.tsx}`
+- **What changed:** the preview's fake backend can run inside the desktop shell when the person starts the demo.
+- **Why it is secure now:** the shell's bridge is not loaded in that page. localStorage is a memory object and fetch, sockets and window.open are refused (SC-7). When the wall cannot be built, the app does not start (CWE-636). The label shows only on the fake backend (CWE-451). Keys and saved chats are not in the journal (CWE-532).
+- **Residual risk:** the shell's own channel object stays in the page and is not used; the wall covers this app's code, not code injected into the page.
+- **Verification:** @RUN@. Windows: not run yet.
+
 ## 2026-12-26 — UI mods are data and name catalog commands only (SHP-21)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-94, CWE-79, CWE-749, CWE-451, CWE-1007, CWE-345, CWE-59, CWE-22, CWE-400, CWE-362; NIST SP 800-53 AC-3, AC-6, CM-5

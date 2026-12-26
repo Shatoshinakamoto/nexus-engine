@@ -110,7 +110,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | SHP-20 | B | E, T | **Capped automations.** Declarative steps (pull, run check, start agent with prompt) with required token and time caps, approval bound to the SHA-256 of the script revision (same idea as Develop checks), last 50 run records, secret-filtered logs. Start declarative (TOML/JSON, no interpreter); an embedded sandboxed language only if declarative proves too small (owner decision) | [~] E built 2026-12-26 (`automations.rs`, `nexus-develop automation`, Automations card; JSON, a nudge or a missed run only asks); open: T, PC check SHP-PC-E20, a timer of the app itself |
 | SHP-21 | C | E | **Declarative UI mods.** A folder of JSON describing status items, side panels and palette commands, drawn in the app theme; no code runs; size caps. Same panel JSON as SHP-8 rails | [~] E built 2026-12-26 (`ui_mods.rs`, `nexus-develop mods`, UI mods card in Develop › Settings, status bar, side panels, palette; off by default, on for one SHA-256); open: PC check SHP-PC-E21 |
 | SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [~] E built 2026-12-26 (`command_catalog.rs`, `nexus-develop commands`, MCP action lists, palette section Develop with forms); open: PC check SHP-PC-E22, the commands of `nexus` itself |
-| SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [ ] |
+| SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [~] E built 2026-12-26 (`claude-ui/src/{lib/demoMode.ts,bridge/demoBridge.ts}`, Settings, palette, `?demo` for a click-through); open: I, T, the harnesses of the PC and the public site use it, PC check SHP-PC-E23 |
 | SHP-24 | B | E | **Local merge queue for many threads.** Threads *offer* commits; a private checkout assembles a replaceable future branch and runs the local CI replay once per group; failures go back to the thread that caused them. Directly serves the owner's "prove CI locally before push" rule | [~] E built 2026-12-26 (`nexus-develop queue`, MCP `merge_queue`, Merge queue card; one approved check per group, halving, Land by compare-and-swap, never pushes); open: Windows (SHP-PC-14) |
 | SHP-25 | B | E | **Nightly consolidation ("dreaming")** for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves | [ ] |
 
@@ -277,6 +277,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-26: SHP-21 built in nexus-engine (`claude-rust/core/src/ui_mods.rs`): a mod is one JSON file with status items,
   side panels and palette commands. It names catalog commands only, and a changed file is off again. Page:
   [UI mods](../features/ui-mods.md).
+* 2026-12-26: SHP-23 built in nexus-engine (`claude-ui/src/lib/demoMode.ts`): the desktop on a scripted fake backend, with a
+  label on every screen and a journal of what each click would have done. Storage is memory and connections are refused.
+  Page: [demo mode](../features/demo-mode.md).
 
 ## 7. PC checks
 
@@ -375,3 +378,6 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   shp21_ui_mods`; `nexus-develop mods example` into the folder of `nexus-develop mods folder`; switch it on in Develop ›
   Settings: the dialog names the real commands; look at the status bar, the side panel and the palette; change the file:
   it is off again.
+* SHP-PC-E23: demo mode on Windows (nexus-engine, SHP-23). Not run yet. Settings, "Start the demo": the label is on every
+  screen, stopping the proxy leaves the real one running, the journal lists it; leave: the real chats and settings are
+  as before.

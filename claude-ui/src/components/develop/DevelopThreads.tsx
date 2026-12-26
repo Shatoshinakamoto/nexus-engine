@@ -89,6 +89,7 @@ import { activeStream, conversationMarkdown, injectMessage, isRuntimeModel, pers
 import { Markdown } from "../../lib/markdown";
 import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
 import { loadModPanels, modPanels } from "../../lib/uiMods";
+import { t } from "../../strings/en";
 import { useBridge } from "../../lib/bridge-context";
 import { Badge, Button, Callout, Card, EmptyState, Input, Select, TextArea } from "../ui";
 import UsageLimitNote from "../UsageLimitNote";

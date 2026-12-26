@@ -318,3 +318,21 @@ export function mockCoordAct(action: CoordAction, p: Record<string, unknown>): C
       return fail("The preview does not act on that.");
   }
 }
+
+/** SHP-23: the script of demo mode, one step after the other; another number does nothing. */
+export function demoStep(n: number): void {
+  const x = s();
+  x.rev++;
+  if (n === 0) post(PJ, W1, "person", "question", "model", "The benchmark is done. Keep the raw logs, or only the summary?");
+  if (n === 1) {
+    const r = x.roles.find((y) => y.threadId === W2);
+    if (r) Object.assign(r, { status: "done", waitingOn: "", updatedAt: Date.now() });
+  }
+  if (n === 2) {
+    x.decisions.push({
+      id: id("dc"), projectId: PJ, threadId: CO, question: "Which test goes first on the PC?",
+      options: [{ label: "The short one", consequence: "Ten minutes." }, { label: "The long one", consequence: "Two hours." }],
+      recommended: 0, reason: "Both need the PC.", reversible: true, status: "open", at: Date.now(),
+    });
+  }
+}

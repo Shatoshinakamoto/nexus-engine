@@ -1641,6 +1641,26 @@ table.table {
   border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
 }
 
+/* SHP-23: demo mode. The journal scrolls and is positioned, so nothing hidden inside it can stretch the page. */
+.demo-mode {
+  position: relative;
+  z-index: 5;
+}
+.demo-mode .demo-banner {
+  flex-wrap: wrap;
+}
+.demo-journal {
+  position: relative;
+  max-height: 40vh;
+  overflow: auto;
+  padding: var(--s-3) var(--s-5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.demo-journal li {
+  overflow-wrap: anywhere;
+}
+
 .spin {
   flex: none;
 }

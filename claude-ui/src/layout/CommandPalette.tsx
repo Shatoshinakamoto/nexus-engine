@@ -12,6 +12,7 @@ import { Icon, type IconName } from "../components/Icon";
 import { useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { paletteCommands } from "../lib/commandCatalog";
+import { demoOn, enterDemo } from "../lib/demoMode";
 import { modCommands } from "../lib/uiMods";
 import { navigate, openCommand, openP2pPage, setState, toast, useApp } from "../lib/store";
 import { p2pPaletteEntries } from "../p2p/model";
@@ -68,6 +69,8 @@ export function CommandPalette({ onNewChat, onTheme }: { onNewChat: () => void; 
           void bridge.app.diagnostics().then((r) => (r.ok ? toast("ok", "Diagnostics saved", r.path) : toast("danger", "Could not save diagnostics", r.error))),
       },
     );
+    // SHP-23: the window loads again on the fake backend.
+    if (!demoOn()) list.push({ id: "demo", section: "Actions", label: t("demo.start"), icon: "play", run: enterDemo });
     for (const s of services) {
       if (s.id === "ollama") continue;
       const running = s.state === "running" || s.state === "starting" || s.state === "unhealthy";

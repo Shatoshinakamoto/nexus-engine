@@ -1,3 +1,11 @@
+## 2026-12-26 - Demo mode with a journal (SHP-23)
+
+### Added
+- "Start the demo" in Settings and in the command palette loads the window on a scripted fake backend
+  ([page](features/demo-mode.md)). Every screen has the label "Demo mode", and a journal lists what each click would have
+  done. Nothing is saved, started or sent.
+- A click-through in a browser can use `?demo`, or `?demo=still` for screens that do not change by themselves.
+
 ## 2026-12-26 - UI mods without code (SHP-21)
 
 ### Added

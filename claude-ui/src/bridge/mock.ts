@@ -4,8 +4,8 @@
  *          UI tests. Response shapes were captured from a real `nexus-proxy` (mock upstream) on 2026-11-23 so views
  *          are exercised against the real contract. The UI shows a permanent "Demo data" banner when it runs.
  * Inputs: Bridge calls from views. Outputs: canned, in-memory data; nothing leaves the page.
- * Security: no network access, no storage outside memory; never bundled as the bridge inside a shell
- *          (transport.ts only falls back to it when neither shell transport exists).
+ * Security: no network access, no storage outside memory; inside a shell it is used only in demo mode, which the person
+ *          starts and which has a label on every screen (SHP-23, demoBridge.ts); else transport.ts takes the shell.
  */
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";

@@ -21,6 +21,8 @@ import { HubStrip } from "./layout/HubStrip";
 import { Skeleton } from "./components/ui";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import type { ThemePref } from "./bridge/types";
+import { DemoBanner } from "./components/DemoMode";
+import { demoOn } from "./lib/demoMode";
 import { isAddMcpLink } from "./lib/deepLink";
 
 // Views other than Home load on first use, so the window paints quickly and help pages (bundled docs) and the
@@ -191,9 +193,13 @@ export function App() {
   // events above keep flowing, so service and download updates still reach the store.
   if (setupDone === false || (setupOpen && setupDone !== undefined)) {
     return (
-      <Suspense fallback={<Skeleton lines={6} />}>
-        <SetupWizard />
-      </Suspense>
+      <>
+        {/* SHP-23: the wizard has no Shell, and the demo needs its label everywhere. */}
+        {demoOn() ? <DemoBanner /> : null}
+        <Suspense fallback={<Skeleton lines={6} />}>
+          <SetupWizard />
+        </Suspense>
+      </>
     );
   }
 
