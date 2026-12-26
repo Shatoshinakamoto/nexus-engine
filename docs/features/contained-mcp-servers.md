@@ -114,4 +114,11 @@ No package was added. Docker, Podman, Bubblewrap and the runtimes are installed 
 
 ## 8. Test evidence
 
-@@EVIDENCE@@
+| Run | What it showed |
+|---|---|
+| [2026-12-26_142835Z_mcp-containment_4ca4e65](../../HistoryTest/runs/2026-12-26_142835Z_mcp-containment_4ca4e65/RUN.md) | Cloud: MCP gateway suite, 132 of 132, nothing skipped; servers started for real in Docker, Podman and Bubblewrap |
+| [2026-12-26_144254Z_claude-rust_4ca4e65](../../HistoryTest/runs/2026-12-26_144254Z_claude-rust_4ca4e65/RUN.md) | Cloud: desktop core tests, with the settings and the launch |
+| [2026-12-26_143941Z_e2e_4ca4e65](../../HistoryTest/runs/2026-12-26_143941Z_e2e_4ca4e65/RUN.md) | Cloud: end-to-end tiers 1 to 4 with release binaries, 234 of 234 |
+| [2026-12-26_151400Z_runtime_4ca4e65](../../HistoryTest/runs/2026-12-26_151400Z_runtime_4ca4e65/RUN.md) | Cloud: every nexus-runtime integration test, 1905 passed; 5 need downloaded models and did not run |
+
+Not tested yet: gVisor, Kata and krun, Docker Desktop, and Windows or macOS as the host.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "63273ea40b11e13c5fcda239228abe8d0cd3745519ac36eb66b735ce0cbdf809",
+   "size": 1486
+  },
+  "command.txt": {
+   "sha256": "1f05171ab048f973f4e6b66c7771fab49f5ac572f6f3d0c612013441b77ed2e9",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "0a75a359d9c5ad116ce4354b71e147ae7ee038206a741d080663e5905b7a4638",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "00a61354ea9c46ff94ec918332fb187e99b8294f755d93b3d0f9d4478df99230",
+   "size": 32759
+  },
+  "results/summary.txt": {
+   "sha256": "6d2d6ce13103e05f80d91abbec852f344d4945c52d2719d9d8863c8d2edc967a",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "mcp-containment",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4ca4e65489bc142ff481b0dd064d5f90eccb6d49",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:28:35Z",
+  "dirty": false,
+  "duration_s": 18.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142835Z_mcp-containment_4ca4e65",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 132,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build peer sandboxes and tool controls",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP gateway suite with real container engines",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

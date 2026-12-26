@@ -2815,3 +2815,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_185833Z_ci-rust-toolchain_4bbd624,2026-12-22T18:58:33Z,ci-rust-toolchain,4bbd624,main,cloud container,pass,833,0,12,"Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a"
 2026-12-22_190101Z_approval-desktop_1f3e627,2026-12-22T19:01:01Z,approval-desktop,1f3e627,,cloud container,pass,2082,0,38,"Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels"
 2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85,2026-12-22T19:04:06Z,runtime-nxdb49-heal-real-pc,0bc2a85,,user PC (Windows),pass,1,0,0,"PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on"
+2026-12-26_142835Z_mcp-containment_4ca4e65,2026-12-26T14:28:35Z,mcp-containment,4ca4e65,,cloud container,pass,132,0,0,MCP gateway suite with real container engines
+2026-12-26_143941Z_e2e_4ca4e65,2026-12-26T14:39:41Z,e2e,4ca4e65,,cloud container,pass,234,0,,End-to-end tiers 1 to 4 with release binaries
+2026-12-26_144254Z_claude-rust_4ca4e65,2026-12-26T14:42:54Z,claude-rust,4ca4e65,,cloud container,pass,730,0,20,Desktop core tests
+2026-12-26_151400Z_runtime_4ca4e65,2026-12-26T15:14:00Z,runtime,4ca4e65,,cloud container,partial,1905,5,111,"nexus-runtime integration tests, debug build"

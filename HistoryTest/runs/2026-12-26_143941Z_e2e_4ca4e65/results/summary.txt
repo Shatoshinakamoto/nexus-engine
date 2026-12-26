@@ -1,0 +1,11 @@
+id: 2026-12-26_143941Z_e2e_4ca4e65
+verdict: pass
+verdict_reason: not recorded
+passed: 234
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4ca4e65489bc142ff481b0dd064d5f90eccb6d49
+machine: cloud
