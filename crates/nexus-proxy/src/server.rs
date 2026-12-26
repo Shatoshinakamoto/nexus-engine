@@ -248,9 +248,10 @@ impl AppState {
             Err(_) => 30,
         };
         let http_client = nexus_tls::RoutedClient::new(|b| {
-            // SECURITY: a redirect is handed back as an answer, never followed. The address was checked above; a
-            // server at an allowed https address must not be able to send a chat on to plain http or to a third
-            // computer (CWE-601, CWE-319). None of the servers behind this client answers with a redirect.
+            // SECURITY: a redirect is never followed; the caller gets an error that names the status (502 for a chat).
+            // The address was checked above; a server at an allowed https address must not be able to send a chat on
+            // to plain http or to a third computer (CWE-601, CWE-319). None of the servers that NEXUS supports
+            // answers its API with a redirect.
             b.redirect(reqwest::redirect::Policy::none())
                 .timeout(std::time::Duration::from_secs(upstream_timeout_secs))
         })?;

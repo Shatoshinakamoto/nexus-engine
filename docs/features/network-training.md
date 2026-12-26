@@ -184,6 +184,8 @@ status: no new dependency to check.
 | `live.last_error: swarm_not_running` | The swarm is off | Turn it on with consent (`nexus-runtime swarm`) |
 | `swarm_share_nxu_off` | The swarm runs, but sharing training updates is off | Turn on `share_nxu` in the swarm settings |
 | `not_a_nexus_model` | The model is not a `.nexus` file | Convert it to `.nexus` |
+| `drive_full` | The drive with the models folder is below the free-space floor of the Safeguards page | Free space or lower the floor. Updates that already wait are kept; no new one is taken until then |
+| many `pq_required` refusals | This computer asks for the second (post-quantum) signature (`NEXUS_REQUIRE_PQ=1`, or `require_pq` in the settings file), and these peers send files with one signature | Ask the peers to update NEXUS; they get no penalty for it |
 | many `dp_required` refusals | Peers send updates without DP | Expected with `require_dp`; turn it off only if you accept non-private updates |
 | `last_round_error: too_few_updates` | Not enough updates counted after re-checking | Wait for more peers |
 | many `new_signer_limit` refusals | Many signers this computer does not know yet are sending | Expected during a flood or in a new network; established signers still get in |

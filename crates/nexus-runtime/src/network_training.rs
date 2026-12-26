@@ -431,6 +431,8 @@ pub fn strikes(r: Refusal) -> bool {
             | Refusal::DpRequired
             | Refusal::PeerNotTrusted
             | Refusal::PeerBanned
+            // This computer's own switch (NEXUS_REQUIRE_PQ): a file with the older single signature is valid.
+            | Refusal::PqRequired
             // A newer format from an honest peer, or a problem with our own base file.
             | Refusal::UnsupportedVersion
             | Refusal::BaseUnreadable
@@ -628,7 +630,20 @@ impl Inbox {
         now: i64,
     ) -> Result<Verdict, String> {
         let mut st = self.status()?;
-        let verdict = self.judge(&mut st, policy, base, arch, blob, from_node, previous, now)?;
+        // Files of waiting updates that this one displaces. They are deleted only after the new state is saved, so a
+        // full drive or an interrupted write never loses an update that was already accepted.
+        let mut displaced: Vec<String> = Vec::new();
+        let verdict = self.judge(
+            &mut st,
+            &mut displaced,
+            policy,
+            base,
+            arch,
+            blob,
+            from_node,
+            previous,
+            now,
+        )?;
         match &verdict {
             Verdict::Accepted { .. } => st.accepted += 1,
             Verdict::Duplicate { .. } => st.duplicates += 1,
@@ -639,14 +654,26 @@ impl Inbox {
                 }
             }
         }
-        self.save(&st)?;
+        if let Err(e) = self.save(&st) {
+            // The saved state still lists the older updates and knows nothing of the new file.
+            if let Verdict::Accepted { update_id, .. } = &verdict {
+                let _ = std::fs::remove_file(self.file_of(update_id));
+            }
+            return Err(e);
+        }
+        for id in &displaced {
+            let _ = std::fs::remove_file(self.file_of(id));
+        }
         Ok(verdict)
     }
 
+    /// The checks of [`Self::offer`]. Changes `st` only in memory and writes only the file of an accepted update; the
+    /// ids of waiting updates that it replaces go to `displaced`, whose files the caller deletes after saving `st`.
     #[allow(clippy::too_many_arguments)]
     fn judge<B: BaseView>(
         &self,
         st: &mut InboxStatus,
+        displaced: &mut Vec<String>,
         policy: &NetworkPolicy,
         base: &B,
         arch: &str,
@@ -699,20 +726,21 @@ impl Inbox {
         }
         // Bounds (CWE-400, CWE-770): one per signer (newest kept), a few per sending node, a total cap.
         let node = hex32(&from_node);
-        if let Some(i) = st.pending.iter().position(|p| p.signer == v.manifest.peer) {
-            if st.pending[i].issued_at >= v.manifest.issued_at {
+        // The waiting updates as they would be with this one; `st` takes them over only when the new file is written.
+        let mut waiting = st.pending.clone();
+        let mut replaced: Vec<String> = Vec::new();
+        if let Some(i) = waiting.iter().position(|p| p.signer == v.manifest.peer) {
+            if waiting[i].issued_at >= v.manifest.issued_at {
                 return refuse("older_than_pending", false);
             }
-            let old = st.pending.remove(i);
-            let _ = std::fs::remove_file(self.file_of(&old.update_id));
+            replaced.push(waiting.remove(i).update_id);
         }
         // SECURITY (Sybil, NT-10): new signers share a small number of inbox places, so a flood of fresh keys
         // cannot crowd out peers this node already knows (CWE-770). No strike: a new key is not misbehaviour.
         let established =
             policy.is_established(&v.manifest.peer, st.signers.get(&v.manifest.peer), now);
         if !established {
-            let new_waiting = st
-                .pending
+            let new_waiting = waiting
                 .iter()
                 .filter(|p| !policy.is_established(&p.signer, st.signers.get(&p.signer), now))
                 .count();
@@ -720,23 +748,19 @@ impl Inbox {
                 return refuse("new_signer_limit", false);
             }
         }
-        if st.pending.iter().filter(|p| p.from_node == node).count() >= MAX_PENDING_PER_NODE {
+        if waiting.iter().filter(|p| p.from_node == node).count() >= MAX_PENDING_PER_NODE {
             return refuse("sender_limit", false);
         }
-        if st.pending.len() >= policy.max_pending {
+        if waiting.len() >= policy.max_pending {
             // An established signer displaces the newest waiting update of a new signer, if there is one.
-            let newest_new = st
-                .pending
+            let newest_new = waiting
                 .iter()
                 .enumerate()
                 .filter(|(_, p)| !policy.is_established(&p.signer, st.signers.get(&p.signer), now))
                 .max_by_key(|(_, p)| p.received_at)
                 .map(|(i, _)| i);
             match (established, newest_new) {
-                (true, Some(i)) => {
-                    let old = st.pending.remove(i);
-                    let _ = std::fs::remove_file(self.file_of(&old.update_id));
-                }
+                (true, Some(i)) => replaced.push(waiting.remove(i).update_id),
                 _ => return refuse("inbox_full", false),
             }
         }
@@ -747,7 +771,11 @@ impl Inbox {
         let f = self.file_of(&update_id);
         no_link(&f)?;
         let _ = std::fs::remove_file(&f);
+        // SECURITY: written before anything is given up for it: a refusal here (free-space floor, full drive) leaves the
+        // waiting updates and the saved state as they were (CWE-460).
         nxu::write_update_file(&f, bytes)?;
+        st.pending = waiting;
+        displaced.append(&mut replaced);
         st.pending.push(Pending {
             update_id: update_id.clone(),
             signer: v.manifest.peer.clone(),
@@ -1190,16 +1218,6 @@ async fn model_tick(
         l.subscribed = true;
         l.last_error = None;
     });
-    // Drain up to 16 blobs per tick (CWE-770).
-    let mut blobs = Vec::new();
-    if let Some((_, rx)) = subs.get_mut(model) {
-        while blobs.len() < 16 {
-            match rx.try_recv() {
-                Ok(b) => blobs.push(b),
-                Err(_) => break,
-            }
-        }
-    }
     let inbox = Inbox::open(&state.models_dir, model).map_err(|_| "inbox_unavailable")?;
     let store = Store::for_models_dir(&state.models_dir);
     // SECURITY: files that other computers sent are written under the drive safeguards of the Safeguards page (free
@@ -1210,7 +1228,19 @@ async fn model_tick(
         nexus_ollama::write_guard::WriteGuard::new(write_cfg)
             .map_err(|_| "drive_safeguard_settings_refused")?,
     );
-    for b in blobs {
+    // At most 16 updates per pass (CWE-770), taken one at a time.
+    for _ in 0..16 {
+        // Room for the largest update is checked before one is taken: with a full drive the updates stay in the queue,
+        // the waiting ones are kept, and the status page names the reason.
+        guard
+            .check_free(
+                &state.models_dir,
+                policy.max_update_mib.saturating_mul(1024 * 1024),
+            )
+            .map_err(|_| "drive_full")?;
+        let Some(b) = subs.get_mut(model).and_then(|(_, rx)| rx.try_recv().ok()) else {
+            break;
+        };
         let guard = std::sync::Arc::clone(&guard);
         let (eng, pol, inb, st2, sh, from) = (
             std::sync::Arc::clone(&engine),
@@ -1231,7 +1261,13 @@ async fn model_tick(
         })
         .await
         .map_err(|_| "verify_failed")?
-        .map_err(|_| "inbox_unavailable")?;
+        .map_err(|e| {
+            if nexus_ollama::write_guard::is_disk_floor(&e) {
+                "drive_full"
+            } else {
+                "inbox_unavailable"
+            }
+        })?;
         if let Verdict::Refused { strike: true, code } = &verdict {
             crate::swarm_node::with_manager(|m| m.report_bad_blob(from));
             crate::security_events::record(
@@ -1710,6 +1746,111 @@ mod tests {
             offer(&update(&extra[0], &b, 40, 1.0, Some(3000), now()), 1),
             Verdict::Refused {
                 code: "sender_limit".into(),
+                strike: false
+            }
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A full drive must not cost an update that was already accepted: the signer's older file is given up only when
+    /// the newer one is written and the new state is saved.
+    #[test]
+    fn a_refused_write_keeps_the_waiting_update() {
+        let d = tmp("fulldrive");
+        let b = base(&d, 1.0);
+        let ks = keys(&d, 1);
+        let inbox = Inbox::open(&d.join("models"), "tiny").unwrap();
+        let pol = NetworkPolicy::default();
+        let first = update(&ks[0], &b, 1, 1.0, Some(3000), now() - 10);
+        let newer = update(&ks[0], &b, 2, 1.0, Some(3000), now());
+        let id_of = |v: Verdict| match v {
+            Verdict::Accepted { update_id, .. } => update_id,
+            other => panic!("not accepted: {other:?}"),
+        };
+        let old = id_of(
+            inbox
+                .offer(&pol, &b, "llama", &first, node(1), none, now())
+                .unwrap(),
+        );
+
+        // The largest floor the guard takes: no test drive has that much free space, so the write is refused.
+        let full = std::sync::Arc::new(
+            nexus_ollama::write_guard::WriteGuard::new(
+                nexus_ollama::write_guard::WriteGuardConfig {
+                    min_free_bytes: Some(64 << 40),
+                    ..Default::default()
+                },
+            )
+            .unwrap(),
+        );
+        {
+            let _scope = nexus_ollama::write_guard::enter_scope(full);
+            let e = inbox
+                .offer(&pol, &b, "llama", &newer, node(1), none, now())
+                .unwrap_err();
+            assert!(nexus_ollama::write_guard::is_disk_floor(&e), "{e}");
+        }
+        let st = inbox.status().unwrap();
+        assert_eq!(st.pending.len(), 1);
+        assert_eq!(st.pending[0].update_id, old);
+        assert_eq!(
+            std::fs::read(inbox.file_of(&old)).unwrap(),
+            first,
+            "the accepted update is still there"
+        );
+
+        // With room again, the same newer update is taken and the older file goes.
+        let new = id_of(
+            inbox
+                .offer(&pol, &b, "llama", &newer, node(1), none, now())
+                .unwrap(),
+        );
+        let st = inbox.status().unwrap();
+        assert_eq!(st.pending.len(), 1);
+        assert_eq!(st.pending[0].update_id, new);
+        assert!(!inbox.file_of(&old).exists());
+        assert_eq!(std::fs::read(inbox.file_of(&new)).unwrap(), newer);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Only a sender's own fault costs a strike. This computer's switches (a second signature, a privacy claim, trusted
+    /// signers) and its clock do not.
+    #[test]
+    fn local_rules_cost_the_sender_nothing() {
+        for r in [
+            Refusal::PqRequired,
+            Refusal::DpRequired,
+            Refusal::PeerNotTrusted,
+            Refusal::PeerBanned,
+            Refusal::Expired,
+            Refusal::NotYetValid,
+            Refusal::UnsupportedVersion,
+            Refusal::BaseUnreadable,
+        ] {
+            assert!(!strikes(r), "{}", r.code());
+        }
+        for r in [
+            Refusal::BadSignature,
+            Refusal::BodyHashMismatch,
+            Refusal::WrongBase,
+            Refusal::NormTooLarge,
+        ] {
+            assert!(strikes(r), "{}", r.code());
+        }
+        // The same through the inbox: a file with one signature, where this computer asks for two.
+        let d = tmp("onesig");
+        let b = base(&d, 1.0);
+        let k = keys(&d, 1);
+        let mut pol = NetworkPolicy::default();
+        pol.require_pq = true;
+        let inbox = Inbox::open(&d.join("models"), "tiny").unwrap();
+        let one = update(&k[0], &b, 1, 1.0, Some(3000), now());
+        assert_eq!(
+            inbox
+                .offer(&pol, &b, "llama", &one, node(1), none, now())
+                .unwrap(),
+            Verdict::Refused {
+                code: "pq_required".into(),
                 strike: false
             }
         );

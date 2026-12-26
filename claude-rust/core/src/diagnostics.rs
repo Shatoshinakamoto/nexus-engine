@@ -10,12 +10,13 @@
 //!  - Built from an allow-list of fields, never by dumping objects, so new state cannot leak into it by accident
 //!    (CWE-200). MCP server environment values are replaced by "(set)", even though only key-store references
 //!    are allowed there, and a custom system prompt is left out (CWE-532, CWE-798). A tool server's start arguments
-//!    keep their option names and lose their values, its web address loses path and query, and the list of engines
-//!    you registered is left out, because a password can stand in any of them.
+//!    keep their option names and lose their values, its command keeps the program's file name, its web address loses
+//!    path and query, and the list of engines you registered is left out (settings and log lines), because a password
+//!    can stand in any of them.
 //!  - The whole serialised bundle is redacted (crate::redact: tokens, emails, home folder names, private
 //!    addresses; NIST AU-9) and capped at 2 MiB (CWE-400); written atomically with mode 0600 (CWE-276).
 //!
-//! Dependencies: crate::redact, crate::fsutil, crate::js, crate::config.
+//! Dependencies: crate::redact, nexus-redact (the wider rules for log lines), crate::fsutil, crate::js, crate::config.
 
 use std::path::{Path, PathBuf};
 
@@ -70,6 +71,69 @@ fn arg_for_report(arg: &str) -> String {
     }
 }
 
+/// The option of `nexus-proxy` that takes the list of registered engines.
+const ENGINE_LIST: &str = "--registered-engines";
+
+/// The start arguments of a NEXUS service for a log line or the report: the list of registered engines is left out,
+/// everything else stays as it is.
+///
+/// SECURITY: settings of older versions can hold an engine's token in this list (CWE-214, CWE-532). NEXUS's own options
+/// take no other secret, so their values stay readable.
+pub fn service_args_for_log<S: AsRef<str>>(args: &[S]) -> Vec<String> {
+    let mut next_is_list = false;
+    args.iter()
+        .map(|a| {
+            let a = a.as_ref();
+            let shown = if next_is_list {
+                "(list not included)".to_string()
+            } else if a.strip_prefix(ENGINE_LIST).is_some_and(|r| r.starts_with('=')) {
+                format!("{ENGINE_LIST}=(list not included)")
+            } else {
+                a.to_string()
+            };
+            next_is_list = !next_is_list && a == ENGINE_LIST;
+            shown
+        })
+        .collect()
+}
+
+/// One log line for the report.
+///
+/// SECURITY: a line written by an older version, or by a program that repeats its command line, can hold the list of
+/// registered engines. A list in a line has no safe end, so the rest of the line goes too (CWE-532). `redact_keys`
+/// knows more forms than the rules of the service log, for example a token in JSON.
+fn log_line_for_report(line: &str) -> String {
+    let line = match line.find(ENGINE_LIST) {
+        Some(at) => format!("{}{ENGINE_LIST} (rest of the line not included)", &line[..at]),
+        None => line.to_string(),
+    };
+    nexus_redact::redact_keys(&line)
+}
+
+/// The command of a tool server for the report: the file name of the program only.
+///
+/// SECURITY: people also paste a whole command line into this field, with a key in it (CWE-200). So only the first word
+/// counts, without its folders, and only if it looks like a file name.
+fn command_for_report(command: &str) -> String {
+    let c = command.trim().trim_start_matches(['"', '\'']);
+    // The usual Windows folder has a space in its name; without this step only "Program" would be left.
+    let c = ["Program Files (x86)\\", "Program Files\\"]
+        .iter()
+        .find_map(|f| c.get(3..).and_then(|rest| rest.strip_prefix(f)))
+        .unwrap_or(c);
+    let (first, rest) = c.split_once(char::is_whitespace).unwrap_or((c, ""));
+    let name = first.rsplit(['/', '\\']).next().unwrap_or_default().trim_end_matches(['"', '\'']);
+    let plain = (1..=64).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b));
+    match (plain, rest.trim().is_empty()) {
+        (true, true) => name.to_string(),
+        (true, false) => format!("{name} (rest not included)"),
+        (false, _) => "(command not included)".into(),
+    }
+}
+
 /// The address of a tool server for the report: scheme, host and port only.
 ///
 /// SECURITY: hosted tool servers often carry the person's key in the path or in the query (CWE-598, CWE-200).
@@ -93,8 +157,8 @@ fn address_for_report(raw: &str) -> String {
 }
 
 /// Config copy for the bundle. Left out: the values of MCP env variables, the values of the start arguments of tool
-/// servers, the path of their addresses, the list of registered model engines, and a custom system prompt. The rest is
-/// kept; the config holds no other secrets by design.
+/// servers, everything of their command but the program's file name, the path of their addresses, the list of
+/// registered model engines, and a custom system prompt. The rest is kept; the config holds no other secrets by design.
 pub fn config_for_diagnostics(config: &DesktopConfig) -> Value {
     let mut v = config.to_value();
     if let Some(services) = v.get_mut("services").and_then(Value::as_object_mut) {
@@ -102,18 +166,9 @@ pub fn config_for_diagnostics(config: &DesktopConfig) -> Value {
             .values_mut()
             .filter_map(|s| s.get_mut("args").and_then(Value::as_array_mut))
         {
-            // SECURITY: settings of older versions can hold an engine's token in this list (CWE-214). NEXUS's own
-            // options take no other secret, so their values stay readable.
-            let mut next_is_list = false;
-            for a in args.iter_mut() {
-                let text = a.as_str().unwrap_or_default().to_string();
-                if next_is_list {
-                    *a = Value::String("(list not included)".into());
-                } else if text.starts_with("--registered-engines=") {
-                    *a = Value::String("--registered-engines=(list not included)".into());
-                }
-                next_is_list = text == "--registered-engines";
-            }
+            let shown: Vec<String> =
+                args.iter().map(|a| a.as_str().unwrap_or_default().to_string()).collect();
+            *args = service_args_for_log(&shown).into_iter().map(Value::String).collect();
         }
     }
     if let Some(servers) = v.pointer_mut("/mcp/servers").and_then(Value::as_array_mut) {
@@ -124,6 +179,10 @@ pub fn config_for_diagnostics(config: &DesktopConfig) -> Value {
                     *u = Value::String(short);
                 }
                 continue;
+            }
+            if let Some(c) = s.get_mut("command") {
+                let short = command_for_report(c.as_str().unwrap_or_default());
+                *c = Value::String(short);
             }
             if let Some(args) = s.get_mut("args").and_then(Value::as_array_mut) {
                 for a in args.iter_mut() {
@@ -168,7 +227,7 @@ pub fn build_diagnostics(input: &DiagnosticsInput, now: f64) -> String {
                     entries
                         .iter()
                         .skip(skip)
-                        .map(|e| Value::String(e.file_line()))
+                        .map(|e| Value::String(log_line_for_report(&e.file_line())))
                         .collect(),
                 ),
             );
@@ -252,10 +311,75 @@ mod tests {
             "https://tools.example/(rest not included)"
         );
         assert_eq!(v["mcp"]["servers"][2]["url"], "http://127.0.0.1:3000");
+        assert_eq!(v["mcp"]["servers"][0]["command"], "npx");
         assert_eq!(
             v["services"]["proxy"]["args"],
             json!(["--token-budget", "4096", "--registered-engines", "(list not included)"])
         );
+    }
+
+    /// The command field of a tool server can hold a whole command line; the report names the program only.
+    #[test]
+    fn the_command_of_a_tool_server_is_only_a_program_name() {
+        for (command, shown) in [
+            ("npx", "npx"),
+            ("/usr/local/bin/fs-server", "fs-server"),
+            (r"C:\Program Files\nodejs\npx.cmd", "npx.cmd"),
+            (r#""C:\Program Files (x86)\x\y.exe" --key plainword1"#, "y.exe (rest not included)"),
+            ("npx -y @x/server --token plainword1", "npx (rest not included)"),
+            ("TOKEN=plainword1 node server.js", "(command not included)"),
+            ("https://me:plainword1@tools.example", "(command not included)"),
+            ("  ", "(command not included)"),
+        ] {
+            assert_eq!(command_for_report(command), shown, "{command}");
+        }
+    }
+
+    /// The list of registered engines may hold a token (settings of older versions); it is in no line of the report, in
+    /// both ways of writing the option.
+    #[test]
+    fn log_lines_lose_the_list_of_engines() {
+        let list = r#"[{"label":"a","url":"http://127.0.0.1:8000","token":"engine-key-1"}]"#;
+        assert_eq!(
+            service_args_for_log(&["--port", "11435", ENGINE_LIST, list, "--debug"]).join(" "),
+            "--port 11435 --registered-engines (list not included) --debug"
+        );
+        assert_eq!(
+            service_args_for_log(&[format!("{ENGINE_LIST}={list}"), "--debug".into()]).join(" "),
+            "--registered-engines=(list not included) --debug"
+        );
+        let entry = |line: String| LogEntry {
+            ts: 0.0,
+            service: "proxy",
+            stream: LogStream::System,
+            line,
+        };
+        let input = DiagnosticsInput {
+            info: json!({}),
+            versions: json!({}),
+            services: vec![],
+            logs: vec![(
+                "proxy".into(),
+                vec![
+                    entry(format!("Starting /x/nexus-proxy --port 1 {ENGINE_LIST} {list} --debug")),
+                    entry(format!("Starting /x/nexus-proxy {ENGINE_LIST}={list}")),
+                    entry(r#"engine said {"token":"Zk29vQx81LmT4rPw"}"#.into()),
+                    entry("ready on port 1".into()),
+                ],
+            )],
+            config: crate::config::default_config(),
+            config_note: None,
+            audit: ChainCheck {
+                ok: true,
+                entries: 0,
+                broken_at: None,
+            },
+            keychain: (true, "x".into()),
+        };
+        let text = build_diagnostics(&input, 0.0);
+        assert!(!text.contains("engine-key-1") && !text.contains("Zk29vQx81LmT4rPw"), "{text}");
+        assert!(text.contains("Starting /x/nexus-proxy --port 1 --registered-engines (rest of the line not included)"));
+        assert!(text.contains("ready on port 1"));
     }
 
     #[test]

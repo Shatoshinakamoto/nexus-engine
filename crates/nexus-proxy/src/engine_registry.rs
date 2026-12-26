@@ -62,7 +62,8 @@ impl RemoteUpstreams {
         }
         match self {
             Self::Refused => Err(
-                "must target loopback (set NEXUS_ALLOW_REMOTE_OLLAMA=1 for remote HTTPS hosts)",
+                "must target loopback (NEXUS_ALLOW_REMOTE_OLLAMA=1 allows another computer over https, \
+                 plain-http also over http in a network that nobody else can read)",
             ),
             Self::HttpsOnly if url.scheme() != "https" => Err(
                 "must use https for another computer, because chats would travel unencrypted; \

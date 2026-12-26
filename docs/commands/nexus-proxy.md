@@ -65,9 +65,13 @@ nexus-proxy --mock-ollama --db-path /tmp/nexus.db
 # Ollama and the native NEXUS runtime on this computer (start the runtime with: nexus-runtime serve --models-dir ~/models)
 nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:11436
 
-# Real Ollama on another host, exposed to a container network: only with the P2P-AI profile and its token
-NEXUS_PROXY_HOST=0.0.0.0 NEXUS_OLLAMA_URL=http://ollama:11434 \
+# In a container, with Ollama in the container beside it: only with the P2P-AI profile and its token. "plain-http" allows
+# unencrypted chats; use it only for a network that nobody else can read, such as the one between two containers.
+NEXUS_PROXY_HOST=0.0.0.0 NEXUS_OLLAMA_URL=http://ollama:11434 NEXUS_ALLOW_REMOTE_OLLAMA=plain-http \
   nexus-proxy --db-path /data/nexus_state.db --profile p2p-ai --p2p-token-file /run/secrets/nexus-p2p-token
+
+# Ollama on another computer, over https
+NEXUS_ALLOW_REMOTE_OLLAMA=1 nexus-proxy --ollama-url https://ollama.example.org
 
 # Confirm configuration
 curl -s localhost:11435/health

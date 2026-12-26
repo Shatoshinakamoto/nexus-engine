@@ -230,7 +230,8 @@ enum Cmd {
         max_per_day: u32,
     },
     /// Give a stored field new rules without typing its value again; also makes a field usable that an older
-    /// version stored (`rules_not_sealed`). The rules are the ones you state here, not the ones in the file.
+    /// version stored (`rules_not_sealed`). The rules are the ones you state here, not the ones in the file; both are
+    /// printed. A field that asked first, or had a lower daily limit, needs `--loosen` to lose that.
     VaultRules {
         #[arg(long)]
         vault: PathBuf,
@@ -248,6 +249,9 @@ enum Cmd {
         /// Most uses per 24 hours (1..=1000).
         #[arg(long, default_value_t = 20)]
         max_per_day: u32,
+        /// The field may stop asking first, or be used more often per day than before.
+        #[arg(long)]
+        loosen: bool,
     },
     /// List vault fields: names, policies and uses today; never values.
     VaultList {
@@ -464,6 +468,11 @@ enum Cmd {
         #[arg(long)]
         vocal_gestures: PathBuf,
     },
+}
+
+/// Prints a result to standard output.
+fn print_json(v: &Value) {
+    println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
 }
 
 /// Opens the vault database with the key from `key_dir` (created owner-only on first use).
@@ -706,16 +715,24 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             allow,
             ask_first,
             max_per_day,
+            loosen,
         } => {
-            open_vault(&vault, &key_dir)?.set_policy(
+            let change = open_vault(&vault, &key_dir)?.set_policy(
                 &name,
                 &nexus_embodb::vault::Policy {
                     allow,
                     ask_first,
                     max_per_day,
                 },
+                loosen,
             )?;
-            json!({"rules_set": name})
+            // SECURITY: the person sees the old and the new rules in full, also when nothing was changed. Never a value.
+            let shown = json!({"field": name, "rules": change});
+            if !change.applied {
+                print_json(&shown);
+                return Err(EmbError("rules_would_loosen"));
+            }
+            shown
         }
         Cmd::VaultList { vault, key_dir } => {
             json!({"fields": open_vault(&vault, &key_dir)?.list()?})
@@ -743,7 +760,14 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
         } => {
             // SECURITY: names only; the scan result never carries a value (CWE-532).
             let t = read_template(&file)?;
-            json!({"leaked_fields": open_vault(&vault, &key_dir)?.leak_scan(&t)?})
+            let found = open_vault(&vault, &key_dir)?.leak_scan(&t)?;
+            let shown = json!({"leaked_fields": found.leaked, "unchecked_fields": found.unchecked});
+            // SECURITY: a script must not take a text for clean when a field could not be looked for (CWE-636).
+            if !found.unchecked.is_empty() {
+                print_json(&shown);
+                return Err(EmbError("fields_not_checked"));
+            }
+            shown
         }
         Cmd::VaultFill {
             vault,
@@ -1094,7 +1118,7 @@ fn real_main() -> ExitCode {
     match run(cli) {
         Ok(Value::Null) => ExitCode::SUCCESS,
         Ok(v) => {
-            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            print_json(&v);
             ExitCode::SUCCESS
         }
         Err(e) => {

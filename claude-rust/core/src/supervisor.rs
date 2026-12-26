@@ -1039,9 +1039,13 @@ impl Supervisor {
             return self.status(id);
         }
         let spawned = self.host.spawn(&plan, &program);
-        // SECURITY: the log line shows the program and arguments only; the plan (whose environment holds the
-        // resolved secrets) is dropped right after the start (CWE-532).
-        let command_line = format!("Starting {program} {}", plan.args.join(" "));
+        // SECURITY: the log line shows the program and arguments only, without the list of registered engines (settings
+        // of older versions can hold a token in it); the plan, whose environment holds the resolved secrets, is dropped
+        // right after the start (CWE-532).
+        let command_line = format!(
+            "Starting {program} {}",
+            crate::diagnostics::service_args_for_log(&plan.args).join(" ")
+        );
         drop(plan);
         let spawned = match spawned {
             Ok(spawned) => spawned,

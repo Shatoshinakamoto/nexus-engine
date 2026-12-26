@@ -15,7 +15,8 @@
 //     it: Unix group/other mode bits or another owner uid; Windows owner other than the user/Administrators/SYSTEM, or
 //     a DACL entry for anyone else (e.g. `Authenticated Users`). Someone with that access may already have copied or
 //     swapped the key, so tightening it afterwards would hide the problem.
-//   - CWE-59: new files are created with `create_new` (never follows or reuses an existing entry).
+//   - CWE-59: new files are created with `create_new` (never follows or reuses an existing entry), and an existing
+//     file is neither opened for writing nor given new rights through a link.
 //   - CWE-732 for private files that are not keys (logs, a folder of saved data): `make_private`, `append_private` and
 //     `private_dir` also tighten what an older version left open. A key is never treated that way, see above.
 // Dependencies: std; libc (Unix, geteuid; already a Unix dependency); `crate::winacl` on Windows.
@@ -25,6 +26,10 @@
 
 use std::fs::File;
 use std::path::Path;
+
+/// `FILE_FLAG_OPEN_REPARSE_POINT` (winbase.h): open a link itself and not what it points to.
+#[cfg(windows)]
+const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 
 /// Error code when a key file is readable or writable by others (or owned by another account).
 pub const ACL_TOO_OPEN: &str = "key-file-not-private";
@@ -60,8 +65,12 @@ pub fn lock_new_dir(dir: &Path, existed: bool) -> Result<(), String> {
 /// [`check_private`] instead, because tightening it would hide that it may have been copied (CWE-732).
 ///
 /// # Errors
-/// The operating system's error, for example when another account owns the file.
+/// The operating system's error, for example when another account owns the file; `InvalidInput` for a link.
 pub fn make_private(path: &Path) -> std::io::Result<()> {
+    // SECURITY: a link would pass the new rights on to a file somewhere else (CWE-59).
+    if std::fs::symlink_metadata(path)?.file_type().is_symlink() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -79,30 +88,64 @@ pub fn make_private(path: &Path) -> std::io::Result<()> {
 }
 
 /// Opens a private file that holds no key for writing at its end, creating it when it is missing. An existing file
-/// that other accounts can read is made private first (CWE-732).
+/// that other accounts can read is made private first (CWE-732). A link is refused (CWE-59).
 ///
 /// # Errors
 /// `file-permissions` when it cannot be made private (nothing is written then), `file-write-failed` otherwise.
 pub fn append_private(path: &Path) -> Result<File, String> {
     match create_private(path) {
-        Ok(f) => Ok(f),
-        Err(e) if e == "key-permissions" => Err("file-permissions".into()),
-        Err(_) => {
-            // The file exists (or cannot be made at all, which the open below then reports).
-            if path.exists() && check_private(path).is_err() {
-                make_private(path).map_err(|_| "file-permissions".to_string())?;
-            }
-            std::fs::OpenOptions::new()
-                .append(true)
-                .open(path)
-                .map_err(|_| "file-write-failed".to_string())
+        Ok(f) => return Ok(f),
+        Err(e) if e == "key-permissions" => return Err("file-permissions".into()),
+        // The file exists, or cannot be made at all, which the open below then reports.
+        Err(_) => {}
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.append(true);
+    // SECURITY: never through a link that somebody put at this place (CWE-59).
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
+    }
+    let failed = |_| "file-write-failed".to_string();
+    let f = options.open(path).map_err(failed)?;
+    let m = f.metadata().map_err(failed)?;
+    if !m.is_file() {
+        return Err("file-write-failed".into());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        // SAFETY: geteuid has no preconditions and cannot fail.
+        let me = unsafe { libc::geteuid() };
+        // SECURITY: checked and changed through the open file, so it cannot be exchanged in between (CWE-367). A file
+        // of another account is not used: its owner could open it again at any time (CWE-732).
+        if m.uid() != me {
+            return Err("file-permissions".into());
+        }
+        if m.mode() & 0o077 != 0 {
+            f.set_permissions(std::fs::Permissions::from_mode(0o600))
+                .map_err(|_| "file-permissions".to_string())?;
         }
     }
+    #[cfg(not(unix))]
+    if check_private(path).is_err() {
+        make_private(path).map_err(|_| "file-permissions".to_string())?;
+    }
+    Ok(f)
 }
 
 /// Makes sure that `dir` exists and that only its owner can look into it, also when an older version made it open to
 /// others. Only for a folder that belongs to NEXUS alone; a folder the person chose keeps its rights
 /// ([`lock_new_dir`]).
+///
+/// SECURITY: check a key inside the folder with [`check_private`] BEFORE this call. On Windows the new rights of the
+/// folder also reach the files in it, so an open key would look private afterwards (CWE-732, NIST SC-12).
 ///
 /// # Errors
 /// `folder-unavailable` when it cannot be made, `folder-permissions` when it cannot be made private.
@@ -119,7 +162,12 @@ pub fn private_dir(dir: &Path) -> Result<(), String> {
     }
     #[cfg(windows)]
     {
-        if crate::winacl::dacl_is_owner_only(dir).unwrap_or(false) {
+        // SECURITY: the owner of a folder can change its rights at any time, so a folder of another account is not used
+        // (on Unix the change below fails for it). Entries for new files count too (CWE-732).
+        if !crate::winacl::owned_by_current_user(dir).unwrap_or(false) {
+            return Err("folder-permissions".into());
+        }
+        if crate::winacl::dir_dacl_is_owner_only(dir).unwrap_or(false) {
             return Ok(());
         }
     }
@@ -195,6 +243,22 @@ mod windows_tests {
         std::fs::create_dir_all(&d).unwrap();
         private_dir(&d).unwrap();
         assert!(crate::winacl::dacl_is_owner_only(&d).unwrap());
+        assert!(crate::winacl::dir_dacl_is_owner_only(&d).unwrap());
+        // An entry that counts only for new files leaves the folder itself closed, and still it is not private.
+        let icacls = |args: &[&str]| {
+            let ok = std::process::Command::new("icacls")
+                .arg(&d)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(ok.status.success(), "{ok:?}");
+        };
+        // S-1-1-0 is Everyone in every language of Windows.
+        icacls(&["/grant", "*S-1-1-0:(OI)(CI)(IO)(R)"]);
+        assert!(crate::winacl::dacl_is_owner_only(&d).unwrap());
+        assert!(!crate::winacl::dir_dacl_is_owner_only(&d).unwrap());
+        private_dir(&d).unwrap();
+        assert!(crate::winacl::dir_dacl_is_owner_only(&d).unwrap());
         let p = d.join("log.jsonl");
         append_private(&p).unwrap().write_all(b"a").unwrap();
         append_private(&p).unwrap().write_all(b"b").unwrap();
@@ -234,6 +298,19 @@ mod tests {
             b"one\ntwo\n",
             "added at the end"
         );
+
+        // A link is not followed: neither the text nor the new rights reach the file behind it.
+        let far = d.join("far.txt");
+        std::fs::write(&far, b"mine").unwrap();
+        std::fs::set_permissions(&far, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let link = inner.join("link.jsonl");
+        std::os::unix::fs::symlink(&far, &link).unwrap();
+        assert_eq!(append_private(&link).unwrap_err(), "file-write-failed");
+        assert!(make_private(&link).is_err());
+        assert_eq!(std::fs::read(&far).unwrap(), b"mine");
+        assert_eq!(mode(&far), 0o644);
+        // Nor is a folder taken for a file.
+        assert_eq!(append_private(&inner).unwrap_err(), "file-write-failed");
 
         // A place where nothing can be made is an error, and nothing is made elsewhere.
         assert_eq!(

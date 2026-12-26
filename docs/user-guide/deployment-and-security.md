@@ -52,10 +52,13 @@ curl --fail -H "Authorization: Bearer $(cat secrets/nexus_p2p_token)" http://127
 
 The model download can be several gigabytes. Check available disk space first.
 
-The proxy sends chats beyond its own container only when `NEXUS_ALLOW_REMOTE_OLLAMA` allows it. The Compose file sets it
-to `plain-http`, because the traffic to the `ollama` container stays inside the private container network of this
-computer. If you point `NEXUS_OLLAMA_URL` at another computer, use an https address and set
-`NEXUS_ALLOW_REMOTE_OLLAMA=1`; otherwise your chats cross the network unencrypted.
+The proxy sends chats beyond its own container only when `NEXUS_ALLOW_REMOTE_OLLAMA` allows it. As long as you do not set
+`NEXUS_OLLAMA_URL`, the Compose file sets it to `plain-http`, because the traffic to the `ollama` container stays inside
+the private container network of this computer. With an address of your own the proxy does not start until you choose:
+
+- another computer: use an https address and `NEXUS_ALLOW_REMOTE_OLLAMA=1`
+- an Ollama on this computer outside the containers, or another network that nobody else can read:
+  `NEXUS_ALLOW_REMOTE_OLLAMA=plain-http`; the chats are not encrypted on their way
 
 On PowerShell:
 
@@ -114,6 +117,7 @@ The primary settings are documented in [Environment Variables](../configuration/
 |---|---|---|
 | `NEXUS_MOCK_OLLAMA` | Use deterministic mock responses instead of upstream Ollama | `1` for first run |
 | `NEXUS_OLLAMA_URL` | Upstream Ollama base URL | Compose service `http://ollama:11434` when using the profile |
+| `NEXUS_ALLOW_REMOTE_OLLAMA` | Which addresses beyond the proxy's own container may get your chats: `1` for https, `plain-http` for unencrypted HTTP too | Leave it unset with the `ollama` container; `1` for another computer |
 | `NEXUS_TOKEN_BUDGET` | Prompt packing budget | Default `2048` |
 | `NEXUS_AIRLOCK_THRESHOLD` | Tool output threshold before archival | Default `250` |
 | `NEXUS_TOP_K_TOOLS` | Maximum routed ToolCards | Default `5` |
