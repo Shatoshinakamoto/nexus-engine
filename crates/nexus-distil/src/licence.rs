@@ -88,6 +88,25 @@ fn flags(licence: &str) -> Option<BTreeSet<String>> {
     (!f.contains("unknown")).then_some(f)
 }
 
+/// Whether a LoRA adapter for a model with this licence may be trained for somebody else. `paid`: the requester pays.
+///
+/// # Errors
+/// `licence_unknown`, `licence_forbids_service`, `licence_non_commercial`.
+///
+/// # Security
+/// An unknown licence is a no (CWE-636). The answer is about the base model only; the rights to the data are the
+/// requester's to have.
+pub fn may_serve(licence: &str, paid: bool) -> Result<(), &'static str> {
+    let f = flags(licence).ok_or("licence_unknown")?;
+    if f.contains("no-host") {
+        return Err("licence_forbids_service");
+    }
+    if paid && f.contains("non-commercial") {
+        return Err("licence_non_commercial");
+    }
+    Ok(())
+}
+
 /// Decides for `teacher` training `student`. `operator_ok` is the operator's explicit yes to share a student that
 /// carries the teacher's terms (Gemma 1 to 3n).
 pub fn decide(teacher: Side<'_>, student: Side<'_>, operator_ok: bool) -> Decision {

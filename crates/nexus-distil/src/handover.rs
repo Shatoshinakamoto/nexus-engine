@@ -869,6 +869,48 @@ fn write_new<T>(
     done
 }
 
+/// Writes `bytes` to a NEW owner-only file, whole or not at all: a part of a job's data that a provider's own trainer
+/// reads from disk. [`wipe_own`] removes it again.
+///
+/// # Errors
+/// `out_exists`, `part_exists`, `write_failed`, permission codes.
+///
+/// # Security
+/// Owner-only before the first byte (CWE-732); links and existing files are refused (CWE-59).
+pub fn write_private(out: &Path, bytes: &[u8]) -> Result<(), String> {
+    write_new(out, |f| {
+        f.write_all(bytes).map_err(|_| "write_failed".to_string())
+    })
+}
+
+/// Overwrites and removes a file that THIS program made in its own private folder. No file there is fine.
+///
+/// Unlike [`wipe_file`] it does not compare the content with a job, because it is also used for parts of the data and
+/// for what an interrupted run left behind. Never call it with a path that somebody else chose.
+///
+/// # Errors
+/// `wipe_failed`; the caller then must not say that the data is gone.
+///
+/// # Security
+/// A link is removed, never followed (CWE-59). Best effort like [`wipe_file`].
+pub fn wipe_own(path: &Path) -> Result<(), String> {
+    match fs::symlink_metadata(path) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err("wipe_failed".into()),
+        Ok(m) if m.is_file() => {
+            let wiped = OpenOptions::new()
+                .write(true)
+                .open(path)
+                .and_then(|mut f| zero_fill(&mut f));
+            // Removed even when the overwrite failed part-way, as in `wipe_file`.
+            let removed = fs::remove_file(path);
+            ensure(wiped.is_ok() && removed.is_ok(), "wipe_failed")
+        }
+        Ok(m) if m.is_dir() => Err("wipe_failed".into()),
+        Ok(_) => fs::remove_file(path).map_err(|_| "wipe_failed".into()),
+    }
+}
+
 /// Requester side: seals the data file of a signed job to one provider's data key.
 ///
 /// * `job_record`: the requester's own signed `nexus-lora-job-v1` record.

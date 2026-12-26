@@ -27,6 +27,9 @@ use serde::Serialize;
 
 use crate::lora_train::LoraConfig;
 
+/// Part of the error text of a job whose adapter changes the model by more than the verifier allows. The provider mode
+/// (`lora_provider`) turns it into the reason of its signed result.
+pub const NORM_TOO_LARGE: &str = "norm_too_large";
 /// Largest `steps` a job may ask for.
 pub const MAX_JOB_STEPS: usize = crate::lora_train::MAX_TRAIN_STEPS;
 
@@ -56,6 +59,12 @@ pub struct LoraJobSettings {
     pub dp_max_epsilon: Option<f64>,
     /// Folder of the privacy ledgers (`dp_ledger`); `None` uses the default next to the growth limits file.
     pub dp_ledger_dir: Option<std::path::PathBuf>,
+    /// Longest example in tokens; one longer example refuses the job before any step, so nothing is left out silently.
+    /// `None` allows what the trainer allows (`lora_train::MAX_TRAIN_SEQ`).
+    pub max_seq: Option<usize>,
+    /// New file for the signed replay receipt (`.nxr`, NT-16), which lets anyone with the data train the update again.
+    /// Not together with `dp`: noise cannot be replayed.
+    pub receipt: Option<std::path::PathBuf>,
 }
 
 impl Default for LoraJobSettings {
@@ -75,6 +84,8 @@ impl Default for LoraJobSettings {
             dp: None,
             dp_max_epsilon: None,
             dp_ledger_dir: None,
+            max_seq: None,
+            receipt: None,
         }
     }
 }
@@ -128,6 +139,15 @@ impl LoraJobSettings {
             .is_some_and(|e| !(0.1..=100.0).contains(&e))
         {
             return Err("lora-dp-budget-out-of-range");
+        }
+        if self
+            .max_seq
+            .is_some_and(|n| !(2..=crate::lora_train::MAX_TRAIN_SEQ).contains(&n))
+        {
+            return Err("lora-max-seq-out-of-range");
+        }
+        if self.receipt.is_some() && self.dp.is_some() {
+            return Err("lora-receipt-with-dp");
         }
         Ok(())
     }
@@ -214,6 +234,11 @@ pub fn train_lora_job(
     if std::fs::symlink_metadata(out).is_ok() {
         return Err("the output file already exists".into());
     }
+    if let Some(r) = &settings.receipt {
+        if r == out || std::fs::symlink_metadata(r).is_ok() {
+            return Err("the receipt file already exists".into());
+        }
+    }
     let engine = crate::NexusEngine::load(model, None).map_err(|e| e.to_string())?;
     let train = load_jsonl_examples(&engine, data).map_err(|e| e.to_string())?;
     if train.is_empty() {
@@ -223,6 +248,12 @@ pub fn train_lora_job(
         Some(p) => load_jsonl_examples(&engine, p).map_err(|e| e.to_string())?,
         None => Vec::new(),
     };
+    if let Some(max) = settings.max_seq {
+        // The number of the row only, never its text (CWE-209).
+        if let Some(i) = train.iter().chain(&held).position(|ex| ex.ids.len() > max) {
+            return Err(format!("example {} is longer than {max} tokens", i + 1));
+        }
+    }
     let signing = crate::media_signing::SigningKey::load_or_create_at(key_path)
         .map_err(|_| "the signing key could not be loaded or created".to_string())?;
 
@@ -365,14 +396,38 @@ pub fn train_lora_job(
     let policy = nxu::VerifyPolicy::at(nxu::unix_now());
     let verified = nxu::verify(&bytes, &base, &policy).map_err(|r| match r.code() {
         // Seen in the desktop end-to-end test: too high a learning rate makes a delta the norm cap refuses.
-        "norm_too_large" => {
-            "the trained change is larger than the update verifier allows (norm_too_large); \
+        NORM_TOO_LARGE => format!(
+            "the trained change is larger than the update verifier allows ({NORM_TOO_LARGE}); \
                 lower the learning rate or the number of steps"
-                .to_string()
-        }
+        ),
         code => format!("the trained update was refused by the verifier: {code}"),
     })?;
+    // Built before the update is written: a job that promised a receipt must not leave an update without one.
+    let receipt = match &settings.receipt {
+        Some(path) => {
+            let text = crate::replay_receipt::build(
+                &signing,
+                &verified.manifest,
+                &crate::replay_receipt::ReplaySettings {
+                    data_sha256: file_sha256(data).map_err(|e| e.to_string())?,
+                    media_sha256: crate::lora_train::dataset_media_sha256(data)
+                        .map_err(|e| e.to_string())?,
+                    lr: settings.lr,
+                    batch: settings.batch,
+                    seed: settings.seed,
+                    roles: tr.config().roles.clone(),
+                    export_dtype: settings.export_dtype.clone(),
+                    runtime: env!("CARGO_PKG_VERSION").into(),
+                },
+            )?;
+            Some((path, text))
+        }
+        None => None,
+    };
     nxu::write_update_file(out, &bytes)?;
+    if let Some((path, text)) = receipt {
+        nxu::write_update_file(path, text.as_bytes())?;
+    }
     // The run is spent once its update exists (recorded with the steps actually taken).
     if let Some((dir, mut l, run, _)) = ledger.clone() {
         crate::dp_ledger::record(
@@ -448,6 +503,14 @@ mod tests {
         assert!(bad(&|s| s.dp = dp(f64::NAN, 1.0, 1e-5)));
         assert!(bad(&|s| s.dp_max_epsilon = Some(0.0)));
         assert!(bad(&|s| s.dp_max_epsilon = Some(101.0)));
+        assert!(!bad(&|s| s.max_seq = Some(1024)));
+        assert!(bad(&|s| s.max_seq = Some(1)));
+        assert!(bad(&|s| s.max_seq = Some(1025)));
+        assert!(!bad(&|s| s.receipt = Some("r.nxr".into())));
+        assert!(bad(&|s| {
+            s.receipt = Some("r.nxr".into());
+            s.dp = dp(1.0, 1.0, 1e-5);
+        }));
     }
 
     #[test]
