@@ -190,8 +190,8 @@ pub fn query(terms: &TermsRegistry, req: &SqlRequest) -> Result<SqlAnswer> {
     // SHOW / DESCRIBE / EXPLAIN cannot be wrapped in a sub-select; their answers are small by nature and are
     // still cut to max_rows below.
     let wrapped = if upper.starts_with("SELECT") || upper.starts_with("WITH") {
-        // SECURITY: the person's own gated read-only query inside READ ONLY, with an integer cap; no values are
-        // interpolated (CWE-89).
+        // SECURITY: (CWE-89) the person's own gated read-only query inside READ ONLY with an integer cap; no
+        // values are interpolated, the query already passed sql_gate::check.
         format!("SELECT * FROM ({sql}) nexus_q LIMIT {}", max_rows + 1)
     } else {
         sql.clone()
