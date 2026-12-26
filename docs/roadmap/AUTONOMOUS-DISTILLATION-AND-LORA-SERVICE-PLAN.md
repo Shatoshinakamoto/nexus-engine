@@ -223,7 +223,7 @@ reported everything it did.
 | Placement | Who trains | State |
 |---|---|---|
 | `local` | your machine | Works today (`train-lora`, `jobs/lora-train`) |
-| `trusted` | machines whose keys you named | Job record and [encrypted data hand-over](../features/lora-data-handover.md), [provider and requester programs](../features/lora-training-service.md) built (LTS-1..4). The files between the machines are moved by hand until LTS-6 |
+| `trusted` | machines whose keys you named | Job record and [encrypted data hand-over](../features/lora-data-handover.md), [provider and requester programs](../features/lora-training-service.md) built (LTS-1..4). A training board of a P2P gateway can carry the files (LTS-6) |
 | `open` | any admitted provider that opted in | The same programs, public data only |
 
 A provider opts in with its own switch, separate from inference and benchmarks, and sets caps on hours, memory, disk, bases
@@ -376,7 +376,7 @@ Formal compliance with any of the named standards needs an assessment.
 | LTS-3 | engine | Provider mode: switch, caps, claim, train, return `.nxu` and receipt | 1, 2 | done 2026-12-26: `nexus-runtime lora-provider`, off by default ([feature page](../features/lora-training-service.md)). It works on folders; the network transport is LTS-6. Not offered yet: graphics cards, jobs with a teacher |
 | LTS-4 | engine | Requester side: verify, own held-out check, accept or reject | 3 | done 2026-12-26: `nexus-distil claims` and `release` choose the provider by accepted earlier work and, when asked, by a proven benchmark score on its own hardware; `nexus-runtime lora-accept` measures and signs the verdict |
 | LTS-5 | engine | Publish an accepted adapter to the community hub with fit grades and lineage. Before an adapter that was trained on `private` or `trusted` data is shared, say in plain words that training text can sometimes be read back out of an adapter and ask again (asked by the community hub thread, 2026-12-22) | 4, CSH | open |
-| LTS-6 | P2P | Provider advert, optional relay, credits on acceptance | 3 | open |
+| LTS-6 | both | Provider advert, optional relay, credits on acceptance | 3 | partial: the engine writes the signed offer `nexus-lora-offer-v1` ([format](../files/distil-record-formats.md)); board, credits and `p2pai train` are in nexus-p2p-network (branch, not on its main yet) |
 | LTS-7 | engine | Second-provider replay for a drawn share of jobs | 3, NT-16 | open |
 | LTS-8 | engine | Desktop: "Train on my machine / on machines I trust / on the network", with the data table of 6.2 in plain words | 3 | open |
 | LTS-9 | engine | Study: confidential hardware with remote attestation for private data | 3 | open |

@@ -33,6 +33,11 @@ No value is a secret. Key files are named, never contained.
 | `max_open_claims` | number | 2 | 1..=16 | no | Claims that may wait for their data at once: this many for named requesters and this many for strangers |
 | `claim_hours` | number | 24 | 1..=168 | no | How long a claim waits for its data |
 | `pq` | yes/no | `false` | | no | Also sign with ML-DSA-65 (FIPS 204) |
+| `board` | section | none | see below | no | Offer this machine on one training board of a P2P gateway. Without it no offer is written (NIST CM-7) |
+| `board.id` | text | | 32 characters `0-9a-f` | yes, in `board` | Id of the board (`p2pai train status`). The offer is refused by every other board (CWE-294) |
+| `board.account` | text | | 1 to 64 of `A-Z a-z 0-9 _ -` | yes, in `board` | Id of your key at that gateway, from the same command. **Not the key itself.** It receives the credits |
+| `board.price` | number | 0 | 0 to 2^53 - 1 | no | Credits for an accepted adapter. Jobs that allow less are refused (`price_too_low`). A price also excludes models whose licence is non-commercial |
+| `board.days` | number | 7 | 1..=30 | no | Life of one offer. It is written again after half of it, so a machine that is gone disappears from the board by itself (CWE-613) |
 
 `inbox`, `outbox`, `work`, `ledger` and `keys` must be five different folders, because the program deletes files in `work`
 and other people's files arrive in `inbox`. The parameter, storage and free-space caps come from the
@@ -57,7 +62,8 @@ and other people's files arrive in `inbox`. The parameter, storage and free-spac
   "requesters": ["<64 hex characters: the requester's key>"],
   "max_minutes_per_day": 240,
   "max_hours_per_job": 2,
-  "max_ram_mb": 4096
+  "max_ram_mb": 4096,
+  "board": {"id": "<32 hex characters>", "account": "<your key's id at the gateway>", "price": 0}
 }
 ```
 

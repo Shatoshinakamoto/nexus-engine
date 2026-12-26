@@ -613,10 +613,9 @@ impl Provider<'_> {
         let heldout = j.data.heldout_rows.ok_or("no_heldout_rows")?;
         let m = self.model(j).ok_or("base_not_served")?;
         may_serve(&m.licence, j.price_cap > 0)?;
-        // Named requesters may pay less than strangers.
-        let price = c.board.as_ref().map_or(0, |b| b.price);
+        // The board refuses such a claim too: one price for everybody, as the advert says.
         ensure(
-            c.requesters.contains(&e.key) || j.price_cap >= price,
+            c.board.as_ref().is_none_or(|b| j.price_cap >= b.price),
             "price_too_low",
         )?;
         ensure(

@@ -158,6 +158,29 @@ ML-KEM-768 decapsulation key (2,400 bytes) and its encapsulation key (1,184 byte
 other accounts can read it or when its two halves do not belong together. Never copy it to another machine and never put it
 in a repository or a backup that others can read.
 
+## `nexus-lora-offer-v1`: a provider offers its machine on a training board
+
+The file `outbox/offer.json` of `nexus-runtime lora-provider` (plan row LTS-6). Same outer form as the data key statement: no
+`chain`, at most 32 KiB; the board keeps the newest offer of each signer. Rust: `crates/nexus-distil/src/advert.rs`; Go:
+`P2P-AI-Nodes/Go/sharepkg/loraservice.go` in nexus-p2p-network.
+
+| Field of `body` | Meaning |
+|---|---|
+| `board` | Id of the one board it is meant for, 32 lowercase hex characters |
+| `account` | Id of the API key at that board that posts for the provider and receives its credits, 1 to 64 of `A-Z a-z 0-9 _ -` |
+| `data_key` | Content id of the provider's data key statement |
+| `host_card` | Optional: content id of a benchmark card of this machine |
+| `bases` | Content ids of the models it trains on, sorted, at most 64; empty means not said |
+| `open` | Whether it takes public jobs of requesters it does not know |
+| `price` | Credits it asks for an accepted adapter, 0 to 2^53 - 1 |
+| `max_hours` | 1 to 24 |
+| `ram_mb`, `vram_mb`, `disk_mb` | What it gives one job, 0 to 67,108,864 each |
+| `created_at`, `expires_at` | Validity, UTC; at most 30 days apart |
+
+The signer is the key that claims jobs and signs results. Because the signed text names board and account, nobody can post a
+copy under another account or on another board. It holds no address, no host name and no user name. Refusal codes: `bad_<field>`
+and `bad_validity`, the same in both languages.
+
 ## `nexus-lora-data-v1`: a sealed data package
 
 One binary file, written by `data-seal` and read by `data-open`:

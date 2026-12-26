@@ -419,8 +419,6 @@ fn a_provider_takes_only_what_its_owner_allowed() {
         ),
         (
             |v| {
-                v["level"] = "open".into();
-                v["requesters"] = json!([]);
                 v["board"] = json!({"id": "ab".repeat(16), "account": "key-1", "price": 7});
             },
             |j| j.price_cap = 6,
