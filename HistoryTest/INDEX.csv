@@ -2849,3 +2849,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
 2026-12-26_171001Z_library_253aec7,2026-12-26T17:10:01Z,library,253aec7,591,cloud container,partial,,,,E2E tier 2 F-20 static scans after the CWE-89 comment fix
+2026-12-26_182047Z_library_e5f1ee5,2026-12-26T18:20:47Z,library,e5f1ee5,591,cloud container,fail,810,0,0,"Open library after merging main: unit, lint, desktop and docs checks"
+2026-12-26_183153Z_library_e5f1ee5,2026-12-26T18:31:53Z,library,e5f1ee5,591,cloud container,pass,,,,Docs tests after linking develop-teams.md
