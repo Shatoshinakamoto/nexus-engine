@@ -119,8 +119,17 @@ impl Lessons {
         }
     }
 
+    /// Adds an outcome. The same outcome again only gets the new time, so that "nothing to do" every quarter of an
+    /// hour does not push out the lessons.
     fn record(&self, v: Value) {
         let mut r = lock(&self.recent);
+        if let Some(last) = r.back_mut() {
+            let at = std::mem::replace(&mut last["at"], v["at"].clone());
+            if *last == v {
+                return;
+            }
+            last["at"] = at;
+        }
         r.push_back(v);
         while r.len() > MAX_RECENT {
             r.pop_front();
@@ -237,8 +246,13 @@ impl Lessons {
                 view(&t, end, stored)
             }
             Err(e) => {
-                // SECURITY: a broken setup must not train or sign again and again (CWE-400).
-                self.not_before.store(next_day(end), Ordering::SeqCst);
+                // SECURITY: a broken setup must not train or sign again and again (CWE-400). Another program at the same
+                // ledger is no broken setup.
+                let again = match e.as_str() {
+                    "ledger_in_use" => end + PAUSE_SECONDS,
+                    _ => next_day(end),
+                };
+                self.not_before.store(again, Ordering::SeqCst);
                 json!({"at": end, "state": "failed", "reason": public(&e)})
             }
         })
@@ -598,10 +612,18 @@ mod tests {
         let now = crate::nxu::unix_now();
         assert!(l.not_before.load(Ordering::SeqCst) > now);
         l.asked.store(true, Ordering::SeqCst);
-        // The folder with the scores does not exist.
+        // The ledger is a file, not a folder.
+        std::fs::write(d.0.join("l"), "x").unwrap();
         let v = step(&Ok(GrowthLimits::default())).unwrap();
         assert_eq!(v["state"], "failed", "{v}");
-        l.record(v);
+        l.record(v.clone());
+        // The same outcome again is one line with the new time.
+        let mut later = v.clone();
+        later["at"] = json!(now + 900);
+        l.record(later.clone());
+        assert_eq!(*lock(&l.recent), [later]);
+        l.record(json!({"at": now + 901, "state": "suggested"}));
+        assert_eq!(lock(&l.recent).len(), 2);
         let s = l.status(&rt).to_string();
         assert!(
             !s.contains("secret-name") && !s.contains("nexus-lessons"),

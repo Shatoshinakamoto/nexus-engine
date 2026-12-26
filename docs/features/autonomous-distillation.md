@@ -44,6 +44,8 @@ flowchart LR
 | LoRA job record and data rule | `service.rs` |
 | Training and the keep-or-drop gate | `crates/nexus-runtime/src/distil_job.rs` |
 | One autonomous step | `crates/nexus-runtime/src/distil_auto.rs` |
+| Steps inside the server, routes | `crates/nexus-runtime/src/lessons.rs` |
+| Desktop card | `claude-ui/src/components/Lessons.tsx` |
 
 **Proof.** Both models must have answered the same questions under the same settings. The teacher must win clearly more
 questions than it loses (at least 6 questions decided differently, Wilson 95 % lower bound above one half), gain at least
@@ -66,6 +68,9 @@ benchmarks, the same questions without and with the adapter, on the taught skill
 `better`, `worse` or `no_clear_difference` for each. The runs with the adapter carry the adapter's own content id as their
 model, so a lesson can never raise the score of the plain model, and the choice of teachers keeps comparing plain models.
 
+**Alone.** `nexus-runtime serve` takes these steps by itself while nobody asks it anything, and lets a lesson wait while it
+answers. NEXUS Desktop shows what it does ([inside the server](../commands/distil-auto.md#inside-the-server)).
+
 **Ledger.** Every signer keeps one chain of records. Machines exchange records in any order and end with the same state.
 Two records at the same place in a chain prove that a signer rewrote history; that signer stops counting.
 
@@ -83,6 +88,8 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 | Forbidden teachers | Unknown licences and closed API models never teach | fail closed, CWE-636 |
 | Hostile files | Size caps, exact fields, links refused, errors without file content | CWE-20, CWE-400, CWE-59, CWE-209 |
 | Using up the machine | Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them ([growth limits](growth-limits.md)); no GPU use. The daily minutes count every lesson from its start, model loading included, also one that was stopped, failed or killed ([details](../commands/distil-auto.md#limits)) | NIST SC-5, AC-3 |
+| A window or web page that starts training or changes its limits | Changing needs the management token, and in NEXUS Desktop a system dialog. HTTP can change the level and ask for one step; models, folders and limits are in the file only | CWE-862, CWE-915, NIST AC-3, AC-6 |
+| A server that trains when it should answer | A lesson waits between two training steps while requests run; one training at a time; after an error no new try on the same day | CWE-400, NIST SC-5 |
 | Leaking training data | A LoRA job with `private` data is only valid for the own machine | CWE-200, NIST AC-4 |
 
 Formal compliance with a named standard needs an assessment.
@@ -93,7 +100,9 @@ Formal compliance with a named standard needs an assessment.
 2. `nexus-distil pairs scores/ --models models.json` shows who may teach whom, or what is missing.
 3. By hand: `nexus-distil plan`, `nexus-runtime distil`, `nexus-distil result` ([example](../commands/nexus-distil.md#example)).
 4. Alone: write the [configuration](../commands/distil-auto.md#configuration), start with `"level": "suggest"`, then
-   `"local"` and `nexus-runtime distil-auto --config auto.json --every-minutes 60`.
+   `"local"` and `nexus-runtime distil-auto --config auto.json --every-minutes 60`. A running `nexus-runtime serve` does it
+   without the command when the file is in its [settings folder](../commands/distil-auto.md#inside-the-server); the card
+   **Lessons between your models** (NEXUS Desktop, Model Workshop › Passive training) shows and changes the level.
 5. Use a kept adapter: `nexus-runtime run small.gguf --chat --prompt "..." --adapter small.nxu`.
 6. Ask whether a lesson really helps: `nexus-distil answer-rows --gain-percent 5` names the number of held-out questions,
    [`dst_rows_gsm8k.py`](../commands/dst-rows-gsm8k.md) writes the rows, and

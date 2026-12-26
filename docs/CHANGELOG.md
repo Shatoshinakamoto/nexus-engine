@@ -1,6 +1,8 @@
-## 2026-12-26 - A second machine can check a LoRA job, benchmarks before and after a lesson, and sharing an adapter (LTS-5, LTS-7, DST-8)
+## 2026-12-26 - Lessons between models inside the server, a second machine checks a LoRA job, benchmarks before and after, sharing an adapter (DST-7, DST-8, LTS-5, LTS-7)
 
 ### Added
+- `nexus-runtime serve` lets the better model of a computer teach the weaker one by itself while nobody uses it (off until you set it up). A lesson waits while the server answers requests. New configuration key `idle_minutes` and route `/v1/nexus/training/lessons` ([how to](commands/distil-auto.md#inside-the-server)).
+- NEXUS Desktop: card **Lessons between your models** in Model Workshop › Passive training. It shows the running lesson, the last results and the benchmarks that are missing, and changes the level after a system dialog.
 - `nexus-distil repeat` draws whether an accepted LoRA job is trained again by another machine, and signs that second job. The first job of a provider is always repeated, later ones less often, never under 1 in 20. A provider cannot foresee the draw ([how it works](features/lora-training-service.md#repeating-a-job)).
 - [`nexus-runtime lora-compare`](commands/lora-compare.md) measures how far the two adapters are apart and signs whether they agree. A job whose machines disagree counts for neither of them.
 - `nexus-distil effect` compares benchmark runs of a model without and with an adapter, question by question, on the taught skill and at least one other, and signs `better`, `worse` or `no_clear_difference`. `audit --effect` recomputes it ([how to](commands/nexus-distil.md#before-and-after)).

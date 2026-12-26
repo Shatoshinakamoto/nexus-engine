@@ -32,6 +32,7 @@ nexus-runtime distil-auto --config FILE.json [--every-minutes N] [--growth-limit
 | `demand` | no | every skill 1 | Share of your requests per skill, 0..1 |
 | `believe` | no | own key | Other signers whose finished runs count as done |
 | `require_ac_power` | no | `true` | No training on battery **or when the power state is unknown** (today every system but Linux) |
+| `idle_minutes` | no | 10 | 0..=1440. Only [inside the server](#inside-the-server): minutes without a request before a lesson may start. The command itself ignores it |
 | `max_minutes_per_day` | no | 240 | 1..=1440 per UTC day. Counts every minute from the start of a lesson, also of one that was stopped, failed or killed; a lesson that reaches the limit is stopped |
 | `pilot_steps` | no | 20 | Steps of each short trial when several teachers are allowed |
 | `max_resident_mb` | no | 3/4 of free memory | Memory for the student's weights |
@@ -75,6 +76,45 @@ loss and did no measurable harm; it is not proven better.
 
 Exit codes: 0 step done, 1 refused or failed, 2 wrong usage.
 
+## Inside the server
+
+`nexus-runtime serve` takes the same steps by itself, so the command is not needed on a machine that runs the server. It
+reads the file that `NEXUS_DISTIL_AUTO` names, else `distil-auto.json` in the NEXUS settings folder (the folder of
+`growth-limits.json`). Without a file, or with the level `off`, nothing runs. Use absolute paths in the file: relative ones
+start in the folder in which the server was started.
+
+- The server looks every 30 seconds. It starts a step after `idle_minutes` without a request, and looks again after
+  15 minutes when there was nothing to do.
+- **A lesson waits while the server answers requests** and goes on 3 seconds after the last one. The waiting counts as
+  time of the day (`max_minutes_per_day`). While the teacher or student is loaded, their memory stays in use.
+- One training at a time: lessons and [passive training](../features/passive-training.md) never run together.
+  `NEXUS_PASSIVE_SCHEDULER=0` switches both off.
+- `off` ends a running lesson within one training step. So does a file that is gone or broken.
+- After an error the server does not try again before the next UTC day, unless you ask for a lesson or change the level.
+  When another program uses the ledger (`ledger_in_use`), it tries again after 15 minutes.
+- The adapter of a kept lesson is stored for the student as a **switched-off** [generation](../features/network-training.md)
+  when the student is in the server's models folder. You switch it on.
+- The server's own limits apply: [growth limits](../configuration/growth-limits.md) and the drive safeguards, which keep
+  16 GiB free on every drive that is written to.
+
+| Route | What it does |
+|---|---|
+| `GET /v1/nexus/training/lessons` | Level, limits, names of models and skills, the running lesson, the last 16 outcomes. No path |
+| `POST /v1/nexus/training/lessons` | Needs the management token. `{"level": "off"}`, `{"level": "suggest"}` or `{"level": "local"}` changes that one key in the file. `{"run": true}` takes a step now without waiting for the idle time; every other limit stays |
+
+`POST` answers 202 when a step starts, 409 with `not_set_up`, `switched_off`, `training_already_running` or
+`background_training_disabled`, 422 for a file with an error, 400 for a body with none or both of the keys. Models, folders
+and limits can only be changed in the file.
+
+NEXUS Desktop shows the same in **Model Workshop › Passive training › Lessons between your models**. Changing the level
+and starting a lesson ask in a system dialog first.
+
+```bash
+curl -s http://127.0.0.1:11435/v1/nexus/training/lessons
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "Content-Type: application/json" \
+  -d '{"level": "suggest"}' http://127.0.0.1:11435/v1/nexus/training/lessons
+```
+
 ## Gate with real models: `scripts/real/dst_distil_real.sh`
 
 Runs the step on two real model files and checks every claim on the way: `off` touches nothing, `suggest` names the better
@@ -108,8 +148,8 @@ DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-
 
 ## Limits
 
-- "Idle" means mains power and the daily budget. The step does not watch other programs yet; run it when the machine is
-  free.
+- For the command, "idle" means mains power and the daily budget. Inside the server it also means that nobody asked the
+  server anything. Neither looks at other programs.
 - A run that hits the daily limit is lost, so the limit should be longer than one run. Its minutes stay used: the next
   start on the same day says `daily_budget_spent`, and the lesson starts from the beginning on the next day.
 - The minutes are in the file `.minutes` in the ledger folder (`[{"day": "2026-12-22", "ms": 5400000}]`, the last eight

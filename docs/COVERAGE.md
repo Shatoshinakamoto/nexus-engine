@@ -551,6 +551,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/growth/unlearn` | yes |
 | `POST /v1/nexus/self-train/unlearn` | yes |
 | `POST /v1/nexus/grow/determined-size` | yes |
+| `GET /v1/nexus/training/lessons` | yes |
 | `GET /v1/nexus/training/passive` | yes |
 | `GET /v1/nexus/training/runs` | yes |
 | `GET /v1/nexus/network/training` | yes |

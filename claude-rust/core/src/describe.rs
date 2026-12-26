@@ -1679,6 +1679,25 @@ mod tests {
         assert!(d.iter().any(|l| l.ends_with("/end")), "a long address is shown whole");
     }
 
+    /// DST-7: the dialog says what each choice does, and only the level or "now" is in the request (CWE-915).
+    #[test]
+    fn lessons_dialog_says_what_starts_and_that_nothing_leaves() {
+        let ask = |body: Value| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("lessonsSet")), Some(&body)).unwrap();
+            describe_runtime("lessonsSet", &call)
+        };
+        let r = ask(json!({"level": "local", "ledger": "/etc", "max_minutes_per_day": 1440}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Turn on lessons between your models?", Some("Turn on")));
+        assert_eq!(r.body, json!({"level": "local"}));
+        assert!(r.detail[1].starts_with("Nothing leaves this computer") && !r.detail.concat().contains("/etc"));
+        assert_eq!(ask(json!({"level": "suggest"})).title, "Only suggest lessons?");
+        assert_eq!(ask(json!({"run": true})).title, "Give one lesson now?");
+        // Anything else reads as "off", never as a start; the runtime refuses an unknown level.
+        for odd in [json!({}), json!({"level": "off"}), json!({"level": "network"}), json!({"run": "yes"})] {
+            assert_eq!(ask(odd).title, "Turn off lessons between your models?");
+        }
+    }
+
     #[test]
     fn packed_lists_keep_every_entry() {
         let items: Vec<String> = (0..50).map(|i| format!("entry number {i}")).chain(["z".repeat(700)]).collect();

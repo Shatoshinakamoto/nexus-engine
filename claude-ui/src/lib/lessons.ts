@@ -83,6 +83,7 @@ const REASONS: Record<string, string> = {
   norm_too_large: "the change to the model was too large",
   answers_got_worse: "its answers got worse",
   switched_off: "lessons were switched off",
+  ledger_in_use: "another program is using the lessons folder; the runtime tries again in a quarter of an hour",
   growth_limits_invalid: "the growth limits cannot be read",
   lesson_failed: "the lesson failed; the runtime's log says why",
   not_served: "the runtime does not list this model in its models folder",
