@@ -1,3 +1,13 @@
+## 2026-12-26 — UI mods are data and name catalog commands only (SHP-21)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none; CWE-94, CWE-79, CWE-749, CWE-451, CWE-1007, CWE-345, CWE-59, CWE-22, CWE-400, CWE-362; NIST SP 800-53 AC-3, AC-6, CM-5
+- **Severity:** not scored; no weakness was found.
+- **Affected:** `claude-rust/core/src/{ui_mods.rs,ui_mods_bridge.rs}`, `claude-ui/src/{components/UiMods.tsx,lib/uiMods.ts}`
+- **What changed:** a file from outside can add texts and buttons to the window.
+- **Why it is secure now:** the format is closed and bounded and has no code, HTML, link or style (CWE-94, CWE-79). A button opens the form or panel of a catalog command and gives no right (CWE-749, AC-3). On is bound to the SHA-256 of the file (CM-5).
+- **Residual risk:** a mod can give a command a misleading label. The dialog, the tooltip and the form name the real command.
+- **Verification:** @RUN@. Windows: not run yet.
+
 ## 2026-12-26 — One list of what needs the person, without new rights (SHP-19)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-150, CWE-362, CWE-390, CWE-770; NIST SP 800-53 AC-3, AC-6, AC-11; OWASP LLM06

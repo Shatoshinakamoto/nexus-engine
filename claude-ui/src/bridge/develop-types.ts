@@ -241,6 +241,9 @@ export type DevelopAction =
   | "needsYou"
   | "needsYouSnooze"
   | "needsYouWake"
+  // SHP-21: UI mods (ui-mods-types.ts); person only.
+  | "uiModsList"
+  | "uiModsSet"
   // SHP-13: wait until a Develop store changes; SHP-24: the local merge queue (claude-rust core/src/queue_bridge.rs).
   // All for the person only.
   | "eventsWait"

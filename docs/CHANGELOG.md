@@ -1,3 +1,12 @@
+## 2026-12-26 - UI mods without code (SHP-21)
+
+### Added
+- A JSON file in the `mods` folder adds status items, side panels of a chat and palette commands
+  ([page](features/ui-mods.md)). It can only name commands of the command catalog; the window opens their form or panel and
+  you press the button.
+- `nexus-develop mods` (list, folder, example, check, on, off) and a card in Develop › Settings. Every mod is off until you
+  switch it on, and off again when its file changes.
+
 ## 2026-12-26 - Needs you: what waits, what runs, what is done (SHP-19)
 
 ### Added

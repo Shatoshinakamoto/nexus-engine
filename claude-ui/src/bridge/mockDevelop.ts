@@ -10,6 +10,7 @@
 
 import { mockAutomation } from "./mockAutomations";
 import { mockNeedsYou } from "./mockNeedsYou";
+import { mockUiMods } from "./mockUiMods";
 import { normalizeRepo } from "../lib/develop";
 import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, HeldTurn, MergeQueue, NoteFormat, QueueOffer, RoutingPolicy } from "./develop-types";
 
@@ -332,6 +333,8 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
   // SHP-20: automations (mockAutomations.ts).
   const needs = mockNeedsYou(action, p, model, mockHeld);
   if (needs) return needs;
+  const mods = mockUiMods(action, p, model);
+  if (mods) return mods;
   const automation = mockAutomation(action, p, model);
   if (automation) return automation;
   // SHP-11: one held run and one held thread turn to look at in the browser preview; each can be decided once.

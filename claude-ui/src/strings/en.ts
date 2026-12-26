@@ -90,6 +90,18 @@ export const EN_STRINGS = {
   "limit.switch": "Switch and share the context",
   "limit.title": "Usage limit reached",
   "limit.wait": "The provider allows a new try around {time}.",
+  // SHP-21: UI mods (components/UiMods.tsx).
+  "mods.changed": "Off: the file changed",
+  "mods.empty": "No mods. A mod is a JSON file with status items, side panels and palette commands.",
+  "mods.failed": "The mods could not be read or changed.",
+  "mods.folder": "Put NAME.json into {folder}. A file to start from: nexus-develop mods example",
+  "mods.from": "From the mod {mod}",
+  "mods.leftOut": "{n} files are left out: names are lower-case letters, digits and dashes, and 16 mods are read.",
+  "mods.opens": "Opens: {command}. From the mod {mod}.",
+  "mods.reload": "Read again",
+  "mods.subtitle": "Mods hold text and names of commands, no program. All are off until you switch one on.",
+  "mods.switch": "Mod {name}",
+  "mods.title": "UI mods",
   // SHP-19: what needs the person (components/develop/NeedsYou.tsx, layout/StatusBar.tsx).
   "needs.answer": "Answer",
   "needs.best": "{label} (recommended)",

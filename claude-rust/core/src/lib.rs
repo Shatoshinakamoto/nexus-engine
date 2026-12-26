@@ -78,6 +78,7 @@ pub(crate) mod canaries;
 pub mod automations;
 pub mod needs_you; // SHP-19: what waits for the person, what runs, what is done
 pub mod automations_cli;
+pub mod ui_mods; // SHP-21: mods of the window that are data only
 pub mod command_catalog;
 pub mod coord;
 pub mod coord_runner;

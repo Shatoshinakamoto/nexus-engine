@@ -4,6 +4,7 @@
  *          the models the runtime has loaded (with the soonest idle-TTL unload), and the experience level. Polls
  *          `system.stats` every 3 seconds and `models.loaded` every 10 seconds, only while the window is visible.
  *          Also the number of things that need the person (SHP-19, lib/needsYou.ts), as a button to the list.
+ *          UI mods add their items here (SHP-21, components/UiMods.tsx); this bar loads the mods for the whole window.
  * Inputs: bridge.system.stats, bridge.runtimeModels.loaded, develop.act needsYou. Outputs: text; one toast with a number.
  * Security: shows counters and model names only (React text, CWE-79); no paths. GPU memory is not probed: opening a
  *           GPU device to read it is GPU work under the owner's GPU rule (docs/security/gpu-safety-rules.md).
@@ -15,7 +16,9 @@ import { useBridge } from "../lib/bridge-context";
 import { useLayoutPrefs } from "../lib/layoutPrefs";
 import type { SystemStats } from "../bridge/hub-types";
 import { noticeFor, POLL_MS, readNeedsYou } from "../lib/needsYou";
-import { openCommand, toast } from "../lib/store";
+import { openCommand, toast, useApp } from "../lib/store";
+import { loadUiMods } from "../lib/uiMods";
+import { ModStatusItems } from "../components/UiMods";
 import { t } from "../strings/en";
 
 const GIB = 1024 ** 3;
@@ -72,15 +75,20 @@ export function StatusBar() {
   }, [bridge]);
   // SHP-19: asked also while the window is hidden, so the number is right when the person comes back.
   const [waiting, setWaiting] = useState(0);
+  const [running, setRunning] = useState(0);
+  const mods = useApp((s) => s.uiMods);
   const before = useRef<number | null>(null);
   useEffect(() => {
     let alive = true;
     const look = async () => {
+      // SECURITY: read again each time, so a mod whose file changed goes away (NIST CM-5).
+      void loadUiMods(bridge);
       const list = await readNeedsYou(bridge);
       if (!alive || !list) return;
       const say = noticeFor(before.current, list);
       before.current = list.waiting;
       setWaiting(list.waiting);
+      setRunning(list.rows.filter((r) => r.state === "running").length);
       if (say) toast("info", say);
     };
     void look();
@@ -104,6 +112,7 @@ export function StatusBar() {
           {t("needs.count", { n: String(waiting) })}
         </button>
       ) : null}
+      <ModStatusItems list={mods} waiting={waiting} running={running} />
       <span className="spacer" />
       <span title="GPU memory is not read, so the display GPU is never touched">GPU: not probed</span>
       <span title="Experience level (change it in the top bar)">{LEVEL_LABEL[prefs.displayMode]}</span>

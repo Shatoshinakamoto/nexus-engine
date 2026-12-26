@@ -254,6 +254,29 @@ nexus-develop needs-you || test $? -eq 3
 nexus-develop needs-you --json | jq -r '.rows[] | select(.state == "waiting") | .key'
 ```
 
+## `mods`: UI mods (SHP-21)
+
+Status items, side panels and palette commands from JSON files ([page and format](../features/ui-mods.md)). No special
+rights: it reads the `mods` folder of your NEXUS data folder and writes which ones are on.
+
+| Form | What it does | Security |
+|---|---|---|
+| `nexus-develop mods [list] [--json]` | Every mod, what it adds and whether it is on. `--json` prints `{folder, leftOut, mods}` | Names the real command behind each label |
+| `mods folder` | Prints the folder for `NAME.json` files | |
+| `mods example` | Prints a mod to start from | |
+| `mods check FILE` | Checks a file (`-` = standard input) | Switches nothing on |
+| `mods on NAME` | Switches it on for the text the file has now | Refused for a program that an agent started; a changed file is off again |
+| `mods off NAME` | Switches it off | Same refusal |
+
+Exit codes: 0 done, 1 refused or failed, 2 usage.
+
+```bash
+mkdir -p "$(nexus-develop mods folder)"
+nexus-develop mods example > "$(nexus-develop mods folder)/release.json"
+nexus-develop mods on release
+nexus-develop mods list --json | jq -r '.mods[] | select(.changed) | .name'     # changed since you said yes
+```
+
 ## `commands`: the command catalog (SHP-22)
 
 Lists every Develop, Coordinator and guard-rail command: title, arguments, whether only the person may use it, and where

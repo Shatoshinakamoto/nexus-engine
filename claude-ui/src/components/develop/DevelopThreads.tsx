@@ -88,6 +88,7 @@ import { wakeThread } from "../../lib/coordWake";
 import { activeStream, conversationMarkdown, injectMessage, isRuntimeModel, persist, sendMessage, sendRemote, setConversationModel, THINK_BUDGET_TOKENS, type AddKind, type TagModel } from "../../lib/chat";
 import { Markdown } from "../../lib/markdown";
 import { getState, navigate, setState, toast, useApp, useAsync, type ChatTurn } from "../../lib/store";
+import { loadModPanels, modPanels } from "../../lib/uiMods";
 import { useBridge } from "../../lib/bridge-context";
 import { Badge, Button, Callout, Card, EmptyState, Input, Select, TextArea } from "../ui";
 import UsageLimitNote from "../UsageLimitNote";
@@ -127,6 +128,8 @@ const mcpOf = new Map<string, string[]>();
 const RESEARCH_PAGES = 3;
 
 const PANELS_KEY = "nexus.develop.panels";
+/** SHP-21: open side panels of UI mods. */
+const MOD_PANELS_KEY = "nexus.develop.modPanels";
 const FEEDBACK_KEY = "nexus.develop.feedback";
 
 /** Thumbs feedback per reply, kept in this browser profile only (never sent anywhere). */
@@ -233,6 +236,16 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     localStorage.setItem(PANELS_KEY, JSON.stringify(next));
     setPanelsState(next);
   };
+  const uiMods = useApp((s) => s.uiMods);
+  const allModPanels = useMemo(() => modPanels(uiMods), [uiMods]);
+  const [modOpen, setModOpenState] = useState<string[]>(() => loadModPanels(localStorage.getItem(MOD_PANELS_KEY)));
+  const toggleMod = (key: string) => {
+    const next = modOpen.includes(key) ? modOpen.filter((x) => x !== key) : [...modOpen, key];
+    localStorage.setItem(MOD_PANELS_KEY, JSON.stringify(next));
+    setModOpenState(next);
+  };
+  const openMods = allModPanels.filter((m) => modOpen.includes(m.key));
+  const paneCount = panels.open.length + openMods.length;
   const showPanel = (pnl: SidePanel) => {
     if (!panels.open.includes(pnl)) setPanels({ ...panels, open: togglePanel(panels.open, pnl) });
   };
@@ -961,7 +974,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   };
 
   return (
-    <div className={`dev-chatview${panels.open.length ? ` with-panes panes-${panels.layout}` : ""}`} style={panels.layout === "columns" && panels.open.length > 1 ? { ["--panes" as string]: String(panels.open.length) } : undefined}>
+    <div className={`dev-chatview${paneCount ? ` with-panes panes-${panels.layout}` : ""}`} style={panels.layout === "columns" && paneCount > 1 ? { ["--panes" as string]: String(paneCount) } : undefined}>
       <section className="dev-chatview-main" aria-label={`Chat: ${thread.title}`}>
         <header className="dev-chat-head">
           <div className="dev-chat-head-title">
@@ -1070,6 +1083,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             >
               <Icon name={PANEL_ICON[pnl]} size={13} /> {SIDE_PANEL_LABEL[pnl]}
               {pnl === "subthreads" && children.length ? ` (${children.length})` : pnl === "artifacts" && artifacts.length ? ` (${artifacts.length})` : pnl === "context" && breakdown ? ` ${pct}%` : ""}
+            </button>
+          ))}
+          {allModPanels.map((m) => (
+            <button key={m.key} type="button" className={`dev-panel-toggle${modOpen.includes(m.key) ? " on" : ""}`} aria-pressed={modOpen.includes(m.key)} title={t("mods.from", { mod: m.key })} onClick={() => toggleMod(m.key)}>
+              <Icon name="layers" size={13} /> {m.title}
             </button>
           ))}
         </div>
@@ -1609,6 +1627,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
         layout={panels.layout}
         setLayout={(l) => setPanels({ ...panels, layout: l })}
         close={(pnl) => setPanels({ ...panels, open: panels.open.filter((x) => x !== pnl) })}
+        mods={openMods}
+        closeMod={toggleMod}
         board={board}
         projectId={projectId}
         thread={thread}

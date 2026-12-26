@@ -8,6 +8,7 @@
  * Inputs: the board, the open chat's thread and conversation, the context breakdown (lib/develop contextBreakdown).
  * Outputs: callbacks only (open a thread, start a subthread, compact, close a panel); no board writes of its own.
  *          Test rail (SHP-8, TestRailPanel.tsx) reads the shell's saved test runs by itself.
+ *          UI mods add panels of their own (SHP-21, components/UiMods.tsx); they come after the built-in ones.
  * Security: display only. Artifact and message text renders through Markdown/CodeBlock (no HTML, CWE-79); the
  *          saved panel choice is parsed with an allow-list (CWE-20). Starting a subthread uses the same person
  *          action as the header button.
@@ -23,6 +24,8 @@ import { Icon } from "../Icon";
 import { ArtifactTile, ArtifactViewer } from "./DevelopHome";
 import { KIND_ICON, KIND_LABEL } from "./DevelopRail";
 import TestRailPanel from "./TestRailPanel";
+import { ModBlocks } from "../UiMods";
+import type { OpenPanel } from "../../lib/uiMods";
 
 function fmtK(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
@@ -39,6 +42,9 @@ export interface SidePanelsProps {
   layout: PanelLayout;
   setLayout: (l: PanelLayout) => void;
   close: (p: SidePanel) => void;
+  /** Open panels of UI mods (SHP-21). */
+  mods: OpenPanel[];
+  closeMod: (key: string) => void;
   board: DevBoard;
   projectId: string;
   thread: DevThread;
@@ -63,7 +69,7 @@ export interface SidePanelsProps {
 }
 
 /** One panel's frame: title, close button, scrollable body. */
-function Pane({ id, title, onClose, children, actions }: { id: SidePanel; title: string; onClose: () => void; children: ReactNode; actions?: ReactNode }) {
+function Pane({ id, title, onClose, children, actions }: { id: SidePanel | "mod"; title: string; onClose: () => void; children: ReactNode; actions?: ReactNode }) {
   return (
     <section className={`dev-pane dev-pane-${id}`} aria-label={title}>
       <header className="dev-pane-head">
@@ -79,7 +85,8 @@ function Pane({ id, title, onClose, children, actions }: { id: SidePanel; title:
 }
 
 export function DevelopSidePanels(p: SidePanelsProps) {
-  if (!p.open.length) return null;
+  const count = p.open.length + p.mods.length;
+  if (!count) return null;
   const pct = p.breakdown ? Math.round(p.breakdown.share * 100) : 0;
   const children = p.board.threads.filter((t) => t.parentId === p.thread.id);
   const parent = p.thread.parentId ? p.board.threads.find((t) => t.id === p.thread.parentId) : null;
@@ -230,9 +237,9 @@ export function DevelopSidePanels(p: SidePanelsProps) {
   };
 
   return (
-    <aside className={`dev-panes layout-${p.layout}`} aria-label="Side panels" style={p.layout === "columns" ? { gridTemplateColumns: `repeat(${p.open.length}, minmax(260px, 1fr))` } : undefined}>
+    <aside className={`dev-panes layout-${p.layout}`} aria-label="Side panels" style={p.layout === "columns" ? { gridTemplateColumns: `repeat(${count}, minmax(260px, 1fr))` } : undefined}>
       <div className="dev-panes-bar row small">
-        <span className="muted">{p.open.length} panel{p.open.length === 1 ? "" : "s"}</span>
+        <span className="muted">{count} panel{count === 1 ? "" : "s"}</span>
         <span style={{ flex: 1 }} />
         <div className="dev-env-modes" role="radiogroup" aria-label="Panel layout">
           {(["stack", "columns"] as PanelLayout[]).map((l) => (
@@ -245,6 +252,11 @@ export function DevelopSidePanels(p: SidePanelsProps) {
       {p.open.map((id) => (
         <Pane key={id} id={id} title={SIDE_PANEL_LABEL[id]} onClose={() => p.close(id)}>
           {body[id]()}
+        </Pane>
+      ))}
+      {p.mods.map((m) => (
+        <Pane key={m.key} id="mod" title={m.title} onClose={() => p.closeMod(m.key)}>
+          <ModBlocks blocks={m.blocks} from={m.key} />
         </Pane>
       ))}
     </aside>

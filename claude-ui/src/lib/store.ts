@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AuditEntry, Bridge, ChatMessage, DesktopConfig, LogEntry, PendingApproval, PullProgress, ServiceStatus } from "../bridge/types";
+import type { UiModsList } from "../bridge/ui-mods-types";
 import type { Receipt } from "../shared/stream";
 import { findCommand, palettePlace } from "./commandCatalog";
 import { isP2pPage, readRole, resolveP2pPage, type P2pPageId, type P2pRole } from "../p2p/model";
@@ -131,6 +132,8 @@ export interface AppState {
   developSection: string | null;
   /** Goes up when something outside the Develop tab changed the board, so the tab reads it again. */
   developRev: number;
+  /** SHP-21: the UI mods, read by the status bar (lib/uiMods.ts); null = none could be read. */
+  uiMods: UiModsList | null;
   /** True while the first-run wizard was opened again from Settings or Home (plan section 5.5). */
   setupOpen: boolean;
   /**
@@ -176,6 +179,7 @@ let state: AppState = {
   commandForm: null,
   developSection: null,
   developRev: 0,
+  uiMods: null,
   setupOpen: false,
   offlineRev: 0,
 };
