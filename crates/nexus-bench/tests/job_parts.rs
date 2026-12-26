@@ -147,7 +147,8 @@ struct Queue {
 /// Job A: ten items in three shards by keys 2, 3 and 4. Key 5 runs shard 0 again and agrees. Key 3 lied about shard
 /// 1: keys 6 and 7 run it again and agree with each other. Key 9 made a run of shard 2 that is too short, and a
 /// stranger, whose key was made to rank before key 4, claims that shard 2 is all wrong. A second stranger filed two
-/// shards with other settings. Job B: another benchmark in two shards, of which only the second is there.
+/// shards with other settings. Job B: another benchmark in two shards. Each is there once, but with different
+/// settings, so only one of them counts: the one whose settings come first as text.
 fn queue() -> Queue {
     let a = job("mmlu-pro", 3, "2026-12-26T08:00:00Z");
     let b = job("gsm8k", 2, "2026-12-26T08:01:00Z");
@@ -161,12 +162,21 @@ fn queue() -> Queue {
     let rank = |seed: u8| claim_rank(&job_a, 2, "primary", &hexkey(seed));
     let stranger = (20..=255).find(|s| rank(*s) < rank(4)).unwrap();
     let false2 = result(stranger, "mmlu-pro", &[0, 0, 0], t);
-    let hot = |items: &[u8]| -> String {
-        let r: ResultRecord = serde_json::from_str(&result(19, "mmlu-pro", items, t)).unwrap();
-        let mut r = ResultRecord { sig: None, ..r };
-        r.config.temperature_milli = 700;
-        text(r.sign(&key(19), None).unwrap())
+    // The same record with other settings, signed again.
+    let set = |seed: u8, record: &str, f: &dyn Fn(&mut RunConfig)| -> String {
+        let mut r: ResultRecord = serde_json::from_str(record).unwrap();
+        r.sig = None;
+        f(&mut r.config);
+        text(r.sign(&key(seed), None).unwrap())
     };
+    let hot = |items: &[u8]| {
+        let r = result(19, "mmlu-pro", items, t);
+        set(19, &r, &|c| c.temperature_milli = 700)
+    };
+    let b0 = set(5, &result(5, "gsm8k", &[1, 1, 1, 1, 0], t), &|c| {
+        c.shots = 5;
+        c.chain_of_thought = false;
+    });
     let (hot0, hot1) = (hot(&[0, 0, 0, 0]), hot(&[0, 0, 0]));
     let check0 = result(5, "mmlu-pro", &[1, 1, 0, 1], later);
     let check1 = result(6, "mmlu-pro", &[0, 1, 1], later);
@@ -186,12 +196,13 @@ fn queue() -> Queue {
         part(stranger, &a, 2, &false2, None),
         part(19, &a, 0, &hot0, None),
         part(19, &a, 1, &hot1, None),
+        part(5, &b, 0, &b0, None),
     ];
     Queue {
         jobs: vec![a, b],
         parts,
         results: vec![
-            s0, lie, s2, short, check0, check1, tie1, b1, false2, hot0, hot1,
+            s0, lie, s2, short, check0, check1, tie1, b1, false2, hot0, hot1, b0,
         ],
     }
 }

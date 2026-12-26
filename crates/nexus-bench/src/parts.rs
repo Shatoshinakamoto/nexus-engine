@@ -13,7 +13,8 @@
 //          CWE-617 / CWE-755 (no panics on untrusted numbers).
 // Inputs / trust boundaries: verified records from untrusted peers. A record being verified proves who signed it, not
 //          that its number is true; for that see tally.rs. Outputs: one score per job, in a fixed order. No I/O.
-// Dependencies: only this crate (decentral.rs rules `claim_rank` and `agree`, host.rs `HostResult`).
+// Dependencies: this crate (decentral.rs rules `claim_rank` and `agree`, host.rs `HostResult`) and canonical JSON from
+//          nexus-share.
 // =============================================================================
 
 //! Shards of a job, put together by any peer (NBS-36).
@@ -31,6 +32,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use nexus_share::canonical::canonical;
 use serde::Serialize;
 
 use crate::decentral::{agree, claim_rank, JobRecord, PartRecord, Verified};
@@ -547,9 +549,14 @@ fn interleave(shards: &[&[i64]]) -> Vec<i64> {
     out
 }
 
-/// The settings as one text (JSON with fields in declaration order), so runs can be grouped by them.
+/// The settings as canonical JSON, so runs can be grouped by them. The Go reader has the same text, so both pick the
+/// same group when two are equally large.
 fn config_text(c: &RunConfig) -> String {
-    serde_json::to_string(c).unwrap_or_default()
+    serde_json::to_value(c)
+        .ok()
+        .and_then(|v| canonical(&v).ok())
+        .map(|b| String::from_utf8_lossy(&b).into_owned())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
