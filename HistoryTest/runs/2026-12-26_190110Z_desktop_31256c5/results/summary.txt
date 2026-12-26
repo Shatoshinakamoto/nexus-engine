@@ -1,0 +1,11 @@
+id: 2026-12-26_190110Z_desktop_31256c5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 878
+failed: 0
+skipped: 20
+count_unit: tests
+exit_code: 0
+duration_s: 123.7
+commit: 31256c534757e9abb85c2a880d133bd9191f7761
+machine: cloud

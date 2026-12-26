@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1a99a8eb95ead55479da94fd836e2320df5a6b24f4b9461b993fcaeaa198121d",
+   "size": 1333
+  },
+  "command.txt": {
+   "sha256": "72a8c1cdeedec308bd209fabc3de4ca283210129b4dc5aa4e2f0d8d1d301f22d",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "c7a69cc389edfb4cc782fa040f4f3d7713648195adb4a7cfd9b3b8f6b672478d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "abc2b526e6885c82281c1e3b2db9095ea513bc4b54ac55f0c97dd33bee2fcd49",
+   "size": 21621
+  },
+  "results/summary.txt": {
+   "sha256": "31c8c92c5904d1e1780ddba6b02305c499357dd158e133b04682fcfe99c320f4",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9319aade9c7a1592df41a963d6791a07d52b105431cc9cd4332bec26add26041",
+  "run_id": "2026-12-26_160304Z_desktop_a516882"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a5168826064a74d2c297d1ebaa0947042991fbe7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T16:03:40Z",
+  "dirty": false,
+  "duration_s": 157.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_160340Z_desktop_a516882",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 401,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser check with keeping items (CSH-51, CSH-52)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
