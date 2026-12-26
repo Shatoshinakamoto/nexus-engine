@@ -96,6 +96,7 @@ pub struct IngestPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogError {
     BadJson,
+    BadCsv,
     WrongSchema,
     TooManySources,
     InsecureUrl(String),
@@ -105,6 +106,7 @@ impl fmt::Display for CatalogError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::BadJson => write!(f, "invalid open-knowledge catalog JSON"),
+            Self::BadCsv => write!(f, "invalid open-knowledge dataset manifest CSV"),
             Self::WrongSchema => write!(f, "unexpected catalog schema"),
             Self::TooManySources => write!(f, "catalog exceeds max source count"),
             Self::InsecureUrl(id) => write!(f, "source '{id}' must use https://"),
@@ -810,6 +812,127 @@ pub fn import_dataset_manifest_jsonl(
     Ok(out)
 }
 
+/// Imports a bounded CSV dataset manifest using the same rights/provenance gate as JSONL.
+///
+/// The first row is a header. Quoted commas and doubled quotes are supported; malformed rows,
+/// control characters and over-wide records fail closed. Values remain metadata only: this
+/// adapter never fetches, executes, or infers training permission from a catalog licence.
+pub fn import_dataset_manifest_csv(
+    csv: &str,
+    default_category: &str,
+) -> Result<Vec<KnowledgeSource>, CatalogError> {
+    let records = parse_bounded_csv_records(csv)?;
+    let Some(headers) = records.first() else {
+        return Err(CatalogError::WrongSchema);
+    };
+    if headers.is_empty() || headers.len() > 128 || headers.iter().any(|h| h.trim().is_empty()) {
+        return Err(CatalogError::WrongSchema);
+    }
+    let mut jsonl = String::new();
+    for record in records.iter().skip(1) {
+        if record.len() != headers.len() {
+            return Err(CatalogError::BadCsv);
+        }
+        let mut object = serde_json::Map::new();
+        for (header, value) in headers.iter().zip(record) {
+            let key = header.trim().to_ascii_lowercase();
+            if key.is_empty() {
+                continue;
+            }
+            let value = value.trim();
+            let json_value = match key.as_str() {
+                "keywords" | "tags" | "subjects" => serde_json::Value::Array(
+                    value
+                        .split([',', ';', '|'])
+                        .map(str::trim)
+                        .filter(|v| !v.is_empty())
+                        .map(|v| serde_json::Value::String(v.to_string()))
+                        .collect(),
+                ),
+                "license_verified" | "commercial_ok" => match value.to_ascii_lowercase().as_str() {
+                    "true" | "1" | "yes" => serde_json::Value::Bool(true),
+                    "false" | "0" | "no" | "" => serde_json::Value::Bool(false),
+                    _ => serde_json::Value::String(value.to_string()),
+                },
+                _ => serde_json::Value::String(value.to_string()),
+            };
+            object.insert(key, json_value);
+        }
+        jsonl.push_str(&serde_json::Value::Object(object).to_string());
+        jsonl.push('\n');
+    }
+    import_dataset_manifest_jsonl(&jsonl, default_category)
+}
+
+fn parse_bounded_csv_records(csv: &str) -> Result<Vec<Vec<String>>, CatalogError> {
+    let mut records = Vec::new();
+    let mut record = Vec::new();
+    let mut field = String::new();
+    let mut in_quotes = false;
+    let mut record_bytes = 0usize;
+    let mut chars = csv.chars().peekable();
+    while let Some(ch) = chars.next() {
+        record_bytes = record_bytes.saturating_add(ch.len_utf8());
+        if record_bytes > MAX_DATASET_MANIFEST_LINE_BYTES {
+            return Err(CatalogError::BadCsv);
+        }
+        if in_quotes {
+            if ch == '"' {
+                if chars.peek() == Some(&'"') {
+                    chars.next();
+                    record_bytes = record_bytes.saturating_add(1);
+                    field.push('"');
+                } else {
+                    in_quotes = false;
+                }
+            } else {
+                field.push(ch);
+            }
+            continue;
+        }
+        match ch {
+            '"' if field.is_empty() => in_quotes = true,
+            ',' => record.push(std::mem::take(&mut field)),
+            '\n' => {
+                record.push(std::mem::take(&mut field));
+                if !record.iter().all(|v| v.trim().is_empty()) {
+                    records.push(std::mem::take(&mut record));
+                } else {
+                    record.clear();
+                }
+                record_bytes = 0;
+            }
+            '\r' => {
+                if chars.peek() == Some(&'\n') {
+                    chars.next();
+                }
+                record.push(std::mem::take(&mut field));
+                if !record.iter().all(|v| v.trim().is_empty()) {
+                    records.push(std::mem::take(&mut record));
+                } else {
+                    record.clear();
+                }
+                record_bytes = 0;
+            }
+            _ if ch.is_control() => return Err(CatalogError::BadCsv),
+            _ => field.push(ch),
+        }
+        if records.len() > MAX_DATASET_MANIFEST_ROWS + 1 {
+            return Err(CatalogError::TooManySources);
+        }
+    }
+    if in_quotes {
+        return Err(CatalogError::BadCsv);
+    }
+    if !field.is_empty() || !record.is_empty() {
+        record.push(field);
+        if !record.iter().all(|v| v.trim().is_empty()) {
+            records.push(record);
+        }
+    }
+    Ok(records)
+}
+
 fn is_safe_https_url(u: &str) -> bool {
     let t = u.trim();
     t.starts_with("https://")
@@ -1122,6 +1245,26 @@ mod tests {
                 IngestDestination::PrepareTrainingJsonl
             ),
             Some("license_unverified")
+        );
+    }
+
+    #[test]
+    fn dataset_manifest_csv_supports_quoted_fields_and_fails_closed() {
+        let csv = "id,title,url,format,category,keywords,license,license_verified,commercial_ok\n\
+            code-1,\"Rust, Go corpus\",https://datasets.example.test/code.csv,csv,code-corpora,\"rust;go\",Apache-2.0,true,true\n\
+            unknown,Unknown,https://datasets.example.test/unknown.jsonl,jsonl,llm-datasets,llm,unknown,false,false\n";
+        let imported = import_dataset_manifest_csv(csv, "open-datasets").unwrap();
+        assert_eq!(imported.len(), 2);
+        assert_eq!(imported[0].title, "Rust, Go corpus");
+        assert!(imported[0].license_verified && imported[0].commercial_ok);
+        assert!(imported[0].keywords.contains(&"rust".to_string()));
+        assert!(!imported[1].license_verified);
+
+        let malformed =
+            "id,title,url\n\"unterminated,Title,https://datasets.example.test/a.jsonl\n";
+        assert_eq!(
+            import_dataset_manifest_csv(malformed, "open-datasets"),
+            Err(CatalogError::BadCsv)
         );
     }
 }
