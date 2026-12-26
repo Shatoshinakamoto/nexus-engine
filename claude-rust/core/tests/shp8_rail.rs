@@ -169,9 +169,9 @@ fn unknown_output_still_runs_and_a_missing_program_is_said() {
     c.args([env!("CARGO_BIN_EXE_nexus"), "--version"]);
     let o = c.output().unwrap();
     assert_eq!(o.status.code(), Some(0));
-    assert_eq!(
-        String::from_utf8_lossy(&o.stdout).trim(),
-        format!("nexus {}", env!("CARGO_PKG_VERSION"))
+    // The version line also names the commit when the build knows it.
+    assert!(
+        String::from_utf8_lossy(&o.stdout).starts_with(&format!("nexus {}", env!("CARGO_PKG_VERSION")))
     );
     assert!(String::from_utf8_lossy(&o.stderr).contains("no test results recognised"));
     assert!(states(&d)[0]["tail"]

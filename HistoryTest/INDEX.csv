@@ -2848,3 +2848,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
 2026-12-26_172246Z_claude-rust_887d5fe,2026-12-26T17:22:46Z,claude-rust,887d5fe,,cloud container,fail,338,0,4,Joined Sheprd engine rows: full local replay after merging main
+2026-12-26_174917Z_claude-rust_e287949,2026-12-26T17:49:17Z,claude-rust,e287949,,cloud container,fail,338,0,4,"Sheprd rows SHP-1, 8, 11, 13, 14, 17, 24 joined with main (#602): local replay of the GitHub jobs"
