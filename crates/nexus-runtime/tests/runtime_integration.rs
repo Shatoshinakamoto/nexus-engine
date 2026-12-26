@@ -3216,7 +3216,7 @@ async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
     assert!(r1["nexus"]["note"]
         .as_str()
         .unwrap()
-        .contains("no cross-encoder backend is wired"));
+        .contains("this model has no cross-encoder head"));
     // top_n truncates after sorting.
     let r2: serde_json::Value = client
         .post(format!("{base}/v1/rerank"))
@@ -3389,6 +3389,23 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
             .unwrap();
         let body: serde_json::Value = resp.json().await.unwrap();
         assert_eq!(body["outcome"], "format-not-s2");
+        // TorchScript and Keras files have no converter: the route refuses
+        // the label and names what it can read.
+        for label in ["torchscript", "keras-h5"] {
+            let resp = client
+                .post(format!("{base}/v1/nexus/converter/sandboxed"))
+                .header("Content-Type", "application/json")
+                .body(format!(
+                    r#"{{"source":"voice.pth","output_name":"voice-converted","format":"{label}"}}"#
+                ))
+                .send()
+                .await
+                .unwrap();
+            let body: serde_json::Value = resp.json().await.unwrap();
+            assert_eq!(body["outcome"], "format-not-readable", "{body}");
+            assert!(body["reason"].as_str().unwrap().contains("torch.save"));
+            assert!(!models_dir.join("voice-converted.safetensors").exists());
+        }
         // With the stub pinned, the real spawn runs under the full Linux
         // profile; the post-verification gate then refuses the stub's
         // output (not a safetensors/GGUF) and the output is cleaned up.

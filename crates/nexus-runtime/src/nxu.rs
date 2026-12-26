@@ -580,7 +580,8 @@ pub struct VerifyPolicy {
     /// it cannot prove a malicious peer trained privately.
     pub max_dp_epsilon: Option<f64>,
     /// NTI-91: refuse files without a valid post-quantum (ML-DSA-65) signature, i.e. format v1
-    /// (`pq_required`). Off by default so every existing v1 file keeps verifying.
+    /// (`pq_required`). [`VerifyPolicy::at`] takes it from `NEXUS_REQUIRE_PQ`, like every other signed format; it is
+    /// off while that is not set, so every existing v1 file keeps verifying. A caller may only add to it (`|=`).
     pub require_pq: bool,
     /// NTI-91: when set, only v2 files whose ML-DSA-65 public key has one of these SHA-256 digests (64 hex) are
     /// accepted (`peer_not_trusted`); implies `require_pq`. Pinning the post-quantum key as well as the Ed25519
@@ -591,7 +592,12 @@ pub struct VerifyPolicy {
 }
 
 impl VerifyPolicy {
-    /// Defaults with the given clock.
+    /// Defaults with the given clock, and the person's `NEXUS_REQUIRE_PQ` choice.
+    ///
+    /// SECURITY: the switch is read here, in the one constructor that every check of a `.nxu` file goes through
+    /// (commands, the server's routes, the network inbox, adapters loaded at a start), so none of them can forget it
+    /// and accept a file with one signature from a person who asked for two (CWE-757, CWE-636). An unknown value of
+    /// the variable counts as on.
     pub fn at(now: i64) -> Self {
         Self {
             max_update_bytes: DEFAULT_MAX_UPDATE_BYTES,
@@ -600,7 +606,7 @@ impl VerifyPolicy {
             banned_peers: BTreeSet::new(),
             trusted_peers: None,
             max_dp_epsilon: None,
-            require_pq: false,
+            require_pq: nexus_pq_sign::Policy::from_env().require_pq,
             trusted_pq_keys: None,
             now,
         }

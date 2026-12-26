@@ -34,9 +34,13 @@ flowchart LR
 4. The challenge `.olean` is hashed before and after the solution compiles, so a solution cannot overwrite it.
 5. A trusted script shipped inside NEXUS (`claude-rust/core/src/lean/NexusLeanCheck.lean`) loads both `.olean`
    files, **replays every constant of the solution through the Lean kernel** (the lean4checker method, so
-   elaborator tricks and `native_decide` are rejected), checks that every challenge theorem exists in the solution
-   with an identical statement, that definitions the challenge states are unchanged, and that the axioms used are
-   only `propext`, `Classical.choice` and `Quot.sound` (so `sorry` and any extra `axiom` are refused).
+   elaborator tricks and `native_decide` are rejected) and then checks three things:
+   - every challenge theorem exists in the solution with an identical statement;
+   - everything the statements **speak of** is unchanged: definitions and opaque values, inductive types and structures
+     with all their constructors, the order of the universe parameters, also behind `private` and helper names; and a
+     name that the challenge takes from a library comes from the same library module in the solution;
+   - the axioms used are only `propext`, `Classical.choice` and `Quot.sound` (so `sorry` and any extra `axiom` are
+     refused).
 6. The verdict holds the SHA-256 of the challenge, the solution and the script, the Lean version, the theorems and
    problems. Its receipt id is `lnr_` + 24 hex of the SHA-256 of the verdict JSON.
 
@@ -50,6 +54,8 @@ without a receipt, and the accepted attempt gets a `CheckedProof` ledger entry n
 | Threat | Control | Standard |
 |---|---|---|
 | Solution changes the statement (weaker theorem, evil `instance`) | statement compared as kernel terms against the frozen challenge | SI-7, CWE-345 |
+| Solution keeps the statement and changes what its words mean (another constructor, a shorter structure, another helper definition, its own version of a library name) | every constant a statement speaks of is followed and compared by content; library names must come from the same module | SI-7, CWE-345 |
+| Solution without Lean's base library gives `Nat.add`, which the kernel computes by name, a wrong definition | a solution that is not built on `Init` is refused | SI-7, CWE-345 |
 | `sorry`, extra `axiom`, `native_decide`, `implemented_by` | axiom closure check; full kernel replay | SI-7, CWE-693 |
 | Solution runs code while compiling (`#eval`, macros) writing files or using the network | compiles in the sandbox, only its folder writable, no network; `--sandbox on` refuses to run without one | SC-39, CWE-78, CWE-269 |
 | Solution overwrites the challenge `.olean` | hash before/after | SI-7, CWE-367 |
@@ -89,8 +95,13 @@ No new Rust crates.
   NEXUS (a project's build scripts could execute code); build it yourself first (`lake exe cache get` for Mathlib).
   The challenge should import everything the solution imports: statements are compared as kernel terms, and extra
   imports can change which instance a statement elaborates to, which is refused as `statement-differs`.
-- Only theorems, definitions, axioms and opaques of the challenge are compared; `structure`/`inductive` declarations
-  in a challenge are compared by kind, not by every constructor.
+- The comparison is strict: a type or definition of the challenge must be repeated in the solution word for word. For
+  `deriving` the text before it must be the same as well, because Lean numbers the helper names it makes. Put your own
+  lemmas after the definitions of the challenge.
+- Receipts of the first version of the rules (`"checker": "nexus-lean-check/1"`, before 2026-12-26) did not compare
+  everything a statement speaks of. Check such a proof again before you rely on it.
+- The compiled solution is a file that the untrusted side wrote, and Lean loads it as it is. The checks above find wrong
+  content; a file that is broken on purpose to attack Lean's own loader is held only by the sandbox.
 - On Windows there is no isolating sandbox for Lean, so `--sandbox on` (the default) refuses; `--sandbox off` checks
   proofs you trust only. The AppContainer that `NTI-109` added holds Python and JavaScript code blocks
   ([nexus-run-code.md](nexus-run-code.md)), not the Lean compiler. macOS Seatbelt is untested here.
@@ -103,6 +114,9 @@ No new Rust crates.
 | `solution-does-not-compile` | run `lean solution.lean` yourself; in the sandbox only the solution folder is writable |
 | `kernel-rejected` | the solution uses something the kernel refuses (often `native_decide`) |
 | `nonstandard-axiom sorryAx` | the solution still has `sorry` |
+| `definition-differs NAME`, `statement-differs NAME`, `missing NAME` | the solution must repeat the types, definitions and statements of the challenge unchanged |
+| `library-name-differs NAME` | the solution defines a library name itself or does not import it: use the same `import` lines as the challenge |
+| `base-library-missing Init` | the solution starts with `prelude`: remove it |
 | `no sandbox` with `--sandbox on` | install bubblewrap, or `--sandbox auto` for proofs you trust |
 | `NEXUS has no sandbox for this program on Windows ...` | expected with `--sandbox on` on Windows; check the proof on Linux or inside WSL with bubblewrap |
 

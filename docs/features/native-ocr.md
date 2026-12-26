@@ -54,7 +54,7 @@ The model is a local, operator-installed folder; nothing is downloaded at run ti
 
 ```bash
 curl -s -H 'content-type: application/json' \
-  -d "{\"image\":\"$(base64 -w0 page.png)\"}" http://127.0.0.1:11434/v1/nexus/ocr
+  -d "{\"image\":\"$(base64 -w0 page.png)\"}" http://127.0.0.1:11436/v1/nexus/ocr
 # {"ok":true,"model":"trocr-base-printed","text":"INVOICE NUMBER 4821 ...","lines":[{"text":"...","bbox":[36,31,858,79]}],...}
 ```
 
@@ -63,7 +63,7 @@ curl -s -H 'content-type: application/json' \
 ```bash
 curl -s -H 'content-type: application/json' \
   -d "{\"name\":\"scan-a.png\",\"text\":\"\",\"image\":\"$(base64 -w0 page.png)\"}" \
-  http://127.0.0.1:11434/v1/nexus/documents/ingest
+  http://127.0.0.1:11436/v1/nexus/documents/ingest
 ```
 
 | Field (`/v1/nexus/ocr`) | Type | Required | Meaning |

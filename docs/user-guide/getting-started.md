@@ -9,7 +9,8 @@ This guide walks a new user (or developer) from zero to a working NEXUS proxy in
 | Requirement | Notes |
 |-------------|-------|
 | **Rust** 1.95+ | Install [rustup](https://rustup.rs). It installs the release that `rust-toolchain.toml` pins on the first `cargo` call |
-| **Node.js** 22.5+ | Required for the TypeScript MCP Gateway and CLI (native `node:sqlite`) |
+| **Node.js** 22.13+ (in the 23 line 23.4+) | Required for the TypeScript MCP Gateway and CLI. From these versions on `node:sqlite` works without a flag |
+| **Microsoft Visual C++ runtime** (Windows only) | The programs need its `VCRUNTIME140.dll`. Install the x64 [Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) if it is missing |
 | **Ollama** (optional) | Real models. You can also use mock mode for testing |
 | **Git** | To clone two repositories: this one and [nexus-database](https://github.com/Shatoshinakamoto/nexus-database), which two crates use by path |
 
@@ -34,8 +35,16 @@ npm run build
 The release binaries will be in `target/release/`:
 
 - `nexus-proxy`
+- `nexus-runtime`
+- `nexus-ollama`
 - `nexus-ir`
 - `nexus-ternary` (from the ternary-kernels crate)
+
+You can also download these five programs without building them, from the
+[releases page](https://github.com/Shatoshinakamoto/nexus-engine/releases) (pre-releases for Windows x64, Linux x64 and
+macOS on Apple silicon). The Windows archive does not contain the Microsoft Visual C++ runtime named in section 1. A
+NEXUS Desktop installer that you build yourself does not bring it either: the window program has it built in, but the
+services beside it, such as `nexus-proxy` and `nexus-runtime`, need it.
 
 ---
 
@@ -141,6 +150,7 @@ Useful commands:
 | `cargo` stops with "failed to load manifest for dependency `nxdb`" | The folder `nexus-database` is not beside `nexus-engine` | Clone it there (section 2) |
 | A crate stops with "signal: 9, SIGKILL" | Not enough memory: `nexus-runtime` alone needs about 7 GB in a release build | Build with `cargo build --release -j 1`, or close other programs |
 | `cargo build` fails | Missing system libraries | Install build-essential / Visual Studio Build Tools |
+| Windows says that `VCRUNTIME140.dll` was not found | The Microsoft Visual C++ runtime is not installed | Install the x64 [Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist), then start the program again |
 | Proxy won’t start | Port 11435 already in use | Change with `--port` or kill the other process |
 | Client gets connection refused | Proxy not running or wrong host | Confirm `curl http://127.0.0.1:11435/health` |
 | Real model responses empty | Ollama not running or wrong URL | Check `--ollama-url` and `ollama list` |

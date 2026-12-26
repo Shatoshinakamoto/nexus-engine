@@ -4929,8 +4929,10 @@ impl StopInput {
 ///
 /// SECURITY: the locked child-safety rule applies to plain text too
 /// (`ms-child-safety-block`, kind `all`); the switchable intimate rule does not
-/// (its kind is `image+video`). Streamed output cannot be un-sent, so streaming
-/// is gated on the prompt only; see docs/features/real-media-production.md.
+/// (its kind is `image+video`). This function checks a whole text. Streamed
+/// output goes through `media_stream_gate::StreamGate`, which checks it in
+/// windows before each part is sent and once more as a whole at the end; see
+/// docs/features/real-media-production.md.
 pub(crate) async fn gate_chat_text(
     state: &RuntimeAppState,
     text: &str,
@@ -5279,10 +5281,13 @@ pub(crate) async fn handle_v1_chat_completions(
             )));
         }
         let pics = crate::vision_input::pictures_from_data_urls(&messages, &data_urls)?;
+        // The name of the encoder this model was loaded with (Gemma 3, Idefics3, Qwen-VL or Pixtral).
+        let vision_spec = engine.manifest().architecture.variant.vision.as_ref();
+        let encoder = vision_spec.map(|v| crate::vision_input::vision_encoder_name(&v.projector));
         vision_json = Some(serde_json::json!({
             "image_parts": vision.image_parts,
             "status": "grounded",
-            "encoder": "native gemma3 siglip",
+            "encoder": encoder,
             "tokens_per_image": engine.image_tokens(),
         }));
         pics
@@ -5347,10 +5352,13 @@ pub(crate) async fn handle_v1_chat_completions(
             )));
         }
         let clips = crate::vision_input::clips_from_base64_wav(&messages, &audio_parts)?;
+        // The name of the encoder this model was loaded with (Voxtral, Qwen2-Audio or Gemma 3n).
+        let audio_spec = engine.manifest().architecture.variant.audio.as_ref();
+        let encoder = audio_spec.map(|a| crate::vision_input::audio_encoder_name(&a.projector));
         vision_json = Some(serde_json::json!({
             "audio_parts": clips.len(),
             "status": "grounded",
-            "encoder": "native voxtral whisper",
+            "encoder": encoder,
         }));
         clips
     };
@@ -6143,7 +6151,7 @@ async fn handle_v1_rerank(
         "nexus": {
             "method": "bi-encoder-cosine",
             "embedding_space": query_space,
-            "note": "no cross-encoder backend is wired; scores are cosine similarities in the model's embedding space (query variant vs passage variant)",
+            "note": "this model has no cross-encoder head, so each score is the cosine similarity of two embeddings (query variant and passage variant); a reranker model scores each query and document together",
         },
     }))
     .into_response())
@@ -11323,7 +11331,8 @@ async fn handle_speech_generate_stream_post(
 
 /// `GET /v1/nexus/realtime/contract` (`UNX-RUN-11`): the realtime voice
 /// transport contract - the event vocabulary, the server-VAD settings,
-/// the barge-in rule with its flush budget, and the measured delay fields.
+/// the barge-in rule with its flush budget, the measured delay fields, and
+/// the socket with what it needs before it opens.
 async fn handle_realtime_contract_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<serde_json::Value> {
@@ -11331,14 +11340,11 @@ async fn handle_realtime_contract_get(
     Json(crate::realtime::contract_json())
 }
 
-/// `POST /v1/nexus/realtime/channel` (`UNX-RUN-11`): open a realtime
-/// voice channel. Refused honestly until a conformant speech backend
-/// serves it (`UNX-D6`) - never a fake conversation; the event
-/// contract, the barge-in semantics and the delay measurement are real.
-///
-/// Since 2026-12-08 the channel is served when both speech halves are installed
-/// (a Whisper folder and a native voice): the answer names the WebSocket path.
-/// Without them the honest refusal stands.
+/// `POST /v1/nexus/realtime/channel` (`UNX-RUN-11`): how to open a realtime
+/// voice channel. When both speech halves are installed (a Whisper folder and a
+/// native voice), the answer names the WebSocket path, the audio format and the
+/// client events. Without them it is refused (`UNX-D6`) - never a fake
+/// conversation.
 async fn handle_realtime_channel_post(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {

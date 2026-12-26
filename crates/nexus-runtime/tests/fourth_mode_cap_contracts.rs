@@ -7603,12 +7603,16 @@ async fn cap546_isolated_workspace_api() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(dir.join(".workspaces/tenancy.key"))
-            .unwrap()
-            .permissions()
-            .mode()
-            & 0o777;
-        assert_eq!(mode, 0o600);
+        let mode = |name: &str| {
+            std::fs::metadata(dir.join(name))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777
+        };
+        assert_eq!(mode(".workspaces/tenancy.key"), 0o600);
+        // The folder with the tenants' names and data is for the owner only (CWE-732).
+        assert_eq!(mode(".workspaces"), 0o700);
     }
     server.abort();
     let _ = std::fs::remove_dir_all(dir);

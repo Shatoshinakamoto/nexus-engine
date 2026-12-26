@@ -87,8 +87,11 @@ no paired gain on the 184-task held-out set.
 ## 7. Limitations and known risks
 
 - Best-of-N needs a check that actually tells right from wrong; a weak check picks a wrong answer that passes it.
-- Costs about 2.75x time and 3.8x tokens on failing items; nothing extra when the first answer passes.
-- 7B and bigger models were not measured in the cloud (too slow on 4 vCPU): PC check ACC-PC-1.
+- Best-of-4 took about 2.75x the time and 3.8x the tokens over all 80 problems of the measurement. All of the extra
+  cost fell on the 64 problems whose first answer failed its public tests; on those alone it was about 3.1x the time
+  and 4.5x the tokens. A problem whose first answer passes costs nothing extra.
+- 7B and bigger models were not measured in the cloud (too slow on 4 vCPU). The PC checks ACC-PC-1 (escalation) and
+  ACC-PC-2 (best-of-4) are still open.
 
 ## 8. Troubleshooting
 

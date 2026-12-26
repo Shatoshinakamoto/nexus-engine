@@ -15,7 +15,8 @@
 //!
 //! Security controls:
 //! - CWE-345 / NIST SI-7: kernel replay, statement equality and the axiom allow-list happen in the trusted script,
-//!   which never loads the solution as source (its macros, notations and initialisers never run there).
+//!   which never loads the solution as source (its macros, notations and initialisers never run there). It also compares
+//!   everything a statement speaks of (definitions, inductive types, structures) and where library names come from.
 //! - CWE-494 / CWE-353: SHA-256 of challenge, solution, script and the compiled challenge; the compiled challenge is
 //!   re-hashed before the final check so a solution that wrote over it during its own compile is caught.
 //! - NIST SC-39 / AC-6: every Lean run goes through `agent_cli::jail_untrusted` (bubblewrap / Seatbelt; a Windows Job is
@@ -40,7 +41,9 @@ use crate::work_loop::{run_command_with, CheckSpec};
 /// The trusted check script (Lean source), embedded so it cannot be swapped on disk between runs.
 pub const CHECK_SCRIPT: &str = include_str!("lean/NexusLeanCheck.lean");
 /// Checker id written into every receipt; bump when the script's rules change.
-pub const CHECKER_ID: &str = "nexus-lean-check/1";
+pub const CHECKER_ID: &str = "nexus-lean-check/2";
+/// File name of both Lean sources, each in its own folder.
+const SOURCE_NAME: &str = "Proof.lean";
 /// Largest challenge accepted.
 pub const MAX_CHALLENGE_BYTES: usize = 4 << 20;
 /// Largest solution accepted.
@@ -104,11 +107,14 @@ pub fn is_sha256(s: &str) -> bool {
 }
 
 /// Parses the trusted script's output into theorem results and problems.
-/// Only lines that start with `NEXUS-LEAN ` count; anything else (compiler noise) is ignored.
+/// Only lines that start with `NEXUS-LEAN ` count; anything else (compiler noise) is ignored. `replayed` and `axioms` are
+/// reports, every other tag is a reason to refuse.
 /// Security: names are cut to 256 characters and control characters are dropped by the runner (CWE-117).
 pub fn parse_script_output(out: &str) -> (Vec<TheoremResult>, Vec<String>, bool) {
     let mut thms: Vec<TheoremResult> = Vec::new();
     let mut problems = Vec::new();
+    // Names of the constants that a problem line speaks of. The script prints the problems first, the axioms later.
+    let mut refused = std::collections::HashSet::new();
     let mut replayed = false;
     let cut = |s: &str| s.chars().take(256).collect::<String>();
     for line in out.lines() {
@@ -138,19 +144,19 @@ pub fn parse_script_output(out: &str) -> (Vec<TheoremResult>, Vec<String>, bool)
                     });
                 }
             }
-            "missing" | "statement-differs" | "definition-differs" | "not-a-theorem" | "kind-differs"
-            | "nonstandard-axiom" | "kernel-rejected" => {
+            // SECURITY (CWE-345): every other tag is a problem, also one that this program does not know, so a new
+            // kind of refusal in the script can never be lost here.
+            _ => {
                 if problems.len() < MAX_THEOREMS {
                     problems.push(cut(&format!("{tag} {tail}")));
                 }
-                // A theorem named in a problem line is not ok, even if its axiom line looked clean.
-                let name = tail.split(' ').next().unwrap_or("");
-                if let Some(t) = thms.iter_mut().find(|t| t.name == name) {
-                    t.ok = false;
-                }
+                refused.insert(cut(tail.split(' ').next().unwrap_or("")));
             }
-            _ => {}
         }
+    }
+    // A theorem named in a problem line is not ok, even if its axiom line looks clean.
+    for t in thms.iter_mut().filter(|t| refused.contains(&t.name)) {
+        t.ok = false;
     }
     (thms, problems, replayed)
 }
@@ -261,8 +267,10 @@ pub fn check(job: &LeanJob) -> Result<LeanVerdict, String> {
     }
     let write =
         |p: &Path, s: &str| std::fs::write(p, s).map_err(|_| "a temporary file could not be written".to_string());
-    write(&ch.join("Challenge.lean"), &job.challenge)?;
-    write(&sol.join("Solution.lean"), &job.solution)?;
+    // Both sources get the same file name on purpose: Lean puts the module name into private names and into the helper
+    // names of `deriving`, so two file names would make equal definitions look different.
+    write(&ch.join(SOURCE_NAME), &job.challenge)?;
+    write(&sol.join(SOURCE_NAME), &job.solution)?;
     let lean_path =
         std::env::join_paths(&job.lean_path).map_err(|_| "a --lean-path folder has a bad name".to_string())?;
     let env: Vec<(String, String)> = if job.lean_path.is_empty() {
@@ -295,7 +303,7 @@ pub fn check(job: &LeanJob) -> Result<LeanVerdict, String> {
     // 1. The challenge first (trusted), then its compiled form is hashed.
     let (ok, out) = run_lean(
         &ch,
-        vec![lean.clone(), s("-o"), s("Challenge.olean"), s("Challenge.lean")],
+        vec![lean.clone(), s("-o"), s("Challenge.olean"), s(SOURCE_NAME)],
         job,
         &env,
     )
@@ -312,7 +320,7 @@ pub fn check(job: &LeanJob) -> Result<LeanVerdict, String> {
     // 2. The untrusted solution, sandboxed with only its own folder writable.
     let (ok, out) = run_lean(
         &sol,
-        vec![lean.clone(), s("-o"), s("Solution.olean"), s("Solution.lean")],
+        vec![lean.clone(), s("-o"), s("Solution.olean"), s(SOURCE_NAME)],
         job,
         &env,
     )
@@ -431,9 +439,9 @@ options:\n\
 \x20                           to store nothing\n\
 \x20 -h, --help                this text\n\
 \n\
-A pass means: the kernel re-checked every constant the solution adds, each challenge statement exists in the\n\
-solution unchanged, and it uses only propext, Classical.choice and Quot.sound. It is a machine verdict, not a\n\
-human review. Exit: 0 passed, 1 refused, 2 usage or setup error.\n";
+A pass means: the kernel re-checked every constant the solution adds, each challenge statement and every\n\
+definition it speaks of exist in the solution unchanged, and it uses only propext, Classical.choice and\n\
+Quot.sound. It is a machine verdict, not a human review. Exit: 0 passed, 1 refused, 2 usage or setup error.\n";
 
 /// `nexus lean ...`: returns the process exit code (0 passed, 1 refused, 2 usage/setup).
 /// Security: file arguments are read with a size cap and never written; the evidence folder is owner-only; the MCP
@@ -820,6 +828,19 @@ mod tests {
         let (t, p, _) = parse_script_output(out);
         assert!(!t[0].ok);
         assert_eq!(p, vec!["statement-differs a"]);
+        // The script prints the problems first.
+        let out = "NEXUS-LEAN replayed ok\nNEXUS-LEAN definition-differs a\nNEXUS-LEAN axioms a []\nNEXUS-LEAN axioms b []\n";
+        let (t, p, _) = parse_script_output(out);
+        assert!(!t[0].ok && t[1].ok && p.len() == 1);
+    }
+
+    #[test]
+    fn a_tag_that_this_program_does_not_know_is_a_problem() {
+        // SECURITY (CWE-345): a refusal that a later script adds must not be dropped as noise.
+        for tag in ["library-name-differs", "base-library-missing", "something-new"] {
+            let (_, p, _) = parse_script_output(&format!("NEXUS-LEAN replayed ok\nNEXUS-LEAN {tag} x\n"));
+            assert_eq!(p, vec![format!("{tag} x")]);
+        }
     }
 
     #[test]
@@ -929,6 +950,121 @@ mod tests {
         let l = mcp::handle(&o, &json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}), 0).unwrap();
         assert_eq!(l["result"]["tools"][0]["name"], json!("lean_check"));
         assert!(mcp::handle(&o, &json!({"jsonrpc": "2.0", "method": "notifications/initialized"}), 0).is_none());
+    }
+
+    /// Real Lean run: a solution that keeps every statement word for word and changes what the words mean is refused,
+    /// and a challenge with its own types still passes when they are unchanged. Needs `NEXUS_TEST_LEAN`.
+    /// SECURITY (CWE-345): each refused case below proves something false or easier than the task.
+    #[test]
+    #[ignore]
+    fn real_lean_changed_meaning_is_refused() {
+        let Some(lean) = std::env::var("NEXUS_TEST_LEAN").ok() else {
+            return;
+        };
+        let run = |challenge: &str, solution: &str| {
+            check(&LeanJob {
+                challenge: challenge.into(),
+                solution: solution.into(),
+                lean: lean.clone(),
+                pinned_challenge_sha256: None,
+                lean_path: vec![],
+                timeout_secs: 300,
+                sandbox: Sandbox::Auto,
+            })
+            .unwrap()
+        };
+        // (name, what the challenge defines, what the solution defines, the statement, the solution's proof, the reason)
+        let changed = [
+            (
+                "inductive type",
+                "inductive Even : Nat → Prop\n  | zero : Even 0\n  | step (n : Nat) : Even n → Even (n + 2)\n",
+                "inductive Even : Nat → Prop\n  | zero : Even 0\n  | step (n : Nat) : Even n\n",
+                "theorem goal (n : Nat) : Even (n + n) := ",
+                "Even.step _\n",
+                "definition-differs Even.step",
+            ),
+            (
+                "structure",
+                "structure Good (n : Nat) : Prop where\n  small : n < 10\n  big : 100 < n\n",
+                "structure Good (n : Nat) : Prop where\n  small : n < 10\n",
+                "theorem goal : ∃ n, Good n := ",
+                "⟨1, ⟨by decide⟩⟩\n",
+                "definition-differs Good.mk",
+            ),
+            (
+                "name of a library",
+                "import Lean.Data.Position\n",
+                "structure Lean.Position where\n  column : Nat\ndef Lean.Position.line (_ : Lean.Position) : Nat := 0\n",
+                "theorem goal (p : Lean.Position) : p.line = 0 := ",
+                "rfl\n",
+                "library-name-differs Lean.Position",
+            ),
+            (
+                "helper name",
+                "def g._aux (n : Nat) : Nat := n + 1\ndef g (n : Nat) : Nat := g._aux n\n",
+                "def g._aux (_ : Nat) : Nat := 0\ndef g (n : Nat) : Nat := g._aux n\n",
+                "theorem goal (n : Nat) : g n = 0 := ",
+                "rfl\n",
+                "definition-differs g._aux",
+            ),
+            (
+                "private definition",
+                "private def f (n : Nat) : Nat := n + 1\n",
+                "private def f (_ : Nat) : Nat := 0\n",
+                "theorem goal (n : Nat) : f n = 0 := ",
+                "rfl\n",
+                "definition-differs",
+            ),
+            (
+                "order of the universe parameters",
+                "def S.{u,v} (_ : Type u) (_ : Type v) : Type (max u v) := PUnit\n",
+                "def S.{v,u} (_ : Type u) (_ : Type v) : Type (max u v) := PUnit\n",
+                "theorem goal : S.{0,0} Nat Nat = S.{0,0} Nat Nat := ",
+                "rfl\n",
+                "statement-differs S",
+            ),
+            (
+                "base library",
+                "",
+                "prelude\n",
+                "theorem goal (p : Prop) : p → p := ",
+                "fun h => h\n",
+                "base-library-missing Init",
+            ),
+        ];
+        for (what, ch_defs, sol_defs, statement, proof, reason) in changed {
+            let v = run(
+                &format!("{ch_defs}{statement}sorry\n"),
+                &format!("{sol_defs}{statement}{proof}"),
+            );
+            assert!(!v.passed, "{what}: {v:?}");
+            assert!(v.problems.iter().any(|p| p.starts_with(reason)), "{what}: {v:?}");
+        }
+        // A private theorem of the challenge must be proved, too.
+        let ch = "private theorem small : 2 < 3 := sorry\ntheorem goal : 1 < 3 := sorry\n";
+        let v = run(ch, "theorem goal : 1 < 3 := by decide\n");
+        assert!(v.problems.iter().any(|p| p.starts_with("missing")), "{v:?}");
+        let v = run(ch, "private theorem small : 2 < 3 := by decide\ntheorem goal : 1 < 3 := by decide\n");
+        assert!(v.passed, "{v:?}");
+
+        // Unchanged types, recursion, instances, opaque values and library names pass, with helper lemmas in between.
+        let defs = "import Lean.Data.Position\ninductive Even : Nat → Prop\n  | zero : Even 0\n  | step (n : Nat) : Even n → Even (n + 2)\nstructure Pt where\n  x : Nat\n  y : Nat := 3\nderiving Repr\nprivate def twice (n : Nat) : Nat := n + n\ndef ack : Nat → Nat → Nat\n  | 0, n => n + 1\n  | m + 1, 0 => ack m 1\n  | m + 1, n + 1 => ack m (ack (m + 1) n)\ntermination_by m n => (m, n)\nopaque secret : Nat\n";
+        let lemma = "theorem helper (n : Nat) : Even (n * 2) := by\n  induction n with\n  | zero => exact Even.zero\n  | succ k ih => rw [Nat.succ_mul]; exact Even.step _ ih\n";
+        let goals = [
+            ("theorem g1 (n : Nat) : Even (twice n) := ", "by unfold twice; rw [← Nat.mul_two]; exact helper n\n"),
+            ("theorem g2 (p : Pt) (q : Lean.Position) : p.x + q.line = q.line + p.x := ", "Nat.add_comm _ _\n"),
+            ("theorem g3 (n : Nat) : ack 0 n = n + 1 ∧ secret = secret := ", "by simp [ack]\n"),
+        ];
+        let ch: String = goals.iter().map(|(g, _)| format!("{g}sorry\n")).collect();
+        let sol: String = goals.iter().map(|(g, p)| format!("{g}{p}")).collect();
+        let v = run(&format!("{defs}{ch}"), &format!("{defs}{lemma}{sol}"));
+        assert!(v.passed, "{v:?}");
+        // The solution need not import what no statement speaks of.
+        let v = run(
+            "import Lean.Data.Position\ntheorem goal (a b : Nat) : a + b = b + a := sorry\n",
+            "theorem goal (a b : Nat) : a + b = b + a := Nat.add_comm a b\n",
+        );
+        assert!(v.passed, "{v:?}");
     }
 
     /// Real Lean run (NTI-23 gate): needs `NEXUS_TEST_LEAN` = path of a Lean 4 `lean` binary. Ignored otherwise.

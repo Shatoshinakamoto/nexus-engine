@@ -99,7 +99,8 @@ benchmark shows helps).
 
 ```bash
 # 1. first turn: the model calls a tool
-curl -s localhost:11500/v1/chat/completions -d '{"model":"qwen","messages":[{"role":"user","content":"Weather in Paris?"}],
+curl -s localhost:11436/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"qwen","messages":[{"role":"user","content":"Weather in Paris?"}],
   "tools":[{"type":"function","function":{"name":"get_weather","parameters":{"type":"object",
   "properties":{"city":{"type":"string"}},"required":["city"]}}}]}'
 # 2. send the call and its result back exactly as OpenAI clients do
@@ -111,7 +112,8 @@ The Ollama endpoint takes the same tools and answers in Ollama's shape. It works
 then comes as one line when the turn has ended, followed by the last line with the counts:
 
 ```bash
-curl -s localhost:11500/api/chat -d '{"model":"qwen2.5:0.5b-instruct","stream":false,
+curl -s localhost:11436/api/chat -H 'Content-Type: application/json' \
+  -d '{"model":"qwen2.5:0.5b-instruct","stream":false,
   "messages":[{"role":"user","content":"Weather in Paris?"}],
   "tools":[{"type":"function","function":{"name":"get_weather","parameters":{"type":"object",
   "properties":{"city":{"type":"string"}},"required":["city"]}}}]}'

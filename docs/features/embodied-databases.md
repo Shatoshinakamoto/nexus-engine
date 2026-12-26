@@ -141,9 +141,10 @@ switch asks for confirmation and is audited), and shows a summary, the task chec
 (competence advice) and the tools they see. The window never runs a tool.
 
 ```bash
-curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/config \
-  -d '{"enabled":true,"allow_write":true}'
-curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -X POST localhost:PORT/v1/nexus/embodb/tool \
+curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -H 'Content-Type: application/json' \
+  localhost:PORT/v1/nexus/embodb/config -d '{"enabled":true,"allow_write":true}'
+curl -s -H "Authorization: Bearer $NEXUS_MGMT_TOKEN" -H 'Content-Type: application/json' \
+  localhost:PORT/v1/nexus/embodb/tool \
   -d '{"name":"task_add","arguments":{"title":"Save the report"}}'
 ```
 

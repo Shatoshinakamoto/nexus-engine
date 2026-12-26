@@ -5093,7 +5093,9 @@ pub struct SandboxedConvertRequest {
     /// `config.json` and tokenizer stay beside it; a sharded source gives
     /// `<name>-0000k-of-0000n.safetensors` plus `<name>.safetensors.index.json`.
     pub output_name: String,
-    /// The S2 format label (`pickle`, `pytorch-bin`, `torchscript`, `keras-h5`).
+    /// The format label: `pickle` or `pytorch-bin`, both for a file written by
+    /// PyTorch's `torch.save`. `torchscript` and `keras-h5` are refused
+    /// (`format-not-readable`): no converter here reads such files.
     pub format: String,
 }
 

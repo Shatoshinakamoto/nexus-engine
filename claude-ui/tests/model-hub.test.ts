@@ -390,3 +390,15 @@ test("Kaggle source is search-only and links out to an allow-listed page", async
   const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
   assert.match(src, /s\.value !== "cloud" && s\.value !== "kaggle"/, "Kaggle is excluded from the All search");
 });
+
+// The texts next to the source buttons must say what the search does: "All sources" asks three catalogs, not every
+// one, and mature Civitai models can be switched on (Settings › Privacy), so a hint that says "always hidden" is wrong.
+test("Discover texts match what the search does", async () => {
+  const { DISCOVER_SOURCES } = await import("../src/lib/hubModels.ts");
+  const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /every source at once/i);
+  assert.match(src, /title=\{`Search \$\{ALL_SEARCH_NAMES\} at once`\}/, "the button names the catalogs it asks");
+  const civitai = DISCOVER_SOURCES.find((s) => s.value === "civitai");
+  assert.ok(civitai && /hidden unless you turn on 'Show mature \(18\+\) models'/.test(civitai.hint));
+  assert.ok(civitai && !/cannot be turned on/.test(civitai.hint));
+});

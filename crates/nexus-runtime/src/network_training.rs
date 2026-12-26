@@ -306,7 +306,8 @@ impl NetworkPolicy {
             .trusted_signers
             .as_ref()
             .map(|v| v.iter().cloned().collect());
-        p.require_pq = self.require_pq;
+        // SECURITY: the setting adds to `NEXUS_REQUIRE_PQ` and never switches it off (CWE-757).
+        p.require_pq |= self.require_pq;
         p.trusted_pq_keys = self
             .trusted_pq_keys
             .as_ref()

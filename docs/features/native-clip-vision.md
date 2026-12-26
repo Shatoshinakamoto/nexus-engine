@@ -42,7 +42,7 @@ python3 -I scripts/real/fetch_models.py fetch clip-vit-base-patch32 clip-vit-bas
 mkdir -p "$MODELS/clip-vit-b32" && C=~/.cache/nexus-real-models
 ln "$C"/clip-vit-base-patch32/0_CLIPModel/{config.json,model.safetensors,preprocessor_config.json} "$MODELS/clip-vit-b32/"
 ln "$C"/clip-vit-base-patch32-tokenizer/tokenizer.json "$MODELS/clip-vit-b32/"
-curl -s -H 'content-type: application/json' localhost:11434/v1/nexus/vision/zero-shot \
+curl -s -H 'content-type: application/json' localhost:11436/v1/nexus/vision/zero-shot \
   -d "{\"image\":\"$(base64 -w0 photo.jpg)\",\"labels\":[\"a cat\",\"a dog\",\"a lighthouse\"]}"
 ```
 

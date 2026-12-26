@@ -172,13 +172,14 @@ nexus-ollama compile gemma3:4b --policy q8_0 -o ~/models/gemma3-4b.nexus
 nexus-runtime run ~/models/gemma3-4b.nexus --image photo.png --prompt "Describe this picture."
 
 # 3. Server: OpenAI shape.
-curl -s localhost:11434/v1/chat/completions -H 'Content-Type: application/json' -d '{
+nexus-runtime serve --models-dir ~/models &
+curl -s localhost:11436/v1/chat/completions -H 'Content-Type: application/json' -d '{
   "model": "gemma3-4b", "messages": [{"role": "user", "content": [
     {"type": "image_url", "image_url": {"url": "data:image/png;base64,'"$(base64 -w0 photo.png)"'"}},
     {"type": "text", "text": "What is in this picture?"}]}]}'
 
 # 4. Server: Ollama shape.
-curl -s localhost:11434/api/chat -d '{"model": "gemma3-4b", "stream": false,
+curl -s localhost:11436/api/chat -H 'Content-Type: application/json' -d '{"model": "gemma3-4b", "stream": false,
   "messages": [{"role": "user", "content": "What is this?", "images": ["'"$(base64 -w0 photo.png)"'"]}]}'
 ```
 

@@ -589,7 +589,8 @@ pub async fn handle_verify_output(
 }
 
 /// `POST /v1/nexus/production/verify-file`: the raw bytes of an exported WAV, PNG or text file
-/// (at most 2 MB, the body limit) are checked for an embedded mark and its signature.
+/// (at most 1 MiB, 1,048,576 bytes: the body limit of the production routes) are checked for an
+/// embedded mark and its signature.
 pub async fn handle_verify_file(
     State(state): State<Arc<RuntimeAppState>>,
     body: axum::body::Bytes,

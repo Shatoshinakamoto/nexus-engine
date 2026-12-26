@@ -325,7 +325,7 @@ Following these controls does not by itself make the system compliant with any s
 
    ```sh
    curl -sS -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-     http://127.0.0.1:11434/v1/nexus/catdb/sites/op \
+     http://127.0.0.1:11436/v1/nexus/catdb/sites/op \
      -d '{"op":"learn","learn":{"url":"https://docs.example.org/guide/","requested_by":"pheonix","catdb":"research"}}'
    ```
 

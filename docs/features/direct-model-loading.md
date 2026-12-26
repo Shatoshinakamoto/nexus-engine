@@ -97,10 +97,11 @@ Server (Ollama- and OpenAI-compatible routes):
 ```bash
 nexus-runtime serve --models-dir ./models
 curl -s localhost:11436/api/tags          # direct models show "format": "ollama-direct", "gguf-direct", ...
-curl -s localhost:11436/api/show -d '{"model":"ollama--qwen2.5--0.5b"}'   # architecture, context length, capabilities
-curl -s localhost:11436/api/generate -d '{"model":"ollama--qwen2.5--0.5b"}'                 # load only (Ollama semantics)
-curl -s localhost:11436/api/generate -d '{"model":"ollama--qwen2.5--0.5b","keep_alive":0}'  # unload
-curl -s localhost:11436/api/chat -d '{"model":"ollama--qwen2.5--0.5b","stream":false,
+J='Content-Type: application/json'        # the runtime answers 415 to a JSON body sent without this header
+curl -s localhost:11436/api/show -H "$J" -d '{"model":"ollama--qwen2.5--0.5b"}'   # architecture, context length, capabilities
+curl -s localhost:11436/api/generate -H "$J" -d '{"model":"ollama--qwen2.5--0.5b"}'                 # load only (Ollama semantics)
+curl -s localhost:11436/api/generate -H "$J" -d '{"model":"ollama--qwen2.5--0.5b","keep_alive":0}'  # unload
+curl -s localhost:11436/api/chat -H "$J" -d '{"model":"ollama--qwen2.5--0.5b","stream":false,
   "messages":[{"role":"user","content":"What is the capital of Japan?"}]}'
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" localhost:11436/v1/nexus/direct-load          # the setting
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" localhost:11436/v1/nexus/direct-load/models

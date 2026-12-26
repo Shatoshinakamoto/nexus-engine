@@ -77,7 +77,7 @@ flowchart LR
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"task":"text-to-video","prompt":"a red sports car on a coastal road, photo","frames":8,"seed":7}' \
-  http://127.0.0.1:11434/v1/nexus/video/generate | jq -r .video_base64 | base64 -d > car.gif
+  http://127.0.0.1:11436/v1/nexus/video/generate | jq -r .video_base64 | base64 -d > car.gif
 ```
 
 Image-to-video: `POST /v1/nexus/media/upload` with `content-type: image/png` (answer `sha256`), record a

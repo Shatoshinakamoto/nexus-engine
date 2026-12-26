@@ -228,11 +228,11 @@ land in `swarm/share/installed/<manifest CID>/`:
 ```bash
 nexus-share pack ./my-adapter --out ~/.config/nexus/swarm/share/packages/my-adapter --kind lora ...   # as above
 curl -s -H "Authorization: Bearer $NEXUS_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"package":"my-adapter"}' http://127.0.0.1:11435/v1/nexus/swarm/share/seed
+  -d '{"package":"my-adapter"}' http://127.0.0.1:11436/v1/nexus/swarm/share/seed
 # On another node: hand over the signed manifest text exactly as published.
 jq -Rs '{manifest: .}' manifest.json | curl -s -H "Authorization: Bearer $NEXUS_TOKEN" \
-  -H 'Content-Type: application/json' -d @- http://127.0.0.1:11435/v1/nexus/swarm/share/fetch   # 202
-curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11435/v1/nexus/swarm/share/status
+  -H 'Content-Type: application/json' -d @- http://127.0.0.1:11436/v1/nexus/swarm/share/fetch   # 202
+curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11436/v1/nexus/swarm/share/status
 ```
 
 | Route | Body | Answer |
@@ -296,13 +296,13 @@ Routes (management token):
 
 ```bash
 H="Authorization: Bearer $NEXUS_API_KEY"
-curl -s -H "$H" http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/status
+curl -s -H "$H" http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/status
 # Fetch a package by its signed manifest from IPFS gateways (202; result in status "last").
 jq -Rs '{manifest: .}' manifest.json | curl -s -H "$H" -H 'Content-Type: application/json' \
-  --data-binary @- http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/fetch
+  --data-binary @- http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/fetch
 # Pin a packed package from swarm/share/packages/<name> (pinning service and/or local Kubo import + provide).
 curl -s -H "$H" -H 'Content-Type: application/json' -d '{"package":"my-adapter"}' \
-  http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/pin
+  http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/pin
 ```
 
 The fetch looks up providers of the package root, tries the configured gateways and then those routing found (at
@@ -370,7 +370,7 @@ and whether it worked. Each sync asks the hub's `GET /v1/embodied/hub` and keeps
 worked". The desktop collects no second vote for these kinds. A hub without a commons is not an error.
 
 ```bash
-H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11434/v1/nexus/swarm/share/hub
+H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11436/v1/nexus/swarm/share/hub
 curl -s -H "$H" -H 'Content-Type: application/json' -d '{"url":"https://hub.example.org"}' "$B/settings"
 curl -s -H "$H" -H 'Content-Type: application/json' -d '{}' "$B/sync"
 curl -s -H "$H" "$B/status"
@@ -426,7 +426,7 @@ The closed button says how many filters are set ("More filters (2 set)"), so a n
 everything.
 
 ```bash
-H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11434/v1/nexus/swarm/share
+H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11436/v1/nexus/swarm/share
 # Basic: adapters for the models I have, smallest first.
 curl -s -H "$H" "$B/search?fits=mine&sort=smallest"
 # Common: MIT adapters under 64 MiB.

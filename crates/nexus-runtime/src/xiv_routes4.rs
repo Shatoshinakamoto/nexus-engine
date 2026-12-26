@@ -586,6 +586,14 @@ pub async fn handle_multi_teacher(
     if req.probes.iter().any(|p| p.is_empty() || p.len() > 4096) {
         return err(StatusCode::BAD_REQUEST, "probes must be 1..=4096 bytes");
     }
+    // SECURITY: the questions pass the content check of the chat routes before a model is loaded (CWE-693).
+    for p in &req.probes {
+        if let Err(e) =
+            crate::server::gate_chat_text(&state, p, crate::media_content_gate::Stage::Prompt).await
+        {
+            return e.into_response();
+        }
+    }
     let domain = req.domain.clone().unwrap_or_else(|| "multi-teacher".into());
     if !(1..=64).contains(&domain.len())
         || !domain
@@ -635,6 +643,15 @@ pub async fn handle_multi_teacher(
         Ok(Err(e)) => return crate::server::api_error_response(e),
         Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "teacher task failed"),
     };
+    // SECURITY: every answer is checked before it is returned, stored as a data row or learned from.
+    for text in outs.iter().flatten() {
+        if let Err(e) =
+            crate::server::gate_chat_text(&state, text, crate::media_content_gate::Stage::Output)
+                .await
+        {
+            return e.into_response();
+        }
+    }
     let sha = |parts: &[&[u8]]| {
         let mut h = Sha256::new();
         for p in parts {

@@ -408,7 +408,7 @@ export function validateVideoAudioJobRequest(req: VideoAudioJobRequest): {
     return { ok: false, error: "Frame rate must be between 1.0 and 30.0 fps.", postProcessNotes: [] };
   }
   const postProcessNotes = (req.postProcess ?? []).map((step) =>
-    step === "frame-interpolation" ? "frame-interpolation: Planned" : "upscale: compatible G4 post-process",
+    step === "frame-interpolation" ? "frame-interpolation: Planned" : "upscale: compatible post-process",
   );
   return { ok: true, postProcessNotes };
 }

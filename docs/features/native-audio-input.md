@@ -93,7 +93,8 @@ nexus-runtime run ~/models/voxtral-mini-3b-gguf/Voxtral-Mini-3B-2507-Q4_K_M.gguf
   --audio speech.wav --prompt "Transcribe this audio exactly." --temperature 0
 
 # 3. Server: OpenAI shape (put the GGUF and its mmproj in the models folder).
-curl -s localhost:11434/v1/chat/completions -H 'Content-Type: application/json' -d '{
+nexus-runtime serve --models-dir ~/models &
+curl -s localhost:11436/v1/chat/completions -H 'Content-Type: application/json' -d '{
   "model": "Voxtral-Mini-3B-2507-Q4_K_M", "temperature": 0, "messages": [{"role": "user", "content": [
     {"type": "input_audio", "input_audio": {"data": "'"$(base64 -w0 speech.wav)"'", "format": "wav"}},
     {"type": "text", "text": "What is the speaker asking for?"}]}]}'

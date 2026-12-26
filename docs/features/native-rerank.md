@@ -67,7 +67,8 @@ No new dependencies, no `unsafe`, no network access at run time.
 # 1. Put a reranker GGUF in the models folder (direct load, no conversion), e.g. made with llama.cpp's converter:
 #    python convert_hf_to_gguf.py ms-marco-MiniLM-L6-v2 --outtype f32 --outfile ms-marco-MiniLM-L6-v2.f32.gguf
 # 2. Serve and rerank (Cohere / Jina shape):
-curl -s localhost:11434/v1/rerank -H 'content-type: application/json' -d '{
+nexus-runtime serve --models-dir ~/models &
+curl -s localhost:11436/v1/rerank -H 'content-type: application/json' -d '{
   "model": "ms-marco-MiniLM-L6-v2.f32",
   "query": "What is the capital of France?",
   "documents": ["Paris is the capital of France.", "Bananas are rich in potassium."],
