@@ -1,0 +1,135 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.19s
+     Running unittests src/lib.rs (target/debug/build/nexus-distil/5ca4f74a9289b5bb/out/nexus_distil-5ca4f74a9289b5bb)
+
+running 78 tests
+test answers::tests::better_needs_the_proof_a_teacher_needs ... ok
+test answers::tests::one_answer_of_twenty_decides_nothing ... ok
+test answers::tests::rows_for_a_gain_follow_the_paired_test ... ok
+test answers::tests::the_integer_rule_is_the_wilson_bound ... ok
+test advert::tests::fields_outside_their_range_are_not_signed ... ok
+test auto::tests::demand_moves_the_order_between_axes ... ok
+test auto::tests::finished_lessons_are_not_repeated_unless_a_stranger_claims_them ... ok
+test answers::tests::a_simulation_agrees_with_the_row_counts ... ok
+test auto::tests::licences_block_and_never_reorder_silently ... ok
+test claim::tests::a_job_with_a_score_only_goes_to_a_machine_that_showed_it ... ok
+test claim::tests::a_result_or_verdict_cannot_contradict_its_numbers ... ok
+test claim::tests::a_result_must_come_from_the_machine_that_claimed ... ok
+test claim::tests::the_last_rows_are_held_out_and_the_first_keep_their_bytes ... ok
+test auto::tests::the_largest_saving_comes_first_and_the_mode_follows_the_vocabulary ... ok
+test claim::tests::only_a_live_claim_of_an_allowed_machine_holds ... ok
+test advert::tests::an_advert_opens_as_signed_and_not_after_a_change ... ok
+test handover::tests::a_weak_one_time_key_is_refused ... ok
+test handover::tests::a_huge_header_length_is_refused_before_it_is_read ... ok
+test handover::tests::a_package_for_another_key_job_or_sender_is_refused ... ok
+test handover::tests::data_that_is_not_what_the_job_signed_is_never_sealed_or_kept ... ok
+test claim::tests::the_provider_with_the_best_record_gets_the_job ... ok
+test handover::tests::statements_for_the_go_reader ... ok
+test handover::tests::the_data_key_file_is_private_whole_and_tied_to_its_statement ... ok
+test handover::tests::hybrid_signatures_work_and_the_pq_policy_is_enforced ... ok
+test handover::tests::every_changed_byte_region_is_refused_and_leaves_nothing ... ok
+test handover::tests::the_job_rules_hold_on_the_provider_side_too ... ok
+test handover::tests::the_key_depends_on_both_secrets_and_on_the_header ... ok
+test handover::tests::two_packages_of_the_same_data_share_no_key ... ok
+test handover::tests::wipe_only_removes_the_data_of_its_job ... ok
+test ledger::tests::a_gap_waits_and_does_not_count ... ok
+test handover::tests::the_requester_refuses_before_reading_the_data ... ok
+test ledger::tests::a_wrong_predecessor_or_backdated_record_breaks_the_chain ... ok
+test ledger::tests::edited_or_renamed_files_are_skipped_and_stop_signing ... ok
+test ledger::tests::lineage_counts_generations_and_ends_on_circles ... ok
+test ledger::tests::only_other_admitted_keys_confirm_a_result ... ok
+test handover::tests::round_trip_at_every_chunk_edge ... ok
+test ledger::tests::rewriting_history_is_proven_the_same_way_everywhere ... ok
+test ledger::tests::records_merge_in_any_order ... ok
+test licence::tests::gemma_terms_travel_and_need_a_yes ... ok
+test licence::tests::llama_and_qwen_keep_their_naming_rule ... ok
+test licence::tests::open_licences_share_and_keep_notices ... ok
+test licence::tests::restricted_weights_stay_local ... ok
+test licence::tests::unknown_or_hosted_teachers_are_refused ... ok
+test licence::tests::every_listed_licence_gets_a_decision ... ok
+test offers::tests::a_job_that_asks_for_a_score_takes_no_offer_without_proof ... ok
+test overlap::tests::copies_are_found_despite_case_punctuation_and_wrapping ... ok
+test overlap::tests::languages_without_spaces_are_checked ... ok
+test overlap::tests::questions_come_from_the_usual_shapes_or_the_file_is_refused ... ok
+test offers::tests::data_goes_only_to_a_machine_whose_whole_offer_holds ... ok
+test overlap::tests::similar_topics_are_not_copies ... ok
+test overlap::tests::word_borders_count ... ok
+test priority::tests::bad_numbers_are_refused ... ok
+test priority::tests::cost_matches_a_hand_calculation ... ok
+test priority::tests::small_models_and_busy_task_classes_come_first ... ok
+test overlap::tests::rows_are_reported_by_number_and_size_is_capped ... ok
+test priority::tests::the_best_student_wins_not_the_best_teacher ... ok
+test record::tests::a_check_cannot_contradict_its_numbers ... ok
+test record::tests::a_plan_must_be_proven_by_its_own_numbers ... ok
+test record::tests::an_audit_recomputes_the_choice ... ok
+test record::tests::chain_fields_are_checked ... ok
+test record::tests::kept_needs_a_passed_gate ... ok
+test ledger::tests::a_lock_held_for_an_instant_does_not_fail_the_open ... ok
+test record::tests::row_by_row_answers_decide_the_gate ... ok
+test record::tests::records_round_trip_and_carry_their_kind_in_the_signature ... ok
+test select::tests::a_small_lead_or_an_even_split_is_too_close ... ok
+test select::tests::different_setups_or_data_are_not_compared ... ok
+test record::tests::vectors_for_the_go_reader ... ok
+test select::tests::each_axis_has_its_own_teacher ... ok
+test select::tests::few_items_never_choose_a_teacher ... ok
+test select::tests::proof_rule_edges ... ok
+test select::tests::tampered_records_never_load ... ok
+test select::tests::the_better_model_teaches_whatever_order_records_arrive_in ... ok
+test service::tests::bad_fields_are_refused ... ok
+test service::tests::only_the_right_machine_may_train ... ok
+test service::tests::the_data_class_decides_where_a_job_may_go ... ok
+test select::tests::network_decisions_need_a_second_agreeing_producer ... ok
+test record::tests::every_edited_byte_is_refused ... ok
+test ledger::tests::the_store_survives_a_restart_and_a_clock_set_back ... ok
+
+test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running unittests src/bin/nexus-distil.rs (target/debug/build/nexus-distil/0b79804b58f5d55d/out/nexus_distil-0b79804b58f5d55d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/build/nexus-distil/58de5a10eaaf6b5e/out/cli-58de5a10eaaf6b5e)
+
+running 8 tests
+test a_teacher_whose_terms_forbid_it_never_teaches ... ok
+test hostile_input_and_wrong_usage_are_refused ... ok
+test the_rows_for_a_gain_are_named_before_the_lesson ... ok
+test too_few_wins_plan_nothing ... ok
+test training_text_that_repeats_the_benchmark_is_found ... ok
+test a_pair_goes_from_scores_to_a_confirmed_result_on_two_machines ... ok
+test training_data_reaches_one_named_provider_sealed_and_is_wiped_after ... ok
+test claims_decide_which_provider_gets_the_data ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+   Doc-tests nexus_distil
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
