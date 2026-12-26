@@ -22,6 +22,7 @@ pub mod advert;
 pub mod answers;
 pub mod auto;
 pub mod claim;
+pub mod demand;
 pub mod effect;
 pub mod files;
 pub mod handover;

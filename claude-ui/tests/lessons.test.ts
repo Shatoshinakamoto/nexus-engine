@@ -35,6 +35,8 @@ test("a kept lesson is not called better unless the answers prove it", () => {
 
 test("every other outcome has words, unknown codes stay short", () => {
   assert.match(outcomeText({ at: 1, state: "on_battery" }), /battery/);
+  assert.match(outcomeText({ at: 1, state: "nothing_to_do", demand_file: "unusable" }), /needs a lesson\. The file .* has no usable numbers/);
+  assert.doesNotMatch(outcomeText({ at: 1, state: "nothing_to_do", demand_file: "used" }), /The file/);
   assert.match(outcomeText({ at: 1, state: "dropped", reason: "answers_got_worse" }), /not kept, because its answers got worse/);
   assert.equal(outcomeText({ at: 1, state: "failed", reason: "lesson_failed" }), "Stopped: the lesson failed; the runtime's log says why.");
   for (const code of ["__proto__", "constructor", "toString"]) assert.equal(typeof outcomeText({ at: 1, state: code }), "string");

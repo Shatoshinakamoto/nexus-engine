@@ -9,6 +9,7 @@
 - `nexus-distil effect` compares benchmark runs of a model without and with an adapter, question by question, on the taught skill and at least one other, and signs `better`, `worse` or `no_clear_difference`. `audit --effect` recomputes it ([how to](commands/nexus-distil.md#before-and-after)).
 - `nexus-distil share` prepares an accepted adapter for the community hub: README with the signed numbers, licence text and records. It warns that training text can be read back out of an adapter and asks for a second yes unless the data was public.
 - Gate [`dst_effect_real.sh`](commands/dst-effect-real.md).
+- `distil-auto` and the lessons in the server can take the skill first that a gateway is asked for most: `demand_file` names what `p2pai train demand` wrote ([how to](commands/distil-auto.md#what-a-gateway-is-asked-for-most)).
 
 ### Changed
 - `nexus-distil claims` and `release` no longer give a job to a machine that already delivered an adapter for the same training (`trained_it_before`); `--again` allows it.
