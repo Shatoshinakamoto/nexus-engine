@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 12 |
 
-**Features tracked:** 38 · **HTTP routes:** 599 (`86` proxy + `513` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 604 (`86` proxy + `518` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -558,6 +558,8 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/self-train/unlearn` | yes |
 | `POST /v1/nexus/grow/determined-size` | yes |
 | `GET /v1/nexus/training/passive` | yes |
+| `GET /v1/nexus/training/lessons` | yes |
+| `GET /v1/nexus/training/orders` | yes |
 | `GET /v1/nexus/training/runs` | yes |
 | `GET /v1/nexus/network/training` | yes |
 | `GET /v1/nexus/swarm/status` | yes |
@@ -584,9 +586,12 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/swarm/share/keep` | yes |
 | `POST /v1/nexus/swarm/share/keep/stop` | yes |
 | `POST /v1/nexus/swarm/share/keepers` | yes |
+| `POST /v1/nexus/swarm/share/needed` | yes |
+| `POST /v1/nexus/swarm/share/keep/help` | yes |
 | `POST /v1/nexus/swarm/share/space` | yes |
 | `GET /v1/nexus/swarm/share/related` | yes |
 | `GET /v1/nexus/swarm/share/collection` | yes |
+| `GET /v1/nexus/swarm/share/hardware` | yes |
 | `POST /v1/nexus/swarm/share/report` | yes |
 | `GET /v1/nexus/swarm/share/installed` | yes |
 | `POST /v1/nexus/swarm/share/use` | yes |
@@ -679,4 +684,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 599 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 604 routes and 13 CLI commands documented.

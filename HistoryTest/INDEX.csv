@@ -2869,14 +2869,24 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_163138Z_ci_661ff43,2026-12-26T16:31:38Z,ci,661ff43,,cloud container,pass,,,,"End-to-end tiers 1 and 2 with keeping items, on the merge with #599"
 2026-12-26_163921Z_e2e_1b4a4da,2026-12-26T16:39:21Z,e2e,1b4a4da,,cloud container,pass,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
 2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
+2026-12-26_164220Z_distil-effect_64beeaf,2026-12-26T16:42:20Z,distil-effect,64beeaf,,cloud container,pass,5,0,,Public benchmarks without and with the adapter of the kept pilot lesson: worse at maths
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
+2026-12-26_170159Z_desktop_2421b5a,2026-12-26T17:01:59Z,desktop,2421b5a,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
+2026-12-26_170159Z_distil_2421b5a,2026-12-26T17:01:59Z,distil,2421b5a,,cloud container,pass,103,0,0,"Distillation and LoRA records: repeat, effect, share"
+2026-12-26_170654Z_e2e_2421b5a,2026-12-26T17:06:54Z,e2e,2421b5a,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
 2026-12-26_171135Z_runtime_487f893,2026-12-26T17:11:35Z,runtime,487f893,claude/project-thread-1v2ag8,cloud container,pass,1825,0,10,"Runtime, hub library and runtime HTTP tests: collections, works with, quant tag, reports"
 2026-12-26_171136Z_desktop_487f893,2026-12-26T17:11:36Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,pass,890,0,2,"Desktop window: parity fixtures, type check, build and unit tests"
 2026-12-26_171229Z_desktop_487f893,2026-12-26T17:12:29Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,pass,429,0,0,"The window in a real browser, light and dark: collections, works with, report form"
 2026-12-26_171229Z_desktop_487f893-2,2026-12-26T17:12:29Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,fail,874,1,20,Desktop core: all tests
+2026-12-26_171343Z_distil_e98924c,2026-12-26T17:13:43Z,distil,e98924c,,cloud container,pass,103,0,0,"Distillation and LoRA records: repeat, effect, share"
+2026-12-26_171345Z_e2e_e98924c,2026-12-26T17:13:45Z,e2e,e98924c,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
+2026-12-26_171409Z_lora-service_e98924c,2026-12-26T17:14:09Z,lora-service,e98924c,,cloud container,invalid,,,,"INVALID (The system stopped the compiler (signal 9, out of memory: two compilers of about 5 GB each beside a running benchmark). No test ran. Repeated with one compiler at a time: 2026-12-26_172244Z_l"
+2026-12-26_171615Z_desktop_e98924c,2026-12-26T17:16:15Z,desktop,e98924c,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
 2026-12-26_171818Z_desktop_5c8de66,2026-12-26T17:18:18Z,desktop,5c8de66,claude/project-thread-1v2ag8,cloud container,fail,12,1,0,Desktop core: the parity test again after the order of one table was repaired
+2026-12-26_171842Z_lint_e98924c,2026-12-26T17:18:42Z,lint,e98924c,,cloud container,pass,,,,Format and clippy for the whole workspace
 2026-12-26_171848Z_desktop_a42bfc1,2026-12-26T17:18:48Z,desktop,a42bfc1,claude/project-thread-1v2ag8,cloud container,pass,13,0,0,"Desktop core: the parity test again, order repaired"
+2026-12-26_172244Z_lora-service_e98924c,2026-12-26T17:22:44Z,lora-service,e98924c,,cloud container,pass,1878,0,13,"nexus-runtime: lessons inside the server, second provider, compared adapters"
 2026-12-26_172255Z_share_a42bfc1,2026-12-26T17:22:55Z,share,a42bfc1,claude/project-thread-1v2ag8,cloud container,fail,83,1,0,"Two real runtimes and a real hub: collections, works with, reports, and all earlier checks"
 2026-12-26_172514Z_share_acf54d7,2026-12-26T17:25:14Z,share,acf54d7,claude/project-thread-1v2ag8,cloud container,fail,,,,Hub library: all tests
 2026-12-26_172524Z_share_acf54d7,2026-12-26T17:25:24Z,share,acf54d7,claude/project-thread-1v2ag8,cloud container,pass,105,0,0,"Two real runtimes and a real hub: collections, works with, reports, and all earlier checks"
@@ -2887,3 +2897,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_173316Z_ci_0941190,2026-12-26T17:33:16Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,pass,,,,"Clippy over the whole workspace, warnings are errors"
 2026-12-26_173325Z_share_0941190,2026-12-26T17:33:25Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,238,0,0,Users of the hub library: distillation and benchmark crates
 2026-12-26_173534Z_share_0941190,2026-12-26T17:35:34Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,112,0,0,"Real runtime gates: newer versions, keys, publishing"
+2026-12-26_174318Z_distil_d615c74,2026-12-26T17:43:18Z,distil,d615c74,,cloud container,pass,103,0,0,Distillation and LoRA records: one release for the command and the desktop
+2026-12-26_174333Z_lora-service_d615c74,2026-12-26T17:43:33Z,lora-service,d615c74,,cloud container,invalid,1875,6,13,"INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a"
+2026-12-26_180808Z_distil_64beeaf,2026-12-26T18:08:08Z,distil,64beeaf,,cloud container,pass,105,0,0,Distillation and LoRA records with the gateway's demand
+2026-12-26_181328Z_lora-service_64beeaf,2026-12-26T18:13:28Z,lora-service,64beeaf,,cloud container,pass,1881,0,13,"nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8), lessons by demand"
+2026-12-26_182324Z_desktop_64beeaf,2026-12-26T18:23:24Z,desktop,64beeaf,,cloud container,pass,51,0,0,NEXUS Desktop: where to train a LoRA adapter (LTS-8)
+2026-12-26_182752Z_e2e_64beeaf,2026-12-26T18:27:52Z,e2e,64beeaf,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
+2026-12-26_182939Z_lint_64beeaf,2026-12-26T18:29:39Z,lint,64beeaf,,cloud container,pass,,,,Format and clippy for the whole workspace
+2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
+2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
