@@ -7,7 +7,7 @@
  * Dependencies: types only.
  */
 
-import type { NewSchedule, Schedule, WorkspaceFail } from "./types";
+import type { NewSchedule, OwnAgent, Schedule, WorkspaceFail } from "./types";
 
 const PICTURES: Readonly<Record<string, string>> = {
   out_00000000000000a1: "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAABQElEQVR42u3ULU4EQRSF0VoGi0IgEB0UCkUQI8gEMYIQxAiWgUQikUjkSCTbAIEcUvx08V515STfAm6OuOXt4kSVCgJAgAABAgRoWKDX1akqAQIECBAgQIDGBdpdnqkSIECAAAECBGhcoJerc1UCBAgQIECAAI0L9LxZqRIgQIAAAQIEaG7vu/V+XQA9Xa8T+9Jlv8SFpX+dXKPSP00uU1mQTopRWZZOvBGgnoCa6AQbAfoO6PF2E1NDnc9iZgMCtAig5jphRoAAAXLSqSf9sL2JqTlQzGxAgJYC1NYobDOgnoBaGUUOjgaabxS8NgFojlH81HJ/t03pDzopO9OAfmuUNTIT6IdMufPygTqvHBxOqgQIEKB/BjqaVAkQIECAAAECNDDQ8aRKgAABAgQIEKCBgaZJlQABAgQIECBAw/YB0lAAOMuomfsAAAAASUVORK5CYII=",
@@ -54,6 +54,7 @@ export function createStudioDemo() {
     job(3, "image", "sd-turbo", "completed", 1, 1, "renders", 60, { output_id: "out_00000000000000a2" }),
   ];
   let schedules: Schedule[] = [];
+  let agents: OwnAgent[] = [];
   let made = 0;
   const now = () => Math.floor(Date.now() / 1000);
   const fail = (error: string): WorkspaceFail => ({ ok: false, error, code: "E_BAD_REQUEST" });
@@ -130,26 +131,61 @@ export function createStudioDemo() {
       if (j) Object.assign(j, { state, updated_at: new Date().toISOString(), error: undefined });
       return j ? { job: j } : null;
     },
+    ownAgents: {
+      list: () => ({ ok: true as const, agents }),
+      save(a: OwnAgent) {
+        if (!a.name.trim() || !a.instructions.trim()) return fail("Give the agent a name and say how it should work.");
+        const slug = a.slug || `my-${a.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+        agents = [...agents.filter((o) => o.slug !== slug), { ...a, slug }];
+        return { ok: true as const, slug };
+      },
+      remove(slug: string) {
+        agents = agents.filter((a) => a.slug !== slug);
+        return { ok: true as const };
+      },
+    },
     schedules: {
       list: () => ({ ok: true as const, running: false, now: now(), schedules }),
       add(r: NewSchedule) {
-        const m = /^(\d+)([mhd])$/.exec(r.every);
+        const once = r.every === "once";
+        const m = /^(\d+)([mhd])$/.exec(once ? "30d" : r.every);
         if (!m || !r.task.trim() || !r.folder.trim()) return fail("Describe the task, the folder and how often.");
-        const every_secs = Number(m[1]) * { m: 60, h: 3600, d: 86400 }[m[2] as "m" | "h" | "d"];
+        const everySecs = Number(m[1]) * { m: 60, h: 3600, d: 86400 }[m[2] as "m" | "h" | "d"];
+        const own = agents.find((a) => a.slug === r.agent);
+        if (r.agent && !own) return fail("There is no such agent.");
         const id = String(++made).padStart(12, "0");
         // The demo runs nothing, so a schedule that starts "right away" stays due and says so.
-        schedules = [...schedules, { id, task: r.task, endpoint: "http://127.0.0.1:11436", model: r.model ?? "demo-small", root: r.folder, mode: r.mode, max_steps: r.maxSteps ?? 20, every_secs, next_at: now() + (r.now ? 0 : every_secs), paused: false, runs: [] }];
+        schedules = [
+          ...schedules,
+          {
+            id,
+            task: r.task,
+            endpoint: "http://127.0.0.1:11436",
+            model: r.model ?? "demo-small",
+            root: r.folder,
+            mode: r.mode,
+            maxSteps: r.maxSteps ?? 20,
+            check: [],
+            everySecs,
+            nextAt: now() + (r.now || once ? 0 : everySecs),
+            paused: false,
+            created: now(),
+            runs: [],
+            once,
+            agent: own ? { name: own.name, instructions: own.instructions } : null,
+          },
+        ];
         return { ok: true as const, id };
       },
       change(id: string, action: "pause" | "resume" | "remove" | "runNow") {
         const s = schedules.find((x) => x.id === id);
         if (!s) return fail("no such schedule");
         if (action === "remove") schedules = schedules.filter((x) => x !== s);
-        else if (action === "runNow") schedules = schedules.map((x) => (x === s ? { ...x, next_at: now() } : x));
+        else if (action === "runNow") schedules = schedules.map((x) => (x === s ? { ...x, nextAt: now() } : x));
         else schedules = schedules.map((x) => (x === s ? { ...x, paused: action === "pause" } : x));
         return { ok: true as const };
       },
-      tick: () => ({ ok: true as const, running: false, started: 0, waiting: schedules.some((s) => !s.paused && s.next_at <= now()) ? ("runtime" as const) : null }),
+      tick: () => ({ ok: true as const, running: false, started: 0, waiting: schedules.some((s) => !s.paused && s.nextAt <= now()) ? ("runtime" as const) : null }),
     },
   };
 }

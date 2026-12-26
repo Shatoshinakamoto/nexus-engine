@@ -58,7 +58,7 @@ export const PLACES: Readonly<Record<Area, TabGroup>> = {
   workflows: {
     view: "workflows",
     title: "Workflows",
-    tabs: { build: "Build and run", v1: "Job records", saved: "Saved", templates: "Templates", scheduled: "Scheduled", missions: "Missions", macros: "Macros", loop: "Loop Engineering", history: "History" },
+    tabs: { build: "Build and run", v1: "Job records", saved: "Saved", templates: "Templates", scheduled: "Scheduled", agents: "My agents", missions: "Missions", macros: "Macros", loop: "Loop Engineering", history: "History" },
   },
   memory: { view: "memory", title: "Memory", tabs: { memories: "Memories", failures: "Failures", artifacts: "Airlock", graph: "Task graph", training: "Training data", storage: "Storage" } },
   runtime: {

@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 131] = [
+pub const BRIDGE_METHODS: [&str; 134] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -120,6 +120,10 @@ pub const BRIDGE_METHODS: [&str; 131] = [
     "schedules.add",
     "schedules.change",
     "schedules.tick",
+    // UIX-18: the person's own agents (saving runs nothing).
+    "ownAgents.list",
+    "ownAgents.save",
+    "ownAgents.remove",
     // NTI-78: browser agent runs from the desktop (native dialogs for the start and every risky action).
     "browse.start",
     "browse.status",

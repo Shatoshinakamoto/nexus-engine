@@ -1,3 +1,14 @@
+## 2026-12-26 - NEXUS Desktop: your own agents, and tasks that run once
+
+### Added
+- Workflows › My agents: make an agent from a starting point, give it a task, or chat with it ([page](features/my-agents.md), `UIX-18`).
+- A task can run only once. `nexus --agent my-NAME` works as one of your agents, and `nexus agents` lists them.
+- [Design for several people on one computer](roadmap/SHARED-COMPUTER-DESIGN.md) (`UIX-21`; nothing built yet).
+
+### Fixed
+- Workflows › Scheduled showed no interval and no next time in the packaged app, because the page read other names than the app sent. One example file now holds both to the same names.
+- A long task in a script such as Cyrillic or Chinese was refused as too large.
+
 ## 2026-12-26 - NEXUS Desktop: chat projects, your own photos, text from pictures, memory for models
 
 ### Added

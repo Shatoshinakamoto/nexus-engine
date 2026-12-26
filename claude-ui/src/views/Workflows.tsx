@@ -28,6 +28,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtDuration, fmtRelative } from "../components/ui";
+import { MyAgents } from "../components/MyAgents";
 import { ScheduledTasks } from "../components/ScheduledTasks";
 import { SchemaForm } from "../components/SchemaForm";
 import { WorkflowRunForm } from "../components/WorkflowRunForm";
@@ -1141,8 +1142,10 @@ function WorkflowJobRecords() {
 }
 
 export function WorkflowsView() {
-  const [tab, setTab] = useTab<"build" | "v1" | "saved" | "templates" | "scheduled" | "missions" | "macros" | "loop" | "history">("workflows", "build");
+  const [tab, setTab] = useTab<"build" | "v1" | "saved" | "templates" | "scheduled" | "agents" | "missions" | "macros" | "loop" | "history">("workflows", "build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
+  // The own agent that the task form starts with (My agents › Give it a task).
+  const [doer, setDoer] = useState("");
   const { store, save } = useWorkflowStore();
   // The small form of one saved workflow or template, shown above the list it was opened from.
   const [form, setForm] = useState<SavedWorkflow | null>(null);
@@ -1172,6 +1175,7 @@ export function WorkflowsView() {
           { value: "saved", label: "Saved", count: store.items.length },
           { value: "templates", label: "Templates", count: TEMPLATES.length },
           { value: "scheduled", label: "Scheduled" },
+          { value: "agents", label: "My agents" },
           { value: "missions", label: "Missions", count: store.missions?.length ?? 0 },
           { value: "macros", label: "Macros", count: store.macros?.length ?? 0 },
           { value: "loop", label: "Loop Engineering" },
@@ -1180,7 +1184,15 @@ export function WorkflowsView() {
       />
       {form && (tab === "saved" || tab === "templates") ? <RunForm key={form.id} workflow={form} onRun={recordRun} onEdit={() => open(form)} onClose={() => setForm(null)} /> : null}
       {tab === "build" ? <Builder key={loaded.key} initial={loaded.wf} onRun={recordRun} store={store} save={save} /> : null}
-      {tab === "scheduled" ? <ScheduledTasks /> : null}
+      {tab === "scheduled" ? <ScheduledTasks agent={doer} /> : null}
+      {tab === "agents" ? (
+        <MyAgents
+          onTask={(slug) => {
+            setDoer(slug);
+            setTab("scheduled");
+          }}
+        />
+      ) : null}
       {tab === "v1" ? <WorkflowJobRecords /> : null}
       {tab === "saved" ? <SavedList onLoad={open} onForm={setForm} store={store} save={save} /> : null}
       {tab === "templates" ? (

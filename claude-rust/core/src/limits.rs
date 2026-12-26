@@ -55,6 +55,10 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "catdb.teachFile" => 3 * MIB + 512 * KIB,
         // Read aloud: at most 1000 characters (up to 4 bytes each) plus JSON.
         "voice.speak" => 16 * KIB,
+        // UIX-18: a task of at most 2,000 characters and a folder; an agent with 8,000 characters of instructions
+        // (four bytes each at most) and a folder.
+        "schedules.add" => 24 * KIB,
+        "ownAgents.save" => 64 * KIB,
         _ => DEFAULT_PAYLOAD_BYTES,
     }
 }

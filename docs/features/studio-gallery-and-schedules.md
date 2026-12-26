@@ -14,7 +14,7 @@ These things needed a terminal or were not possible. Now each has a screen.
 | Studio › Create › Picture | Create a picture, change one that NEXUS made, or say in words what should change. More settings: what to avoid, sampler, style add-ons (LoRA). |
 | Studio › Gallery | Every picture, sound, clip and text the runtime kept. Open, compare two, use the settings again, save a copy, check its origin, delete. |
 | Activity › Running | Conversions, merges, training, downloads into the runtime, pictures, music and speech in one list, with progress, Stop and Try again. |
-| Workflows › Scheduled | Tasks that the agent does alone, every hour, day or week. Pause, run now, read what each run did and what was refused. |
+| Workflows › Scheduled | Tasks that an agent, also [one of your own](my-agents.md), does alone, once or every hour, day or week. Pause, run now, read what each run did and what was refused. |
 
 ## 2. How it works
 

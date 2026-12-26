@@ -2310,6 +2310,11 @@ export function createMockBridge(): Bridge {
       change: (id, action) => delay(studio.schedules.change(id, action)),
       tick: () => delay(studio.schedules.tick()),
     },
+    ownAgents: {
+      list: () => delay(studio.ownAgents.list()),
+      save: (a) => delay(studio.ownAgents.save(a)),
+      remove: (slug) => delay(studio.ownAgents.remove(slug)),
+    },
     usage: {
       summary: (days) =>
         delay({

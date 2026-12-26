@@ -3,7 +3,7 @@
 //! Purpose: the "Scheduled tasks" screen of NEXUS Desktop (roadmap UIX-18, PAR-D4; the engine is NTI-63,
 //! crate::schedule). Four methods on the same `<data>/cli/schedules.json` that `nexus schedule` uses:
 //! - `schedules.list`: every schedule with its runs, what waits, and whether a run goes on now;
-//! - `schedules.add {task, folder, model?, every, mode, maxSteps?, now?}`: asks in a native dialog, then saves;
+//! - `schedules.add {task, folder, model?, every, mode, maxSteps?, now?, agent?}`: asks in a native dialog, then saves;
 //! - `schedules.change {id, action}`: `pause`, `resume`, `remove` or `runNow`;
 //! - `schedules.tick`: starts the due ones in the background (the window calls it once a minute while it is open).
 //! Inputs: window payloads (untrusted), the schedules file (the person's own). Outputs: `{ok, ...}` envelopes.
@@ -12,6 +12,8 @@
 //! - Nothing new is scheduled without "Schedule" in the native dialog, which shows the whole task, the folder, the
 //!   model, the interval and what the agent may do (CWE-862, CWE-451, NIST AC-3). `tick` and `runNow` start only what a
 //!   person allowed that way or typed in a terminal; they take no task, folder or endpoint from the window.
+//! - `agent` names one of the person's own agents (crate::own_agents). Its instructions are read by the shell, shown whole
+//!   in the dialog and copied into the schedule, so a later change of the agent changes nothing here (CWE-367).
 //! - During a run nobody is asked: crate::schedule::Unattended answers every question "no" and lists it.
 //! - The folder passes crate::workspace::check_root (no drive, no home folder, no key folders; CWE-22, NIST AC-6). The
 //!   model runs on this computer's own runtime; the window cannot name an address (CWE-918).
@@ -22,11 +24,13 @@
 
 use super::*;
 use crate::describe::{quote, ApprovalRequest, FULL};
-use crate::schedule::{self, ScheduleStore};
+use crate::schedule::{self, ScheduleStore, TaskAgent};
 use std::sync::atomic::AtomicBool;
 
 /// Longest task the window may send, in characters (it must fit the native dialog).
 const MAX_TASK_CHARS: usize = 2_000;
+/// Instructions of an agent with more lines than this are shown as one quoted text, so that they fit the dialog.
+const MAX_AGENT_LINES: usize = 40;
 /// Steps of a run when the window names none.
 const DEFAULT_STEPS: u64 = 20;
 
@@ -61,6 +65,10 @@ pub(crate) struct NewSchedule {
     pub mode: String,
     pub max_steps: u64,
     pub now: bool,
+    /// `every` was "once".
+    pub once: bool,
+    /// Id of an own agent, or None for the plain agent.
+    pub agent: Option<String>,
 }
 
 /// Checks a `schedules.add` payload.
@@ -68,7 +76,7 @@ pub(crate) struct NewSchedule {
 /// Security: allow-list validation at the trust boundary (CWE-20, ASVS V5.1): unknown keys, wrong types, control
 /// characters and values out of range refuse the whole request.
 pub(crate) fn check_add(p: &Value) -> Result<NewSchedule, String> {
-    const KEYS: [&str; 7] = ["task", "folder", "model", "every", "mode", "maxSteps", "now"];
+    const KEYS: [&str; 8] = ["task", "folder", "model", "every", "mode", "maxSteps", "now", "agent"];
     let o = p.as_object().ok_or("Describe the task, the folder and how often.")?;
     if o.keys().any(|k| !KEYS.contains(&k.as_str())) {
         return Err("Unknown field in the request.".into());
@@ -85,7 +93,16 @@ pub(crate) fn check_add(p: &Value) -> Result<NewSchedule, String> {
     if model.is_some_and(|m| m.len() > 200 || m.chars().any(char::is_control)) {
         return Err("Name a model (at most 200 characters).".into());
     }
-    let every = schedule::parse_every(text("every")).map_err(|_| "Repeat every 5 minutes to 30 days.")?;
+    let once = text("every") == "once";
+    let every = match once {
+        true => schedule::MAX_EVERY,
+        false => schedule::parse_every(text("every")).map_err(|_| "Repeat every 5 minutes to 30 days.")?,
+    };
+    let agent = match o.get("agent") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) if crate::own_agents::is_own_slug(s) => Some(s.clone()),
+        Some(_) => return Err("That is not one of your agents.".into()),
+    };
     let mode = text("mode");
     if !["plan", "auto-edit"].contains(&mode) {
         return Err("Choose what the agent may do.".into());
@@ -106,7 +123,10 @@ pub(crate) fn check_add(p: &Value) -> Result<NewSchedule, String> {
         every,
         mode: mode.into(),
         max_steps,
-        now,
+        // There is no interval to wait for.
+        now: now || once,
+        once,
+        agent,
     })
 }
 
@@ -164,8 +184,19 @@ impl Bridge {
         if model.is_empty() {
             return Ok(refuse("Choose a model.", "E_BAD_REQUEST"));
         }
+        let agent = match n.agent.clone() {
+            None => None,
+            Some(slug) => {
+                let agents = self.own_agents();
+                match blocking(move || Ok(agents.get(&slug))).await? {
+                    Ok(a) => Some(TaskAgent { name: a.name, instructions: a.instructions }),
+                    Err(e) => return Ok(refuse(&e, "E_BAD_REQUEST")),
+                }
+            }
+        };
+        let when = if n.once { "one time".to_string() } else { every_words(n.every) };
         let mut detail = vec![
-            format!("When: {}, while NEXUS Desktop is open", every_words(n.every)),
+            format!("When: {when}, while NEXUS Desktop is open"),
             format!("Folder: {}", quote(&root, FULL)),
             format!("Model: {} on the NEXUS runtime; at most {} steps", quote(&model, FULL), n.max_steps),
             if n.mode == "auto-edit" {
@@ -177,14 +208,24 @@ impl Bridge {
         ];
         // SECURITY: the whole task, line by line; one that does not fit the dialog is refused there (CWE-451).
         detail.extend(n.task.lines().map(|l| quote(l, FULL)));
+        if let Some(a) = &agent {
+            detail.push(format!("Done by your agent {}, which is told:", quote(&a.name, FULL)));
+            // SECURITY: all of it, whatever its form (CWE-451).
+            if a.instructions.lines().count() > MAX_AGENT_LINES {
+                detail.push(quote(&a.instructions, FULL));
+            } else {
+                detail.extend(a.instructions.lines().map(|l| quote(l, FULL)));
+            }
+        }
         let req = ApprovalRequest {
             action: "schedules.add".into(),
             target: utf16_prefix(&root, 200),
-            title: "Run this task on a schedule?".into(),
+            title: if n.once { "Run this task?" } else { "Run this task on a schedule?" }.into(),
             detail,
             body: json!({ "task": n.task, "root": root, "model": model, "every": n.every, "mode": n.mode,
-                          "maxSteps": n.max_steps, "now": n.now }),
-            allow_label: Some("Schedule".into()),
+                          "maxSteps": n.max_steps, "now": n.now, "once": n.once,
+                          "agent": agent.as_ref().map(|a| json!({ "name": a.name, "instructions": a.instructions })) }),
+            allow_label: Some(if n.once { "Run" } else { "Schedule" }.into()),
         };
         // SECURITY: deny by default; only the person's "Schedule" in the native dialog saves it (CWE-862, NIST AC-3).
         let answer = self.deps.approvals.request(&req).await?;
@@ -194,7 +235,20 @@ impl Bridge {
         let (store, endpoint) = (self.schedules(), self.schedule_endpoint());
         blocking(move || {
             Ok(
-                match store.add(&n.task, &endpoint, &model, &root, &n.mode, n.max_steps, vec![], n.every, unix_now(), n.now) {
+                match store.add_for(
+                    agent,
+                    n.once,
+                    &n.task,
+                    &endpoint,
+                    &model,
+                    &root,
+                    &n.mode,
+                    n.max_steps,
+                    vec![],
+                    n.every,
+                    unix_now(),
+                    n.now,
+                ) {
                     Ok(id) => json!({ "ok": true, "id": id }),
                     Err(e) => refuse(&e, "E_UNAVAILABLE"),
                 },
@@ -305,12 +359,19 @@ mod tests {
             ("maxSteps", json!(61)),
             ("now", json!("yes")),
             ("model", json!("m".repeat(201))),
+            ("agent", json!("engineering-x")),
+            ("agent", json!({"instructions": "x"})),
             ("endpoint", json!("http://evil.example")),
         ] {
             let mut bad = ok.clone();
             bad[k] = v;
             assert!(check_add(&bad).is_err(), "{bad}");
         }
+        let mut one = ok;
+        one["every"] = json!("once");
+        one["agent"] = json!("my-helper");
+        let n = check_add(&one).unwrap();
+        assert!(n.once && n.now && n.agent.as_deref() == Some("my-helper"));
     }
 
     #[test]

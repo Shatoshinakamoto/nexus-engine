@@ -12,11 +12,21 @@ import type { NewSchedule, Schedule, ScheduleRun } from "../bridge/types";
 import type { Choice } from "./pickers";
 
 export const EVERY: readonly Choice[] = [
+  { value: "once", label: "Only once, now" },
   { value: "30m", label: "Every 30 minutes" },
   { value: "1h", label: "Every hour" },
   { value: "6h", label: "Every 6 hours" },
   { value: "1d", label: "Every day" },
   { value: "7d", label: "Every week" },
+];
+
+/** Suggestions for the box that takes any interval. */
+export const OTHER_EVERY: readonly Choice[] = [
+  { value: "15m", label: "Every 15 minutes" },
+  { value: "2h", label: "Every 2 hours" },
+  { value: "12h", label: "Every 12 hours" },
+  { value: "3d", label: "Every 3 days" },
+  { value: "30d", label: "Every 30 days" },
 ];
 
 /** Tasks to start from. They only read, so they are safe to try. */
@@ -55,7 +65,7 @@ export function dueWords(at: number, now: number): string {
 export function scheduleProblem(n: NewSchedule): string | null {
   if (!n.task.trim() || n.task.length > 2000) return "Describe the task in 1 to 2000 characters.";
   if (!n.folder.trim()) return "Choose the folder it works in.";
-  if (everySeconds(n.every) === null) return "Repeat every 5 minutes to 30 days, for example 30m, 6h or 1d.";
+  if (n.every !== "once" && everySeconds(n.every) === null) return "Repeat every 5 minutes to 30 days, for example 30m, 6h or 1d.";
   if (n.maxSteps !== undefined && (!Number.isInteger(n.maxSteps) || n.maxSteps < 1 || n.maxSteps > 60)) return "Steps is a whole number from 1 to 60.";
   return null;
 }
@@ -67,6 +77,9 @@ export function runWords(r: ScheduleRun): { tone: "ok" | "warn" | "danger"; text
   if (r.unanswered.length) return { tone: "warn", text: `Done, but ${r.unanswered.length} question${r.unanswered.length === 1 ? " was" : "s were"} answered no.` };
   return { tone: "ok", text: "Done." };
 }
+
+/** "every 6 hours", or "one time". */
+export const whenWords = (s: Pick<Schedule, "once" | "everySecs">) => (s.once ? "one time" : everyWords(s.everySecs));
 
 /** The newest run first. */
 export const runsOf = (s: Schedule): ScheduleRun[] => [...s.runs].reverse();

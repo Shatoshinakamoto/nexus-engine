@@ -1032,7 +1032,10 @@ export interface ScheduleRun {
   summary?: string;
 }
 
-/** A scheduled task (core/src/schedule.rs `Schedule`). Times are Unix seconds. */
+/**
+ * A scheduled task (core/src/schedule.rs `Schedule`). Times are Unix seconds. The names are the shell's own:
+ * claude-rust/parity/schedule-example.json holds both sides to them.
+ */
 export interface Schedule {
   id: string;
   task: string;
@@ -1040,16 +1043,34 @@ export interface Schedule {
   model: string;
   root: string;
   mode: string;
-  max_steps: number;
-  every_secs: number;
-  next_at: number;
+  maxSteps: number;
+  check: string[];
+  everySecs: number;
+  nextAt: number;
   paused: boolean;
+  created: number;
   runs: ScheduleRun[];
+  /** Runs one time only; it is paused once it has started. */
+  once: boolean;
+  /** The own agent that does it, as it was when the task was allowed; null for the plain agent. */
+  agent: { name: string; instructions: string } | null;
+}
+
+/** An agent the person made (core/src/own_agents.rs). `slug` is "" for a new one; "" as model or folder: chosen later. */
+export interface OwnAgent {
+  slug: string;
+  name: string;
+  description: string;
+  instructions: string;
+  model: string;
+  mode: "plan" | "auto-edit";
+  maxSteps: number;
+  folder: string;
 }
 
 export type SchedulesResult = { ok: true; running: boolean; now: number; schedules: Schedule[] } | WorkspaceFail;
 
-/** What `schedules.add` takes. `every` is `30m`, `6h` or `1d`; `plan` only reads, `auto-edit` may change files. */
+/** What `schedules.add` takes. `every` is `30m`, `6h`, `1d` or `once`; `plan` only reads, `auto-edit` may change files. */
 export interface NewSchedule {
   task: string;
   folder: string;
@@ -1058,6 +1079,8 @@ export interface NewSchedule {
   mode: "plan" | "auto-edit";
   maxSteps?: number;
   now?: boolean;
+  /** Id of an own agent that does it. */
+  agent?: string;
 }
 
 export interface Bridge extends HubBridgeParts {
@@ -1349,6 +1372,12 @@ export interface Bridge extends HubBridgeParts {
     add(req: NewSchedule): Promise<{ ok: true; id: string } | WorkspaceFail>;
     change(id: string, action: "pause" | "resume" | "remove" | "runNow"): Promise<{ ok: true } | WorkspaceFail>;
     tick(): Promise<{ ok: true; running: boolean; started: number; waiting: "runtime" | "run" | null } | WorkspaceFail>;
+  };
+  /** The person's own agents (UIX-18): words and defaults. Saving one runs nothing and grants nothing. */
+  ownAgents: {
+    list(): Promise<{ ok: true; agents: OwnAgent[] } | WorkspaceFail>;
+    save(agent: OwnAgent): Promise<{ ok: true; slug: string } | WorkspaceFail>;
+    remove(slug: string): Promise<{ ok: true } | WorkspaceFail>;
   };
   /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
   usage: {

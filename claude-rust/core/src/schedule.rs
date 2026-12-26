@@ -72,6 +72,18 @@ pub struct Schedule {
     pub paused: bool,
     pub created: u64,
     pub runs: Vec<RunRecord>,
+    /// UIX-18: the person's own agent that does it; None for the plain agent.
+    pub agent: Option<TaskAgent>,
+    /// Runs one time only: it is paused when its run starts.
+    pub once: bool,
+}
+
+/// The agent of a schedule, copied when the task was allowed, so a later change of the agent does not change what an
+/// allowed task does (CWE-367).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TaskAgent {
+    pub name: String,
+    pub instructions: String,
 }
 
 /// Parses `30m`, `2h`, `1d`, `90s` or plain seconds into seconds within [MIN_EVERY, MAX_EVERY].
@@ -138,7 +150,8 @@ impl Schedule {
         json!({"id": self.id, "task": self.task, "endpoint": self.endpoint, "model": self.model, "root": self.root,
                "mode": self.mode, "maxSteps": self.max_steps, "check": self.check, "everySecs": self.every_secs,
                "nextAt": self.next_at, "paused": self.paused, "created": self.created,
-               "runs": self.runs.iter().map(RunRecord::to_json).collect::<Vec<_>>()})
+               "runs": self.runs.iter().map(RunRecord::to_json).collect::<Vec<_>>(), "once": self.once,
+               "agent": self.agent.as_ref().map(|a| json!({"name": a.name, "instructions": a.instructions}))})
     }
 
     fn from_json(v: &Value) -> Option<Schedule> {
@@ -173,6 +186,19 @@ impl Schedule {
                 .and_then(Value::as_array)
                 .map(|a| a.iter().take(MAX_RUNS).map(RunRecord::from_json).collect())
                 .unwrap_or_default(),
+            agent: match v.get("agent") {
+                None | Some(Value::Null) => None,
+                // SECURITY: a damaged agent drops the whole entry; it never runs as another agent (CWE-636).
+                Some(a) => Some(TaskAgent {
+                    name: a.get("name")?.as_str()?.chars().take(200).collect(),
+                    instructions: a
+                        .get("instructions")
+                        .and_then(Value::as_str)
+                        .filter(|t| t.chars().count() <= crate::own_agents::MAX_INSTRUCTIONS)?
+                        .into(),
+                }),
+            },
+            once: v.get("once").and_then(Value::as_bool).unwrap_or(false),
         })
     }
 
@@ -224,10 +250,31 @@ impl ScheduleStore {
         lock_written(&self.path)
     }
 
-    /// Adds a schedule (first run at `now + every` unless `run_now`). Returns its id.
+    /// [`ScheduleStore::add_for`] with the plain agent, again and again.
     #[allow(clippy::too_many_arguments)]
     pub fn add(
         &self,
+        task: &str,
+        endpoint: &str,
+        model: &str,
+        root: &str,
+        mode: &str,
+        max_steps: u64,
+        check: Vec<String>,
+        every_secs: u64,
+        now: u64,
+        run_now: bool,
+    ) -> Result<String, String> {
+        self.add_for(None, false, task, endpoint, model, root, mode, max_steps, check, every_secs, now, run_now)
+    }
+
+    /// Adds a schedule (first run at `now + every` unless `run_now`), done by `agent` and only one time when `once`.
+    /// Returns its id.
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_for(
+        &self,
+        agent: Option<TaskAgent>,
+        once: bool,
         task: &str,
         endpoint: &str,
         model: &str,
@@ -264,6 +311,8 @@ impl ScheduleStore {
             paused: false,
             created: now,
             runs: Vec::new(),
+            agent,
+            once,
         });
         self.save(&all)?;
         Ok(id)
@@ -275,15 +324,19 @@ impl ScheduleStore {
         let s = all.iter_mut().find(|s| s.id == id).ok_or("no such schedule")?;
         s.paused = paused;
         if !paused {
-            s.next_at = now + s.every_secs;
+            s.next_at = if s.once { now } else { now + s.every_secs };
         }
         self.save(&all)
     }
 
-    /// Makes a schedule due at once (the desktop's "Run now", UIX-18). A paused one is refused: resume it first.
+    /// Makes a schedule due at once (the desktop's "Run now", UIX-18). A paused one is refused: resume it first. A task that runs one
+    /// time is paused because it ran, so it only starts again.
     pub fn set_due(&self, id: &str, now: u64) -> Result<(), String> {
         let mut all = self.load()?;
         let s = all.iter_mut().find(|s| s.id == id).ok_or("no such schedule")?;
+        if s.once {
+            s.paused = false;
+        }
         if s.paused {
             return Err("the schedule is paused; resume it first".into());
         }
@@ -316,6 +369,8 @@ impl ScheduleStore {
             let Some(cur) = all.iter_mut().find(|x| x.id == id && x.due(now)) else { continue };
             let missed = now.saturating_sub(cur.next_at) / cur.every_secs;
             cur.next_at += (missed + 1) * cur.every_secs;
+            // Before the run too: a one-time task that crashes the program does not start again.
+            cur.paused = cur.once;
             let s = cur.clone();
             self.save(&all)?;
             let rec = run(&s);
@@ -369,7 +424,11 @@ pub fn run_one(cli_dir: &Path, s: &Schedule, at: u64, log: &mut dyn std::io::Wri
         show_answers: false,
         sandbox: Sandbox::Auto,
         allow_net: false,
-        persona: None,
+        // SECURITY: words in front of the system prompt; mode, sandbox and approvals above stay (NIST AC-6).
+        persona: s
+            .agent
+            .as_ref()
+            .map(|a| crate::own_agents::prefix(&a.name, &a.instructions)),
         plan_files: false,
         challenge: None,
     };
@@ -683,5 +742,84 @@ mod tests {
         // An entry with a bad id or mode is dropped on load.
         std::fs::write(data.join("schedules.json"), r#"{"schedules":[{"id":"../x","task":"t","endpoint":"e","model":"m","root":"/","mode":"ask"},{"id":"aaaaaaaaaaaa","task":"t","endpoint":"e","model":"m","root":"/","mode":"sudo"}]}"#).unwrap();
         assert!(st.load().unwrap().is_empty());
+    }
+
+    /// The window reads schedules by these names (claude-ui/src/bridge/types.ts `Schedule`); its test reads the same file.
+    #[test]
+    fn the_window_and_the_store_use_the_same_names() {
+        let s = Schedule {
+            id: "0123456789ab".into(),
+            task: "List what is new".into(),
+            endpoint: "http://127.0.0.1:11436".into(),
+            model: "tiny".into(),
+            root: "/home/x/notes".into(),
+            mode: "plan".into(),
+            max_steps: 20,
+            check: vec![],
+            every_secs: 21_600,
+            next_at: 1_000,
+            paused: false,
+            created: 900,
+            runs: vec![RunRecord {
+                at: 950,
+                session: None,
+                finished: true,
+                steps: 3,
+                unanswered: vec!["Run touch?".into()],
+                error: None,
+                summary: "Nothing new.".into(),
+            }],
+            agent: Some(TaskAgent { name: "Helper".into(), instructions: "Read first.".into() }),
+            once: false,
+        };
+        let file: Value = serde_json::from_str(include_str!("../../parity/schedule-example.json")).unwrap();
+        assert_eq!(s.to_json(), file);
+        assert_eq!(Schedule::from_json(&file).unwrap(), s);
+        let mut bad = file.clone();
+        bad["agent"] = json!({"name": "Helper"});
+        assert!(Schedule::from_json(&bad).is_none(), "a task never runs without its agent's words");
+    }
+
+    /// UIX-18: a one-time task runs one time, can be started again, and its agent's words reach the model.
+    #[test]
+    fn a_task_for_an_agent_runs_once_with_its_words() {
+        use std::io::{Read, Write};
+        let (data, proj) = (tmp(), tmp());
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", l.local_addr().unwrap());
+        // A model that answers DONE and hands back what it was asked.
+        let asked = std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let (mut got, mut buf) = (Vec::new(), [0u8; 8192]);
+            loop {
+                let n = c.read(&mut buf).unwrap();
+                got.extend_from_slice(&buf[..n]);
+                let t = String::from_utf8_lossy(&got).to_lowercase();
+                let whole = t.find("\r\n\r\n").zip(t.split("content-length: ").nth(1)).is_some_and(|(h, r)| {
+                    let len: usize = r.lines().next().unwrap().trim().parse().unwrap();
+                    got.len() >= h + 4 + len
+                });
+                if n == 0 || whole {
+                    break;
+                }
+            }
+            let body = r#"{"choices":[{"message":{"role":"assistant","content":"DONE: all read"},"finish_reason":"stop"}]}"#;
+            write!(c, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+            String::from_utf8_lossy(&got).into_owned()
+        });
+        let st = ScheduleStore::new(&data);
+        let agent = TaskAgent { name: "Helper".into(), instructions: "Always start with the README.".into() };
+        let id = st
+            .add_for(Some(agent), true, "look", &url, "m", proj.to_str().unwrap(), "plan", 3, vec![], MAX_EVERY, 1000, true)
+            .unwrap();
+        let mut run = |s: &Schedule| run_one(&data, s, 1000, &mut std::io::sink());
+        assert_eq!(st.run_due(1000, &mut run).unwrap(), vec![id.clone()]);
+        let sent = asked.join().unwrap();
+        assert!(sent.contains("Always start with the README.") && sent.contains("cannot grant tools"), "{sent}");
+        let s = st.load().unwrap().remove(0);
+        assert!(s.paused && s.runs[0].finished, "{s:?}");
+        assert!(!s.due(u64::MAX), "one time means one time");
+        st.set_due(&id, 2000).unwrap();
+        assert!(st.load().unwrap()[0].due(2000), "the person can start it again");
     }
 }

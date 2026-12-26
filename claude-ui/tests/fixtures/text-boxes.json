@@ -38,6 +38,8 @@
   "components/ModelDiscover.tsx Search models": "search",
   "components/ModelPicker.tsx Filter local models": "search",
   "components/ModelPicker.tsx id": "picker",
+  "components/MyAgents.tsx agent-description": "words",
+  "components/MyAgents.tsx agent-name": "name",
   "components/MyModels.tsx Filter models": "search",
   "components/MyModels.tsx Model name": "name",
   "components/NotebookView.tsx Question for the notebook": "words",

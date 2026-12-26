@@ -19,6 +19,7 @@ use std::process::ExitCode;
 
 use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore, TerminalApprover};
 use claude_rust_core::develop::{self, DevelopStore};
+use claude_rust_core::own_agents;
 use claude_rust_core::roster;
 use claude_rust_core::work_loop::HttpModel;
 
@@ -46,7 +47,7 @@ fn usage() -> &'static str {
      \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
      \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
      \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
-     \x20 nexus agents [DIVISION] [--roster FILE]   list the imported agent roster (one JSON line per agent)\n\
+     \x20 nexus agents [DIVISION] [--roster FILE]   list your own agents and the imported roster (one JSON line per agent)\n\
      \x20 nexus a2a list|add|card|send|get|tasks|cancel|approve|reject ...   hand tasks to allow-listed A2A 1.0 agents (opt-in; nexus a2a --help)\n\
      \x20 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]\n\
      \x20                         runbook team templates from The Agency's playbook (third_party/agency-agents)\n\
@@ -99,7 +100,8 @@ fn usage() -> &'static str {
      \x20 --plan-files            keep .nexus-plan/plan.md, progress.md and findings.md in the folder and show them every\n\
      \x20                         step, so the run picks up after compaction or --resume (the model may edit plan.md\n\
      \x20                         and findings.md without asking; NEXUS writes progress.md)\n\
-     \x20 --agent SLUG            work as an imported specialist (persona text in front of the system prompt only; it\n\
+     \x20 --agent SLUG            work as an imported specialist, or as an agent of your own (my-NAME, made in\n\
+     \x20                         NEXUS Desktop on Workflows, My agents) (persona text in front of the system prompt only; it\n\
      \x20                         cannot change tools, approvals or the sandbox); list them with: nexus agents [DIVISION]\n\
      \x20 --roster FILE           roster JSON for --agent / agents (default <data dir>/roles/roster.json, made by\n\
      \x20                         nexus-catdb roles import --out)\n\
@@ -946,8 +948,23 @@ fn agents_cmd(args: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
         }
         i += 1;
     }
+    // UIX-18: the person's own agents first (division "own"), unless one roster file was named.
+    let mut own = 0;
+    if let Some(d) = data_dir.filter(|_| roster_path.is_none() && division.as_deref().is_none_or(|d| d == "own")) {
+        match own_agents::OwnAgents::new(d).load() {
+            Ok(all) => {
+                own = all.len();
+                for a in all {
+                    println!("{}", serde_json::json!({"slug": a.slug, "division": "own", "name": a.name, "description": a.description}));
+                }
+            }
+            Err(e) => eprintln!("nexus agents: {e}"),
+        }
+    }
     let r = match load_roster(roster_path.as_ref(), data_dir) {
         Ok(r) => r,
+        // Without an imported roster the own agents are the whole list.
+        Err(_) if own > 0 => return ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("nexus agents: {e}");
             return ExitCode::from(2);
@@ -1487,6 +1504,17 @@ fn main() -> ExitCode {
     // the mode, tools, sandbox, check or approvals set above (OWASP LLM01/LLM06, NIST AC-6).
     let persona = match opts.get("--agent") {
         None => None,
+        // UIX-18: `my-…` is an agent the person made on Workflows › My agents; again only words.
+        Some(slug) if own_agents::is_own_slug(slug) && !opts.contains_key("--roster") => {
+            let Some(d) = data_dir.as_deref() else { return fail("cannot tell where the NEXUS data folder is; pass --nexus-data-dir=PATH") };
+            match own_agents::OwnAgents::new(d).get(slug) {
+                Ok(a) => {
+                    eprintln!("agent: {} (your own)", roster::clean(&a.name, 200));
+                    Some(a.prefix())
+                }
+                Err(e) => return fail(&e),
+            }
+        }
         Some(slug) => match load_roster(opts.get("--roster"), data_dir.as_deref()) {
             Err(e) => return fail(&e),
             Ok(r) => match r.get(slug) {

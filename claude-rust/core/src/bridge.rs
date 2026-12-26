@@ -769,6 +769,10 @@ impl Bridge {
             "usage.summary" => self.usage_summary(&p).await,
             "code.run" => self.code_run(&p).await,
             // UIX-18: scheduled tasks (native dialog to add one; runs answer every question no).
+            // UIX-18: the person's own agents.
+            "ownAgents.list" => self.own_agents_list().await,
+            "ownAgents.save" => self.own_agents_save(&p).await,
+            "ownAgents.remove" => self.own_agents_remove(&p).await,
             "schedules.list" => self.schedules_list().await,
             "schedules.add" => self.schedules_add(&p).await,
             "schedules.change" => self.schedules_change(&p).await,
@@ -2217,6 +2221,9 @@ mod a2a_bridge;
 // NTI-88 / NTI-89: usage.summary and code.run.
 #[path = "usage_run_bridge.rs"]
 mod usage_run_bridge;
+// UIX-18: the My agents screen; remove with its three match arms (and `agent` in schedule_bridge) to drop it.
+#[path = "own_agents_bridge.rs"]
+mod own_agents_bridge;
 // UIX-18: the Scheduled tasks screen; remove with its four match arms to drop it.
 #[path = "schedule_bridge.rs"]
 mod schedule_bridge;
@@ -5213,6 +5220,39 @@ mod tests {
         assert_eq!(s.ok("schedules.tick", json!({})).await["started"], 0, "the next one is a day away");
         assert_eq!(s.ok("schedules.change", change("remove")).await["ok"], true);
         assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]));
+    }
+
+    /// UIX-18: own agents are saved without a dialog because that runs nothing; a task for one shows its instructions
+    /// whole and keeps that copy.
+    #[tokio::test]
+    async fn own_agents_are_kept_and_a_task_keeps_the_shown_instructions() {
+        let s = setup("bridge-own-agents", vec![]);
+        let project = s.dir.join("notes");
+        std::fs::create_dir_all(&project).unwrap();
+        assert_eq!(s.ok("ownAgents.list", json!({})).await["agents"], json!([]));
+        // 8,000 characters in 200 lines still fit the confirmation.
+        let words = "Read the notes before you answer me.. .\n".repeat(200);
+        let mut agent = json!({"name": "Note helper", "instructions": words.trim(), "mode": "plan", "maxSteps": 9});
+        let r = s.ok("ownAgents.save", agent.clone()).await;
+        assert_eq!(r, json!({"ok": true, "slug": "my-note-helper"}));
+        let task = json!({"task": "List what is new", "folder": project.to_string_lossy(), "model": "tiny", "every": "once", "mode": "plan", "agent": "my-note-helper"});
+        s.answers(Some(true));
+        let r = s.ok("schedules.add", task.clone()).await;
+        assert_eq!(r["ok"], true, "{r}");
+        agent["slug"] = json!("my-note-helper");
+        agent["instructions"] = json!("Something else.");
+        assert_eq!(s.ok("ownAgents.save", agent).await["ok"], true);
+        let l = s.ok("schedules.list", json!({})).await["schedules"][0].clone();
+        assert_eq!((l["once"].clone(), l["agent"]["instructions"].clone()), (json!(true), json!(words.trim())));
+        let mut other = task.clone();
+        other["agent"] = json!("my-nobody");
+        assert_eq!(code(&s.ok("schedules.add", other).await), "E_BAD_REQUEST");
+        for bad in [json!({"name": "x"}), json!({"slug": "../x", "name": "x", "instructions": "y", "mode": "plan"}), json!(null)] {
+            assert_eq!(code(&s.ok("ownAgents.save", bad).await), "E_BAD_REQUEST");
+        }
+        assert_eq!(code(&s.ok("ownAgents.remove", json!({"slug": "engineering-x"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.ok("ownAgents.remove", json!({"slug": "my-note-helper"})).await["ok"], true);
+        assert_eq!(s.ok("ownAgents.list", json!({})).await["agents"], json!([]));
     }
 
     #[tokio::test]

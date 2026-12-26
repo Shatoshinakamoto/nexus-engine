@@ -417,7 +417,7 @@ async function run(theme) {
   await page.getByRole("tab", { name: "Scheduled" }).click();
   await page.getByRole("button", { name: "Summarise notes" }).click();
   await page.locator("#schedule-folder").fill("/home/demo/notes");
-  await page.locator("#schedule-every").fill("6h");
+  await page.locator("#schedule-every").selectOption("6h");
   await page.getByRole("button", { name: "Schedule it…" }).click();
   check(`[${theme}] a scheduled task is listed`, await shows(page.getByText("Next due now")));
   await axe(page, `[${theme}] Workflows › Scheduled`);
@@ -426,6 +426,29 @@ async function run(theme) {
   check(`[${theme}] a scheduled task pauses`, await shows(page.getByText("Paused", { exact: true })));
   await page.getByRole("button", { name: /^Remove: / }).click();
   check(`[${theme}] a scheduled task is removed`, await shows(page.getByText("Nothing is scheduled")));
+
+  // An option is never "visible" to the browser test, so this waits until it is the chosen one.
+  const chosen = (text) => page.locator("select option:checked", { hasText: text }).first().waitFor({ state: "attached", timeout: 5_000 }).then(() => true, () => false);
+  // UIX-18: make an agent, give it a one-time task, and chat with it.
+  await page.getByRole("tab", { name: "My agents" }).click();
+  await page.getByRole("button", { name: /^Folder guide/ }).click();
+  await page.locator("#agent-name").fill("Notes guide");
+  await axe(page, `[${theme}] Workflows › My agents`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-agent-form.png`), fullPage: true });
+  await page.getByRole("button", { name: "Save agent" }).click();
+  await page.getByRole("button", { name: "Give a task to Notes guide" }).click();
+  check(`[${theme}] the task form starts with the agent`, await chosen("Only once") && (await page.locator("#schedule-agent").inputValue()) === "my-notes-guide");
+  await page.getByRole("button", { name: "Summarise notes" }).click();
+  await page.locator("#schedule-folder").fill("/home/demo/notes");
+  if (shots) await page.screenshot({ path: join(out, `${theme}-agent-task.png`), fullPage: true });
+  await page.getByRole("button", { name: "Start it…" }).click();
+  check(`[${theme}] a task for an agent is listed`, await shows(page.getByText(/Notes guide · one time/)));
+  await page.getByRole("button", { name: /^Remove: / }).click();
+  await page.getByRole("tab", { name: "My agents" }).click();
+  await page.getByRole("button", { name: "Chat with Notes guide" }).waitFor();
+  if (shots) await page.screenshot({ path: join(out, `${theme}-agents.png`) });
+  await page.getByRole("button", { name: "Chat with Notes guide" }).click();
+  check(`[${theme}] an agent opens as a chat project`, await chosen("Notes guide"));
 
   // Swarm: the community publish wizard (CSH-10): check a folder, see what is removed, consent, sign.
   await openView(page, "Swarm & Graph");

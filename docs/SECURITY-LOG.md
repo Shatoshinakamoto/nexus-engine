@@ -1,3 +1,13 @@
+## 2026-12-26 — A person's own agents grant nothing, and a task keeps the instructions that were shown
+- **Type:** hardening (controls of a new feature)
+- **CVE / CWE / advisory:** none. CWE-862 (a page that starts an agent), CWE-367 (an agent changed after its task was allowed), CWE-451 (hidden instructions), CWE-636, CWE-915, CWE-20, CWE-22, CWE-732; OWASP LLM01 and LLM06
+- **Severity:** not scored; no known weakness is fixed.
+- **Affected:** `claude-rust/core/src/{own_agents,own_agents_bridge,schedule,schedule_bridge,roster,limits,methods,bridge}.rs`, `claude-rust/core/src/bin/nexus.rs`, `claude-ui/src/{lib/ownAgents.ts,lib/schedules.ts,components/MyAgents.tsx,components/ScheduledTasks.tsx}`. No new dependency.
+- **What changed:** three bridge methods keep agents in a file of the data folder. A scheduled task may name one and may run once. `schedules.add` may send 24 KiB and `ownAgents.save` 64 KiB instead of 4 KiB.
+- **Why it is secure now:** saving runs nothing. Each task asks in the system's dialog, which shows the instructions whole, and stores that copy (NIST SP 800-53 AC-3). Instructions reach a model through the wrapper of imported profiles, which grants no tools, approvals or sandbox changes (AC-6). A task that runs once is paused before it starts. Saving and removing are in the activity log by id (AU-2).
+- **Residual risk:** a model can ignore its instructions. "Also change files in the folder" lets a run write in its folder. On Windows the file has the rights of the data folder.
+- **Verification:** hostile fields, the dialog and the kept copy in `claude-rust/core` (`own_agents_are_kept_and_a_task_keeps_the_shown_instructions`, `a_task_for_an_agent_runs_once_with_its_words`), `claude-ui/tests/own-agents.test.ts`; browser test with the real Content-Security-Policy and axe-core. RUNS
+
 ## 2026-12-26 — Changing a photo in NEXUS Desktop needs a consent record; larger bodies for one more action
 - **Type:** hardening (controls of a new feature)
 - **CVE / CWE / advisory:** none. CWE-862 (a picture of a person without consent), CWE-200 (hidden data in a photo, texts of another project), CWE-400 (large pictures, memory), CWE-915 (fields of a record), CWE-20

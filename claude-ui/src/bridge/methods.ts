@@ -120,6 +120,10 @@ export const BRIDGE_METHODS = [
   "schedules.add",
   "schedules.change",
   "schedules.tick",
+  // UIX-18: the person's own agents (saving runs nothing).
+  "ownAgents.list",
+  "ownAgents.save",
+  "ownAgents.remove",
   // NTI-78: browser agent runs (native dialogs for the start and every risky action).
   "browse.start",
   "browse.status",

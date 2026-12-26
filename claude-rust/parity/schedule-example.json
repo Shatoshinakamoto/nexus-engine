@@ -1,0 +1,19 @@
+{
+  "id": "0123456789ab",
+  "task": "List what is new",
+  "endpoint": "http://127.0.0.1:11436",
+  "model": "tiny",
+  "root": "/home/x/notes",
+  "mode": "plan",
+  "maxSteps": 20,
+  "check": [],
+  "everySecs": 21600,
+  "nextAt": 1000,
+  "paused": false,
+  "created": 900,
+  "runs": [
+    { "at": 950, "session": null, "finished": true, "steps": 3, "unanswered": ["Run touch?"], "error": null, "summary": "Nothing new." }
+  ],
+  "once": false,
+  "agent": { "name": "Helper", "instructions": "Read first." }
+}

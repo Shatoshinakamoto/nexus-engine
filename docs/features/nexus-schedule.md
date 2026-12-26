@@ -60,7 +60,8 @@ None new.
   `--nexus-data-dir` on a drive only you can write to.
 - `--endpoint` is the server's address without `/v1`; the agent adds the path itself.
 - NEXUS Desktop shows and starts the same schedules under Workflows › Scheduled
-  ([page](studio-gallery-and-schedules.md)). There only the runtime of this computer is used.
+  ([page](studio-gallery-and-schedules.md)). A task added there can run once or for one of [your agents](my-agents.md);
+  `list` and `log` show it too. There only the runtime of this computer is used.
 
 ## 7. Troubleshooting
 

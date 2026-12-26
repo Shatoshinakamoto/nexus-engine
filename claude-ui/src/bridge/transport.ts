@@ -236,6 +236,11 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       change: (id, action) => c("schedules.change", { id, action }),
       tick: () => c("schedules.tick", {}),
     },
+    ownAgents: {
+      list: () => c("ownAgents.list", {}),
+      save: (agent) => c("ownAgents.save", agent),
+      remove: (slug) => c("ownAgents.remove", { slug }),
+    },
     usage: {
       summary: (days) => c("usage.summary", days === undefined ? {} : { days }),
     },

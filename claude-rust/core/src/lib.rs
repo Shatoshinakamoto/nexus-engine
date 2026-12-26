@@ -113,6 +113,8 @@ pub mod lean_check;
 pub mod challenge;
 // NTI-64: run one chat code block in the `nexus` sandbox after a yes (`nexus run-code`).
 pub mod code_runner;
+// UIX-18: the person's own agents (name, instructions, usual choices).
+pub mod own_agents;
 // NTI-63: scheduled agent tasks (`nexus schedule`), same approvals and budgets as a manual run.
 pub mod schedule;
 // NTI-20: token/cost ledger view over saved CLI sessions (`nexus usage`).

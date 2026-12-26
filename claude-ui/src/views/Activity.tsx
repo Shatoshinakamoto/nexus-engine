@@ -67,6 +67,8 @@ const ACTION_LABELS: Record<string, string> = {
   "runtime.galleryRemove": "Deleted something from the gallery",
   "schedules.add": "Scheduled a task",
   "schedules.change": "Changed a scheduled task",
+  "ownAgents.save": "Saved an agent",
+  "ownAgents.remove": "Removed an agent",
   "schedules.run": "Started a scheduled task",
 };
 
