@@ -553,6 +553,13 @@ impl ParsedUpdate {
         let raw = bytes.get(self.data_offset..)?.get(t.start..t.end)?;
         Some(decode(t.dtype, raw))
     }
+
+    /// SHA-256 (64 lowercase hex) of the signer's ML-DSA-65 public key, `None` for a v1 file. This is the form that
+    /// [`VerifyPolicy::trusted_pq_keys`] compares, so a person can copy it from the output into the setting.
+    pub fn pq_key_sha256(&self) -> Option<String> {
+        let raw = hex::decode(self.manifest.pq_peer.as_deref()?).ok()?;
+        Some(sha256_hex(&raw))
+    }
 }
 
 /// Checks that depend on the node's own rules, not the file.
@@ -928,6 +935,9 @@ pub struct VerifiedUpdate {
     /// v2 only (NTI-91): key id of the ML-DSA-65 key that also signed the update.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pq_key_id: Option<String>,
+    /// v2 only: the full SHA-256 of that key, the value to pin in `trusted_pq_keys`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pq_key_sha256: Option<String>,
     pub manifest: Manifest,
     /// Per target: `||(alpha/r)·B·A||_F / ||W||_F`.
     pub rel_norms: BTreeMap<String, f64>,
@@ -1138,6 +1148,7 @@ pub fn check_against_base(
         update_id: parsed.update_id.clone(),
         key_id: parsed.key_id.clone(),
         pq_key_id: parsed.pq_key_id.clone(),
+        pq_key_sha256: parsed.pq_key_sha256(),
         manifest: m.clone(),
         rel_norms,
     })
@@ -1306,6 +1317,35 @@ pub struct AdapterTensor {
     pub shape: Vec<usize>,
     /// Little-endian bytes in `dtype`.
     pub data: Vec<u8>,
+}
+
+/// The tensors of an update whose signature and layout [`parse_and_authenticate`] accepted.
+///
+/// # Errors
+/// `bytes` are not the bytes `parsed` was read from.
+pub fn update_tensors(bytes: &[u8], parsed: &ParsedUpdate) -> Result<Vec<AdapterTensor>, String> {
+    // The data section starts after the 8-byte header length and the header (safetensors layout); the parser
+    // has already checked that every tensor range lies inside it.
+    let data = bytes
+        .first_chunk::<8>()
+        .and_then(|b| usize::try_from(u64::from_le_bytes(*b)).ok())
+        .and_then(|header| bytes.get(header.saturating_add(8)..))
+        .ok_or("truncated update")?;
+    parsed
+        .tensors
+        .iter()
+        .map(|(name, t)| {
+            let raw = data
+                .get(t.start..t.end)
+                .ok_or("update tensor outside its data section")?;
+            Ok(AdapterTensor {
+                name: name.clone(),
+                dtype: t.dtype,
+                shape: t.shape.clone(),
+                data: raw.to_vec(),
+            })
+        })
+        .collect()
 }
 
 /// What the signer is told about the update (the rest is derived).

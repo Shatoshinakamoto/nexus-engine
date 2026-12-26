@@ -397,18 +397,23 @@ async fn xiv_grid_proxy_routes() {
             .0,
         400
     );
-    // synthesize: passing fixtures give an approval card and mount nothing; a failing fixture is refused
+    // synthesize: passing fixtures give an approval id and mount nothing; a failing fixture is refused
     let body = |exp: &str| {
         json!({"name": "upper", "description": "uppercase text", "input_schema": {"type": "object"}, "source_wat": UPPER,
         "fixtures": [{"input": "abc", "expected_stdout": "ABC"}, {"input": "x1", "expected_stdout": exp}]})
     };
     let (s, v) = post("/v1/nexus/mcp/wasi/synthesize", body("X1"), true).await;
     assert_eq!(s, 200, "{v}");
-    assert_eq!(
-        (v["mounted"].as_bool(), v["approval_card"]["type"].as_str()),
-        (Some(false), Some("approval_request"))
-    );
+    assert_eq!(v["mounted"], false);
     assert_eq!(v["code_sha256"].as_str().map(str::len), Some(64));
+    // The caller gets the id and a text, never the signed card: with it a model could approve its own tool (NIST AC-5).
+    let id = v["approval_id"].as_str().unwrap_or_default();
+    assert_eq!(id.len(), 32, "{v}");
+    assert!(v["summary"].as_str().is_some_and(|s| s.contains(id)), "{v}");
+    assert!(v.get("approval_card").is_none(), "{v}");
+    for secret in ["signature", "args_sha256", "expires_ms"] {
+        assert!(!v.to_string().contains(secret), "{secret}: {v}");
+    }
     let (s, v) = post("/v1/nexus/mcp/wasi/synthesize", body("nope"), true).await;
     assert_eq!(s, 400, "{v}");
     assert_eq!(

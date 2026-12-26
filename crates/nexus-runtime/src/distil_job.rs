@@ -183,18 +183,22 @@ pub struct DistilReport {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Row {
-    prompt: String,
+pub(crate) struct Row {
+    pub(crate) prompt: String,
     #[serde(default)]
-    answer: Option<String>,
+    pub(crate) answer: Option<String>,
 }
 
 /// Reads JSONL rows.
 ///
 /// # Security
 /// Links refused, size and row caps, exact fields; an error names the line, never its text (CWE-59, CWE-400, CWE-209).
-fn read_rows(path: &Path, max: usize, need_answer: bool) -> Result<Vec<Row>, String> {
-    let text = read_text(path, MAX_DATA_BYTES)?;
+pub(crate) fn read_rows(path: &Path, max: usize, need_answer: bool) -> Result<Vec<Row>, String> {
+    parse_rows(&read_text(path, MAX_DATA_BYTES)?, max, need_answer)
+}
+
+/// [`read_rows`] on text that is already in memory.
+pub(crate) fn parse_rows(text: &str, max: usize, need_answer: bool) -> Result<Vec<Row>, String> {
     let mut out = Vec::new();
     for (i, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
@@ -220,7 +224,7 @@ fn read_rows(path: &Path, max: usize, need_answer: bool) -> Result<Vec<Row>, Str
     Ok(out)
 }
 
-fn read_text(path: &Path, max: u64) -> Result<String, String> {
+pub(crate) fn read_text(path: &Path, max: u64) -> Result<String, String> {
     let m = std::fs::symlink_metadata(path).map_err(|_| "a data file cannot be read")?;
     if !m.is_file() || m.len() > max {
         return Err("a data file is a link, not a file, or too large".into());
@@ -379,7 +383,7 @@ fn answer(engine: &NexusEngine, prompt: &str, max_new: usize) -> Result<Option<S
 
 /// Whether `engine` answers each of `rows` right, row by row. The order is the rows' order, so two calls on the same
 /// rows can be compared pairwise (DST-14).
-fn rows_right(
+pub(crate) fn rows_right(
     engine: &NexusEngine,
     rows: &[Row],
     max_new: usize,
@@ -403,9 +407,18 @@ fn same_vocabulary(a: &NexusEngine, b: &NexusEngine) -> bool {
     n > 0 && a[..n] == b[..n]
 }
 
-fn micro(v: f64) -> i64 {
+pub(crate) fn micro(v: f64) -> i64 {
     // Float to integer casts saturate; the caller has checked that the loss is finite.
     (v * 1e6).round() as i64
+}
+
+/// The hardware line of a signed result: enough to compare times, nothing that names the machine (CWE-200).
+pub(crate) fn hardware() -> String {
+    format!(
+        "{} cpu, {} threads",
+        std::env::consts::ARCH,
+        std::thread::available_parallelism().map_or(1, usize::from)
+    )
 }
 
 /// Leaves out rows that repeat a benchmark item or a held-out prompt.
@@ -797,11 +810,7 @@ pub fn distil_job(
         adapter_cid,
         overlap_checked: benchmark.is_some(),
         rows_removed,
-        hardware: format!(
-            "{} cpu, {} threads",
-            std::env::consts::ARCH,
-            std::thread::available_parallelism().map_or(1, usize::from)
-        ),
+        hardware: hardware(),
         wall_ms: t0.elapsed().as_millis() as u64,
     };
     // A report the ledger would refuse is a bug here, not something to hand on.

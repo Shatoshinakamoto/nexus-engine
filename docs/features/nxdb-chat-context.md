@@ -237,7 +237,7 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 
 - No OS sandbox outside Linux x86_64 yet: on Windows and macOS the helper runs with the user's rights (accepted risk
   in `docs/SECURITY-LOG.md` 2026-12-13; `nxdb` is the project's own memory-safe code reading the owner's store).
-  `TODO(security)`: Windows Job Object / AppContainer launch, as planned for the document converter (`NTI-70`).
+  `TODO(security)`: start it in an AppContainer on Windows, as the document converter (`NTI-70`) already is.
 - One helper process per chat turn: the store's router and sketch are opened each time (18-26 ms on the 240,942
   document bench store, about 40-50 ms with process start on the cloud box). A resident composer is a later row.
 - Only the last user message is composed; earlier turns do not steer the search.

@@ -385,8 +385,8 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 - **Passages per page are capped at 64**: beyond that the tail of a very long page is not learned. The same cap
   applies to a crawled document (a long PDF manual keeps its first 64 passages; teach it with `nexus-catdb teach`,
   which takes up to 1,024).
-- **Documents need the helper** (`NTI-71`): Linux x86_64 only until `NTI-70`; without it document links are skipped
-  silently (not queued). Image-only PDF pages need OCR first (`document_needs_ocr`).
+- **Documents need the helper** (`NTI-71`): it runs on Linux x86_64 and Windows, and no installer contains it yet;
+  without it document links are skipped silently (not queued). Image-only PDF pages need OCR first (`document_needs_ocr`).
 - **Background pacing is per runtime**: two runtimes on one machine with separate model folders each have their own
   hourly budget.
 - robots.txt answers of 401/403 mean "no rules" per RFC 9309; a site that blocks robots.txt but not pages is crawled

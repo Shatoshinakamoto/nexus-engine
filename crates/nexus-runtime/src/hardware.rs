@@ -582,9 +582,11 @@ impl TierPlanner {
 /// # Security
 /// MDC-9 / MDC-SR-4: device facts come from read-only inventory or operator input
 /// (`probe_wgpu_adapter`, `HardwareProfile::wgpu_available`), never from a live
-/// handle. Display GPUs are flagged and never assigned. All arithmetic is
-/// saturating (`CWE-190`); budgets are clamped (`CWE-20`). No device is created
-/// and no GPU work runs here.
+/// handle. NEXUS cannot tell which GPU draws the screen, so every adapter counts
+/// as a display GPU and gets no layers (rule 1 of
+/// `docs/security/gpu-safety-rules.md`); the plan is therefore CPU-only today.
+/// All arithmetic is saturating (`CWE-190`); budgets are clamped (`CWE-20`). No
+/// device is created and no GPU work runs here.
 fn plan_placement_for(
     profile: &HardwareProfile,
     ram_budget_mb: Option<u64>,
@@ -653,10 +655,10 @@ fn plan_placement_for(
     // the read-only inventory can see. Listing adapters never creates a device
     // (MDC-SR-1, NIST AC-3). VRAM is not reported by wgpu's adapter info today;
     // a conservative default is used so the planner still splits correctly when
-    // an adapter is real but VRAM is unknown. Display-GPU detection is not
-    // available from wgpu adapter info, so we do NOT guess: adapters are marked
-    // `is_display=false` and only `hardware`-eligible adapters are considered
-    // (MDC-SR-4 still refuses any device the caller marks display/ineligible).
+    // an adapter is real but VRAM is unknown. wgpu's adapter info does not say
+    // which GPU draws the screen. SECURITY: "unknown" counts as "display" (rule 1 of
+    // docs/security/gpu-safety-rules.md; fail closed, CWE-636), so no adapter gets
+    // layers until a caller can prove that it drives no screen.
     let mut devices = vec![DeviceBudget::cpu(ram_budget_bytes)];
     if profile.wgpu_available {
         let enumerated = enumerate_wgpu_device_budgets();
@@ -674,7 +676,8 @@ fn plan_placement_for(
                 backend: "wgpu".to_string(),
                 memory_bytes: crate::placement::DEFAULT_GPU_BUDGET_BYTES,
                 throughput_score: 1.0,
-                is_display: false,
+                // SECURITY: it is not known whether this GPU draws the screen, so it counts as one that does.
+                is_display: true,
                 eligible: true,
                 is_cpu: false,
             });
@@ -708,10 +711,10 @@ fn enumerate_wgpu_device_budgets() -> Vec<DeviceBudget> {
                 backend: "wgpu".to_string(),
                 memory_bytes: crate::placement::DEFAULT_GPU_BUDGET_BYTES,
                 throughput_score: 1.0,
-                // SECURITY (MDC-SR-4): display status is not provable from wgpu info alone.
-                // Planning-only: mark non-hardware adapters ineligible so software rasterizers
-                // are never scheduled; execution still requires parity/safety gates.
-                is_display: false,
+                // SECURITY: wgpu's info does not say which GPU draws the screen. Unknown counts as
+                // "draws the screen", so the plan leaves this adapter out (fail closed, CWE-636).
+                is_display: true,
+                // Software rasterizers are never scheduled, whatever they draw.
                 eligible: hardware,
                 is_cpu: false,
             }
@@ -2234,9 +2237,9 @@ mod tests {
 
     #[test]
     #[cfg(target_os = "linux")]
-    fn tier_plan_includes_mdc9_placement_plan_gpu_candidate() {
-        // MDC-9 wiring: when a WGPU adapter is reported, the planner considers it
-        // (conservative 512 MiB budget). No device is created.
+    fn tier_plan_gives_no_layers_to_a_gpu_that_may_draw_the_screen() {
+        // A reported WGPU adapter may be the one that draws the screen (nothing tells), so the
+        // plan names it as refused and keeps every layer on the CPU. No device is created.
         let mut profile = HardwareProfile::probe();
         profile.wgpu_available = true;
         profile.wgpu_adapter_name = Some("AMD Radeon RX 7900 XT".to_string());
@@ -2246,20 +2249,14 @@ mod tests {
         let placement = plan.placement.as_ref().expect("placement plan present");
         assert_eq!(
             placement.strategy,
-            crate::placement::PlacementStrategy::SingleDevice
+            crate::placement::PlacementStrategy::CpuOnly
         );
+        assert_eq!(placement.assignments.len(), 4);
+        assert!(placement.assignments.iter().all(|a| a.device_id == "cpu"));
         assert!(placement
-            .assignments
+            .refused
             .iter()
-            .all(|a| a.placement == crate::placement::PlacementKind::GpuResident));
-        assert!(placement
-            .assignments
-            .iter()
-            .all(|a| a.device_id.contains("7900")));
-        assert!(placement
-            .rationale
-            .iter()
-            .any(|r| r.contains("single-device")));
+            .any(|(id, _)| id.starts_with("wgpu:")));
     }
 
     #[test]

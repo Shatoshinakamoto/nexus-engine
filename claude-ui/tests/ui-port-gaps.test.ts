@@ -24,7 +24,7 @@ import { createMockBridge } from "../src/bridge/mock.ts";
 test("layoutPrefs validates Simple/Advanced mode and keeps home/settings unhideable", () => {
   const base = defaultLayoutPrefs();
   assert.equal(base.displayMode, "advanced");
-  // 17 views plus Develop and the IDE / ADE placeholder (2026-12-05, plan DEV-1, DEV-9), plus the 9router tab (2026-12-06),
+  // 17 views plus Develop and the IDE page (2026-12-05, plan DEV-1, DEV-9), plus the 9router tab (2026-12-06),
   // plus the ARTEX "Agent security" tab (ARX-10, 2026-12-12) and the OmniRoute 3-way comparison tab (U22).
   assert.equal(visibleNavItems(base).length, 22);
 

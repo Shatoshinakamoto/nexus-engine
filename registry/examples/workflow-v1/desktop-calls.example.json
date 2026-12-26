@@ -1,0 +1,30 @@
+{
+  "workflowV1Cancel": {
+    "path": "/v1/nexus/workflows/job_1/cancel",
+    "body": { "tenant_id": "tenant_a", "event_id": "evt:1" }
+  },
+  "workflowV1Approve": {
+    "path": "/v1/nexus/workflows/job_1/approvals",
+    "body": {
+      "tenant_id": "tenant_a",
+      "approval_id": "appr:1",
+      "operation": "repository.write",
+      "args_digest_hex": "abababababababababababababababababababababababababababababababab",
+      "target": "task_1",
+      "ttl_ms": 600000,
+      "event_id": "evt:2"
+    }
+  },
+  "workflowV1Verify": {
+    "path": "/v1/nexus/workflows/job_1/verify",
+    "body": {
+      "tenant_id": "tenant_a",
+      "verification_id": "ver:1",
+      "task_id": "task_1",
+      "outcome": "passed",
+      "summary": "42 tests passed",
+      "evidence_sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "event_id": "evt:3"
+    }
+  }
+}

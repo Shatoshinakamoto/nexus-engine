@@ -53,6 +53,9 @@ blahaj = "=0.7.0"
 # no new third-party code.
 nexus-airlock.workspace = true
 nexus-store.workspace = true
+# Owner-only creation of key files on Unix (0600) and Windows (an access list with one entry), the same
+# code that the signing keys of the other crates use (CWE-732). Workspace crate, no new third-party code.
+nexus-pq-sign.workspace = true
 # CAP-225 zero-knowledge verifier receipts (src/zkreceipt.rs): Groth16 over BLS12-381 through the
 # workspace crate nexus-zk-audit (exact-pinned zkcrypto libraries, OSV/RustSec checked 2026-12-08,
 # see docs/features/zk-audit-disclosure.md). Optional: only compiled with feature `zk`.

@@ -36,6 +36,8 @@ pub mod ledger;
 pub mod mcp_nx;
 pub mod offline;
 pub mod p2p_profile;
+/// The checks around the whole router: `Host`, `Origin` and the management token, for every route by default.
+pub mod request_gate;
 pub mod routes;
 pub mod server;
 pub mod session_roots;
@@ -104,8 +106,12 @@ pub struct ProxyRuntimeTuning {
     pub working_memory_max_words: usize,
     pub episodic_recall_budget_tokens: usize,
     pub system_instructions_override: Option<String>,
+    /// Reuse the answer of a readonly tool call that has the same session, tool, server version and arguments.
     pub semantic_cache_enabled: bool,
+    /// Has no effect: the cache finds exact repeats only (cache.rs). Kept, checked and reported, so stored settings
+    /// and programs that send it go on working.
     pub semantic_cache_threshold: f32,
+    /// Lifetime of such an answer in milliseconds; 0 switches the reuse off, at most 24 hours.
     pub readonly_cache_ttl_ms: u64,
     pub failure_loop_guard: bool,
     pub strict_schema_validation: bool,
@@ -210,7 +216,14 @@ mod tests {
             ttl_ms: Some(500),
         };
 
-        cache.put_readonly("session-a", "fs:read", args_hash, "1.0.0", res);
+        cache.put_readonly(
+            cache.changes(),
+            "session-a",
+            "fs:read",
+            args_hash,
+            "1.0.0",
+            res,
+        );
 
         // Hit within TTL
         let hit = cache.get_readonly("session-a", "fs:read", args_hash, "1.0.0", 1200, 500);
@@ -245,6 +258,48 @@ mod tests {
         assert!(expired.is_none());
     }
 
+    /// A lifetime above 60 seconds has its full effect up to 24 hours, and a changing call removes stored answers.
+    #[test]
+    fn readonly_cache_keeps_a_long_lifetime_and_can_be_emptied() {
+        let day = crate::cache::MAX_CACHE_TTL_MS;
+        let entry = |ttl_ms| CachedToolResult {
+            tool_call_id: "c".into(),
+            success: true,
+            summary: "value".into(),
+            extracted_facts: vec![],
+            error: None,
+            raw_artifact_id: None,
+            next_capabilities: vec![],
+            created_at_ms: 0,
+            ttl_ms: Some(ttl_ms),
+        };
+        let cache = ToolCache::new();
+        cache.put_readonly(cache.changes(), "s", "t", "hour", "v", entry(3_600_000));
+        cache.put_readonly(cache.changes(), "s", "t", "longer", "v", entry(day * 2));
+        let get = |hash: &str, at| cache.get_readonly("s", "t", hash, "v", at, i64::MAX);
+        assert!(get("hour", 3_599_999).is_some());
+        assert!(get("longer", day - 1).is_some());
+        // No entry outlives 24 hours, whatever lifetime it asks for.
+        assert!(get("longer", day).is_none());
+        assert!(get("hour", 3_600_000).is_none());
+
+        cache.put_readonly(cache.changes(), "s", "t", "hour", "v", entry(3_600_000));
+        let seen = cache.changes();
+        let change = cache.begin_change();
+        assert!(get("hour", 1).is_none());
+        // A read from before the change, one from during it that ends in it, and one that ends after it: none stays.
+        cache.put_readonly(seen, "s", "t", "hour", "v", entry(3_600_000));
+        assert!(get("hour", 1).is_none());
+        let during = cache.changes();
+        cache.put_readonly(during, "s", "t", "hour", "v", entry(3_600_000));
+        drop(change);
+        assert!(get("hour", 1).is_none());
+        cache.put_readonly(during, "s", "t", "hour", "v", entry(3_600_000));
+        assert!(get("hour", 1).is_none());
+        cache.put_readonly(cache.changes(), "s", "t", "hour", "v", entry(3_600_000));
+        assert!(get("hour", 1).is_some());
+    }
+
     #[test]
     fn test_readonly_cache_default_ttl_and_capacity() {
         let cache = ToolCache::new();
@@ -259,12 +314,12 @@ mod tests {
             created_at_ms: 1000,
             ttl_ms: None,
         };
-        cache.put_readonly("s", "t", "first", "v", result.clone());
+        cache.put_readonly(cache.changes(), "s", "t", "first", "v", result.clone());
         let mut newer = result.clone();
         newer.created_at_ms = 1100;
         newer.summary = "newer".into();
-        cache.put_readonly("s", "t", "race", "v", newer);
-        cache.put_readonly("s", "t", "race", "v", result.clone());
+        cache.put_readonly(cache.changes(), "s", "t", "race", "v", newer);
+        cache.put_readonly(cache.changes(), "s", "t", "race", "v", result.clone());
         // A lookup that began before insertion must not delete the newer entry.
         assert!(cache
             .get_readonly("s", "t", "race", "v", 1000, 60_000)
@@ -285,7 +340,7 @@ mod tests {
         for i in 0..1025 {
             let mut entry = result.clone();
             entry.created_at_ms = 1000 + i;
-            cache.put_readonly("s", "t", &i.to_string(), "v", entry);
+            cache.put_readonly(cache.changes(), "s", "t", &i.to_string(), "v", entry);
         }
         assert!(cache
             .get_readonly("s", "t", "0", "v", 2025, 60_000)
@@ -682,6 +737,7 @@ mod tests {
                     server_version: None,
                     ttl: None,
                     approval_id: None,
+                    mcp_nx_approval: None,
                 },
                 WorkflowStep {
                     tool_name: "math:calculate".to_string(),
@@ -694,6 +750,7 @@ mod tests {
                     server_version: None,
                     ttl: None,
                     approval_id: None,
+                    mcp_nx_approval: None,
                 },
             ],
             approved: None,
@@ -721,6 +778,7 @@ mod tests {
                 server_version: None,
                 ttl: None,
                 approval_id: None,
+                mcp_nx_approval: None,
             }],
             approved: None,
             allow_write: None,
@@ -753,6 +811,7 @@ mod tests {
                     server_version: None,
                     ttl: None,
                     approval_id: None,
+                    mcp_nx_approval: None,
                 },
                 WorkflowStep {
                     tool_name: "filesystem:delete_file".to_string(),
@@ -765,6 +824,7 @@ mod tests {
                     server_version: None,
                     ttl: None,
                     approval_id: None,
+                    mcp_nx_approval: None,
                 },
             ],
             approved: Some(false),

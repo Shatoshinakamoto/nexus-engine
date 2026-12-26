@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Embodied Intelligence Databases · NEXUS Engine</title>
-<meta name="description" content="Interactive 3D &amp; Structural visualizer for nexus-embodb: Screen Atlas (dHash + Dijkstra routes), Task Ledger (leases + hash chain), Code Graph (SHA-256 symbol replace), Blind Fact Vault, and Part-2 cognitive faculties.">
+<title>A step on loan: how two AI agents do not do the same work · NEXUS Engine</title>
+<meta name="description" content="Long work is kept as a list of steps in a small database. An AI agent that takes a step gets it for a limited time. This is called a lease. If the agent stops without a word, the step goes back on the list when the time is over.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Embodied Intelligence Databases">
-<meta property="og:description" content="Interactive 3D &amp; Structural visualizer for nexus-embodb: Screen Atlas (dHash + Dijkstra routes), Task Ledger (leases + hash chain), Code Graph (SHA-256 symbol replace), Blind Fact Vault, and Part-2 cognitive faculties.">
+<meta property="og:title" content="A step on loan: how two AI agents do not do the same work">
+<meta property="og:description" content="Long work is kept as a list of steps in a small database. An AI agent that takes a step gets it for a limited time. This is called a lease. If the agent stops without a word, the step goes back on the list when the time is over.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -34,19 +34,27 @@
 
 <main id="main" class="main">
 
-<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>Embodied Intelligence Databases</span></p>
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>A step on loan: how two AI agents do not do the same work</span></p>
 <article class="content prose">
-<h1 id="embodied-intelligence-databases">Embodied Intelligence Databases</h1>
-<div class="page-meta"><p class="meta-status"> <span class="meta-note">Core faculties (EMB-1..17) and built Part-2 faculties (EMB-18..34) expose read-only MCP and CLI surfaces by default, gating writes behind explicit owner flags.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/experience-memory.html">See it move: Experience Memory &amp; Swarm Lessons</a><a class="pill pill-lab" href="../lab/sqlite-nx-cognitive-workspace.html">See it move: SQLite-NX &amp; Branchable Cognitive Workspace</a><a class="pill" href="../reference/roadmap/embodied-intelligence-db-plan.html">Full reference: Embodied intelligence databases</a><a class="pill" href="../reference/features/embodied-databases.html">Full reference: Embodied intelligence databases</a></p></div>
-
-<div class="lab-embed" data-lab-scene="embodied-databases"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
-<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Instead of stuffing entire screenshots and raw source files into the prompt window every turn, <code>nexus-embodb</code> gives an agent dedicated faculty databases connected by one timeline + SHA-256 spine: a Screen Atlas of accessibility/dHash screen transitions, a lease-protected Task Ledger, a symbol-level Code Graph workspace with SHA-256 preconditions, a Blind AES-256-GCM Fact Vault whose values never enter the model context, and append-only undo sagas and proof receipts.</p>
+<h1 id="a-step-on-loan-how-two-ai-agents-do-not-do-the-same-work">A step on loan: how two AI agents do not do the same work</h1>
+<p class="lead">Long work is kept as a list of steps in a small database. An AI agent that takes a step gets it for a limited time. This is called a lease. If the agent stops without a word, the step goes back on the list when the time is over.</p>
+<p><span class="chip chip-warn">Off by default. You switch it on</span> Off by default. Start nexus-embodb mcp with --tasks FILE and --allow-write, or switch it on in the runtime with POST /v1/nexus/embodb/config {"enabled": true, "allow_write": true}.</p>
+<div class="lab-embed" data-lab-scene="embodied-databases"><noscript><p class="muted">This interactive lab needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">How to read this lab</p><div class="callout-body">
+<p>The <strong>Claude view</strong> walks through the steps one at a time. The <strong>Gemini view</strong> charts the main number across the whole range of the first slider and marks your setting. Move a slider or pick another case and both views work the result out again. Numbers are worked out in your browser from the formula. They are not measurements.</p>
 </div></aside>
+<h2 id="formula">Formula</h2>
+<div class="code" data-lang="text" data-title="Formula"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">time left = lease − time since the start;  the step goes back when time since the start &gt; lease;  a reported failure ends the step when try ≥ 3</code></pre></div>
+<h2 id="where-this-is-in-the-code">Where this is in the code</h2>
+<p>The model in this lab follows these files. The names after each file are the functions, types or constants it uses.</p>
+<ul>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-embodb/src/ledger.rs"><code>crates/nexus-embodb/src/ledger.rs</code></a>: <code>Ledger</code>, <code>Lease</code>, <code>start</code>, <code>finish</code>, <code>recover</code>, <code>next_ready</code>, <code>attempts</code>, <code>max_attempts</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-embodb/src/mcp.rs"><code>crates/nexus-embodb/src/mcp.rs</code></a>: <code>task_add</code>, <code>task_start</code>, <code>task_finish</code>, <code>task_next</code>, <code>lease_seconds</code></li>
+</ul>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/experience-memory.html"><span>Previous</span>Experience Memory &amp; Swarm Lessons</a><a class="pager-next" href="../lab/sqlite-nx-cognitive-workspace.html"><span>Next</span>SQLite-NX &amp; Branchable Cognitive Workspace</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/site-learning.html"><span>Previous</span>Reading a website slowly and with permission</a><a class="pager-next" href="../lab/sqlite-nx-cognitive-workspace.html"><span>Next</span>Two branches of one database, and how they are joined</a></nav>
 </main>
 
 </div>

@@ -1,10 +1,12 @@
 /**
  * File: claude-ui/src/lib/providerCapacity.ts
- * Purpose: A10.3 parity — mirrors nexus-provider-capacity/v1 used by nexus-p2p-private and
- *          nexus-p2p-network so NEXUS Desktop shares identical quota bounds, quote-only nexus-credit
- *          metadata (default free / omitted), and deterministic direct -> rendezvous -> relay fallback.
- * Security: enforces low_priority_background=true (CCR-1/CCR-5), rejects private/loopback/metadata
- *           hosts, userinfo, query, fragment, and plain http:// endpoints; zero wallets or secrets.
+ * Purpose: Builds the text of a provider capacity offer in the shape nexus-provider-capacity/v1, which the
+ *          repositories nexus-p2p-private and nexus-p2p-network also use. Prices are optional quotes; without one the
+ *          offer is free. The desktop only shows the result (ProviderCapacityCard): nothing here enforces a quota,
+ *          pauses a job or contacts an address. `low_priority_background` is always true in the offer because the
+ *          format asks for it; no code in this repository acts on it.
+ * Security: refuses private/loopback/metadata hosts, userinfo, query, fragment, and plain http:// endpoints
+ *           (CWE-918); holds no wallet and no secret.
  */
 
 export const PROVIDER_CAPACITY_SCHEMA = "nexus-provider-capacity/v1" as const;
@@ -92,6 +94,7 @@ export function isPublicEndpointUrl(raw: string, allowWss: boolean): boolean {
   return true;
 }
 
+/** The first address that is filled in, in the order direct, rendezvous, relay. It says nothing about reachability. */
 export function chooseReachPath(r: ProviderCapacityOfferV1["reachability"]): ReachDecision {
   if (r.direct_urls.length > 0) return { path: "direct", endpoint: r.direct_urls[0] };
   if (r.rendezvous_urls.length > 0) return { path: "rendezvous", endpoint: r.rendezvous_urls[0] };

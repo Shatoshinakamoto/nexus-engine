@@ -1,9 +1,9 @@
 //! File: crates/nexus-runtime/src/swarm_node.rs
 //!
 //! Purpose: runs the peer swarm inside `nexus-runtime serve` (plan task `SWM-9`). After the user's consent it starts
-//! the swarm manager from `nexus-swarm`, joins the swarm of every GGUF model in the models folder (when seeding is
-//! on), leaves a swarm when its model is deleted, fetches models from peers on request, and stops at once when the
-//! swarm is turned off or the kill switch is engaged.
+//! the swarm manager from `nexus-swarm`, joins the swarm of every GGUF model in the models folder (when seeding or
+//! shared compute is on), leaves a swarm when its model is deleted, fetches models from peers on request, and stops at
+//! once when the swarm is turned off or the kill switch is engaged.
 //!
 //! Inputs/outputs and trust boundaries:
 //! - Local: the settings file and node key (per-user folder), GGUF files in the models folder, a manifest cache in
@@ -15,7 +15,10 @@
 //! - Consent and kill switch (`SWM-D3`, NIST SC-24): [`reconcile`] starts the manager only when the settings say
 //!   on with the current consent and the kill switch is released; it stops it otherwise. `NEXUS_SWARM_NETWORK=0`
 //!   keeps networking off whatever the settings say (operator override, NIST CM-7).
-//! - Only GGUF files directly in the models folder are shared, only with `seed` on (least functionality, CWE-200).
+//! - Only GGUF files directly in the models folder are listed, only with `seed` or shared compute on; their slices are
+//!   uploaded only with `seed` on (least functionality, CWE-200, NIST CM-7).
+//! - A change of the switches or of the trusted peers restarts the manager, so a switch that is turned off stops
+//!   working at once and not at the next start (NIST AC-3).
 //! - Fetch: swarm id must be 64 hex characters, at most 16 names, each a plain file name checked again by the
 //!   download (CWE-22); never overwrites (CWE-367); disk cap from settings (CWE-400); one fetch at a time (CWE-770).
 //! - Audit (NIST AU-2, CWE-117): start, stop, fetch start and result are recorded as fixed-text security events.
@@ -32,6 +35,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use nexus_swarm::capability::CapabilitySwitches;
 use nexus_swarm::identity::NodeIdentity;
 use nexus_swarm::manager::{ManagerConfig, ManagerStatus, SwarmManager};
 use nexus_swarm::manifest::{self, Manifest};
@@ -58,6 +62,8 @@ const MAX_FETCH_NAMES: usize = 16;
 struct Node {
     manager: SwarmManager,
     shared: HashSet<PathBuf>,
+    /// Who may get what from this node, as it was when the manager started.
+    access: StartAccess,
     /// `share_diag` when the manager started (its switches are fixed at start; DIAG-6).
     diag: bool,
     /// The community block store when `share_community` was on at start (CSH-12b); `None` otherwise.
@@ -69,6 +75,28 @@ struct Node {
     bench_on: bool,
     /// The swarm state folder (holds `share-blocks/` and the community `share/` folders, CSH-11).
     swarm_dir: PathBuf,
+}
+
+/// The part of the settings that a manager keeps from its start: the switches and the trusted peers. [`reconcile`]
+/// restarts the manager when it changes.
+#[derive(Debug, PartialEq, Eq)]
+struct StartAccess {
+    switches: CapabilitySwitches,
+    trusted: HashSet<[u8; 32]>,
+}
+
+impl StartAccess {
+    /// Reads it from the settings `s`. `share_diag` and `share_community` are left out, because [`reconcile`] has a
+    /// check of its own for each of them.
+    fn of(s: &ss::SwarmSettings) -> Self {
+        let mut switches = s.switches(false);
+        switches.share_diag = false;
+        switches.share_community = false;
+        Self {
+            switches,
+            trusted: s.trusted_set(),
+        }
+    }
 }
 
 /// The swarm fetch handle and community block store while the node runs with `share_community` on (CSH-12b), for
@@ -263,6 +291,8 @@ pub async fn reconcile(models_dir: PathBuf) {
         return;
     }
     let settings = settings.unwrap_or_default();
+    // This node computes stages for peers: inference, training, or both.
+    let compute = settings.inference.enabled || settings.training.enabled;
     let swarm_dir = crate::swarm_api::identity_path(&path)
         .parent()
         .map(Path::to_path_buf)
@@ -296,6 +326,16 @@ pub async fn reconcile(models_dir: PathBuf) {
                 record("swarm-restarted-share-bench");
             }
         }
+        // SECURITY: the same for every other switch and for the trusted peers. Without it a node went on uploading
+        // slices after the person turned `seed` off, until the next start (NIST AC-3).
+        if g.as_ref()
+            .is_some_and(|n| n.access != StartAccess::of(&settings))
+        {
+            if let Some(n) = g.take() {
+                n.manager.stop();
+                record("swarm-restarted-switches");
+            }
+        }
     }
     let running = slot().is_some();
     if !running {
@@ -317,7 +357,7 @@ pub async fn reconcile(models_dir: PathBuf) {
         // SWM-11 / SWM-19: serve stages of shared models only when the user turned inference or training sharing on;
         // the swarm layer checks per request which switch and peer scope (trusted / all) cover the stage: inference
         // stages need the inference switch, LoRA training stages the training switch (NIST AC-3).
-        if settings.inference.enabled || settings.training.enabled {
+        if compute {
             let audit: nexus_swarm::stage::StageAudit =
                 Arc::new(|_peer: &[u8; 32]| record("stage-served-untrusted-peer"));
             cfg.stages = Some(nexus_swarm::stage::StageHooks {
@@ -370,6 +410,7 @@ pub async fn reconcile(models_dir: PathBuf) {
                 *slot() = Some(Node {
                     manager,
                     shared: HashSet::new(),
+                    access: StartAccess::of(&settings),
                     diag: settings.share_diag,
                     share_store,
                     bench,
@@ -390,10 +431,12 @@ pub async fn reconcile(models_dir: PathBuf) {
         if node.manager.leave_missing() > 0 {
             node.shared.retain(|p| p.is_file());
         }
-        if !settings.seed {
+        // A node is in a model's swarm to upload its slices or to compute stages of it; peers find it only there.
+        if !settings.seed && !compute {
             return;
         }
-        // SECURITY: only GGUF files directly in the models folder are shared, and only with `seed` on.
+        // SECURITY: only GGUF files directly in the models folder are listed. Without `seed` the node offers no
+        // slices, and the slice server refuses every request for them (CWE-200, NIST CM-7).
         gguf_files(&models_dir)
             .into_iter()
             .filter(|f| !node.shared.contains(f))
@@ -414,7 +457,7 @@ pub async fn reconcile(models_dir: PathBuf) {
         let Some(node) = g.as_mut() else { return };
         if let Some((m, files)) = built {
             let swarm = m.swarm_id();
-            if node.manager.share(m, files).is_ok() && settings.inference.enabled {
+            if node.manager.share(m, files).is_ok() && compute {
                 crate::swarm_stage::shared_backend().register_path(swarm, f.clone());
             }
         }

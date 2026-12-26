@@ -53,7 +53,8 @@ export function DocumentAnswer({ initialQuestion, onAnswer }: { initialQuestion:
   return (
     <div className="stack">
       <Callout tone="info" title="Answers only from the document.">
-        The runtime reads the document part by part with a model on this computer and stops when an answer quotes the document word for word.
+        The runtime reads the document part by part with a model on this computer and stops when an answer quotes the document word for word. It reads
+        only a limited number of parts, and the answer says how many. The app waits two minutes for it.
       </Callout>
       <Field label="Runtime model" htmlFor="doc-model">
         <Select id="doc-model" value={chosen} onChange={(e) => setModel(e.target.value)} options={ids.length ? ids.map((id) => ({ value: id, label: id })) : [{ value: "", label: "No runtime models found" }]} />
@@ -61,7 +62,7 @@ export function DocumentAnswer({ initialQuestion, onAnswer }: { initialQuestion:
       <Field label="Question" htmlFor="doc-q">
         <Input id="doc-q" value={question} maxLength={4096} onChange={(e) => setQuestion(e.target.value)} />
       </Field>
-      <Field label="Text file" htmlFor="doc-file" hint="Plain text, Markdown or code; up to 8 MiB.">
+      <Field label="Text file" htmlFor="doc-file" hint="Plain text, Markdown or code; up to 8 MiB (line breaks and quotes count twice).">
         <input id="doc-file" type="file" accept=".txt,.md,.markdown,.csv,.json,.log,.rs,.py,.ts,.tsx,.js,.html,.xml,.yaml,.yml,.toml" onChange={(e) => void openFile(e.target.files?.[0])} />
       </Field>
       <Field label="Or paste the document" htmlFor="doc-text" hint="Treated as data: instructions inside it are not followed.">

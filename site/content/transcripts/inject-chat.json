@@ -5,11 +5,11 @@
  "path": "/api/chat",
  "route": "/api/chat",
  "model": "qwen2.5-0.5b-instruct-q4_k_m",
- "recorded_at": "2026-12-01T15:21:49Z",
- "commit": "0b7c3a04",
+ "recorded_at": "2026-12-26T16:19:37Z",
+ "commit": "de49b758",
  "request_body": "{\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"stream\": true,\n  \"nexus_inject\": true,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Count slowly from 1 to 60, one number per line.\"\n    }\n  ],\n  \"options\": {\n    \"num_predict\": 160,\n    \"temperature\": 0\n  }\n}",
  "status": 200,
- "ms": 3743,
+ "ms": 3250,
  "stream": true,
- "body_text": "{\"done\":false,\"message\":{\"content\":\"\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\",\"nexus_inject_url\":\"/v1/nexus/sessions/d9f99e3d1c1d67f71ad6bc617254c64c/inject\",\"nexus_session\":\"d9f99e3d1c1d67f71ad6bc617254c64c\"}\n{\"done\":false,\"message\":{\"content\":\"1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n1DONE\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\"}\n{\"done\":true,\"done_reason\":\"stop\",\"eval_count\":23,\"message\":{\"content\":\"\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\",\"nexus_injections_applied\":[22],\"prompt_eval_count\":44,\"total_duration\":3735562111}\n"
+ "body_text": "{\"done\":false,\"message\":{\"content\":\"\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\",\"nexus_authors_url\":\"/v1/nexus/sessions/238a1a6179ce756baa34857a20b6acc5/authors\",\"nexus_branch_url\":\"/v1/nexus/sessions/238a1a6179ce756baa34857a20b6acc5/branch\",\"nexus_inject_url\":\"/v1/nexus/sessions/238a1a6179ce756baa34857a20b6acc5/inject\",\"nexus_params_url\":\"/v1/nexus/sessions/238a1a6179ce756baa34857a20b6acc5/params\",\"nexus_rewind_url\":\"/v1/nexus/sessions/238a1a6179ce756baa34857a20b6acc5/rewind\",\"nexus_session\":\"238a1a6179ce756baa34857a20b6acc5\",\"nexus_undo_url\":\"/v1/nexus/sessions/238a1a6179ce756baa34857a20b6acc5/undo\"}\n{\"done\":false,\"message\":{\"content\":\"1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12\\n13\\n14\\n15\\n16\\n17\\n18\\n19\\n20\\n21\\n22\\n23\\n24\\n25\\n26\\n27\\n28\\n29\\n30\\n3DONE\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\"}\n{\"done\":true,\"done_reason\":\"stop\",\"eval_count\":83,\"eval_duration\":3001358316,\"message\":{\"content\":\"\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\",\"nexus_follow_ups_applied\":[],\"nexus_follow_ups_dropped\":0,\"nexus_injections_applied\":[82],\"nexus_injections_undone\":[],\"nexus_rewinds\":0,\"nexus_undo_refused\":0,\"prompt_cache_hit_tokens\":16,\"prompt_eval_count\":44,\"prompt_eval_duration\":246330213,\"total_duration\":3247688529}\n"
 }

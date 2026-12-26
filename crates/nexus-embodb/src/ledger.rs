@@ -404,6 +404,9 @@ impl Ledger {
     /// Finishes a running task with its lease token. `ok=false` retries (back to pending) until
     /// `max_attempts`, then marks the task `failed`. A parent whose children are all done becomes done.
     ///
+    /// A report that comes after the lease ended is accepted as long as the step was not given back by `recover`:
+    /// nobody else works on it then, so finished work is not thrown away. After `recover` the token is `bad_lease`.
+    ///
     /// Errors: `not_running`, `bad_lease` (wrong token, CWE-639), `bad_text`.
     pub fn finish(&self, id: i64, token: &str, ok: bool, result: &str) -> Result<Task, EmbError> {
         if !text_ok(result, 8192) {

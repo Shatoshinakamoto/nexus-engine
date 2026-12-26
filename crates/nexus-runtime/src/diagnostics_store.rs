@@ -266,8 +266,13 @@ fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
-/// Records a finished generation when the switch is on; does nothing (and reads nothing) when it is off.
+/// Records a finished generation when the switch is on; does nothing (and reads nothing) when it is off or while
+/// ephemeral mode is on.
 pub async fn record(state: &Arc<RuntimeAppState>, model_name: &str, res: &GenerationResult) {
+    // SECURITY: ephemeral mode writes nothing about a request to disk, not even its numbers (NIST SC-28, MP-6).
+    if crate::fourth_mode_assurance::ephemeral_mode_enabled() {
+        return;
+    }
     if !state.safeguards.read().await.is_enabled(SWITCH_ID) {
         return;
     }

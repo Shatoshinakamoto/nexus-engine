@@ -45,4 +45,9 @@ test("ALR-2 refuses SSRF remote URLs, credentials, duplicates and oversized JSON
   }));
   const tooBig = withRegisteredEngines([], many);
   assert.equal(tooBig.ok, false);
+  // The desktop removes every NEXUS_* variable from the proxy it starts, so the message must not advise one.
+  if (!tooBig.ok) {
+    assert.match(tooBig.error, /too long: \d+ of at most 512 characters/);
+    assert.doesNotMatch(tooBig.error, /NEXUS_/);
+  }
 });

@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>.dbrt &amp; Composite Model Inspector Script · NEXUS Engine</title>
-<meta name="description" content="A zero-dependency Node.js script that queries your local NEXUS runtime for installed models, .dbrt/.nxm capability explanations, fit estimates, and the declared API surface.">
+<title>Show what is inside your model files · NEXUS Engine</title>
+<meta name="description" content="A small script that lists the .nexus, .nxm and .dbrt files of a running runtime, what each one was made from, which parts a bundle has, and whether they are damaged.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content=".dbrt &amp; Composite Model Inspector Script">
-<meta property="og:description" content="A zero-dependency Node.js script that queries your local NEXUS runtime for installed models, .dbrt/.nxm capability explanations, fit estimates, and the declared API surface.">
+<meta property="og:title" content="Show what is inside your model files">
+<meta property="og:description" content="A small script that lists the .nexus, .nxm and .dbrt files of a running runtime, what each one was made from, which parts a bundle has, and whether they are damaged.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
-<body data-root="../" data-section="examples" data-notoc>
+<body data-root="../" data-section="examples">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -32,57 +32,260 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
-<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li><li><a href="../examples/dbrt-and-composite-inspector.html" aria-current="page">.dbrt &amp; Composite Model Inspector Script</a></li></ul></details></nav>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Look at your running runtime</a></li><li><a href="../examples/router-and-tuner.html">Tool search, guessed words and device advice</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Ask about a long text in a web page</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html" aria-current="page">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Scripts</span><span class="sep">/</span><span>.dbrt &amp; Composite Model Inspector Script</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Scripts</span><span class="sep">/</span><span>Show what is inside your model files</span></p>
 <article class="content prose">
-<h1 id="dbrt--composite-model-inspector-script">.dbrt &amp; Composite Model Inspector Script</h1>
-<p>A self-contained Node.js 22 script (zero external packages) that inspects a local <code>nexus-runtime</code> instance on <code>127.0.0.1:11436</code>, lists installed models (<code>.nexus</code>, <code>.nxm</code>, <code>.dbrt</code>, GGUF), fetches each model's Universal TagRecord explanation, and summarizes the declared HTTP API surface.</p>
-<div class="code" data-lang="js" data-title="js"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">// inspect-nexus.mjs — run with: node inspect-nexus.mjs</span>
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">BASE</span> = <span class="hljs-string">&#x27;http://127.0.0.1:11436&#x27;</span>;
+<h1 id="show-what-is-inside-your-model-files">Show what is inside your model files</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Run on Linux with a fresh build and with the public download, with whole and damaged files. No archived run covers it. Windows and Mac were not tried.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/dbrt-architecture.html">See it move: What a .dbrt file holds, and how much of it is read</a><a class="pill pill-lab" href="../lab/file-formats.html">See it move: Inside a .nxm model file</a><a class="pill" href="../reference/features/dbrt-container.html">Full reference: .dbrt model container in the native engine</a><a class="pill" href="../reference/features/unx-composite-and-production.html">Full reference: .nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></p></div>
 
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-params">path</span>) {
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${BASE}</span><span class="hljs-subst">${path}</span>`</span>, { <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">5000</span>) });
-  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`<span class="hljs-subst">${path}</span> returned HTTP <span class="hljs-subst">${res.status}</span>`</span>);
-  <span class="hljs-keyword">return</span> res.<span class="hljs-title function_">json</span>();
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A model file is like a sealed parcel: from outside you see only a name and a size. This script reads the delivery note
+of every parcel in your models folder. It tells you what is inside, where it came from, and for bundles of several parts
+also whether something broke. It loads no model.</p>
+</div></aside>
+<p>It knows the three formats that NEXUS writes: <strong>.nexus</strong> (one model), <strong>.dbrt</strong> (one model as a small database, every
+table with its own fingerprint) and <strong>.nxm</strong> (a model, or a bundle of several parts). <a href="../learn/file-formats.html">More about them</a>.</p>
+<h2 id="how-to-start-it">How to start it</h2>
+<p>You need <a href="https://nodejs.org" rel="noopener noreferrer" class="ext">Node.js</a> 18 or newer and a <a href="../tutorials/run-the-runtime.html">running runtime</a>. In the
+folder of the NEXUS source code, or with the source below saved as <code>inspect-nexus.mjs</code>:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/examples/scripts/inspect-nexus.mjs</code></pre></div>
+<p><code>--base http://127.0.0.1:11500</code> names another port. If your runtime uses a <code>NEXUS_MANAGEMENT_TOKEN</code>, set the same variable
+for the script. Without it, bundles are not opened. To get files to look at, see
+<a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt</a>.</p>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>A models folder with a tiny story model as <code>.dbrt</code>, and a bundle in which we had changed four bytes on purpose:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Runtime 0.1.0: ok
+
+damaged.nxm  (nxm-v2, 258.4 MiB)
+  kind:      bundle with 1 part(s), generation 1
+  checked:   DAMAGED, do not use this file
+  signature: none, or not checked
+  part:      smollm2-135m-backbone
+             role backbone, format gguf, 258.3 MiB, packed, licence apache-2.0
+
+stories.dbrt  (dbrt, 1.2 MiB)
+  model:     llama, 5 layers, 512 word pieces, context 2048
+  tensors:   F32 x48
+  made from: stories260K.gguf (gguf-direct)
+...</code></pre></div>
+<p>The unchanged bundle said <code>ok, 1 packed part(s) read</code>. After the files comes a list of the models that the runtime opens
+directly, such as GGUF.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What we did</th>
+<th>Message</th>
+<th>Exit code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No runtime at the address</td>
+<td><code>inspect-nexus.mjs: ECONNREFUSED</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>--base http://example.com</code></td>
+<td><code>use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;</code></td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works">How it works</h2>
+<ol>
+<li><code>GET /nexus/models/list</code> gives the files.</li>
+<li><code>GET /nexus/models/inspect</code> gives the head of each file: layers, number types, origin.</li>
+<li>For a bundle, <code>POST /v1/nexus/composites/verify</code> reads every packed part and compares its fingerprint.</li>
+<li><code>GET /v1/models</code> adds the models that are opened directly.</li>
+</ol>
+<p><strong>Safety.</strong> The script talks only to your own computer (CWE-918) and follows no redirect (CWE-601). It removes control
+characters from names, so a file cannot rewrite your terminal (CWE-150).</p>
+<h2 id="the-source">The source</h2>
+<div class="code code-file" data-lang="javascript" data-title="examples/scripts/inspect-nexus.mjs"><div class="code-title">examples/scripts/inspect-nexus.mjs</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">#!/usr/bin/env node</span>
+<span class="hljs-comment">/**
+ * NEXUS example script: inspect-nexus.mjs
+ *
+ * Purpose
+ *     Show what is inside the NEXUS model files (.nexus, .nxm, .dbrt) in the models folder of a running
+ *     runtime, and which other models the runtime opens directly (GGUF, safetensors, Ollama, LM Studio).
+ *
+ * Usage
+ *     node inspect-nexus.mjs [--base http://127.0.0.1:11436]
+ *
+ *     --base   runtime address; only http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt; (default :11436)
+ *
+ * Environment
+ *     NEXUS_MANAGEMENT_TOKEN   only needed when the runtime was started with the same variable. Read from the
+ *                              environment so that it never shows up in the process list (CWE-214).
+ *
+ * Exit codes: 0 finished; 1 the runtime could not be reached or refused the list; 2 bad argument.
+ *
+ * Requests (no model is loaded, converted or changed; checking a bundle makes the runtime create its small folder
+ * .nexus-component-store in the models folder when it is missing)
+ *     GET  /health
+ *     GET  /nexus/models/list                    the NEXUS files, one summary each
+ *     GET  /nexus/models/inspect?model=&lt;name&gt;    the header of one file
+ *     POST /v1/nexus/composites/verify           parts of a .nxm 2.1 bundle; reads the whole file to check it
+ *     GET  /v1/models                            also lists the models that are opened directly
+ *
+ * Trust boundary
+ *     Talks only to a runtime on this computer. Names and notes inside model files were written by strangers,
+ *     so they are treated as text and cleaned before they are printed.
+ *
+ * Security controls
+ *     - CWE-918: the address is parsed and must be plain http to a loopback host, without path, query or user.
+ *     - CWE-601: redirects are refused, so a request cannot be sent on to another host.
+ *     - CWE-400: every request has a time limit.
+ *     - CWE-150: control characters are removed before printing, so a file name cannot rewrite the terminal.
+ * Dependencies: none (Node.js 18 or newer has fetch).
+ */</span>
+
+<span class="hljs-comment">/** Longest wait for one answer. Checking a bundle reads all of it, so this is generous. */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">TIMEOUT_MS</span> = <span class="hljs-number">120_000</span>;
+
+<span class="hljs-comment">/**
+ * Return a safe base address or throw.
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} raw address from the command line
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">string</span>} origin such as &quot;http://127.0.0.1:11436&quot;
+ * Security: loopback http only (CWE-918).
+ */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">checkedBase</span>(<span class="hljs-params">raw</span>) {
+  <span class="hljs-keyword">const</span> u = <span class="hljs-keyword">new</span> <span class="hljs-title function_">URL</span>(raw);
+  <span class="hljs-keyword">const</span> loopback = u.<span class="hljs-property">hostname</span> === <span class="hljs-string">&#x27;127.0.0.1&#x27;</span> || u.<span class="hljs-property">hostname</span> === <span class="hljs-string">&#x27;localhost&#x27;</span>;
+  <span class="hljs-keyword">if</span> (u.<span class="hljs-property">protocol</span> !== <span class="hljs-string">&#x27;http:&#x27;</span> || !loopback || u.<span class="hljs-property">username</span> || u.<span class="hljs-property">password</span> || u.<span class="hljs-property">pathname</span> !== <span class="hljs-string">&#x27;/&#x27;</span> || u.<span class="hljs-property">search</span> || u.<span class="hljs-property">hash</span>) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;&#x27;</span>);
+  }
+  <span class="hljs-keyword">return</span> u.<span class="hljs-property">origin</span>;
 }
 
-<span class="hljs-keyword">const</span> health = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">&#x27;/health&#x27;</span>);
-<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Runtime health:&#x27;</span>, health.<span class="hljs-property">status</span> ?? <span class="hljs-string">&#x27;ok&#x27;</span>);
+<span class="hljs-comment">/**
+ * Make any value safe to print: one line, no control characters, at most 160 characters.
+ * Security: stops terminal escape sequences that hide in names (CWE-150).
+ */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">clean</span> = (<span class="hljs-params">v</span>) =&gt; <span class="hljs-title class_">String</span>(v ?? <span class="hljs-string">&#x27;unknown&#x27;</span>).<span class="hljs-title function_">replace</span>(<span class="hljs-regexp">/[\u0000-\u001f\u007f-\u009f]/g</span>, <span class="hljs-string">&#x27; &#x27;</span>).<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">160</span>);
 
-<span class="hljs-keyword">const</span> surface = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">&#x27;/v1/nexus/api/surface&#x27;</span>);
-<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Declared API routes:&#x27;</span>, <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(surface.<span class="hljs-property">routes</span>) ? surface.<span class="hljs-property">routes</span>.<span class="hljs-property">length</span> : <span class="hljs-string">&#x27;available&#x27;</span>);
+<span class="hljs-comment">/** Bytes as MiB with one decimal. */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">mib</span> = (<span class="hljs-params">n</span>) =&gt; <span class="hljs-string">`<span class="hljs-subst">${(<span class="hljs-built_in">Number</span>(n) / <span class="hljs-number">1048576</span>).toFixed(<span class="hljs-number">1</span>)}</span> MiB`</span>;
 
-<span class="hljs-keyword">const</span> models = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">&#x27;/v1/models&#x27;</span>);
-<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> m <span class="hljs-keyword">of</span> models.<span class="hljs-property">data</span> ?? []) {
-  <span class="hljs-keyword">const</span> id = <span class="hljs-title class_">String</span>(m.<span class="hljs-property">id</span> ?? <span class="hljs-string">&#x27;&#x27;</span>);
-  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`\nModel: <span class="hljs-subst">${id}</span>`</span>);
+<span class="hljs-comment">/**
+ * Send one request and return the parsed JSON, or throw with the runtime&#x27;s own message.
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} base  checked origin
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} path  path and query, already encoded
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">object</span>} [body]  when given, the request is a POST with this JSON body
+ */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">ask</span>(<span class="hljs-params">base, path, body</span>) {
+  <span class="hljs-keyword">const</span> headers = {};
+  <span class="hljs-keyword">if</span> (body) headers[<span class="hljs-string">&#x27;content-type&#x27;</span>] = <span class="hljs-string">&#x27;application/json&#x27;</span>; <span class="hljs-comment">// the runtime answers 415 without it</span>
+  <span class="hljs-comment">// SECURITY: the token goes only to the checked loopback address and is never printed (CWE-532).</span>
+  <span class="hljs-keyword">if</span> (process.<span class="hljs-property">env</span>.<span class="hljs-property">NEXUS_MANAGEMENT_TOKEN</span>) headers.<span class="hljs-property">authorization</span> = <span class="hljs-string">`Bearer <span class="hljs-subst">${process.env.NEXUS_MANAGEMENT_TOKEN}</span>`</span>;
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(base + path, {
+    <span class="hljs-attr">method</span>: body ? <span class="hljs-string">&#x27;POST&#x27;</span> : <span class="hljs-string">&#x27;GET&#x27;</span>,
+    headers,
+    <span class="hljs-attr">body</span>: body ? <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body) : <span class="hljs-literal">undefined</span>,
+    <span class="hljs-attr">redirect</span>: <span class="hljs-string">&#x27;error&#x27;</span>, <span class="hljs-comment">// SECURITY: never follow a redirect to another host (CWE-601)</span>
+    <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-variable constant_">TIMEOUT_MS</span>), <span class="hljs-comment">// SECURITY: a stuck server cannot hold the script (CWE-400)</span>
+  });
+  <span class="hljs-keyword">const</span> text = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
+  <span class="hljs-keyword">let</span> data;
   <span class="hljs-keyword">try</span> {
-    <span class="hljs-keyword">const</span> info = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">`/nexus/models/explain?path=<span class="hljs-subst">${<span class="hljs-built_in">encodeURIComponent</span>(id)}</span>`</span>);
-    <span class="hljs-keyword">const</span> caps = (info.<span class="hljs-property">record</span>?.<span class="hljs-property">tasks</span> ?? []).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">t</span>) =&gt;</span> t.<span class="hljs-property">id</span>).<span class="hljs-title function_">join</span>(<span class="hljs-string">&#x27;, &#x27;</span>) || <span class="hljs-string">&#x27;none&#x27;</span>;
-    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;  Format:&#x27;</span>, info.<span class="hljs-property">record</span>?.<span class="hljs-property">format</span>?.<span class="hljs-property">container</span> ?? <span class="hljs-string">&#x27;unknown&#x27;</span>);
-    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;  Capabilities:&#x27;</span>, caps);
-  } <span class="hljs-keyword">catch</span> (err) {
-    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;  Explain unavailable:&#x27;</span>, err.<span class="hljs-property">message</span>);
+    data = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(text);
+  } <span class="hljs-keyword">catch</span> {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${clean(text)}</span>`</span>);
   }
-}</code></pre></div>
-<h2 id="run-it-locally">Run it locally</h2>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Start nexus-runtime on loopback</span>
-nexus-runtime serve --models-dir ~/models
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${clean(data?.error?.message ?? data?.error)}</span>`</span>);
+  <span class="hljs-keyword">return</span> data;
+}
 
-<span class="hljs-comment"># 2. Run the inspector script</span>
-node inspect-nexus.mjs</code></pre></div>
-<aside class="callout secure"><p class="callout-title">Loopback-only &amp; bounded timeouts</p><div class="callout-body">
-<p>The script connects only to <code>http://127.0.0.1:11436</code> with a 5-second <code>AbortSignal.timeout</code> (<code>CWE-400</code>, <code>NIST SC-7</code>) and sends no credentials over the network.</p>
+<span class="hljs-comment">/** Print the parts of a .nxm 2.1 bundle after the runtime has checked the fingerprint of every packed part. */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">showBundle</span>(<span class="hljs-params">base, name</span>) {
+  <span class="hljs-comment">// verify_all_blobs makes the runtime read the packed parts. Without it only the table of contents is checked.</span>
+  <span class="hljs-keyword">const</span> r = <span class="hljs-keyword">await</span> <span class="hljs-title function_">ask</span>(base, <span class="hljs-string">&#x27;/v1/nexus/composites/verify&#x27;</span>, { <span class="hljs-attr">container_name</span>: name, <span class="hljs-attr">verify_all_blobs</span>: <span class="hljs-literal">true</span> });
+  <span class="hljs-keyword">const</span> { identity, location } = r.<span class="hljs-property">composite</span>.<span class="hljs-property">directory</span>;
+  <span class="hljs-keyword">const</span> report = r.<span class="hljs-property">report</span>;
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  kind:      bundle with <span class="hljs-subst">${identity.components.length}</span> part(s), generation <span class="hljs-subst">${clean(report.generation)}</span>`</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  checked:   <span class="hljs-subst">${report.valid ? <span class="hljs-string">`ok, <span class="hljs-subst">${report.verified_blobs}</span> packed part(s) read`</span> : <span class="hljs-string">&#x27;DAMAGED, do not use this file&#x27;</span>}</span>`</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  signature: <span class="hljs-subst">${report.signature_verified ? <span class="hljs-string">&#x27;valid&#x27;</span> : <span class="hljs-string">&#x27;none, or not checked&#x27;</span>}</span>`</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> c <span class="hljs-keyword">of</span> identity.<span class="hljs-property">components</span>) {
+    <span class="hljs-keyword">const</span> where = location.<span class="hljs-property">blob_locations</span>.<span class="hljs-title function_">find</span>(<span class="hljs-function">(<span class="hljs-params">b</span>) =&gt;</span> b.<span class="hljs-property">sha256</span> === c.<span class="hljs-property">blob_sha256</span>);
+    <span class="hljs-keyword">const</span> licence = identity.<span class="hljs-property">licenses</span>?.<span class="hljs-title function_">find</span>(<span class="hljs-function">(<span class="hljs-params">l</span>) =&gt;</span> l.<span class="hljs-property">component_id</span> === c.<span class="hljs-property">id</span>)?.<span class="hljs-property">spdx_or_family</span>;
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  part:      <span class="hljs-subst">${clean(c.id)}</span>`</span>);
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`             role <span class="hljs-subst">${clean(c.role)}</span>, format <span class="hljs-subst">${clean(c.format)}</span>, <span class="hljs-subst">${mib(where?.byte_len ?? <span class="hljs-number">0</span>)}</span>, <span class="hljs-subst">${clean(where?.storage_mode)}</span>, licence <span class="hljs-subst">${clean(licence)}</span>`</span>);
+  }
+}
+
+<span class="hljs-comment">/** Print the header of a .nexus, .nxm 2.0 or .dbrt model. This does not check the weights. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">showModel</span>(<span class="hljs-params">info</span>) {
+  <span class="hljs-keyword">const</span> m = info.<span class="hljs-property">manifest</span>;
+  <span class="hljs-keyword">const</span> a = m.<span class="hljs-property">architecture</span>;
+  <span class="hljs-comment">// Count the stored number types, for example &quot;F32 x48&quot; or &quot;Q8_0 x169, F16 x1&quot;.</span>
+  <span class="hljs-keyword">const</span> types = {};
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> t <span class="hljs-keyword">of</span> <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">values</span>(m.<span class="hljs-property">tensors</span> ?? {})) types[t.<span class="hljs-property">dtype</span>] = (types[t.<span class="hljs-property">dtype</span>] ?? <span class="hljs-number">0</span>) + <span class="hljs-number">1</span>;
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  model:     <span class="hljs-subst">${clean(a.family)}</span>, <span class="hljs-subst">${clean(a.num_layers)}</span> layers, <span class="hljs-subst">${clean(a.vocab_size)}</span> word pieces, context <span class="hljs-subst">${clean(a.max_seq_len)}</span>`</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  tensors:   <span class="hljs-subst">${<span class="hljs-built_in">Object</span>.entries(types).map(([k, n]) =&gt; <span class="hljs-string">`<span class="hljs-subst">${clean(k)}</span> x<span class="hljs-subst">${n}</span>`</span>).join(<span class="hljs-string">&#x27;, &#x27;</span>) || <span class="hljs-string">&#x27;unknown&#x27;</span>}</span>`</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  made from: <span class="hljs-subst">${clean(m.source?.origin)}</span> (<span class="hljs-subst">${clean(m.source?.format)}</span>)`</span>);
+}
+
+<span class="hljs-comment">/** Read the arguments, list the files, then show each one. */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">main</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> args = process.<span class="hljs-property">argv</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">2</span>);
+  <span class="hljs-keyword">let</span> base;
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">if</span> (args.<span class="hljs-property">length</span> &amp;&amp; (args.<span class="hljs-property">length</span> !== <span class="hljs-number">2</span> || args[<span class="hljs-number">0</span>] !== <span class="hljs-string">&#x27;--base&#x27;</span>)) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;the only option is --base &lt;address&gt;&#x27;</span>);
+    base = <span class="hljs-title function_">checkedBase</span>(args[<span class="hljs-number">1</span>] ?? <span class="hljs-string">&#x27;http://127.0.0.1:11436&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (err) {
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`inspect-nexus.mjs: <span class="hljs-subst">${err.message}</span>`</span>);
+    process.<span class="hljs-property">exitCode</span> = <span class="hljs-number">2</span>;
+    <span class="hljs-keyword">return</span>;
+  }
+
+  <span class="hljs-keyword">const</span> health = <span class="hljs-keyword">await</span> <span class="hljs-title function_">ask</span>(base, <span class="hljs-string">&#x27;/health&#x27;</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`Runtime <span class="hljs-subst">${clean(health.version)}</span>: <span class="hljs-subst">${clean(health.status)}</span>\n`</span>);
+
+  <span class="hljs-keyword">const</span> { models } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">ask</span>(base, <span class="hljs-string">&#x27;/nexus/models/list&#x27;</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> file <span class="hljs-keyword">of</span> models) {
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${clean(file.name)}</span>  (<span class="hljs-subst">${clean(file.format)}</span>, <span class="hljs-subst">${mib(file.file_size_bytes)}</span>)`</span>);
+    <span class="hljs-keyword">try</span> {
+      <span class="hljs-keyword">const</span> info = <span class="hljs-keyword">await</span> <span class="hljs-title function_">ask</span>(base, <span class="hljs-string">`/nexus/models/inspect?model=<span class="hljs-subst">${<span class="hljs-built_in">encodeURIComponent</span>(file.name)}</span>`</span>);
+      <span class="hljs-comment">// A bundle (.nxm 2.1) has no model of its own in the header, so its parts are listed instead.</span>
+      <span class="hljs-keyword">if</span> (info.<span class="hljs-property">manifest</span>) <span class="hljs-title function_">showModel</span>(info);
+      <span class="hljs-keyword">else</span> <span class="hljs-keyword">await</span> <span class="hljs-title function_">showBundle</span>(base, file.<span class="hljs-property">name</span>);
+    } <span class="hljs-keyword">catch</span> (err) {
+      <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  could not be inspected: <span class="hljs-subst">${err.message}</span>`</span>); <span class="hljs-comment">// one bad file must not stop the list</span>
+    }
+    <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;&#x27;</span>);
+  }
+
+  <span class="hljs-keyword">const</span> direct = (<span class="hljs-keyword">await</span> <span class="hljs-title function_">ask</span>(base, <span class="hljs-string">&#x27;/v1/models&#x27;</span>)).<span class="hljs-property">data</span>.<span class="hljs-title function_">filter</span>(<span class="hljs-function">(<span class="hljs-params">m</span>) =&gt;</span> m.<span class="hljs-property">nexus_direct</span>);
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`Opened directly, without a NEXUS file: <span class="hljs-subst">${direct.length}</span>`</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> m <span class="hljs-keyword">of</span> direct) <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`  <span class="hljs-subst">${clean(m.id)}</span>  (<span class="hljs-subst">${clean(m.nexus_direct.source)}</span>)`</span>);
+}
+
+<span class="hljs-comment">// When the output is cut off early (for example by &quot;| head&quot;), stop quietly instead of with a stack trace.</span>
+process.<span class="hljs-property">stdout</span>.<span class="hljs-title function_">on</span>(<span class="hljs-string">&#x27;error&#x27;</span>, <span class="hljs-function">(<span class="hljs-params">err</span>) =&gt;</span> process.<span class="hljs-title function_">exit</span>(err.<span class="hljs-property">code</span> === <span class="hljs-string">&#x27;EPIPE&#x27;</span> ? <span class="hljs-number">0</span> : <span class="hljs-number">1</span>));
+
+<span class="hljs-title function_">main</span>().<span class="hljs-title function_">catch</span>(<span class="hljs-function">(<span class="hljs-params">err</span>) =&gt;</span> {
+  <span class="hljs-comment">// SECURITY: one plain line, no stack trace (CWE-209).</span>
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">error</span>(<span class="hljs-string">`inspect-nexus.mjs: <span class="hljs-subst">${err.cause?.code ?? err.message}</span>`</span>);
+  process.<span class="hljs-property">exitCode</span> = <span class="hljs-number">1</span>;
+});</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/scripts/inspect-nexus.mjs"><code>site/examples/scripts/inspect-nexus.mjs</code></a>, read at build time.</p>
+<aside class="callout honest"><p class="callout-title">What it does not do</p><div class="callout-body">
+<ul>
+<li>It checks only bundles for damage. For a <code>.dbrt</code> file use <code>nexus-ollama dbrt-verify</code>.</li>
+<li>Origin and licence are what the file says about itself. Nobody proved them.</li>
+<li>For a large bundle the check takes time, because the whole file is read. After two minutes the script gives up on it.</li>
+<li>The check creates the folder <code>.nexus-component-store</code> in your models folder.</li>
+</ul>
 </div></aside>
+<p>Next: <a href="../tutorials/dbrt-and-embodied-databases.html">Turn a model into <code>.dbrt</code></a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/capture-tool.html"><span>Previous</span>"Node: record real transcripts (capture.mjs)"</a><span></span></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/capture-tool.html"><span>Previous</span>Record real answers for this site</a><span></span></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

@@ -1,0 +1,11 @@
+---
+title: Mixing two models into one
+description: Two models with the same tables can be mixed weight by weight. A mixing job uses one of four rules: a linear mix, SLERP, TIES or DARE. This lab runs all four on one small made-up table. At the end the program compares the result with both parents. A result that is too far from one of them is thrown away.
+group: Networks and training
+order: 27
+scene: model-fusion
+---
+# Mixing two models into one
+
+```gen lab-spec model-fusion
+```

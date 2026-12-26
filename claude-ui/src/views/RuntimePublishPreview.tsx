@@ -12,7 +12,8 @@
  *  - Approval needs (1) the preview on screen, (2) the box "I read every line" ticked, (3) the digest's first
  *    characters typed, then (4) the shell's native confirmation (meshSkillApprove is a SENSITIVE_RUNTIME_ACTION,
  *    audited). The runtime rebuilds the preview and refuses a digest that is not its own (CWE-345).
- *  - The management token is added by the shell; the window never sees it or the node key (NIST AC-3, IA-2).
+ *  - The window never sees the node key. The runtime this app starts has no management token; it refuses a foreign
+ *    Origin or Host (CWE-346).
  *  - Lines are shape-checked and control characters replaced (lib/publishPreview.ts), rendered as React text (CWE-79).
  * Dependencies: React, the shared component kit, lib/publishPreview.ts.
  */

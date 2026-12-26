@@ -114,6 +114,14 @@ export function swarmChangeBody(key: SwarmSwitch | SwarmScope, value: boolean | 
   return typeof value === "boolean" ? { [key]: value } : null;
 }
 
+/**
+ * True when the saved switches refuse every swarm grant because post-quantum signatures are required and no ML-DSA-65
+ * issuer key is pinned. The runtime decides the refusal (`grant::verify_with_policy`); this only lets the page say why.
+ */
+export function grantsPqPinMissing(grants: SwarmSettings["grants"]): boolean {
+  return grants?.require_pq === true && grants.pq_issuers_count === 0;
+}
+
 /** Checks a fetch: a 64-hex swarm id and 1-16 plain file names (the runtime's `parse_fetch`). */
 export function swarmFetchProblem(swarm: string, names: string): string | null {
   if (!/^[0-9a-f]{64}$/.test(swarm.trim())) return "The swarm id is 64 lowercase hex characters.";

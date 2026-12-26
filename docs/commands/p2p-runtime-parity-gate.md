@@ -36,7 +36,7 @@ nexus-ollama compile-nxm <SOURCE> --output <MODEL.nxm> [--policy <POLICY>] [--gr
 |---|---|---|
 | `<SOURCE>` | required | Source `.gguf` file or `.safetensors` file/directory. |
 | `-o, --output <PATH>` | required | Output `.nxm` v2 path (must end in `.nxm`). |
-| `--policy <POLICY>` | `ternary-hybrid` | Quantization policy (`ternary-hybrid`, `ternary-all`, `q8_0`, `q4_0`). |
+| `--policy <POLICY>` | `q8_0` | Quantization policy (`q8_0`, `q4_0`, `ternary-hybrid`, `ternary-all`). The ternary policies suit only models that were trained for ternary weights. |
 | `--group-size <N>` | `128` | Column group size for 1.58-bit grouped ternary Absmean scaling. |
 | `--max-bytes <BYTES>` | `67108864` (`64 MiB`) | Maximum output container size budget enforced before completion (`CWE-400`). |
 | `--fit-card <PATH>` | none | RTM-4: a `nexus-fit --card model` JSON file to embed in SEG 0 as `fit_card`. Refused if larger than 64 KiB or not a `nexus-fit-card-v1` object (`CWE-20`, `CWE-400`); signature checked by readers, not here. See [fit cards](../files/fit-cards.md). |

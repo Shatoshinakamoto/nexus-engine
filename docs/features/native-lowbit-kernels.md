@@ -16,7 +16,7 @@ main type: the type that holds more weights than any other.
 
 | Main type of the file | Without a switch | Why |
 |---|---|---|
-| `Q2_K` | **in place since 2026-12-22**, together with the file's `Q3_K`, K-quant and BF16 tensors, when the CPU has AVX2 | PC check `BML-PC-1`: twice the decode speed, a third of the memory, the same output as before ([results](#pc-results-bml-pc-1)) |
+| `Q2_K` | **in place since 2026-12-22**, together with the file's `Q3_K`, K-quant and BF16 tensors, when the CPU has AVX2 | PC check `BML-PC-1`: twice the decode speed, a third of the memory, the same output as before. That check has no archived run ([results](#pc-results-bml-pc-1)) |
 | `IQ4_XS`, `Q3_K` | copied to Q8_0; next candidates | in the cloud they write 1.3x to 1.5x faster in place, in 40 % of the memory ([three more formats](#three-more-formats)). A PC run decides (`BML-PC-4`) |
 | `IQ3_*` | copied to Q8_0 | on the PC `IQ3_XS` writes only 1.15x to 1.29x faster, and it reads a long prompt 1.2x to 1.5x slower in the cloud ([long prompts](#long-prompts)) |
 | `IQ2_*` | copied to Q8_0 | in the cloud `IQ2_M` writes as fast as the copy or a little slower and reads a long prompt 1.3x slower; it wins on memory only |
@@ -139,9 +139,13 @@ Model: Qwen2.5-Coder-1.5B-Instruct in `IQ3_XS` and `Q2_K` (bartowski GGUFs). "Co
 
 ### PC results (`BML-PC-1`)
 
-Ryzen 5900X, Windows 11, engine `089cf17a`, quiet machine, 128 greedy tokens, two rounds (both shown). The output of
-every run is byte for byte the output of the first PC run at `9cc0d4cb8`. The numbers
-come from the PC test pass of 2026-12-22; its run folder is linked here when the pass is archived.
+**These Windows numbers have no archived run.** They were written down during the PC test pass of 2026-12-22, but
+`HistoryTest/` has no folder for that pass, so nobody can check them against a log. The default for `Q2_K` files was
+decided on them. Read them as a report and not as evidence until the check is repeated on a PC and archived. The archived
+cloud runs show the same direction for `Q2_K` with a smaller gain ([long prompts](#long-prompts)).
+
+As noted then: Ryzen 5900X, Windows 11, engine `089cf17a`, quiet machine, 128 greedy tokens, two rounds (both shown),
+and the output of every run byte for byte the output of the first PC run at `9cc0d4cb8`.
 
 | | Copy (Q8_0) | In place | In place against the copy |
 |---|---|---|---|
@@ -153,7 +157,7 @@ come from the PC test pass of 2026-12-22; its run folder is linked here when the
 | First token, `IQ3_XS` (short prompt) | | 426 / 323 ms | later by 126 to 249 ms |
 
 Before the AVX2 kernels of `BML-1b`, in place decoded at 6.5 / 6.4 tok/s (`Q2_K`) and 11.2 / 11.5 tok/s (`IQ3_XS`) on
-the same PC.
+the same PC (from the same pass, also without an archived run).
 
 ### Long prompts
 
@@ -252,7 +256,7 @@ BML-3 on the synthetic packed MoE: a 4-token verify window costs 16 expert matve
 (3.2x fewer reads), logits bit-identical.
 
 Verdict under the owner's triangle rule (Speed, Accuracy, Usage): `Q2_K` files run in place by default, because on the PC
-they win on all three sides: twice the speed, results 21x closer to the file's exact weights than the copy's, a third of
+they won on all three sides (the speed and memory there have no archived run): twice the speed, results 21x closer to the file's exact weights than the copy's, a third of
 the memory. `IQ3_XS` files are still copied: they win on accuracy and memory, but the speed gain on the PC is small and varies,
 and long prompts are read more slowly. The switch is there for a computer that is short of memory. `IQ4_XS` and `Q3_K` files won in the cloud
 and become the default if the PC confirms it; `IQ2_*` files gain memory only (`BML-PC-4` in the
@@ -267,7 +271,7 @@ and become the default if the PC confirms it; `IQ2_*` files gain memory only (`B
 - Where the processor is the limit and not the memory, decode can be slower than from the copy. On the cloud box `Q2_K` ran at
   0.78-0.91x of the copy in the first quiet runs and at 1.14-1.83x in the later ones, `IQ3_XS` at 0.65-0.97x.
   `NEXUS_LOWBIT_NATIVE=0` goes back to the copy.
-- The PC numbers come from one 1.5B model. Bigger models read more bytes per token, so they should gain at least as much,
+- The PC numbers have no archived run ([PC results](#pc-results-bml-pc-1)) and come from one 1.5B model. Bigger models read more bytes per token, so they should gain at least as much,
   but none was measured.
 - The BML-1b speed needs AVX2. Other CPUs (ARM, old x86) keep the Q8_0 copy unless a switch says otherwise. With the switch
   they use the portable kernels: Q2_K, Q3_K, IQ1_* and IQ4_XS there decode to floats first (about 1 Gweight/s or less).
@@ -298,6 +302,7 @@ and become the default if the PC confirms it; `IQ2_*` files gain memory only (`B
 
 ## 9. Test evidence
 
+- The Windows PC check `BML-PC-1` has no archived run. All runs below were made in the cloud.
 - Unit and integration tests (kernels exact, hostile shapes, BML-3 rule, bit-identity, expert passes, loader and
   runtime suites): [`2026-12-22_070034Z_runtime-bml_ac93958`](../../HistoryTest/runs/2026-12-22_070034Z_runtime-bml_ac93958/RUN.md).
 - LiveCodeBench smoke, peak RAM, real-model accuracy and speed (IQ3_XS and Q2_K):

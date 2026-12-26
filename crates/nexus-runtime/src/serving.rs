@@ -16,9 +16,11 @@
 //   - CWE-754: a panic or error in one session is reported to that request only; other requests continue.
 //   - Determinism: a preempted request is recomputed from scratch with the same seed and already-streamed tokens
 //     are not sent twice, so output equals an uninterrupted serial run (asserted by tests).
-// Honest scope: this is *iteration-level* batching. Each forward pass still handles one sequence (there is no
-//   batched multi-sequence weight pass), so total throughput is not higher than serial decoding; the gains are a
-//   hard memory budget, fair interleaving, back-pressure and preemption. Prefix sharing is not wired.
+// Scope: batching is off unless `NEXUS_BATCHING=1` or `serve --max-sessions N` turns it on. In every tick the running
+//   requests that decode share one forward pass (`NexusEngine::forward_batch`), which reads each weight matrix once
+//   for all of them; models that pass does not support (`batched_forward_supported`) run their items one by one.
+//   Prompts are read in chunks, one request at a time. The prefix cache is off while batching is on, unless
+//   `NEXUS_PREFIX_CACHE` turns it on; then requests share the pages of an equal prompt start.
 // Dependencies: crate::batch, crate::paged_kv (page accounting), crate::engine (sessions), std only.
 // =============================================================================
 
@@ -45,7 +47,7 @@ pub const MAX_PREEMPTIONS: u32 = 4;
 /// Upper bound for the configured KV token budget (`CWE-400`).
 pub const MAX_BATCH_KV_TOKENS: u64 = 4 * 1024 * 1024;
 
-/// Batching configuration. Off unless `NEXUS_BATCHING=1`.
+/// Batching configuration. Off unless `NEXUS_BATCHING=1` or `serve --max-sessions N`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BatchingConfig {
     /// Master switch.

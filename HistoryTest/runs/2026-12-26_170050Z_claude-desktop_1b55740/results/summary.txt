@@ -1,0 +1,11 @@
+id: 2026-12-26_170050Z_claude-desktop_1b55740
+verdict: pass
+verdict_reason: All checks passed.
+passed: 2085
+failed: 0
+skipped: 23
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1b55740f772af716b67136613d8125a07d9fcc9c
+machine: cloud

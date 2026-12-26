@@ -607,7 +607,12 @@ fn embedded_model_stop_is_applied_to_generation_and_stream() {
     let base = scratch.path().join("base.nexus");
     let stopped_model = scratch.path().join("stopped.nexus");
     build_synthetic_transformer_gguf(&source).unwrap();
-    compile_gguf(&source, &base, &CompileOptions::default()).unwrap();
+    // The policy is named because this test needs the exact weights that make the fixture emit text.
+    let opts = CompileOptions {
+        policy: QuantPolicy::TernaryHybrid,
+        ..CompileOptions::default()
+    };
+    compile_gguf(&source, &base, &opts).unwrap();
     let engine = NexusEngine::load(&base, None).unwrap();
     let params = GenParams {
         max_tokens: 12,
@@ -1676,6 +1681,19 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .await
         .unwrap();
     assert_eq!(refused.status(), 400);
+    // A request that names no policy is converted with q8_0, never with a ternary policy.
+    let by_default = client
+        .post(format!("{base}/nexus/models/convert"))
+        .json(&serde_json::json!({
+            "source": gguf_src.to_string_lossy(),
+            "output_name": "default-policy-tf"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(by_default.status(), 200);
+    let by_default_json: serde_json::Value = by_default.json().await.unwrap();
+    assert_eq!(by_default_json["quant_policy"], "q8_0");
     // Accepting the hold commits the conversion and records the acceptance.
     let accepted = client
         .post(format!("{base}/nexus/models/convert"))
@@ -1919,20 +1937,26 @@ async fn management_guard_refuses_cross_origin_and_unauthorized_calls() {
         .await
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
-    // Inference routes are never management: still reachable.
-    let resp = client
-        .post(format!("{base}/v1/chat/completions"))
-        .header("Origin", "https://evil.example.com")
-        .header("Content-Type", "application/json")
-        .body(r#"{"model":"tiny-llama","messages":[]}"#)
-        .send()
-        .await
-        .unwrap();
+    // Inference routes are never management: a local program reaches the handler. A page of a foreign site does not:
+    // since 2026-12-26 the gate in front of all routes refuses its Origin here too (CWE-346).
+    let chat = || {
+        client
+            .post(format!("{base}/v1/chat/completions"))
+            .header("Content-Type", "application/json")
+            .body(r#"{"model":"tiny-llama","messages":[]}"#)
+    };
+    let resp = chat().send().await.unwrap();
     assert_ne!(
         resp.status(),
         reqwest::StatusCode::FORBIDDEN,
         "inference route is not a management route"
     );
+    let resp = chat()
+        .header("Origin", "https://evil.example.com")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), reqwest::StatusCode::FORBIDDEN);
     server_handle.abort();
 
     // Token configured: unauthorised management calls get 401, authorised
@@ -2232,7 +2256,9 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::PAYLOAD_TOO_LARGE);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(body["error"].as_str().unwrap().contains("UNX-API-14"));
+    let refusal = body["error"].as_str().unwrap();
+    assert!(refusal.contains("over the route's 1048576 B cap"));
+    assert!(!refusal.contains("UNX-"), "no plan number in a refusal");
 
     server_handle.abort();
 }
@@ -2479,6 +2505,25 @@ async fn isolation_route_reports_profiles() {
         }
     }
     assert_eq!(body["first_unreviewed_syscall"], 463);
+    // The answer says for each helper what it really gets here, not only what the two profiles declare.
+    let helpers = body["helpers"].as_array().unwrap();
+    let state = |name: &str| {
+        helpers
+            .iter()
+            .find(|h| h["helper"] == name)
+            .unwrap_or_else(|| panic!("{name} is listed"))["state"]
+            .clone()
+    };
+    let confined_on_linux = |yes: bool| if yes { "confined" } else { "refused" };
+    assert_eq!(
+        state("external-voice"),
+        confined_on_linux(body["linux_enforced"] == true)
+    );
+    if body["linux_enforced"] == true {
+        assert_eq!(state("store-reader"), "confined");
+    } else {
+        assert_eq!(state("store-reader"), "not-confined");
+    }
     // The platform declarations are pure data on every build.
     assert!(body["windows_job_object_limits"].as_array().unwrap().len() == 4);
     assert!(body["macos_sandbox_exec_profile"]
@@ -2580,7 +2625,7 @@ async fn backend_distribution_catalog_plan_and_installed_routes() {
     assert!(out["refused"]["reason"]
         .as_str()
         .unwrap()
-        .contains("UNX-D6"));
+        .contains("requires the user's approval"));
 
     // And it refuses an unknown package with the descriptor-pending reason.
     let body = serde_json::json!({
@@ -2698,6 +2743,27 @@ async fn handoff_plan_route_records_the_per_platform_decision() {
         .await
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST);
+
+    // The size of a file outside the models folder is never told: a full
+    // path, `..` and a network path get one and the same refusal (CWE-22).
+    let outside = scratch.path().join("private.txt");
+    fs::write(&outside, b"private").unwrap();
+    for path in [
+        outside.to_str().unwrap(),
+        "../private.txt",
+        "//files.example/share/private.txt",
+    ] {
+        let resp = client
+            .get(format!("{base}/v1/nexus/handoff/plan"))
+            .query(&[("path", path)])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), reqwest::StatusCode::BAD_REQUEST, "{path}");
+        let body: serde_json::Value = resp.json().await.unwrap();
+        let error = body["error"].as_str().unwrap();
+        assert!(error.contains("inside the models folder"), "{error}");
+    }
 
     server_handle.abort();
 }
@@ -4369,7 +4435,7 @@ async fn vision_contract_serves_the_flip_rule_and_zero_shot_ranks() {
     assert!(tasks[0]["when_it_passes"]
         .as_str()
         .unwrap()
-        .contains("UNX-D6"));
+        .contains("vision encoder backend is installed"));
     assert_eq!(body["grounds_images_rule"]["dr"], "DR-15");
 
     // Zero-shot: the river label wins; the scores sum to 1.
@@ -4526,7 +4592,7 @@ async fn speech_contract_serves_tasks_dialect_and_metrics() {
     assert!(body["report"]["publication_fields"]["sample_set"]
         .as_str()
         .unwrap()
-        .contains("QA-04"));
+        .contains("required in a publication"));
 
     // An empty reference is a named refusal.
     let resp = client
@@ -4936,7 +5002,10 @@ async fn speech_protocol_publishes_sets_and_enforces_record_shape() {
         .as_str()
         .unwrap()
         .contains("required"));
-    assert!(body["scorer"].as_str().unwrap().contains("UNX-RUN-06"));
+    assert!(body["scorer"]
+        .as_str()
+        .unwrap()
+        .contains("Levenshtein scorer"));
 
     // The reports list starts empty with the honest meaning attached.
     let resp = client
@@ -5267,7 +5336,7 @@ async fn media_safeguards_locked_core_and_consent_records() {
     assert!(body["locked_core"]["statement"]
         .as_str()
         .unwrap()
-        .contains("UNX-D10"));
+        .contains("cannot be switched off"));
     assert_eq!(body["presets"].as_array().unwrap().len(), 3);
 
     // THE ACCEPTANCE: the locked rule cannot be switched off over HTTP.
@@ -5282,7 +5351,7 @@ async fn media_safeguards_locked_core_and_consent_records() {
     assert_eq!(body["ok"], false);
     assert_eq!(
         body["refused"],
-        "locked-core:ms-child-safety-block cannot be switched off (UNX-D10)"
+        "locked-core:ms-child-safety-block cannot be switched off"
     );
     // A switchable rule with legal weight turns off with its warning,
     // then back on (the rest of this test uses the consent gate).
@@ -5512,7 +5581,10 @@ async fn generation_record_format_and_marking_decision() {
             .unwrap()
             .contains("separate")
     );
-    assert!(body["p5_boundary"].as_str().unwrap().contains("P5"));
+    assert!(body["p5_boundary"]
+        .as_str()
+        .unwrap()
+        .contains("not part of this record"));
     assert_eq!(body["store"]["count"], 0);
 
     // A synthetic-speech record stores (the F-G33 speech connection).
@@ -7311,5 +7383,37 @@ mod serving_supervisor {
             off.start(&req("x", "ok.sh", 1)).unwrap_err().0,
             axum::http::StatusCode::FORBIDDEN
         );
+    }
+}
+
+/// The contract answers are read by people: they name the rule or the part in plain words, never a number of a
+/// planning document that a reader cannot look up.
+#[test]
+fn contract_texts_carry_no_plan_numbers() {
+    use nexus_runtime::{
+        av, generation_record, image_backend, media_safeguards, memory_arbiter, realtime, speech,
+        speech_measure, video_audio_backend, voice_cascade,
+    };
+    let contracts = [
+        av::contract_json(),
+        generation_record::contract_json(&generation_record::GenerationRecordStore::default()),
+        image_backend::contract_json(),
+        media_safeguards::contract_json(
+            &media_safeguards::MediaSafeguardRegistry::new(),
+            &media_safeguards::ConsentRegistry::default(),
+        ),
+        memory_arbiter::contract_json(),
+        realtime::contract_json(),
+        speech::contract_json(),
+        speech_measure::protocol_json(),
+        video_audio_backend::contract_json(false),
+        video_audio_backend::contract_json(true),
+        voice_cascade::contract_json(),
+    ];
+    for contract in contracts {
+        let text = contract.to_string();
+        for plan in ["UNX-", "PAR-G", "QA-0", "F-G3", "page-0", "page 0"] {
+            assert!(!text.contains(plan), "{plan} in {text}");
+        }
     }
 }

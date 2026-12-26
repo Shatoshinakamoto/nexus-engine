@@ -57,6 +57,8 @@ export default function DevelopCoordinator(props: DevPanelProps) {
       const r = await bridge.coord.act(action, payload);
       if (!r.ok) {
         toast("danger", "Coordinator", r.error);
+        // The refusal can mean that the list here is old, for example when an agent has replaced a waiting note.
+        await refresh();
         return false;
       }
       if (done) toast("ok", "Coordinator", done);
@@ -69,7 +71,9 @@ export default function DevelopCoordinator(props: DevPanelProps) {
   const name = useMemo(() => {
     const titles = new Map<string, string>();
     for (const t of props.board.threads) titles.set(t.id, t.title);
-    for (const r of view?.roles ?? []) if (r.title) titles.set(r.threadId, r.title);
+    // SECURITY: a title that an outside agent gave its thread is marked and never replaces ours (CWE-451).
+    for (const r of view?.roles ?? [])
+      if (r.title && (!r.titleOrigin || !titles.has(r.threadId))) titles.set(r.threadId, r.titleOrigin ? `${r.title} (named by a ${r.titleOrigin})` : r.title);
     return (id: string) => (id === "person" ? "You" : id === "system" ? "NEXUS" : (titles.get(id) ?? id));
   }, [props.board.threads, view?.roles]);
 
@@ -221,7 +225,7 @@ export default function DevelopCoordinator(props: DevPanelProps) {
           {rules.map((r) => (
             <li key={r.id} className="stack small">
               <div className="row">
-                {r.status === "suggested" ? <Badge tone="warn">suggested by {name(r.addedBy)}</Badge> : <Badge tone="ok">active</Badge>}
+                {r.status === "suggested" ? <Badge tone="warn">suggested by {r.origin ? r.origin : name(r.addedBy)}</Badge> : <Badge tone="ok">active</Badge>}
                 <span>{r.text}</span>
                 <span style={{ flex: 1 }} />
                 {r.status === "suggested" ? (
@@ -310,6 +314,29 @@ export default function DevelopCoordinator(props: DevPanelProps) {
       </Card>
 
       <Card title="Project memory" subtitle="Working notes the threads keep. Export them for other models and projects.">
+        {view.proposedMemory?.length ? (
+          <ul className="stack small" aria-label="Memory notes that wait for you">
+            {/* SECURITY: text of an outside agent, shown whole and as text; the hash binds the yes to it (CWE-367). */}
+            {view.proposedMemory.map((d) => (
+              <li key={d.name} className="stack">
+                <div className="row">
+                  <Badge tone="warn">waits for you</Badge>
+                  <strong>{d.name}</strong>
+                  <span className="muted">{d.description}</span>
+                  <span style={{ flex: 1 }} />
+                  <Button size="sm" onClick={() => void act("memoryAccept", { projectId: pj, name: d.name, hash: d.hash }, "Note accepted.")}>
+                    Accept
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => void act("memoryDecline", { projectId: pj, name: d.name }, "Note declined.")}>
+                    Decline
+                  </Button>
+                </div>
+                <blockquote className="muted" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{d.body}</blockquote>
+                {view.memory.some((m) => m.name === d.name) ? <span className="muted">Accepting it replaces your note of the same name.</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <ul className="stack small" aria-label="Memory notes">
           {view.memory.map((d) => (
             <li key={d.name} className="row">

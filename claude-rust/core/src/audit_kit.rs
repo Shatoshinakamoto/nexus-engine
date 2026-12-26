@@ -1207,6 +1207,7 @@ mod tests {
         let _ = fs::remove_dir_all(&r);
     }
 
+    /// Unix only: making a link needs a special right on Windows. No Windows test covers this yet.
     #[cfg(unix)]
     #[test]
     fn links_are_not_followed() {

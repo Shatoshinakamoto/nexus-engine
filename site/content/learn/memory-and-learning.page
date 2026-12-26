@@ -54,7 +54,11 @@ run a command, and each kind of memory can be forgotten.
 A program asks for this on `/v1/chat/completions` or `/api/chat` with the field `nexus_catdb` or `nexus_nxdb` and a
 database name. In the desktop's Chat view you can pick an NXDB store. A category database cannot be picked there, but
 one that you tied to the model is used when **Use with bound models automatically** is on. If such a database cannot be
-read, the chat goes on without it and the runtime's log says why.
+read, the chat goes on without it and the runtime's messages say why. With `"nexus_auto_context": false` a program
+switches automatic databases off for one request.
+
+In the added text, passages of a category database are numbered `[K1]`, `[K2]` and so on. Sources of an NXDB store are
+`[1]`, `[2]`, so an answer can name both.
 
 **Lessons**: an error message is stripped of numbers, paths and other changing parts, so the same kind of error usually
 lands in the same lesson. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified
@@ -85,6 +89,9 @@ category and a fingerprint (SHA-256) of the text. Your backups are not touched.
 - **Private files.** On Linux and macOS category databases are readable by your account only. On Windows they have the
   rights of your models folder, until site learning locks that folder to your account. The code database gets no
   such protection.
+- **Your notes stay yours.** Somebody who uses your model from another computer through the
+  [P2P-AI profile](doc:docs/features/p2p-ai-profile.md) gets no text from your databases: asking for one is refused, and
+  automatic ones are off (CWE-200).
 - **Notes are data, not orders.** Added text is labelled as reference data and passes the same content check as your
   own message (OWASP LLM01). It can still mislead a model.
 - **Secrets are searched for.** Keys and passwords found in error texts, learned pages and imported logs are removed
@@ -105,7 +112,7 @@ category and a fingerprint (SHA-256) of the text. Your backups are not touched.
 | The same 300 errors after a repair | Windows PC | All 12 hints were right, but 93.5 % of the possible matches were missed. Such hints are off by default. [Run](repo:HistoryTest/runs/2026-12-12_134342Z_catdb_7f2411c/RUN.md) |
 | Learn a public repository's pages | Windows PC | 16 pages. A second request fetched nothing, private addresses were refused. [Run](repo:HistoryTest/runs/2026-12-12_134352Z_sitelearn_6ef782c/RUN.md) |
 | Learn a site into an NXDB store, then forget it | Windows PC | 15 pages, store empty afterwards. The desktop part was not tried. [Run](repo:HistoryTest/runs/2026-12-20_080347Z_sitelearn-nxdb_5413904/RUN.md) |
-| Category database in both chat routes: automatic, switched off, named, unknown name, damaged settings file | Cloud, small test model | Each case did what this page says. [Run](repo:HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) |
+| Category database in both chat routes: automatic, switched off, named, unknown name, damaged settings file | Cloud, tiny artificial model | Each case did what this page says. [Run](repo:HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) |
 | Ask about that site, then something unrelated | Windows PC | Correct answer with its source, no source for the unrelated question. [Run](repo:HistoryTest/runs/2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96/RUN.md) |
 
 :::honest What does not work yet
@@ -117,7 +124,9 @@ category and a fingerprint (SHA-256) of the text. Your backups are not touched.
   NXDB store refused it.
 - **Learned code does not reach your chats.** You search it with a command. No archived run shows a real repository
   being fetched, and passwords inside code are stored too.
-- **Word, Excel and PDF files** can be taught only on 64-bit Linux. Text and Markdown work everywhere.
+- **Word, Excel and PDF files** need a separate document reader that you build yourself. It works on 64-bit Linux. The
+  newest source also has a Windows version, which no archived run covers yet. Text and Markdown work everywhere. See
+  [Documents and the notebook](documents-and-notebook.html).
 - **Learning is not training.** No model is changed. See [Network training](network-training.html).
 :::
 
@@ -155,5 +164,5 @@ nexus-codeingest search "parse config" --db code.db --lang Rust --target-license
 
 All settings: [`catdb.json`](doc:docs/configuration/catdb-json.md),
 [`nxdb.json`](doc:docs/configuration/nxdb-json.md) and
-[`sitelearn.json`](doc:docs/configuration/sitelearn-json.md). See also
-[Documents and the notebook](documents-and-notebook.html).
+[`sitelearn.json`](doc:docs/configuration/sitelearn-json.md). For a searchable list of free
+books, courses and data sets that you could teach, see [free knowledge sources](open-knowledge.html).

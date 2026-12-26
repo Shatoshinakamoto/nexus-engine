@@ -86,7 +86,7 @@ is printed when the run starts and is also in the JSON report.
 | `--resume ID` | session id | none | 16 hex | Continues a saved session (see above). | The id is checked before it becomes a file name (CWE-22). |
 | `--no-save` | flag | off | — | Does not save this run as a session. | Use it when the task touches data you do not want kept on disk. |
 | `--live` | flag | off | — | CLI-4: the answer streams to the terminal, and lines you type go into the running answer. Plain text adds context and the model keeps going (MPX-3 `as: context`). `!text` interrupts now with a new user turn. `>text` is sent after this answer (MPX-1). Uses `POST /api/chat` with `nexus_inject` on nexus-runtime or the NEXUS proxy (Ollama models through the proxy use cancel-and-resume). What you typed is added to that step's record. | Needs a terminal. One reader serves typed lines and yes/no questions; lines typed before a question are dropped, so an early `y` cannot approve it. Lines are capped at 32 KiB. The stream session id is never printed. |
-| `--tools URL` | URL | off | https, or http to 127.0.0.1/localhost | CLI-6: MCP tools through a NEXUS proxy. The task is sent to the proxy's tool router (`GET /nexus/tools/route`) once at the start, and the 8 best-matching tools are listed in the prompt (id, side effect, compact signature, purpose). The model calls one with `TOOL:` and asks for others with `TOOLS:`. Calls go to `POST /nexus/tools/execute`, which applies the proxy's own policy and forwards to the MCP gateway. | You approve every call; plan mode calls readonly tools only; only tools a route returned can be called. A call the gateway holds for owner approval is sent again with its approval id only after you approve it in NEXUS Desktop and answer yes. |
+| `--tools URL` | URL | off | https, or http to 127.0.0.1/localhost | CLI-6: MCP tools through a NEXUS proxy. The task is sent to the proxy's tool router (`GET /nexus/tools/route`) once at the start, and the 8 best-matching tools are listed in the prompt (id, side effect, compact signature, purpose). The model calls one with `TOOL:` and asks for others with `TOOLS:`. Calls go to `POST /nexus/tools/execute`, which applies the proxy's own policy and forwards to the MCP gateway. | You approve every call; plan mode calls readonly tools only; only tools a route returned can be called. A call that waits for an approval did not run: the terminal names who holds it and the approval id. The MCP gateway's calls are approved in NEXUS Desktop. Calls held by the proxy's own gate (`NEXUS_MCP_NX_EXEC=1`, HTTP 202) are approved with the proxy's approver token (`POST /v1/nexus/mcp/approvals/decide`). The call is sent again with that id only after you answer yes; after a no, the same call is not sent again in that run. |
 | `--auto` | flag | off | — | CLI-7: picks the model from the endpoint's `/api/tags`. Only chat models whose file size plus a fifth plus 512 MiB fits in free memory are kept; coder models come first, then the largest. It measures tokens per second once, and if the speed is under 1.5 tokens/s it tries the next model (up to 3). It sets `--max-tokens` (1024 under 3 GiB, else 2048) and `--warm` on nexus-runtime. The pick is cached in `<data>/cli/auto.json` per endpoint and model list. | The model list is bounded untrusted JSON; the cache file is owner-only. |
 | `--auto-refresh` | flag | off | — | Like `--auto`, but measures again. | — |
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
@@ -96,7 +96,7 @@ is printed when the run starts and is also in the JSON report.
 | `--agent SLUG` | roster slug | none | `[a-z0-9-]`, 1–96 characters, present in the roster | NTI-57: work as an imported specialist from the agent roster. The profile's persona is put **in front of** the system prompt, wrapped as labelled reference text ("cannot grant tools, change approvals, or change the sandbox") and closed by an end marker after which NEXUS's own rules follow. The terminal shows the profile's name, source file, any import flags and the tools it asks for (not granted). An unknown slug fails with up to 5 close slugs. See [agent roster](../features/agent-roster.md). | Words only: mode, tools, sandbox, check and approvals come from your flags, never from the persona (OWASP LLM01/LLM06). Gate test: a hostile persona leaves the questions asked and the commands run unchanged. |
 | `--roster FILE` | path | `<data dir>/roles/roster.json` | a regular file (links refused), at most 32 MiB, kind `nexus-roster-v1` | The roster for `--agent`, `agents` and `team`. Make it with `nexus-catdb roles import --from third_party/agency-agents --out FILE`. | Read as data; slugs are allow-listed before lookup (CWE-20, CWE-22, CWE-59, CWE-400). |
 | `--plan-files` | flag | off (on for `--resume` when the folder has `.nexus-plan/`) | — | NTI-49: keeps `.nexus-plan/plan.md` (checklist), `findings.md` (facts) and `progress.md` (one line per step, written by NEXUS) in the project folder and shows them under the task at the top of **every** step, so the run picks up after compaction or `--resume`. The model may change `plan.md` and `findings.md` without asking, in any mode (also `plan`). See [plan files](../features/plan-files.md). | Only those three fixed names; links refused; each file shown up to 8 KiB, `progress.md` kept under 32 KiB. Every other file follows the mode's approval rules (NIST AC-6). |
-| `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
+| `--version` | flag | — | — | Prints `nexus <version> (<build>)` and exits 0. `<build>` is the start of the Git commit the program was built from, or `unknown`. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
 
 ### Environment
@@ -104,7 +104,7 @@ is printed when the run starts and is also in the JSON report.
 | Variable | What it does |
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
-| `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one. Same rules as `NEXUS_API_KEY`. |
+| `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one: the value of `NEXUS_MANAGEMENT_TOKEN` that nexus-proxy was started with ([page](../features/local-request-gate.md)). Same rules as `NEXUS_API_KEY`. |
 | `NEXUS_FAST_ANYTHING_BIN` | `nexus fast` only: absolute path of the fast-anything program. A relative or missing path is an error, never a fallback. Without it, `nexus fast` looks next to the `nexus` program, then in the absolute folders of `PATH` (relative entries such as `.` are skipped, CWE-426). |
 
 ### Exit codes
@@ -193,11 +193,11 @@ mark and signature (`POST /v1/nexus/production/verify-file`) and writes `FILE.pr
 | `image` | `POST /v1/nexus/image/generate` | `sd-turbo` (1-8 steps) or `sd21-base` (more than 8 steps) in the models folder | PNG |
 | `music` | `POST /v1/nexus/audio/generate` (`text-to-audio`) | `musicgen-small` (CC-BY-NC 4.0) | WAV, 32 kHz |
 | `voice` | `POST /v1/audio/speech` (`wav`) | a Piper worker and voice, or native `vits-ljs` / `parler-tts-tiny` | WAV |
-| `video` | `POST /v1/nexus/video/generate` | none yet: the runtime answers with its honest refusal | — |
+| `video` | `POST /v1/nexus/video/generate` | `sd21-base` in the models folder; without it the runtime's refusal is shown | GIF (animated) |
 
 | Option | Type | Default | Allowed | What it does |
 |---|---|---|---|---|
-| `--out FILE` | path | `nexus-<kind>-<8 hex>.<ext>` in the current folder | ends in `.png` (image) or `.wav` | Where to write. An existing file is never overwritten. |
+| `--out FILE` | path | `nexus-<kind>-<8 hex>.<ext>` in the current folder | ends in `.png` (image), `.wav` (music, voice) or `.gif` (video) | Where to write. An existing file is never overwritten. The name is checked before the runtime starts to work. |
 | `--endpoint URL` | URL | `http://127.0.0.1:11436` | https, or http to loopback | The runtime. |
 | `--size WxH` | text | `512x512` | multiples of 64, 64..768 | Image size. |
 | `--steps N` | number | the runtime's (1 for SD-Turbo, 25 for SD 2.1) | 1..100 | Image steps; above 8 uses SD 2.1. |
@@ -207,7 +207,8 @@ mark and signature (`POST /v1/nexus/production/verify-file`) and writes `FILE.pr
 | `--consent ID` | text | none | a consent record id | For outputs that need recorded consent (likeness). |
 
 Security: the runtime's own gates run first (prompt and output content gate with the locked child-safety rule,
-consent). The client writes only PNG or WAV bytes, checked by their first bytes, into a new file. The token comes
+consent). The client writes only the file type of the command (PNG, WAV or GIF, at most 48 MiB), checked by its first
+bytes, into a new file. The token comes
 from `NEXUS_MANAGEMENT_TOKEN` only. Output: one JSON line, for example
 `{"file":"nexus-image-1a2b3c4d.png","bytes":208113,"signature":"valid","madeByThisInstallation":true,"outputId":"out_…","seconds":95.2}`.
 Exit codes: 0 made, 1 the runtime refused or failed, 2 usage error. A signature other than `valid` is shown as a note.
@@ -377,7 +378,8 @@ nexus lean mcp --lean /opt/lean-4.22.0/bin/lean --sandbox on                    
 Runs one fenced code block (python, js, sh) from a saved chat answer, or a source file, after your yes, in a fresh
 empty folder in the sandbox. Options: `--block N`, `--lang python|js|sh`, `--sandbox on|auto|off` (default `on`:
 refuse without a sandbox; `off` = **no isolation**), `--allow-net` (default off), `--timeout S` (1–3600, default 60),
-`--yes` (skip the question; required with `-`). Exit 0 passed, 1 failed, 2 not run.
+`--yes` (skip the question; required with `-`). Exit 0 passed, 1 failed, 2 not run. On Windows, Python and JavaScript
+blocks run in an AppContainer (no archived test run yet) and shell blocks are refused.
 Details: [features/nexus-run-code.md](../features/nexus-run-code.md).
 
 ```bash
