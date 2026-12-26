@@ -1,0 +1,11 @@
+---
+title: Keeping the screen safe during GPU work
+description: The graphics card (GPU) that does the maths often draws your screen too. A job that runs too long can make the screen go black for a moment. So NEXUS asks first, runs one job at a time, limits its size and stops waiting after 1.5 seconds.
+group: Running big models
+order: 30
+scene: gpu-safety
+---
+# Keeping the screen safe during GPU work
+
+```gen lab-spec gpu-safety
+```

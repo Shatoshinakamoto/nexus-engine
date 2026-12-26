@@ -65,7 +65,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 | Lesson | An error message together with its known fix, kept in a `catdb`. Off by default | [Memory and learning](memory-and-learning.html) |
 | Loopback | The address `127.0.0.1`: a computer talking to itself. Other computers cannot reach it | [How NEXUS fits together](engine.html) |
 | LoRA | A small add-on that changes how a model answers. The model file itself stays as it is | [Network training](network-training.html) |
-| Management token | A secret that you may set in `NEXUS_MANAGEMENT_TOKEN`. The management routes of the runtime, and some routes of the proxy, then ask for it | [Settings](configuration-master-guide.html) |
+| Management token | A secret that you may set in `NEXUS_MANAGEMENT_TOKEN`. The management routes of the runtime, and all routes of the proxy except health and model calls, then ask for it | [Settings](configuration-master-guide.html) |
 | MCP | Model Context Protocol, an open standard for offering tools to a model | [Tool calls](tool-calls.html) |
 | MCP gateway | The NEXUS program that starts tool servers and lets through only the tools you allowed | [Tool calls](tool-calls.html) |
 | Memory map | Reading a file as if it were memory. The computer fetches only the parts that are touched | [Native formats tutorial](../tutorials/direct-native-formats.html) |

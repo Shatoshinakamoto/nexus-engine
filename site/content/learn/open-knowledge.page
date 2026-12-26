@@ -1,0 +1,140 @@
+---
+title: Free knowledge sources and their licences
+description: The built-in list of 35 free sources of books, courses, code and data, how to search it, the rule that refuses unclear licences, and what a click really does today. It writes a list and downloads nothing.
+group: Agents and tools
+order: 55
+status: partial
+status_note: The search and the licence rule were tried on Linux, the screen only in a browser with sample data. Each destination button just writes a list of sources. Nothing is downloaded, indexed or trained, and no archived run covers this part.
+ref: docs/features/nexus-runtime.md, docs/features/catdb-context.md, docs/features/site-learning.md
+lab: catdb-and-site-learning
+---
+# Free knowledge sources and their licences
+
+:::plain In plain English
+Think of a library that hands you a card index, but not the books. NEXUS carries such an index of 35 places on the
+internet with free books, courses, program code and data. You can search it, and a rule stops you when the licence (the
+terms of use) does not fit your plan. The big button at the end writes down the cards you picked. It does not fetch the
+books, put them into a database or train a model.
+:::
+
+## What you can do with it
+
+- **Find a source** by a word or a subject.
+- **See its licence** and whether the list marks it as fit for commercial use.
+- **Copy a list** of the sources you picked, with their addresses and licences.
+- **Check a database question** written in SQL, the language of many databases: does it only read?
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| The screen | On. Needs the desktop app, built from source | **Models › Model Workshop › Open knowledge** |
+| Search and licence rule by address | On while the runtime runs | `POST /v1/nexus/open-knowledge/search` |
+| **Download only**, **Index Knowledge DB**, **Prepare Training JSONL** | Preview. Each only writes a list that names this destination. Training has the strictest licence rule | The three buttons |
+| Auto-queue | Off. Preview: it caps the number of sources. No queue runs | The switch beside "Search & Confirm" |
+| Import of your own list | Code with automated tests, but no program, route or button calls it | Not possible yet |
+| Windows | Not tried | No archived run covers this part on any system |
+
+The public download v0.1.0-alpha.4 does not hold this part. It is only in the source.
+
+## What is in the list
+
+| Subject | Entries | Examples |
+|---|---|---|
+| Programming and computers | 3 | Free Programming Books |
+| Textbooks: maths, science, medicine, society | 12 | OpenStax, Open Textbook Library |
+| Older books and archives | 2 | Project Gutenberg, Internet Archive |
+| Text collections for training language models | 8 | Common Pile, Dolma, Common Crawl |
+| Data sets and public databases | 8 | Awesome Public Datasets, Ensembl |
+| Code hosting and design books | 2 | Codeberg |
+
+There is no encyclopedia among them. A search for `wikipedia` finds only RedPajama, a mixture of texts for training.
+
+Many entries are themselves lists or tools. The licence shown is then the one of the list or tool, not of every book or
+text behind it. Each book in Free Programming Books, for example, has its own terms.
+
+The search looks for your text as one piece in the title, short name, subject, licence and keywords.
+`university physics` finds a textbook, `physics calculus` finds nothing.
+
+## The licence rule
+
+Each entry carries a licence name and two marks: "verified" and "commercial use allowed". The rule asks in this order:
+
+| Question | Answer when refused | Can you change it? |
+|---|---|---|
+| Is it for training, and does the licence forbid changed versions (NoDerivs)? | `no_derivatives` | No |
+| Is the licence unknown or not verified? | `license_unverified` | Not for training. Otherwise switch off **Require verified licence** |
+| Is commercial use not allowed? | `non_commercial_only` | Yes, with **Allow CC-BY-NC sources** |
+
+The unverified entries are all marked "no commercial use" too, so they need both switches. For the list as it is now:
+
+| Your choice | Accepted of 35 |
+|---|---|
+| Nothing changed | 25 |
+| Non-commercial sources allowed | 26 |
+| Also without a verified licence, to download or index | 35 |
+| The same, for training | 26 |
+
+## What a click really does
+
+1. **The screen opens** with two sources ticked. If the runtime is not running, the app uses its own copy of the list.
+2. **Preview** shows the address, licence and notes.
+3. **Confirm … source(s)** writes one line of text per source on the screen. With auto-queue the button says **Queue**
+   and does the same. You can copy the text. It is not saved, and no part of NEXUS reads it.
+4. **Verify with live runtime** sends your search to the runtime and shows the number of matches. It visits no source
+   and checks no licence text.
+5. **Check SQL** asks the runtime to look at the words of your question. It does not connect to a database.
+
+To really use a source, download it yourself. Then teach the text to a category database, or let **Learned sites** read
+web pages for you: see [What NEXUS can remember and learn](memory-and-learning.html). Training needs the text itself,
+not this list: see [Making new models](model-production-growth-and-dp.html).
+
+## Your own list of data sets
+
+The code can read such a list as JSONL (one record per line) or CSV (a table as text), but nothing calls it yet. The
+same holds for its readers of whole catalogues, such as Free Programming Books. A record needs an `id` and an `https`
+address in `url`. Without a licence it counts as unverified. Records with another kind of address or a repeated `id` are
+left out, and a broken line stops the import. At these limits the rest can be left out without a message:
+
+```gen consts names=MAX_CATALOG_SOURCES,MAX_DATASET_MANIFEST_ROWS,MAX_DATASET_MANIFEST_LINE_BYTES file=crates/nexus-runtime/src/open_knowledge.rs
+```
+
+:::secure How it is kept safe
+- **Unclear means no.** Without your change, an unverified licence is refused. For training the runtime refuses it
+  even when a request asks otherwise.
+- **No network use.** The routes read a list built into the program. It may hold only `https` addresses (CWE-20).
+- **Who may ask.** A call that names a foreign website as its origin gets 403. With `NEXUS_MANAGEMENT_TOKEN` set, a call
+  without that token gets 401 (CWE-306). Otherwise any program on your computer can ask.
+- **Small requests.** At most 256 bytes of search text and 128 picked sources (CWE-400).
+- **The SQL check** accepts one statement that begins with a reading word such as `SELECT`, and refuses comments and
+  words that change data (CWE-89). It is a word filter, not a lock: it also refuses a harmless `WHERE a = 'insert'`.
+:::
+
+:::honest What does not work yet
+- **The button names promise more than happens.** Nothing is downloaded, indexed or prepared for training, although the
+  screen speaks of polite fetching.
+- The screen counts "35 verified sources". Nine of them are marked `verify-per-file`.
+- "Verified" is a mark written into the list. The program does not check it. Read the terms at the source.
+:::
+
+## Try it
+
+With a [runtime](../tutorials/run-the-runtime.html) built from the current source:
+
+```bash
+curl http://127.0.0.1:11436/v1/nexus/open-knowledge/sources
+curl http://127.0.0.1:11436/v1/nexus/open-knowledge/search -H "Content-Type: application/json" \
+  -d '{"query": "calculus", "destination": "prepare_training_jsonl"}'
+curl http://127.0.0.1:11436/v1/nexus/open-knowledge/sql-check -H "Content-Type: application/json" \
+  -d '{"query": "SELECT gene_id FROM genes LIMIT 10"}'
+```
+
+The second answer holds the `matches` and a `plan` with `accepted_ids` and `refused`. Other destinations:
+`download_only`, `index_knowledge_db`. Other fields: `category`, `selected_ids`, `allow_non_commercial`,
+`require_verified_license`.
+
+:::code Where it lives in the code
+- The list: [`open-knowledge-sources-v1.json`](repo:registry/open-knowledge-sources-v1.json)
+- Rule, search and importers: [`open_knowledge.rs`](repo:crates/nexus-runtime/src/open_knowledge.rs), routes: [`open_knowledge_routes.rs`](repo:crates/nexus-runtime/src/open_knowledge_routes.rs)
+- Screen: [`OpenKnowledgePanel.tsx`](repo:claude-ui/src/components/OpenKnowledgePanel.tsx), its own copy of the rule: [`openKnowledge.ts`](repo:claude-ui/src/lib/openKnowledge.ts)
+:::

@@ -18,7 +18,7 @@
 <body>
 <main>
   <h1>Sweep a long document</h1>
-  <p class="lead">Small models only read a little at a time. A sweep walks the document in slices and only accepts an answer whose quoted evidence is really in the text, so you get a grounded answer or an honest "not found".</p>
+  <p class="lead">Small models only read a little at a time. A sweep walks the document in slices and only accepts an answer whose quoted evidence is really in the text. That proves the quote, not the answer, so read the quote before you rely on it.</p>
 
   <fieldset>
     <legend>Engine</legend>
@@ -58,7 +58,7 @@
     <div class="row">
       <div><label for="sliceChars">Slice size (characters, 200–16000)</label><input id="sliceChars" type="number" min="200" max="16000" value="400"></div>
       <div><label for="perCycle">Slices per cycle (1–64)</label><input id="perCycle" type="number" min="1" max="64" value="2"></div>
-      <div><label for="maxCycles">Max cycles</label><input id="maxCycles" type="number" min="1" max="64" value="6"></div>
+      <div><label for="maxCycles">Max cycles (mode "cycles": this many)</label><input id="maxCycles" type="number" min="1" max="64" value="6"></div>
     </div>
     <div class="row">
       <button id="run" type="button">Run sweep</button>

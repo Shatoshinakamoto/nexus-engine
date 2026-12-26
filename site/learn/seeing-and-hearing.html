@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seeing and hearing · NEXUS Engine</title>
+<meta name="description" content="Pictures, short clips, sound and speech as input to models on your own computer. Which model families really work in NEXUS, how to send a picture or a sound, how long archived runs took, and what is missing.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Seeing and hearing">
+<meta property="og:description" content="Pictures, short clips, sound and speech as input to models on your own computer. Which model families really work in NEXUS, how to send a picture or a sound, how long archived runs took, and what is missing.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group" open><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html" aria-current="page">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>The model runtime</span><span class="sep">/</span><span>Seeing and hearing</span></p>
+<article class="content prose">
+<h1 id="seeing-and-hearing">Seeing and hearing</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Ten model files answered questions about pictures or sound in archived runs, all on a Linux cloud computer without a graphics card. On Windows only the Mirage picture model has archived runs.</span></p><p class="meta-links"><a class="pill" href="../reference/features/native-vision.html">Full reference: Native vision: Gemma 3 sees pictures inside NEXUS</a><a class="pill" href="../reference/features/native-audio-input.html">Full reference: Native audio input</a><a class="pill" href="../reference/features/native-clip-vision.html">Full reference: Native CLIP vision encoder</a><a class="pill" href="../reference/features/native-gemma3n.html">Full reference: Native Gemma 3n (text + audio) — PRC-21b</a><a class="pill" href="../reference/features/video-input.html">Full reference: Video input for vision models</a><a class="pill" href="../reference/features/realtime-voice.html">Full reference: Realtime voice channel</a><a class="pill" href="../reference/features/mirage-vision.html">Full reference: Mirage vision</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A normal language model only reads text. Some models come with a second file that works like a pair of glasses or a
+hearing aid: it turns a picture or a sound into something the model can read. NEXUS can use both files together on your own
+computer, and the picture or sound goes to no other computer for that. Small models are quick but make mistakes. Without a
+graphics card, a bigger model can need minutes for one picture.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Ask a question about a photo or a screenshot.</li>
+<li>Ask about a short clip. NEXUS picks single pictures out of it.</li>
+<li>Play a recording to a model and ask what was said.</li>
+<li>Talk with a model and interrupt it, through a route for programs.</li>
+<li>Find objects and text in a picture, or see which of your own labels fits it best.</li>
+</ul>
+<p>Making pictures, speech and music is on <a href="generative-cortex.html">another page</a>. It also covers writing down speech with
+Whisper.</p>
+<h2 id="which-models-work">Which models work</h2>
+<p>The second file is called a <strong>projector</strong>. Its name normally starts with <code>mmproj</code>. All times below are for one question on a
+cloud computer with four processor cores and no graphics card.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Input</th>
+<th>What the archived run showed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SmolVLM 256M</td>
+<td>Pictures</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md" rel="noopener noreferrer" class="src-link">Cats, a pink flower and &quot;an insect&quot; in 5 to 9 s</a></td>
+</tr>
+<tr>
+<td>Qwen2-VL 2B</td>
+<td>Pictures</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md" rel="noopener noreferrer" class="src-link">Three right answers, 33 to 36 s each</a>. Asked in other words, it <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md" rel="noopener noreferrer" class="src-link">called the bee a beetle</a></td>
+</tr>
+<tr>
+<td>Qwen3-VL 2B</td>
+<td>Pictures</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md" rel="noopener noreferrer" class="src-link">Same answer as the Hugging Face program; 9 and 27 s</a></td>
+</tr>
+<tr>
+<td>Ministral 3 3B</td>
+<td>Pictures</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md" rel="noopener noreferrer" class="src-link">Three shapes and colours right in 13 s</a></td>
+</tr>
+<tr>
+<td>Gemma 3 4B</td>
+<td>Pictures</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md" rel="noopener noreferrer" class="src-link">&quot;A bumblebee.&quot; for a large camera photo, 61 s</a></td>
+</tr>
+<tr>
+<td>Qwen2.5-VL 7B</td>
+<td>Pictures</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md" rel="noopener noreferrer" class="src-link">Shapes and colours right</a></td>
+</tr>
+<tr>
+<td>Pixtral 12B</td>
+<td>Pictures</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md" rel="noopener noreferrer" class="src-link">160 s; it named the colours but not the shapes</a></td>
+</tr>
+<tr>
+<td>Voxtral Mini 3B</td>
+<td>Sound</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md" rel="noopener noreferrer" class="src-link">An 11 s speech written down correctly in 119 s, a question about it in 66 s</a></td>
+</tr>
+<tr>
+<td>Qwen2-Audio 7B</td>
+<td>Sound</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md" rel="noopener noreferrer" class="src-link">The same speech, correct, 68 s</a></td>
+</tr>
+<tr>
+<td>Gemma 3n E2B</td>
+<td>Sound</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2/RUN.md" rel="noopener noreferrer" class="src-link">The same speech, correct, 104 s</a>. It also needs the original model folder from Hugging Face</td>
+</tr>
+</tbody>
+</table></div>
+<p>Gemma 3n does not see pictures in NEXUS, and Gemma 4 works with text only. LLaVA projectors are refused.</p>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pictures, clips and sound in a question</td>
+<td>On, if the model has a projector</td>
+<td><code>POST /v1/chat/completions</code> on <code>127.0.0.1:11436</code></td>
+</tr>
+<tr>
+<td>Pictures in the Ollama style</td>
+<td>On</td>
+<td><code>POST /api/chat</code> with <code>images</code></td>
+</tr>
+<tr>
+<td>Pictures in the desktop app</td>
+<td>On</td>
+<td>The button <strong>Image</strong> under the message in <strong>Chat</strong>, at most four. The app makes large ones smaller first</td>
+</tr>
+<tr>
+<td>Cutting a wide picture into pieces (Gemma 3)</td>
+<td>Off</td>
+<td><code>NEXUS_GEMMA3_PAN_AND_SCAN=1</code>. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md" rel="noopener noreferrer" class="src-link">No better answers in our test</a></td>
+</tr>
+<tr>
+<td>Voice channel</td>
+<td>On when its models are there</td>
+<td><code>GET /v1/nexus/realtime/ws</code>. The desktop app does not use it</td>
+</tr>
+<tr>
+<td>Mirage</td>
+<td>On when its folder is there</td>
+<td><code>POST /v1/nexus/vision/mirage</code>. No button in the app</td>
+</tr>
+<tr>
+<td>Labels with a CLIP model</td>
+<td>On when its folder is there</td>
+<td><code>POST /v1/nexus/vision/zero-shot</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-a-question-about-a-picture-works">How a question about a picture works</h2>
+<ol>
+<li>The runtime finds the projector in the folder of the model file. In a converted model it is already inside.</li>
+<li>It unpacks the picture and scales it to the size the model expects.</li>
+<li>The projector turns the picture into a row of number lists, called <strong>soft tokens</strong>.</li>
+<li>They go into the question at the place of the picture. The language model then writes its answer as usual.</li>
+</ol>
+<p>A program sends each item as one part of a message. The data is written as text (Base64):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Part</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Picture</td>
+<td><code>image_url</code> with <code>data:image/jpeg;base64,...</code></td>
+<td>PNG or JPEG, eight per request</td>
+</tr>
+<tr>
+<td>Clip</td>
+<td><code>input_video</code> with <code>data</code>, <code>format</code> and <code>frames</code> or <code>fps</code></td>
+<td>GIF, or AVI with Motion-JPEG; two per request, eight pictures in total</td>
+</tr>
+<tr>
+<td>Sound</td>
+<td><code>input_audio</code> with <code>data</code> and <code>format</code></td>
+<td>WAV, MP3, FLAC, Ogg Vorbis or M4A; four per request; 120 s each, 30 s for Gemma 3n</td>
+</tr>
+</tbody>
+</table></div>
+<p>One request can hold pictures or sound, not both. MP4 clips are refused: convert them first. The archived runs with sound
+models used WAV files only. In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_054200Z_unx-run17-video_44d34dc/RUN.md" rel="noopener noreferrer" class="src-link">one test with SmolVLM</a> a lighthouse clip was
+recognised. For a clip that was only red and blue, the model also named green, which was not there.</p>
+<h2 id="mirage-and-clip">Mirage and CLIP</h2>
+<p><strong>Mirage</strong> is a small picture model by Cactus Compute. It gives boxes around objects and reads text. NEXUS runs it with its
+own code. That code does not say <em>what</em> an object is; only the maker's own program does.</p>
+<ul>
+<li>On one street photo, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md" rel="noopener noreferrer" class="src-link">5 of 9 results passed a strict comparison</a>
+with the results of the maker's program.</li>
+<li>On five screenshots, NEXUS drew
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_193944Z_runtime-mirage_961fb4a/RUN.md" rel="noopener noreferrer" class="src-link">many more boxes on three of them</a>, for example 40
+instead of 9. Only 14 of 70 results passed the strict comparison.</li>
+<li>On a Windows PC it needed <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_134431Z_runtime-mirage_b8e8264/RUN.md" rel="noopener noreferrer" class="src-link">164 to 186 thousandths of a second</a>
+to look at a picture (three pictures, one try each).</li>
+<li><code>NEXUS_MIRAGE_OFFICIAL=1</code> lets the route call the maker's program too. You install that yourself.</li>
+</ul>
+<p><strong>CLIP</strong> scores how well a picture fits up to 64 labels. For four pictures the scores were
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_045600Z_vision-clip_dbe3544/RUN.md" rel="noopener noreferrer" class="src-link">the same as from the reference program</a>.</p>
+<h2 id="the-voice-channel">The voice channel</h2>
+<p>A program streams microphone sound to the runtime. The runtime notices when you stop, writes your words down with Whisper,
+asks a chat model and speaks the answer. If you talk over it, it stops. In the
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b/RUN.md" rel="noopener noreferrer" class="src-link">archived test</a> with a 0.5B model all 18
+checks passed. The first sound came about 2.5 s after the question. After an interruption no more sound was sent.</p>
+<p>You need a Whisper folder, a voice such as <code>vits-ljs</code> and a chat model. Without them the channel answers &quot;503&quot;.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>No downloads.</strong> The runtime never opens a web address that stands in a picture part (CWE-918).</li>
+<li><strong>Limits before the work.</strong> The size of a picture is checked before it is unpacked (CWE-409). Too many parts, too long
+sounds and unknown formats are refused.</li>
+<li><strong>Voice channel.</strong> At most eight channels can be open. If the runtime was started with a management token, the channel asks
+for it. Every sentence passes a content check before it is spoken.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>A text model does not always refuse a picture.</strong> <code>/v1/chat/completions</code> answers from the text alone and reports
+<code>received-not-grounded</code>. <code>/api/chat</code> refuses.</li>
+<li><strong>The app only guesses.</strong> Its badge &quot;Vision ready&quot; looks at the name of the model. Pictures in the app have automatic tests,
+but no archived run with a real model.</li>
+<li><strong>No archived Windows run</strong> with a picture or sound question, a clip or the voice channel.</li>
+<li><strong>No proof on a graphics card.</strong> All answers above were computed on the processor.</li>
+<li><strong>Loud rooms confuse the voice channel.</strong> It listens for loudness. Without echo cancelling, the answer from your speakers
+can interrupt itself.</li>
+<li><strong>Small models invent things.</strong> Check what matters.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>You need <code>nexus-runtime</code>, for example from the public download, and two files (365 MB together). <code>photo.jpg</code> is a picture of
+yours.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p ~/models/smolvlm &amp;&amp; <span class="hljs-built_in">cd</span> ~/models/smolvlm
+curl -LO https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/SmolVLM-256M-Instruct-Q8_0.gguf
+curl -LO https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-256M-Instruct-f16.gguf
+<span class="hljs-comment"># keep the &quot;./&quot;: without it the program does not find the second file</span>
+nexus-runtime run ./SmolVLM-256M-Instruct-Q8_0.gguf --image ~/photo.jpg --prompt <span class="hljs-string">&quot;What do you see?&quot;</span> --max-tokens 60</code></pre></div>
+<p>We drew a red circle and got: &quot;The image contains a red circle.&quot; Use <code>--audio</code> and a WAV file with a model that hears.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Pictures: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/vision_input.rs" rel="noopener noreferrer" class="src-link"><code>vision_input.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/image_codec.rs" rel="noopener noreferrer" class="src-link"><code>image_codec.rs</code></a>; clips: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/video_frames.rs" rel="noopener noreferrer" class="src-link"><code>video_frames.rs</code></a></li>
+<li>Sound: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/audio_voxtral.rs" rel="noopener noreferrer" class="src-link"><code>audio_voxtral.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/audio_gemma3n.rs" rel="noopener noreferrer" class="src-link"><code>audio_gemma3n.rs</code></a></li>
+<li>Accepted projectors: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/arch.rs" rel="noopener noreferrer" class="src-link"><code>arch.rs</code></a></li>
+<li>Voice channel: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/realtime_ws.rs" rel="noopener noreferrer" class="src-link"><code>realtime_ws.rs</code></a>; Mirage: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/vision_mirage_route.rs" rel="noopener noreferrer" class="src-link"><code>vision_mirage_route.rs</code></a></li>
+</ul>
+</div></aside>
+<p>A picture can also go <a href="mid-prompt-injection.html">into an answer that is still being written</a>. What else the runtime computes
+itself is on <a href="native-backends-and-backports.html">its own page</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/search-by-meaning.html"><span>Previous</span>Search by meaning</a><a class="pager-next" href="../learn/better-answers.html"><span>Next</span>Trading time for better answers</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#which-models-work">Which models work</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-a-question-about-a-picture-works">How a question about a picture works</a></li><li class="toc-l2"><a href="#mirage-and-clip">Mirage and CLIP</a></li><li class="toc-l2"><a href="#the-voice-channel">The voice channel</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>
