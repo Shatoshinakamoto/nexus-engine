@@ -15,6 +15,7 @@
 //!  - Timeouts are clamped to sane ranges: a zero timeout would hang forever, a huge one would hide failures.
 //! Dependencies: serde, serde_json.
 
+use crate::spend::{Budget, Client, Price};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -118,6 +119,12 @@ pub enum Strategy {
     Fusion,
     /// NEXUS addition: prefer members that are already loaded in memory, then listed order.
     WarmFirst,
+    /// The cheapest model for this request first (spend.rs prices); models without a known price last.
+    LowestCost,
+    /// The model that answers the fewest requests right now first.
+    LeastBusy,
+    /// The model that starts answering soonest first, as measured since the router started.
+    LowestLatency,
     /// NEXUS addition: the first member (or the member tagged `lead`) answers and may hand sub-tasks to the other,
     /// already-loaded members through a router-run `nexus_delegate` tool. Built for a warm pool of local models.
     Swarm,
@@ -306,6 +313,8 @@ pub struct Settings {
     pub cooldown_max_s: u64,
     /// `NTI-21`: cooldown when a rate-limited answer has no usable `Retry-After` header, seconds.
     pub cooldown_default_s: u64,
+    /// ECO-REF-09: after this many failures in a row a member rests for `cooldown_default_s`. 0 turns this off.
+    pub failure_limit: u32,
 }
 
 impl Default for Settings {
@@ -324,6 +333,7 @@ impl Default for Settings {
             rescue_text_tool_calls: true,
             cooldown_max_s: 300,
             cooldown_default_s: 30,
+            failure_limit: 3,
         }
     }
 }
@@ -346,6 +356,18 @@ pub struct Config {
     /// Warm pool (NEXUS addition).
     #[serde(default)]
     pub pool: PoolCfg,
+    /// ECO-REF-06: price per `provider/model` (`*` at the end matches the rest), US dollars per million tokens.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub prices: BTreeMap<String, Price>,
+    /// ECO-REF-06: a LiteLLM `model_prices_and_context_window.json` on this computer, for prices not listed above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_file: Option<String>,
+    /// ECO-REF-07: spending limits.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub budgets: Vec<Budget>,
+    /// ECO-REF-08: apps with a key of their own. When any is listed, every client must send a key.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clients: Vec<Client>,
 }
 
 fn default_providers() -> Vec<Provider> {
@@ -370,6 +392,10 @@ impl Default for Config {
             default_model: None,
             settings: Settings::default(),
             pool: PoolCfg::default(),
+            prices: BTreeMap::new(),
+            price_file: None,
+            budgets: Vec::new(),
+            clients: Vec::new(),
         }
     }
 }
@@ -603,6 +629,59 @@ impl Config {
         if !(1..=16).contains(&p.ollama_parallel) {
             return Err(ConfigError("pool.ollama_parallel must be 1-16".into()));
         }
+        self.validate_spending()
+    }
+
+    /// Checks prices, spending limits and app keys.
+    fn validate_spending(&self) -> Result<(), ConfigError> {
+        let bad = |m: String| Err(ConfigError(m));
+        if self.prices.len() > 1024 || self.budgets.len() > 64 || self.clients.len() > 128 {
+            return bad("too many prices, spending limits or apps".into());
+        }
+        for (k, p) in &self.prices {
+            check_str("price model", k)?;
+            // SECURITY: a negative or endless price would undo a spending limit (CWE-20).
+            if !k.contains('/') || ![p.input, p.output].iter().all(|v| (0.0..=1e6).contains(v)) {
+                return bad(format!("price of '{k}': write provider/model and 0 to 1000000 dollars per million tokens"));
+            }
+        }
+        if let Some(f) = &self.price_file {
+            check_str("price_file", f)?;
+            if !std::path::Path::new(f).is_absolute() {
+                return bad("price_file must be a full path on this computer".into());
+            }
+        }
+        let mut names = std::collections::HashSet::new();
+        for c in &self.clients {
+            check_id("app name", &c.name)?;
+            if !names.insert(c.name.as_str()) {
+                return bad(format!("app name '{}' is used twice", c.name));
+            }
+            if c.key_sha256.len() != 64 || !c.key_sha256.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+                return bad(format!("app '{}': key_sha256 is the SHA-256 of its key (64 hex digits), never the key itself", c.name));
+            }
+            if c.models.len() > 64 {
+                return bad(format!("app '{}': at most 64 models", c.name));
+            }
+            for m in &c.models {
+                check_str("app model", m)?;
+            }
+        }
+        for b in &self.budgets {
+            // SECURITY: a limit on something that does not exist would protect nothing; say so.
+            let known = match b.scope.split_once(':') {
+                None => b.scope == "all",
+                Some(("provider", id)) => self.providers.iter().any(|p| p.id == id),
+                Some(("client", n)) => names.contains(n),
+                _ => false,
+            };
+            if !known || !(0.0..=1e9).contains(&b.usd) {
+                return bad(format!(
+                    "spending limit '{}': the scope is all, provider:<id> or client:<app>, and the amount 0 or more",
+                    b.scope.chars().filter(|c| !c.is_control()).take(80).collect::<String>()
+                ));
+            }
+        }
         Ok(())
     }
 
@@ -681,6 +760,25 @@ mod tests {
         assert_eq!(c.alias_for("claude-haiku-4-5"), Some("ollama-local/a"));
         assert_eq!(c.alias_for("claude-sonnet-4"), Some("c"));
         assert_eq!(c.alias_for("gpt-4"), None);
+    }
+
+    #[test]
+    fn spending_settings_are_checked() {
+        let ok = format!(
+            r#"{{"prices":{{"ollama-local/*":{{"in":0,"out":0}}}},"clients":[{{"name":"app","key_sha256":"{}"}}],"budgets":[{{"scope":"client:app","usd":5,"period":"month"}}]}}"#,
+            "a".repeat(64)
+        );
+        Config::from_json(&ok).unwrap();
+        for bad in [
+            r#"{"prices":{"a/b":{"in":-1,"out":0}}}"#,
+            r#"{"clients":[{"name":"app","key_sha256":"r9-the-key"}]}"#,
+            r#"{"budgets":[{"scope":"client:gone","usd":5,"period":"day"}]}"#,
+            r#"{"budgets":[{"scope":"everything","usd":5,"period":"day"}]}"#,
+            r#"{"budgets":[{"scope":"all","usd":-5,"period":"day"}]}"#,
+            r#"{"price_file":"prices.json"}"#,
+        ] {
+            assert!(Config::from_json(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

@@ -32,6 +32,8 @@ serde_json.workspace = true
 tokio.workspace = true
 axum.workspace = true
 reqwest.workspace = true
+# SHA-256 of app keys (spend.rs); already a workspace pin.
+sha2.workspace = true
 # Stream plumbing for SSE bodies.
 futures-util = "0.3"
 # Command line flags of the standalone binary.

@@ -7,7 +7,7 @@
 //!     (OpenAI Responses, `NTI-28`), `POST /v1beta/models/{model}:{method}` (Gemini API, `NTI-99`, gemini.rs).
 //!  Management APIs (desktop 9router tab, loopback only):
 //!   - `GET /api/status` (live request phases, counters, loaded models), `GET/PUT /api/config`,
-//!     `GET /api/providers` (the ported 9router provider registry), `GET /health`.
+//!     `GET /api/providers` (the ported 9router provider registry), `GET /api/spend` (spend.rs), `GET /health`.
 //!  The dispatcher resolves the model (combo, alias, provider/model), orders candidates (strategy.rs), and for each
 //!  candidate: checks it can serve the request (installed, tools, context), loads it with progress (Ollama), opens
 //!  the upstream stream, waits for the first real content with heartbeats to the client, then commits and streams.
@@ -24,6 +24,7 @@
 
 use crate::config::{Combo, Config, Format, Member, Strategy};
 use crate::ollama::{self, CtxPlan, InfoCache};
+use crate::spend::{self, Client, Ledger};
 use crate::status::Status;
 use crate::strategy::{self, MemberFacts, Needs, StrategyState};
 use crate::translate::{self, ClientApi, Collected, Ev, SseEncoder};
@@ -66,6 +67,8 @@ pub struct AppState {
     /// Benchmark job (bench.rs): one at a time.
     pub(crate) bench: Mutex<crate::bench::BenchState>,
     pub(crate) bench_stop: std::sync::atomic::AtomicBool,
+    /// Prices, spending and live numbers per member (spend.rs).
+    pub(crate) ledger: Mutex<Ledger>,
 }
 
 impl AppState {
@@ -77,7 +80,9 @@ impl AppState {
         // SECURITY: stop instead of falling back to a client without the protections (CWE-636). reqwest::Client::new(),
         // the fallback before, panics in the same case.
         .expect("the HTTP client starts");
+        let ledger = Mutex::new(Ledger::open(&cfg, cfg_path.as_deref()));
         Arc::new(AppState {
+            ledger,
             cfg: RwLock::new(cfg),
             cfg_path,
             http,
@@ -152,6 +157,10 @@ impl AppState {
             .remove(member);
     }
 
+    pub(crate) fn money<R>(&self, f: impl FnOnce(&mut Ledger) -> R) -> R {
+        f(&mut self.ledger.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
     pub(crate) fn st<R>(&self, f: impl FnOnce(&mut Status) -> R) -> R {
         let mut s = self.status.lock().unwrap_or_else(|e| e.into_inner());
         f(&mut s)
@@ -193,6 +202,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/pool/plan", post(crate::orchestra::pool_plan))
         .route("/api/pool/apply", post(crate::orchestra::pool_apply))
         .route("/api/pool/release", post(crate::orchestra::pool_release))
+        .route("/api/spend", get(spend_get))
         .route("/api/bench", get(crate::bench::bench_get))
         .route("/api/bench/start", post(crate::bench::bench_start))
         .route("/api/bench/stop", post(crate::bench::bench_stop))
@@ -218,6 +228,7 @@ pub(crate) fn save_config(s: &AppState, cfg: Config) -> Result<(), String> {
             .and_then(|_| std::fs::rename(&tmp, p))
             .map_err(|e| format!("could not save config: {}", e.kind()))?;
     }
+    s.money(|l| l.load_catalog(&cfg));
     if let Ok(mut c) = s.cfg.write() {
         *c = cfg;
     }
@@ -247,22 +258,37 @@ fn presented_key(h: &HeaderMap) -> Option<String> {
         })
 }
 
-/// SECURITY: when NEXUS_ROUTER9_KEY is set, client calls must present it (CWE-306), compared in constant time (CWE-208).
-fn client_auth(h: &HeaderMap) -> Result<(), Box<Response>> {
-    match std::env::var("NEXUS_ROUTER9_KEY")
-        .ok()
-        .filter(|k| !k.is_empty())
-    {
-        None => Ok(()),
-        Some(k) => match presented_key(h) {
-            Some(p) if ct_eq(p.as_bytes(), k.as_bytes()) => Ok(()),
-            _ => Err(Box::new(err(
-                StatusCode::UNAUTHORIZED,
-                ClientApi::Openai,
-                "missing or wrong router key",
-            ))),
-        },
+/// SECURITY: who calls (CWE-306). When NEXUS_ROUTER9_KEY is set or apps are listed, a key is required and compared in
+/// constant time (CWE-208). `Ok(None)`: the person's own key, or no key is needed.
+fn client_auth(h: &HeaderMap, cfg: &Config) -> Result<Option<Client>, Box<Response>> {
+    let own = std::env::var("NEXUS_ROUTER9_KEY").ok().filter(|k| !k.is_empty());
+    if own.is_none() && cfg.clients.is_empty() {
+        return Ok(None);
     }
+    let shown = presented_key(h).unwrap_or_default();
+    if own.is_some_and(|k| ct_eq(shown.as_bytes(), k.as_bytes())) {
+        return Ok(None);
+    }
+    match spend::client_for(&cfg.clients, &shown) {
+        Some(c) => Ok(Some(c.clone())),
+        None => Err(Box::new(err(
+            StatusCode::UNAUTHORIZED,
+            ClientApi::Openai,
+            "missing or wrong router key",
+        ))),
+    }
+}
+
+/// ECO-REF-08: the limits of an app: which models it may ask for (CWE-863) and how often (CWE-770).
+fn app_limits(state: &AppState, app: &Option<Client>, model: &str) -> Result<(), (StatusCode, String)> {
+    let Some(c) = app else { return Ok(()) };
+    if !c.may_use(model) {
+        return Err((StatusCode::FORBIDDEN, format!("the app '{}' may not use this model", c.name)));
+    }
+    state.money(|l| l.admit(c)).map_err(|wait| {
+        let why = format!("the app '{}' is over its {} requests a minute; try again in {wait} s", c.name, c.per_minute);
+        (StatusCode::TOO_MANY_REQUESTS, why)
+    })
 }
 
 fn localhost_origin(o: &str) -> bool {
@@ -387,8 +413,16 @@ pub(crate) async fn gather_facts(
     for m in &combo.models {
         let (pid, model) = split_model(m.model());
         let Some(p) = cfg.provider(pid) else { continue };
+        let name = m.model();
+        let known = state.money(|l| MemberFacts {
+            price: l.price(cfg, name),
+            active: l.active(name),
+            first_ms: l.first_ms(name),
+            ctx_max: l.context(name),
+            ..Default::default()
+        });
         if p.format != Format::Ollama {
-            out.insert(m.model().to_string(), MemberFacts::default());
+            out.insert(name.to_string(), known);
             continue;
         }
         let base = p.base_url.trim_end_matches('/').to_string();
@@ -414,6 +448,7 @@ pub(crate) async fn gather_facts(
                     .filter(|i| !i.caps.is_empty())
                     .map(|i| i.can("vision")),
                 ctx_max: info.as_ref().and_then(|i| i.ctx_max),
+                ..known
             },
         );
     }
@@ -461,6 +496,8 @@ pub(crate) struct Job {
     /// `BML-11`: the client's thinking budget in tokens, for a NEXUS runtime upstream ([`upstream::think_wish`]).
     /// `None` for the router's own helper calls (router model, swarm lead and helpers, benchmark).
     pub(crate) think_budget: Option<u64>,
+    /// Name of the app whose key was sent; its spending is counted apart.
+    pub(crate) client: Option<String>,
 }
 
 /// Sends on the client channel; `false` = the client went away (stop working for it).
@@ -646,6 +683,41 @@ pub(crate) async fn with_heartbeat<T>(
     }
 }
 
+/// Counts one call of a member: it is running, how soon it answered, and what it cost. The numbers are booked when this
+/// goes out of scope, so a stopped or timed-out call is counted too.
+struct Meter<'a> {
+    state: &'a AppState,
+    cfg: &'a Config,
+    member: &'a str,
+    client: Option<&'a str>,
+    /// Prompt size as estimated by the router, used when the provider reports none.
+    prompt_estimate: u64,
+    /// The prompt was sent, so the call may cost money.
+    sent: Option<Instant>,
+    /// False when the provider refused the call.
+    billable: bool,
+    first_ms: Option<f64>,
+    col: Collected,
+}
+
+impl Drop for Meter<'_> {
+    fn drop(&mut self) {
+        let c = &self.col;
+        // Four characters a token, like the prompt estimate; only for answers that ended without a count.
+        let written = c.text.len() + c.reasoning.len() + c.tools.iter().map(|t| t.2.len()).sum::<usize>();
+        let tin = if c.prompt_tokens > 0 { c.prompt_tokens } else { self.prompt_estimate };
+        let tout = if c.completion_tokens > 0 { c.completion_tokens } else { written.div_ceil(4) as u64 };
+        self.state.money(|l| {
+            l.ended(self.member, self.first_ms);
+            if self.sent.is_some() && self.billable {
+                l.book(self.cfg, self.client, self.member, tin, tout);
+            }
+        });
+    }
+}
+
+/// Runs one member: checks the spending limits, counts the call and lets a member rest after repeated failures.
+/// Every model call of the router goes through here, so none escapes a limit.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn attempt(
     state: &Arc<AppState>,
@@ -656,6 +728,46 @@ pub(crate) async fn attempt(
     fact: Option<&MemberFacts>,
     tx: &mpsc::Sender<Out>,
     last: bool,
+) -> Result<(u64, u64), AttemptErr> {
+    let client = job.client.as_deref();
+    if let Err(why) = state.money(|l| l.check(cfg, client, cand)) {
+        return Err(AttemptErr::Next(Fail::soft(why)));
+    }
+    state.money(|l| l.started(cand));
+    let mut meter = Meter {
+        state,
+        cfg,
+        member: cand,
+        client,
+        prompt_estimate: n.prompt_tokens,
+        sent: None,
+        billable: true,
+        first_ms: None,
+        col: Collected::default(),
+    };
+    let r = attempt_member(state, cfg, job, cand, n, fact, tx, last, &mut meter).await;
+    let failed = matches!(&r, Err(AttemptErr::Next(_) | AttemptErr::Committed(_)));
+    // A member that was skipped before the prompt was sent did not fail.
+    if meter.sent.is_some() && (failed || r.is_ok()) {
+        let s = cfg.clamped();
+        if state.money(|l| l.outcome(cand, !failed, s.failure_limit)) {
+            state.cool(cand, 0, &s);
+        }
+    }
+    r
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn attempt_member(
+    state: &Arc<AppState>,
+    cfg: &Config,
+    job: &Job,
+    cand: &str,
+    n: &Needs,
+    fact: Option<&MemberFacts>,
+    tx: &mpsc::Sender<Out>,
+    last: bool,
+    meter: &mut Meter<'_>,
 ) -> Result<(u64, u64), AttemptErr> {
     let s = cfg.clamped();
     let (pid, model) = split_model(cand);
@@ -815,12 +927,23 @@ pub(crate) async fn attempt(
     });
     let first_limit = Duration::from_secs(s.first_token_timeout_s);
     let t0 = Instant::now();
+    meter.sent = Some(t0);
+    // Real token numbers matter where a call costs money.
+    let count = p.format == Format::Openai && state.money(|l| l.price(cfg, cand)).is_some_and(|c| !c.is_free());
     let opened = with_heartbeat(
         tx,
         s.heartbeat_s,
         first_limit,
         &format!("{model} is reading the prompt"),
-        upstream::open(&state.http, &p, model, &job.body, opts, job.think_budget),
+        async {
+            match upstream::open(&state.http, &p, model, &job.body, opts, job.think_budget, count).await {
+                // An older server that does not know the option: ask again without it and use the estimate.
+                Err(f) if count && f.reason.contains("stream_options") => {
+                    upstream::open(&state.http, &p, model, &job.body, None, job.think_budget, false).await
+                }
+                r => r,
+            }
+        },
     )
     .await?;
     let mut up = match opened {
@@ -830,7 +953,11 @@ pub(crate) async fn attempt(
                 s.first_token_timeout_s
             ))))
         }
-        Some(Err(f)) => return Err(AttemptErr::Next(f)),
+        Some(Err(f)) => {
+            // The provider refused or was not reached: nothing was generated, nothing to pay.
+            meter.billable = false;
+            return Err(AttemptErr::Next(f));
+        }
         Some(Ok(u)) => u,
     };
     // Buffer until the first real content so an empty or broken answer can still fall back (9router emptyFailover).
@@ -842,7 +969,7 @@ pub(crate) async fn attempt(
     };
     let mut held: Vec<Ev> = Vec::new();
     let mut committed = false;
-    let mut col = Collected::default();
+    let Meter { col, first_ms, .. } = meter;
     let mut done_seen = false;
     loop {
         let limit = if committed {
@@ -884,6 +1011,9 @@ pub(crate) async fn attempt(
         };
         for ev in batch {
             col.push(&ev);
+            if first_ms.is_none() && (col.has_content() || !col.reasoning.is_empty()) {
+                *first_ms = Some(t0.elapsed().as_secs_f64() * 1000.0);
+            }
             if matches!(ev, Ev::Done { ref finish, .. } if !finish.is_empty()) {
                 done_seen = true;
             }
@@ -910,6 +1040,12 @@ pub(crate) async fn attempt(
         }
         if done_seen {
             break;
+        }
+    }
+    // The token numbers follow in a frame of their own. The client has its whole answer; wait for them only briefly.
+    if count && col.completion_tokens == 0 {
+        if let Ok(Some(Ok(batch))) = tokio::time::timeout(Duration::from_secs(3), up.next()).await {
+            batch.iter().filter(|e| matches!(e, Ev::Done { .. })).for_each(|e| col.push(e));
         }
     }
     if !committed && col.tools.is_empty() && !offered.is_empty() {
@@ -1011,6 +1147,7 @@ async fn fusion(
         let n = n.clone();
         let tx = tx.clone();
         let id = job.id.clone();
+        let client = job.client.clone();
         async move {
             let (ptx, mut prx) = mpsc::channel::<Out>(256);
             let pj = Job {
@@ -1019,6 +1156,7 @@ async fn fusion(
                 wants_thinking: false,
                 session: None,
                 think_budget: job.think_budget,
+                client,
             };
             let fwd = tokio::spawn(async move {
                 let mut c = Collected::default();
@@ -1087,6 +1225,7 @@ async fn fusion(
         wants_thinking: job.wants_thinking,
         session: None,
         think_budget: job.think_budget,
+        client: job.client.clone(),
     };
     let n2 = strategy::needs(
         &job2.body,
@@ -1123,9 +1262,10 @@ fn session_of(h: &HeaderMap, body: &Value) -> Option<String> {
 }
 
 async fn run(state: Arc<AppState>, api: ClientApi, headers: HeaderMap, raw: Value) -> Response {
-    if let Err(r) = client_auth(&headers) {
-        return *r;
-    }
+    let app = match client_auth(&headers, &state.cfg()) {
+        Ok(a) => a,
+        Err(r) => return *r,
+    };
     if !raw.is_object() || raw.get("messages").and_then(Value::as_array).is_none() {
         return err(
             StatusCode::BAD_REQUEST,
@@ -1144,6 +1284,9 @@ async fn run(state: Arc<AppState>, api: ClientApi, headers: HeaderMap, raw: Valu
             api,
             "request needs a model name (a combo, provider/model, or an alias)",
         );
+    }
+    if let Err((code, why)) = app_limits(&state, &app, &requested) {
+        return err(code, api, &why);
     }
     let (body, wants_thinking) = match api {
         ClientApi::Anthropic => translate::anthropic_to_internal(&raw),
@@ -1176,6 +1319,7 @@ async fn run(state: Arc<AppState>, api: ClientApi, headers: HeaderMap, raw: Valu
         body,
         wants_thinking,
         think_budget,
+        client: app.map(|a| a.name),
     };
     let (tx, mut rx) = mpsc::channel::<Out>(256);
     tokio::spawn(dispatch(state.clone(), job, tx));
@@ -1252,9 +1396,10 @@ async fn responses_api(
     Json(raw): Json<Value>,
 ) -> Response {
     let api = ClientApi::Openai; // error bodies: the Responses API uses the same {"error":{...}} shape
-    if let Err(r) = client_auth(&headers) {
-        return *r;
-    }
+    let app = match client_auth(&headers, &state.cfg()) {
+        Ok(a) => a,
+        Err(r) => return *r,
+    };
     let requested = raw
         .get("model")
         .and_then(Value::as_str)
@@ -1266,6 +1411,9 @@ async fn responses_api(
             api,
             "request needs a model name (a combo, provider/model, or an alias)",
         );
+    }
+    if let Err((code, why)) = app_limits(&state, &app, &requested) {
+        return err(code, api, &why);
     }
     let (body, dropped) = match crate::responses::responses_to_internal(&raw) {
         Ok(t) => t,
@@ -1292,6 +1440,7 @@ async fn responses_api(
         body,
         wants_thinking: false,
         think_budget,
+        client: app.map(|a| a.name),
     };
     let (tx, mut rx) = mpsc::channel::<Out>(256);
     tokio::spawn(dispatch(state.clone(), job, tx));
@@ -1373,13 +1522,16 @@ async fn gemini_api(
     let gerr = |code: StatusCode, msg: &str| {
         (code, Json(gemini::error_body(code.as_u16(), msg))).into_response()
     };
-    if client_auth(&headers).is_err() {
+    let Ok(app) = client_auth(&headers, &state.cfg()) else {
         return gerr(StatusCode::UNAUTHORIZED, "missing or wrong router key");
-    }
+    };
     let (model, method) = match gemini::parse_target(&rest) {
         Ok(t) => t,
         Err(e) => return gerr(StatusCode::NOT_FOUND, &e),
     };
+    if let Err((code, why)) = app_limits(&state, &app, &model) {
+        return gerr(code, &why);
+    }
     let raw: Value = match serde_json::from_slice(&raw) {
         Ok(v @ Value::Object(_)) => v,
         _ => {
@@ -1414,6 +1566,7 @@ async fn gemini_api(
         body: t.body,
         wants_thinking: include_thoughts,
         think_budget: t.think_budget,
+        client: app.map(|a| a.name),
     };
     let (tx, mut rx) = mpsc::channel::<Out>(256);
     tokio::spawn(dispatch(state.clone(), job, tx));
@@ -1487,8 +1640,8 @@ async fn messages(State(s): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<Va
     run(s, ClientApi::Anthropic, h, b).await
 }
 
-async fn count_tokens(h: HeaderMap, Json(b): Json<Value>) -> Response {
-    if let Err(r) = client_auth(&h) {
+async fn count_tokens(State(s): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<Value>) -> Response {
+    if let Err(r) = client_auth(&h, &s.cfg()) {
         return *r;
     }
     let (body, _) = translate::anthropic_to_internal(&b);
@@ -1497,10 +1650,11 @@ async fn count_tokens(h: HeaderMap, Json(b): Json<Value>) -> Response {
 
 /// Lists combos and provider models with the context the router will really give them (not 9router's 262144).
 async fn models(State(s): State<Arc<AppState>>, h: HeaderMap) -> Response {
-    if let Err(r) = client_auth(&h) {
-        return *r;
-    }
     let cfg = s.cfg();
+    let app = match client_auth(&h, &cfg) {
+        Ok(a) => a,
+        Err(r) => return *r,
+    };
     let cap = cfg.settings.max_num_ctx;
     let mut data = Vec::new();
     for c in &cfg.combos {
@@ -1556,6 +1710,8 @@ async fn models(State(s): State<Arc<AppState>>, h: HeaderMap) -> Response {
             data.push(json!({"id":format!("{}/{}", p.id, name),"object":"model","owned_by":p.id,"context_length":ctx,"capabilities":info.caps}));
         }
     }
+    // An app sees only the models it may use (CWE-200).
+    data.retain(|m| app.as_ref().is_none_or(|a| a.may_use(m["id"].as_str().unwrap_or(""))));
     Json(json!({"object":"list","data":data})).into_response()
 }
 
@@ -1579,6 +1735,15 @@ async fn status(State(s): State<Arc<AppState>>, h: HeaderMap) -> Response {
     snap["loaded"] = Value::Array(loaded);
     snap["settings"] = serde_json::to_value(cfg.clamped()).unwrap_or(Value::Null);
     Json(snap).into_response()
+}
+
+/// Spending per day, app and model, the limits and the known prices.
+async fn spend_get(State(s): State<Arc<AppState>>, h: HeaderMap) -> Response {
+    if let Err(r) = mgmt_auth(&h) {
+        return *r;
+    }
+    let cfg = s.cfg();
+    Json(s.money(|l| l.snapshot(&cfg))).into_response()
 }
 
 async fn config_get(State(s): State<Arc<AppState>>, h: HeaderMap) -> Response {
