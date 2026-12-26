@@ -122,8 +122,8 @@ rule), `nexus-bench` and `nexus-pq-sign` (signed scores). `scripts/decision/prep
   not a proof: a model can be good at `gsm8k` and weak at your questions. Measure on your own items with
   [`compare_escalation.py`](../commands/compare-escalation.md); section 8 has an example with two real models.
 * Escalation can also replace a right answer by a wrong one. The first answer stays in the line (`first`).
-* Choosing by score works for single-file models directly in one folder, on the command line. The runtime's HTTP routes
-  do not escalate yet.
+* Choosing by score works on the command line, for models that lie directly in one folder: single weight files and model
+  folders in the NXDB format. The runtime's HTTP routes do not escalate yet.
 
 ## 7. Troubleshooting
 

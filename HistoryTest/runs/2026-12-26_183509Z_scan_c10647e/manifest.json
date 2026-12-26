@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bd07138f59637e7f9326a70634a7a4e489cf226f5372b86585f3258b62f1e261",
+   "size": 1489
+  },
+  "command.txt": {
+   "sha256": "0354cf8cb0aa70bd6dd4539c32319ee88a7677f34d8c50214fd53824928f6d36",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "453ab0d7cb2b7272e987b1656e03b61613586ad73834a6db0a1e303d7005d484",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "be5691ae757157f120f09976b2318d9e49a57e9bb0650e73d0197f0a30950277",
+   "size": 190
+  },
+  "results/summary.txt": {
+   "sha256": "fa584ac297676ecdb083a678349169aaddf19dd75966f9326ba4d98d0b84a3d5",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d4dac92760d7c851556b4b287f94eea0458fa75116cdeb14934d47bbae68b30",
+  "run_id": "2026-12-26_182939Z_lint_64beeaf"
+ },
+ "run": {
+  "area": "scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c10647e129beb5847e5200eeb8d26a47e89e123d",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:35:09Z",
+  "dirty": false,
+  "duration_s": 2.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_183509Z_scan_c10647e",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Secret scan of the engine batch",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

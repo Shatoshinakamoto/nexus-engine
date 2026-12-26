@@ -1,6 +1,11 @@
 # LAN discovery wiring (mDNS/DNS-SD + trust-on-first-use)
 
-Roadmap **P02** — joins the mDNS/DNS-SD wire codec and the trust-on-first-use (TOFU) pin store into a single working local-network discovery path. Module: `crates/nexus-swarm/src/mdns_discovery.rs`.
+Roadmap **P02** — joins the mDNS/DNS-SD wire codec and the trust-on-first-use (TOFU) pin store into one local-network discovery path. Module: `crates/nexus-swarm/src/mdns_discovery.rs`.
+
+> **Status: a library with tests; no NEXUS program uses it yet.** The desktop, the runtime and the swarm neither announce
+> themselves by mDNS nor browse for others with it, they keep no pinned keys, and there is no setting for it. The running
+> swarm finds peers on the local network with its own signed multicast (`discovery.rs`), if the person turned local
+> discovery on. This page describes what a program gets when it calls the module.
 
 ## 1. Overview
 
@@ -9,7 +14,7 @@ NEXUS nodes already find each other on a LAN through a proprietary signed-advert
 - **mDNS-DNS-SD-ZeroConf (audit #7)** — a standards-compliant codec existed (`mdns.rs`) but nothing spoke it on a socket, so standard browsers (Avahi, Bonjour, `dns-sd`) could not see a NEXUS node.
 - **LAN-TLS-Ed25519-TOFU (audit #8)** — a pin store existed (`tofu.rs`) but nothing fed it discovered peers, so a peer's identity key was never remembered across sessions and a key swap under the same name went undetected.
 
-This module wires both onto the existing hardened multicast socket, so a node is (a) discoverable by any DNS-SD browser under `_nexus._udp.local`, and (b) remembers the Ed25519 key each discovered peer first advertised and refuses a later key change under the same name.
+This module puts both onto the existing hardened multicast socket, so a node that runs it is (a) discoverable by any DNS-SD browser under `_nexus._udp.local`, and (b) remembers the Ed25519 key each discovered peer first advertised and refuses a later key change under the same name.
 
 ## 2. How it works
 

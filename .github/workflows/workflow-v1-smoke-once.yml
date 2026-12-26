@@ -1,32 +1,61 @@
+# File: .github/workflows/workflow-v1-smoke-once.yml
+# Purpose: Runs the tests of the three crates behind the workflow-v1 ledger, its API and the pack command line, without
+#          the rest of ci.yml: about half an hour instead of one and a half. For a branch without a pull request, or when
+#          only these crates changed. ci.yml tests the same crates on every pull request and every push to main.
+# Triggers: by hand only. Until 2026-12-26 it also had a five-minute schedule, which checked the same main again and
+#          again.
+# Inputs and trust boundary: the chosen branch, main of the sibling repository nexus-database, and the crates that
+#          Cargo.lock names. Output: only the job's result and log.
+# Security:
+#  - SECURITY: the token may only read, and no token stays on disk for build scripts (NIST SP 800-53 AC-6, CWE-522).
+#  - SECURITY: the only action is GitHub's own checkout, pinned to a full commit id (SLSA, CWE-829). Rust comes from the
+#    runner's rustup, which takes the release from rust-toolchain.toml.
+#  - SECURITY: `--locked` builds exactly the crates of the reviewed Cargo.lock (CWE-494).
+# Docs: docs/configuration/workflow-v1-smoke-workflow.md.
 name: Workflow-v1 focused validation
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "*/5 * * * *"
 
 permissions:
   contents: read
 
+# A second start on the same branch replaces the first, so nobody waits for an outdated result. Another branch is left
+# alone.
 concurrency:
-  group: workflow-v1-focused-validation
+  group: workflow-v1-focused-validation-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Built once from nothing, so the files for incremental builds would only cost disk space.
+  CARGO_INCREMENTAL: "0"
 
 jobs:
   rust:
+    name: Workflow ledger, API and pack command line
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The crate nexus-nxdb takes its code from this folder beside the checkout.
       - name: Checkout sibling nexus-database
         run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - uses: Swatinem/rust-cache@v2
-      - name: Verify workspace lock and formatting
-        run: |
-          cargo metadata --locked --format-version 1 > /dev/null
-          cargo fmt --all -- --check
-      - name: Test workflow ledger, API and pack CLI crates
+
+      - name: Install the Rust release of rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Cargo.lock is up to date
+        run: cargo metadata --locked --format-version 1 > /dev/null
+
+      # Without `--all`: that flag also checks path dependencies, and so the files of nexus-database, which has format
+      # rules of its own.
+      - name: Rust files are formatted
+        run: cargo fmt -- --check
+
+      - name: Test the three crates
         run: cargo test --locked -p nexus-store -p nexus-proxy -p nexus-embodb --no-fail-fast

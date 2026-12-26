@@ -47,6 +47,15 @@ describe("threadMarks", () => {
     assert.equal(left.marks.get("th_a")?.unread, false);
   });
 
+  it("marks a chat whose answer waits for the person, also while it is open", () => {
+    const convs = [conv("c_a", [{ id: "a1", role: "assistant" }]), conv("c_b", [])];
+    const r = threadMarks(threads, convs, new Map(), "th_a", new Set(["th_a"]));
+    assert.equal(markLabel(r.marks.get("th_a")), "Waits for your decision");
+    assert.match(renderToStaticMarkup(createElement(ActivityMark, { mark: r.marks.get("th_a") })), /aria-label="Waits for your decision"/);
+    assert.equal(r.marks.get("th_b")?.waiting, undefined);
+    assert.equal(markLabel({ running: true, unread: false, waiting: true }), "Answering", "a running answer comes first");
+  });
+
   it("does not count an error as a new answer, and never changes the map it was given", () => {
     const seen = new Map([["th_a", "a1"]]);
     const r = threadMarks(threads, [conv("c_a", [{ id: "a1", role: "assistant" }, { id: "a2", role: "assistant", error: "boom" }])], seen, null);

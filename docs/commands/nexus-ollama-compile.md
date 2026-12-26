@@ -22,7 +22,7 @@ nexus-ollama compile <SOURCE> -o <OUTPUT> [--models-dir DIR] [--policy P] [--for
 | `SOURCE` | string | required | path to `.gguf`, `.safetensors` file or folder, Ollama store folder, or Ollama tag | What to convert | Read only |
 | `-o`, `--output` | path | required | ends `.nexus` or `.nxm` | Output file | Created with exclusive staging files and an atomic rename; never overwrites the source |
 | `--models-dir` | path | Ollama default | folder | Ollama models root for a tag | — |
-| `--policy` | string | `ternary-hybrid` | `ternary-hybrid`, `ternary-all`, `q8_0`, `q4_0`, `f16` | Target quantisation | — |
+| `--policy` | string | `q8_0` | `q8_0`, `q4_0`, `f16`, `ternary-hybrid`, `ternary-all` | Target quantisation. The two ternary policies suit only models that were trained for ternary weights; in our [measurement](../research/nxllm-n1-fidelity-report.md) an ordinary model became unusable with them | — |
 | `--format` | string | `auto` | `auto`, `nexus-v1`, `nxm-v2` | Container; `auto` follows the output extension | — |
 | `--group-size` | integer | `128` | 1 and up | Column group for grouped ternary scales | 0 is refused (CWE-20) |
 | `--verify-digest` | flag | off | — | Checks the Ollama blob's SHA-256 before reading it | Recommended for store models (CWE-345) |

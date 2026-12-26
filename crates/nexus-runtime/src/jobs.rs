@@ -1342,7 +1342,8 @@ pub async fn run_convert_job(
                 return;
             }
         },
-        None => QuantPolicy::TernaryHybrid,
+        // The same default as `nexus-ollama compile`: a ternary policy must be asked for by name.
+        None => QuantPolicy::Q8_0,
     };
     // `.dbrt` output (desktop Convert, 2026-12-07): compiled like `.nexus`, then packed (convert_repack.rs).
     let dbrt_out = crate::convert_repack::wants_dbrt(spec.format.as_deref(), &spec.output_name);

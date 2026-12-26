@@ -38,7 +38,7 @@ flowchart LR
   most 500 (the newest win). A client whose `after + 1` is below `oldest_seq` fell more than the ring behind; the
   difference is the number of events it lost (the polling form of the `lagged` frame).
 - Desktop: **Runtime > Live telemetry** polls `/recent` every 500 ms through the bridge action `telemetryRecent`
-  (the bridge adds the management token), keeps the newest 500 events, and shows the bus counters (published,
+  (a runtime that the desktop starts has no management token), keeps the newest 500 events, and shows the bus counters (published,
   delivered, coalesced, dropped), the `coalesced` count per event, a "skipped" warning when the ring wrapped, a
   topic filter with quick filters per area, Pause and Clear.
 - CLI: `nexus-runtime telemetry tail --topics a,b` polls the same route; see

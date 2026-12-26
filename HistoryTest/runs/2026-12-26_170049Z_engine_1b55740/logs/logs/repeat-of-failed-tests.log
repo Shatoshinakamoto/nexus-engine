@@ -1,0 +1,48 @@
+
+running 1 test
+test cap1352_1353_wasi_bounded_memory_and_latency ... FAILED
+
+failures:
+
+---- cap1352_1353_wasi_bounded_memory_and_latency stdout ----
+
+thread 'cap1352_1353_wasi_bounded_memory_and_latency' (20649) panicked at crates/nexus-proxy/tests/fourth_mode_mcp_nx_more_caps.rs:1062:5:
+p99 4.101482ms
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cap1352_1353_wasi_bounded_memory_and_latency
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.06s
+
+
+running 1 test
+test what_the_next_page_tries_is_not_blamed_on_the_link ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.37s
+
+
+running 1 test
+test cap1352_1353_wasi_bounded_memory_and_latency ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.08s
+
+
+running 1 test
+test what_the_next_page_tries_is_not_blamed_on_the_link ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.31s
+
+
+running 1 test
+test cap1352_1353_wasi_bounded_memory_and_latency ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.09s
+
+
+running 1 test
+test what_the_next_page_tries_is_not_blamed_on_the_link ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.29s
+

@@ -171,7 +171,7 @@ pub fn adapter_summary(report: &[BackendListing]) -> String {
                             if is_hardware(i) {
                                 ""
                             } else {
-                                ", not used: GS-6"
+                                ", not used: no hardware GPU"
                             },
                             clean(&i.driver),
                             clean(&i.driver_info)
@@ -371,7 +371,7 @@ mod tests {
             adapters: vec![info],
         }]);
         assert!(!s.contains('\n') && !s.contains('\r'));
-        assert!(s.contains("EvilGPU (Cpu, not used: GS-6"));
+        assert!(s.contains("EvilGPU (Cpu, not used: no hardware GPU"));
     }
 
     /// FM-PC-GPU-0 (PC diagnostic, listing only): prints every adapter each primary backend exposes, with its type

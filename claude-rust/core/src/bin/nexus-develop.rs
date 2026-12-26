@@ -149,7 +149,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
     if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
-        println!("nexus-develop {}", env!("CARGO_PKG_VERSION"));
+        println!("nexus-develop {} ({})", env!("CARGO_PKG_VERSION"), claude_rust_core::BUILD_ID);
         return ExitCode::SUCCESS;
     }
     if args.iter().any(|a| a == "-h" || a == "--help") || args.is_empty() {
@@ -915,8 +915,9 @@ fn serve(handle: impl Fn(&Value) -> Option<Value>) -> ExitCode {
     }
 }
 
-/// `nexus-develop work ...`: the local-model work loop (crate::work_loop). The person runs it, so the coordinator role
-/// is set as the person; the only command it runs is the check the person approved in Develop.
+/// `nexus-develop work ...`: the local-model work loop (crate::work_loop). Its threads go on the project's board as
+/// workers, and the project keeps the coordinator the person chose; the only command it runs is the check the person
+/// approved in Develop.
 fn work_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str]) -> ExitCode {
     let opt = |name: &str| more.iter().position(|a| *a == name).and_then(|i| more.get(i + 1)).map(|s| s.to_string());
     let num = |name: &str, def: usize| opt(name).map_or(Some(def), |v| v.parse::<usize>().ok());

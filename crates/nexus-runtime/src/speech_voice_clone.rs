@@ -156,6 +156,14 @@ pub async fn handle_voice_clone(
         );
     };
 
+    // Both workers run only in their sandbox; say so before any work where this computer has none (CWE-636).
+    if !crate::speech_tts_worker::isolation_available() {
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "isolation-unavailable:voice cloning runs only on Linux on x86_64, where its workers can be isolated",
+        );
+    }
+
     // SECURITY: the locked child-safety rule (and the other enabled rules) first.
     if let Err(reason) = crate::media_produce::gate_text(
         &state,

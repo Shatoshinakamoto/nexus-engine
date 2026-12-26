@@ -303,7 +303,7 @@ pub async fn handle_cascade_run(
         return refuse(
             StatusCode::SERVICE_UNAVAILABLE,
             "speak",
-            "no-speech-backend:install vits-ljs or a Piper voice",
+            "no-speech-backend:install vits-ljs, or a Piper voice on Linux x86_64",
         );
     };
     let (status, ctype, audio) = read_stage(resp, MAX_STAGE_AUDIO_BYTES).await;

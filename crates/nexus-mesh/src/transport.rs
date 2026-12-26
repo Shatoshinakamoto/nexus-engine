@@ -87,7 +87,7 @@ impl NoiseKey {
         Ok(Self { private, public })
     }
 
-    /// Loads the key from `path` (64 hex chars of the private half) or creates it (0600).
+    /// Loads the key from `path` (64 hex chars of the private half) or creates it (owner-only).
     pub fn load_or_create(path: &Path) -> Result<Self> {
         if path.exists() {
             let text = std::fs::read_to_string(path).map_err(|_| MeshError("noise_key_read"))?;
@@ -96,8 +96,7 @@ impl NoiseKey {
             return Self::from_private(private);
         }
         let k = Self::generate()?;
-        crate::write_atomic(path, hex::encode(k.private).as_bytes())?;
-        crate::restrict_file(path);
+        crate::write_private(path, hex::encode(k.private).as_bytes())?;
         Ok(k)
     }
 

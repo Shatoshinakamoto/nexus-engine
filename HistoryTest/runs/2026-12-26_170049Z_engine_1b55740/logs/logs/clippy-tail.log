@@ -1,0 +1,40 @@
+    Checking nexus-airlock v0.1.0 (/home/user/rev/crates/nexus-airlock)
+    Checking nexus-ollama v0.1.0 (/home/user/rev/crates/nexus-ollama)
+    Checking nexus-p2p-profile v0.1.0 (/home/user/rev/crates/nexus-p2p-profile)
+    Checking nexus-mesh v0.1.0 (/home/user/rev/crates/nexus-mesh)
+    Checking nexus-router9 v0.1.0 (/home/user/rev/crates/nexus-router9)
+    Checking nexus-codeingest v0.1.0 (/home/user/rev/crates/nexus-codeingest)
+    Checking nexus-bench v0.1.0 (/home/user/rev/crates/nexus-bench)
+    Checking nexus-sitelearn v0.1.0 (/home/user/rev/crates/nexus-sitelearn)
+    Checking nexus-fm-sys v0.1.0 (/home/user/rev/crates/nexus-fm-sys)
+    Checking nexus-packer v0.1.0 (/home/user/rev/crates/nexus-packer)
+    Checking nexus-p2p-core v0.1.0 (/home/user/rev/crates/nexus-p2p-core)
+    Checking nexus-gpu-backends v0.1.0 (/home/user/rev/crates/nexus-gpu-backends)
+    Checking nexus-p2pg v0.1.0 (/home/user/rev/crates/nexus-p2pg)
+   Compiling nexus-runtime v0.1.0 (/home/user/rev/crates/nexus-runtime)
+   Compiling nexus-proxy v0.1.0 (/home/user/rev/crates/nexus-proxy)
+    Checking nexus-distil v0.1.0 (/home/user/rev/crates/nexus-distil)
+    Checking nexus-sheet v0.1.0 (/home/user/rev/crates/nexus-sheet)
+    Checking nexus-weightpack v0.1.0 (/home/user/rev/crates/nexus-weightpack)
+    Checking nexus-ir v0.1.0 (/home/user/rev/crates/nexus-ir)
+    Checking nexus-zk-audit v0.1.0 (/home/user/rev/crates/nexus-zk-audit)
+    Checking nexus-federation v0.1.0 (/home/user/rev/crates/nexus-federation)
+warning: unused dependency `memmap2`
+  --> crates/nexus-nxdb/Cargo.toml:46:1
+   |
+46 | memmap2 = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `memmap2`
+warning: `nexus-nxdb` (manifest) generated 1 warning
+warning: unused dependency `serde`
+  --> crates/nexus-pq-sign/Cargo.toml:29:1
+   |
+29 | serde.workspace = true
+   | ^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde`
+warning: `nexus-pq-sign` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 1m 57s

@@ -410,13 +410,16 @@ flowchart LR
 
 Answer: `{"ok":true,"benchmark","pick":{"name","model_cid","bytes","met"}|null,"refused":[{"name","reason"}],
 "models":N,"hashed":N,"skipped_files":N}`. 409 `not_configured` / `half_configured` / `bad_key` / `bad_results_dir`
-until both settings are right ([environment variables](../configuration/environment-variables.md):
-`NEXUS_BENCH_PICK_KEY`, `NEXUS_BENCH_PICK_RESULTS`); 422 `bad_args` or `unknown_benchmark`. Unknown query fields are
+until both settings are right: `nexus-runtime serve --bench-pick-key HEX --bench-pick-results DIR`, or the
+[environment variables](../configuration/environment-variables.md) `NEXUS_BENCH_PICK_KEY` and
+`NEXUS_BENCH_PICK_RESULTS` (an option wins over its variable; a wrong value never stops the start); 422 `bad_args` or `unknown_benchmark`. Unknown query fields are
 refused. How it stays cheap and safe: models are hashed smallest first and the search stops at the first that passes,
 so larger files are not read; an id is remembered while the file's size and change time stay the same; nothing is
 hashed when the key has no result for the benchmark; one pick runs at a time, off the request threads. Single weight
-files directly in the models folder count (`.gguf`, `.safetensors`, `.nexus`, `.nxm`, `.dbrt`); links and folders do
-not. The results folder is read again on every call, so a new run counts at once.
+files directly in the models folder count (`.gguf`, `.safetensors`, `.nexus`, `.nxm`, `.dbrt`), and so do model folders
+in the NXDB format, whose id comes from the checked catalog `model.nxdbp`. Links and other folders do not count.
+`nexus-bench host pick --models-dir` uses the same list of file types. The results folder is read again on every call,
+so a new run counts at once.
 
 **Desktop card.** The Swarm page of NEXUS Desktop has a card "Score on this computer"
 (`claude-ui/src/components/BenchPick.tsx`, helpers `src/lib/benchPick.ts`, bridge action `benchPick`). The person
@@ -424,8 +427,12 @@ picks a benchmark, a minimum score in percent, the fewest questions a result mus
 the 95 % range must reach the minimum. The card then shows the smallest installed model that meets it here, with its
 score, question count, the hardware named in the result, its size and content id, and for every other model why it
 was not picked. It only reads: one `GET /v1/nexus/bench/pick` per click, nothing is changed or sent to other
-computers, so the shell does not ask for confirmation. When the runtime's two settings are missing, the card says
-which ones to set and shows nothing else.
+computers, so the shell does not ask for confirmation. The two settings are **Public benchmark key** and **Folder with
+your signed results** in Settings › Services › NEXUS Runtime. They are saved as start options of the runtime
+(`--bench-pick-key`, `--bench-pick-results`), saving them asks for a yes in the system dialog, and they apply at the next
+start. The desktop does not pass on the two variables of its own environment. When a setting is missing, the card says
+where to enter it and shows nothing else. The key and the results come from the terminal program `nexus-bench`; the
+desktop does not make them.
 
 Security of the card: the form follows the runtime's limits before a call (benchmark id pattern, 0 to 100 %, 1 to
 10,000,000 questions; the minimum is sent as fixed-point text, CWE-20); the bridge builds only the four listed query
@@ -434,16 +441,17 @@ control and direction-override characters and are length-capped, lists stop at 1
 everything is shown as React text (CWE-79).
 
 Not built yet: the same card's comparison with the network's score for that model, and a model name that makes the
-runtime pick inside a chat request by itself. Models stored as folders (multi-file safetensors, NXDB) are not
-candidates yet. The card has not been clicked through in the packaged desktop app on Windows (PC check).
+runtime pick inside a chat request by itself. A model stored as a folder of several safetensors files is not a
+candidate yet; a model folder in the NXDB format is. The card has not been clicked through in the packaged desktop app
+on Windows (PC check).
 
 ### Escalation picks the next model by a minimum score (NBS-48, second part)
 
 `nexus-runtime decide` answers decisions (one of several options, a level on a scale, yes or no) with one probability
 per option. With `--escalate-below T` a small model answers all of them, and only the ones it is unsure about are asked
 once more of a larger model. The larger model can be named, or a score chooses it with the same rule as the pick above:
-the smallest single-file model of a folder that is larger than the first model and whose newest own signed result meets
-the minimum.
+the smallest model in a folder (a single weight file, or a model folder in the NXDB format) that is larger than the
+first model and whose newest own signed result meets the minimum.
 
 ```mermaid
 flowchart LR

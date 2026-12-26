@@ -677,7 +677,7 @@ impl Verifier {
 
             if prov_id.trim().is_empty() {
                 return Err(ProxyError::Validation(
-                    "Missing or empty 'provenance_id' for completed subgoal (EC-05)".to_string(),
+                    "Missing or empty 'provenance_id' for completed subgoal".to_string(),
                 ));
             }
 

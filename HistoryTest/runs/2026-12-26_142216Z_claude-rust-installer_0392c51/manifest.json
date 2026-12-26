@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "556da7afd6c8ee190e348bd18a57b9ccf715be2b8af1d79ea7d5ca3c8a95d019",
+   "size": 2233
+  },
+  "command.txt": {
+   "sha256": "a2526c5992c3dea69273ec602ad0017f6e833f8c40fd76974701abec7a233ad4",
+   "size": 201
+  },
+  "environment.md": {
+   "sha256": "d9bac6f040b355f1a12e9314d80e169e60a7dd81c9d86f5821a684f8fad23c28",
+   "size": 140
+  },
+  "logs/desktop-installer.log": {
+   "sha256": "a5e65cb672e54a02c7244501459327f002fc99e1d3e5721dc0c9e7d1bce7841a",
+   "size": 13046
+  },
+  "results/results.json": {
+   "sha256": "615b185557591a5c5dc3a03263effa71e9ddc5af46aed5cd76b629cdc3366eeb",
+   "size": 12200
+  },
+  "results/summary.txt": {
+   "sha256": "c5ea2b5c0d587030d0a84853b7de1f6665c872bc7f0b532f9d45dc521dbf385b",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00524b711a3594f41586b1b9dffd0123c8ab8136706db3fdb763463c6537375b",
+  "run_id": "2026-12-26_142130Z_federation_ce4944a"
+ },
+ "run": {
+  "area": "claude-rust-installer",
+  "branch_or_pr": "claude/engine-release-files-179829004319080",
+  "collected_utc": "2026-12-26T14:28:10Z",
+  "commit": "0392c51f97c47f1938ff2887abf798416d48da4e",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:22:16Z",
+  "dirty": false,
+  "duration_s": 302.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142216Z_claude-rust-installer_0392c51",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 31,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Linux steps of claude-desktop.yml: installer, installed-app window check, glibc check",
+  "verdict": "pass",
+  "verdict_reason": "All three steps ended with exit code 0."
+ },
+ "schema": 1
+}

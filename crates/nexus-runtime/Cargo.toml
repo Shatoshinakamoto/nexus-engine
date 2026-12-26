@@ -5,7 +5,8 @@
 # Inputs/Outputs: Compiles `nexus_runtime` library and `nexus-runtime` CLI/server.
 # Security Controls:
 #   - NIST SP 800-218 (SSDF) PW.4 / OWASP ASVS L2 V14.2 (Dependency Pinning)
-#   - Strict Track 1 / Track 2 Decoupling (zero Track 1 crate dependencies)
+#   - One direction only: this crate uses the middleware (Track 1) libraries nexus-airlock, nexus-store,
+#     nexus-packer and nexus-router9; none of them depends on nexus-runtime. It does not use nexus-proxy.
 #   - NIST SP 800-53 SC-7 (Loopback bind 127.0.0.1:11436)
 #   - CWE-22 (Path Traversal), CWE-400 (Resource Bounds), CWE-125 (OOB Read)
 # =============================================================================
@@ -75,7 +76,7 @@ nexus-p2p-core.workspace = true
 rustls.workspace = true
 # Strict base64 of ChatML prompt turns (stage head). Already in Cargo.lock (0.22.1); exact pin.
 base64 = "=0.22.1"
-# Track 2 crates ONLY — strict decoupling from Track 1 middleware crates
+# Model store and CPU/GPU kernels (Track 2). The middleware libraries this crate uses are further below.
 nexus-ollama.workspace = true
 nexus-ternary-kernels.workspace = true
 # Read-only model detection (universal .nxm plan, UNX-API-01): Tag Records for the

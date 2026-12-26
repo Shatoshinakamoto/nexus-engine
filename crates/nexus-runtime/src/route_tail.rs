@@ -115,7 +115,7 @@ impl RouteTailConfig {
             Ok(c) => {
                 if c.is_some() {
                     eprintln!(
-                        "nexus: BSL-13 route tail skip ON (lossy; output differs from the default)"
+                        "nexus: route tail skip is ON (lossy; output differs from the default)"
                     );
                 }
                 c

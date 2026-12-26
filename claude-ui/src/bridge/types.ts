@@ -113,7 +113,7 @@ export const PROXY_ACTIONS = [
   "sessionRootGet",
   "sessionRootSet",
   "p2pProfile",
-  // 9router port (nexus-router9, mounted by nexus-proxy under /r9 when NEXUS_ROUTER9=1): new 9router tab.
+  // 9router port (nexus-router9, mounted by nexus-proxy under /r9 with --router9): new 9router tab.
   "r9Status",
   "r9ConfigGet",
   "r9ConfigSet",
@@ -341,6 +341,15 @@ export const RUNTIME_ACTIONS = [
   // network training on or off per model, and enable, disable, delete or trace stored adapter generations.
   "networkTrainingGet",
   "networkTrainingSet",
+  "lessonsGet",
+  "lessonsSet",
+  // LoRA jobs for other machines (LTS-8): the list, the own key, and order, release, check and forget.
+  "loraOrders",
+  "loraOrderKey",
+  "loraOrderNew",
+  "loraOrderRelease",
+  "loraOrderCheck",
+  "loraOrderForget",
   "generationsGet",
   "generationsSet",
   // Category database for .dbrt / NEXUS models (docs/features/catdb-context.md): switch, list, operations.
@@ -499,6 +508,13 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // NT-09: network training receives updates from strangers (and with publish shares this model's updates); enabling,
   // disabling or deleting a generation changes every later answer of that model.
   "networkTrainingSet",
+  // Lessons train models of this computer while it is idle and sign the results with its key (DST-7).
+  "lessonsSet",
+  // LTS-8: signs a job, sends the person's data to another machine, judges its work, removes an order.
+  "loraOrderNew",
+  "loraOrderRelease",
+  "loraOrderCheck",
+  "loraOrderForget",
   "generationsSet",
   // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
   "catdbConfigSet",
@@ -1078,10 +1094,12 @@ export interface Bridge extends HubBridgeParts {
   /**
    * NTI-86: the MCP gateway's held tool calls. The window lists and declines them; `approve` only opens the native
    * dialog, which shows the gateway's own record of the call, and the person's "Run once" there approves it.
-   * `enabled` is false when no tool is set to "Ask me first".
+   * NTI-103: the calls that the proxy's own approval gate holds are in the same list.
+   * `enabled` is false when no tool is set to "Ask me first" and the proxy's gate is off. `problem` is there when one
+   * of the two lists could not be read, with the reason; `calls` then holds only the calls of the other one.
    */
   gatewayApprovals: {
-    list(): Promise<{ ok: true; enabled: boolean; calls: HeldToolCall[] } | { ok: false; error: string; code?: ErrorCode }>;
+    list(): Promise<{ ok: true; enabled: boolean; calls: HeldToolCall[]; problem?: string } | { ok: false; error: string; code?: ErrorCode }>;
     decide(id: string, decision: "approve" | "decline"): Promise<{ ok: true; decision: "approve" | "decline" } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
   };
   audit: {

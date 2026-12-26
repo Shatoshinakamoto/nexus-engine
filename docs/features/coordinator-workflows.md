@@ -54,9 +54,10 @@ sequenceDiagram
   turn the model stopped counting and answered "STARTING PC RUN"; as an MPX-3 context update (answer carried) it
   ended with no text, so the desktop uses the plain turn.
 - **Local-model work loop (CWF-10)**: `nexus-develop work` plays the whole workflow with local models: the
-  coordinator model plans board items, worker threads (registered as coordinator threads) each get the
-  coordinator's message, their item and only its files in a fresh context, plus the check's files read-only; the
-  person-approved check decides; failures go back for more rounds. See [nexus-develop work](../commands/nexus-develop.md).
+  planning model splits the goal into board items, worker threads each get the planner's message, their item and only
+  its files in a fresh context, plus the check's files read-only; the person-approved check decides; failures go back
+  for more rounds. All threads of a run are on the project's board and register as workers, so the chat you made the
+  coordinator keeps that role. See [nexus-develop work](../commands/nexus-develop.md).
 - **Projects larger than the model's context (DEV-10)**: `work --map-chars N` adds a project map: the signatures of
   the other source files (and their first doc line), most relevant to the item first, within N characters. The
   planner sees it with the file list; each worker sees it next to its own files. Measured on a 40-module project:

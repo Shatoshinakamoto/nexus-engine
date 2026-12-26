@@ -315,7 +315,7 @@ pub const SD_TURBO_LAW: Law = Law {
             c2: 1.148631175359186e-12,
         },
     ],
-    source: "measured 2026-12-22, cloud container (4 cores, 15 GiB), 25 real SD-Turbo pictures after LTX-E28..E30",
+    source: "measured 2026-12-22, cloud container (4 cores, 15 GiB), 25 real SD-Turbo pictures",
 };
 
 /// The engines the planner knows. Limits mirror `image_diffusion_candle.rs` and `video_zero.rs`.
