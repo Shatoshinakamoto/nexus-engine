@@ -246,6 +246,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       start: (req) => c("browse.start", req),
       status: () => c("browse.status", {}),
       stop: () => c("browse.stop", {}),
+      pick: (req) => c("browse.pick", req),
     },
     docs: {
       get: (id, projectId) => c("docs.get", projectId ? { id, projectId } : { id }),

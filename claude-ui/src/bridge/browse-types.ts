@@ -77,3 +77,43 @@ export interface BrowseFail {
 export type BrowseStartResult = { ok: true; run: BrowseRun } | BrowseFail;
 export type BrowseStatusResult = { ok: true; run: BrowseRun | null } | BrowseFail;
 export type BrowseStopResult = { ok: true } | BrowseFail;
+
+/**
+ * `browse.pick` (SHP-7): one step of pointing at a web page. The core asks in a native dialog before `start` opens a page
+ * and cleans all page text; nothing here clicks or types on the page.
+ */
+export type PagePickRequest =
+  | { op: "start" | "open"; url: string }
+  | { op: "view" | "stop" }
+  | { op: "scroll"; dy: number }
+  | { op: "point"; x: number; y: number }
+  | { op: "region"; x: number; y: number; w: number; h: number }
+  | { op: "prompt"; items: { id: number; note: string }[] };
+
+/** The page as a picture (JPEG, base64). `result`: what a page of this computer offers the agent. */
+export interface PageView {
+  url: string;
+  title: string;
+  image: string;
+  width: number;
+  height: number;
+  scrollY: number;
+  pageHeight: number;
+  result: { id: number; summary: string; data: string } | null;
+}
+
+/** A picked element. `crop`: its picture (PNG, base64). All text comes from the page. */
+export interface PagePick {
+  id: number;
+  url: string;
+  selector: string;
+  tag: string;
+  role: string;
+  name: string;
+  text: string;
+  html: string;
+  rect: { x: number; y: number; w: number; h: number };
+  crop: string;
+}
+
+export type PagePickResult = { ok: true; view?: PageView; pick?: PagePick; prompt?: string } | BrowseFail;

@@ -3304,6 +3304,40 @@ button.unstyled {
 .dev-diff span {
   display: block;
 }
+/* SHP-7: the picture of a web page that a person points at. */
+.page-pick {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.page-pick img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.page-pick[aria-busy="true"] {
+  cursor: progress;
+}
+.page-pick-mark {
+  position: absolute;
+  outline: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  pointer-events: none;
+}
+.page-pick-cross {
+  position: absolute;
+  pointer-events: none;
+}
+.page-pick-cross::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
 /* SHP-6: a diff line that takes a review note. */
 .dev-diff .dev-diff-line {
   display: block;

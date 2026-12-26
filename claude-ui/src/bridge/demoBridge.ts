@@ -27,7 +27,7 @@ export function wouldOf(method: string, action = ""): Would | null {
   if (READS.test(name) || READ_ENDS.test(name)) return null;
   if (method.startsWith("services.")) return "program";
   if (method.startsWith("chat.") || method === "connections.complete") return "model";
-  if (method === "code.run" || method === "browse.start" || /Execute$|Submit$|Start$/.test(action)) return "run";
+  if (method === "code.run" || method === "browse.start" || method === "browse.pick" || /Execute$|Submit$|Start$/.test(action)) return "run";
   if (/^(develop|coord|guards|docs)\./.test(method)) return "develop";
   if (/^(config|secrets|vault|settings|modelPrefs|workspace|ide)\./.test(method)) return "save";
   return "other";

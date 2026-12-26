@@ -129,11 +129,11 @@ fn slot() -> &'static Mutex<Option<Slot>> {
     SLOT.get_or_init(|| Mutex::new(None))
 }
 
-fn bad(msg: &str) -> Value {
+pub(super) fn bad(msg: &str) -> Value {
     json!({ "ok": false, "error": msg, "code": "E_BAD_REQUEST" })
 }
 
-fn unavailable(msg: &str) -> Value {
+pub(super) fn unavailable(msg: &str) -> Value {
     json!({ "ok": false, "error": msg, "code": "E_UNAVAILABLE" })
 }
 
@@ -276,7 +276,7 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
 }
 
 /// An absolute file named by an environment variable, if set (an unusable setting finds nothing).
-fn env_file(name: &str) -> Option<PathBuf> {
+pub(super) fn env_file(name: &str) -> Option<PathBuf> {
     let v = std::env::var_os(name).filter(|v| !v.is_empty())?;
     let p = PathBuf::from(v);
     // SECURITY: only an absolute path to an existing file (CWE-426).
@@ -284,7 +284,7 @@ fn env_file(name: &str) -> Option<PathBuf> {
 }
 
 /// The Chromium program: NEXUS_CHROMIUM, else a known name in absolute PATH folders.
-fn find_chromium() -> Option<PathBuf> {
+pub(super) fn find_chromium() -> Option<PathBuf> {
     if std::env::var_os(CHROMIUM_ENV).is_some_and(|v| !v.is_empty()) {
         return env_file(CHROMIUM_ENV);
     }
@@ -302,7 +302,7 @@ fn find_chromium() -> Option<PathBuf> {
 }
 
 /// True when this process runs as root (only then may Chromium's sandbox be turned off).
-fn running_as_root() -> bool {
+pub(super) fn running_as_root() -> bool {
     #[cfg(unix)]
     {
         // SAFETY: geteuid has no preconditions and cannot fail.
@@ -388,7 +388,7 @@ fn site_of(url: &str) -> String {
 }
 
 /// Reads one line of at most `cap` bytes. Ok(None) at the end; Err for a longer line or bad UTF-8 (CWE-400).
-async fn read_line_capped<R: AsyncBufRead + Unpin>(r: &mut R, cap: usize) -> std::io::Result<Option<String>> {
+pub(super) async fn read_line_capped<R: AsyncBufRead + Unpin>(r: &mut R, cap: usize) -> std::io::Result<Option<String>> {
     let mut buf: Vec<u8> = Vec::new();
     loop {
         let chunk = r.fill_buf().await?;

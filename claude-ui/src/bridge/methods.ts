@@ -122,6 +122,7 @@ export const BRIDGE_METHODS = [
   "browse.start",
   "browse.status",
   "browse.stop",
+  "browse.pick",
   "quality.plan",
   "quality.findings",
   "quality.head",

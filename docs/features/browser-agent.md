@@ -141,6 +141,25 @@ One run at a time per app. A run is stopped after 15 minutes (its own 5-minute b
 questions, or when the program writes something that is not the protocol. Downloads are always refused from the
 desktop (no download folder is passed).
 
+### Point at a page (`SHP-7`)
+
+In a Develop chat the button **Point at a web page** opens a page as a picture. The person clicks an element or drags over an
+area, writes a note and presses **Put into the message box**. Nothing is sent until they press Send.
+
+`nexus-browse --pick-pipe` shows the page in the same private browser, with the write gate on and downloads refused: it
+loads and reads, and never clicks or types on the page. One place gives its selector, tag, role, name, up to 500
+characters of text, up to 1,500 of HTML (without field values, nonces and scripts) and a cut-out picture. A page served on
+this computer may offer one result in `<script type="application/nexus-result+json">` (summary up to 300 characters, data
+up to 8 KiB), which the person takes along or not.
+
+The desktop core (`claude-rust/core/src/pick_bridge.rs`, `browse.pick`) starts it only after **Open** in a native dialog,
+takes `https` sites or `http` on this computer, follows Offline Mode, cleans and masks all page text, and puts it into the
+message inside a fence under a line that says it is page content (CWE-862, CWE-918, CWE-79, OWASP LLM01). One page at a
+time; it ends after ten idle minutes.
+
+Limits: not on Windows yet. An element inside a shadow root or a frame gives its host element. A page's WebSockets (for
+example hot reload) are blocked. Pictures go only to a model that reads images.
+
 ### Route memory (`NTI-77`, opt-in)
 
 With `nexus-browse --memory DIR` (or `run_task_with_memory` from Rust) the agent keeps a route memory in the EMB-1

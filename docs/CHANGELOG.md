@@ -1,6 +1,8 @@
 ## 2026-12-26 - What NEXUS remembers about work
 
 ### Added
+- **Point at a web page** (SHP-7): in a Develop chat open a page, click an element or mark an area, write a note, and put it
+  into your message. `nexus-browse --pick-pipe` does the looking. Page: [browser agent](features/browser-agent.md).
 - **Repository notes** (SHP-5): `nexus memory` and the card Repository notes in Develop, Plan. Markdown notes that all worktrees
   of a repository share. Agents and Develop chats get them only when you switch it on, with one limit for `MEMORY.md` and
   another for notes that fit the message, and they can only propose a note. Page:

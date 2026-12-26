@@ -1742,6 +1742,28 @@ impl BrowserSession {
         Ok(r["data"].as_str().unwrap_or("").to_string())
     }
 
+    /// Gives the current tab a fixed size in CSS pixels, one device pixel each (SHP-7: a picture's pixels are the
+    /// page's coordinates).
+    pub(crate) fn set_view(&mut self, width: u32, height: u32) -> Result<()> {
+        let size =
+            json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false});
+        self.page("Emulation.setDeviceMetricsOverride", size)?;
+        Ok(())
+    }
+
+    /// A picture of the view, or of `clip` (page coordinates), as base64. `format`: `png` or `jpeg`.
+    pub(crate) fn capture(&mut self, format: &'static str, clip: Option<Value>) -> Result<String> {
+        let mut p = json!({ "format": format });
+        if format == "jpeg" {
+            p["quality"] = json!(70);
+        }
+        if let Some(c) = clip {
+            p["clip"] = c;
+        }
+        let r = self.page("Page.captureScreenshot", p)?;
+        Ok(r["data"].as_str().unwrap_or("").to_string())
+    }
+
     /// Cookies visible in this session's browser context.
     pub fn cookies(&mut self) -> Result<Vec<(String, String)>> {
         let t = self.cfg.timeout;

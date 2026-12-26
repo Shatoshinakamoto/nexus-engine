@@ -101,6 +101,7 @@ import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
 import { ComparePane } from "./DevelopCompare";
 import { ChangesCard } from "./DevelopChanges";
+import { PagePicker } from "./PagePicker";
 import { ReviewTray } from "./ReviewNotes";
 import { FILE_PROMPT, parseFileChanges, stripFileBlocks } from "../../lib/fileChanges";
 import { endCompare } from "../../lib/compare";
@@ -259,6 +260,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [research, setResearchState] = useState(false);
   const [connectorsOpen, setConnectorsOpen] = useState(false);
   const [githubOpen, setGithubOpen] = useState(false);
+  const [pickOpen, setPickOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const conns = useConnections();
   const [mcpOn, setMcpOnState] = useState<string[]>([]);
@@ -318,6 +320,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setMcpOnState(mcpOf.get(thread.id) ?? []);
     setConnectorsOpen(false);
     setGithubOpen(false);
+    setPickOpen(false);
     setImages([]);
     setFiles([]);
     setRenaming(null);
@@ -1276,6 +1279,18 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             }}
           />
         ) : null}
+        {/* SHP-7: a place on a web page for the agent. Only fills the message box; the person sends it. */}
+        {pickOpen ? (
+          <PagePicker
+            room={MAX_IMAGES_PER_MESSAGE - images.length}
+            onImages={(x) => setImages((cur) => [...cur, ...x].slice(0, MAX_IMAGES_PER_MESSAGE))}
+            onPrompt={(x) => {
+              setText((now) => (now.trim() ? `${now}\n\n${x}` : x));
+              composerRef.current?.focus();
+            }}
+            onClose={() => setPickOpen(false)}
+          />
+        ) : null}
         {proposals ? (
           <Card className="dev-proposals" title={`Proposed board changes (${proposals.actions.length})`} subtitle={`${proposals.note || "Plan mode: nothing changed yet."} Applied changes keep the model's limited rights.`}>
             <ul className="plain-list">
@@ -1548,6 +1563,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                 onClick={() => void toggleDictation()}
               />
             ) : null}
+            <Button size="sm" variant="ghost" icon="eye" label={t("pick.title")} aria-expanded={pickOpen} onClick={() => setPickOpen((v) => !v)} />
             <Button size="sm" variant="ghost" icon="zap" label="Connectors" aria-expanded={connectorsOpen} onClick={() => setConnectorsOpen((v) => !v)} />
             <Select
               aria-label="Model"

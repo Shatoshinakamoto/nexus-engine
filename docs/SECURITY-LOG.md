@@ -1,3 +1,13 @@
+## 2026-12-26 — Pointing at a web page only looks (SHP-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-79, CWE-88, CWE-150, CWE-200, CWE-319, CWE-526, CWE-862, CWE-918; OWASP LLM01; NIST SP 800-53 AC-3, SC-7
+- **Severity:** not scored; a new feature.
+- **Affected:** `crates/nexus-proxy/src/{mcp_nx/browser_pick.rs,mcp_nx/browser.rs,bin/nexus-browse.rs}`, `claude-rust/core/src/pick_bridge.rs`, `claude-ui` (`PagePicker.tsx`). No new dependency.
+- **What changed:** a person can open a page inside a Develop chat and put places of it into their message.
+- **Why it is secure now:** a native dialog comes first; only `https` sites or this computer; the browser cannot click, type or download; page text is capped, cleaned, masked and fenced as page content; nothing is sent until the person presses Send.
+- **Residual risk:** page text can still try to steer a model that reads it; the person sees the message before sending.
+- **Verification:** `RUNFOLDER_E`
+
 ## 2026-12-26 — The day's consolidation only proposes memory notes (SHP-25)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-362, CWE-367, CWE-770, CWE-862; OWASP LLM01, LLM06, LLM10; NIST SP 800-53 AC-6

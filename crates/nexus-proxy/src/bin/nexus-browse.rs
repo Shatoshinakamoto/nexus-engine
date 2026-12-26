@@ -47,6 +47,7 @@ use nexus_proxy::mcp_nx::browser_agent::{
     CardApprover, DenyAll, LoopbackPlanner, RiskKind, MAX_TASK_CHARS,
 };
 use nexus_proxy::mcp_nx::browser_memory::RouteMemory;
+use nexus_proxy::mcp_nx::browser_pick;
 use nexus_proxy::mcp_nx::McpNxError;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, Read, Write};
@@ -65,7 +66,7 @@ use std::time::Duration;
 )]
 struct Cli {
     /// What to do, in plain words (at most 4,000 characters).
-    #[arg(long)]
+    #[arg(long, required_unless_present = "pick_pipe", default_value = "")]
     task: String,
     /// First page to open (must be on an allowed host).
     #[arg(long)]
@@ -84,7 +85,7 @@ struct Cli {
     #[arg(long, default_value = "http://127.0.0.1:11436")]
     endpoint: String,
     /// Model name on that server.
-    #[arg(long)]
+    #[arg(long, required_unless_present = "pick_pipe", default_value = "")]
     model: String,
     /// Chromium or chrome-headless-shell binary (absolute path). Also read from NEXUS_CHROMIUM.
     #[arg(long, env = "NEXUS_CHROMIUM")]
@@ -113,6 +114,10 @@ struct Cli {
     /// line on stdin; the report is the last stdout line, as `{"type":"report","report":{...}}`.
     #[arg(long, conflicts_with = "deny_all")]
     approval_pipe: bool,
+    /// Show the --start page as a picture and tell what lies where a person points (NEXUS Desktop starts this).
+    /// Commands and answers are JSON lines on stdin and stdout. No model, no task, no clicks, no typing.
+    #[arg(long, requires = "start", conflicts_with_all = ["task", "model", "approval_pipe", "deny_all", "download_dir", "report", "memory"])]
+    pick_pipe: bool,
     /// Turn off Chromium's sandbox. INSECURE — DEV ONLY: needed only when running as root in a
     /// throw-away container, where Chromium will not start with its sandbox.
     #[arg(long)]
@@ -372,7 +377,7 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
     if let Some(why) = platform_problem(cfg!(unix)) {
         return Err((EXIT_BACKEND, why.to_string()));
     }
-    if cli.task.trim().is_empty() || cli.task.chars().count() > MAX_TASK_CHARS {
+    if !cli.pick_pipe && (cli.task.trim().is_empty() || cli.task.chars().count() > MAX_TASK_CHARS) {
         return Err(usage("--task must be 1 to 4,000 characters"));
     }
     if !cli.chromium.is_absolute() {
@@ -407,15 +412,25 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
         // and this account; turn it off only as root in a throw-away container.
         eprintln!("nexus-browse: WARNING: Chromium sandbox is OFF (--insecure-no-sandbox). Dev containers only.");
     }
-    let mut planner =
-        LoopbackPlanner::new(&cli.endpoint, &cli.model, cli.model_timeout).map_err(|_| {
-            usage("--endpoint must be http:// on loopback and --model a plain model name")
-        })?;
     let cfg = BrowserConfig {
         chromium: cli.chromium.clone(),
         no_sandbox: cli.insecure_no_sandbox,
         timeout: Duration::from_secs(30),
     };
+    let mut planner = match cli.pick_pipe {
+        true => None,
+        false => Some(
+            LoopbackPlanner::new(&cli.endpoint, &cli.model, cli.model_timeout).map_err(|_| {
+                usage("--endpoint must be http:// on loopback and --model a plain model name")
+            })?,
+        ),
+    };
+    let local: Vec<String> = pol
+        .private_exceptions
+        .iter()
+        .filter(|(_, a)| a.ip().is_loopback())
+        .map(|(h, _)| h.clone())
+        .collect();
     let pins: BTreeMap<String, IpAddr> = pol
         .private_exceptions
         .iter()
@@ -428,6 +443,19 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
                 start_problem(&e, is_root() && !cli.insecure_no_sandbox),
             )
         })?;
+    let Some(planner) = planner.as_mut() else {
+        // SHP-7: only looks; see browser_pick.rs for what a command can do.
+        let start = cli.start.as_deref().unwrap_or("");
+        return browser_pick::serve(
+            &mut session,
+            start,
+            &local,
+            std::io::stdin().lock(),
+            std::io::stdout().lock(),
+        )
+        .map(|()| 0)
+        .map_err(|_| (EXIT_BACKEND, "the browser ended".to_string()));
+    };
     let agent = AgentConfig {
         budgets: Budgets {
             max_steps: usize::from(cli.max_steps),
@@ -466,7 +494,7 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
     };
     let report = run_task_with_memory(
         &mut session,
-        &mut planner,
+        planner,
         approver,
         &cli.task,
         cli.start.as_deref(),

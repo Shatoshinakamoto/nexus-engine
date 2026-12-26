@@ -395,6 +395,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.browse.start({ task: "Find the opening hours", hosts: ["example.com"] }),
     bridge.browse.status(),
     bridge.browse.stop(),
+    bridge.browse.pick({ op: "stop" }),
     bridge.docs.get("ws_0123456789abcdef"),
     bridge.docs.act("ws_0123456789abcdef", "pj_0123456789abcdef", "index"),
     bridge.quality.plan("ws_0123456789abcdef"),

@@ -17,7 +17,7 @@ import type { GuardsAction, GuardsActResult, GuardsFail, GuardsView } from "./gu
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
 import type { A2AAgentAction, A2AAgentsResult, A2ADirectory, A2AFail, A2AList, A2ATaskAction, A2ATaskView } from "./a2a-types";
-import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
+import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult, PagePickRequest, PagePickResult } from "./browse-types";
 
 /** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
 export interface UsageRow {
@@ -1315,6 +1315,8 @@ export interface Bridge extends HubBridgeParts {
     start(req: BrowseStartRequest): Promise<BrowseStartResult>;
     status(): Promise<BrowseStatusResult>;
     stop(): Promise<BrowseStopResult>;
+    /** SHP-7: point at a place on a page; `start` asks in a native dialog first. */
+    pick(req: PagePickRequest): Promise<PagePickResult>;
   };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;

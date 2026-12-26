@@ -63,6 +63,8 @@ pub mod browser;
 pub mod browser_agent;
 // NTI-77: route memory for the browser agent in the EMB-1 screen atlas (replays known steps without a model call).
 pub mod browser_memory;
+// SHP-7: a person points at a place on a page (`nexus-browse --pick-pipe`).
+pub mod browser_pick;
 pub mod cards;
 pub mod catalog;
 pub mod competence;
