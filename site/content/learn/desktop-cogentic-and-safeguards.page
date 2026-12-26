@@ -39,7 +39,7 @@ make desktop-install
 make desktop
 ```
 
-This builds the services and the app, and opens it. Without `make`, for example on Windows, use the commands behind it:
+This builds and opens the app. Without `make`, for example on Windows:
 
 ```bash
 npm --prefix claude-ui ci --ignore-scripts
@@ -53,8 +53,8 @@ the app starts no service.** After that it starts the proxy with the window. The
 or always, if you turn that on in Settings. The gateway is off until you enable it. All three get a lower priority
 than your other programs, so the computer stays usable.
 
-Installers for Windows, Linux and Mac can be made with `npm run package` in `claude-rust`. The
-[packaging page](doc:docs/commands/claude-rust-package.md) lists the options.
+`npm run package` in `claude-rust` makes installers for Windows, Linux and Mac
+([options](doc:docs/commands/claude-rust-package.md)).
 
 ## The views
 
@@ -65,7 +65,7 @@ The switch at the top chooses how much you see. **Simple** shows Home, Chat, Mod
 |---|---|
 | **Home** | Start and stop services, first steps, recent activity |
 | **Chat** | Talk to a model |
-| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. The tab "Variant (Abliterate)" only shows a plan and changes no model |
+| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. Under **Model Workshop**, **Train LoRA** asks where to train, also [on other computers](training-on-other-computers.html), and **Passive training** has a card for [lessons between your models](distillation.html). The tab "Variant (Abliterate)" only shows a plan |
 | **Develop** | Projects, plans, checks and agents that work on code. Experimental |
 | **Studio** | Make music, speech and pictures with the runtime. Experimental |
 | **Tools**, **Workflows** | See and run tools, and [chain several of them](workflows.html). The tab **Job records**, for your own worker programs, needs a proxy that you start by hand with a management token |
@@ -87,7 +87,7 @@ The switch at the top chooses how much you see. **Simple** shows Home, Chat, Mod
 :::secure In the app itself
 - **One narrow door.** The screens cannot open files, start programs or reach the network by themselves. They can only
   call one command, and it accepts only names from a fixed list.
-- **A question before consequences.** Deleting memories, running a tool, converting a model, joining the swarm and many
+- **A question before consequences.** Deleting memories, running a tool, sending training data away, joining the swarm and many
   other actions open a window of the operating system. **Cancel** is preselected, and closing the window counts as no.
 - **Ask me first.** A tool that you mark like this waits for your yes, also when you start it yourself under Tools or in a
   workflow. A [recorded test on Linux](repo:HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) with the
@@ -135,7 +135,7 @@ Strict Offline Mode covers the runtime, not the whole computer. The app has swit
 
 Under Settings, Services you choose how the programs start next time, for example **CPU threads** (1 to 64, empty means
 that the runtime decides) and the switch **9router endpoint**. **Memory to plan model layers with** is only a number for a
-plan. It does not limit memory.
+plan and limits nothing.
 
 ## Failure memory, proof sessions and quorums
 
@@ -168,9 +168,9 @@ The tutorial [Quorums, proof sessions and signed media](../tutorials/quorums-cog
 :::honest What does not work yet
 - **No desktop app in the public download.** You must build it.
 - **Installers are not signed.** Windows may warn about them, and Defender once blocked the program, as the table shows.
-- **No Mac run is archived**, so we cannot say that the Mac part works.
+- **No Mac run is archived**, so the Mac part is untested.
 - **Several views are experimental.** The newest ones have not been clicked through in the real window: OmniRoute, IDE / ADE,
-  Teams and Safeguards in their present form, and the plan for graphics cards under Runtime.
+  Teams and Safeguards in their present form, training elsewhere, lessons, and the plan for graphics cards.
 - **The model sees a picture only once.** For a second question about it, turn off "Image de-duplication" in Settings.
 - **No limit for the graphics card or for the number of loaded models.** Settings had fields for these. They never worked
   and are gone.

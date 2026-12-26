@@ -24,6 +24,9 @@ the shelf until you say it may be used. All of this is off when you install NEXU
 - Let the runtime receive, check and combine such files from other NEXUS computers.
 - Let a small model train in the background while the runtime has nothing to answer (**passive training**).
 
+Here your training text stays at home and only updates travel. When another computer should do the training for you, your
+text travels too: that is a different feature, [Training on other computers](training-on-other-computers.html).
+
 ## What is on and what is off
 
 Parts marked **new** are on the main branch since 26 December 2026 and not in the download.
@@ -35,6 +38,7 @@ Parts marked **new** are on the main branch since 26 December 2026 and not in th
 | Send updates | Off | The **Share** switch per model, or `--publish`. It sends the add-on of your own that you have enabled for that model, and every combined result. An add-on you took from the [community hub](community-hub.html) is not sent |
 | Use a combined update | Off | You enable it by hand under **Model Workshop › Passive training** |
 | Passive training | Off, and only for small classifier models in `.safetensors` files | `nexus-runtime passive enable`. On Windows and macOS see below |
+| A stronger model of yours teaches a weaker one in the background (new) | Off, experimental | [Lessons](distillation.html) in the server. They never run at the same time as passive training, and `NEXUS_PASSIVE_SCHEDULER=0` stops both |
 | A public meeting point for groups | The program for it exists, but nobody runs a public one | Run your own, see [the peer swarm](peer-swarm.html) |
 
 In the desktop app the card **Network training** is under **Swarm & Graph**.
@@ -102,7 +106,8 @@ computes for somebody can see the data involved.
 - **A new group is easy to steer.** While fewer than three signers are known, whoever sends first shapes the result.
   For a closed group, list the allowed keys in `trusted_signers`, and their second keys in `trusted_pq_keys`.
 - **Patient attackers can earn trust** with normal updates.
-- **Passive training does not train language models yet.** With the default settings it starts only when the computer is
+- **Passive training does not train language models yet.** Only [lessons between your models](distillation.html) do that, and none
+  has been shown to help so far. With the default settings passive training starts only when the computer is
   plugged in. The program reads that on Linux and on Windows. The Windows part is new and has not been checked on a real
   Windows computer. On macOS, and on Windows with the download, the state is unknown, so nothing starts. Set
   `require_ac_power` to `false` in `passive-training.json`, or start one run with `nexus-runtime passive run-once`.

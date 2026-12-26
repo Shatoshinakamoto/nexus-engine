@@ -69,6 +69,20 @@ When you call the runtime with a program of your own:
 | `request with a non-local Host refused` (403) | The program was called under a name that is not this computer. Use `127.0.0.1` or `localhost`. If the name is yours, start the program with that name in `NEXUS_ALLOWED_HOSTS` |
 | An answer from another machine, or 502 although the runtime runs | Your computer uses a web proxy (`http_proxy`), and `curl` sends local questions there too. Add `--noproxy '*'` to the command, or set `NO_PROXY=127.0.0.1,localhost` |
 
+When a model learns from another one, or [another computer trains for you](training-on-other-computers.html) (main branch since 26 December 2026):
+
+| Message | Cause and fix |
+|---|---|
+| `disk-floor: the output drive reached its free-space floor` | Less than 16 GiB of the drive are free. Make room, a lower growth limit does not help. An automatic lesson may find out only at its end and is lost |
+| `switched_off` or `not_set_up` (409) | The file `distil-auto.json` says `off`, or there is none. See [Distillation](distillation.html) |
+| `training_already_running` (409) | Only one training runs at a time. Wait for its end |
+| `ledger_in_use` | Another program works on the same record folder. Try again later |
+| `release_needs_yes`, `leak_needs_yes` | On purpose: data or an add-on would leave your computer. Read who could see it, then add `--release-yes` or `--leak-yes` |
+| `no_claim_holds` | No offer fits the job. Look at `refused` for the reason. If it is empty, give the folder that holds `claim.json` itself, not the one above it |
+| `trained_it_before` | This machine already did the same training. Choose another, or add `--again` |
+| `norm_too_large` | The training changed the model too much. Use a lower learning rate or fewer steps |
+| `daily_budget_spent` | The minutes of the day are used, or the rest is too short for the hours of the job. Wait for the next day (UTC), or raise `max_minutes_per_day` |
+
 `` version `GLIBC_2.43' not found `` belongs to the public download on older Linux systems. The
 [tutorial for the runtime](../tutorials/run-the-runtime.html) tells you what to do.
 

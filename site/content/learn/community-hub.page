@@ -27,6 +27,8 @@ a way to share it and press another button.
   with one button.
 - **Check a LoRA adapter** against your models before you download it.
 - **Vote** whether a package works for you.
+- **Prepare an add-on that you trained** with a teacher or on another computer: `nexus-distil share` writes the folder for you
+  (main branch since 26 December 2026).
 - **Lend a tool**: on the Tools page, under Share, let members of a P2P-AI project call tools that run on your computer.
 
 ## What is on and what is off
@@ -57,6 +59,26 @@ and the option for datasets are on the main branch since 26 December 2026.
    signature. "Add a post-quantum signature" adds a second one, `ML-DSA-65`, meant to hold against future quantum
    computers.
 5. Press "Seed to the community" if other computers may fetch it from yours, or "List on the hub".
+
+### An add-on that you trained yourself
+
+For an add-on from [a lesson](distillation.html) or [another computer](training-on-other-computers.html), `nexus-distil share` prepares the folder: the
+add-on, a README with the signed numbers, the licence text and the signed records in `evidence`. They show keys, hardware and training
+time. It sends nothing and signs no package. You publish the folder as above, or with the `nexus-share pack` command that it prints.
+
+Text can sometimes be read back out of an add-on that was trained on it. So the command prints this warning and stops, unless the data was
+signed as public or you add `--leak-yes`. It also refuses an add-on when a second computer got a different one:
+
+```bash
+nexus-distil share RESULT_CID --adapter accepted.nxu --title "Unit conversions" --base-name my-base-model \
+  --base-licence apache-2.0 --licence-file LICENSE --out to-share --ledger ledger --key-dir keys
+```
+
+```text
+Text that an adapter was trained on can sometimes be read back out of it. Anyone who downloads this adapter may be able to do that, and a published file cannot be taken back.
+The records do not say that the training data was public. Add --leak-yes to go on.
+error: leak_needs_yes
+```
 
 ## How search and fit grades work
 
@@ -131,6 +153,7 @@ All of these ran in cloud containers.
 
 :::honest What does not work yet
 - The hub is newer than the public download v0.1.0-alpha.4 and only in the source.
+- The desktop has no button for `nexus-distil share`, and the hub does not read the signed records in `evidence`.
 - A model uses one adapter at a time. Adapters made with the DoRA method are refused.
 - The secret search uses patterns and can miss a secret in an unusual form. Files that are not text are not searched; the
   review lists them.

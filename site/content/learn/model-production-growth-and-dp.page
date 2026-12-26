@@ -39,7 +39,7 @@ in the download.
 |---|---|---|
 | Merge | Ready to use | Desktop: **Models › Model Workshop**, step **Merge (was Fuse)** |
 | Grow | Ready to use | Step **Grow**, or `nexus-runtime grow --plan PLAN.json --out NEW.gguf` |
-| Train an add-on | Ready to use, on the processor only | Step **Train LoRA**, or `nexus-runtime train-lora` |
+| Train an add-on | Ready to use, on the processor only | Step **Train LoRA**, or `nexus-runtime train-lora`. Or [another computer](training-on-other-computers.html) does it (new) |
 | Noise for privacy | Off | Switch **Differential privacy** in that step, or `--dp-noise` |
 | Combine updates | Ready to use | Step **Updates (.nxu)**, or `nexus-runtime update aggregate`. The base model is a single `.safetensors` file or a `.nexus` file (new) |
 | Limits for size and disk | Keep 10 GiB free. No other cap until you set one. They count for growing, for training jobs of the server and for merging (new) | Step **Growth limits**, or `nexus-runtime growth-limits` |
@@ -76,11 +76,12 @@ the results below show why you should leave it alone. Experts work for the Llama
 
 ### Training an add-on
 
-You give a `.nexus` model and a text file with one line per example: `{"prompt": "...", "answer": "..."}`. Training
+In the desktop, **Where to train** shows who can read your lines (new). You give a
+`.nexus` model and a text file with one line per example: `{"prompt": "...", "answer": "..."}`. Training
 changes only the small extra tables. The result is a signed `.nxu` file, which you use with
 `nexus-runtime run MODEL.nexus --adapter FILE.nxu`. The program refuses an add-on that would change
-a table of the model too strongly (more than 5 percent, by a measure of size called the norm). With **Slice-swept training** it holds
-one layer in memory at a time, which is slower but needs far less memory. It also switches to this by itself when memory is short.
+a table of the model by more than 5 percent. With **Slice-swept training** it holds
+one layer in memory at a time: slower, with far less memory. When memory is short it does this by itself.
 
 ### Noise for privacy
 
@@ -170,8 +171,8 @@ median 0.077 and Multi-Krum 0.0024.
 :::
 
 :::honest What does not work yet
-- **No quality test is built in.** A finished merge or growth job does not say whether the model is good. Ask it
-  questions before you use it.
+- **No quality test is built in.** A finished job says nothing about quality. [One kept add-on](distillation.html)
+  made a model worse. Ask it questions first.
 - **The growth limits have gaps.** A merge checks the free space once, before it starts. The commands `nexus-ollama
   slice-fuse`, `train-lora` and `distil` do not read them. In the download they do not cover merging.
 - **The loss values of a private run are not private.** They come from your lines without noise, and epsilon does not cover
@@ -181,7 +182,7 @@ median 0.077 and Multi-Krum 0.0024.
   letter in the data file, the count starts again. Two runs that start at the same moment can overwrite each other's entry.
 - **An epsilon in an update from someone else is only a claim.** Nobody can check it from the file.
 - **Combining updates does not help when most of them are bad**, or when one person sends many under different keys.
-- **Training needs a `.nexus` file** of a supported family, and it does not use the graphics card.
+- **`train-lora` needs a `.nexus` file** of a supported family. It does not use the graphics card.
 - **Different model families cannot be merged.** The shapes must match. Conflicting [licences](licences-and-routing.html)
   do not stop a merge.
 :::
