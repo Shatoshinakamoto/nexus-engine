@@ -7,7 +7,7 @@
 - **Why it is secure now:** a command cannot fill the drive past what the person keeps free (SC-5), and it fails closed (CWE-636).
 - **Correction:** the entry below about a bare file name said that `--out model.nxu` was checked. That was true for jobs, not for these commands. A check on Windows found it.
 - **Residual risk:** the figure is taken before the write, so another program can still use the space in the meantime. The small sidecar files of `nxn` are not checked.
-- **Verification:** `EVIDENCE_X12`
+- **Verification:** [`2026-12-26_213034Z_engine_a4af680`](../HistoryTest/runs/2026-12-26_213034Z_engine_a4af680/RUN.md). Windows: compiled only, not run there yet.
 
 ## 2026-12-26 — Lean checker: the verdict rests on what the kernel checked, and a statement keeps its meaning
 - **Type:** patch
