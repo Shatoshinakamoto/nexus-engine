@@ -1,0 +1,11 @@
+id: 2026-12-26_171842Z_lint_e98924c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 241.1
+commit: e98924cf682b0bf9fbdb40bb0bcef52bb509507e
+machine: cloud
