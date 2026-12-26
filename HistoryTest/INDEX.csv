@@ -2906,3 +2906,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_182939Z_lint_64beeaf,2026-12-26T18:29:39Z,lint,64beeaf,,cloud container,pass,,,,Format and clippy for the whole workspace
 2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
+2026-12-26_184631Z_desktop_6816b2b,2026-12-26T18:46:31Z,desktop,6816b2b,claude/project-thread-1v2ag8,cloud container,pass,909,0,2,"Desktop window: types, fixtures, translations and unit tests after the merge with #606"
+2026-12-26_184631Z_runtime_6816b2b,2026-12-26T18:46:31Z,runtime,6816b2b,claude/project-thread-1v2ag8,cloud container,fail,,,,Runtime library and programs after the merge with #606
+2026-12-26_184713Z_desktop_6816b2b,2026-12-26T18:47:13Z,desktop,6816b2b,claude/project-thread-1v2ag8,cloud container,pass,443,0,0,The window in a real browser after the merge with #606

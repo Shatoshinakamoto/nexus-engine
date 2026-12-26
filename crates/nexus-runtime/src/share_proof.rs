@@ -328,10 +328,14 @@ pub fn read(
                 },
                 Body::Check(c) => checks.push((r, *e, c)),
                 // SECURITY: `proof::parse` lets only plans, results and checks through. The records of a training
-                // board (jobs, claims, their results and verdicts) are named here so that a new kind is a decision.
-                Body::Job(_) | Body::Claim(_) | Body::Trained(_) | Body::Verdict(_) => {
-                    refuse(&mut out, path, "unknown_format")
-                }
+                // board (jobs, claims, their results, verdicts and replays) and the effect of a lesson are named here so
+                // that a new kind is a decision.
+                Body::Job(_)
+                | Body::Claim(_)
+                | Body::Trained(_)
+                | Body::Verdict(_)
+                | Body::Replay(_)
+                | Body::Effect(_) => refuse(&mut out, path, "unknown_format"),
             },
         }
     }
