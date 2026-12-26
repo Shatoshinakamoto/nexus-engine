@@ -124,7 +124,8 @@ the runtime.</p>
 <li>A chat for <code>my-model</code> then goes there, unless the runtime has a model of that name.</li>
 <li>The gateway passes a chat on in the form in which it came. The desktop app writes in Ollama's form (<code>/api/chat</code>). A program
 that only understands the OpenAI form can be asked through the gateway's address <code>/v1/chat/completions</code>, not from the desktop chat.</li>
-<li>Only programs on the same computer are accepted, unless you allow others with <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>.</li>
+<li>Only programs on the same computer are accepted, unless you allow others with <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. That
+counts for addresses with https. Plain http needs the value <code>plain-http</code>, and then others on the way can read the chat.</li>
 <li>If a program needs a password (<code>token</code> in its entry), put the list into the variable <code>NEXUS_REGISTERED_ENGINES</code>. Other
 users of the computer may be able to read a command line, so the gateway refuses to start with a password there (CWE-214).</li>
 <li>We tried this with a second NEXUS runtime on Linux. We have no archived run with a program of another maker.</li>

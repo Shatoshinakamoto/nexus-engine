@@ -83,7 +83,8 @@ notice is in [NOTICE](repo:NOTICE).
 - **[fast-anything](https://github.com/EL4CTEO/fast-anything)** by EL4CTEO (MIT or Apache-2.0) lies in
   [third_party/fast-anything](repo:third_party/fast-anything) as a copy with a fixed version.
 - **[models.dev](https://models.dev/)** (MIT) is the source of the names and addresses of online providers that the desktop app
-  offers. This list lies in the repository as [providerCatalog.ts](repo:claude-ui/src/lib/providerCatalog.ts).
+  offers. This list lies in the repository as [providerCatalog.ts](repo:claude-ui/src/lib/providerCatalog.ts), with the
+  [text of its licence](repo:third_party/licenses/models.dev-MIT.txt).
 - **[agency-agents](https://github.com/msitarzewski/agency-agents)** by AgentLand Contributors (MIT) lies in
   [third_party/agency-agents](repo:third_party/agency-agents): descriptions of roles for agents, read as text.
 

@@ -102,7 +102,7 @@ With 12 chats the usual pause between two tokens of one chat was 245 ms on the P
 
 Many requests start with the same text, for example the instructions of an assistant. The **prefix cache** keeps the
 memory pages of earlier prompts. When a new prompt starts with the same tokens, the runtime reads only the rest. The
-default is 8 stored beginnings, with 16,384 tokens and 512 MiB (`NEXUS_PREFIX_CACHE_MIB`) at most. A longer beginning is
+default is 8 stored beginnings, with 16,384 tokens (`NEXUS_PREFIX_CACHE_TOKENS`) and 512 MiB (`NEXUS_PREFIX_CACHE_MIB`) at most. A longer beginning is
 not kept at all: a model of the size of Llama 3.1 8B reaches 512 MiB at about 2,000 tokens. The server then
 writes one line into its log (main branch since 26 December 2026). In a chat of five turns with a system text of about 870 tokens,
 the first word of turns two to five came after 0.44 to 0.56 seconds instead of 7.4 to 9.1

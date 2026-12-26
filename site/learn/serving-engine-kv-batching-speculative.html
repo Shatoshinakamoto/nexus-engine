@@ -233,7 +233,7 @@ of 89.4. The long ones took the same time in both orders
 <h2 id="reusing-an-equal-beginning">Reusing an equal beginning</h2>
 <p>Many requests start with the same text, for example the instructions of an assistant. The <strong>prefix cache</strong> keeps the
 memory pages of earlier prompts. When a new prompt starts with the same tokens, the runtime reads only the rest. The
-default is 8 stored beginnings, with 16,384 tokens and 512 MiB (<code>NEXUS_PREFIX_CACHE_MIB</code>) at most. A longer beginning is
+default is 8 stored beginnings, with 16,384 tokens (<code>NEXUS_PREFIX_CACHE_TOKENS</code>) and 512 MiB (<code>NEXUS_PREFIX_CACHE_MIB</code>) at most. A longer beginning is
 not kept at all: a model of the size of Llama 3.1 8B reaches 512 MiB at about 2,000 tokens. The server then
 writes one line into its log (main branch since 26 December 2026). In a chat of five turns with a system text of about 870 tokens,
 the first word of turns two to five came after 0.44 to 0.56 seconds instead of 7.4 to 9.1

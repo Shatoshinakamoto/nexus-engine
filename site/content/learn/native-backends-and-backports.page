@@ -63,7 +63,8 @@ nexus-proxy --registered-engines '[{"label":"my-program","url":"http://127.0.0.1
 - A chat for `my-model` then goes there, unless the runtime has a model of that name.
 - The gateway passes a chat on in the form in which it came. The desktop app writes in Ollama's form (`/api/chat`). A program
   that only understands the OpenAI form can be asked through the gateway's address `/v1/chat/completions`, not from the desktop chat.
-- Only programs on the same computer are accepted, unless you allow others with `NEXUS_ALLOW_REMOTE_OLLAMA=1`.
+- Only programs on the same computer are accepted, unless you allow others with `NEXUS_ALLOW_REMOTE_OLLAMA=1`. That
+  counts for addresses with https. Plain http needs the value `plain-http`, and then others on the way can read the chat.
 - If a program needs a password (`token` in its entry), put the list into the variable `NEXUS_REGISTERED_ENGINES`. Other
   users of the computer may be able to read a command line, so the gateway refuses to start with a password there (CWE-214).
 - We tried this with a second NEXUS runtime on Linux. We have no archived run with a program of another maker.

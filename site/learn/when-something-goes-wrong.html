@@ -246,7 +246,7 @@ come from the server (<code>serve</code>), some from a single run with <code>nex
 </tr>
 <tr>
 <td><code>Upstream ollama_url must target loopback</code></td>
-<td>Ollama is on another computer. This needs <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. Use an address with https</td>
+<td>Ollama is on another computer. Set <code>NEXUS_ALLOW_REMOTE_OLLAMA</code> to <code>1</code> for https, to <code>plain-http</code> for http</td>
 </tr>
 <tr>
 <td><code>invalid --registered-engines: an entry holds a token</code></td>
@@ -292,7 +292,7 @@ again with one folder.</li>
 </tr>
 <tr>
 <td>Your settings</td>
-<td>A system prompt of your own</td>
+<td>A system prompt of your own, start values of tool servers</td>
 </tr>
 <tr>
 <td>The last 500 lines that each program printed, whatever they say</td>
@@ -301,7 +301,7 @@ again with one folder.</li>
 </tbody>
 </table></div>
 <p>Before writing, the app masks tokens, passwords, e-mail addresses, user names in paths and private network addresses.
-That is done with patterns and can miss something. Names of models and folders can stay. <strong>So read the file before you
+That is done with patterns and can miss something. Names of models and folders stay. <strong>So read the file before you
 share it.</strong></p>
 <h2 id="the-log-of-run-facts">The log of run facts</h2>
 <p>This second log is about speed, not about errors. It helps when somebody asks &quot;how fast was it, and with how much memory?&quot;.</p>

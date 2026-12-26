@@ -129,7 +129,7 @@ Strict Offline Mode covers the runtime, not the whole computer. The app has swit
 
 | Switch | At first | What it governs |
 |---|---|---|
-| **Search model catalogs** | Off | Every search for models in the app, and downloads from the results. Offline Mode alone does not stop this search. The words you type go to the catalogue |
+| **Search model catalogs** | Off | Every search for models in the app, and downloads from the results. Offline Mode alone does not stop this search. Your words go to each catalogue you search |
 | **Check for updates** | Off | Asks for the newest release, only when you press the button |
 | **Runtime Offline Mode** | On, again after every start of the runtime | The runtime makes no searches or downloads of its own. The app asks for a one-time exception before it downloads a model or lets the browser agent use public sites |
 

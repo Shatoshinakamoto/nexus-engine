@@ -605,7 +605,7 @@ terminal cannot change them.</li>
 </tr>
 <tr>
 <td><code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code></td>
-<td>The proxy may send your chats to another computer, as Ollama or as a registered program</td>
+<td>The proxy may send your chats to another computer over https, as Ollama or as a registered program. With the value <code>plain-http</code> also without encryption: everybody on the way can read the chats (CWE-319). Before 26 December 2026, and in the public download, <code>1</code> allows both</td>
 </tr>
 <tr>
 <td><code>NEXUS_ALLOW_WRITE_TOOLS</code>, <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code></td>

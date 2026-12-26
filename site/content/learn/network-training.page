@@ -81,9 +81,12 @@ computes for somebody can see the data involved.
 - New signers share a few places, and they stay the minority once enough known signers take part. That makes it harder
   to flood a group with made-up members.
 - Files that you make with the `nexus-runtime` commands carry two signatures: Ed25519, and ML-DSA-65, which is made to
-  withstand quantum computers. The setting `require_pq`, off by default, refuses files without the second one.
+  withstand quantum computers. The setting `require_pq`, off by default, refuses files without the second one. The variable
+  `NEXUS_REQUIRE_PQ=1` does the same for every command and route (main branch since 26 December 2026).
 - `require_pq` accepts the second signature of any key. The list `trusted_pq_keys` in `network-training.json` names the
   keys you accept (new, CWE-347). An empty list accepts nobody, and an older NEXUS refuses a settings file with this list.
+- When the drive has too little free space, no further update is taken in, and the waiting ones stay (main branch since
+  26 December 2026).
 - The kill switch of the swarm stops all sharing at once.
 :::
 

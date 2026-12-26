@@ -4,7 +4,7 @@ description: Keep personal facts in an encrypted store on your computer, let a m
 group: Advanced runtime
 order: 52
 status: partial
-status_note: The request to the model ran on a Linux cloud computer. The program for the store is not in the download and was not built for this page. Its steps come from the source code and from archived tests on Linux and Windows.
+status_note: The request to the model ran on a Linux cloud computer. The program for the store is not in the download. Storing, changing rules and looking for leaks were tried on Linux with a program built from main; the other steps come from the source code and from archived tests on Linux and Windows.
 ref: docs/features/embodied-databases.md, docs/commands/nexus-embodb.md, docs/research/emb17-vault-study.md
 lab: embodied-databases
 ---
@@ -94,6 +94,17 @@ get into the history of your terminal. You do see it on the screen while you typ
 - `--max-per-day` limits the uses in 24 hours. Without it the limit is 20.
 
 `facts vault-list` shows the names and rules, never the values. `facts vault-forget --name name.last` deletes a fact.
+
+To change the rules later without typing the value again, state all of them anew:
+
+```sh
+facts vault-rules --name contact.email --allow site:shop.example.com --allow site:post.example.com --ask-first
+```
+
+It prints the old and the new rules. If a fact should stop asking you, or may be used more often per day, add `--loosen`.
+
+Facts that you stored with a program from before 26 December 2026 are refused with `rules_not_sealed` until you do this once
+for each. The old rules could be changed in the file, so NEXUS does not take them over.
 ::::
 
 ::::step Check, then put the values in
@@ -116,7 +127,8 @@ facts vault-scan --file form.txt
 ```
 
 It searches a text file of up to 64 KB for your stored values and names the fields it found, under `leaked_fields`. The list
-should be empty. It finds values as you wrote them, in capital or small letters. It does not find a value that somebody wrote
+should be empty. The program ends with code 1 when it found a value, or when it could not look for one. Such facts stand under
+`unchecked_fields`, and values that are too short under `too_short_fields`. It finds values as you wrote them, in capital or small letters. It does not find a value that somebody wrote
 differently, nor one shorter than four characters.
 ::::
 
@@ -126,7 +138,8 @@ differently, nor one shorter than four characters.
 `vault_list` and `vault_check`. There is no tool that returns a value. See [how tool calls work](../learn/tool-calls.html).
 
 :::secure What protects the store
-- The values are encrypted with AES-256-GCM. A value that was changed, or moved to another name, is refused.
+- The values are encrypted with AES-256-GCM, and the rules are sealed with them. A value or a rule that was changed in the
+  file, or a value moved to another name, is refused.
   The names of the facts are not encrypted.
 - The key is a file of its own, `embodb-vault.key`. **Whoever has both files has your data**,
   so do not keep them in the same backup.

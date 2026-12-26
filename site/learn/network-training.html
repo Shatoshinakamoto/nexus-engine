@@ -167,9 +167,12 @@ swarm refuses it until the runtime restarts. A file that is only out of date, or
 <li>New signers share a few places, and they stay the minority once enough known signers take part. That makes it harder
 to flood a group with made-up members.</li>
 <li>Files that you make with the <code>nexus-runtime</code> commands carry two signatures: Ed25519, and ML-DSA-65, which is made to
-withstand quantum computers. The setting <code>require_pq</code>, off by default, refuses files without the second one.</li>
+withstand quantum computers. The setting <code>require_pq</code>, off by default, refuses files without the second one. The variable
+<code>NEXUS_REQUIRE_PQ=1</code> does the same for every command and route (main branch since 26 December 2026).</li>
 <li><code>require_pq</code> accepts the second signature of any key. The list <code>trusted_pq_keys</code> in <code>network-training.json</code> names the
 keys you accept (new, CWE-347). An empty list accepts nobody, and an older NEXUS refuses a settings file with this list.</li>
+<li>When the drive has too little free space, no further update is taken in, and the waiting ones stay (main branch since
+26 December 2026).</li>
 <li>The kill switch of the swarm stops all sharing at once.</li>
 </ul>
 </div></aside>

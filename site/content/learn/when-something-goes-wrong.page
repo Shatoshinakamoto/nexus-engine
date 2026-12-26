@@ -93,7 +93,7 @@ When a model learns from another one, or [another computer trains for you](train
 | `Upstream Ollama unreachable`, `Ollama model catalog service unavailable`, `Upstream model catalog service unavailable` or `Upstream OpenAI chat endpoint unreachable` (502) | Nobody answers behind the proxy. Start Ollama, or start the proxy with `--runtime-url http://127.0.0.1:11436` and see that the runtime runs. The message names Ollama even when it is the runtime that is missing or the model name is wrong |
 | `Upstream ollama /api/chat returned HTTP 404` or `Upstream OpenAI chat endpoint returned HTTP 404` * | Ollama runs but does not have this model. Check the name, or choose or download a model |
 | `AddrInUse`, `Address already in use` | A proxy is already running. Stop it or use `--port` |
-| `Upstream ollama_url must target loopback` | Ollama is on another computer. This needs `NEXUS_ALLOW_REMOTE_OLLAMA=1`. Use an address with https |
+| `Upstream ollama_url must target loopback` | Ollama is on another computer. Set `NEXUS_ALLOW_REMOTE_OLLAMA` to `1` for https, to `plain-http` for http |
 | `invalid --registered-engines: an entry holds a token` | Other users of the computer can read the options of a program. Replace the token at the engine, and put the list into the variable `NEXUS_REGISTERED_ENGINES` |
 | `binds only to loopback` (runtime too) | You asked for a `--host` that other computers can reach. That is refused without the [profile for sharing](doc:docs/features/p2p-ai-profile.md) |
 
@@ -121,11 +121,11 @@ In the desktop open **Help**, then **About**, and press **Save diagnostics**. Th
 |---|---|
 | Versions of the app (with the commit it was built from) and of its programs, system and processor type | Chats, prompts, memories, results of tools |
 | State and last error of each program | Keys, only whether the key store works |
-| Your settings | A system prompt of your own |
+| Your settings | A system prompt of your own, start values of tool servers |
 | The last 500 lines that each program printed, whatever they say | |
 
 Before writing, the app masks tokens, passwords, e-mail addresses, user names in paths and private network addresses.
-That is done with patterns and can miss something. Names of models and folders can stay. **So read the file before you
+That is done with patterns and can miss something. Names of models and folders stay. **So read the file before you
 share it.**
 
 ## The log of run facts
