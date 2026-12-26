@@ -1,0 +1,47 @@
+//! Throwaway: how much of an IQ3_S matrix-vector product is unpacking the block, and how much the arithmetic.
+use nexus_ollama::iq_dequant::{iq_groups, IqGroup, IqQuantKind};
+use std::arch::x86_64::*;
+use std::hint::black_box;
+#[target_feature(enable = "avx2")]
+unsafe fn mul(g: &[IqGroup; 32], x: &[f32; 256], acc: &mut __m256) {
+    let bits = _mm256_setr_epi32(1, 2, 4, 8, 16, 32, 64, 128);
+    let sign = _mm256_set1_epi32(i32::MIN);
+    for s in 0..16 {
+        let one = |g: &IqGroup| {
+            let v = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_cvtsi64_si128(g.grid as i64)));
+            let w = _mm256_mul_ps(_mm256_set1_ps(g.scale), v);
+            let set = _mm256_and_si256(_mm256_set1_epi32(g.signs as i32), bits);
+            let neg = _mm256_and_si256(_mm256_cmpeq_epi32(set, bits), sign);
+            _mm256_xor_ps(w, _mm256_castsi256_ps(neg))
+        };
+        let a = _mm256_mul_ps(one(&g[2 * s]), _mm256_loadu_ps(x.as_ptr().add(16 * s)));
+        let b = _mm256_mul_ps(one(&g[2 * s + 1]), _mm256_loadu_ps(x.as_ptr().add(16 * s + 8)));
+        *acc = _mm256_add_ps(_mm256_add_ps(*acc, a), b);
+    }
+}
+fn main() {
+    let blocks = 40_000; // 10 M weights
+    let mut s = 0x9e3779b97f4a7c15u64;
+    let data: Vec<u8> = (0..blocks * 110).map(|_| { s ^= s << 13; s ^= s >> 7; s ^= s << 17; s as u8 }).collect();
+    let x = [0.5f32; 256];
+    let mut g = [IqGroup::default(); 32];
+    iq_groups(IqQuantKind::Iq3S, &data[..110], &mut g).unwrap();
+    for round in 0..5 {
+        let t = std::time::Instant::now();
+        for b in data.chunks_exact(110) {
+            iq_groups(IqQuantKind::Iq3S, black_box(b), &mut g).unwrap();
+            black_box(&g);
+        }
+        let unpack = t.elapsed().as_secs_f64();
+        let t = std::time::Instant::now();
+        let mut acc = unsafe { _mm256_setzero_ps() };
+        for b in data.chunks_exact(110) {
+            iq_groups(IqQuantKind::Iq3S, black_box(b), &mut g).unwrap();
+            unsafe { mul(&g, black_box(&x), &mut acc) };
+        }
+        black_box(acc);
+        let both = t.elapsed().as_secs_f64();
+        println!("round {round}: unpack {:.1} ms, unpack+multiply {:.1} ms, unpack share {:.0} %, {:.2} GB/s",
+            unpack * 1e3, both * 1e3, 100.0 * unpack / both, data.len() as f64 / both / 1e9);
+    }
+}

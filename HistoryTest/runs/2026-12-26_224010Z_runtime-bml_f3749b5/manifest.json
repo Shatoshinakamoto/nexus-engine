@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "caf3a643366ecedfa74a822370305662918657e8b32e86b9269dce7b77b457ae",
+   "size": 2332
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fd18fa646b542939d4239baf1502f9ed5574ec1a00c6d41bf687770cb262b12e",
+   "size": 130
+  },
+  "logs/rec4/Cargo.toml.txt": {
+   "sha256": "c6c702f8808ff4c3fe6f8493ad890a6a11817b523b480eb58cddae6075d6b827",
+   "size": 144
+  },
+  "logs/rec4/iqsplit_main.rs.txt": {
+   "sha256": "511432ef274fc19022ee484a64f7c7ef31d217f917d140e9e959a4dcd80e9628",
+   "size": 2296
+  },
+  "logs/rec4/run.log": {
+   "sha256": "e2b99b7830375457a9f845a436b9db9bd799dd85fe4be7580944c434b43d5e2d",
+   "size": 385
+  },
+  "results/summary.txt": {
+   "sha256": "9652662829c9c5e08ad0ce39e07f1c23560ad27bbc435af1e2efcec1bbafe2eb",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3d0d18abd80f4d94fd70b5ec1cb013fe12245dd64cbc8dce96f77a83ec18edc2",
+  "run_id": "2026-12-26_222343Z_runtime-bml_025a7e4"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "bml7-local (not pushed yet)",
+  "collected_utc": "2026-12-26T22:40:10Z",
+  "commit": "f3749b51a34db024d342170b11b5af95c231666b",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:40:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_224010Z_runtime-bml_f3749b5",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-2: how much of the IQ3_S kernel is unpacking the block",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

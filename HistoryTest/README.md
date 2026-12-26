@@ -168,6 +168,7 @@ runs.
 | 2027-01-01 14:25:30 | fourth-mode-wave2-caps | `3e777d5` | pass | [Wave 2 77 Fourth Mode CAP contract tests](runs/2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5/RUN.md) |
 | 2026-12-27 00:11:16 | engine | `58efc87` | pass | [Workflow run on the merge of main (fa822c1b9) into two safety repairs](runs/2026-12-27_001116Z_engine_58efc87/RUN.md) |
 | 2026-12-26 22:47:56 | runtime-memory | `bddefc7` | pass | [PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models](runs/2026-12-26_224756Z_runtime-memory_bddefc7/RUN.md) |
+| 2026-12-26 22:40:10 | runtime-bml | `f3749b5` | pass | [BML-2: how much of the IQ3_S kernel is unpacking the block](runs/2026-12-26_224010Z_runtime-bml_f3749b5/RUN.md) |
 | 2026-12-26 22:39:43 | sheets | `783b6b2` | pass | [PR 601: the workflow's commands on the final tree with main through 612](runs/2026-12-26_223943Z_sheets_783b6b2/RUN.md) |
 | 2026-12-26 22:36:13 | runtime-bml | `0c84ddb` | pass | [Kept prompts are not reused across tenants (on main cf06d37b1)](runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md) |
 | 2026-12-26 22:10:34 | runtime-bml | `fca0249` | pass | [BML-7: a long history stays in the prefix cache of the server](runs/2026-12-26_221034Z_runtime-bml_fca0249/RUN.md) |

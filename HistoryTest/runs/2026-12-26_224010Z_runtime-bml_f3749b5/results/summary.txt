@@ -1,0 +1,11 @@
+id: 2026-12-26_224010Z_runtime-bml_f3749b5
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f3749b51a34db024d342170b11b5af95c231666b
+machine: cloud
