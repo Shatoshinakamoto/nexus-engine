@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e166c44605d36c992dcd16dd089e9a09c7e0a1322b06501efb24f9e94edf94c",
+   "size": 1990
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "c9c35106484f0fa9a587f90071d58fb29df6adf7c8d3b2e2e059a689510b0e5a",
+   "size": 137
+  },
+  "logs/prc19b-plain.txt": {
+   "sha256": "6c8470acbb872f4e25258353fed2ba5ade3d262a12ecb1f0a2978d1c4bfc8728",
+   "size": 2655
+  },
+  "logs/prc19b.json": {
+   "sha256": "98c3b19dd0d7d4f42663908364908aefc72dc855e65035e7559cc45e27e01280",
+   "size": 6513
+  },
+  "logs/prc19b.txt": {
+   "sha256": "8edc5529d49d0b428ed402483676ebe9c2ce6dde8891a9e9a6387b3b53f16a2f",
+   "size": 1861
+  },
+  "results/summary.txt": {
+   "sha256": "21e631dfa12bcfca0acc1a77de36865c1cd45e018a8f507f98e382f473158afa",
+   "size": 366
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "runtime-tools-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T13:47:21Z",
+  "commit": "5e7e037e5f1f3328d7a60baba9d6fd97bd75279a",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:26:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_162618Z_runtime-tools-pc_5e7e037",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 15,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass, row PRC-19b",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-19b: native tool calls on three model families",
+  "verdict": "pass",
+  "verdict_reason": "Every call right; the wrong answer and the needless calls are the models' choices. The ten questions are a small sample."
+ },
+ "schema": 1
+}

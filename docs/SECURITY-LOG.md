@@ -58,6 +58,34 @@
 - **Residual risk:** patterns and formats in a schema are not checked in the form; the tool's server checks them.
 - **Verification:** hostile schemas and lists in `claude-ui/tests/{schema-form,pickers,places}.test.ts`; the browser test with the real Content-Security-Policy and axe-core. runs: [interface unit tests](../HistoryTest/runs/2026-12-26_130308Z_claude-ui_395f2d4/RUN.md), [browser test, all four parts](../HistoryTest/runs/2026-12-26_130346Z_claude-ui_e098c86/RUN.md), [desktop CI job](../HistoryTest/runs/2026-12-26_130559Z_claude-rust_e098c86/RUN.md), [end-to-end tiers 1 and 2](../HistoryTest/runs/2026-12-26_132128Z_e2e_e098c86/RUN.md).
 
+## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** RUSTSEC-2026-0662 (p521); CVE-2026-140097 = GHSA-p4f5-76q4-ffq7 (Vite)
+- **Severity:** Vite: CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N, rated critical, KEV listed yes, EPSS not
+  looked up. p521: the advisory has no score; KEV no.
+- **Affected:** `scripts/real/c2pa_verify` (p521 0.14.0), `deprecated/desktop-rust/frontend` (Vite 5.4). Neither is shipped.
+- **What changed:** p521 0.14.1 with ecdsa 0.17.1; Vite `^6.4.6`, because no 5.x version has the repair.
+- **Why it is secure now:** the repaired versions have no advisory on OSV.dev on 2026-12-26. The exposure was small: the
+  checker only verifies and holds no private key, and the Vite fault needs a development server that is open to a network.
+- **Verification:** `cargo build --locked` of the checker; `vite build` of the frontend with 6.4.6 and `npm audit`: 0
+  vulnerabilities. `npm run build` there stops at a type error in `src/App.tsx` that has nothing to do with Vite
+  and is left, because that app is retired. Still open without a repaired version: rsa 0.9.10 (RUSTSEC-2023-0071).
+
+## 2026-12-26 — The release workflow builds with a read-only token, pinned actions and no cache
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-829, CWE-494, CWE-522, CWE-636; NIST SP 800-53 AC-6; NIST SP 800-161 SR-3; SLSA
+- **Severity:** own assessment: medium for the supply chain, no known misuse. No CVE, so no EPSS; KEV no.
+- **Affected:** `.github/workflows/release.yml`, `workflow-v1-smoke-once.yml`, `claude-desktop.yml`
+- **What changed:** every build job of a release had a token that could change releases, while it ran build scripts of
+  third-party crates. Actions were named by movable tags, crates could be newer than the lock file, and a cache filled by
+  other runs was used. Now only the publishing job may write, and it runs no code of a crate. Actions are pinned to full
+  commit ids, `--locked` is set, the cache is gone, and no token stays on disk. `scripts/check_glibc.py` stops a release
+  whose Linux files need more than glibc 2.39, also when it cannot judge a file.
+- **Why it is secure now:** a bad build script can no longer change a release, and what is built is what was reviewed. Not
+  covered: the files are not signed, and nexus-database is taken from its `main`.
+- **Verification:** `tests/test_check_glibc.py`, and the runs named in
+  [the manual](configuration/release-workflow.md#tests). OSV.dev on 2026-12-26: no advisory for the pinned versions.
+
 ## 2026-12-26 — A changed training is found by a second machine, an adapter leaves only on a second yes, data leaves only for the machine on the screen, and the server trains only after a yes (LTS-5, LTS-7, LTS-8, DST-7, DST-8)
 - **Type:** hardening (new features with their controls)
 - **CVE / CWE / advisory:** none; CWE-345 (training that was not as ordered; scores under a false name), CWE-330 (a draw nobody can foresee), CWE-862 (only the one who ordered a job judges or shares its adapter), CWE-636 (a disputed adapter counts for nobody and is not shared), CWE-200 (training text inside an adapter), CWE-73 / CWE-59 / CWE-367 (files); NIST SP 800-53 AC-4, AU-10, SI-7
