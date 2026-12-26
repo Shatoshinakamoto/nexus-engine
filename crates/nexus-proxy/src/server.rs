@@ -358,12 +358,14 @@ fn apply_cors_headers(headers: &mut HeaderMap, origin: Option<&HeaderValue>) {
     );
     headers.insert(
         header::ACCESS_CONTROL_ALLOW_HEADERS,
-        HeaderValue::from_static("Content-Type, Authorization"),
+        HeaderValue::from_static(
+            "Content-Type, Authorization, X-Payment, Payment-Signature, X-Nexus-Agent-Passport, X-Nexus-Spending-Cap, X-Nexus-Spend-Micro-Usd",
+        ),
     );
     headers.insert(
         header::ACCESS_CONTROL_EXPOSE_HEADERS,
         HeaderValue::from_static(
-            "x-nexus-prefix-hash, x-nexus-original-tokens, x-nexus-packed-tokens, x-nexus-tokens-saved, x-nexus-vision-images-deduped, x-nexus-execution-mode, x-nexus-upstream, x-nexus-served-model",
+            "x-nexus-prefix-hash, x-nexus-original-tokens, x-nexus-packed-tokens, x-nexus-tokens-saved, x-nexus-vision-images-deduped, x-nexus-execution-mode, x-nexus-upstream, x-nexus-served-model, x-nexus-payment-checked, x-nexus-passport-remaining-micro-usd",
         ),
     );
 }
@@ -581,7 +583,7 @@ pub fn build_router(state: AppState) -> Router {
         // body cap than axum's 2 MB default; everything else keeps the default (CWE-400, 2026-11-30 desktop vision).
         .route(
             "/api/chat",
-            post(api_chat_handler).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
+            post(api_chat_route).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
         )
         // MPI-11: mid-prompt injection into a running `/api/chat` stream opened with `"nexus_inject": true`.
         // Same path shape as the runtime's route; the id is a 128-bit capability (see routes/inject.rs).
@@ -676,10 +678,10 @@ pub fn build_router(state: AppState) -> Router {
                 crate::routes::inject::PARAMS_MAX_BODY_BYTES,
             )),
         )
-        .route("/api/generate", post(api_generate_handler))
+        .route("/api/generate", post(api_generate_route))
         .route(
             "/v1/chat/completions",
-            post(openai_chat_completions_handler).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
+            post(openai_chat_completions_route).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
         )
         // NXLLM N4: a swarm (pipeline-split) model served over the proxy; forwards to the runtime upstream behind
         // the management gate (routes/swarm.rs). 404 swarm_off without a runtime upstream.

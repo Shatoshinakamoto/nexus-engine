@@ -61,8 +61,8 @@
     },
     {
       "path": "STANDING-RULES.md",
-      "sha256": "04ca2354ef4d4b4d95650c66622854dfd0adaec76e5cd21557625d203d586389",
-      "bytes": 6978
+      "sha256": "35e3f3a76b72a7d2afd2ebb7affcae8f1dc92b94d4995ab7d1f828c82f1083a1",
+      "bytes": 7551
     },
     {
       "path": "memory/MEMORY.md",
@@ -271,8 +271,8 @@
     },
     {
       "path": "memory/universal-roadmaps.md",
-      "sha256": "2872beadea89b9fcd16b00de3826da12e450278cce0b059a403a43941accedeb",
-      "bytes": 5840
+      "sha256": "5026a08a524358dc44242adead9751d53255da195f93662a9252942e7c1a749b",
+      "bytes": 6717
     },
     {
       "path": "memory/unx-implementation.md",
@@ -291,8 +291,8 @@
     },
     {
       "path": "memory/cross-project-agent-workflows.md",
-      "sha256": "7a9d643f1ca389a2e3639463f61d1ef81e34b84cd9d0c5592fec1d6e2cb39fcf",
-      "bytes": 9534
+      "sha256": "89e899cef7b753844010afd900925c04073d79b0805b6b4e749ac140641ce7f1",
+      "bytes": 10792
     }
   ]
 }

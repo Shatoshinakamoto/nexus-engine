@@ -36,6 +36,8 @@ pub mod ledger;
 pub mod mcp_nx;
 pub mod offline;
 pub mod p2p_profile;
+/// RLC-07: x402 payment and Agent Passport spending-cap header validation & forwarding.
+pub mod payment;
 /// The checks around the whole router: `Host`, `Origin` and the management token, for every route by default.
 pub mod request_gate;
 pub mod routes;

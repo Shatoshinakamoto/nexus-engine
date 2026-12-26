@@ -30,3 +30,7 @@ crates/nexus-p2p-core/** text eol=lf
 third_party/fast-anything/** -text
 third_party/agency-agents/** -text
 crates/nexus-share/tests/data/hub-authority-vector.json text eol=lf
+
+# Project memory: manifest.json holds the SHA-256 of every page, so the pages keep LF in every checkout
+# (`sync_project_memory.py check` failed on every page of a Windows checkout; found 2026-12-26).
+docs/project-memory/** text eol=lf

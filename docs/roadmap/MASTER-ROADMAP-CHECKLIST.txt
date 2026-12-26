@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-772 reachable local Markdown documents traced recursively from
+773 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -486,6 +486,7 @@ docs/features/user-interrupt.md | checkbox-only | total=0 | source-claimed compl
 docs/features/video-input.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/weightpack.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/workflow-v1-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/x402-and-agent-passport.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/zk-audit-disclosure.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/adapter-generations-store.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/basalt-upstream-pin.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -23627,7 +23628,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:187 | source-checked | independently-verified=no | section=NRT-9
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:188 | PRC-22b (PC) real MoE training check — **PASS** (2026-12-22, engine `3a67b478b`, Qwen3-30B-A3B Q4_K_M compiled q8_0, record `2026-12-22_062140Z_lora-moe_3a67b47`): trainer logits equal the engine's within 0.0002 over a range of 34, the next token agrees on 19 of 19 positions, and four swept training steps lower the loss from 0.121 to 0.0000016. Peak RAM was not measured (error in the wrapper script). The other half of this row moved to PRC-22c.
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:188 | source-checked | independently-verified=no | section=NRT-9
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:189 | PRC-22c (BUILD) Gemma 4 and SSM layers in the LoRA trainer (progress 2026-12-25: wired `ssm_mixer_forward` into `layer_forward`, replaced underflowing `hist_len - d_conv + k` conv loops across Mamba-1/Mamba-2/GDN/ShortConv with shared differentiable `causal_conv_step`, added persistent `GdnState::conv_state` + 2-D `[dk, dv]` delta state + `sigmoid(beta)`, and fixed `Mamba2` outer-product & `Tensor::cat`; added Gemma 4 `ple_dim` via `NexusEngine::prepare_ple`, `global_head_dim`/`global_kv_heads`, `v_norm`, `rope_factors_global_only`, `out_scale`, dual-branch Gemma 4 MoE, and resident-mode `kv_shared_from` KV-sharing with exact autograd backprop to source `k_proj`/`v_proj` while keeping `altup`, swept, and split training fail-closed; remaining: real Gemma 4 / SSM model parity check)
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:189 | PRC-22c (BUILD) Gemma 4 and SSM layers in the LoRA trainer (progress 2026-12-25: wired `ssm_mixer_forward` into `layer_forward`, replaced underflowing `hist_len - d_conv + k` conv loops across Mamba-1/Mamba-2/GDN/ShortConv with shared differentiable `causal_conv_step`, added persistent `GdnState::conv_state` + 2-D `[dk, dv]` delta state + `sigmoid(beta)`, and fixed `Mamba2` outer-product & `Tensor::cat`; added Gemma 4 `ple_dim` via `NexusEngine::prepare_ple`, `global_head_dim`/`global_kv_heads`, `v_norm`, `rope_factors_global_only`, `out_scale`, dual-branch Gemma 4 MoE, and resident-mode `kv_shared_from` KV-sharing with exact autograd backprop to source `k_proj`/`v_proj` while keeping `altup`, swept, and split training fail-closed; 2026-12-26: until this day the trainer refused every SSM layer before that code could run, and the Mamba-1 formula was wrong; Mamba-1 is now corrected and trainable, equal to the engine on synthetic models (`tests/lora_ssm.rs`); remaining: Mamba-2, Gated DeltaNet and short-conv layers (still refused, their code is not proven), and a parity check on real Gemma 4 and Mamba models)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:189 | source-unchecked | independently-verified=no | section=NRT-9
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:195 | PRC-23 (PC) two-node slice-swept pipeline run on a model larger than free RAM
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:195 | source-unchecked | independently-verified=no | section=NRT-10

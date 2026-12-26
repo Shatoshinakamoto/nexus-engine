@@ -1,3 +1,24 @@
+## 2026-12-26 — Payment headers pass the proxy only when well formed, within the cap, and to one upstream (RLC-07)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-345 (no false claim of a verified payment), CWE-601 / CWE-522 (no redirect with a proof), CWE-294 (a proof is sent once), CWE-113 / CWE-436 (one clean value per header), CWE-400 (bounded length), CWE-532 (values marked sensitive), CWE-190 (sums checked)
+- **Severity:** not scored; no existing weakness is fixed
+- **Affected:** `crates/nexus-proxy/src/{payment.rs,server.rs,error.rs,routes/chat.rs}`
+- **What changed:** chat routes read the payment headers and the passport, refuse bad or conflicting values with 400 and values over the limits with 402, and forward the rest. Requests with payment headers use a client that follows no redirect, and cannot be combined with `nexus_inject`, which may send a request twice.
+- **Why it is secure now:** all checks run before the request leaves the proxy, so it fails closed. The answer header says `format`, never "verified".
+- **Residual risk:** the passport is the caller's own statement, and no signature, balance or earlier use is checked. The cap helps an honest agent and does not stop a dishonest one. The payee must verify and settle (`RLC-08`, `RLC-09`).
+- **Dependencies:** none added
+- **Verification:** `cargo test -p nexus-proxy` on Windows: 604 passed, 5 failed, 10 ignored, with the 9 payment tests among the passed. The same 5 fail on `main` without this change on that PC (`nexus-render` is Unix-only; the others are `cap292`, `cap320` and two `xiv_proxy_layer_sla_header` tests). Clippy without warnings
+
+## 2026-12-26 — LoRA training of Mamba layers computes the engine's model, or refuses (PRC-22c)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-754 (an unknown part must not be left out silently), CWE-674 / CWE-400 (deep recursion), CWE-682 (wrong formula), CWE-125 (shapes checked at load)
+- **Severity:** not scored. The wrong code could not be reached: the trainer refused these layers.
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs`
+- **What changed:** Mamba-1 layers are trainable. A Mamba layer may hold only the tensors that the engine reads. With the base in memory, Mamba layers times tokens are limited to 2,048, because candle walks the graph by recursion.
+- **Why it is secure now:** the trainer equals the engine within 0.0001, an extra tensor is refused, and an input that could use up the stack is refused before work starts.
+- **Residual risk:** checked on synthetic models only. The stack limit was tested with a 2 MiB thread stack.
+- **Verification:** `cargo test -p nexus-runtime --test lora_ssm --test lora_native --test lora_moe_gemma --test lora_deepseek --test lora_dp`: 32 passed; `--lib lora`: 31 passed; clippy without warnings
+
 ## 2026-12-26 — A machine trains LoRA jobs of others only as its owner allowed, and the result is measured, not believed (LTS-3, LTS-4)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none; CWE-862 / CWE-636 (off by default, named requesters, unknown means no), CWE-345 / CWE-347 (claims, results, verdicts and files by signature and content id), CWE-400 / CWE-770 (caps), CWE-226 / CWE-459 (plain data removed), CWE-73 / CWE-20 (rows are text only), CWE-209 (fixed reasons), CWE-59 (no links); NIST AC-3, AC-4, AU-10, SC-5, SI-7

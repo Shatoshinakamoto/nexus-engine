@@ -72,7 +72,7 @@ Drawing from [`cursor/plugins/ralph-loop`](https://github.com/cursor/plugins/tre
 | `RLC-04` | Loop Engineering | Ralph-Loop fresh-context runner + `STATE.md` checkpointing (`crates/nexus-proxy/src/mcp_nx/loop_engine.rs`, `routes/loop_engine.rs`) | Done |
 | `RLC-05` | Loop Engineering | Isolated Git worktree tracking, LLM-Council planning, Maker/Checker split, Kanban human gate & payment/rate-filter modes (`loop_engine.rs`, `LoopEnginePanel.tsx` in `views/Workflows.tsx`) | Done |
 | `RLC-06` | Loop Engineering | `loop-init`, `loop-audit`, and `loop-cost` token/budget telemetry (`loop_engine.rs`, `routes/loop_engine.rs`) | Done |
-| `RLC-07` | Crypto / Ledger | Integrate Agent Passport spending caps + x402/MCP payment headers in `nexus-proxy` (core implemented in `nexus-p2p-network`; proxy forwarding open) | Partial |
+| `RLC-07` | Crypto / Ledger | Integrate Agent Passport spending caps + x402/MCP payment headers in `nexus-proxy` (2026-12-26: the proxy checks the form and the caps and forwards the headers, see [the page](../features/x402-and-agent-passport.md); it verifies no signature. Open: proof verification and replay refusal at the payee, with `RLC-08` and `RLC-09`) | Partial |
 | `RLC-08` | Crypto / Ledger | Add dual-ledger (Internal Credits + 12+ chain Crypto Receipts) viewer in `claude-ui` | Planned |
 | `RLC-09` | P2P Sync | Re-sync bundled `nexus-p2p-network` once desktop/crypto/RustyFiles updates land upstream | Planned |
 | `RLC-10` | Polyglot Network | Surface polyglot zero-trust centralized & decentralized fallback ladder telemetry in `claude-ui` | Planned |

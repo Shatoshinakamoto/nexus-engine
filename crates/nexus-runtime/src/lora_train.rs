@@ -24,8 +24,9 @@
 //! Qwen3-MoE, Mixtral and Granite-MoE routing; Gemma / Gemma 2 / Gemma 3 sliding-window layers (local RoPE base,
 //! window mask `i - j < window`), attention and final logit soft-caps, sandwich post-norms
 //! (`post_attn_norm`, `post_ffn_norm`), linear RoPE scaling (`rope_freq_scale`), Granite residual and logit scales.
-//! Embedding scales need nothing here: the engine's `token_embedding` already applies them. SSM layers, per-layer head
-//! geometry (Gemma 4), partial RoPE outside DeepSeek and anything else unknown are still refused by name (CWE-754):
+//! Embedding scales need nothing here: the engine's `token_embedding` already applies them. PRC-22c adds Gemma 4 and
+//! Mamba-1 layers (alone or mixed with attention layers, `tests/lora_ssm.rs`). Mamba-2, Gated DeltaNet and short-conv
+//! layers, partial RoPE outside DeepSeek and anything else unknown are still refused by name (CWE-754):
 //! computing a different model and training against it would silently corrupt the adapter.
 //!
 //! Inputs: a loaded [`NexusEngine`] (trusted after its digest check), token sequences built by the caller from
@@ -59,6 +60,10 @@ use std::sync::{Arc, Mutex};
 
 /// Longest training sequence (prompt + answer) accepted, in tokens. Attention memory grows with its square.
 pub const MAX_TRAIN_SEQ: usize = 1024;
+/// Most Mamba layer steps (Mamba layers times sequence length) in one [`TrainMode::Resident`] graph. candle walks and
+/// frees a graph by recursion, and the state update makes a chain as long as the sequence in every layer, so a deep
+/// model could use up the stack and end the process (CWE-674). The swept mode has one layer in a graph.
+pub const MAX_RESIDENT_MAMBA_STEPS: usize = 2 * MAX_TRAIN_SEQ;
 /// Largest LoRA rank accepted; equals the `.nxu` format's limit.
 pub const MAX_LORA_RANK: usize = 64;
 /// Most optimiser steps one call may run.
@@ -161,8 +166,23 @@ const KNOWN_ROLES: [&str; 53] = [
     "expert_scale",
 ];
 
-/// Families whose layers this trainer computes exactly.
-pub const TRAINABLE_FAMILIES: [&str; 19] = [
+/// The tensors of a Mamba-1 layer, as `engine::run_mamba_ssm_block` reads them. The two biases are optional.
+const MAMBA1_ROLES: [&str; 10] = [
+    "ssm_norm",
+    "in_proj",
+    "conv1d_weight",
+    "conv1d_bias",
+    "x_proj",
+    "dt_proj_weight",
+    "dt_proj_bias",
+    "a_log",
+    "d_skip",
+    "out_proj",
+];
+
+/// Families whose layers this trainer computes exactly. `check_trainable` also checks every layer, so a listed
+/// family is refused when one of its layers is of a kind the trainer cannot compute.
+pub const TRAINABLE_FAMILIES: [&str; 20] = [
     "llama",
     "mistral",
     "qwen2",
@@ -182,6 +202,8 @@ pub const TRAINABLE_FAMILIES: [&str; 19] = [
     // PRC-22b (2026-12-18): SSM / gated-delta / short-conv families. "mamba" and "mamba2" are the Mamba-1 and
     // Mamba-2 block layouts, "lfm2" the gated short convolution, and "qwen35"/"qwen35moe" Gated DeltaNet.
     "mamba",
+    // Attention layers mixed with Mamba-1 layers.
+    "jamba",
     "mamba2",
     "lfm2",
     "qwen35",
@@ -418,7 +440,7 @@ struct LayerWeights {
 /// geometry at load (CWE-20, CWE-754); `Default` fills the per-architecture variants with `None`.
 #[derive(Debug, Clone, Default)]
 struct SsmAux {
-    /// `ssm_norm` weight (Mamba-1/Mamba-2 `[d_inner]`, GDN `[value_dim]`), absent when the manifest omits it.
+    /// `ssm_norm` weight (Mamba-1 `[hidden]`, Mamba-2 `[d_inner]`, GDN `[value_dim]`), absent when the manifest omits it.
     norm: Option<Tensor>,
     /// Mamba-1 (S6) layer tensors, `None` for other architectures.
     mamba1: Option<Mamba1Aux>,
@@ -431,7 +453,7 @@ struct SsmAux {
 }
 
 /// Mamba-1 (S6) frozen tensors. Layouts: `conv1d_weight` `[d_inner, d_conv]`, `x_proj`
-/// `[dt_rank + 2*d_state, d_inner]`, `dt_proj_weight` `[d_inner, dt_rank]`, `a_log` `[d_inner*d_state]`,
+/// `[dt_rank + 2*d_state, d_inner]`, `dt_proj_weight` `[d_inner, dt_rank]`, `a_log` `[d_inner, d_state]`,
 /// `d_skip` `[d_inner]`, optional biases.
 #[derive(Debug, Clone)]
 struct Mamba1Aux {
@@ -898,8 +920,29 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     }
     for layer in &m.layers {
         let moe_ok = layer.kind == LayerKind::AttentionMoe;
-        if layer.kind != LayerKind::AttentionMlp && !moe_ok {
-            return refuse("mixture-of-experts or state-space layers");
+        let mamba1 = layer.kind == LayerKind::MambaSsm;
+        if layer.kind != LayerKind::AttentionMlp && !moe_ok && !mamba1 {
+            // Mamba-2, Gated DeltaNet and short-conv layers have no parity test against the engine yet (PRC-22c).
+            return refuse("this kind of state-space layer");
+        }
+        if mamba1 {
+            // SECURITY: the engine's Mamba-1 block has these tensors and nothing else. Any further tensor (a
+            // feed-forward part, for example) would be left out and the trained model would differ (CWE-754).
+            if let Some(role) = layer
+                .tensors
+                .iter()
+                .find(|(role, name)| {
+                    // The compiler gives one norm tensor both names; two different norms are refused.
+                    let same_norm =
+                        *role == "attn_norm" && layer.tensors.get("ssm_norm") == Some(*name);
+                    !same_norm && !MAMBA1_ROLES.contains(&role.as_str())
+                })
+                .map(|(role, _)| role)
+            {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "native LoRA training does not support tensor role '{role}' in a Mamba layer yet"
+                )));
+            }
         }
         if layer.kind == LayerKind::AttentionMoe && !layer.tensors.contains_key("router") {
             return Err(RuntimeError::Format(format!(
@@ -937,14 +980,6 @@ impl InitRng {
         let v = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D);
         (v >> 11) as f64 / (1u64 << 53) as f64
     }
-}
-
-struct Mamba1State {
-    conv_window: Tensor,
-    h: Tensor,
-    d_inner: usize,
-    d_conv: usize,
-    d_state: usize,
 }
 
 /// Causal depthwise conv1d step over `[conv_window | x]` (`[ch, kw-1]` + `[ch, 1]`) with
@@ -988,40 +1023,6 @@ fn causal_conv_step(
         silu(&acc)
     } else {
         Ok(acc)
-    }
-}
-
-impl Mamba1State {
-    /// Allocates a zero window and zero recurrent matrix; the dtype comes from the training dtype.
-    fn new(d_inner: usize, d_conv: usize, d_state: usize, dtype: DType) -> Self {
-        let window =
-            Tensor::zeros((d_inner, d_conv - 1), dtype, &Device::Cpu).expect("zero window");
-        let h = Tensor::zeros((d_inner, d_state), dtype, &Device::Cpu).expect("zero h");
-        Self {
-            conv_window: window,
-            h,
-            d_inner,
-            d_conv,
-            d_state,
-        }
-    }
-
-    /// Causal depthwise conv1d with the layer's `[d_inner, d_conv]` weights and optional bias, then SiLU.
-    /// The window shifts by one and the current `x` is the newest tap, exactly like the engine kernel.
-    ///
-    /// # Security
-    /// `x` length is checked against `d_inner` (CWE-125); a mismatched window is an error, not a silent
-    /// truncation (CWE-754).
-    fn conv(&mut self, aux: &Mamba1Aux, x: &Tensor) -> Result<Tensor> {
-        causal_conv_step(
-            &mut self.conv_window,
-            &aux.conv_weight,
-            aux.conv_bias.as_ref(),
-            x,
-            self.d_inner,
-            self.d_conv,
-            true,
-        )
     }
 }
 
@@ -1148,7 +1149,7 @@ impl<'e> LoraTrainer<'e> {
         let a = &m.architecture;
         let dev = Device::Cpu;
         let dt = cfg.dtype;
-        let geo = Geometry {
+        let mut geo = Geometry {
             hidden: a.hidden_size,
             n_q: a.num_attention_heads,
             n_kv: a.num_kv_heads,
@@ -1200,6 +1201,11 @@ impl<'e> LoraTrainer<'e> {
             explicit_attn_scale: a.variant.attn_scale.is_some(),
             kv_shared_from: a.variant.kv_shared_from,
         };
+        if m.layers.iter().all(|l| l.kind == LayerKind::MambaSsm) {
+            // No layer computes attention, and the manifest says 0 heads. The smallest valid values keep the checks
+            // and the position tables below working; no Mamba layer reads them.
+            (geo.n_q, geo.n_kv, geo.head_dim, geo.rope_dim) = (1, 1, 2, 2);
+        }
         if geo.kv_shared_from.is_some() && mode == TrainMode::Swept {
             return Err(RuntimeError::Format(
                 "KV-shared layers require Resident training mode (checkpoint recomputation is not supported)".into(),
@@ -1368,7 +1374,8 @@ impl<'e> LoraTrainer<'e> {
             let name = layer.tensors.get(role).ok_or_else(|| {
                 RuntimeError::Format(format!("SSM layer {} has no '{role}' tensor", layer.index))
             })?;
-            load_tensor(self.engine, DType::F32, name, &[len])
+            // The training type, so that a 64-bit gradient check does not mix two types.
+            load_tensor(self.engine, dt, name, &[len])
         };
         // Reads a frozen 2-D parameter with the expected `[rows, cols]` shape.
         let read_mat = |role: &str, shape: [usize; 2]| -> Result<FrozenLinear> {
@@ -1409,7 +1416,7 @@ impl<'e> LoraTrainer<'e> {
                 let conv = read_mat("conv1d_weight", [d_inner, d_conv])?;
                 let x_proj = read_mat("x_proj", [dt_rank + 2 * d_state, d_inner])?;
                 let dt_proj = read_mat("dt_proj_weight", [d_inner, dt_rank])?;
-                let a_log = read_vec("a_log", d_inner * d_state)?;
+                let a_log = read_mat("a_log", [d_inner, d_state])?.w;
                 let d_skip = read_vec("d_skip", d_inner)?;
                 let conv_bias = match layer.tensors.get("conv1d_bias") {
                     Some(_) => Some(read_vec("conv1d_bias", d_inner)?),
@@ -1419,7 +1426,8 @@ impl<'e> LoraTrainer<'e> {
                     Some(_) => Some(read_vec("dt_proj_bias", d_inner)?),
                     None => None,
                 };
-                let norm = read_norm("ssm_norm", d_inner)?;
+                // The norm is applied to the layer input, before `in_proj` (engine `run_mamba_ssm_block`).
+                let norm = read_norm("ssm_norm", self.geo.hidden)?;
                 Some(SsmAux {
                     norm,
                     mamba1: Some(Mamba1Aux {
@@ -1606,6 +1614,9 @@ impl<'e> LoraTrainer<'e> {
             Ok(n)
         };
         let h = g.hidden;
+        if layer.kind == LayerKind::MambaSsm {
+            return self.load_mamba1_layer(layer);
+        }
         let (l_kv, l_hd) = g.attn_geo(index);
         let mut shapes: Vec<(&'static str, [usize; 2])> = Vec::new();
         let (q_dim, kv_dim) = (g.n_q * l_hd, l_kv * l_hd);
@@ -1731,6 +1742,64 @@ impl<'e> LoraTrainer<'e> {
             post_ffn_norm_2: opt_vec("post_ffn_norm_2", h)?,
             router_scale: opt_vec("router_scale", h)?,
             expert_scale,
+        })
+    }
+
+    /// The frozen tensors of a Mamba-1 layer: one norm, the mixer, and no attention or feed-forward part.
+    ///
+    /// # Security
+    /// Every tensor is loaded with the shape that the manifest geometry gives (CWE-20, CWE-754).
+    fn load_mamba1_layer(&self, layer: &nexus_ollama::LayerDescriptor) -> Result<LayerWeights> {
+        let missing = |what: &str| {
+            RuntimeError::Format(format!("Mamba layer {} has no '{what}'", layer.index))
+        };
+        let ssm = self
+            .load_ssm_aux(layer)?
+            .ok_or_else(|| missing("mixer tensors"))?;
+        let norm = ssm.norm.clone().ok_or_else(|| missing("ssm_norm"))?;
+        let d = ssm
+            .mamba1
+            .as_ref()
+            .map(|m| m.d_inner)
+            .ok_or_else(|| missing("mixer tensors"))?;
+        let h = self.geo.hidden;
+        let mut proj = BTreeMap::new();
+        for (role, shape) in [("in_proj", [2 * d, h]), ("out_proj", [h, d])] {
+            let name = layer
+                .tensors
+                .get(role)
+                .cloned()
+                .ok_or_else(|| missing(role))?;
+            let w = load_tensor(self.engine, self.cfg.dtype, &name, &shape)?;
+            proj.insert(role, (name, FrozenLinear { w }));
+        }
+        Ok(LayerWeights {
+            // `layer_forward` returns before it reads these two for a Mamba-1 layer; they share the one norm.
+            attn_norm: norm.clone(),
+            ffn_norm: norm,
+            q_norm: None,
+            k_norm: None,
+            q_bias: None,
+            k_bias: None,
+            v_bias: None,
+            q_a_norm: None,
+            kv_a_norm: None,
+            proj,
+            moe: None,
+            ssm: Some(ssm),
+            index: layer.index,
+            post_attn_norm: None,
+            post_ffn_norm: None,
+            shared_gate: None,
+            n_kv: self.geo.attn_geo(layer.index).0,
+            head_dim: self.geo.attn_geo(layer.index).1,
+            ple_post_norm: None,
+            out_scale: None,
+            pre_ffn_norm_2: None,
+            post_ffn_norm_1: None,
+            post_ffn_norm_2: None,
+            router_scale: None,
+            expert_scale: None,
         })
     }
 
@@ -2181,8 +2250,7 @@ impl<'e> LoraTrainer<'e> {
     /// One transformer layer (attention + MLP or MoE, both residual) on `x` `[T, hidden]`.
     /// `log(1 + exp(x))`, stable for all inputs (CWE-24); the engine's `softplus`.
     fn softplus(x: &Tensor) -> Result<Tensor> {
-        let c = x.clamp(-20.0, 20.0).map_err(ce)?;
-        (c.exp().map_err(ce)? + 1.0).map_err(ce)?.log().map_err(ce)
+        softplus(x).map_err(ce)
     }
 
     /// Per-head L2 normalisation with the engine's `1 / sqrt(head_k_dim)` query scale:
@@ -2215,10 +2283,67 @@ impl<'e> LoraTrainer<'e> {
         Ok((qn, kn))
     }
 
-    /// Rolling causal-conv history and recurrent matrix for one Mamba-1 (S6) layer, kept as candle tensors so
-    /// the sequence is one autograd graph. `conv_window` is `[d_inner, d_conv-1]` (newest tap last) and `h` is
-    /// `[d_inner, d_state]` (engine `SsmLayerState.conv_state` / `ssm_state`).
+    /// Mamba-1 mixer over a whole sequence, step for step as `nexus_ternary_kernels::ssm::ssm_step` computes one
+    /// token. `x` is `[T, hidden]`; the result is `[T, d_inner]`, before `out_proj`.
     ///
+    /// Everything that does not depend on the recurrent state is computed for all tokens at once; only the state
+    /// update runs token by token.
+    ///
+    /// # Security
+    /// All widths come from tensors whose shapes were checked at load, and a mismatch is an error, not a panic
+    /// (CWE-125). The sequence length is bounded by [`MAX_TRAIN_SEQ`] (CWE-400).
+    fn mamba1_forward(
+        &self,
+        lw: &LayerWeights,
+        m: &Mamba1Aux,
+        norm: &Tensor,
+        x: &Tensor,
+    ) -> Result<Tensor> {
+        let (t, _) = x.dims2().map_err(ce)?;
+        let (d, n) = (m.d_inner, m.d_state);
+        let xz = self.proj(lw, "in_proj", &self.rmsnorm(x, norm)?)?;
+        let run = || -> candle_core::Result<Tensor> {
+            let xb = xz.narrow(1, 0, d)?;
+            let z = xz.narrow(1, d, d)?;
+            // Causal depthwise convolution: `d_conv - 1` empty tokens come before the sequence.
+            let pad = Tensor::zeros((m.d_conv - 1, d), x.dtype(), x.device())?;
+            let padded = Tensor::cat(&[&pad, &xb], 0)?;
+            let mut acc = Tensor::zeros((t, d), x.dtype(), x.device())?;
+            for k in 0..m.d_conv {
+                let tap = m.conv_weight.narrow(1, k, 1)?.reshape((1, d))?;
+                acc = (acc + padded.narrow(0, k, t)?.broadcast_mul(&tap)?)?;
+            }
+            if let Some(b) = &m.conv_bias {
+                acc = acc.broadcast_add(b)?;
+            }
+            let xa = acc.silu()?;
+            // `x_proj` gives the time step (before its projection), B and C.
+            let p = xa.contiguous()?.apply_op1(m.x_proj.clone())?;
+            let dt_raw = p.narrow(1, 0, m.dt_rank)?.contiguous()?;
+            let b = p.narrow(1, m.dt_rank, n)?;
+            let c = p.narrow(1, m.dt_rank + n, n)?;
+            let mut dt = dt_raw.apply_op1(m.dt_proj.clone())?;
+            if let Some(bias) = &m.dt_proj_bias {
+                dt = dt.broadcast_add(bias)?;
+            }
+            let dt = softplus(&dt)?;
+            let a = m.a_log.exp()?.neg()?;
+            let mut h = Tensor::zeros((d, n), x.dtype(), x.device())?;
+            let mut ys = Vec::with_capacity(t);
+            for i in 0..t {
+                let dti = dt.narrow(0, i, 1)?.reshape((d, 1))?;
+                let xi = xa.narrow(0, i, 1)?.reshape((d, 1))?;
+                let keep = dti.broadcast_mul(&a)?.exp()?;
+                let add = (dti * xi)?.broadcast_mul(&b.narrow(0, i, 1)?)?;
+                h = ((keep * h)? + add)?;
+                ys.push(h.broadcast_mul(&c.narrow(0, i, 1)?)?.sum(1)?);
+            }
+            let y = (Tensor::stack(&ys, 0)? + xa.broadcast_mul(&m.d_skip)?)?;
+            y * z.silu()?
+        };
+        run().map_err(ce)
+    }
+
     /// PRC-22b forward pass of an SSM mixer: one token at a time through the recurrent kernels, mirroring
     /// `engine::run_mamba_ssm_block`, `run_mamba2_block`, `run_gated_delta_block` and `run_shortconv_block`
     /// exactly (same roles, same discretization, same norms, same order of operations) so trainer logits equal
@@ -2235,91 +2360,23 @@ impl<'e> LoraTrainer<'e> {
             .ssm
             .as_ref()
             .ok_or_else(|| RuntimeError::Format("layer has no SSM tensors".to_string()))?;
+        if let Some(m) = &aux.mamba1 {
+            let norm = aux
+                .norm
+                .as_ref()
+                .ok_or_else(|| RuntimeError::Format("Mamba layer has no ssm_norm".to_string()))?;
+            return self.mamba1_forward(lw, m, norm, x);
+        }
         let (t, _h) = x.dims2().map_err(ce)?;
         // One rolling causal-conv window and one recurrent matrix per mixer variant, created on the first token
         // and reused for every later token (single autograd graph across the whole sequence).
-        let mut m1: Option<Mamba1State> = None;
         let mut m2: Option<Mamba2State> = None;
         let mut gdn: Option<GdnState> = None;
         let mut sc_state: Option<ShortConvState> = None;
         let mut outs: Vec<Tensor> = Vec::with_capacity(t);
         for ti in 0..t {
             let xt = x.narrow(0, ti, 1).map_err(ce)?.squeeze(0).map_err(ce)?;
-            let out = if let Some(aux1) = aux.mamba1.as_ref() {
-                // Mamba-1 (S6): ssm_norm -> in_proj -> conv1d + SiLU -> selective scan -> out_proj.
-                let st = m1.get_or_insert_with(|| {
-                    Mamba1State::new(aux1.d_inner, aux1.d_conv, aux1.d_state, self.cfg.dtype)
-                });
-                let norm = aux.norm.as_ref().ok_or_else(|| {
-                    RuntimeError::Format("Mamba layer has no ssm_norm".to_string())
-                })?;
-                let xn = self.rmsnorm(&xt, norm)?;
-                let xz = self.proj(lw, "in_proj", &xn)?;
-                let chunks = xz.chunk(2, D::Minus1).map_err(ce)?;
-                let xb = chunks[0].squeeze(0).map_err(ce)?;
-                let zb = chunks[1].squeeze(0).map_err(ce)?;
-                // Causal conv with the rolling window, then SiLU (engine `ssm_step` step 1).
-                let x_act = st.conv(aux1, &xb)?;
-                // Selective projection [dt_raw | B | C] = x_proj * x_act (step 2).
-                let p = x_act.apply_op1(aux1.x_proj.clone()).map_err(ce)?;
-                let dt_raw = p
-                    .narrow(0, 0, aux1.dt_rank)
-                    .map_err(ce)?
-                    .reshape((aux1.dt_rank,))
-                    .map_err(ce)?;
-                let b_c = p
-                    .narrow(0, aux1.dt_rank, 2 * aux1.d_state)
-                    .map_err(ce)?
-                    .reshape((2 * aux1.d_state,))
-                    .map_err(ce)?;
-                let b = b_c.narrow(0, 0, aux1.d_state).map_err(ce)?;
-                let c = b_c.narrow(0, aux1.d_state, aux1.d_state).map_err(ce)?;
-                // dt = softplus(dt_proj(dt_raw) + bias); A = -exp(a_log) (steps 3-6).
-                let dtp = dt_raw.apply_op1(aux1.dt_proj.clone()).map_err(ce)?;
-                let dtp = match &aux1.dt_proj_bias {
-                    Some(bias) => (dtp + bias.reshape((aux1.d_inner,)).map_err(ce)?).map_err(ce)?,
-                    None => dtp,
-                };
-                let dt = Self::softplus(&dtp)?;
-                let a_neg = aux1
-                    .a_log
-                    .to_dtype(self.cfg.dtype)
-                    .map_err(ce)?
-                    .neg()
-                    .map_err(ce)?
-                    .reshape((aux1.d_inner, aux1.d_state))
-                    .map_err(ce)?;
-                let a_bar = (dt.unsqueeze(1).map_err(ce)?.mul(&a_neg).map_err(ce)?)
-                    .exp()
-                    .map_err(ce)?;
-                let b_col = b.reshape((aux1.d_inner, 1)).map_err(ce)?;
-                let x_col = x_act.reshape((aux1.d_inner, 1)).map_err(ce)?;
-                // h = A_bar*h + B_bar*x_act with B_bar = dt*B; y = h*C + D*x_act; out = y*silu(z).
-                st.h = (a_bar.broadcast_mul(&st.h).map_err(ce)?)
-                    .add(
-                        &(dt.unsqueeze(1)
-                            .map_err(ce)?
-                            .mul(&b_col)
-                            .map_err(ce)?
-                            .mul(&x_col)
-                            .map_err(ce)?),
-                    )
-                    .map_err(ce)?;
-                let y = (st
-                    .h
-                    .matmul(&c.reshape((aux1.d_state, 1)).map_err(ce)?)
-                    .map_err(ce)?)
-                .add(
-                    &aux1
-                        .d_skip
-                        .reshape((aux1.d_inner, 1))
-                        .map_err(ce)?
-                        .mul(&x_col)
-                        .map_err(ce)?,
-                )
-                .map_err(ce)?;
-                (y.squeeze(1).map_err(ce)?.mul(&silu(&zb)?)).map_err(ce)
-            } else if let Some(aux2) = aux.mamba2.as_ref() {
+            let out = if let Some(aux2) = aux.mamba2.as_ref() {
                 // Mamba-2 (ZYXBCDT fused): attn_norm -> fused in_proj (z | xBC | dt_raw) -> conv -> grouped
                 // selective scan -> silu(z) gate -> grouped RMS norm -> out_proj.
                 let st = m2.get_or_insert_with(|| {
@@ -2612,9 +2669,15 @@ impl<'e> LoraTrainer<'e> {
         Tensor::cat(&outs, 0).map_err(ce)
     }
 
+    /// One layer on `x` `[T, hidden]`: mixer and residual, then the feed-forward part when the layer kind has one.
     fn layer_forward(&self, lw: &LayerWeights, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
         let mut o = if let Some(ssm) = &lw.ssm {
             let mixed = self.ssm_mixer_forward(lw, x, ctx)?;
+            if ssm.mamba1.is_some() {
+                // A Mamba-1 layer is norm, mixer and residual; the engine applies nothing else.
+                let o = self.proj(lw, "out_proj", &mixed)?;
+                return (x + o).map_err(ce);
+            }
             let out_role = if ssm.shortconv.is_some() {
                 "sc_out"
             } else {
@@ -3209,9 +3272,21 @@ impl<'e> LoraTrainer<'e> {
 
     /// [`Self::logits`] with picture / audio soft tokens spliced in (NT-17 c).
     pub fn logits_with(&self, ids: &[u32], spans: &[crate::engine::ImageSpan]) -> Result<Tensor> {
+        let layers = &self.engine.manifest().layers;
+        let mamba = layers.iter().filter(|l| l.kind == LayerKind::MambaSsm);
+        // SECURITY: refuse before the graph is built; a stack overflow cannot be caught (CWE-674, CWE-400).
+        if self.mode == TrainMode::Resident
+            && mamba.count().saturating_mul(ids.len()) > MAX_RESIDENT_MAMBA_STEPS
+        {
+            return Err(RuntimeError::InvalidInput(
+                "this Mamba model is too deep for this sequence length with the whole base in memory; train it \
+                 slice-swept or use shorter examples"
+                    .into(),
+            ));
+        }
         let mut x = self.embed(ids, spans)?;
         let ctx = self.seq_ctx_for(ids, &x)?;
-        for i in 0..self.engine.manifest().layers.len() {
+        for i in 0..layers.len() {
             self.cur_layer.set(i);
             x = self.with_layer(i, |lw| self.layer_forward(lw, &x, &ctx))?;
             if self.mode == TrainMode::Swept {
@@ -4217,6 +4292,12 @@ fn sigmoid(x: &Tensor) -> Result<Tensor> {
 }
 
 /// `silu(x) = x * sigmoid(x)` with the stable [`sigmoid`].
+/// `log(1 + exp(x))` as `max(x, 0) + log(1 + exp(-|x|))`: no overflow for a large `x`, and the right slope
+/// everywhere (a clamp would stop the gradient outside its limits; CWE-682).
+fn softplus(x: &Tensor) -> candle_core::Result<Tensor> {
+    x.relu()? + (x.abs()?.neg()?.exp()? + 1.0)?.log()?
+}
+
 fn silu(x: &Tensor) -> Result<Tensor> {
     sigmoid(x).and_then(|s| x.mul(&s).map_err(ce))
 }
