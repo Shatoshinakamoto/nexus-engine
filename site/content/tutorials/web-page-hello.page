@@ -1,96 +1,165 @@
 ---
 title: Your first web page that calls NEXUS
-description: Write a plain index.html and app.js that list the runtime's models and ask a question, serve it from your computer, and understand CORS on the way.
+description: Write the smallest web page that lists your models and asks one question, serve it from your own computer, and see why it must come from there.
 group: Build with the API
 order: 10
+status: partial
+status_note: The page was written, served with Python and used in Chromium on Linux, against a fresh build of the runtime. Windows, Mac and other browsers were not tried.
+ref: docs/features/nexus-runtime.md
 ---
 # Your first web page that calls NEXUS
 
-You will build the [hello example](../examples/hello.html) from an empty folder: one HTML file, one JavaScript file,
-one stylesheet. No framework, no build step, no package manager.
-
 :::plain In plain English
-A web page can ask your NEXUS runtime questions with `fetch()`, the browser's built-in way of making HTTP requests.
-For safety the runtime only answers pages that come from your own computer, so you serve the page with a tiny local
-web server instead of opening the file directly.
+You write two small text files: one says what is on the page, the other what happens when somebody presses the button.
+At the end your browser shows a page with a list of your models, a box for a question and a button. The page asks the
+runtime on your own computer. It is like a doorbell that you wire yourself: a button here, a bell there, and one wire
+between them.
 :::
 
-::::step Make the folder
-```sh
-mkdir hello && cd hello
+## What you need
+
+- A running runtime with the small model, from [Start the NEXUS runtime](run-the-runtime.html).
+- A text editor and a browser.
+- [Python 3](https://www.python.org), only to hand out the files. Any other small web server for your own computer works too.
+
+::::step Write the page
+Make an empty folder `hello`. Save this in it as `index.html`:
+
+```html
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Hello NEXUS</title>
+<p><label>Model <select id="model"></select></label></p>
+<p><textarea id="question" rows="3" cols="50" maxlength="4000">What is the capital of France?</textarea></p>
+<p><button id="ask">Ask</button></p>
+<p id="answer"></p>
+<script src="app.js"></script>
+</html>
 ```
 
-Copy `style.css` from [the example](../examples/apps/hello/style.css) or write your own; the page works without it.
+This is the visible part: a list, a text box, a button and an empty line for the answer.
 ::::
 
-::::step Write index.html
-The page has two parts: a **Connect** box with the runtime address and a **Ask** box with a model list and a prompt.
-There is no `<script>` code inside the HTML: the code lives in `app.js`, which lets the page run under a strict
-content security policy (`script-src 'self'`).
+::::step Write what it does
+Save this in the same folder as `app.js`:
 
-```gen source path=site/examples/apps/hello/index.html lang=html
+```javascript
+// The runtime on this computer. SECURITY: questions go to this address, so it must stay your own computer.
+const engine = 'http://127.0.0.1:11436';
+const $ = (id) => document.getElementById(id);
+
+// Sends one request and returns the answer, or throws an error with a message.
+async function call(path, options) {
+  const res = await fetch(engine + path, options);
+  const reply = await res.json();
+  if (!res.ok) throw new Error(reply.error.message);
+  return reply;
+}
+
+// SECURITY: textContent shows text as text. innerHTML would run code that a model wrote into its answer.
+function show(text) { $('answer').textContent = text; }
+
+// 1. When the page opens: ask which models there are and fill the list.
+call('/v1/models')
+  .then((list) => list.data.forEach((m) => $('model').add(new Option(m.id))))
+  .catch((e) => show('No model list: ' + e.message));
+
+// 2. When the button is pressed: send the question and show the answer.
+$('ask').addEventListener('click', async () => {
+  show('Waiting for the answer ...');
+  const body = {
+    model: $('model').value,
+    messages: [{ role: 'user', content: $('question').value }],
+    max_tokens: 96,
+  };
+  try {
+    const reply = await call('/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    show(reply.choices[0].message.content);
+  } catch (e) {
+    show('No answer: ' + e.message);
+  }
+});
 ```
+
+`fetch` is how a browser asks another program for something. The two addresses are the ones that you used with
+`curl` in [the chat tutorial](first-chat.html).
 ::::
 
-::::step Write app.js: check the address
-Before sending anything, the page checks that the address is plain `http` to this computer. Typing a different host
-would otherwise make the page send your prompt somewhere else.
+::::step Serve it from your own computer
+Open a terminal in the folder `hello` and start Python's small web server:
 
-```gen source path=site/examples/apps/hello/app.js from=1 to=42 lang=javascript
-```
-::::
-
-::::step Write app.js: fetch with a timeout
-`getJson` wraps `fetch()`: it aborts after a time limit, parses JSON, and turns an HTTP error or a network failure
-into a readable message. A `TypeError` from `fetch` almost always means the runtime is not running or the page is not
-served from localhost (the browser hides which, on purpose).
-
-```gen source path=site/examples/apps/hello/app.js from=44 to=79 lang=javascript
-```
-::::
-
-::::step Write app.js: the two buttons
-**List models** calls `GET /v1/models` and fills the drop-down. **Ask** calls `POST /v1/chat/completions` and writes
-the answer with `textContent`. Using `textContent` matters: model output is untrusted, and `innerHTML` would run any
-HTML or script the model wrote.
-
-```gen source path=site/examples/apps/hello/app.js from=81 lang=javascript
-```
-::::
-
-::::step Serve it and open it
+:::tabs
+@tab Linux or macOS
 ```sh
 python3 -m http.server 8080 --bind 127.0.0.1
-# open http://127.0.0.1:8080/
 ```
-
-Press **List models**, then **Ask**. This is what our run showed:
-
-```gen transcript id=chat-basic
+@tab Windows (PowerShell)
+```powershell
+py -m http.server 8080 --bind 127.0.0.1
 ```
-::::
-
-## Why the page must come from localhost (CORS)
-
-```mermaid alt="CORS decision in the runtime"
-flowchart LR
-    A[Browser sends request with Origin header] --> B{Origin is http://localhost:PORT or http://127.0.0.1:PORT ?}
-    B -->|yes| C[Runtime adds Access-Control-Allow-Origin: that origin]
-    C --> D[Browser lets the page read the answer]
-    B -->|no: https://some-site.example, null, ...| E[No allow header]
-    E --> F[Browser blocks the page from reading the answer]
-```
-
-The rule lives in `is_allowed_localhost_origin` in `crates/nexus-runtime/src/server.rs`:
-
-```gen source path=crates/nexus-runtime/src/server.rs from=1053 to=1073 lang=rust
-```
-
-:::secure What this protects
-Any website you visit could try `fetch("http://127.0.0.1:11436/...")`. Because only localhost origins get the allow
-header, such a site cannot read your models' answers or anything else the runtime returns (NIST SC-7, OWASP A05).
-Management routes (settings, downloads, training) also refuse any request whose `Origin` is not local, and need
-the management token when you set `NEXUS_MANAGEMENT_TOKEN`.
 :::
 
-Next: [Stream answers into a web page](streaming-chat.html).
+It prints `Serving HTTP on 127.0.0.1 port 8080`. If Windows does not know `py`, write `python`. The part `--bind 127.0.0.1` makes sure that only your own computer can open the
+page. Ctrl+C stops it.
+::::
+
+::::step Use it
+Open `http://127.0.0.1:8080/` in the browser. The list shows your model. Press **Ask**. We saw:
+
+```text
+The capital of France is Paris.
+```
+
+As a test we also asked the model to repeat `<img src=x onerror=alert(1)>`. In a careless page such an answer starts a
+small program. This page only showed it as text.
+::::
+
+## Why it must be served from your computer
+
+Every website you visit could try to send questions to `127.0.0.1:11436`. So the browser tells the runtime where a page came from
+(its **origin**) and shows the answer to the page only if the runtime allows that origin. This rule of browsers is called
+**CORS**. You can see it in the terminal:
+
+```sh
+curl -s -D - -o /dev/null -H "Origin: http://127.0.0.1:8080" http://127.0.0.1:11436/v1/models
+curl -s -D - -o /dev/null -H "Origin: https://example.com" http://127.0.0.1:11436/v1/models
+```
+
+(On Windows write `curl.exe`, and `NUL` in place of `/dev/null`.) The first answer holds the line `access-control-allow-origin: http://127.0.0.1:8080`. In the second the line is missing, and a
+browser then keeps the answer from the page.
+
+| The page comes from | What happens |
+|---|---|
+| `http://127.0.0.1` or `http://localhost`, with any port number | Works |
+| A double click on `index.html` (the address begins with `file:`) | "No model list: Failed to fetch" |
+| A website on the internet, also this one | The browser blocks the answer |
+
+:::secure What this does and does not do
+The runtime names only pages from your own computer as allowed (`is_allowed_localhost_origin` in
+[`server.rs`](repo:crates/nexus-runtime/src/server.rs), NIST SC-7). The browser does the blocking. Other programs on your
+computer do not follow this rule and can ask the runtime freely.
+:::
+
+## Make it safer and friendlier
+
+The [finished page](../examples/hello.html) works in the same way. It adds an address field that accepts only your own
+computer, a time limit, clearer messages, and a box with the whole answer of the runtime. This is its check of the address:
+
+```gen source path=site/examples/apps/hello/app.js from=24 to=42 lang=javascript
+```
+
+:::honest What does not work yet
+- The small page waits without a time limit. The finished page gives up after two minutes.
+- The answer appears all at once. [Streaming](streaming-chat.html) changes that.
+- It keeps no conversation. Each question stands alone.
+- If the list also holds a model that is made only for [search](semantic-search.html), a question to it ends with the message
+  "this is an embedding model ... and cannot chat". Choose the other one.
+- Tried only in Chromium on Linux.
+:::
+
+Next: [show the answer word by word](streaming-chat.html).

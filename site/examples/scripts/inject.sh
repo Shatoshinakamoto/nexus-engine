@@ -47,6 +47,8 @@ SID=""
 for _ in $(seq 1 600); do
   SID="$(grep -o '"nexus_session":"[0-9a-f]*"' "$OUT" 2>/dev/null | head -n1 | sed 's/.*:"\(.*\)"/\1/' || true)"
   [[ -n "$SID" ]] && break
+  # The request has ended and sent nothing (a wrong model name, for example): do not wait the full minute.
+  kill -0 "$STREAM_PID" 2>/dev/null || [[ -s "$OUT" ]] || break
   sleep 0.1
 done
 # SECURITY: exact id format before use in a URL (CWE-20).

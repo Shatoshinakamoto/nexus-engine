@@ -1,39 +1,78 @@
 ---
-title: "Node: record real transcripts (capture.mjs)"
-description: "The tool that recorded every 'recorded from a real run' block on this site: sends a fixed plan of requests to a loopback engine and saves what came back."
+title: Record real answers for this site
+description: The Node.js script that sends a fixed list of requests to a running NEXUS and saves the replies that this site shows.
 group: Scripts
 order: 30
+status: partial
+status_note: A copy of the script recorded its whole list on Linux from a fresh build of the runtime. Windows and Mac were not tried.
+ref: docs/commands/site-tools.md, docs/features/public-website.md
 ---
-# Node: record real transcripts (`capture.mjs`)
+# Record real answers for this site
 
-Every grey block on this site marked **recorded from a real run** was written by this script. It sends a fixed list
-of requests to a NEXUS runtime on `127.0.0.1:11436` (and the proxy on `:11435` when one runs), and saves each request
-and response as `site/content/transcripts/<id>.json` with the date, the engine commit, the model, the status and the
-time taken. The site build reads those files; nothing is typed in by hand.
+:::plain In plain English
+Some boxes on this site are marked "recorded from a real run". Nobody typed those answers. This script asked a running
+NEXUS and saved what came back, like a reporter with a tape recorder, with the date, the version of the code, the model
+and the time needed. You need it only if you change this website.
+:::
+
+## How to start it
+
+You need [Node.js](https://nodejs.org) 20 or newer and the source code of NEXUS. First look at the list. This sends nothing:
 
 ```sh
-NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf &
-node site/tools/capture.mjs --model qwen2.5-0.5b-instruct-q4_k_m        # record the whole plan
-node site/tools/capture.mjs --only inject-chat,chat-stream               # record two entries again
-node site/tools/capture.mjs --dry-run                                    # list the plan, send nothing
-node site/tools/build.mjs                                                # rebuild the site with them
+node site/tools/capture.mjs --dry-run
 ```
 
-| Option | Default | Meaning |
+To record, [start the runtime with a model](../tutorials/run-the-runtime.html) on its usual port and use a second terminal:
+
+```sh
+node site/tools/capture.mjs --only runtime-version,inject-chat
+node site/tools/capture.mjs
+```
+
+The first line records two entries, the second all. **Both write over the files in `site/content/transcripts`**, which
+this site shows.
+
+| Option | Without it | Meaning |
 |---|---|---|
-| `--only id1,id2` | all | Record only these plan entries |
-| `--model NAME` | first model of `GET /v1/models` | Chat model |
-| `--embed-model NAME` | same as `--model` | Model for `/v1/embeddings` |
-| `--dry-run` | off | Print the plan and exit |
+| `--only id1,id2` | all | Only these entries of the list |
+| `--model NAME` | the first model in the list | The model that answers |
+| `--embed-model NAME` | the same model | The model that turns text into numbers for a search |
+| `--dry-run` | off | Show the list and stop |
 
-Exit codes: `0` every entry answered 2xx; `1` at least one did not (the others are still written); `2` no engine or
-bad argument. Full reference: [`docs/commands/site-tools.md`](../reference/commands/site-tools.html).
+## What happened when we ran it
 
-:::secure What it will not record
-No management-token route is in the plan and no `Authorization` header is ever sent, so no secret can end up in a
-transcript. Absolute local paths are replaced by `<models>/file` or `<local path>`. A body shortened for display (an
-embedding vector, a very long stream) carries a `note` saying exactly what was cut, and the page shows that note.
-:::
+```text
+recorded runtime-models: GET /v1/models -> 200 in ... ms
+...
+14/14 recorded with a 2xx status
+```
+
+A status that begins with 2 means "worked". Without a runtime it stopped with `no runtime answers at ...`. The exit code
+is 0 when all worked, 1 when one failed, and 2 without a runtime or model.
+
+This is one of the recordings that the site shows:
+
+```gen transcript id=runtime-version
+```
+
+## How it works
+
+1. It sends one request after the other, so that they do not slow each other down.
+2. For `inject-chat` it also sends a message [into the running answer](inject-shell.html) and records both.
+3. It cuts very long replies and says so in a note. It replaces file paths of your home folder (CWE-200).
+4. Each reply becomes one file, named after its entry.
+
+It asks only your own computer, at a fixed address (CWE-918), and never sends a password or a secret.
+
+## The source
 
 ```gen source path=site/tools/capture.mjs lang=javascript
 ```
+
+:::honest What to know
+- The list holds only requests to the runtime. The script has an address for the proxy, but no entry uses it.
+- Recordings grow old. The ones on this site are from 1 December 2026, and newer versions send more fields.
+:::
+
+Next: [all examples](index.html).

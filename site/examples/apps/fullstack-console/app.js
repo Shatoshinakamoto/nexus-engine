@@ -53,7 +53,7 @@ const chatHistory = [];
 let streamController = null;
 
 /**
- * Sample structured diagnostic report (> 350 tokens) so clicking "Ingest into Airlock"
+ * Made-up sample report (> 350 tokens; none of its values was measured) so clicking "Ingest into Airlock"
  * exceeds the proxy's default 250-token threshold and produces a real Intercepted
  * artifact_id + compact Concept Map ready for lines:/jsonpath:/regex: slice queries.
  */
@@ -376,7 +376,8 @@ async function checkDualHealthAndModels() {
   const rtOk = rtHealth.status === 'fulfilled';
   const pxOk = pxHealth.status === 'fulfilled';
   if (rtOk && pxOk) {
-    say(statusEl, 'Both nexus-runtime (:11436) and nexus-proxy (:11435) responded.', 'ok');
+    // Name the addresses that were really asked, because both fields can be changed.
+    say(statusEl, `Both answered: nexus-runtime at ${rtBase} and nexus-proxy at ${pxBase}.`, 'ok');
   } else if (rtOk || pxOk) {
     say(statusEl, `${rtOk ? 'Runtime' : 'Proxy'} is reachable; ${rtOk ? 'proxy' : 'runtime'} is not responding. Start the missing service to exercise every panel.`, 'warn');
   } else {

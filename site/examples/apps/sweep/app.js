@@ -3,7 +3,8 @@
  *
  * Protocol
  *   POST /v1/nexus/sweep/run
- *     {"model","question","text","slice_chars", "options":{mode, order, slices_per_cycle, max_cycles}, "state"?}
+ *     {"model","question","text","slice_chars", "options":{mode, order, slices_per_cycle, max_cycles, cycles?}, "state"?}
+ *     (`cycles` is the fixed number of cycles; the runtime wants it for the mode `cycles` only)
  *   -> {"model", "report":{status, answer:{text,evidence,slice_id,cycle,confirmed,votes}|null,
  *        unverified_candidate, cycles:[{cycle,slice_ids,outcome,answer,prompt_tokens,generated_tokens,ms}],
  *        slices_total, slices_visited, coverage, prompt_tokens_total, generated_tokens_total, total_ms, state},
@@ -104,6 +105,9 @@ async function run(state) {
       max_cycles: int('maxCycles', 1, 64, 6),
     },
   };
+  // The mode `cycles` runs a fixed number of cycles and the runtime refuses it without that number (HTTP 400). The
+  // field "Max cycles" gives it, already clamped above (CWE-20).
+  if (body.options.mode === 'cycles') body.options.cycles = body.options.max_cycles;
   if (state) body.state = state;
   else cycleRows = [];
   $('run').disabled = true;

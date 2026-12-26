@@ -1,71 +1,86 @@
 ---
-title: "Hello: list models and ask one question"
-description: "The smallest real web page for NEXUS: two fetch() calls, GET /v1/models and POST /v1/chat/completions."
+title: Hello: list models and ask one question
+description: The smallest finished web page for NEXUS, with its whole source. It lists your models, asks one of them a question and shows the answer.
 group: Web pages that call the engine
 order: 10
+status: partial
+status_note: Tested in Chromium on Linux against the runtime with a small model (archived run) and again with a fresh build. Windows, Mac and other browsers were not tried.
+ref: docs/features/nexus-runtime.md
 ---
 # Hello: list models and ask one question
 
-The smallest useful page: it asks the runtime which models it can serve, then sends one question and shows the
-answer and the raw JSON. Two HTTP calls, about 120 lines of commented JavaScript, no libraries.
+:::plain In plain English
+This page is the finished version of the page from the tutorial. You choose a model from a list, write a question and
+get an answer from your own computer. It is a good first piece to take apart, like a simple radio with an open back: two
+requests, one HTML file, one JavaScript file, one style file and no library.
+:::
 
-[Open the page](../examples/apps/hello/) (it only talks to an engine when you serve it from your own computer; see
-[how to run](./index.html#how-to-run-any-of-the-web-pages)). Follow the step-by-step version in the tutorial
-[Your first web page that calls NEXUS](../tutorials/web-page-hello.html).
+[The page](../examples/apps/hello/) opens here too, but it gets no answers on a public website. Start it from your own computer.
+The tutorial [Your first web page that calls NEXUS](../tutorials/web-page-hello.html) builds a smaller version step by step.
+
+## How to start it
+
+1. Start the runtime with a model: [Start the NEXUS runtime](../tutorials/run-the-runtime.html).
+2. With the source code, go to the folder of the page. Without it, copy the source below into `index.html` and `app.js`
+   in an empty folder, and save [style.css](../examples/apps/hello/style.css) beside them.
+3. Start a small web server there (on Windows, `py` in place of `python3`):
+
+```sh
+cd site/examples/apps/hello
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+4. Open `http://127.0.0.1:8080/`, press **List models**, then **Ask**.
 
 ## What happened when we ran it
 
-Driven in Chromium by a test script against the runtime serving `qwen2.5-0.5b-instruct-q4_k_m` (4-core cloud CPU):
+A test script used the page in Chromium with the model Qwen2.5 0.5B, on a cloud computer with four processor cores
+([the run](repo:HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md)). The question was "In one sentence, what is a context window?":
 
-> Done in 3379 ms · 39 prompt tokens, 22 generated.
+> Done in 2721 ms · 39 prompt tokens, 22 generated.
 >
 > A context window is a small area within a larger window that displays information related to the current focus or
 > query.
 
-:::honest The answer is wrong, and that is real
-A 0.5-billion-parameter model confused the AI term with a window on screen. That is what this model really said at
-temperature 0; we did not edit it. Larger models answer this correctly. The page shows whatever your model returns.
-:::
+The answer is wrong. For a language model, the context window is the amount of text it can look at in one go. The small model
+confused it with a window on the screen. We left it as it was.
 
-The same two requests, recorded from the runtime:
+We also tried what goes wrong:
 
-```gen transcript id=runtime-models
+| What we did | What the page says |
+|---|---|
+| Entered `http://example.com:11436` | "Use http://127.0.0.1:<port> or http://localhost:<port>." Nothing is sent |
+| Entered an address where no runtime listens | "Could not reach the runtime. Is it running, and is this page served from 127.0.0.1 or localhost?" |
+
+## How it works
+
+```mermaid alt="The page asks the runtime for the models, then sends the question and shows the answer as plain text"
+flowchart LR
+  A["Check the address"] --> B["GET /v1/models"]
+  B --> C["Fill the list"]
+  C --> D["POST /v1/chat/completions"]
+  D --> E["Show the answer as plain text"]
 ```
 
-```gen transcript id=chat-basic
-```
+- `checkedBase` accepts only `http` addresses of your own computer, so your question cannot go somewhere else by a typing
+  mistake (CWE-918).
+- `getJson` sends a request with a time limit and turns errors into sentences.
+- The answer is written with `textContent`. If a model writes HTML or a script, you see it as text and nothing runs (CWE-79).
 
-## The page
+## The source
 
 ```gen source path=site/examples/apps/hello/index.html lang=html
 ```
 
-## The JavaScript
-
 ```gen source path=site/examples/apps/hello/app.js lang=javascript
 ```
 
-## How it works
+:::honest What it does not do
+- It keeps no conversation and shows the answer only when it is complete. [Streaming chat](chat-stream.html) does both.
+- Answers are cut after 96 tokens (`max_tokens` in the source). The box with the whole answer then says
+  `"finish_reason": "length"`.
+- It gives up after two minutes. A big model on a slow computer can need longer.
+- Tried only in Chromium on Linux.
+:::
 
-```mermaid alt="The hello page calls the runtime twice"
-sequenceDiagram
-    participant B as Browser page (127.0.0.1:8080)
-    participant R as NEXUS runtime (127.0.0.1:11436)
-    B->>B: checkedBase(): loopback http only
-    B->>R: GET /v1/models (Origin: http://127.0.0.1:8080)
-    R-->>B: 200 {"data":[{"id":"qwen2.5-0.5b-instruct-q4_k_m"}, ...]} + Access-Control-Allow-Origin
-    B->>R: POST /v1/chat/completions {model, messages, max_tokens: 96, temperature: 0}
-    Note over R: loads the GGUF on first use (direct loading), runs the model
-    R-->>B: 200 {"choices":[{"message":{"content":"..."}}], "usage":{...}, "nexus_telemetry":{...}}
-    B->>B: textContent = content (never innerHTML)
-```
-
-The browser sends a CORS preflight (`OPTIONS`) before the `POST` because the body is JSON. The runtime answers the
-preflight with `Access-Control-Allow-Methods: GET, POST, OPTIONS` and `Access-Control-Allow-Headers: Content-Type,
-Authorization`, but only echoes `Access-Control-Allow-Origin` for a localhost origin.
-
-## Change it
-
-- Ask with the Ollama shape instead: `POST /api/chat` with `{"model", "messages", "stream": false}` returns
-  `{"message":{"content"}}`. See [the transcript](../api/runtime.html).
-- Raise `max_tokens` for longer answers; the runtime also reports `nexus_telemetry.tokens_per_sec` and `ttft_ms`.
+Next: [Streaming chat window](chat-stream.html).

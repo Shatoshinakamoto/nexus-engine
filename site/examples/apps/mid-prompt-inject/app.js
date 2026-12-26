@@ -8,7 +8,7 @@
  *     lines : {"done":false,"message":{"content":"<piece>"}}
  *     last  : {"done":true,"nexus_injections_applied":[<token index>, ...], ...}
  *   POST /v1/nexus/sessions/<id>/inject {"content":"...","as":"user_turn"|"text"}
- *     -> 200 when queued; 404 (same answer for unknown, malformed and finished ids) when the stream ended.
+ *     -> 202 when queued; 404 (same answer for unknown, malformed and finished ids) when the stream ended.
  *
  * Security controls
  *   - CWE-918: loopback-only engine address.

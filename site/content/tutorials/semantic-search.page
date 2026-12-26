@@ -1,65 +1,141 @@
 ---
-title: Search by meaning with embeddings
-description: Turn text into vectors with /v1/embeddings, rank by cosine similarity in the browser, and learn when a chat model's embeddings are good enough.
+title: Search your own notes by meaning
+description: Turn notes and a question into lists of numbers with a small search model on your own computer, and let a web page show the notes that fit best.
 group: Build with the API
 order: 40
+status: partial
+status_note: All steps ran on Linux with a fresh build and Chromium, the requests also with the public download. The PowerShell line ran on Linux. Windows and Mac were not tried.
+ref: docs/features/native-embeddings.md
 ---
-# Search by meaning with embeddings
-
-An embedding is a list of numbers that stands for the meaning of a piece of text. Texts about the same thing get
-vectors that point in similar directions. You will embed notes, embed a question, and rank the notes. The finished
-page is the [semantic search example](../examples/semantic-search.html).
+# Search your own notes by meaning
 
 :::plain In plain English
-Imagine every sentence as an arrow in a space with hundreds of directions. Sentences that mean similar things point
-roughly the same way. To search, you draw the arrow for your question and pick the notes whose arrows point closest to
-it, even if they use different words.
+A normal search looks for the same letters. A search by meaning finds the note about an unpaid bill when you ask for late
+payments. A small model gives every text a place, like a pin on a map: texts about similar things lie close together.
+Your question gets a pin too, and the nearest notes win. At the end you have a web page that does this with your own
+notes, and nothing leaves your computer.
 :::
 
-::::step Embed some text
-```live POST runtime /v1/embeddings id=embeddings
-{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+## What you need
+
+- A running runtime and the folder `models`, from [Start the NEXUS runtime](run-the-runtime.html).
+- Python 3 and a browser, as in [Your first web page](web-page-hello.html).
+
+::::step Get a model made for search
+A chat model writes text. An **embedding model** only turns text into numbers. This one, all-MiniLM-L6-v2, has only 25 MB
+and was made for English:
+
+:::tabs
+@tab Linux or macOS
+```sh
+curl -L -o ~/models/all-MiniLM-L6-v2-Q8_0.gguf https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/main/all-MiniLM-L6-v2-Q8_0.gguf
+```
+@tab Windows (PowerShell)
+```powershell
+curl.exe -L -o $HOME\models\all-MiniLM-L6-v2-Q8_0.gguf https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/main/all-MiniLM-L6-v2-Q8_0.gguf
+```
+:::
+
+The runtime finds the new file by itself, without a restart. `http://127.0.0.1:11436/v1/models` now lists
+`all-MiniLM-L6-v2-Q8_0`.
+::::
+
+::::step Turn text into numbers
+:::tabs
+@tab Linux or macOS
+```sh
+curl http://127.0.0.1:11436/v1/embeddings -H "Content-Type: application/json" -d '{
+  "model": "all-MiniLM-L6-v2-Q8_0",
   "input": ["The invoice is overdue.", "Water the tomato plants."]
-}
+}'
 ```
-
-Each item in `data` has an `embedding` of 896 numbers for this model (its hidden size). The recorded block shows the
-first 6 of each to keep the page readable. `nexus_embedding_space` names the space (model, pooling, normalisation),
-so you never compare vectors from two different models by mistake.
-::::
-
-::::step Queries and passages
-Some embedding models expect a different prefix for questions and for documents. Send `"prompt_variant": "query"` for
-the question and `"passage"` (the default) for the notes; the runtime applies the model's own prefixes when it has
-them, and the answer's `nexus_embedding_space.prompt_variant` tells you which was used.
-::::
-
-::::step Rank in the browser
-```gen source path=site/examples/apps/semantic-search/app.js from=37 to=68 lang=javascript
+@tab Windows (PowerShell)
+```powershell
+$body = '{"model": "all-MiniLM-L6-v2-Q8_0", "input": ["The invoice is overdue.", "Water the tomato plants."]}'
+$answer = Invoke-RestMethod http://127.0.0.1:11436/v1/embeddings -Method Post -ContentType "application/json" -Body $body
+$answer.data[0].embedding.Count
 ```
-::::
-
-## The math
-
-$$\text{score}(q, d) = \cos(\mathbf e_q, \mathbf e_d) = \frac{\mathbf e_q \cdot \mathbf e_d}{\lVert \mathbf e_q\rVert\,\lVert \mathbf e_d\rVert}$$
-
-The runtime builds each vector by **mean pooling**: it runs the text through the model and averages the last
-layer's hidden state over the $T$ tokens, $\mathbf e = \frac{1}{T}\sum_t \mathbf h_t$, then scales it to length 1. With
-unit vectors the cosine is a plain dot product, which is what the page computes.
-
-```mermaid alt="Embedding pipeline"
-flowchart LR
-    T[Text] --> K[Tokenizer] --> M[Model layers] --> H["Hidden states h1..hT (896 each)"] --> P[Mean] --> N[Scale to length 1] --> E[Embedding]
-```
-
-## Our result
-
-Question "Which payments are late?" over eight notes: the two notes about unpaid bills scored 0.302 and 0.271; the
-next note scored 0.190. Neither top note contains the words "payments" or "late".
-
-:::honest Limits
-The runtime's embeddings come from whatever model you load. A small chat model gives rough rankings with scores close
-together; a model trained for embeddings (for example a sentence-transformers model) separates topics far better.
-Cosine scores from different models are not comparable.
 :::
+
+You get a long list of numbers for each text, 384 with this model. This list is the **embedding**, the place of the pin. On
+Windows you see only the count. We got:
+
+```text
+{"data":[{"embedding":[-0.079571433365345,0.034190043807029724,0.07829758524894714, ... ],"index":0, ...},
+         {"embedding":[ ... ],"index":1, ...}],
+ "model":"all-MiniLM-L6-v2-Q8_0", ... "usage":{"prompt_tokens":17,"total_tokens":17}}
+```
+
+First the runtime cuts the text into tokens (words or parts of words). It does that with the **tokenizer**, a table that each model
+brings along. `usage` counts them.
+::::
+
+::::step Open the search page
+With the source code you have the page in `site/examples/apps/semantic-search`. Without it, make an empty folder and copy
+[the source on the example page](../examples/semantic-search.html) into `index.html` and `app.js`. Save
+[style.css](../examples/apps/semantic-search/style.css) beside them. Start a web server in the folder:
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+(On Windows: `py` in place of `python3`.) Open `http://127.0.0.1:8080/`, choose `all-MiniLM-L6-v2-Q8_0`, press **Embed notes**, then **Search**. The page
+comes with eight notes. For the question "Which payments are late?" it showed us:
+
+| Score | Note |
+|---|---|
+| 0.474 | The quarterly bill from the supplier has not been paid yet. |
+| 0.410 | The invoice for March is overdue by two weeks. |
+| 0.116 | Book a table for four on Friday night. |
+
+Neither of the first two notes contains "payments" or "late". Now write your own notes, one per line.
+::::
+
+::::step See how the page ranks
+The page sends all notes in one request, then the question. For each note it works out how much the two lists of
+numbers point in the same direction. That is the score:
+
+```gen source path=site/examples/apps/semantic-search/app.js from=37 to=44 lang=javascript
+```
+
+:::math The score
+$$\text{score}(q, d) = \frac{q \cdot d}{\lVert q\rVert\,\lVert d\rVert}$$
+
+This is the **cosine similarity** of the question $q$ and the note $d$. 1 means the same direction, 0 means unrelated. The
+runtime already scales every list to length 1, so multiplying and adding is enough.
+:::
+
+The page marks the question with `"prompt_variant": "query"` and the notes with `"passage"`. Some embedding models, for example
+nomic-embed-text, want a different lead-in for the two, and the runtime then adds it. For MiniLM it changes nothing.
+::::
+
+## Why not simply use the chat model?
+
+The runtime also answers with a chat model, but then the model does not really run. It only takes the stored numbers of each
+token and averages them. That is quick and rough. We asked both "What should I do in the garden?":
+
+| Model | First note | Score of the note about the tomato plants |
+|---|---|---|
+| all-MiniLM-L6-v2 | Remember to water the tomato plants every evening. | 0.382, first place |
+| Qwen2.5 0.5B, a chat model | The flight to Lisbon leaves at 7:40 from gate 12. | 0.413, seventh of eight |
+
+In small tests on Linux with 16 pairs of question and text, [MiniLM](repo:HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md)
+put the right text first each time. The averaged numbers of
+[Gemma 3 4B](repo:HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md), a much bigger chat model, did so 11 times. The results stand in the
+logs of the two runs.
+
+## Limits in the code
+
+```gen consts names=MAX_BATCH_TEXTS,MAX_TEXT_BYTES file=crates/nexus-runtime/src/embed_rerank.rs
+```
+
+:::honest What to know
+- **Long texts are cut without a warning.** MiniLM reads only the first 512 tokens of a text. Split long notes.
+- **Compare only lists made by the same model.** Scores of different models mean different things.
+- The page takes at most 64 notes with 1,000 characters each and stores nothing. After a reload you embed again.
+- MiniLM was made for English and ignores capital letters. For other languages you need another model.
+- An embedding model cannot chat. The runtime refuses such a question.
+:::
+
+Next: [the example page with the whole source](../examples/semantic-search.html), or
+[search with memory and documents](../learn/memory-and-learning.html).

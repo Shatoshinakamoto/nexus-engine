@@ -3,7 +3,7 @@
  *
  * Protocol
  *   POST /v1/embeddings {"model","input":[...], "prompt_variant":"passage"|"query"}
- *     -> {"data":[{"index":i,"embedding":[f32,...]}], "usage":{...}, "nexus_embedding_space":"..."}
+ *     -> {"data":[{"index":i,"embedding":[f32,...]}], "usage":{...}, "nexus_embedding_space":{...}}
  *   Notes are embedded as passages, the question as a query (the runtime applies the model's
  *   query/passage prompts when the model has them).
  *

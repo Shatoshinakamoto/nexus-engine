@@ -166,13 +166,18 @@ $('send').addEventListener('click', async () => {
         }
       }
     }
+    // A failure after the stream has started arrives with HTTP 200 and only this mark in the last event, so without
+    // this check a broken turn would look finished and an empty answer would be sent back with the next question.
+    if (finish === 'error') throw new Error('The runtime could not finish this answer. Possible reasons: the conversation is too long for the model, or this model cannot chat.');
+    if (finish === 'content_filter') throw new Error('The content check of the runtime stopped this answer.');
     history.push({ role: 'assistant', content: answer });
     const total = performance.now() - t0;
     say(`Finished (${finish ?? 'stream closed'}) · first words after ${Math.round(firstMs ?? total)} ms · ${events} events in ${(total / 1000).toFixed(1)} s.`, 'ok');
   } catch (e) {
     if (e.name === 'AbortError') {
       // Keep what arrived so far; the runtime stops generating when the connection closes.
-      if (answer) history.push({ role: 'assistant', content: answer });
+      // Stopped before the first words: take the question back too, or the next turn would send two in a row.
+      if (answer) history.push({ role: 'assistant', content: answer }); else history.pop();
       say('Stopped.', '');
     } else {
       history.pop(); // the user turn did not get an answer; do not resend it next time

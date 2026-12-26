@@ -1,21 +1,134 @@
 ---
 title: Your first chat request
-description: Ask the runtime a question with curl and with the browser panel, in the OpenAI shape and the Ollama shape, and read the timing it reports.
+description: Ask your own runtime a question from the terminal, in the OpenAI and in the Ollama form, and learn to read the answer and its timing.
 group: First steps
 order: 20
+status: partial
+status_note: All requests ran on a Linux cloud computer against a fresh build and the public download. The PowerShell lines ran in PowerShell 7 on Linux, not on Windows.
+ref: docs/features/nexus-runtime.md
+lab: prompt-reuse
 ---
 # Your first chat request
 
-The runtime speaks two common API shapes, so most existing tools work with it unchanged: OpenAI's
-`/v1/chat/completions` and Ollama's `/api/chat` and `/api/generate`.
-
 :::plain In plain English
-You send a list of messages ("user said this"), the runtime sends back the model's reply. `max_tokens` limits how
-long the reply can be. `temperature: 0` makes the model pick its most likely word every time, so the same question
-gives the same answer.
+You send a short text message with your question to the runtime on your own computer, and it sends a message with the
+answer back. It is like filling in a form: every field has a fixed name. Two forms are common in the AI world, one from
+OpenAI and one from Ollama. The runtime understands both, so many programs made for them can talk to it. At the end you
+can fill in both forms and read how long the answer took.
 :::
 
-::::step OpenAI shape
+## What you need
+
+- A running runtime with the small model, from [Start the NEXUS runtime](run-the-runtime.html).
+- A second terminal window.
+
+::::step Ask in the OpenAI form
+:::tabs
+@tab Linux or macOS
+```sh
+curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "messages": [{"role": "user", "content": "What is the capital of France?"}],
+  "max_tokens": 32,
+  "temperature": 0
+}'
+```
+@tab Windows (PowerShell)
+```powershell
+$body = '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "max_tokens": 32, "temperature": 0,
+  "messages": [{"role": "user", "content": "What is the capital of France?"}]}'
+Invoke-RestMethod http://127.0.0.1:11436/v1/chat/completions -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 5
+```
+:::
+
+- **model**: a name from the list at `http://127.0.0.1:11436/v1/models`.
+- **messages**: the conversation. `user` is you, `assistant` is the model, `system` is a general instruction.
+- **max_tokens**: the longest answer you accept. A **token** is a word or a part of a word. Without this line the
+  limit is 2048, and more than 4096 is refused.
+- **temperature**: how much chance plays a part in the choice of the next word. With 0 the model always takes the most
+  likely one.
+::::
+
+::::step Read the answer
+This is what we got. `curl` prints it in one long line; here it has line breaks, and `...` marks what we left out:
+
+```text
+{"choices": [{"finish_reason": "stop", "index": 0,
+              "message": {"content": "The capital of France is Paris.", "role": "assistant"}}],
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "nexus_telemetry": {"cached_prompt_tokens": 0, "kv_cache_bytes": 1056768, "ttft_ms": ...,
+                     "total_ms": ..., "tokens_per_sec": ..., ...},
+ "usage": {"completion_tokens": 7, "prompt_tokens": 36, "total_tokens": 43}, ...}
+```
+
+The answer is `choices`, `message`, `content`. `finish_reason` says why it ended: `stop` means the model was done, `length` means
+your `max_tokens` cut it off.
+::::
+
+::::step Read the timing
+`nexus_telemetry` is an addition of NEXUS. Times are in thousandths of a second (ms):
+
+| Field | Meaning |
+|---|---|
+| `ttft_ms` | Time to the first token: reading your question and choosing the first word. Loading the model is not counted |
+| `total_ms` | Time for the whole answer |
+| `tokens_per_sec` | Tokens of the answer divided by `total_ms`. The time for reading the question is included, so short answers look slow |
+| `cached_prompt_tokens` | How many tokens of your question the runtime still had in memory from before |
+| `kv_cache_bytes` | Memory for its notes about this conversation |
+
+Send the same question again. `cached_prompt_tokens` was now 32 of 36 for us, and `ttft_ms` was smaller. The runtime
+[remembers the beginning of earlier questions](../lab/prompt-reuse.html). The public download
+does this too, but does not show this field.
+
+We left the times out above, because they differ on every computer. The recorded answer at the end of this page shows
+real ones.
+::::
+
+::::step Ask in the Ollama form
+On Windows, use the lines of step 1: put the text between the quotes into `$body` and change the address.
+
+```sh
+curl http://127.0.0.1:11436/api/chat -H "Content-Type: application/json" -d '{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "messages": [{"role": "user", "content": "What is the capital of France?"}],
+  "options": {"num_predict": 32, "temperature": 0}
+}'
+```
+
+```text
+{"done": true, "done_reason": "stop", "message": {"content": "The capital of France is Paris.", "role": "assistant"},
+ "prompt_eval_count": 36, "prompt_eval_duration": ...,
+ "eval_count": 7, "eval_duration": ..., "total_duration": ..., ...}
+```
+
+Here `num_predict` is the longest answer. Durations are in billionths of a second, as in Ollama, so 500000000 is half a second. `prompt_eval` is
+the question, `eval` the answer. The public
+download gives only `total_duration` of these times.
+::::
+
+::::step Ask a follow-up question
+The runtime does not remember your conversation. You send the earlier messages along each time:
+
+```sh
+curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "messages": [
+    {"role": "user", "content": "What is the capital of France?"},
+    {"role": "assistant", "content": "The capital of France is Paris."},
+    {"role": "user", "content": "How many people live there?"}
+  ],
+  "temperature": 0
+}'
+```
+
+The model answered: "As of 2023, the population of Paris is approximately 2.2 million people." It could know what
+"there" means only from the earlier messages.
+::::
+
+## Without a terminal
+
+If you opened this site [from your own computer](index.html), this panel sends a question to your runtime:
+
 ```live POST runtime /v1/chat/completions id=chat-basic
 {
   "model": "qwen2.5-0.5b-instruct-q4_k_m",
@@ -25,50 +138,16 @@ gives the same answer.
 }
 ```
 
-Read the answer at `choices[0].message.content`. NEXUS adds `nexus_telemetry`:
+The recorded answer is wrong. A context window is the amount of text that a model can look at in one go. The small model
+describes a window on a screen.
 
-| Field | Meaning |
-|---|---|
-| `ttft_ms` | Time to first token: loading the prompt (prefill) plus the first step |
-| `tokens_per_sec` | Generated tokens per second after the first |
-| `kv_cache_bytes` | Memory the attention cache used for this request |
-| `active_param_ratio` | Share of the weights used per token (below 1.0 for mixture-of-experts or gated runs) |
+:::honest What can go wrong, and what is different
+- **Error 415**, "Expected request with `Content-Type: application/json`": the part after `-H` is missing.
+- **Error 404**, "Model not found": the name is not in the list.
+- **Small models state wrong things in a confident tone.** Check what matters.
+- `/api/chat` sends the whole answer at once unless you write `"stream": true`. Ollama itself sends it piece by piece unless you
+  write `false`. A program that relies on that has to be told.
+- Nothing on this page was tried on a Windows PC or a Mac.
+:::
 
-The 0.5B model's answer is wrong (it describes a screen window). We kept it: it is what the model said.
-::::
-
-::::step Ollama shape
-```live POST runtime /api/chat id=ollama-chat
-{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "stream": false,
-  "messages": [{ "role": "user", "content": "Reply with one word: what colour is the sky on a clear day?" }],
-  "options": { "num_predict": 8, "temperature": 0 }
-}
-```
-
-Ollama tools (and anything built for them) can point at `http://127.0.0.1:11436` directly.
-::::
-
-::::step Plain completion
-```live POST runtime /api/generate id=ollama-generate
-{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "stream": false,
-  "prompt": "The capital of France is",
-  "options": { "num_predict": 8, "temperature": 0 }
-}
-```
-::::
-
-::::step The same with curl
-```sh
-curl -s http://127.0.0.1:11436/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"qwen2.5-0.5b-instruct-q4_k_m","messages":[{"role":"user","content":"Hello"}],"max_tokens":32}'
-```
-
-Every panel also has **Copy as curl**.
-::::
-
-Next: [Your first web page that calls NEXUS](web-page-hello.html).
+Next: [your first web page that calls NEXUS](web-page-hello.html), or [show the answer word by word](streaming-chat.html).

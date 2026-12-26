@@ -1,85 +1,156 @@
 ---
-title: Blind Fact Vault & Embodied Faculties (EMB-17..34)
-description: Store sensitive personal or workspace facts in AES-256-GCM encrypted fields, enforce allow-list/ask-first/daily-cap policies, fill forms blindly with {vault:name} handles, and inspect Part-2 embodied faculties.
+title: Fill in a form without showing the model your data
+description: Keep personal facts in an encrypted store on your computer, let a model say which fact belongs in which field, and let a separate program put the real values in. What works, what is missing and what was tested.
 group: Advanced runtime
 order: 52
+status: partial
+status_note: The request to the model ran on a Linux cloud computer. The program for the store is not in the download and was not built for this page. Its steps come from the source code and from archived tests on Linux and Windows.
+ref: docs/features/embodied-databases.md, docs/commands/nexus-embodb.md, docs/research/emb17-vault-study.md
+lab: embodied-databases
 ---
-# Blind Fact Vault & Embodied Faculties (EMB-17..34)
-
-This tutorial walks through **`nexus-embodb`'s Blind Fact Vault (`EMB-17`)** and **Part-2 everyday-task faculties (`EMB-18..34`)**, showing how an agent can complete real workflows without ever seeing your raw secrets or personal data in its prompt or output.
+# Fill in a form without showing the model your data
 
 :::plain In plain English
-Normally, asking an AI to fill out a form or reference an account means pasting sensitive details into the prompt—where the model can repeat or leak them. With `EMB-17`, raw values live encrypted with AES-256-GCM inside your local `nexus-embodb` database. The model only ever sees opaque handles like `{vault:billing_email}` and policy rules (`allow-list`, `ask-first`, `daily-cap`). The runtime substitutes the real value only at the final verified sink—never in model context.
+At the end a model has filled in a form for you without seeing your name or your address. Think of a helper who sorts
+sealed envelopes. On each envelope stands only what is inside, such as "surname". The helper says which envelope belongs to
+which field of the form. You open the envelopes yourself. The store with the envelopes is called a **vault**.
 :::
 
-## 1. Explore the architecture in the 3D Visual Lab
+## What you need
 
-Open the interactive Visual Lab scene to see how the Blind Fact Vault plugs into the Screen Atlas, Task Ledger, and Code Graph on one SHA-256 spine:
+- A running runtime with the small model, from [Start the NEXUS runtime](run-the-runtime.html).
+- The **source code** of NEXUS and Rust, from the building step of the same page. The program for the vault, `nexus-embodb`,
+  is not in the download.
 
-- [Embodied Intelligence Databases (`EMB-1..34`)](../lab/embodied-databases.html)
-- [Experience Memory & Undo Sagas](../lab/experience-memory.html)
-- [SQLite-NX Cognitive Workspace](../lab/sqlite-nx-cognitive-workspace.html)
+| Part | State |
+|---|---|
+| Model chooses the fields | Works. We ran this step |
+| `nexus-embodb` with the vault commands | Must be built. Not run for this page, but tested before, see the end |
+| Typing the values into a web page | **Does not exist.** No NEXUS program takes values from the vault: not the desktop app, not the browser agent, not the runtime. You copy the finished text |
 
-## 2. Store encrypted facts with explicit policies (`vault-put`)
+::::step Let the model choose the fields
+In a second terminal window, define a short helper that sends a request:
 
+:::tabs
+@tab Linux or macOS
 ```sh
-# Store an AES-256-GCM encrypted fact with an allow-list and daily usage cap
-nexus-embodb vault-put \
-  --db ./state/embodb.sqlite \
-  --name billing_email \
-  --policy allow-list \
-  --allow-domain example.org \
-  --daily-cap 3
-
-# Store a high-sensitivity field that always requires human confirmation
-nexus-embodb vault-put \
-  --db ./state/embodb.sqlite \
-  --name tax_id \
-  --policy ask-first
+ask() { curl -s "http://127.0.0.1:11436$1" -H "Content-Type: application/json" -d "$2"; echo; }
 ```
-
-## 3. Let the model inspect handles—never values (`vault_list` / `vault_check`)
-
-Over MCP, `nexus-embodb` exposes only **`vault_list`** and **`vault_check`**. Neither tool can ever return raw field values:
-
-```sh
-# List handles and active policies (values are omitted)
-nexus-embodb vault-list --db ./state/embodb.sqlite
-
-# Check whether a handle is permitted for a target form/domain
-nexus-embodb vault-check \
-  --db ./state/embodb.sqlite \
-  --name billing_email \
-  --target https://example.org/checkout
+@tab Windows (PowerShell)
+```powershell
+function ask($path, $body) { Invoke-RestMethod "http://127.0.0.1:11436$path" -Method Post -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 9 -Compress }
 ```
-
-## 4. Blind form filling with `{vault:name}` handles (`vault-fill` & `vault-scan`)
-
-The model emits structured form actions containing `{vault:billing_email}`. The runtime verifies the policy, refuses bare `vault:` look-alikes, and substitutes the decrypted value only at the target sink:
-
-```sh
-# Scan an outgoing payload or model reply to confirm 0 raw vault values leaked
-nexus-embodb vault-scan --db ./state/embodb.sqlite --input ./draft-reply.txt
-
-# Execute blind substitution against an approved target
-nexus-embodb vault-fill \
-  --db ./state/embodb.sqlite \
-  --target https://example.org/checkout \
-  --template '{"email":"{vault:billing_email}"}'
-
-# Permanently forget a stored fact
-nexus-embodb vault-forget --db ./state/embodb.sqlite --name tax_id
-```
-
-In the `EMB-17` verification study (`HistoryTest/`), blind vault filling achieved **0 personal values in model output** (compared to 31 without the vault) while improving form completion from **10/12 to 11/12**.
-
-## 5. Pair with the NEXUS Ecosystem
-
-- **[NEXUS P2P Network](https://p2p-ai-docs.vercel.app/)**: Route inference across trusted federated gateways while keeping your `embodb.sqlite` vault strictly local.
-- **[NEXUS P2P IDE](https://nexus-p2p-ide-docs.vercel.app/)**: Combine read-only MCP-NX tools (`HX-17`) and diff-before-write review with local NEXUS Engine faculties.
-
-:::secure Security invariants
-- Values are encrypted at rest with **AES-256-GCM** (`CWE-312`) and never injected into model prompts or tool outputs.
-- Bare `vault:` look-alike strings without proper `{vault:name}` handles are rejected fail-closed.
-- `ask-first` and `daily-cap` policies enforce bounded, auditable use with append-only receipts (`EMB-34`).
 :::
+
+The request holds only the **names** of the stored facts and the labels of the form. It also holds one example, because this
+small model gave no usable answer without it:
+
+```sh
+ask /v1/chat/completions '{"model": "qwen2.5-0.5b-instruct-q4_k_m", "temperature": 0, "max_tokens": 120, "messages": [{"role": "system", "content": "You fill in web forms. You never see private values, only the names of stored fields. Answer with one JSON object. For each form label write the matching field as {vault:NAME}, or \"\" if none fits.\n\nExample. Stored fields: address.city, contact.phone. Form labels: Town, Telephone, Shoe size\nAnswer: {\"Town\": \"{vault:address.city}\", \"Telephone\": \"{vault:contact.phone}\", \"Shoe size\": \"\"}"}, {"role": "user", "content": "Stored fields: name.first, name.last, contact.email. Form labels: First name, Surname, Email address"}]}'
+```
+
+In the answer, `content` holds this text (there each `"` has a `\` before it):
+
+```text
+{"First name": "{vault:name.first}", "Surname": "{vault:name.last}", "Email address": "{vault:contact.email}"}
+```
+
+Each `{vault:...}` is a **handle**: a label that stands for a value. Save this one line as `form.txt` in the folder
+`nexus-engine`. Read it first. A model can choose the wrong field.
+::::
+
+::::step Build the vault program
+In the folder `nexus-engine`:
+
+```sh
+cargo build --release -p nexus-embodb --bin nexus-embodb
+```
+
+Then define a second helper. It fills in where the vault and its key are:
+
+:::tabs
+@tab Linux or macOS
+```sh
+facts() { ./target/release/nexus-embodb "$1" --vault ~/facts.db --key-dir ~/.nexus-embodb "${@:2}"; }
+```
+@tab Windows (PowerShell)
+```powershell
+function facts { $rest = @($args | Select-Object -Skip 1); .\target\release\nexus-embodb.exe $args[0] --vault $HOME\facts.db --key-dir $HOME\.nexus-embodb @rest }
+```
+:::
+
+The program makes both at the first use.
+::::
+
+::::step Store three facts
+```sh
+facts vault-put --name name.first --allow site:shop.example.com
+facts vault-put --name name.last --allow site:shop.example.com
+facts vault-put --name contact.email --allow site:shop.example.com --ask-first
+```
+
+After each line the program waits. Type the value and press **Enter**. The value is not part of the command, so it does not
+get into the history of your terminal. You do see it on the screen while you type.
+
+- `--allow` names where the value may go: `site:` with a web address, `site:*.example.com` for everything below it, or
+  `app:` with a name. You can repeat it. Every other place is refused.
+- `--ask-first` demands your yes each time.
+- `--max-per-day` limits the uses in 24 hours. Without it the limit is 20.
+
+`facts vault-list` shows the names and rules, never the values.
+::::
+
+::::step Check, then put the values in
+```sh
+facts vault-check --template form.txt --target site:shop.example.com
+facts vault-fill --template form.txt --target site:shop.example.com --approved
+```
+
+The first command shows three lists of names: `ready`, `needs_approval` and `refused`. The second one **prints your real
+data**. `--approved` is your yes for the email address. Without it you get `error: needs_approval`. With another address
+behind `--target` you get `error: not_allowed`. It fills all fields or none.
+
+Copy the values into the real form. Do not paste them into a chat.
+::::
+
+::::step Look for leaks
+```sh
+facts vault-scan --file form.txt
+```
+
+It searches a text file for your stored values and names the fields it found, under `leaked_fields`. The list should be empty.
+It finds values as you wrote them, in capital or small letters. It does not find a value that somebody wrote differently, nor
+one shorter than four characters. The file can be 64 KB long at most.
+::::
+
+## For your own agent
+
+`nexus-embodb mcp --vault FILE --vault-key-dir DIR` offers two tools over MCP, a common way to give tools to a model:
+`vault_list` and `vault_check`. There is no tool that returns a value. The filling stays with a program or person outside the
+model. See [how tool calls work](../learn/tool-calls.html).
+
+:::secure What protects the store
+- The values are encrypted with AES-256-GCM. A changed or swapped entry is noticed and refused.
+- The key is a file of its own, `embodb-vault.key`, readable only for your account. **Whoever has both files has your data**,
+  so do not keep them in the same backup.
+- The program notes each use with name, place and time, without the value.
+:::
+
+## What was tested
+
+| Test | Result |
+|---|---|
+| [Study with 12 forms](repo:HistoryTest/runs/2026-12-09_083536Z_embodb-study_5821669/RUN.md), Qwen2.5-Coder 1.5B, cloud computer, made-up data | With the vault 11 of 12 forms were right and no value appeared in the model's text. In the failed one the address stayed empty. With the data in the question, 10 of 12 were right and the values appeared 31 times |
+| [Tests of the program](repo:HistoryTest/runs/2026-12-09_083712Z_embodb_5821669/RUN.md), Linux | 57 of 57 passed |
+| [Vault and undo tests on a Windows PC](repo:HistoryTest/runs/2026-12-12_123702Z_embodb_04fb5da/RUN.md) | 28 of 28 passed, after an [earlier round](repo:HistoryTest/runs/2026-12-12_121808Z_embodb_d964cf8/RUN.md) with 2 failures |
+
+:::honest What can go wrong
+- **The model can mix up fields.** The rules decide where a value may go, not whether it is in the right field.
+- **You name the place yourself.** The program compares what you write after `--target` with the rule. It does not look at the
+  web page, so check the address in your browser.
+- **The model still learns something:** the names of your facts and the labels of the form.
+- **Other programs of your account** can read the key file. The vault does not protect you from them.
+:::
+
+Next: [the browser agent](../learn/browser-agent.html), or
+[look at the parts of this database in the lab](../lab/embodied-databases.html).

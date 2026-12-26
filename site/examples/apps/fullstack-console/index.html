@@ -104,7 +104,7 @@
       </div>
       <button id="ingestBtn" type="button">Ingest into Airlock</button>
     </div>
-    <label for="airlockPayload">Tool payload (max 100,000 chars; payloads above the proxy threshold are offloaded to SQLite and replaced with a ~30-token Concept Map)</label>
+    <label for="airlockPayload">Tool payload (max 100,000 chars; the sample text is made up). A payload above the proxy threshold is stored in SQLite and replaced with a short Concept Map</label>
     <textarea id="airlockPayload" class="mono" maxlength="100000" spellcheck="false"></textarea>
     <p id="ingestStatus" class="status" role="status"></p>
     <label>Concept Map / Airlock summary</label>
@@ -118,7 +118,7 @@
     <div class="row">
       <div>
         <label for="artifactId">Artifact ID (auto-filled after ingest)</label>
-        <input id="artifactId" maxlength="128" placeholder="art_..." autocomplete="off" spellcheck="false">
+        <input id="artifactId" maxlength="128" placeholder="64 characters, 0-9 and a-f" autocomplete="off" spellcheck="false">
       </div>
       <div>
         <label for="airlockQuery">Slice query (lines:, jsonpath:, regex:, section:)</label>

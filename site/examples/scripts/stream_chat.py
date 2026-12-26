@@ -47,8 +47,12 @@ def checked_base(raw: str) -> str:
 
 
 def safe_text(s: str) -> str:
-    """Remove terminal control characters except newline and tab (CWE-117 / CWE-150)."""
-    return "".join(ch for ch in s if ch in "\n\t" or ch >= " ")
+    """Remove terminal control characters except newline and tab (CWE-117 / CWE-150).
+
+    SECURITY: this covers 0x00-0x1F, DEL (0x7F) and the second control range 0x80-0x9F, because some terminals
+    read U+009B like the start of an escape sequence.
+    """
+    return "".join(ch for ch in s if ch in "\n\t" or (ch >= " " and not "\x7f" <= ch <= "\x9f"))
 
 
 def main() -> int:
@@ -108,7 +112,7 @@ def main() -> int:
         print(f"\n\n[{model}] first text after {first or total:.2f} s, {events} events, {total:.2f} s total", file=sys.stderr)
         return 0
     except urllib.error.HTTPError as e:
-        print(f"stream_chat.py: HTTP {e.code}: {e.read(300).decode('utf-8', 'replace')}", file=sys.stderr)
+        print(f"stream_chat.py: HTTP {e.code}: {safe_text(e.read(300).decode('utf-8', 'replace'))}", file=sys.stderr)
         return 1
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         print(f"stream_chat.py: could not reach the runtime at {base}: {e}", file=sys.stderr)

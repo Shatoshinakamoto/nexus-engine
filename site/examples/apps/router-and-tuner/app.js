@@ -1,7 +1,7 @@
 /**
  * File: site/examples/apps/router-and-tuner/app.js
  * Purpose: Zero-mock browser controller for the NEXUS MCP Tool Router,
- *          Speculative Decoding Prompt-Lookup Preview, N9/M9 Hardware Roofline
+ *          Speculative Decoding Prompt-Lookup Preview, Hardware Roofline
  *          Device Tuner, and Live Runtime Config Inspector.
  * Inputs:  User-entered loopback URLs for nexus-proxy (:11435) and nexus-runtime (:11436),
  *          an optional memory-only management Bearer token, semantic routing queries,
@@ -31,7 +31,12 @@ const MAX_RAW_CHARS = 32768;
 const MAX_PROMPT_TOKENS = 8192;
 const MAX_CONTINUATION_TOKENS = 512;
 const MAX_TOKEN_ID = 500000;
-const ALLOWED_MODES = new Set(['standard', 'airllm', 'slice_swarm', 'rubiks']);
+/**
+ * The modes that `preferred_mode` may hold: exactly the names of `ModelExecutionMode` in
+ * crates/nexus-runtime/src/hardware.rs. The runtime refuses any other name with HTTP 422.
+ * SECURITY: allow-list, so a changed page cannot send free text here (CWE-20).
+ */
+const ALLOWED_MODES = new Set(['standard_proxy', 'native_nexus', 'mamba_hybrid', 'fourth_mode']);
 
 const $ = (id) => document.getElementById(id);
 
