@@ -145,6 +145,38 @@ Run: [`2026-12-26_142219Z_claude-rust_cd9490f`](../HistoryTest/runs/2026-12-26_1
 - "Fair" order: a lease that ran out counts only up to its end, not up to the moment someone opened the store again.
 - Evidence: `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 
+## 2026-12-26 - Local merge queue for many threads (SHP-24)
+
+### Added
+- [Merge queue](features/merge-queue.md): threads offer exact commits, NEXUS merges them in private, runs one approved check
+  for the whole group and returns only the offer that breaks it (with the end of the output) or conflicts (with the files).
+  The person lands the rest on the local branch and gets the push command. Nothing is pushed.
+- `nexus-develop queue offer|list|run|land|withdraw` ([options](commands/nexus-develop.md#queue-local-merge-queue-shp-24)),
+  the MCP tool `merge_queue` for a bound thread (offer, list and withdraw only) and the card Develop > Plan > Merge queue.
+
+### Changed
+- A model can no longer set or change a project's folders (`workspaces`); they decide which repositories it may offer from.
+
+### Fixed
+- `nexus explain` and the clean-tree check refuse a `.git/config` with a line that ends in a backslash. Before, the next
+  line was skipped without a check.
+
+Run: [`2026-12-26_142517Z_develop-queue_4d7f852`](../HistoryTest/runs/2026-12-26_142517Z_develop-queue_4d7f852/RUN.md) (pass).
+
+## 2026-12-26 - Develop events: scripts, agents and the window wait for changes instead of polling (SHP-13)
+
+### Added
+- [Develop events](features/develop-events.md): every change of the board, the coordinator store or the merge queue writes
+  one line with a cursor (`INSTANCE:SEQ`), ids and an action name, no texts.
+- `nexus-develop events list|wait` ([options](commands/nexus-develop.md#events-wait-for-a-change-shp-13)) with exit codes for
+  scripts, and the MCP tool `events_wait` for a bound thread (own project only).
+- The Develop page, the Coordinator panel and the Merge queue card refresh by themselves when something changes.
+
+### Changed
+- `nexus-develop runner` waits for `message` events instead of looking at the coordinator file four times a second.
+
+Run: [`2026-12-26_142517Z_develop-queue_4d7f852`](../HistoryTest/runs/2026-12-26_142517Z_develop-queue_4d7f852/RUN.md) (pass).
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

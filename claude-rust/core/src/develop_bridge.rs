@@ -186,6 +186,10 @@ impl Bridge {
             }
             // SHP-8: the Test rail panel; SHP-11: turns held after a crash. Person only (rule inside develop_terminal).
             "railGet" | "turnsHeld" | "turnsDrop" | "turnsResend" => self.develop_terminal(&action, actor, &payload).await,
+            // SHP-13, SHP-24: live refresh and the merge queue; never a model's (rule inside develop_queue).
+            "eventsWait" | "mergeQueueList" | "mergeQueueRun" | "mergeQueueLand" | "mergeQueueWithdraw" => {
+                self.develop_queue(&action, actor, &payload).await
+            }
             "checkApprove" => self.develop_check_approve(&payload).await,
             "checkRun" => self.develop_check_run(&payload, false).await,
             "creditScan" => self.develop_credit_scan(&payload).await,
@@ -282,7 +286,7 @@ impl Bridge {
         }
         let store = self.develop_store();
         let p2 = project.clone();
-        let r = blocking(move || Ok(store.update(|b, now| develop::set_bypass(b, &p2, minutes, now)))).await?;
+        let r = blocking(move || Ok(store.update_as(Actor::Person, "bypassSet", &p2, |b, now| develop::set_bypass(b, &p2, minutes, now)))).await?;
         self.audit(NewAuditEntry {
             action: "develop.bypassSet".into(),
             target: utf16_prefix(&project, 200),
@@ -310,7 +314,7 @@ impl Bridge {
         let store = self.develop_store();
         let id2 = id.clone();
         let r = blocking(move || {
-            Ok(store.update(|b, now| {
+            Ok(store.update_as(Actor::Model, "checkApprove", &id2, |b, now| {
                 let c = b.checks.iter().find(|c| c.id == id2).ok_or("No such check.")?;
                 // SECURITY: re-check the window under the lock (it may have closed since; CWE-367).
                 if !develop::bypass_active(b, &c.project_id, now) {
@@ -447,7 +451,7 @@ impl Bridge {
         let store = self.develop_store();
         let (id2, d2) = (id.clone(), digest.clone());
         let r = blocking(move || {
-            Ok(store.update(|b, now| {
+            Ok(store.update_as(Actor::Person, "checkApprove", &id2, |b, now| {
                 let c = b
                     .checks
                     .iter_mut()
@@ -600,7 +604,7 @@ impl Bridge {
         let store = self.develop_store();
         let (id2, run2) = (id.clone(), run.clone());
         let r = blocking(move || {
-            Ok(store.update(|b, _| {
+            Ok(store.update_as(if by_model { Actor::Model } else { Actor::Person }, "checkRun", &id2, |b, _| {
                 let c = b
                     .checks
                     .iter_mut()
@@ -1124,7 +1128,8 @@ impl Bridge {
         .await?;
         let store = self.develop_store();
         let r = blocking(move || {
-            Ok(store.update(|b, now| {
+            let pj = project.clone();
+            Ok(store.update_as(Actor::Person, "importWorkflows", &pj, |b, now| {
                 let mut added = 0usize;
                 for (file, step, cmd) in &found {
                     let (argv, _) = develop::workflow_argv(cmd);

@@ -2150,6 +2150,9 @@ mod terminal_bridge;
 // NTI-112: the Develop "Hand to a CLI worker" card; remove with its match arm in develop_bridge.
 #[path = "cli_worker_bridge.rs"]
 mod cli_worker_bridge;
+// SHP-13/SHP-24: the Develop "Merge queue" card and live refresh; remove with its match arm in develop_bridge.
+#[path = "queue_bridge.rs"]
+mod queue_bridge;
 
 // Coordinator workflows panel (plan CWF-9); remove with its two match arms to drop it.
 #[path = "coord_bridge.rs"]
@@ -4351,6 +4354,77 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
         assert_eq!(std::fs::read_to_string(&seen).unwrap().trim(), format!("sessions resend {key} --nexus-data-dir={}", s.dir.display()));
+    }
+
+    /// SHP-13, SHP-24: the merge queue card end to end with a real repository. A model reaches nothing, Land always
+    /// asks, a declined Land moves nothing, and a waiting call ends when a store changes.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn merge_queue_card_is_person_only_and_land_asks() {
+        use crate::merge_queue::{NewOffer, Queues};
+        let s = setup("bridge-queue", vec![]);
+        let repo = crate::git_run::testing::TestRepo::new(s.dir.join("repo"));
+        repo.commit("check", &[("check.sh", "[ ! -e bad ]\n")]);
+        repo.branch("good", &[("good", "x\n")]);
+        repo.branch("bad", &[("bad", "x\n")]);
+        let act = |a: &str, payload: Value| json!({"action": a, "payload": payload});
+        let id = |v: &Value| v["value"]["id"].as_str().unwrap().to_string();
+        let pj = id(&s.ok("develop.act", act("projectCreate", json!({"name": "P", "workspaces": [repo.dir]}))).await);
+        let ck = id(&s.ok("develop.act", act("checkAdd", json!({"projectId": pj, "name": "t", "argv": ["sh", "check.sh"]}))).await);
+        let store = crate::develop::DevelopStore::new(s.dir.join("develop"));
+        let open = crate::git_run::Repo::open(&repo.dir).unwrap();
+        for rev in ["good", "bad"] {
+            let n = NewOffer { project: &pj, thread: None, title: rev, rev, target: None };
+            Queues::new(store.dir()).offer(&store, &open, &n).unwrap();
+        }
+        let list = s.ok("develop.act", act("mergeQueueList", json!({"projectId": pj}))).await;
+        let key = list["value"]["queues"][0]["key"].as_str().unwrap_or_else(|| panic!("{list}")).to_string();
+        let asked = s.asked();
+        for (a, p) in [
+            ("eventsWait", json!({"timeoutSecs": 0})),
+            ("mergeQueueList", json!({"projectId": pj})),
+            ("mergeQueueRun", json!({"key": key, "checkId": ck})),
+            ("mergeQueueLand", json!({"key": key, "target": "main"})),
+            ("mergeQueueWithdraw", json!({"id": "of_0123456789abcdef"})),
+        ] {
+            let r = s.ok("develop.act", json!({"action": a, "as": "model", "payload": p})).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        for (a, p) in [
+            ("mergeQueueRun", json!({"key": "../../etc", "checkId": ck})),
+            ("mergeQueueRun", json!({"key": key, "checkId": "ck_0123456789abcdef"})),
+            ("mergeQueueRun", json!({"key": key, "checkId": ck, "target": "--x"})),
+            // Not approved yet.
+            ("mergeQueueLand", json!({"key": key, "target": "main"})),
+            ("mergeQueueWithdraw", json!({"id": "of_0123456789abcdef"})),
+            ("eventsWait", json!({"timeoutSecs": 51})),
+            ("eventsWait", json!({"after": "x"})),
+        ] {
+            let r = s.ok("develop.act", act(a, p.clone())).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a} {p}: {r}");
+        }
+        assert_eq!(s.asked(), asked, "no dialog for refused input");
+        s.answers(Some(true));
+        assert!(s.ok("develop.act", act("mergeQueueRun", json!({"key": key, "checkId": ck}))).await["error"].as_str().unwrap().contains("Approve"));
+        assert_eq!(s.ok("develop.act", act("checkApprove", json!({"id": ck}))).await["ok"], true);
+
+        // A call that waits ends with the run's events.
+        let now = s.ok("develop.act", act("eventsWait", json!({"timeoutSecs": 0}))).await["value"]["cursor"].clone();
+        let wait = act("eventsWait", json!({"after": now, "timeoutSecs": 50}));
+        let (seen, run) = tokio::join!(s.ok("develop.act", wait), s.ok("develop.act", act("mergeQueueRun", json!({"key": key, "checkId": ck}))));
+        assert_eq!(seen["value"]["events"][0]["store"], "queue", "{seen}");
+        assert_eq!((run["value"]["ready"].as_array().unwrap().len(), run["value"]["returned"].as_array().unwrap().len()), (1, 1), "{run}");
+
+        let base = repo.git(&["rev-parse", "main"]);
+        s.answers(Some(false));
+        let asked = s.asked();
+        let r = s.ok("develop.act", act("mergeQueueLand", json!({"key": key, "target": "main"}))).await;
+        assert_eq!((r["declined"].clone(), repo.git(&["rev-parse", "main"])), (json!(true), base));
+        s.answers(Some(true));
+        let r = s.ok("develop.act", act("mergeQueueLand", json!({"key": key, "target": "main"}))).await;
+        assert_eq!(s.asked(), asked + 2, "Land always asks");
+        assert_eq!(r["value"]["to"], repo.git(&["rev-parse", "main"]).as_str(), "{r}");
+        assert!(r["value"]["push"].as_str().unwrap().contains("push origin"));
     }
 
     /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a

@@ -185,27 +185,54 @@ pub fn check_repo_config(root: &Path) -> Result<(), String> {
                 .into(),
         );
     }
-    let cfg = git_dir.join("config");
-    let cmd = std::fs::symlink_metadata(&cfg).map_err(|_| "this repository has no .git/config".to_string())?;
+    check_config_file(&git_dir.join("config")).map_err(|e| match e {
+        ConfigRefusal::Unreadable(why) => format!("this repository's {why}"),
+        ConfigRefusal::Include => "this repository's .git/config includes other config files; nexus explain does not \
+                            run git there. Make the patch yourself and use --diff"
+            .into(),
+        ConfigRefusal::Key(key) => format!(
+            "this repository's .git/config sets `{key}`, which can make git start a program; nexus explain does not \
+             run git here. Make the patch yourself (git diff --unified=0 BASE HEAD > change.patch) and run \
+             nexus explain --diff change.patch"
+        ),
+    })
+}
+
+/// Why a repository config file is not trusted (each caller words its own way out).
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum ConfigRefusal {
+    /// Missing, a link, too large, or a line that is not plain config.
+    Unreadable(&'static str),
+    /// It pulls in other config files.
+    Include,
+    /// A key that is not on the allow-list (shown in safe characters).
+    Key(String),
+}
+
+/// Checks every key of a git config file against [`config_key_allowed`]. Shared with crate::git_run.
+/// Security: deny by default (CWE-94, NIST CM-7); links and big files are refused (CWE-59, CWE-400).
+pub(crate) fn check_config_file(cfg: &Path) -> Result<(), ConfigRefusal> {
+    use ConfigRefusal::Unreadable;
+    let cmd = std::fs::symlink_metadata(cfg).map_err(|_| Unreadable(".git/config is missing"))?;
     if !cmd.is_file() || cmd.len() as usize > MAX_CONFIG {
-        return Err("this repository's .git/config is a link or too large".into());
+        return Err(Unreadable(".git/config is a link or too large"));
     }
-    let text = std::fs::read_to_string(&cfg).map_err(|_| "this repository's .git/config cannot be read".to_string())?;
+    let text = std::fs::read_to_string(cfg).map_err(|_| Unreadable(".git/config cannot be read"))?;
     let mut section = String::new();
-    let mut continued = false;
     for raw in text.lines() {
         let line = raw.trim();
-        if continued {
-            // A value continued with a trailing backslash: still part of the previous key's value.
-            continued = line.ends_with('\\');
-            continue;
+        // SECURITY: a line that ends with a backslash is refused. Whether git continues it on the next line depends on
+        // quoting, escapes and comments (an escaped backslash or a comment does not continue); a wrong guess skips a key
+        // that git reads (CWE-436, CWE-94). Until 2026-12-26 such a next line was skipped unchecked.
+        if line.ends_with('\\') {
+            return Err(Unreadable(".git/config has a line that ends with a backslash"));
         }
         if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
             continue;
         }
         if let Some(rest) = line.strip_prefix('[') {
             let Some(end) = rest.find(']') else {
-                return Err("this repository's .git/config has a line it cannot read".into());
+                return Err(Unreadable(".git/config has a line it cannot read"));
             };
             let head = rest[..end].trim();
             // `[section "sub"]` or `[section.sub]` (old form): keep the section name, mark a subsection with `*`.
@@ -215,11 +242,7 @@ pub fn check_repo_config(root: &Path) -> Result<(), String> {
             };
             let name = name.to_ascii_lowercase();
             if name == "include" || name == "includeif" {
-                return Err(
-                    "this repository's .git/config includes other config files; nexus explain does not \
-                            run git there. Make the patch yourself and use --diff"
-                        .into(),
-                );
+                return Err(ConfigRefusal::Include);
             }
             section = if has_sub { format!("{name}.*") } else { name };
             // Anything after `]` on the same line is a key (allowed by git); check it too.
@@ -228,34 +251,27 @@ pub fn check_repo_config(root: &Path) -> Result<(), String> {
                 continue;
             }
             check_key_line(&section, tail)?;
-            continued = tail.ends_with('\\');
             continue;
         }
         if section.is_empty() {
-            return Err("this repository's .git/config has a key outside any section".into());
+            return Err(Unreadable(".git/config has a key outside any section"));
         }
         check_key_line(&section, line)?;
-        continued = line.ends_with('\\');
     }
     Ok(())
 }
 
-/// Checks one `key [= value]` line of section `section` (see [`check_repo_config`]).
-fn check_key_line(section: &str, line: &str) -> Result<(), String> {
+/// Checks one `key [= value]` line of section `section` (see [`check_config_file`]).
+fn check_key_line(section: &str, line: &str) -> Result<(), ConfigRefusal> {
     let key = line.split(['=', ' ', '\t']).next().unwrap_or("").to_ascii_lowercase();
     if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-        return Err("this repository's .git/config has a line it cannot read".into());
+        return Err(ConfigRefusal::Unreadable(".git/config has a line it cannot read"));
     }
     let full = format!("{section}.{key}");
     if config_key_allowed(&full) {
         Ok(())
     } else {
-        Err(format!(
-            "this repository's .git/config sets `{}`, which can make git start a program; nexus explain does not \
-             run git here. Make the patch yourself (git diff --unified=0 BASE HEAD > change.patch) and run \
-             nexus explain --diff change.patch",
-            shown(&full.replace(".*.", ".<name>."))
-        ))
+        Err(ConfigRefusal::Key(shown(&full.replace(".*.", ".<name>."))))
     }
 }
 
@@ -655,13 +671,16 @@ mod tests {
             "[extensions]\n\tpartialClone = origin\n".to_string(),
             format!("[CORE]\n\tFSMonitor = {}\n", script.display()),
             format!("[core] fsmonitor = {}\n", script.display()),
+            // The line before does not continue for git (escaped backslash, comment), so its next line is a real key.
+            format!("[core]\n\tabbrev = 12\\\\\n\tfsmonitor = {}\n", script.display()),
+            format!("[core]\n\tabbrev = 12 # x \\\n\tfsmonitor = {}\n", script.display()),
         ] {
             fs::write(&cfg, format!("{base}{planted}")).unwrap();
             fs::write(r.join(".gitattributes"), "*.rs diff=x filter=x\n").unwrap();
             fs::write(r.join("shop/src/lib.rs"), format!("{LIB}\n// changed\n")).unwrap();
             let e = run(&Source::WorkingTree { root: r.clone() }).unwrap_err();
             assert!(
-                e.contains("nexus explain") || e.contains("cannot read"),
+                e.contains("nexus explain") || e.contains("cannot read") || e.contains("backslash"),
                 "{planted}: {e}"
             );
             let e2 = run(&Source::Range {

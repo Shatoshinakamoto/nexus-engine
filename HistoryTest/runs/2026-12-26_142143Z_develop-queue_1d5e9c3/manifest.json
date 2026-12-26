@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd376c30b8d8fcb370196e1c72e6f8e11597014a35c9cadace3b9ae38863e6e5",
+   "size": 2022
+  },
+  "command.txt": {
+   "sha256": "b12b16173274a6e6457fb8c95255f1532ba77df743c05defbba6ea0f108788bf",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "5e25604217135c798a90a515c30c75977dd6b06f158f9d59872604d7807a0c94",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "bedffea6010f56c22949b180395427424155164e0eb49257fc2f8ad728ed66f1",
+   "size": 54054
+  },
+  "results/summary.txt": {
+   "sha256": "c6d628ab40c4ac83e88243538a806113b5d244821734265c24160cdc119d3da4",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "develop-queue",
+  "branch_or_pr": "claude/shp-eng-queue",
+  "collected_utc": "",
+  "commit": "1d5e9c3e4d6c7b7d6c9917e840a75729944f9790",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:21:43Z",
+  "dirty": false,
+  "duration_s": 176.8,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142143Z_develop-queue_1d5e9c3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 723,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "eng-queue",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "develop-queue",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

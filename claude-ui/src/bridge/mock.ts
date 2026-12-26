@@ -2175,6 +2175,8 @@ export function createMockBridge(): Bridge {
         return delay(mockDevelopGet(projectId));
       },
       async act(action, payload, as) {
+        // Nothing else changes the preview's board: the waiting call only waits (SHP-13).
+        if (action === "eventsWait") await new Promise((done) => setTimeout(done, Math.min(50, Number(payload.timeoutSecs) || 0) * 1000));
         const r = mockDevelopAct(action, payload, as);
         // Preview only: a run of any check stands in for the scanners writing their SARIF reports (QAH-9).
         if (action === "checkRun" && r.ok) markDemoRun();

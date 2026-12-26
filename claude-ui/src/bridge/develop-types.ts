@@ -228,7 +228,8 @@ export type DevelopAction =
   // SHP-11: turns held after a crash (claude-rust core/src/terminal_bridge.rs); person only.
   | "turnsHeld"
   | "turnsDrop"
-  | "turnsResend";
+  | "turnsResend"
+  // SHP-13: wait until a Develop store changes;
 
 /** SHP-11: one turn that was on its way when its program died (turnsHeld). */
 export interface HeldTurn {
@@ -275,6 +276,84 @@ export interface RailRun {
 export interface RailView {
   runs: RailRun[];
   run: (RailRun & { tests: RailTest[]; tail: string }) | null;
+}
+ SHP-24: the local merge queue (claude-rust core/src/queue_bridge.rs).
+  // All for the person only.
+  | "eventsWait"
+  | "mergeQueueList"
+  | "mergeQueueRun"
+  | "mergeQueueLand"
+  | "mergeQueueWithdraw";
+
+/** One change in a Develop store (claude-rust core/src/event_log.rs). */
+export interface DevEvent {
+  seq: number;
+  store: "board" | "coord" | "queue";
+  action: string;
+  project: string;
+  who: string;
+  ids: string[];
+}
+
+/** eventsWait value. `reset`: the cursor was too old, so read everything again. */
+export interface DevEvents {
+  cursor: string;
+  reset: boolean;
+  more: boolean;
+  events: DevEvent[];
+}
+
+/** One offered commit (claude-rust core/src/merge_queue.rs). `title`, `files` and `tail` are untrusted text. */
+export interface QueueOffer {
+  id: string;
+  threadId: string;
+  title: string;
+  commit: string;
+  target: string;
+  state: "waiting" | "testing" | "ready" | "landed" | "returned" | "withdrawn";
+  reason: string;
+  files: string[];
+  tail: string;
+  at: number;
+  updatedAt: number;
+}
+
+/** The merge queue of one repository, newest offer first. */
+export interface MergeQueue {
+  key: string;
+  projectId: string;
+  root: string;
+  checkId: string;
+  lastRun: string;
+  futures: { target: string; base: string; tip: string; offers: string[]; at: number }[];
+  offers: QueueOffer[];
+}
+
+/** mergeQueueList value. `sandbox`: checks run in a sandbox that limits files and network on this computer. */
+export interface MergeQueues {
+  queues: MergeQueue[];
+  sandbox: boolean;
+}
+
+/** mergeQueueRun value. */
+export interface QueueRun {
+  target: string;
+  ready: string[];
+  returned: string[];
+  waiting: string[];
+  checks: number;
+  sandbox: string;
+  note: string;
+  tail: string;
+}
+
+/** mergeQueueLand value; `push` is a command for the person, NEXUS never runs it. */
+export interface QueueLanded {
+  target: string;
+  from: string;
+  to: string;
+  offers: string[];
+  push: string;
 }
 
 /** One ranked function from a fast-anything scan (fast_kit::scan_view). */

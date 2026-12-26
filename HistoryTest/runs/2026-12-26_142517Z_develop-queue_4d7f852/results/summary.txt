@@ -1,0 +1,11 @@
+id: 2026-12-26_142517Z_develop-queue_4d7f852
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 737
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 254.3
+commit: 4d7f8528959560e0ad992e69cac0cb2e28a08b4d
+machine: cloud

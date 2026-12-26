@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7642416e410b4e66fac466678c8d1f67337bce3c63b2dd8115b259e958c5870f",
+   "size": 2052
+  },
+  "command.txt": {
+   "sha256": "b12b16173274a6e6457fb8c95255f1532ba77df743c05defbba6ea0f108788bf",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "e3d2a23497e8c303155b786c6747993825f77d5c37af653bc023f8e76e9a919e",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "6ad936bbe854d8162783b0e64662de5ee627e35dea0cc011fe85e05e1ad5dd9c",
+   "size": 268300
+  },
+  "results/summary.txt": {
+   "sha256": "165c67a1d320f570343aaee412ec080cd46bfb534475e94906892560d0ec83f4",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37fe64f13cba50924b7692bb4ba85b053ae9d5b798087d3db0af4622ccb45f5c",
+  "run_id": "2026-12-26_142143Z_develop-queue_1d5e9c3"
+ },
+ "run": {
+  "area": "develop-queue",
+  "branch_or_pr": "claude/shp-eng-queue",
+  "collected_utc": "",
+  "commit": "4d7f8528959560e0ad992e69cac0cb2e28a08b4d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:25:17Z",
+  "dirty": true,
+  "duration_s": 254.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142517Z_develop-queue_4d7f852",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 737,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "eng-queue",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "develop-queue",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

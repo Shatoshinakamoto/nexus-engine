@@ -6,9 +6,9 @@
 //! MCP threads get them). The model acts only as that thread, through ```nexus-coord JSON blocks; a plain answer
 //! goes to the coordinator as a note. Entry point: `nexus-develop runner` (bin/nexus-develop.rs).
 //!
-//! Waking: the runner watches the coordinator file's modification time (a local `stat`, about once a second) and
-//! calls the model only when one of its threads has unread mail, so no model call is ever spent polling (owner
-//! rule 2026-12-06: threads are told, they do not poll).
+//! Waking: the runner waits on the event file (crate::event_log, SHP-13) for a message to one of its threads and
+//! calls the model only when one of them has unread mail, so no model call is ever spent polling (owner rule
+//! 2026-12-06: threads are told, they do not poll).
 //!
 //! Trust boundaries and controls:
 //! - Model output is untrusted (OWASP LLM01/LLM02). Each block is parsed as JSON (bounded, at most 8 per turn) and
@@ -23,13 +23,13 @@
 
 use std::collections::HashMap;
 use std::io::Write;
-use std::path::Path;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
 use crate::coord::{self, Coord, CoordStore, Who};
 use crate::turn_journal::{self, Journal, Origin, State, TurnStore, What};
+use crate::event_log::{EventLog, Filter};
 use crate::work_loop::Model;
 
 /// Actions a runner-driven thread may take (crate::coord still checks each one).
@@ -353,30 +353,30 @@ impl Runner {
         Ok(rep)
     }
 
-    /// Runs until `max_turns` turns have run (0 = forever). Wakes on changes of the coordinator file; the model is
-    /// called only for threads with unread mail.
+    /// Runs until `max_turns` turns have run (0 = forever). Wakes on `message` events for its threads; the model is
+    /// called only for threads with unread mail. It also looks once a minute, so mail that the rate limit held back,
+    /// or that a program without events wrote, is not forgotten.
     pub fn watch(
         &mut self,
         cstore: &CoordStore,
-        file: &Path,
+        events: &EventLog,
         model: &mut dyn Model,
         max_turns: usize,
         log: &mut dyn Write,
     ) -> Result<(), String> {
-        let mtime = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
-        let mut seen: Option<SystemTime> = None;
+        let filter = Filter {
+            threads: self.threads.clone(),
+            kinds: vec!["message".into()],
+            ..Default::default()
+        };
         loop {
-            let m = mtime(file);
-            if m != seen {
-                seen = m;
-                self.run_once(cstore, model, log)?;
-                // Our own replies change the file too; take the new time so we do not re-scan for nothing.
-                seen = mtime(file).or(seen);
-                if max_turns > 0 && self.turns >= max_turns {
-                    return Ok(());
-                }
+            // Taken before the threads run, so a message that arrives during a turn wakes the next round at once.
+            let cursor = events.now()?;
+            self.run_once(cstore, model, log)?;
+            if max_turns > 0 && self.turns >= max_turns {
+                return Ok(());
             }
-            std::thread::sleep(Duration::from_millis(250));
+            events.wait(Some(&cursor), &filter, 1, Duration::from_secs(60))?;
         }
     }
 }

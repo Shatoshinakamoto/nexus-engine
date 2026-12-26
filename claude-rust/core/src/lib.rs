@@ -75,6 +75,8 @@ pub mod coord;
 pub mod coord_runner;
 pub mod credit_match;
 pub mod develop;
+/// SHP-13: event file with cursors over the Develop stores (nobody polls).
+pub mod event_log;
 // NTI-82: Develop board "Converge" (compare the attached folder with acceptance lines, add what is left).
 pub mod agent_auto;
 pub mod agent_cli;
@@ -100,6 +102,10 @@ pub mod cli_worker;
 pub mod pack;
 // NTI-108: `nexus explain` (explain outline of a diff: checked / reached / assumed / unexplained); remove to drop it.
 pub mod explain_diff;
+/// SHP-24: one hardened way to run git, and the local merge queue on top of it.
+pub mod git_run;
+pub mod merge_queue;
+pub mod merge_queue_cli;
 // NTI-108: opt-in mutation check of an explain outline ("prove the marks").
 pub mod explain_prove;
 pub mod explain_summary;

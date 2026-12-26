@@ -916,6 +916,9 @@ pub fn project_map(root: &Path, query: &str, skip: &[String], budget: usize) -> 
     out
 }
 
+/// The only variables of this process that a check sees (CWE-526); crate::merge_queue uses the same list.
+pub(crate) const CHECK_ENV: [&str; 6] = ["PATH", "HOME", "LANG", "SYSTEMROOT", "TEMP", "TMP"];
+
 /// Runs the approved check without a shell, in its work folder, with a cleared environment and a time limit.
 /// Returns (passed, exit code, output tail).
 /// Security: CWE-78 (argv only, no shell), CWE-400 (time limit, output cap), CWE-214/CWE-526 (environment cleared).
@@ -965,7 +968,7 @@ pub fn run_command_with(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // SECURITY: the budget id goes along, so a nested `nexus` spends from the same ledger (SHP-14, CWE-770).
-    for k in ["PATH", "HOME", "LANG", "SYSTEMROOT", "TEMP", "TMP", crate::task_budget::BUDGET_ENV] {
+    for k in CHECK_ENV.iter().copied().chain([crate::task_budget::BUDGET_ENV]) {
         if let Some(v) = std::env::var_os(k) {
             cmd.env(k, v);
         }
@@ -1563,7 +1566,7 @@ pub fn run(
             digest: digest.clone(),
             output_tail: tail.clone(),
         };
-        dstore.update(|b, now| {
+        dstore.update_as(develop::Actor::Person, "checkRun", &check.id, |b, now| {
             run.at = now;
             if let Some(c) = b.checks.iter_mut().find(|c| c.id == check.id) {
                 if develop::check_digest(&c.argv, &c.workdir) == run.digest {

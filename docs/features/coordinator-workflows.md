@@ -86,9 +86,9 @@ sequenceDiagram
   check prefills only what changed. Mid-answer injection of the check result was measured and not used: workers end
   their answer at the file block, so the result always came too late. The planner now merges an item that repeats an
   earlier item's file into that item (small models split "create file" and "add function").
-- **Background runner (CWF-14)**: `nexus-develop runner` keeps threads nobody has open alive. It watches the
-  coordinator file's modification time (a local `stat` every 250 ms) and calls the model only when one of its threads
-  has unread mail. The model gets that thread's context and its trust-labelled new messages, and acts through
+- **Background runner (CWF-14)**: `nexus-develop runner` keeps threads nobody has open alive. It waits
+  for a `message` event ([Develop events](develop-events.md)) and calls the model only when one of its threads has unread
+  mail; it also looks once a minute. The model gets that thread's context and its trust-labelled new messages, and acts through
   ```` ```nexus-coord ```` blocks, each applied as that thread (`reply` = a message plus a status change in one block,
   because small models write one block per answer). See [nexus-develop runner](../commands/nexus-develop.md).
 - **Context**: `coord_read` (default `context`) returns, in about 1-2 KB: the board's project instructions, the

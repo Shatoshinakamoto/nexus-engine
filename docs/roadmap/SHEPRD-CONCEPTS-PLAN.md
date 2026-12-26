@@ -88,7 +88,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 |---|---|---|---|---|
 | SHP-11 | B | E | **Durable turns.** Journal each agent turn and queue (prompt, attachment paths, origin) before dispatch; after a crash everything recovered is **held for review**, with `dispatch_uncertain` set when a send may already have happened. Fits held tool calls (NTI-86) | [~] E built 2026-12-26 (`turn_journal.rs`, `nexus sessions held, resend, drop`, card "Held for review", `docs/features/durable-turns.md`); open: PC check SHP-PC-E11 |
 | SHP-12 | C | E | **Session daemon.** Move Develop work loops and `nexus` agent sessions into a per-user daemon (`supervisor.rs` grows a session role) so closing the desktop does not stop agents; the desktop and IDE become clients | [ ] |
-| SHP-13 | B | E, I | **Event stream with cursors.** `INSTANCE:SEQ` cursors and `wait` commands over the coord / Develop stores so scripts and agents never poll (matches the owner's no-poll rule) | [ ] |
+| SHP-13 | B | E, I | **Event stream with cursors.** `INSTANCE:SEQ` cursors and `wait` commands over the coord / Develop stores so scripts and agents never poll (matches the owner's no-poll rule) | [~] E built 2026-12-26 (event file with `INSTANCE:SEQ` cursors for board, coordinator and merge queue; `nexus-develop events list\|wait`, MCP `events_wait`, runner, live Develop page); open: Windows (SHP-PC-13), I |
 
 ### 4.4 Budgets, usage and failover
 | Id | Rank | Repo | Row | Status |
@@ -111,7 +111,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | SHP-21 | C | E | **Declarative UI mods.** A folder of JSON describing status items, side panels and palette commands, drawn in the app theme; no code runs; size caps. Same panel JSON as SHP-8 rails | [ ] |
 | SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [ ] |
 | SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [ ] |
-| SHP-24 | B | E | **Local merge queue for many threads.** Threads *offer* commits; a private checkout assembles a replaceable future branch and runs the local CI replay once per group; failures go back to the thread that caused them. Directly serves the owner's "prove CI locally before push" rule | [ ] |
+| SHP-24 | B | E | **Local merge queue for many threads.** Threads *offer* commits; a private checkout assembles a replaceable future branch and runs the local CI replay once per group; failures go back to the thread that caused them. Directly serves the owner's "prove CI locally before push" rule | [~] E built 2026-12-26 (`nexus-develop queue`, MCP `merge_queue`, Merge queue card; one approved check per group, halving, Land by compare-and-swap, never pushes); open: Windows (SHP-PC-14) |
 | SHP-25 | B | E | **Nightly consolidation ("dreaming")** for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves | [ ] |
 
 ### 4.7 nexus-p2p-network: "one workspace, every machine" (added 2026-12-21 at the owner's request)
@@ -256,6 +256,12 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   in Develop chats): own parsers for cargo, go, pytest, `node --test`, vitest and jest; an agent cannot start a rail.
 * 2026-12-26: SHP-11 built (`claude-rust/core/src/turn_journal.rs`): `nexus` runs, scheduled runs and `nexus-develop runner`
   write each turn down before it is sent; tests kill the real programs between "sent" and "answered". The IDE half is FQK-26.
+* 2026-12-26: SHP-13 events and SHP-24 merge queue built in nexus-engine (`claude-rust/core/src/{event_log,git_run,
+  merge_queue,merge_queue_cli,queue_bridge}.rs`, Develop > Plan > Merge queue). Every store change writes an event without
+  texts; scripts, bound models, the runner and the window wait on it. Offers are merged on git objects in a private folder
+  and tested once per group; the breaker goes back with its output, a conflict with its files; the person lands and gets
+  the push command. A model can no longer change a project's folders. Pages: [events](../features/develop-events.md),
+  [merge queue](../features/merge-queue.md). Run `2026-12-26_142517Z_develop-queue_4d7f852` (769 Rust and 737 UI tests, 0 failed).
 
 ## 7. PC checks
 
@@ -331,3 +337,10 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   Manager while it waits for the answer: `nexus sessions held` must say "dispatch uncertain", the card "Held for review"
   must show it, "Send again" must ask in the native dialog and go on without a console window, and `cargo test -p
   claude-rust-core --test shp11_durable_turns` must pass.
+* SHP-PC-13: Develop events on Windows (nexus-engine, SHP-13). Open the Develop page, change an item with `nexus-develop act
+  itemAdd` in a terminal: the page must show it within about two seconds without a click. Run `events wait` in one terminal
+  and make a change in another: exit code 0. Let two terminals add 50 items each at once: every number is there once.
+* SHP-PC-14: local merge queue on Windows (nexus-engine, SHP-24). In a test repository with `core.autocrlf=true` in a folder
+  with a space: offer three commits (one conflicts, one breaks the check), Run and Land from the card. The dialog must say
+  that there is no sandbox. Also: a file longer than 260 characters; Land while a changed file is open in an editor; a
+  check that never ends (its child programs must be gone too); a second run at the same time (refused).

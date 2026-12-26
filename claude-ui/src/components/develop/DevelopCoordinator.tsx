@@ -50,9 +50,11 @@ export default function DevelopCoordinator(props: DevPanelProps) {
       setError("");
     } else setError(r.error);
   }, [bridge, pj]);
+  // `changeTick` moves when a thread, a terminal or this window changed something (SHP-13), so messages, waits and
+  // decisions show up without a click.
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, props.changeTick]);
 
   const act = useCallback(
     async (action: CoordAction, payload: Record<string, unknown>, done?: string) => {

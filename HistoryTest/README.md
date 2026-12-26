@@ -167,7 +167,9 @@ runs.
 |---|---|---|---|---|
 | 2026-12-26 14:55:58 | runtime | `d87a3c4` | pass | [Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests](runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md) |
 | 2026-12-26 14:44:04 | engine-lease-rail-turns | `ce6bca4` | pass | [Person first queue, nexus rail and durable turns: library, process and interface tests](runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4/RUN.md) |
+| 2026-12-26 14:25:17 | develop-queue | `4d7f852` | pass | [develop-queue](runs/2026-12-26_142517Z_develop-queue_4d7f852/RUN.md) |
 | 2026-12-26 14:22:19 | claude-rust | `cd9490f` | pass | [Agent path locks and task budgets (SHP-1, SHP-14)](runs/2026-12-26_142219Z_claude-rust_cd9490f/RUN.md) |
+| 2026-12-26 14:21:43 | develop-queue | `1d5e9c3` | fail | [develop-queue](runs/2026-12-26_142143Z_develop-queue_1d5e9c3/RUN.md) |
 | 2026-12-26 13:11:03 | site | `e4d55fb` | pass | [Documentation site: the guides, the home page and the lists in a real browser](runs/2026-12-26_131103Z_site_e4d55fb/RUN.md) |
 | 2026-12-26 13:06:32 | site | `e4d55fb` | fail | [Documentation site: every page opened in a real browser, page checks, site tools](runs/2026-12-26_130632Z_site_e4d55fb/RUN.md) |
 | 2026-12-26 13:05:16 | ci-replay | `e4d55fb` | pass | [GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers](runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md) |

@@ -21,6 +21,10 @@
 //!                                                          project memory in the shared docs/project-memory layout
 //!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
 //!   nexus-develop locks show|claim|release|unlock|reset    path locks between agents (crate::path_locks, SHP-1)
+//!   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b]
+//!                      [--limit N] [--timeout S] [--json]    changes of the stores, without polling (crate::event_log)
+//!   nexus-develop queue offer|list|run|land|withdraw ...    local merge queue (crate::merge_queue, SHP-24); land
+//!                                                          never pushes, it prints the push command
 //!   nexus-develop docs ...                                 the documenter and summaries (crate::docs_cli, plan DOC)
 //!   nexus-develop audit plan|prompt|links                  security/optimization/latency auditor plans (crate::audit_kit, QAH)
 //!   nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once]
@@ -101,6 +105,8 @@ fn usage() -> &'static str {
      usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord queue --project ID [--resource ID] [--json]\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
        \x20\x20nexus-develop locks show|claim|release|unlock|reset [--folder DIR] ...   (nexus-develop locks --help)\n\
        \x20\x20nexus-develop budget create|show|pause|resume|extend|close ...   (nexus-develop budget --help)\n\
+       \x20\x20nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]\n\
+       \x20\x20nexus-develop queue offer|list|run|land|withdraw ...   (nexus-develop queue prints its options)\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
        \x20\x20nexus-develop docs memory-verify DIR | docs threads --project=ID [--hours=N] | docs settings show|set --project=ID ['JSON']\n\
        \x20\x20nexus-develop audit plan|prompt|links [--root=DIR] [--kind=security|optimize|latency] [--json]\n\
@@ -238,6 +244,22 @@ fn main() -> ExitCode {
             None => mcp(&store, &cstore, thread.as_deref(), automation),
         },
         ["channel", more @ ..] => channel_cmd(&chans, more),
+        ["events", more @ ..] => {
+            // `--thread=ID` was taken out above; here it is a filter like `--thread ID`.
+            let mut more = more.to_vec();
+            if let Some(t) = thread.as_deref() {
+                more.extend(["--thread", t]);
+            }
+            ExitCode::from(claude_rust_core::event_log::cli(&more, store.dir(), &mut io::stdout(), &mut io::stderr()))
+        }
+        ["queue", more @ ..] => {
+            // `--thread=ID` (taken out above) names the thread an offer is made for.
+            let mut more = more.to_vec();
+            if let Some(t) = thread.as_deref() {
+                more.extend(["--thread", t]);
+            }
+            ExitCode::from(claude_rust_core::merge_queue_cli::cli(&more, &store, &mut io::stdout(), &mut io::stderr()))
+        }
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
         ["locks", more @ ..] => ExitCode::from(guards_cli::locks_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["budget", more @ ..] => ExitCode::from(guards_cli::budget_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
@@ -415,6 +437,23 @@ fn tools(bound: bool) -> Value {
             a.push(guards_cli::locks_tool());
         }
     }
+    if let (true, Some(a)) = (bound, list.as_array_mut()) {
+        a.push(json!({
+            "name": "events_wait",
+            "description": "Wait for a change in your project instead of polling. Returns at once when something newer than `after` exists, else after timeoutSecs with no events. Events hold ids and action names only; read details with develop_read or coord_read. Keep `cursor` and pass it as `after` next time. reset=true: read the stores once, then go on from the new cursor.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "after": { "type": "string", "description": "cursor of your last answer; omit to wait for what happens from now on" },
+                    "kinds": { "type": "array", "items": { "type": "string" }, "description": "action names such as message, itemMove, checkRun, landed" },
+                    "mine": { "type": "boolean", "description": "only events that touch your thread" },
+                    "timeoutSecs": { "type": "integer", "minimum": 0, "maximum": 50 }
+                },
+                "additionalProperties": false
+            }
+        }));
+        a.push(claude_rust_core::merge_queue_cli::tool_definition());
+    }
     list
 }
 
@@ -564,7 +603,7 @@ fn handle_inner(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>,
                     let action = args.get("action").and_then(Value::as_str).unwrap_or("");
                     let payload = args.get("payload").cloned().unwrap_or(json!({}));
                     // SECURITY: MCP callers are models; the store applies the model actor's limits (AC-6).
-                    match store.act(Actor::Model, action, &payload) {
+                    match store.act_as(Actor::Model, thread, action, &payload) {
                         Ok((v, rev)) => reply(
                             &id,
                             tool_text(
@@ -586,11 +625,43 @@ fn handle_inner(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>,
                         Err(e) => reply(&id, tool_text(e, true)),
                     }
                 }
+                "merge_queue" if thread.is_some() => {
+                    let t = thread.unwrap_or_default();
+                    match bound_project(store, cstore, t)
+                        .and_then(|p| claude_rust_core::merge_queue_cli::tool(store, &p, t, &args))
+                    {
+                        Ok(v) => reply(&id, tool_text(v.to_string(), false)),
+                        Err(e) => reply(&id, tool_text(e, true)),
+                    }
+                }
+                "events_wait" if thread.is_some() => {
+                    let t = thread.unwrap_or_default();
+                    let r = bound_project(store, cstore, t)
+                        .and_then(|p| claude_rust_core::event_log::tool_wait(store.dir(), &p, t, &args));
+                    match r {
+                        Ok(a) => reply(&id, tool_text(serde_json::to_string(&a).unwrap_or_default(), false)),
+                        Err(e) => reply(&id, tool_text(e, true)),
+                    }
+                }
                 _ => rpc_error(&id, -32602, "Unknown tool."),
             }
         }
         _ => rpc_error(&id, -32601, "Method not found."),
     })
+}
+
+/// The project of a bound thread: its coordinator role, else its thread record on the board.
+/// Security: read from the stores on every call, never taken from the caller (NIST AC-3, CWE-639).
+fn bound_project(store: &DevelopStore, cstore: &CoordStore, thread: &str) -> Result<String, String> {
+    if let Some(r) = cstore.load()?.roles.iter().find(|r| r.thread_id == thread) {
+        return Ok(r.project_id.clone());
+    }
+    let b = store.load()?;
+    b.threads
+        .iter()
+        .find(|t| t.id == thread)
+        .map(|t| t.project_id.clone())
+        .ok_or_else(|| "Register first: coord_act roleSet {projectId}.".into())
 }
 
 /// One coordinator tool call, as the bound thread.
@@ -1243,7 +1314,7 @@ fn runner_cmd(cstore: &CoordStore, root: &std::path::Path, more: &[&str]) -> Exi
             if more.contains(&"--once") {
                 r.run_once(cstore, m, &mut io::stderr()).map(|_| ())
             } else {
-                r.watch(cstore, &root.join("develop").join("coord.json"), m, max_turns, &mut io::stderr())
+                r.watch(cstore, &claude_rust_core::event_log::EventLog::new(&root.join("develop")), m, max_turns, &mut io::stderr())
             }
         })
     });

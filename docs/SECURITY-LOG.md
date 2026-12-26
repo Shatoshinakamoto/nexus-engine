@@ -52,6 +52,36 @@
 - **Dependencies:** none added.
 - **Verification:** 11 unit tests, 3 program tests with several processes, 5 interface tests; run `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
 
+## 2026-12-26 — A line that ends in a backslash can no longer hide a key of `.git/config`
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-436 (two programs read one file differently), CWE-94, CWE-829; NIST SI-10
+- **Severity:** no CVSS score assigned. It needs a folder with a prepared `.git/config` (a clone does not bring one; an unpacked archive can) on which the person starts `nexus explain`, the Explain card or a work loop.
+- **Affected:** `claude-rust/core/src/explain_diff.rs` (`check_config`), used by explain and by the clean-tree check.
+- **What changed:** the reader treated every line that ends in a backslash as continued and skipped the next line. Git does not continue a comment or an escaped backslash, so that next line could hold a key such as `core.fsmonitor`, which starts a program, without being checked. Such a file is now refused. Found while the merge queue reused the reader.
+- **Why it is secure now:** no line is skipped; what cannot be read for certain is refused (fail closed). The pinned `-c` settings, which already switched off `core.fsmonitor`, hooks and the pager, stay as the second layer.
+- **Residual risk:** the rare harmless config with a continued line is refused too; the patch-file way still works.
+- **Verification:** two planted files in `explain_diff.rs` are refused. Run `HistoryTest/runs/2026-12-26_142517Z_develop-queue_4d7f852`.
+
+## 2026-12-26 — Local merge queue: offered code runs only in an approved check, and only the person lands (SHP-24)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-862, CWE-94, CWE-829, CWE-22, CWE-59, CWE-367, CWE-362, CWE-400, CWE-409, CWE-639, CWE-693, CWE-150; NIST AC-3, AC-6, SC-7, SC-39, AU-2; OWASP LLM01
+- **Severity:** not scored; new code. One existing right was too wide: a model could change a project's list of folders.
+- **Affected:** `claude-rust/core/src/{merge_queue,git_run,merge_queue_cli,queue_bridge,develop,coord}.rs`, `claude-ui/src/components/develop/DevelopMergeQueue.tsx`. No new dependency.
+- **What changed:** offers are merged on git objects in a private folder, with hooks, filters, merge drivers, submodules and every transport off. The approved check runs on a fresh copy, in the sandbox without network where there is one. Land is a compare-and-swap after a native dialog. A model may offer, list and withdraw its own offers from repositories the person attached; `projectCreate` and `projectUpdate` refuse `workspaces` from a model.
+- **Why it is secure now:** no file of an offer is used before the check the person approved; the approval is asked again before every run (CWE-367); limits bound files, time, output and number of runs; a model cannot reach Run or Land on any path (NIST AC-6).
+- **Accepted risks:** on Windows and on Linux without bubblewrap there is no sandbox, so the check runs offered code with the person's rights; the card and the dialog say so and `--sandbox on` refuses. A terminal run with `auto` does not ask. A check that passes proves only what it tests.
+- **Verification:** hostile cases (git names, links, attributes, hooks, endless check, two runners, killed run, foreign offers) with real repositories. Run `HistoryTest/runs/2026-12-26_142517Z_develop-queue_4d7f852`. Windows and macOS not tested (SHP-PC-14).
+
+## 2026-12-26 — Develop events carry ids only, and a bound model sees its own project only (SHP-13)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-639, CWE-532, CWE-20, CWE-362, CWE-400, CWE-834, CWE-732; NIST AC-3, AC-4, SC-28
+- **Severity:** not scored; new code.
+- **Affected:** `claude-rust/core/src/{event_log,develop,coord,coord_runner,queue_bridge}.rs`, `claude-rust/core/src/bin/nexus-develop.rs`, `claude-ui/src/lib/developEvents.ts`. No new dependency.
+- **What changed:** each store change appends an event to an owner-only file. Terminal, bound models, the runner and the window can wait on it.
+- **Why it is secure now:** events hold no titles or messages; the project comes from the changed record and the reader's project from the stores, not from the call; sizes and waiting times are bounded; loss or damage is reported as `reset`, never hidden.
+- **Residual risk:** a crash between a change and its event is noticed only at the next change of that store.
+- **Verification:** unit tests and three tests with real processes. Run `HistoryTest/runs/2026-12-26_142517Z_develop-queue_4d7f852`.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

@@ -27,6 +27,7 @@ import type { DevBoard, ThreadKind } from "../bridge/develop-types";
 import type { ConnectionInfo, ServiceStatus, WorkspaceInfo } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, KeyValues, Page, Select, Skeleton, Tabs } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
+import { followEvents, needsBoard } from "../lib/developEvents";
 import { newThreadKind, type DevSection } from "../lib/develop";
 import { navigate, toast, useApp } from "../lib/store";
 import DevelopRail from "../components/develop/DevelopRail";
@@ -83,6 +84,8 @@ export interface DevPanelProps {
   /** The first message of a chat started from the project page, sent (or only inserted) when that chat opens. */
   pendingPrompt: { threadId: string; text: string; insertOnly?: boolean } | null;
   clearPending: () => void;
+  /** Goes up when another program changed the coordinator or merge queue file (SHP-13); panels read again then. */
+  changeTick?: number;
 }
 
 export function DevelopView() {
@@ -125,6 +128,21 @@ export function DevelopView() {
     void refreshWorkspaces();
     void bridge.connections.list().then((r) => setGateway(r.ok && r.enabled && r.items.some((c) => c.kind === "p2p-ai")));
   }, [bridge, refresh, refreshWorkspaces]);
+
+  // SHP-13: one waiting call instead of asking again and again. `bridge.develop.act` directly: the helper below would
+  // refresh and show a toast after every wait.
+  const [changeTick, setChangeTick] = useState(0);
+  useEffect(
+    () =>
+      followEvents(
+        (p) => bridge.develop.act("eventsWait", p),
+        async (events) => {
+          if (needsBoard(events)) await refresh();
+          setChangeTick((n) => n + 1);
+        },
+      ),
+    [bridge, refresh],
+  );
 
   const act = useCallback<DevPanelProps["act"]>(
     async (action, payload, as) => {
@@ -244,6 +262,7 @@ export function DevelopView() {
         startThread,
         pendingPrompt,
         clearPending: () => setPendingPrompt(null),
+        changeTick,
       }
     : null;
   const modeTabs: { value: DevSection; label: string; count?: number }[] = [

@@ -9,7 +9,7 @@
  */
 
 import { normalizeRepo } from "../lib/develop";
-import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, HeldTurn, NoteFormat, RoutingPolicy } from "./develop-types";
+import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, HeldTurn, MergeQueue, NoteFormat, QueueOffer, RoutingPolicy } from "./develop-types";
 
 const NOTE_FORMATS: readonly NoteFormat[] = ["markdown", "code", "text", "json", "mermaid", "csv"];
 
@@ -342,6 +342,39 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
       { suite: "demo src/lib.rs", name: "prints", state: "passed", ms: 1200, detail: "", count: 1 },
     ];
     return { ok: true, value: { runs: [run], run: { ...run, tests, tail: "test result: FAILED\n" } } } as unknown as DevelopActResult;
+  }
+  // SHP-13/SHP-24: live refresh and the merge queue (mock: a fixed queue whose run returns one offer; the real work
+  // is in claude-rust merge_queue.rs).
+  if (action === "eventsWait" || action.startsWith("mergeQueue")) {
+    if (model) return fail("Only the person can do that.");
+    if (action === "eventsWait") return { ok: true, value: { cursor: "0000000000000000:0", reset: false, more: false, events: [] } };
+    const fx = x as unknown as { queue?: MergeQueue };
+    const offer = (n: number, title: string): QueueOffer => ({ id: `of_000000000000000${n}`, threadId: "", title, commit: String(n).repeat(40), target: "main", state: "waiting", reason: "", files: [], tail: "", at: t, updatedAt: t });
+    const q = (fx.queue ??= { key: "0123456789abcdef", projectId: x.projects[0]?.id ?? "", root: "~/src/nexus-engine", checkId: "", lastRun: "", futures: [], offers: [offer(2, "Shorter start-up message"), offer(1, "Add the retry limit")] });
+    const [late, first] = q.offers as [QueueOffer, QueueOffer];
+    if (action === "mergeQueueList") return { ok: true, value: { queues: q.projectId === p.projectId ? [structuredClone(q)] : [], sandbox: true } };
+    if (action === "mergeQueueWithdraw") {
+      const o = q.offers.find((o) => o.id === p.id);
+      if (!o || !["waiting", "ready"].includes(o.state)) return fail("No such offer.");
+      Object.assign(o, { state: "withdrawn", reason: "Withdrawn." });
+      q.futures = q.futures.filter((f) => !f.offers.includes(o.id));
+      return done(o);
+    }
+    if (p.key !== q.key) return fail("Unknown queue.");
+    if (action === "mergeQueueRun") {
+      if (!x.checks.some((c) => c.id === p.checkId && c.approvedDigest)) return fail("Choose one of this project's approved checks.");
+      if (first.state !== "waiting") return fail("Nothing is waiting in this queue.");
+      Object.assign(first, { state: "ready", reason: "The check passed." });
+      Object.assign(late, { state: "returned", reason: "the check fails with it and passes without it.", tail: "FAIL start-up message (demo output)\n(exit code 1)" });
+      q.checkId = str(p.checkId);
+      q.futures = [{ target: "main", base: "a".repeat(40), tip: "b".repeat(40), offers: [first.id], at: t }];
+      q.lastRun = "1 ready, 1 returned, 0 waiting after 3 check run(s).";
+      return done({ target: "main", ready: [first.id], returned: [late.id], waiting: [], checks: 3, sandbox: "bubblewrap", note: q.lastRun, tail: "" });
+    }
+    if (!q.futures.length) return fail("Nothing is ready to land. Run the queue first.");
+    q.futures = [];
+    Object.assign(first, { state: "landed", reason: "Landed on main." });
+    return done({ target: "main", from: "a".repeat(40), to: "b".repeat(40), offers: [first.id], push: `git -C '~/src/nexus-engine' push origin ${"b".repeat(40)}:refs/heads/main` });
   }
   // NTI-112: CLI worker card (mock: a short fake run; the real work is in claude-rust cli_worker_bridge.rs).
   if (action.startsWith("cliWorker")) {
