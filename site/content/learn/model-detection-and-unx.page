@@ -1,274 +1,175 @@
 ---
-title: Model detection, tagging, and the .nxm v2.1 composite container
-description: Source-grounded architecture and mathematical specification of the 7-stage nexus-detect pipeline, UNX TagRecord v1, hardware fit and lineage estimation, and the .nxm v2.1 composite container with dual locator slots, RFC 8785 JCS, RFC 6962 Merkle proofs, FIPS 186-5 P-256 signatures, and deterministic SPDX/CycloneDX SBOMs.
+title: Finding out what a model file is before it is loaded
+description: How NEXUS looks at an unknown model file without running anything in it, how sure it is about each answer, what it does with files it does not know, and how several parts fit in one bundle.
 group: Model files and formats
 order: 30
 status: tested
-status_note: All 7 detection stages, TagRecord v1 sanitization, UNX-DET-13 fit estimation, and .nxm v2.1 composite container operations (dual slots, JCS, RFC 6962 Merkle, FIPS 186-5 P-256, SBOM) are implemented and unit-tested in nexus-detect and nexus-ollama.
+status_note: The detector was tested on Linux with the headers of 32 real model files. There is no archived run of it on Windows. Some parts are only library code, and the page says which.
 api: runtime /v1/nexus/composites
-ref: docs/features/nexus-detect.md, docs/specs/unx-tag-record.md, docs/specs/unx-composite-container-v2-1.md
+ref: docs/features/nexus-detect.md, docs/features/unx-tag-routes.md, docs/specs/unx-tag-record.md, docs/specs/unx-composite-container-v2-1.md, docs/features/licence-detection-and-pools.md, docs/features/unx-composite-and-production.md
+lab: model-detection-and-tagging
 ---
-# Model detection, tagging, and the .nxm v2.1 composite container
+# Finding out what a model file is before it is loaded
 
 :::plain In plain English
-Before NEXUS loads a file or wires a multi-stage pipeline together, it treats every model artefact on disk as an **untrusted binary**. A file's extension (`.gguf`, `.safetensors`, `.bin`, `.onnx`, `.pt`) is merely a hint — attackers and misnamed downloads routinely disguise pickle payloads, polyglot archives, or truncated blobs behind innocent filenames.
-
-NEXUS splits model intake into two cooperating layers:
-
-1. **`nexus-detect`** inspects files from disk **without executing a single byte of code**, reading at most a 64 KiB header window (plus bounded footer probes for ZIP EOCD and HDF5 superblocks), running finite-automaton classification rules, and emitting a machine-readable `TagRecord` that explicitly separates what was **derived from bytes**, **declared by metadata**, or merely **guessed from a filename**.
-2. **The `.nxm` v2.1 Composite Container** bundles multi-component pipelines (for example, a base language model + vision projector + audio encoder + LoRA adapter) into a single crash-safe file with ping-ponging atomic pointers, cryptographic chunk Merkle trees, an identity root that stays constant even when files move on disk, pure-Rust NIST P-256 ECDSA signatures, and a deterministic software bill of materials (SBOM).
-
-Explore these mechanics interactively in the [Model Detection & Tagging Lab](../lab/model-detection-and-tagging.html).
+A file name says little. A file called `model.bin` can be a harmless table of numbers or a small program that runs
+when you open it. NEXUS has a **detector** that looks at the first part of a file, like a customs officer who reads the
+label and X-rays the parcel but never switches on what is inside. It then writes down what the file seems to be, how
+it knows that, and what it could not find out. The detector gives advice. Loading a model has its own, separate checks.
 :::
 
-## The 7-stage `nexus-detect` intake pipeline
+## What you can do with it
 
-Every local file discovery, `/api/show` query, and `/nexus/models/inspect` request runs through the deterministic, side-effect-free pipeline in [crates/nexus-detect/src/lib.rs](repo:crates/nexus-detect/src/lib.rs). No Python interpreter, pickle unpickler, protobuf reflection plugin, or dynamic library is ever invoked during detection.
+- Ask what kind of model a file is, what it can do and roughly how much memory it needs.
+- See why the program thinks so, with the rule and the piece of the file that led to it.
+- Find files whose name does not fit their content.
+- Look up the licence of a model, and refuse to load models with other licences.
+- Bundle several parts of a system into one file and check it later.
 
-```mermaid
-flowchart LR
-  S0["Stage 0: Acquire\nApprovedRoot + ConfinedFile\nno symlink escape (CWE-22/59)"]
-  S1["Stage 1: Byte Sniff\n64 KiB head + ZIP tail + HDF5 512·2^k\npolyglot & pickle refusal"]
-  S2["Stage 2-3: Header Readers\nGGUF KV · SafeTensors JSON\narchitecture fingerprint"]
-  S4["Stage 4: Rule Packs\nRegex DFA (1 MiB cap)\nBuiltin + User overlay"]
-  S5["Stage 5: Compat & Fit\nVRAM/RAM headroom\nGGUF kind + lineage"]
-  S7["Stage 7: TagRecord v1\n256 KiB cap · path scrub\ncontrol/bidi strip"]
-  S0 --> S1 --> S2 --> S4 --> S5 --> S7
-```
+## What is on, and what is only library code
 
-### Stage 0: Confined file acquisition (`acquire.rs`)
-
-Detection begins by binding every path to an `ApprovedRoot` and opening a `ConfinedFile` under explicit byte and time `Limits`. Rather than trusting string-normalized paths, acquisition resolves real directory boundaries and refuses symlink escapes (`CWE-22`, `CWE-59`). Directories are never traversed beyond bounded depths, and irregular files (FIFOs, device nodes, sockets) are rejected before `read()` is ever called.
-
-### Stage 1: Bounded magic-byte sniffing (`sniff.rs`)
-
-The sniffer in [crates/nexus-detect/src/sniff.rs](repo:crates/nexus-detect/src/sniff.rs) reads a fixed head buffer of `HEAD_BYTES = 65_536` (64 KiB) aligned to `PAGE = 4096` bytes, plus bounded tail/offset probes for container formats whose signatures do not sit at byte `0`.
-
-| Format / Probe | Exact Byte Signature & Offset Rule | Resulting Trust & Safety Action |
+| Part | State | Where you use it |
 |---|---|---|
-| **GGUF** | Magic `GGUF` at offset `0`, little-endian version `2` or `3` | `Trust::Derived`, safe tensor header |
-| **SafeTensors / SafeTensors-NX-v1** | 8-byte LE header length $n$ followed by UTF-8 JSON object; NX-v1 verified when $(8 + n) \bmod 4096 = 0$ | `Trust::Derived`, safe tensor header |
-| **NXM / `.nexus` / UMF** | Container magic (`NEXUSUMF` refinement for Universal Model Format) | `Trust::Derived`, native container |
-| **ONNX** | Bounded protobuf wire-type walk (`ProtobufBounded`) without full graph allocation | `Trust::Derived`, safe IR header |
-| **OpenVINO IR** | XML root element check (`XmlRoot`) for `<net ...>` | `Trust::Derived`, safe IR header |
-| **HDF5 (`.h5`, `.keras`)** | `HDF5_MAGIC` (`\x89HDF\r\n\x1a\n`) tested at doubling offsets $0, 512, 1024, 2048, \dots$ | `Trust::Derived` (flagged if polyglot) |
-| **ZIP / PyTorch ZIP** | End-of-Central-Directory (EOCD `PK\x05\x06`) scanned strictly inside the final `65_557` bytes | Inspected for nested pickle entries |
-| **TAR (`ustar`)** | `ustar` magic at offset `257` | Archive container classification |
-| **NumPy (`.npy`)** | `\x93NUMPY` header; inspects `descr` for `|O` (Python object array) | `|O` marks unsafe pickle-backed object array |
-| **Raw Pickle** | Opcode `0x80` followed by protocol byte `2..=5` | Refused as unsafe code-execution format |
+| Full report on one file | On | `GET /nexus/models/explain?file=<name>`, or the button **Fit & Card** in **Models › On this computer** |
+| Short tags in the model list | On, after the first report on that file | `GET /nexus/models/list` |
+| Memory estimate | On | `GET /nexus/models/fit?path=<name>` |
+| List of other programs' model folders | On, finds only what lies inside the models folder | `GET /nexus/models/stores` |
+| Your own note on a file | On | `POST /nexus/models/label`. It is shown as "You said" and never as proof |
+| Licence lookup | On | `nexus-runtime licence-detect <file or folder>` |
+| Refuse models by licence | Off | `NEXUS_LICENCE_ACCEPTED=apache-2.0,mit` when you start `nexus-runtime serve` |
+| Bundles (`.nxm` version 2.1) | On | `nexus-ollama composite-create` and its sisters, or **Models › Model Workshop › Compose** |
+| Checking files with your own rules | Library code | No command or route takes your rules |
+| Saving reports on disk | Library code | The server keeps up to 1,024 reports in memory and forgets them when it stops |
 
-:::math Mathematical bounds on polyglot and container probing
-To prevent denial-of-service scanning on multi-gigabyte model files (`CWE-400`), every probe executes in $O(1)$ I/O relative to total file length $L$:
+The report works for files in the runtime's models folder only. A path outside is refused.
 
-1. **ZIP End-of-Central-Directory (EOCD) tail bound:** The ZIP specification defines a 22-byte fixed EOCD record plus a 16-bit comment length $c \in [0, 65\,535]$. Therefore, any valid EOCD signature **must** begin within the final:
-   $$W_{\text{EOCD}} = 22 + 65\,535 = 65\,557\text{ bytes}$$
-   of the file. Scanning only $[ \max(0, L - 65\,557),\, L )$ is both complete and $O(1)$ in $L$.
-2. **HDF5 superblock offset progression:** The HDF5 file specification permits user blocks of size $0$ or $512 \cdot 2^k$ bytes for integer $k \ge 0$. Checking offsets
-   $$o_k \in \{0\} \cup \{512 \cdot 2^k \mid k \ge 0,\; 512 \cdot 2^k + 8 \le L\}$$
-   visits at most $1 + \lfloor \log_2(L / 512) \rfloor$ positions — at most 32 seeks even on a 1 TiB file.
-3. **SafeTensors-NX-v1 4 KiB alignment invariant:** For a SafeTensors header declaring JSON length $n$ bytes following its 8-byte `u64` prefix, tensor payloads begin on an OS page boundary if and only if:
-   $$(8 + n) \equiv 0 \pmod{4096}$$
-   When satisfied, `mmap` reads tensor slices directly without unaligned bounce copies.
+## How the detector works, step by step
+
+```mermaid alt="The detector opens a file, looks at its bytes, reads the header, applies rules, and writes a report"
+flowchart LR
+    A["Open the file, only inside the models folder"] --> B["Look at the bytes"]
+    B --> C["Read the header"]
+    C --> D["Compare with known shapes and rules"]
+    D --> E["Estimate memory"]
+    E --> F["Write the report"]
+```
+
+1. **Open safely.** A link that leads out of the folder is refused, and so are things that are not plain files.
+2. **Look at the bytes.** It reads the first 64 KiB, and the places where some formats keep their marks, such as the
+   end of a ZIP file. It knows 37 formats. The bytes decide, not the name.
+3. **Read the header.** For GGUF, safetensors and ONNX it reads names, sizes and shapes of the tensors, not the numbers.
+   Files that can carry a program are not read further.
+4. **Compare.** Known shapes and 42 built-in rules turn this into tags. Example: a file with word tables, attention
+   layers and an output layer is a text model.
+5. **Estimate.** File size, room for the conversation and at least 128 MiB for work space are added up and compared with 85 % of your
+   memory.
+
+To make the report's identity number, the server also reads the whole file once and calculates its SHA-256
+fingerprint. For a very large file this takes a while.
+
+## Tags, proof and confidence
+
+A tag never comes alone. It carries a trust level and, for tasks, a confidence between 0 and 1.
+
+| Trust | Meaning | Example |
+|---|---|---|
+| `derived` | The structure of the file shows it | "This is a text model, because it has these tensors" |
+| `declared` | The file's own text says so. Anybody can write that text | "Based on Qwen 2.5" |
+| `guessed` | Only a name or a weak hint suggests it | A file in a folder called `loras` |
+
+There is a fourth word, "verified", for something that really ran on your computer. It can never be inside a report
+that travels with a file, so a download cannot call itself verified.
+
+What the detector could not find out is listed under `unknowns`. This is the part of a real report on a small test file:
+
+```json
+"tasks": [{
+  "id": "text-generation", "trust": "derived", "confidence": 0.95,
+  "evidence": [{ "rule": "fp.text.decoder.gguf",
+                 "saw": "token_embd.weight [128, 64] and blk.N.attn_q.weight; output head output.weight" }]
+}],
+"unknowns": ["base", "license", "encoding"]
+```
+
+**How good is it?** On the headers of 32 real model files the tests found the right part in 32 of 32 cases, and the
+right task in all 16 files whose publisher names one: [the run](repo:HistoryTest/runs/2026-12-08_103500Z_unx-det03-fixtures_03f9700/RUN.md),
+on Linux. The rules were written with such files in mind, so expect less on unusual ones. In our own try a made-up
+file with one stray tensor was called an image add-on with confidence 0.8.
+
+## What happens with a file it does not know
+
+| File | What the report says | What it means for you |
+|---|---|---|
+| Unknown bytes | No format, finding `unknown`, everything listed under `unknowns` | It is shown, but nothing is claimed about it |
+| Wrong name, for example a GGUF called `.safetensors` | The true format, finding `extension-mismatch` | Rename it |
+| Two formats in one file | Finding `polyglot`, trust drops to `guessed`, highest risk class `S2` | Do not trust it |
+| Python pickle, which can run code | `refuse-with-guidance` and a safer next step | Get the safetensors version |
+
+A PyTorch file (`.pt`, `pytorch_model.bin`) can be converted to safetensors in the Model Workshop. A separate helper
+process with few rights does this, on Linux (x86-64) and Windows. On other systems it is refused. The numbers matched the
+publisher's own safetensors files exactly on
+[Linux](repo:HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md) and
+[Windows](repo:HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md). The helper is a process
+with limits, not a full sandbox.
+
+## Licences
+
+`licence-detect` looks at the file, the model card and the licence text beside it, and prints one licence or
+`unknown`. It got six of eight real Hugging Face folders right and answered `unknown` for the other two, one of
+which could not be downloaded: [the run](repo:HistoryTest/runs/2026-12-05_143251Z_licence_2d2aace/RUN.md). With
+`NEXUS_LICENCE_ACCEPTED` set, the server loads only listed licences and refuses unknown ones, unless you add
+`NEXUS_LICENCE_ALLOW_UNKNOWN=1`.
+
+## Several parts in one file
+
+A **bundle** is an `.nxm` file of version 2.1. It holds parts such as a text model, a picture reader and an add-on, or
+it points to them with their fingerprints, so nothing is copied.
+
+- Every change makes a new **generation** and keeps the old table of contents. That is why you can go back.
+- Each part has its own SHA-256 fingerprint and licence entry.
+- You can sign the bundle with an ECDSA P-256 key. Without a key it is unsigned.
+
+In an archived run a real text model and a search model were
+[bundled, checked and unpacked unchanged](repo:HistoryTest/runs/2026-11-28_125229Z_w3-fuse_ad975ec/RUN.md), and a changed
+byte was noticed.
+
+:::secure What keeps the looking itself safe
+- Nothing in the file is run, imported or unpacked during detection (CWE-502).
+- Every read has a limit for size, count and time, so a crafted file cannot fill the memory (CWE-400).
+- Names from the file are cleaned of control characters before they are shown.
+- Changing a bundle is a management action: requests from other web pages are refused, and a token is needed when
+  `NEXUS_MANAGEMENT_TOKEN` is set.
 :::
 
-#### Polyglot downgrading and inconsistent-archive refusal
-
-Files that simultaneously match two mutually incompatible container formats — for example, a GGUF header concatenated with a trailing ZIP EOCD record, or a SafeTensors header hiding an HDF5 superblock — are **polyglots**. `sniff.rs` catches every secondary match:
-
-- **Polyglot detection:** Downgrades confidence to `Trust::Guessed` and escalates the file to `SafetyClass::S2` (requiring explicit handling and preventing silent auto-loading).
-- **Inconsistent archive:** When declared archive structure contradicts its bytes (for instance, corrupted ZIP directory or conflicting container framing), `sniff.rs` sets `format = None` and emits a `refuse-with-guidance` finding rather than guessing.
-
-```gen struct name=SniffReport
-```
-
-### Stages 2–4: Header parsing and finite-automaton rule packs (`rules.rs`)
-
-Once Stage 1 establishes a safe binary format, Stages 2 and 3 read only the structured metadata header (GGUF key-value pairs, SafeTensors tensor names/shapes/dtypes, or container manifests) to extract architecture hints, layer counts, hidden widths, context limits, and quantization types.
-
-Stage 4 evaluates declarative `RulePack` bundles ([crates/nexus-detect/src/rules.rs](repo:crates/nexus-detect/src/rules.rs)) that map observed facts onto canonical taxonomy tags (modalities, capabilities, tasks, and families). Rule evaluation is strictly bounded against algorithmic complexity attacks (`CWE-1333`):
-
-- `MAX_RULES = 10_000` rules per pack, `MAX_CONDITIONS = 64` predicates per rule, `MAX_EMIT = 16` emitted tags per rule.
-- `MAX_PATTERN_LEN = 512` bytes per regex pattern; `MAX_MATCHED_NAME = 4096` bytes maximum input string tested.
-- `REGEX_SIZE_LIMIT = 1_048_576` (1 MiB) compiled NFA/DFA size cap using Rust's linear-time `regex` crate (guaranteed $O(m \cdot n)$ worst-case matching with zero catastrophic backtracking).
-- Predicates use a closed `When` AST (`Equals`, `Prefix`, `Regex`, `Contains`, `All`, `Any`, `Not`) — never an embedded scripting language.
-- Built-in and user-supplied packs are distinguished via `PackOrigin` (`Builtin` vs `User`) and combined deterministically: `combine` records a canonical fingerprint string `<pack_id>@<version>:<sha256>` so every emitted tag can be traced to the exact rule bundle that produced it.
-
-```gen enum name=PackOrigin
-```
-
-### Stage 5: Lineage, GGUF artefact kind, and hardware fit (`lineage_and_fit.rs`)
-
-Before a model enters the desktop catalog or runtime loader, [crates/nexus-detect/src/lineage_and_fit.rs](repo:crates/nexus-detect/src/lineage_and_fit.rs) computes four operational signals:
-
-1. **Cancellable content digest (`content_digest_cancellable`):** Streams the file in 1 MiB chunks through SHA-256, checking an `AtomicBool` cancellation flag between chunks so UI rescans abort immediately without leaking I/O threads.
-2. **GGUF artefact classification (`classify_gguf_kind`):** Distinguishes runnable language models from non-standalone artefacts (`Adapter`, `Projector` such as `mmproj*`, and `ImportanceMatrix` `imatrix` calibration files) using GGUF `general.type` and tensor-name heuristics.
-3. **Producer lineage extraction (`extract_producer_lineage`):** Parses non-executable provenance metadata from five ecosystems — GGUF `general.*` keys, ModelSpec headers, Kohya LoRA headers (explicitly hashing training settings **without** `ss_dataset_dirs` so local filesystem paths are never leaked), `mergekit` YAML recipes, `llm-compressor` YAML configs, and GPTQ `quantize_config.json`. All extracted lineage fields are tagged `Trust::Declared`, never `Trust::Derived`, because upstream metadata can be edited without changing weights.
-4. **Hardware memory fit estimation (`estimate_model_fit`, `UNX-DET-13`):** Compares total estimated resident memory against the host's usable RAM and VRAM ceilings to emit a `FitVerdict` and `LocalReadinessState`.
-
-:::math Hardware memory fit model (`UNX-DET-13`)
-Given weight file size $W$ (bytes), layer count $L$, hidden width $d$, target context length $C$, host physical RAM $R_{\text{RAM}}$, and optional GPU VRAM $R_{\text{VRAM}}$, `estimate_model_fit` computes conservative usable memory pools:
-$$U_{\text{RAM}} = 0.85 \cdot R_{\text{RAM}}, \qquad U_{\text{VRAM}} = 0.90 \cdot R_{\text{VRAM}}$$
-The KV / recurrent state estimate $M_{\text{state}}$ branches by architecture family:
-$$M_{\text{state}} = \begin{cases} 16\text{ MiB} & \text{if pure SSM / linear-state architecture (}O(1)\text{ in }C\text{)} \\ \min\!\left(64\text{ GiB},\; L \cdot d \cdot C\right) & \text{if transformer attention KV cache} \end{cases}$$
-Runtime scratch buffers and allocator overhead are estimated as:
-$$M_{\text{overhead}} = \max\!\left(128\text{ MiB},\; \left\lfloor \frac{W}{12} \right\rfloor \right)$$
-Total required resident memory is $M_{\text{total}} = W + M_{\text{state}} + M_{\text{overhead}}$, yielding:
-- **`FitVerdict::FitsInMemory`** when $M_{\text{total}} \le U_{\text{VRAM}}$ (GPU-resident) or $M_{\text{total}} \le U_{\text{RAM}}$ (CPU-resident).
-- **`FitVerdict::NeedsOffload`** when $M_{\text{total}}$ exceeds VRAM alone (or requires layer streaming / split CPU+GPU offload) while remaining feasible under host memory + streaming.
-- **`FitVerdict::TooLarge`** when the artefact exceeds available memory envelopes for the selected direct mode.
+:::honest What it does not do
+- **It does not block loading.** The report is advice. The loader has its own, smaller set of checks. Only the licence
+  rule stops a model, and only in the server: `nexus-runtime run` does not ask it.
+- **"Fits in memory" is an estimate**, and it says nothing about whether the model can run. Even an unknown text file gets it.
+- **A bundle does not chat.** Unpack the text model first, see [file formats](file-formats.html).
+- **`POST /v1/nexus/format/verify` without a model name** tests the program on made-up data, not your file.
+- Some bundle routes only calculate: `/v1/nexus/composites/prompt-help/plan` returns a plan and does nothing.
 :::
 
-```gen enum name=FitVerdict
+## Try it
+
+```bash
+nexus-runtime serve --models-dir ./models
+curl -s "http://127.0.0.1:11436/nexus/models/explain?file=model.gguf"
+curl -s "http://127.0.0.1:11436/nexus/models/fit?path=model.gguf&context_len=4096"
+
+nexus-runtime licence-detect ./models/model.gguf
 ```
 
-```gen enum name=GgufArtefactKind
-```
-
-```gen enum name=LocalReadinessState
-```
-
-### Stage 7: `TagRecord` v1, trust hierarchy, and display sanitization (`record.rs`)
-
-The final output of `nexus-detect` is a versioned `TagRecord` (`NX_TAXONOMY_VERSION = "1.0.0"`) governed by strict size and sanitization invariants in [crates/nexus-detect/src/record.rs](repo:crates/nexus-detect/src/record.rs):
-
-- **Hard bounds:** `MAX_RECORD_BYTES = 262_144` (256 KiB serialized JSON), `MAX_ITEMS = 256` entries per list field.
-- **Controlled vocabulary (`Vocabulary`):** All 15 canonical `MODALITIES` and capability/task tags are checked against static allow-lists so untrusted model files cannot inject arbitrary taxonomy keys.
-- **Three-tier trust hierarchy (`Trust`):** Every claim carries `Guessed`, `Declared`, or `Derived`. Crucially, a fourth level — **`verified`** (meaning this specific machine actually loaded and ran the model or verified a cryptographic proof) — **never appears in a portable `TagRecord`**; it lives exclusively in a machine-local overlay so an attacker cannot ship a pre-stamped `"verified"` tag inside a downloaded model.
-- **Path scrubbing (`UNX-SR-11`, `looks_local`):** Strips any metadata value that resembles a local Unix/Windows filesystem path (`/home/user/...`, `C:\Users\user\...`, `file://...`) before persisting or exporting a `TagRecord`.
-- **Display sanitization (`UNX-SR-10`, `display_safe`):** Strips ASCII control characters (`0x00..=0x1F`, `0x7F`) and Unicode bidirectional override/isolate codepoints (`U+202A..=U+202E`, `U+2066..=U+2069`, CVE-2021-42574) so malicious GGUF metadata strings cannot spoof filenames or inject terminal escape sequences into logs or UI labels.
-
-```gen enum name=Trust
-```
-
-```gen struct name=TagRecord
-```
-
----
-
-## The `.nxm` v2.1 Composite Container
-
-Modern AI workflows rarely consist of one monolithic weight file. A vision-language assistant pairs a quantized LLM with a CLIP/SigLIP vision projector; a speech pipeline combines an audio encoder, language backbone, and vocoder; an enterprise deployment layers a verified LoRA adapter over an immutable base model.
-
-The `.nxm` v2.1 composite container ([crates/nexus-ollama/src/composite_v21.rs](repo:crates/nexus-ollama/src/composite_v21.rs)) packages these multi-component topologies into a single self-verifying file without forfeiting crash safety, zero-copy `mmap`, or incremental updates.
-
-:::plain In plain English
-Think of `.nxm` v2.1 like a **crash-proof shipping manifest glued onto a vault door**:
-
-- On Page 0 of the file sit **two** 128-byte pointer slots (**Slot A** and **Slot B**). Every time you add a component, update a pointer, or compact the file, NEXUS writes the new directory at the end of the file, flushes it to disk, and flips the *older* slot to point to it with the next generation number. If power dies mid-write, the other slot still points to the last complete, SHA-256-verified directory.
-- The container's cryptographic **identity** (what components exist, what their Merkle roots are, how they wire together) is hashed **separately** from their **locations** (byte offsets inside the file or external paths). That means you can `compact` dead space or `relink` an external blob without invalidating the author's P-256 signature!
-:::
-
-### Binary layout, dual ping-pong locator slots, and anti-polyglot guards
-
-```mermaid
-flowchart TB
-  subgraph P0["Page 0 (Bytes 0 .. 4095)"]
-    H["Base NXM Header + SEG 0\n'nxm_profile': '2.1-composite'\n(downgrade guard)"]
-    SA["Slot A @ offset 512 (128 B)\nMagic NXM21LOC · even gen\nSHA-256('nxm-locator-v1:' || prefix_96)"]
-    SB["Slot B @ offset 1024 (128 B)\nMagic NXM21LOC · odd gen\nSHA-256('nxm-locator-v1:' || prefix_96)"]
-  end
-  subgraph BODY["4 KiB-Aligned Payload & Directories"]
-    D1["Embedded Component Chunks\n(4 MiB default chunk size)"]
-    D2["Directory JCS Blob (<= 16 MiB)\nidentity + locations + pipeline graph"]
-    D3["Signature Envelope (<= 64 KiB)\nP-256 ECDSA + public key + chain"]
-  end
-  SA -->|"active highest valid gen"| D2
-  SB -->|"previous valid gen (rollback)"| D2
-  D2 --> D1
-  SA --> D3
-```
-
-Key format constants verified in [crates/nexus-ollama/src/composite_v21.rs](repo:crates/nexus-ollama/src/composite_v21.rs):
-
-- `PAGE_SIZE = 4096` bytes; every locator, directory, and payload segment aligns cleanly to page boundaries.
-- `SLOT_A_OFFSET = 512`, `SLOT_B_OFFSET = 1024` — two 128-byte `ExtensionLocatorSlot` records carrying magic `NXM21LOC`. Even generations write to Slot A; odd generations write to Slot B.
-- Each slot protects its first 96 bytes with a domain-separated digest:
-  $$\text{slot\_sha256} = \operatorname{SHA-256}\!\left(\text{"nxm-locator-v1:"} \parallel \text{prefix}_{96}\right)$$
-- Bounded parsing caps: `MAX_DIRECTORY_BYTES = 16 MiB`, `MAX_SIGNATURE_BYTES = 64 KiB`, `DEFAULT_CHUNK_SIZE_BYTES = 4 MiB`.
-- **Downgrade guard:** `SEG 0` explicitly records `"nxm_profile": "2.1-composite"`, preventing an attacker from stripping the Page 0 locator slots to make a v2.1 reader silently fall back to an unsigned v2.0 single-model file.
-- **Anti-polyglot guards:** Before accepting any `.nxm` v2.1 container, the verifier runs both the 64 KiB tail ZIP EOCD scan and the HDF5 $512 \cdot 2^k$ superblock scan, rejecting files that disguise a second container format inside padding or slack space.
-
-```gen struct name=ExtensionLocatorSlot
-```
-
-### Identity / location split and RFC 8785 JCS canonicalization
-
-A classic weakness in naive signed archive formats is that moving an external file or defragmenting internal byte offsets breaks the signature. `.nxm` v2.1 solves this by separating the directory JSON into two subtrees:
-
-1. **`identity`:** Container UUID, component IDs, roles, tensor/chunk Merkle roots, total byte lengths, pipeline edge graph, and license/provenance claims.
-2. **`locations`:** Internal file offsets or relinkable external component references.
-
-The container's cryptographic identity root hashes **only** the canonical RFC 8785 JSON Canonicalization Scheme (JCS) encoding of `identity` ([crates/nexus-ollama/src/crypto_p256_jcs.rs](repo:crates/nexus-ollama/src/crypto_p256_jcs.rs)):
-
-:::math Identity root, strict JCS, RFC 6962 Merkle proofs, and P-256 ECDSA
-1. **Identity Root Digest:**
-   $$R_{\text{id}} = \operatorname{SHA-256}\!\left(\text{"nxm-identity-v2.1:"} \parallel \operatorname{JCS}(\text{identity})\right)$$
-   `to_jcs_bytes` sorts object keys by **UTF-16 code-unit order** per RFC 8785 §3.2.3 and formats IEEE-754 numbers deterministically. `parse_strict_jcs_bytes` rejects duplicate keys (preventing parser-differential attacks where signer and verifier read different values for the same key) and enforces recursion depth $\le \text{MAX\_JCS\_DEPTH} = 32$. Because `locations` is excluded from $R_{\text{id}}$, both `relink` and `compact` preserve $R_{\text{id}}$ bit-for-bit.
-
-2. **RFC 6962 §2.1 Chunk Merkle Tree:** Each component payload is partitioned into $N$ chunks $c_0, \dots, c_{N-1}$ of size `DEFAULT_CHUNK_SIZE_BYTES = 4 MiB` (final chunk $\le 4\text{ MiB}$). Domain-separated leaf and internal hashes prevent second-preimage confusion between leaf payloads and 64-byte concatenated internal nodes:
-   $$H_{\text{leaf}}(c_i) = \operatorname{SHA-256}(0\text{x}00 \parallel c_i), \qquad H_{\text{node}}(L, R) = \operatorname{SHA-256}(0\text{x}01 \parallel L \parallel R)$$
-   For any subtree of $m > 1$ leaves, let $k = 2^{\lceil \log_2 m \rceil - 1}$ be the **largest power of two strictly less than $m$**. The Merkle tree hash is defined recursively as:
-   $$\operatorname{MTH}(D[0..m]) = H_{\text{node}}\!\left(\operatorname{MTH}(D[0..k]),\; \operatorname{MTH}(D[k..m])\right)$$
-   Verifying a single 4 MiB chunk at index $i$ requires a `MerkleChunkProof` of at most $\lceil \log_2 N \rceil$ sibling hashes — e.g., only **14 hashes (448 bytes)** to authenticate a random 4 MiB page inside a 64 GiB model!
-
-3. **Pure-Rust FIPS 186-5 ECDSA over NIST P-256 (`secp256r1`):** Signatures bind the container identity to its UUID and monotonic generation counter using domain prefix `"nxm-composite-signature-v1\x00"`:
-   $$e = \operatorname{SHA-256}\!\left(\text{"nxm-composite-signature-v1\textbackslash x00"} \parallel \text{file\_uuid} \parallel \text{generation}_{\text{BE}} \parallel R_{\text{id}}\right) \bmod n$$
-   Over the prime field $\mathbb{F}_p$ ($p = 2^{256} - 2^{224} + 2^{192} + 2^{96} - 1$), the curve equation is:
-   $$E(\mathbb{F}_p): \; y^2 \equiv x^3 - 3x + b \pmod{p}$$
-   - **Key validation:** Every SEC1 uncompressed public key $(x, y)$ is explicitly verified for $x, y \in [0, p-1]$, $Q \neq \mathcal{O}$, and curve membership $y^2 \equiv x^3 - 3x + b \pmod p$ (preventing invalid-curve attacks).
-   - **Deterministic signing (RFC 6979):** Nonce $k$ is derived deterministically via HMAC-SHA256 from $(d, e)$, eliminating catastrophic ECDSA nonce-reuse key recovery from weak RNGs.
-   - **Low-$S$ canonicalization:** Signing replaces $s \leftarrow n - s$ whenever $s > \lfloor n/2 \rfloor$ (`P256_HALF_N`), and verification enforces $1 \le r < n$ and $1 \le s \le \lfloor n/2 \rfloor$ to eliminate signature malleability (`CWE-347`).
-   - **Verification equation:** With $w = s^{-1} \bmod n$, $u_1 = e w \bmod n$, $u_2 = r w \bmod n$, compute $P = u_1 G + u_2 Q$. The signature is valid iff $P \neq \mathcal{O}$ and $P_x \bmod n = r$.
-:::
-
-```gen struct name=MerkleChunkProof
-```
-
-### Anti-rollback protection and deterministic SBOMs (`composite_sbom.rs`)
-
-Signing a container stops forged contents, but an attacker with network or filesystem write access could still replay an **older** validly signed generation (for example, rolling back a patched component to an older vulnerable one). NEXUS tracks `(file_uuid -> max_seen_generation)` in `high_water_marks.json`: any verification pass observing `generation < high_water_mark` fails closed unless the operator executes an explicit, audited `rollback` action.
-
-For compliance and supply-chain inventory, [crates/nexus-ollama/src/composite_sbom.rs](repo:crates/nexus-ollama/src/composite_sbom.rs) generates deterministic **SPDX 2.3** and **CycloneDX 1.5** JSON documents directly from the verified `.nxm` v2.1 directory (`build_sbom` and `verify_sbom_against_directory`):
-
-- Uses fixed reproducible timestamp `1970-01-01T00:00:00Z` so identical containers emit byte-identical SBOMs across machines and build times.
-- Maps any non-SPDX or missing component license explicitly to `NOASSERTION` rather than guessing a permissive license.
-- Derives the complete `backends_needed` array from the container's component formats so deployment pipelines know every runtime backend required before pulling weights.
-
----
-
-## Live HTTP inspection & composite management routes
-
-Detection and `.nxm` v2.1 composite operations are exposed directly by `nexus-runtime` (default `127.0.0.1:11436`). Read-only inspection routes answer locally without a token; mutating label and composite operations require the loopback management Bearer token (`CWE-306`).
-
-```gen routes service=runtime prefix=/nexus/models
-```
+The bundle routes of the runtime:
 
 ```gen routes service=runtime prefix=/v1/nexus/composites
 ```
 
-Additional taxonomy and Ollama-compatible metadata endpoints:
-- `GET /v1/nexus/taxonomy` — returns the canonical `NX_TAXONOMY_VERSION = "1.0.0"` controlled vocabulary (`MODALITIES`, capabilities, tasks, and rule-pack metadata).
-- `POST /api/show` — returns Ollama-compatible model metadata augmented with `nexus-detect` derived tags and lineage summaries.
+You can play with the steps in the [detection lab](../lab/model-detection-and-tagging.html).
 
-:::secure Security controls enforced in detection and `.nxm` v2.1
-- **Path confinement & symlink refusal (`CWE-22`, `CWE-59`, NIST AC-3):** Stage 0 `ApprovedRoot` + `ConfinedFile` blocks directory traversal and symlink escapes before reading bytes.
-- **Zero code execution on intake (`CWE-502`):** Raw pickle (`0x80` protocols `2..=5`), NumPy object arrays (`|O`), and inconsistent archives are never deserialized; polyglots are downgraded to `Trust::Guessed` / `SafetyClass::S2`.
-- **ReDoS & resource-exhaustion defense (`CWE-1333`, `CWE-400`):** Finite-automaton regexes capped at 1 MiB (`REGEX_SIZE_LIMIT`), 64 KiB head sniffer window, 65,557-byte ZIP tail window, 256 KiB `TagRecord` ceiling, 16 MiB directory ceiling, and 64 KiB signature ceiling.
-- **JCS parser-differential & cryptographic malleability defenses (`CWE-345`, `CWE-347`, FIPS 186-5):** Strict duplicate-key rejection + UTF-16 JCS canonicalization, RFC 6962 `0x00`/`0x01` domain separation, RFC 6979 deterministic P-256 nonces, SEC1 curve checks, low-$S$ canonicalization, `SEG 0` downgrade guard, and `high_water_marks.json` rollback protection.
-- **Privacy & UI spoofing defenses (`UNX-SR-10`, `UNX-SR-11`, `CWE-116`):** `looks_local` strips host filesystem paths from exported records; `display_safe` strips control and Trojan-Source bidirectional characters.
+:::code Where it lives in the code
+- Opening and looking: [acquire.rs](repo:crates/nexus-detect/src/acquire.rs), [sniff.rs](repo:crates/nexus-detect/src/sniff.rs), formats in [unx-formats.json](repo:registry/unx-formats.json)
+- Rules and shapes: [rules.rs](repo:crates/nexus-detect/src/rules.rs), [fingerprint.rs](repo:crates/nexus-detect/src/fingerprint.rs), [unx-rules-v1.json](repo:registry/unx-rules-v1.json)
+- The server side: [tags.rs](repo:crates/nexus-runtime/src/tags.rs), [licence_gate.rs](repo:crates/nexus-runtime/src/licence_gate.rs)
+- Bundles: [composite_v21.rs](repo:crates/nexus-ollama/src/composite_v21.rs)
 :::
-
-:::honest Honest status and current limitations
-- **Header-derived fit is an estimate (`UNX-DET-13`):** `estimate_model_fit` derives RAM/VRAM requirements from weight file size, layer count, width, and context length without running a real allocator probe; actual peak memory can vary with backend scratch buffers, flash-attention kernels, and OS fragmentation.
-- **Declared lineage is self-reported:** Producer lineage extracted from GGUF KV, Kohya headers, mergekit YAML, or GPTQ configs carries `Trust::Declared` — `nexus-detect` cannot cryptographically prove an upstream file's training history unless it is wrapped in a signed `.nxm` v2.1 container or accompanied by a signed NEXUS production record.
-- **Local `verified` trust stays local:** A downloaded `TagRecord` can never assert `verified` trust; a model only earns local verification on the machine that actually executes or verifies it.
-- **External relinked components require online availability at verification time:** While `identity_root_sha256` survives `relink`, full Merkle chunk verification still requires reading the external component bytes at their current path.
-:::
-
-## Deep-dive specifications in this repository
-
-- [nexus-detect feature guide](doc:docs/features/nexus-detect.md)
-- [UNX TagRecord v1 specification](doc:docs/specs/unx-tag-record.md)
-- [UNX .nxm v2.1 Composite Container specification](doc:docs/specs/unx-composite-container-v2-1.md)
-- [UNX composite & production overview](doc:docs/features/unx-composite-and-production.md)
-- [UNX tag inspection HTTP routes](doc:docs/features/unx-tag-routes.md)

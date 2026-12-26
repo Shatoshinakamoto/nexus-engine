@@ -1,70 +1,135 @@
 ---
-title: Mid-prompt injection
-description: Adding a message to an answer while the model is still writing it - why it is cheaper than restarting, how the KV cache makes it possible, and how it stays safe.
+title: Adding a message while the model answers
+description: Send a correction, a follow-up or a picture into an answer that is still being written. What happens to the text so far, how undo works, which models can do it, who may do it, and the limits.
 group: New execution methods
 order: 20
+status: tested
+status_note: Tested with several real models on Linux, and in the desktop window on Windows after three failed tries. How well a model follows the added message depends on the model.
+ref: docs/features/mid-prompt-injection.md, docs/features/mid-prompt-extensions.md
+lab: mid-prompt-injection
+tutorial: mid-prompt-injection
 ---
-# Mid-prompt injection
+# Adding a message while the model answers
 
 :::plain In plain English
-When you correct a person mid-sentence, they do not forget everything and start over; they take your words into
-account and carry on. Mid-prompt injection lets a model do the same. You send a message while it is still answering,
-and it reads your message at the next word and continues with everything it already worked out.
+If you correct a friend in the middle of a sentence, they do not leave the room and start the talk again. They take
+your words in and go on. With most chat programs you must stop the answer and ask again. Here you can send a message
+while the model is still writing. The model reads it at its next step and goes on from there, with everything it has
+already read still in memory. This is called **mid-prompt injection**.
 :::
 
-Try it: [tutorial](../tutorials/mid-prompt-injection.html) · [example web page](../examples/mid-prompt-inject.html) ·
-[3D walk-through](../lab/mid-prompt-injection.html).
+Try it: [step by step](../tutorials/mid-prompt-injection.html), [as a small web page](../examples/mid-prompt-inject.html), or
+[as a picture](../lab/mid-prompt-injection.html).
 
-## Why it is cheaper than restarting
+## What you can do with it
 
-A model keeps the keys and values of every token it has read in its **KV cache**. Restarting with a corrected prompt
-throws that cache away and reads everything again. Injection keeps the cache and only reads the new message.
+- Correct a question, or stop a long answer with "Stop, give me only the result".
+- Queue a follow-up that waits until the answer is finished.
+- Give the model news, and let it go on with the same answer.
+- Take the message back.
 
-:::math Cost comparison
-With a prompt of $P$ tokens, $G$ tokens already generated and an injected message of $M$ tokens, the prefill work is
+## What is on and what is off
 
-$$\text{restart: } P + G + M \qquad \text{inject: } M.$$
-
-Attention cost per new token grows with the context length either way, but injection skips re-reading $P + G$. In
-our recorded run $P = 44$, $G = 22$, $M = 16$: a restart would have prefilled 82 tokens, injection prefilled 16.
-:::
-
-```mermaid alt="KV cache before and after an injection"
-flowchart LR
-    subgraph Cache["KV cache (kept)"]
-      A["prompt tokens 1..P"] --> B["generated tokens 1..G"]
-    end
-    B --> I["injected turn: end-of-reply marker, user turn, start-of-reply marker (M tokens)"]
-    I --> N["generation continues: token G+M+1 ..."]
-```
-
-## Exactly what is inserted
-
-The injected text becomes a complete chat turn in the model's own template. For ChatML (Qwen) that is
-
-```text
-<|im_end|>\n<|im_start|>user\nStop counting. Say DONE.<|im_end|>\n<|im_start|>assistant\n
-```
-
-For other templates the runtime renders two tiny conversations with the model's own template renderer and takes the
-tokens they share at the end; that is exactly what the template puts between a reply and the next reply. The text you
-typed is always encoded as text, so typing a marker yourself cannot forge a turn.
-
-## Protocol
-
-| Step | Request | Response |
+| Part | State | How to use it |
 |---|---|---|
-| Open | `POST /api/chat` or `/v1/chat/completions` with `"stream": true, "nexus_inject": true` | first line: `nexus_session`, `nexus_inject_url` |
-| Inject | `POST /v1/nexus/sessions/{id}/inject` `{"content", "as"?, "images"?}` | `202 {"queued_tokens": n}`, or `404` if the stream has ended |
-| Finish | (stream continues) | last line: `nexus_injections_applied: [token positions]` |
+| **Add to answer** in the desktop chat | On while an answer is running | Type, choose how to add it, press the button |
+| Added messages through the API | Off for each request until you ask | `"stream": true` and `"nexus_inject": true` in `/api/chat`, `/api/generate` or `/v1/chat/completions` |
+| Undo, change settings, rewind, branch | Come with the same request | The first line of the answer lists the address of each |
+| Models that run in Ollama | A substitute only | The proxy stops the answer and asks again with your message added |
 
-The proxy relays the same protocol (`POST /api/nexus/sessions/{id}/inject`) and, for upstreams that cannot inject
-(Ollama), falls back to a restart: it drops the upstream stream, appends the partial answer and your turn, and opens a
-new stream into the same response.
+In the desktop a badge tells you which way is used: **Adds live** (the NEXUS runtime) or **Adds by restarting the
+reply** (Ollama).
 
-## Status
+## How it works, step by step
 
-Shipped for text chat on the native runtime (`MPI-1` to `MPI-5`), pictures in injected turns (`MPI-3`), tool turns
-(`MPI-4`), the proxy relay (`MPI-11`) and the desktop chat (`MPI-12`). Media edits mid-stream (MusicGen prompt
-switch, Parler-TTS append and describe) use a separate mailbox. See the [roadmap](../roadmap/index.html) for the
-remaining items.
+1. Your program opens an answer with `nexus_inject`. The first line that comes back holds a session number.
+2. You send your text to `POST /v1/nexus/sessions/{id}/inject`. The reply says how many word pieces (tokens) were queued.
+3. Before the next step the runtime closes the model's turn, adds your message as a new user turn in the model's own
+   chat format, and opens a new turn for the model.
+4. The model reads only the new message. The conversation before it is already in its working memory.
+5. The last line of the answer lists where each message entered (`nexus_injections_applied`).
+
+**What happens to the text already written?** It stays, and the model can see it. Text appears in blocks, because a
+safety filter holds back up to about 256 bytes. So a few more words from before your message may still arrive after it.
+
+| When or how | In the desktop | In the request |
+|---|---|---|
+| At the next step | **Interrupt now** | `"when": "now"` (default) |
+| At the end of the sentence or line, after 32 tokens at most | **At sentence end** | `"when": "boundary"` |
+| After the answer has ended by itself | **After this answer** | `"when": "after_answer"` |
+| As news, and the model continues its answer | **Add context, keep going** | `"as": "context"` |
+| Longer answer | **Keep going (+256)** | `"extend_tokens"`, up to 8,192 |
+
+A follow-up is dropped when the answer was cut off by the length limit. The last line says so.
+
+## Undo and other changes
+
+- **Undo:** `POST /v1/nexus/sessions/{id}/undo`, or **Undo added message**. A message that still waits is removed. If the
+  model has read it, the model goes back to the point before it and writes on from there. The stream then says how much
+  of the text to keep (`nexus_rollback`). The runtime keeps up to 8 such points.
+- **Settings:** `POST /v1/nexus/sessions/{id}/params` changes temperature, stop words and similar values for the words still to come.
+- **Rewind:** `POST /v1/nexus/sessions/{id}/rewind` replaces the question. The answer starts again, but the unchanged beginning is not read twice.
+- **Branch:** `POST /v1/nexus/sessions/{id}/branch` answers "what if I had said this?" separately, while the first answer goes on.
+
+The desktop has a button for undo only. The other three are for programs.
+
+## Which models and modes
+
+| Works | Does not work |
+|---|---|
+| Models with a chat format the runtime builds itself: Qwen, Llama 3, Gemma, Granite, GLM-4, Phi, gpt-oss, Mistral and others | Other formats: only plain text can be added (`"as": "text"`) |
+| Models without attention memory, such as Mamba | Rewind and branch on such models, and after pictures |
+| One picture for each message, with a model that can see | Questions with audio or video, and answers in a fixed JSON shape |
+| Together with [serving several chats at once](serving-engine-kv-batching-speculative.html) | Undo of a message after its chat was paused for lack of memory |
+
+## What the runs showed
+
+- **It is the same as a longer question.** With [DeepSeek-V2-Lite](repo:HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md)
+  and [Mamba 130M](repo:HistoryTest/runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md) the text after the added
+  message was identical, token for token, to a session that had the message from the start.
+- **A picture works.** Gemma 3 4B was counting, got a red picture and
+  [answered "Red"](repo:HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md).
+- **"Add context" is weak.** On Gemma 4 E2B the answer went on without a restart, but the model
+  [kept writing commas](repo:HistoryTest/runs/2026-12-08_193437Z_runtime-mpx-real_33249fe/RUN.md) after "use semicolons from now on".
+  Three smaller models [wrote END at once](repo:HistoryTest/runs/2026-12-02_065124Z_runtime-mpx-real_450ad13/RUN.md) when asked to write it after 12.
+- **Windows.** In the real desktop window **Add to answer** [passed](repo:HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md)
+  after three failed tries that led to fixes ([one of them](repo:HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md)).
+  The other choices [passed on Windows](repo:HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md) in a browser instead of the app window.
+
+## Try it
+
+Start an answer in one terminal and copy the session number from its first line:
+
+```bash
+curl -N http://127.0.0.1:11436/api/chat -H "Content-Type: application/json" \
+  -d '{"model":"my-model","stream":true,"nexus_inject":true,"messages":[{"role":"user","content":"Count to 100."}]}'
+```
+
+While it runs, send this from a second terminal:
+
+```bash
+curl -X POST http://127.0.0.1:11436/v1/nexus/sessions/SESSION/inject -H "Content-Type: application/json" \
+  -d '{"content":"Stop counting. Say DONE."}'
+```
+
+:::secure Who may do it
+- Whoever knows the session number can add to that answer. The number is random (128 bits), is sent only to the program
+  that opened the answer, and stops working when the answer ends (CWE-330, CWE-613). The API asks for no password here.
+- Your text is always read as text. Typing a control mark of the chat format does not create a new turn (CWE-74).
+- In the NEXUS runtime, added text passes the same content check as a normal question.
+- Limits: 32 KiB and 4,096 tokens waiting for one answer, 256 open answers.
+:::
+
+:::honest What does not work yet
+- The model may ignore or misread your message, like any other message.
+- For Ollama models it is a restart: the model reads the whole conversation again, up to 8 times for one answer.
+- Once the answer has ended, the number answers "404". Send a normal message then.
+- Short answers are often finished before you can press the button.
+:::
+
+:::code Where it lives in the code
+- [`inject_routes.rs`](repo:crates/nexus-runtime/src/inject_routes.rs): the routes, the session numbers and the checks.
+- [`serving.rs`](repo:crates/nexus-runtime/src/serving.rs): the mailbox, undo points and follow-ups.
+- [`tokenizer.rs`](repo:crates/nexus-runtime/src/tokenizer.rs): `chat_turn_injection` builds the added turn.
+- [`inject.rs`](repo:crates/nexus-proxy/src/routes/inject.rs) in the proxy: relay, and the restart for Ollama.
+:::

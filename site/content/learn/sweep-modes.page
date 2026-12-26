@@ -1,51 +1,150 @@
 ---
-title: Sweeps - reading documents longer than the model
-description: Why small context windows fail on long documents, how a grounded sweep works, the four modes, BM25 ranking, and the measured results.
+title: Reading documents longer than the model can hold
+description: A sweep lets a model read a long text piece by piece and accepts an answer only with a word-for-word quote. The four modes, what each one costs, how accurate they were in archived runs, and the limits.
 group: New execution methods
 order: 30
+status: tested
+status_note: Tested with real documents on Linux and Windows. The best setting gave 7 right answers of 7 with Gemma 4 E2B; the much smaller Qwen2.5 0.5B failed.
+ref: docs/features/sweep-modes.md, docs/commands/sweep.md, docs/configuration/retrieval-settings.md, docs/research/selective-retrieval-plan.md
+lab: sweep-modes
+tutorial: sweep-long-documents
 ---
-# Sweeps: reading documents longer than the model
+# Reading documents longer than the model can hold
 
 :::plain In plain English
-Give a small model a 300-page manual and it either cannot fit it or quietly loses track. A sweep reads the manual a
-few pages at a time and asks, each time, "is the answer here? quote the sentence". The runtime then checks the quote
-is really on those pages. You get either an answer with its proof or an honest "not found".
+A model can take in only a limited amount of text at once. A 300-page manual does not fit. A **sweep** works like a
+person with a stack of papers: take a few pages, ask "is the answer here?", put them away, take the next few. The
+model must copy the sentence that proves its answer, and the program checks that this sentence is really on those
+pages. You get an answer with its proof, or an honest "not found".
 :::
 
-Hands-on: [tutorial](../tutorials/sweep-long-documents.html) · [example page](../examples/sweep.html) ·
-[animated](../lab/sweep-modes.html).
+Try it: [step by step](../tutorials/sweep-long-documents.html), [as a small web page](../examples/sweep.html), or
+[as a picture](../lab/sweep-modes.html).
 
-## The grounding rule
+## What you can do with it
 
-A cycle's reply is accepted only when its `EVIDENCE` quote, after normalising whitespace and case, is found in one of
-the slices shown in that cycle (`find_quote` in `crates/nexus-runtime/src/sweep_exec.rs`). An answer whose quote is
-not found is kept as `unverified_candidate` and never used as the answer. With `confirm: true`, an accepted answer is
-asked again and must repeat.
+- Ask a question about one long text without cutting it up yourself.
+- See the sentence that supports the answer, and in which part it stands.
+- Stop after one step and go on later.
 
-## Modes, orders and schedules
+A normal chat never starts a sweep by itself. You choose it.
 
-| Option | Values | Effect |
+| Part | State | How to use it |
 |---|---|---|
-| `mode` | `until_answered`, `incremental`, `cycles`, `full` | When to stop: first grounded answer, one cycle per call, N cycles, or every slice |
-| `order` | `ranked` (BM25), `sequential`, `stratified` | Which slices come first |
-| `schedule` | `fixed`, `doubling` | Same number of slices per cycle, or 1, 2, 4 ... up to `slices_per_cycle` |
-| `slices_per_cycle` | 1 to 64 | Slices shown in one prompt |
-| `carry_notes` | on / off | Up to two `NOTE:` lines per cycle are carried into later cycles |
-| `confirm` | on / off | Re-ask before accepting |
+| Sweep in the desktop chat | Off until you open it | In **Chat**, the button **Answer from a document** |
+| Test card with all options | Off until you use it | **Runtime › Retrieval**, card **Try a sweep** |
+| Command line | Ready | `nexus-runtime sweep` |
+| Routes | Ready | `POST /v1/nexus/sweep/run`, or `POST /v1/nexus/sweep/stream` to see each step as it ends |
+| Reading folders through the server | Off until you allow a folder | `NEXUS_SWEEP_ROOTS` |
+| Extra ranking, voting and splitting | Experimental, off | `extras` in the request, or `--extras` with a file |
 
-Options merge in this order, first wins: the request, the machine-wide [retrieval settings](../reference/configuration/retrieval-settings.html),
-the model file's own `retrieval` block, built-in defaults. The response's `resolved.sources` says where each came from.
+## How it works, step by step
 
-```gen transcript id=retrieval-settings
+1. The runtime cuts the text into **slices** of 1,500 characters, at the end of a paragraph, line or sentence if possible.
+2. It decides which slices to read first. By default it ranks them with **BM25**, a formula search engines use: a
+   slice that shares rare words with the question comes first.
+3. In each **cycle** the model sees the question and a few slices (4 by default). It must reply with an answer and one
+   copied sentence, or with "NOT FOUND".
+4. The runtime looks for the copied sentence in the slices of this cycle. If it is there, the answer is accepted. If
+   not, the answer is only reported as an unverified candidate.
+5. It stops, or takes the next slices. Short notes from one cycle can be carried to the next.
+
+## The four modes
+
+| Mode | What it reads | Stops early | Choose it when |
+|---|---|---|---|
+| `until_answered` (default) | Slices until an answer is accepted, 32 cycles at most | Yes | You look for one fact |
+| `incremental` | One cycle for each call, and gives you a saved state to go on with | Yes | You want to pause, or decide after each step |
+| `cycles` | Exactly the number of cycles you set | No | You have a fixed amount of time |
+| `full` | Every slice, then the most frequent accepted answer | No | Nothing may be skipped |
+
+Two more choices change the cost:
+
+| Choice | Values | Meaning |
+|---|---|---|
+| `order` | `ranked` (default), `sequential`, `stratified`, `random`, `hotspot`, `antithetic` | Which slices come first |
+| `schedule` | `fixed` (default), `doubling` | 4 slices every time, or 1, then 2, then 4 |
+
+`confirm` (off) asks a second time with only the quoted slice, and accepts the answer only if it is the same.
+
+Your request decides first. What you leave out comes from the computer's
+[retrieval settings](../reference/configuration/retrieval-settings.html), then from the model file, then from the defaults above.
+
+## How well it worked
+
+Seven questions about three real documents (27,793 characters in 21 slices), with Gemma 4 E2B on
+[a Windows computer without a graphics card in use](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md):
+
+| Setting | Right | Word pieces read, average | Seconds, average |
+|---|---|---|---|
+| Everything in one question | 7 of 7 | 9,521 | 259 |
+| `full` | 7 of 7 | 10,753 | 254 |
+| `cycles` with 2 cycles, in order | 5 of 7 | 3,766 | 79 |
+| `until_answered`, in order | 7 of 7 | 4,354 | 91 |
+| `until_answered`, ranked (the default) | 6 of 7 | 1,898 | 45 |
+| `until_answered`, ranked, `doubling` | **7 of 7** | **783** | **18** |
+| `incremental`, ranked | 6 of 7 | 1,898 | 46 |
+
+So for a single fact, try `doubling` first. The default gave one wrong answer: the quote was real, but it did not
+answer the question. The [same question went wrong](repo:HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md)
+on a Linux computer.
+
+Bad results, also from archived runs:
+
+- **Small models fail.** Qwen2.5 0.5B had [1 right answer in 49 tries](repo:HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md)
+  on the same documents. It mostly said "NOT FOUND" while the fact was in front of it, and 9 accepted answers were wrong.
+- **Questions in other words are harder.** With Qwen2.5 1.5B, [none of four reworded questions](repo:HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md)
+  got an accepted answer. For three of them the model knew the answer but did not copy a sentence exactly.
+- **The extras did not help** in that run. Voting read three times as much for no gain. That is why they are off.
+
+An earlier test with Llama 3.1 8B on a made-up text gave
+[26 right of 28](repo:HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a/RUN.md); the two misses were the fixed two-cycle setting.
+
+## Try it
+
+```bash
+nexus-runtime sweep --model model.nexus --file manual.txt \
+  --question "How often must the filter be changed?" --schedule doubling
 ```
 
-## Measured
+`--model` also takes a GGUF file. The program prints a report with `status`, `answer`, the quote (`evidence`), the slice and the cost of each
+cycle. The status is `answered`, `exhausted` (everything read, nothing accepted), `cycle_limit` or `in_progress`.
 
-| Run | Model | Result |
-|---|---|---|
-| Owner's PC, 4 questions × 7 configurations | Llama 3.1 8B q4_0 | Ranked until-answered and incremental: 4/4 correct in the first cycle, 32–47% of the one-shot prompt tokens; no wrong stops in any configuration |
-| Cloud, 1 question × 4 configurations | Phi-4-mini Q4 | Every configuration correct; until-ranked-doubling used 197 prompt tokens against 649 for one-shot |
-| This site's recording | Qwen2.5 0.5B q4_k_m | `exhausted`, all cycles `NOT FOUND`: too small to answer; the sweep did not invent an answer |
+The same through the running server:
 
-Sources: [sweep modes, section 8](../reference/features/sweep-modes.html) and the transcript in the
-[tutorial](../tutorials/sweep-long-documents.html).
+```bash
+curl http://127.0.0.1:11436/v1/nexus/sweep/run -H "Content-Type: application/json" -d '{
+  "model": "my-model", "question": "What colour is the door?",
+  "text": "The house is old. The door is green.",
+  "options": {"mode": "until_answered", "schedule": "doubling"}}'
+```
+
+A sweep runs in the background lane: when somebody chats with the same runtime, the sweep waits between two layers of the
+model, for at most 10 seconds each time.
+
+:::secure How it is kept safe
+- The text is marked as data for the model, and only a quote that the program itself found can end a sweep. A text that
+  contains instructions can still change the wording of an answer.
+- A saved state fits only the same question and the same text. Anything else is refused (CWE-345).
+- Folders are closed by default. With `NEXUS_SWEEP_ROOTS` you list the folders the server may read, and links are not
+  followed. Everyone who can reach the runtime can then ask about them, so list project folders only.
+- Limits: 8 MiB of text, 4,096 slices, 256 cycles.
+:::
+
+:::honest What does not work well yet
+- **A real quote is not a right answer.** It proves that the sentence exists, not that the model understood it. Read
+  the quote, and use `confirm` when the answer matters.
+- Facts that must be put together from different parts of the text are often missed.
+- Counting or listing questions need `full`, and the answer is still one short reply.
+- The desktop does not show the cycles while they run.
+- The routes `/v1/nexus/sweeps/start` and `/v1/nexus/sweeps/step` have a similar name but only move a counter. They
+  read no text and ask no model.
+- Seven questions are a small test. Your documents can behave differently.
+:::
+
+:::code Where it lives in the code
+- [`sweep_exec.rs`](repo:crates/nexus-runtime/src/sweep_exec.rs): the modes, BM25 ranking, the quote check, the saved state.
+- [`sweep_plus.rs`](repo:crates/nexus-runtime/src/sweep_plus.rs): the experimental extras.
+- [`sweep_sources.rs`](repo:crates/nexus-runtime/src/sweep_sources.rs): folders and stored documents as sources.
+- [`retrieval_settings.rs`](repo:crates/nexus-runtime/src/retrieval_settings.rs): which setting wins.
+:::

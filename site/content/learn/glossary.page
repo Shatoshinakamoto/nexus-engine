@@ -1,40 +1,122 @@
 ---
 title: Glossary
-description: Plain-English meanings of the words used across the NEXUS site, with links to where each is explained in depth.
+description: The words used on this site in alphabetical order, each explained in one or two plain sentences, with a link to a guide that uses it.
 group: Start here
 order: 90
 ---
 # Glossary
 
-| Term | Plain meaning | More |
+:::plain In plain English
+Every trade has its own words. This page is the small dictionary for this site. You do not have to read it from top to
+bottom: look up a word when you meet it. Words in `this type` are file endings, settings or commands that you can type.
+:::
+
+If you read only six entries, take **model**, **token**, **context window**, **quantisation**, **runtime** and **proxy**.
+
+## A to C
+
+| Term | Plain meaning | Read more |
 |---|---|---|
-| Activation | A number a layer passes to the next layer; most are tiny at any moment | [Neuro-Synaptic gate](neuro-synaptic.html) |
-| BM25 | A classic formula that scores how well a piece of text matches a question's words | [Sweeps](sweep-modes.html) |
-| Composite (`.nxm` v2.1) | One signed file that bundles several models (text, vision, audio) or links big files in place | [File formats](file-formats.html) |
-| Content gate | The check every prompt and every answer passes; streamed answers are checked before release | [Streaming](../tutorials/streaming-chat.html) |
-| Context window | How many tokens a model can consider at once | [Sweeps](sweep-modes.html) |
-| CORS | The browser rule that decides which web pages may read a server's answers; NEXUS allows only pages from your own computer | [First web page](../tutorials/web-page-hello.html) |
-| Direct loading | Running GGUF, safetensors, Ollama or LM Studio models without converting them | [Direct loading](direct-loading.html) |
-| Embedding | A list of numbers standing for the meaning of a text | [Semantic search](../tutorials/semantic-search.html) |
-| GGUF | A common single-file model format from the llama.cpp project | [Direct loading](direct-loading.html) |
-| Grounded answer | An answer whose quoted evidence was found in the text the model was shown | [Sweeps](sweep-modes.html) |
-| Injection | Adding a message to an answer that is still being written | [Mid-prompt injection](mid-prompt-injection.html) |
-| KV cache | The memory of keys and values for every token a model has read, so it never reads them twice | [Mid-prompt injection](mid-prompt-injection.html) |
-| LoRA | A small add-on that changes a model's behaviour by adding a low-rank matrix to some weights | [Network training](network-training.html) |
-| Management token | An optional secret (`NEXUS_MANAGEMENT_TOKEN`); when set, routes that change settings or read job records require it | [How NEXUS fits together](engine.html) |
-| Memory map | Letting the operating system load parts of a file into memory only when they are touched | [Big models](big-models.html) |
-| MoE (mixture of experts) | A model where each token uses only a few of many "expert" sub-networks | [Big models](big-models.html) |
-| NDJSON | One JSON object per line; the Ollama streaming format | [Injection tutorial](../tutorials/mid-prompt-injection.html) |
-| `.nexus` | NEXUS's single-model file: a 64-byte header, a manifest with a SHA-256, then tensors | [File formats](file-formats.html) |
-| `.nxu` | A signed update (a LoRA delta) for one exact base model | [Network training](network-training.html) |
-| Perplexity | How surprised a model is by real text; lower is better | [Neuro-Synaptic gate](neuro-synaptic.html) |
-| Prefill | Reading the prompt into the KV cache before the first new token | [Mid-prompt injection](mid-prompt-injection.html) |
-| Proxy | The NEXUS program on port 11435 that packs prompts and routes requests | [How NEXUS fits together](engine.html) |
-| Quantisation | Storing weights with fewer bits (q8_0: about 8.5 bits, q4_0: 4.5 bits) | [Direct loading](direct-loading.html) |
-| Runtime | The NEXUS program on port 11436 that runs models | [Start the runtime](../tutorials/run-the-runtime.html) |
-| Slice | A piece of a model file (or a document) handled on its own | [Big models](big-models.html), [Sweeps](sweep-modes.html) |
-| SSE (Server-Sent Events) | `data:` lines over one HTTP response; the OpenAI streaming format | [Streaming](../tutorials/streaming-chat.html) |
-| STUN | A protocol that tells a computer its public internet address | [Peer swarm](peer-swarm.html) |
-| Swarm | Several NEXUS nodes sharing verified slices of the same file | [Peer swarm](peer-swarm.html) |
-| Token | A piece of text (a word or part of one) that a model reads or writes | [First chat](../tutorials/first-chat.html) |
-| Transcoding | Converting tensors to a type the kernels run (Q8_0 by default) in RAM when a model loads | [Direct loading](direct-loading.html) |
+| Activation | A number that one layer of a model passes on to the next while it works | [Neuro-Synaptic lab](../lab/neuro-synaptic.html) |
+| Agent | A model that works in several steps and uses tools, instead of giving one answer | [Terminal agent](terminal-agent.html) |
+| Airlock | The part of the proxy that stores a long tool result and gives the model only a short summary. The model can then ask for the piece it needs | [Tool calls](tool-calls.html) |
+| API | The agreed form in which one program asks another for something. NEXUS understands the forms of OpenAI and Ollama | [HTTP API](../api/runtime.html) |
+| Archived run | A test whose description and results are kept in the folder `HistoryTest/runs` of the source code. The numbers on this site link to such runs | [Benchmark scores](benchmark-scores.html) |
+| Batching | Answering several questions in the same round of work instead of one after the other. Off until `NEXUS_BATCHING=1` | [Batching tutorial](../tutorials/speculative-decoding-and-batching.html) |
+| Benchmark | A fixed set of tasks that makes two models or two settings comparable | [Benchmark scores](benchmark-scores.html) |
+| BM25 | A classic formula that scores how well a text fits the words of a question. It compares words, not meaning | [Sweeps](sweep-modes.html) |
+| Bundle | One `.nxm` file that holds or links several model parts. It can carry a signature | [File formats](file-formats.html) |
+| `catdb` | A NEXUS database of knowledge, sorted by topic. A chat can get fitting passages from it | [Memory and learning](memory-and-learning.html) |
+| Checkpoint | A saved state: of a model during training, or of a task that can be continued later | [Rubik's Cube runtime](rubiks-cube-runtime.html) |
+| Content gate | A check of prompts and answers in the runtime. Its rule against sexual content about minors cannot be switched off. Streamed text is checked before it is sent | [Streaming](../tutorials/streaming-chat.html) |
+| Context window | How many tokens a model can look at at once. What does not fit, it does not see | [First chat](../tutorials/first-chat.html) |
+| CORS | A rule in web browsers that decides which pages may read the answers of a server | [First web page](../tutorials/web-page-hello.html) |
+| Crate | A piece of a program in the language Rust that other programs can use | [Engineers' map](full-stack-architecture.html) |
+| CWE | A public list of typical programming mistakes, each with a number. A CWE number on this site names the mistake that a protection is made against | [Sandbox guide](sandbox-and-mcp-security.html) |
+
+## D to K
+
+| Term | Plain meaning | Read more |
+|---|---|---|
+| `.dbrt` | A NEXUS model file laid out like a database, with a fingerprint for every tensor | [File formats](file-formats.html) |
+| Differential privacy | Training with added noise, so that nobody can tell well from the result whether one particular record was in the data | [Making new models](model-production-growth-and-dp.html) |
+| Direct loading | Running GGUF, safetensors, Ollama or LM Studio files without converting them first. On by default | [Direct loading](direct-loading.html) |
+| Distillation | A stronger model, the teacher, produces lessons from which a weaker one learns | [Distillation](distillation.html) |
+| Embedding | A list of numbers that stands for the meaning of a text. Similar texts get similar lists | [Semantic search](../tutorials/semantic-search.html) |
+| `embodb` | NEXUS databases for agents: screens they have seen, tasks, code and more. Off by default | [Embodied databases lab](../lab/embodied-databases.html) |
+| Environment variable | A named value that you set in the terminal before you start a program, such as `NEXUS_DB_PATH` | [Settings](configuration-master-guide.html) |
+| Failure memory | The proxy's list of tool calls that failed. It stops a model from repeating the same broken call in the same conversation. The list is empty again when the proxy restarts | [Failure memory lab](../lab/packer-memory-and-safeguards.html) |
+| Fine-tuning | Training a finished model a little more, for one purpose. In NEXUS the result is a LoRA | [Model workshop](../tutorials/model-workshop-lora-and-fusion.html) |
+| Fingerprint | A short value computed from a file, usually SHA-256. If one byte changes, the fingerprint changes. Also called hash or checksum | [Models bigger than your memory](big-models.html) |
+| GGUF | A common file format for models, made by the llama.cpp project. Ollama and LM Studio use it too | [Direct loading](direct-loading.html) |
+| glibc | The basic library that most Linux programs need. A program made for a newer version does not start on an older Linux | [How NEXUS fits together](engine.html) |
+| GPU | The graphics card. It can compute much faster than the main processor, but has its own, often smaller, memory (VRAM) | [Engineers' map](full-stack-architecture.html) |
+| Grounded answer | In a sweep: an answer whose quote was found word for word in the text that the model was shown | [Sweeps](sweep-modes.html) |
+| Injection | Here: adding a message while the model is still answering. In security texts, "prompt injection" is something else: hidden orders in a text that the model reads | [Adding a message](mid-prompt-injection.html) |
+| JSON | A simple text form for data, with names and values in braces. Requests and settings files use it | [First chat](../tutorials/first-chat.html) |
+| KV cache | The notes a model keeps about every token it has read, so that it need not read them again. It grows with the chat | [Less memory](low-bit-and-experts.html) |
+
+## L to N
+
+| Term | Plain meaning | Read more |
+|---|---|---|
+| Layer | One of the many equal steps through which a model sends each token | [Rubik's Cube runtime](rubiks-cube-runtime.html) |
+| Lesson | An error message together with its known fix, kept in a `catdb`. Off by default | [Memory and learning](memory-and-learning.html) |
+| Loopback | The address `127.0.0.1`: a computer talking to itself. Other computers cannot reach it | [How NEXUS fits together](engine.html) |
+| LoRA | A small add-on that changes how a model answers. The model file itself stays as it is | [Network training](network-training.html) |
+| Management token | A secret that you may set in `NEXUS_MANAGEMENT_TOKEN`. The management routes of the runtime, and some routes of the proxy, then ask for it | [Settings](configuration-master-guide.html) |
+| MCP | Model Context Protocol, an open standard for offering tools to a model | [Tool calls](tool-calls.html) |
+| MCP gateway | The NEXUS program that starts tool servers and lets through only the tools you allowed | [Tool calls](tool-calls.html) |
+| Memory map | Reading a file as if it were memory. The computer fetches only the parts that are touched | [Native formats tutorial](../tutorials/direct-native-formats.html) |
+| Mixture of experts (MoE) | A model with many small sub-networks, called experts. For each token it uses only a few of them | [Less memory](low-bit-and-experts.html) |
+| Model | A file full of numbers that a program uses to continue a text, or to work with pictures and sound | [File formats](file-formats.html) |
+| NDJSON | One JSON object per line. Ollama streams its answers in this form | [Injection tutorial](../tutorials/mid-prompt-injection.html) |
+| `.nexus` | NEXUS's own file for one model. Starts fast and notices damaged bytes | [File formats](file-formats.html) |
+| NXDB | The database format of NEXUS. It can hold passages of text, or a model in many checked pieces | [File formats](file-formats.html) |
+| `.nxm` | A NEXUS file for one model or, in version 2.1, for a bundle of parts | [File formats](file-formats.html) |
+| `.nxn` | A measured note on how much work one model may skip. It contains no weights | [Neuro-Synaptic gate](neuro-synaptic.html) |
+| `.nxu` | A signed LoRA that fits one exact model | [Network training](network-training.html) |
+
+## O to R
+
+| Term | Plain meaning | Read more |
+|---|---|---|
+| Offline Mode | A switch of the runtime. While it is on, the runtime refuses its own searches and downloads on the internet. It is on again after every start of the runtime | [NEXUS Desktop](desktop-cogentic-and-safeguards.html) |
+| Ollama | Another program that runs models on your computer. NEXUS can use its files and pass questions on to it | [Direct loading](direct-loading.html) |
+| Parameter | One of the numbers in a model, also called weight. "8B" in a name means about eight billion of them | [Less memory](low-bit-and-experts.html) |
+| Peer | Another computer that runs NEXUS and talks to yours directly | [Peer swarm](peer-swarm.html) |
+| Perplexity | How surprised a model is by real text. Lower is better | [Neuro-Synaptic gate](neuro-synaptic.html) |
+| Port | A number after the address that says which program is meant, like a room number: `11436` is the runtime | [How NEXUS fits together](engine.html) |
+| Prefill | Reading the question before the first word of the answer appears. Long texts make it slow | [First chat](../tutorials/first-chat.html) |
+| Prompt | The text that you give a model, including instructions and earlier messages | [First chat](../tutorials/first-chat.html) |
+| Provenance | A note on where something came from. NEXUS can put a signed mark into pictures and sound that a model made | [Provenance tutorial](../tutorials/quorums-cogentic-and-provenance.html) |
+| Proxy | The NEXUS program on port 11435. It shortens long chats, offers tools and passes the question on | [How NEXUS fits together](engine.html) |
+| Quantisation (quantization) | Storing the numbers of a model with fewer bits. The file gets smaller and the answers can get a little worse. `Q8_0` needs 8.5 bits for each number, `Q4_0` needs 4.5 | [Less memory](low-bit-and-experts.html) |
+| Quorum | A vote of several reviewers by a fixed rule | [Quorum tutorial](../tutorials/quorums-cogentic-and-provenance.html) |
+| Rubik's Cube runtime | A way to run a model in blocks of layers, so that a question can be paused between two blocks | [Rubik's Cube runtime](rubiks-cube-runtime.html) |
+| Runtime | The NEXUS program on port 11436 that loads models and writes answers | [Start the runtime](../tutorials/run-the-runtime.html) |
+
+## S to Z
+
+| Term | Plain meaning | Read more |
+|---|---|---|
+| safetensors | A file format that holds only numbers and no program code. Models on Hugging Face often use it | [File formats](file-formats.html) |
+| Sandbox | A cage for a program: it may touch only a few files and functions. How strong it is depends on the operating system | [Sandbox guide](sandbox-and-mcp-security.html) |
+| seccomp | A filter in Linux that forbids a program certain requests to the system. It is one part of a sandbox, not a whole one | [Sandbox guide](sandbox-and-mcp-security.html) |
+| Signature | A value that only the owner of a secret key can make and everybody can check. It shows who made a file and that nobody changed it | [Community hub](community-hub.html) |
+| Slice | A piece of a model file, or of a long document, that is handled by itself | [Models bigger than your memory](big-models.html) |
+| Speculative decoding | Guessing several tokens cheaply and letting the model check them in one step. This can save time | [Speculative decoding tutorial](../tutorials/speculative-decoding-and-batching.html) |
+| SSE | Server-Sent Events: an answer that arrives piece by piece in lines that begin with `data:` | [Streaming](../tutorials/streaming-chat.html) |
+| STUN | A way for a computer to learn its own public internet address | [Peer swarm](peer-swarm.html) |
+| Swarm | Computers that share pieces of the same model with each other. Off by default | [Peer swarm](peer-swarm.html) |
+| Sweep | Reading a long document in several rounds, each with other pieces, until the answer is found | [Sweeps](sweep-modes.html) |
+| Temperature | How much chance plays a part in the choice of the next word. With 0 the model always takes the most likely one | [First chat](../tutorials/first-chat.html) |
+| Tensor | One table of numbers inside a model | [File formats](file-formats.html) |
+| Ternary | Weights that can only be -1, 0 or +1. Very small, but the model must be made for it | [Ternary lab](../lab/ternary-absmean-kernels.html) |
+| Token | A piece of text, a word or part of a word. Models read and write tokens | [First chat](../tutorials/first-chat.html) |
+| Tokenizer | The table that cuts a text into tokens and joins them again. Each model has its own | [Semantic search](../tutorials/semantic-search.html) |
+| Tool call | A model's written wish to use a tool. A program decides whether it runs | [Tool calls](tool-calls.html) |
+| Transcoding | Rewriting parts of a model into another number format while it loads. The file stays unchanged | [Direct loading lab](../lab/direct-loading.html) |
+
+A word is missing? The [list of guides](index.html) may have a page about it. The code behind the terms is in the
+[repository](repo:README.md).

@@ -1,88 +1,154 @@
 ---
-title: Running GGUF, safetensors, Ollama and LM Studio models directly
-description: How the native runtime opens models in other formats without converting them - zero-copy tensors, one-time transcoding, split sets - and the controls that keep a hostile file harmless.
+title: Running the model files you already have
+description: How NEXUS runs GGUF files, Hugging Face folders and models from Ollama and LM Studio without a converted copy, what it checks first, how much memory it takes and what it refuses.
 group: Model files and formats
 order: 20
+status: tested
+status_note: Archived runs loaded GGUF files, a split set, an Ollama store and a small safetensors folder directly. No archived run loads from an LM Studio folder.
+ref: docs/features/direct-model-loading.md, docs/features/native-kquant-kernels.md, docs/features/native-lowbit-kernels.md, docs/features/native-prequant-safetensors.md
+lab: direct-loading
+tutorial: direct-native-formats
 ---
-# Running GGUF, safetensors, Ollama and LM Studio models directly
+# Running the model files you already have
 
 :::plain In plain English
-You probably already have models: GGUF files you downloaded, models installed in Ollama or LM Studio, or a Hugging
-Face folder. NEXUS can run them as they are, in its own engine, without making a converted copy first and without
-starting Ollama or llama.cpp. Where the file's number format is one NEXUS computes with directly, the model is used
-straight from the file; otherwise NEXUS converts those parts once, in memory, when it loads.
+You may already have AI models on your computer: a downloaded GGUF file, or models installed by Ollama or LM Studio.
+NEXUS can open these files itself. You do not have to convert them first, and Ollama or LM Studio does not have to run.
+It is like a music player that plays several file types: the file stays as it is, only the player has to understand it.
+Some files are used straight from the disk. For others the program rewrites the numbers once, in memory, while loading.
 :::
 
-Turn it on with `NEXUS_DIRECT_LOAD=1` (or the desktop setting), then the runtime lists:
+## What you can do with it
 
-| Source | Where it looks | Name you use |
+- Put a GGUF file into your models folder and chat with it by its file name.
+- Use a model from Ollama's or LM Studio's folder without downloading it again.
+- Try a model first and convert it later, or never.
+
+## What is on and what is off
+
+| Part | State | How to switch it |
 |---|---|---|
-| GGUF files | directly inside `--models-dir` | the file name without `.gguf`, e.g. `qwen2.5-0.5b-instruct-q4_k_m` |
-| Split GGUF sets (`-00001-of-0000N.gguf`) | `--models-dir` | the set name, once, with the size of all shards |
-| Hugging Face safetensors folders | `--models-dir` | the folder name |
-| Ollama models | `OLLAMA_MODELS` or `~/.ollama/models` | `ollama--qwen2.5--0.5b` |
-| LM Studio models | `LMSTUDIO_MODELS` or `~/.lmstudio/models` | `lmstudio--publisher__repo__file.gguf` |
+| Direct loading | **On by default** | Off: `NEXUS_DIRECT_LOAD=0`. In the desktop: **Direct loading** in **Runtime › Model formats**, or **Model files** below the chat |
+| Models of Ollama and LM Studio in the list | On | **List Ollama models** and **List LM Studio models** in the same tab |
+| Folder in which NEXUS Desktop keeps its downloads | On | Off: `NEXUS_DIRECT_LIBRARY=0` |
+| Extra folders of your choice | Off | `NEXUS_DIRECT_DIRS`, at most 8 folders |
+| Hugging Face download folder, llamafile programs | Off | `NEXUS_DIRECT_HF_CACHE=1`, `NEXUS_DIRECT_LLAMAFILE=1`. Only the model part of a llamafile is read; its program part never runs |
+| Check an Ollama file's fingerprint before loading | Off | **Check Ollama files before loading** |
+| Fingerprint for GGUF and safetensors | Off | **Model fingerprint (GGUF and safetensors)** in the same tab, or `NEXUS_DIRECT_IDENTITY=digest` or `verify` |
 
-Our runtime listed both Qwen files as models with `nexus_direct.source: "gguf"`:
+A saved choice is stored as `direct-load.json` in the models folder. It wins over the environment variables when the
+server starts.
 
-```gen transcript id=runtime-models
-```
+## Where models are found and how they are called
 
-## What happens to each tensor
+| Source | Where | Name in the list |
+|---|---|---|
+| GGUF file | The models folder and up to two folder levels below it | File name without `.gguf`. In a subfolder: `folder__file` |
+| GGUF set in several parts (`-00001-of-0000N.gguf`) | Same | One name for the whole set |
+| Hugging Face folder (`config.json` and `.safetensors` files) | Same | Folder name |
+| Ollama | `OLLAMA_MODELS`, or the usual Ollama folder | `ollama--qwen2.5--0.5b` |
+| LM Studio | `LMSTUDIO_MODELS`, or the usual LM Studio folder | `lmstudio--publisher__repo__file.gguf` |
+| Downloads of NEXUS Desktop | `.cache/nexus/models` in your home folder | `hf--owner--name` |
 
-```mermaid alt="Direct loading decision per tensor"
+The public download v0.1.0-alpha.4 looks only into the models folder itself, not into folders below it.
+
+## How loading works, step by step
+
+```mermaid alt="A file is read, checked, and each table of numbers is either used from the file or rewritten once in memory"
 flowchart LR
-    F[(.gguf / safetensors)] --> H[bounds-checked header parse]
-    H --> C[the converter's per-tensor loop]
-    C --> T{tensor type}
-    T -->|F32, F16, Q8_0, Q4_0| Z[zero-copy view of the read-only memory map]
-    T -->|Q4_K_M and other K-quants, IQ4, BF16, MXFP4, fused tensors| X[decode and re-encode once into RAM, Q8_0 by default]
-    Z --> N[NexusFile over regions: mapped files + RAM buffers]
-    X --> N
-    N --> E[NexusEngine: the same code as a converted .nexus]
+    A["Model file"] --> B["Read the description, check every size"]
+    B --> C{"Can the engine compute with this number format?"}
+    C -->|"yes"| D["Use it straight from the file"]
+    C -->|"no"| E["Rewrite it once in memory"]
+    D --> F["Model is ready"]
+    E --> F
 ```
 
-The direct loader reuses the converter's loop (`compiler::emit_gguf`, `emit_safetensors`) with a different sink, so a
-directly loaded model has the same tensor names, layer graph, tokenizer, chat template and refusals as a converted
-file.
+1. **Read the description.** The file names its model family, its sizes and its tables of numbers (**tensors**).
+2. **Check the family.** Some families need special rules, for example Gemma, Phi-3 or Mamba. If the engine lacks a part, it refuses.
+3. **Decide per tensor.** Full numbers (F32, F16) and the packed formats Q8_0 and Q4_0 are used from the file. Most
+   other formats are rewritten to Q8_0, which takes 34 bytes for 32 numbers.
+4. **Run.** After that the model runs in the same engine as a converted one.
 
-:::math What transcoding costs
-A Q4_K_M weight takes about 4.5 to 5 bits; transcoded to Q8_0 it takes 8.5 bits (34 bytes per 32 weights). For a model with $P$
-parameters in K-quant tensors the RAM cost is about
+**Number formats.** Files with these formats load: Q2_K to Q6_K, the IQ types, Q4_1, Q5_0, Q5_1, BF16, MXFP4, and
+safetensors packed as GPTQ, 4-bit AWQ, MLX or FP8. There is one exception to rewriting: a file that is mostly Q2_K
+stays in place on a processor with AVX2 (fast calculation commands that most PC processors have). This rule and the
+types IQ1 to IQ3 are newer than the public download. `NEXUS_LOWBIT_NATIVE` and `NEXUS_KQUANT_NATIVE` change the rule by hand.
 
-$$P \times \frac{34}{32}\ \text{bytes} \approx 1.06\,P\ \text{bytes},$$
+**Model families.** GGUF files of Llama, Mistral, Qwen 2 to 3.5, Gemma 1 to 4, Phi-3, GLM-4, Granite, gpt-oss,
+DeepSeek 2 and 3, Mamba, Jamba and LFM2 are known to the code. Safetensors folders get only the plain Llama rules,
+also for expert mixtures and Mamba layers; the special rules of other families are left out. The table with proofs is in [native backends](native-backends-and-backports.html).
 
-so a 0.5B model costs about 0.5 GB and a 671B model about 710 GB (about 380 GB with `transcode: "q4_0"`, at
-18 bytes per 32 weights). Neither fits a 96 GB machine, which is why the 671B model runs from a Q4_0 or Q8_0 set
-(zero-copy). Choose `transcode: "q4_0"` to halve the cost at some loss of precision, and
-set `max_transcoded_mb` to refuse a load that would exceed your RAM.
+## Memory: what it costs
+
+:::math A rule of thumb
+A model with $P$ numbers that must be rewritten to Q8_0 needs about
+
+$$P \times \frac{34}{32}\ \text{bytes} \approx 1.06\,P\ \text{bytes}$$
+
+of extra memory. With **Precision for re-encoded tensors** set to Q4_0 it is $P \times 18/32$ bytes, about half, and
+the answers get a little less exact. **Memory limit for re-encoded tensors (MiB)** refuses a load that would need more.
 :::
 
-## Settings
+| Measured | Result | Where |
+|---|---|---|
+| Qwen 2.5 0.5B, Q4_K_M, from an Ollama folder | 134 of 290 tensors used from the file, 361 MiB rewritten | [Linux cloud computer](repo:HistoryTest/runs/2026-11-30_225738Z_runtime_1189249/RUN.md) |
+| Same model as Q8_0 | All 290 from the file, 0 MiB rewritten | same run |
+| Qwen 2.5 7B, Q4_K_M | Loading took 73.8 s with rewriting and 0.1 s in place, but writing the answer was slower in place: 2.80 instead of 3.04 tokens per second | [Linux cloud computer, 4 cores](repo:HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md) |
+| Qwen 2.5 Coder 1.5B, Q2_K | In place 14.60 tokens per second, rewritten 7.97. With a long question the gain was 1.14 to 1.43 times | [Linux cloud computer](repo:HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md) |
+| Gemma 4 26B, Q4_K_M | 22,884 MiB rewritten, peak 35.2 GiB | [Windows PC, processor only](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md) |
+| DeepSeek-V3 mix with 671 billion numbers, Q4_0 in 9 parts | All from the file, on 96 GB of memory. First word after more than two minutes, then 9 to 12 s per word piece | [Windows PC](repo:HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md) |
 
-```gen transcript id=direct-load-settings
+:::secure How a bad file is kept harmless
+- **Every size is checked** before the program reads there, so a wrong number in the file cannot make it read outside
+  the file (CWE-125, CWE-190).
+- **A model name is never a path.** The server compares it with its own list. Links that lead out of the models folder
+  are not listed (CWE-22, CWE-59).
+- **No code from the file is run.** Pickle files (`.bin`, `.pt`), which can hold programs, are not loaded (CWE-502).
+- **Settings are guarded.** The address that changes them refuses other web pages, and asks for a token when
+  `NEXUS_MANAGEMENT_TOKEN` is set.
+:::
+
+## What is refused
+
+These messages come from the program itself:
+
+| Case | Message (shortened) |
+|---|---|
+| No family name in the file | "architecture unknown: the GGUF has no general.architecture key, so NEXUS cannot tell which graph it needs and does not guess" |
+| BitNet b1.58 as GGUF | "architecture 'bitnet-b1.58' is not supported" |
+| Gemma as safetensors | "... from safetensors is not supported yet ...; convert the GGUF build of the model instead" |
+| Packed with bitsandbytes | "bitsandbytes (NF4 / int8) checkpoints are not supported; use a GGUF or a BF16 checkpoint" |
+| Very old GGUF | "unsupported GGUF version 1 (expected 2 or 3)" |
+| Memory limit reached | "loading this model directly needs more than ... MiB of RAM ...; convert it to .nxm or raise the limit" |
+
+:::honest What does not work well yet
+- **An unknown family can slip through.** If a GGUF names a family the engine does not know, but all its tensors have
+  familiar names, it is run with the plain Llama rules. The text can then be wrong. Check the answers of a new family first.
+- **Safetensors have little proof.** Only a small Llama-style model was loaded directly in an archived run. The packed
+  kinds (GPTQ, AWQ, MLX) were tried only [after conversion](repo:HistoryTest/runs/2026-12-08_193112Z_runtime-prequant_1836da1/RUN.md), and a full FP8 model was not run.
+- **Rewriting takes time and memory at each load.** For a large file you use daily, a converted copy starts faster.
+- **Changing a setting does not touch loaded models.** They stay as they are until they are loaded again.
+- **The fingerprint check is off by default.** `verify` needs a `.sha256` file next to the model and refuses without it.
+:::
+
+## Try it
+
+```bash
+# start the server with your models folder, then look at the list
+nexus-runtime serve --models-dir ./models --port 11436
+curl -s http://127.0.0.1:11436/v1/nexus/direct-load/models
+
+# or ask one question without a server
+nexus-runtime run ./models/qwen2.5-0.5b-instruct-q4_k_m.gguf --prompt "What is the capital of France?" --max-tokens 20
 ```
 
-| Key | Default | Meaning |
-|---|---|---|
-| `enabled` | off (on with `NEXUS_DIRECT_LOAD=1`) | Serve foreign-format files at all |
-| `transcode` | `q8_0` | Target for types the kernels do not run: `q8_0`, `q4_0` or `f16` |
-| `max_transcoded_mb` | none | Refuse a load whose transcoded bytes would exceed this |
-| `ollama`, `lmstudio` | on | List models from those folders |
-| `verify_ollama_digest` | off | Check an Ollama blob's SHA-256 against its content address before loading |
+`GET /v1/nexus/direct-load` shows the settings in use. Next: [try direct loading step by step](../tutorials/direct-native-formats.html), or watch the
+[animated walk-through](../lab/direct-loading.html).
 
-Changing them is `POST /v1/nexus/direct-load`, a management route (local origins only, plus the token when
-`NEXUS_MANAGEMENT_TOKEN` is set); the desktop asks you to confirm.
-
-## How it is secure
-
-| Threat | Control | Standard |
-|---|---|---|
-| A hostile file makes the reader read out of bounds | Bounds-checked readers; every borrowed range checked when recorded, when the file is built and on every read | CWE-125, CWE-190 |
-| An HTTP model name opens an arbitrary file | Names are matched against the listing and never joined into a path; links pointing outside the folder are neither listed nor loaded | CWE-22, CWE-59 |
-| The file changes between parse and map | The mapped length must equal the parsed length | CWE-367 |
-| Pickle code execution | `.bin` / `.pt` files are never loaded in-process | CWE-502 |
-| A load needs more RAM than the machine has | Optional cap on transcoded bytes, checked before each allocation | CWE-400 |
-
-Animated walk-through: [Visual Lab: direct loading](../lab/direct-loading.html). Full feature page:
-[direct model loading](../reference/features/direct-model-loading.html).
+:::code Where it lives in the code
+- Search, names and settings: [direct_load.rs](repo:crates/nexus-runtime/src/direct_load.rs)
+- Reading and placing tensors: [direct.rs](repo:crates/nexus-ollama/src/direct.rs), [native_weights.rs](repo:crates/nexus-ollama/src/native_weights.rs)
+- Families and refusals: [arch.rs](repo:crates/nexus-ollama/src/arch.rs)
+- Full page: [direct model loading](../reference/features/direct-model-loading.html)
+:::

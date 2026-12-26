@@ -1,41 +1,134 @@
 ---
-title: The omnimodal generative cortex
-description: Pictures, music and speech generated inside NEXUS - tiled and tiny decoders, the patch-convergence profiler, streaming audio - with every measured cost.
+title: Making pictures, speech, music and short clips on your own computer
+description: Which kinds of media the NEXUS runtime can make with local models, which model folder and switch each one needs, how long archived runs took, and what is still missing.
 group: New execution methods
 order: 50
+status: partial
+status_note: Pictures, speech, music, transcripts and short clips were made with real models in archived runs, almost all on a Linux cloud computer without a graphics card.
+ref: docs/features/omnimodal-generative-cortex.md, docs/features/real-media-production.md, docs/features/native-multistep-diffusion.md, docs/features/native-sdxl.md, docs/features/native-image-editing-and-adapters.md, docs/features/native-video-generation.md, docs/features/media-job-planner.md, docs/features/c2pa-content-credentials.md, docs/features/realtime-voice.md
+lab: omnimodal-cortex-mpx
 ---
-# The omnimodal generative cortex
+# Making pictures, speech, music and short clips on your own computer
 
 :::plain In plain English
-Besides writing text, NEXUS can make pictures, music and speech itself, without calling another program. The
-"generative cortex" work makes that practical on ordinary computers: decoding big pictures in tiles so they fit in
-memory, a tiny decoder for quick previews, and sending music and speech in pieces as they are made, so you hear the
-start in seconds instead of waiting for the whole clip.
+Besides writing text, NEXUS can paint a picture, speak a sentence, compose a few seconds of music or write down what
+somebody said. It does this on your own computer, without an online service. Each kind needs its own model, like a
+toolbox in which every job has its own tool: without the tool, NEXUS says so and does nothing. On a normal processor
+this takes patience. A picture takes from under a minute to several minutes, a spoken sentence only a few seconds.
 :::
 
-## What is built and measured
+## What you can do with it
 
-| Piece | What it does | Measured (archived runs) |
+- Describe a picture in words and get it as a PNG file, or change one with a sentence such as "make the car blue".
+- Have a text read aloud, or turn a recording into text.
+- Talk with a model by voice and interrupt it while it speaks.
+- Make music of up to 30 seconds and moving clips of up to 16 frames.
+
+## What works, and what it needs
+
+Nothing here is installed by default. A kind switches on when its folder lies in your models folder. The desktop page
+**Studio** has buttons for music, speech and quick pictures. Everything else is reached through the runtime's web addresses.
+
+| Kind | Folder | Extra switch | One archived run |
+|---|---|---|---|
+| Quick picture (1 to 8 steps) | `sd-turbo` | none | [512 × 512, 2 steps: 53 s after loading](repo:HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b/RUN.md) |
+| Careful picture (up to 100 steps) | `sd21-base` | none | [512 × 512, 25 steps: 426 s and 468 s](repo:HistoryTest/runs/2026-12-07_210600Z_runtime-image-jobs_f41765d/RUN.md) |
+| Larger picture model SDXL | `sdxl-base` | `NEXUS_SDXL=1` | [512 × 512, 20 steps: 423 s](repo:HistoryTest/runs/2026-12-12_185229Z_runtime-diffusion_4885b55/RUN.md), with faster code [231 s](repo:HistoryTest/runs/2026-12-12_211533Z_runtime-diffusion_d71c241/RUN.md) |
+| Change a picture by a sentence | `instruct-pix2pix` | none | [5 of 5 checks at 256 × 256](repo:HistoryTest/runs/2026-12-08_090645Z_unx-run09-instruct-live_a444fed/RUN.md) |
+| Short clip (GIF, no sound) | `sd21-base` | none | [8 frames, 256 × 256: 527 s; 11 of 12 checks](repo:HistoryTest/runs/2026-12-08_074800Z_unx-run10-video-live_60e1fd3/RUN.md) |
+| Speech, English | `vits-ljs` | none | [First sound after 0.35 s, faster than playing it](repo:HistoryTest/runs/2026-12-06_210046Z_runtime-ogec_5ffccd8/RUN.md) |
+| Speech in a described voice | `parler-tts-tiny` | none | Same run: about 5 times slower than playing it, and harder to understand |
+| Music | `musicgen-small` | none | [8 s of music: 75 s; streamed, the first sound came after about 4 s](repo:HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md) |
+| Speech to text | `whisper-tiny` or another Whisper folder | none | [Question written down correctly in 1.6 s](repo:HistoryTest/runs/2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b/RUN.md) |
+| Voice conversation | Whisper, a voice and a chat model | none | Same run: answer heard 2.5 s after the question; 18 of 18 checks |
+
+All these runs used a Linux cloud computer with four processor cores and no graphics card. On a Windows PC the
+[English voice passed its 16 checks](repo:HistoryTest/runs/2026-12-07_204400Z_runtime-ogec-pc_d4791e0/RUN.md), and
+[four frames of a clip](repo:HistoryTest/runs/2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3/RUN.md) were made. We have no archived Windows run for music.
+
+**Pictures need one more model.** Without the folder `safety/vit-nsfw-image`, which checks finished pictures, every
+picture and clip is refused.
+
+**Licences.** `sd-turbo` and `musicgen-small` have terms of their own (music: not for business use). The download
+script fetches them only when you add `--accept-licence` with their name.
+
+## How a picture is made, step by step
+
+```mermaid alt="Words are checked, a model turns noise into a picture in steps, the picture is checked, marked and stored"
+flowchart LR
+    A["Your words"] --> B["Check the words"]
+    B --> C["Start with random noise"]
+    C --> D["Remove some noise, step by step"]
+    D --> E["Turn the result into pixels"]
+    E --> F["Check the picture"]
+    F --> G["Mark as AI-made, sign, store"]
+```
+
+A **diffusion model** has learned to remove noise from pictures. It starts with pure noise, like an old television
+without a signal, and removes a little in each step, guided by your words. The **seed** is the number that sets the
+starting noise. The same seed, words and settings give the same picture again.
+
+Turning the result into pixels takes much memory. For `sd-turbo` NEXUS therefore works in bands, which gives
+[exactly the same picture as doing it at once](repo:HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md). A quick preview uses a very small extra model instead
+(folder `taesd`): faster, but with less detail.
+
+## Switches that change something
+
+| Part | State | How to switch it |
 |---|---|---|
-| OGEC-1 tiled VAE | Decodes Stable-Diffusion latents in overlapping tiles so peak memory follows the tile | 768 px: full VAE 58.6 s and 3270 MB; 32-cell tiles 470 MB but 105 s and 3 to 5 dB lower PSNR |
-| OGEC-1 tiny decoder | TAESD (about 1.2 M parameters) for previews | 768 px in 6.7 s; lower quality |
-| OGEC-2 profiler | Measures how many image patches stop changing between sampler steps | few patches freeze early; predictions change more at later steps |
-| OGEC-4 streaming music | MusicGen hands out audio chunks while later frames are generated | first audio about 4 s instead of 75 s for an 8 s clip |
-| OGEC-3 HTTP stream | `POST /v1/nexus/audio/generate/stream`, NDJSON chunks on a clip clock | 15 of 15 checks (contract, gate, signed output, disconnect) |
-| OGEC-6 native speech | Parler-TTS tiny inside NEXUS, streamed | first audio 3.3 to 3.7 s; real-time factor 11 to 12 on CPU; Whisper-tiny WER mean 0.19 |
+| Quick preview for `sd-turbo` pictures | On in Studio, else off | **Full quality** in Studio; `NEXUS_SD_DECODE=tiny` |
+| Free the memory of an unused model | On, after 600 s | `NEXUS_GEN_IDLE_SECS` |
+| Less memory for SDXL, more waiting | Off | `NEXUS_SDXL_LOW_MEMORY=1` |
+| Skip silent parts of a recording | Off | `NEXUS_ASR_SKIP_SILENT=1` |
+| Ask first: does this picture fit, how long will it take? | Experimental, off, only `sd-turbo` | `NEXUS_MEDIA_PLAN_ROUTE=1` |
+| Refuse a picture that would not fit | Experimental, off, only `sd-turbo` | `NEXUS_MEDIA_PLAN_HOOK=1` |
+| Content Credentials (C2PA), a public standard for marking files | Not in normal builds | Build with `-F c2pa` |
 
-:::math Peak memory of tiled decoding
-For a latent of $h\times w$ cells decoded in tiles of $t\times t$ cells with overlap $o$, the number of tiles is
-$\lceil (h-o)/(t-o)\rceil \cdot \lceil (w-o)/(t-o)\rceil$, and peak activation memory scales with $t^2$ instead of
-$hw$. The overlap is decoded twice, which is why tiling is slower; and because the VAE's group normalisation and
-attention see only one tile, tiling is not lossless (fix planned as OGEC-1b).
+The two planner switches are newer than the public download v0.1.0-alpha.4.
+
+:::secure What the program checks
+- **Words first, result second.** Your words are checked before a model starts, a finished picture before it is shown.
+  The core of the child protection rule cannot be switched off; other rules can. If a checking model fails, the answer is no.
+- **AI-made files are marked.** Pictures, clips and sound files carry a signed note that they were made by an AI (on by
+  default). Anyone can cut such a note out of a file, so a missing note proves nothing.
+- **Other people.** A picture from outside needs a stored consent before it is changed, and so does copying a voice
+  (both rules are on by default). Withdrawing the consent locks the results away on this computer, not copies elsewhere.
+- **Model files are data only.** The built-in picture, speech and music models are read from safetensors files, never
+  from pickle files that can run code (CWE-502).
 :::
 
-## Safety
+:::honest What does not work well yet
+- **No graphics card.** All of this runs on the processor.
+- **Clips are not films.** Mostly the camera seems to move. In the test that failed, a clip made from a given picture
+  drifted too far away from that picture.
+- **Streamed sound has no mark while it plays.** Only the stored file has it.
+- **Copying a voice** needs two extra programs that you install yourself, and works only on Linux (x86-64).
+- **Only parts in the laboratory.** Repainting a video picture by picture, and skipping finished parts of a picture, exist as
+  test programs. The server does not use them.
+- **The checks make mistakes.** They can refuse harmless words and miss harmful ones.
+:::
 
-No preview or partial output leaves the server before the content gate passes it. Prompts, text and voice
-descriptions pass the gate (with the locked child-safety rule) before generation starts. Finished clips are stored,
-signed and marked as AI-generated; a cancelled stream stores nothing. The native speech engine takes no reference
-audio, so it cannot clone a voice.
+## Try it: let your computer speak
 
-Source: [omnimodal generative cortex feature](../reference/features/omnimodal-generative-cortex.html).
+You need the source folder, because it holds the download script. The voice model is about 150 MB.
+
+```bash
+python3 -I scripts/real/fetch_models.py fetch vits-ljs whisper-tiny --dest ./media-models
+nexus-runtime serve --models-dir ./media-models --port 11436
+
+# in a second window: make a sound file, then turn it back into text
+curl -s http://127.0.0.1:11436/v1/audio/speech -H 'content-type: application/json' \
+  -d '{"model":"vits-ljs","input":"Hello. This voice was made on my own computer.","voice":"default","response_format":"wav"}' \
+  -o hello.wav
+curl -s http://127.0.0.1:11436/v1/audio/transcriptions -F file=@hello.wav -F model=whisper-tiny
+```
+
+When we tried this on a Linux computer, the second answer contained: "Hello, this voice was made on my own computer."
+Pictures use `POST /v1/images/generations`. All fields are in the [media reference](../reference/features/real-media-production.html).
+
+:::code Where it lives in the code
+- Pictures: [image_produce.rs](repo:crates/nexus-runtime/src/image_produce.rs), clips: [video_produce.rs](repo:crates/nexus-runtime/src/video_produce.rs)
+- Speech: [ogec_vits.rs](repo:crates/nexus-runtime/src/ogec_vits.rs), music: [audio_musicgen_candle.rs](repo:crates/nexus-runtime/src/audio_musicgen_candle.rs), voice conversation: [realtime_ws.rs](repo:crates/nexus-runtime/src/realtime_ws.rs)
+- Checks and marks: [media_content_gate.rs](repo:crates/nexus-runtime/src/media_content_gate.rs), [media_provenance.rs](repo:crates/nexus-runtime/src/media_provenance.rs)
+- Desktop page: [Studio.tsx](repo:claude-ui/src/views/Studio.tsx)
+:::
