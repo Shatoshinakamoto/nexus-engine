@@ -129,6 +129,14 @@ impl Scores {
         Err(why.into())
     }
 
+    /// A card that `provider` signed about one of `models`, for its advert.
+    pub fn card_for(&self, provider: &str, models: &[String]) -> Option<&str> {
+        self.cards
+            .iter()
+            .find(|c| c.record.node_key == provider && models.contains(&c.record.model_cid))
+            .map(|c| c.cid.as_str())
+    }
+
     /// The signed bytes of a card and of every held result about the same model, by CID: what a requester needs to check
     /// the score itself, confirming measurements of others included.
     pub fn evidence(&self, card: &str) -> Vec<(&str, &[u8])> {

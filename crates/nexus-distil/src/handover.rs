@@ -146,7 +146,7 @@ fn canonical_of(s: &Signed) -> Result<Vec<u8>, String> {
 }
 
 /// Signs `body` as a document of `format`. Returns the signed bytes and the bytes the signature covers.
-fn sign_doc<T: Serialize>(
+pub(crate) fn sign_doc<T: Serialize>(
     format: &str,
     body: &T,
     ed: &Ed25519KeyPair,
@@ -174,9 +174,9 @@ fn sign_doc<T: Serialize>(
 }
 
 /// A verified document: who signed it, its body, and the bytes the signature covers.
-struct Doc<T> {
-    signer: String,
-    body: T,
+pub(crate) struct Doc<T> {
+    pub(crate) signer: String,
+    pub(crate) body: T,
     payload: Vec<u8>,
 }
 
@@ -184,7 +184,7 @@ struct Doc<T> {
 ///
 /// # Errors
 /// `too_big`, `bad_json`, `not_canonical`, `unknown_format`, `unsigned`, signature refusal codes.
-fn open_doc<T: DeserializeOwned>(
+pub(crate) fn open_doc<T: DeserializeOwned>(
     format: &str,
     bytes: &[u8],
     policy: Policy,
@@ -1256,6 +1256,36 @@ mod tests {
             NOW,
             Policy::default(),
         )
+    }
+
+    /// The statements the Go reader in nexus-p2p-network is tested with (`sharepkg/testdata/lora-*`).
+    /// `NEXUS_DISTIL_VECTORS=<folder>` writes them there.
+    #[test]
+    fn statements_for_the_go_reader() {
+        // More than one chunk, so the reader's size formula is tested too.
+        let c = case("vectors", CHUNK + 100);
+        let mut a = crate::advert::tests::advert();
+        a.data_key = c.local.statement.cid.clone();
+        let pq = PqSigningKey::generate().unwrap();
+        let files = [
+            ("lora-offer.json", a.sign(&key(1), None).unwrap()),
+            (
+                "lora-offer-hybrid.json",
+                a.sign(&key(1), Some(&pq)).unwrap(),
+            ),
+            ("lora-datakey.json", c.local.statement_bytes.clone()),
+            ("lora-sealed-job.json", c.job.clone()),
+            ("lora-package.nxl", fs::read(&c.package).unwrap()),
+        ];
+        for (name, bytes) in &files[..2] {
+            let got = crate::advert::open_advert(bytes, Policy::default()).unwrap();
+            assert_eq!(got.body, a, "{name}");
+        }
+        if let Some(dir) = std::env::var_os("NEXUS_DISTIL_VECTORS") {
+            for (name, bytes) in files {
+                fs::write(Path::new(&dir).join(name), bytes).unwrap();
+            }
+        }
     }
 
     /// No plain data and no part file may be left after a refusal.
