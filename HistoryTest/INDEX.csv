@@ -2885,3 +2885,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_212350Z_browser-agent_565292a,2026-12-26T21:23:50Z,browser-agent,565292a,,cloud container,pass,692,0,,Whole nexus-proxy suite with NTI-157 and NTI-158 on the newest main
 2026-12-26_222004Z_browser-agent-gate_565292a,2026-12-26T22:20:04Z,browser-agent-gate,565292a,,cloud container,fail,11,3,,"Route memory gate (NTI-133) with the 7B, stopped after 12 of 20 task runs: memory made repeated tasks longer"
 2026-12-26_222648Z_browser-agent-gate_ac644a2,2026-12-26T22:26:48Z,browser-agent-gate,ac644a2,,cloud container,pass,1,0,,Browser agent: the 'latest notice' task with the 7B after the date order (NTI-158): pass (development run)
+2026-12-26_233454Z_browser-agent-gate_ac644a2,2026-12-26T23:34:54Z,browser-agent-gate,ac644a2,,cloud container,fail,20,0,,"Route memory gate (NTI-133) with the 7B: 10 of 10 twice, 17% fewer model calls, gate of 30% not met"
+2026-12-26_234521Z_browser-agent_4f36b80,2026-12-26T23:45:21Z,browser-agent,4f36b80,,cloud container,pass,697,0,,"nexus-proxy suite and the egress surface audit after NTI-133, NTI-158 and the fix for pull request 608"

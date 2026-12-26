@@ -198,7 +198,22 @@
 <tr>
 <td><code>/v1/nexus/browser-agent/run</code></td>
 <td><code>POST</code></td>
-<td>Opt-in route (<code>NTI-110</code>, <code>NEXUS_BROWSER_AGENT=1</code>) that checks a browser task an agent asks for and answers 501 <code>not_started</code>: it starts nothing and does not pass the task to NEXUS Desktop, where the person has to type it (Tools, Browser agent). Approval arguments are refused</td>
+<td>An agent asks for a browser run (<code>NTI-110</code>, off unless <code>NEXUS_BROWSER_AGENT=1</code>: 404 <code>browser_agent_off</code>). Body: exactly <code>task</code> (1 to 4,000 characters) and <code>start_url</code> (<code>http(s)</code>, a host name, no password); approval words are refused by name (400 <code>approval_argument_refused</code>). Answers 202 <code>approval_required</code> with the request's <code>id</code>; nothing starts. 503 <code>no_desktop</code> when no desktop shell shares an approver token, 429 <code>too_many</code> when 4 requests wait. See <a href="browser-agent.html#agents-that-ask-for-a-run-nti-110">browser-agent.md</a></td>
+</tr>
+<tr>
+<td><code>/v1/nexus/browser-agent/runs/:id</code></td>
+<td><code>GET</code></td>
+<td>State of one request (<code>waiting</code>, <code>running</code>, <code>done</code>, <code>failed</code>, <code>stopped</code>, <code>declined</code>, <code>expired</code>) and, when it ended, the answer and three counts; <code>?wait=0..90</code> holds the call open until it ended. 404 for an unknown or old id</td>
+</tr>
+<tr>
+<td><code>/v1/nexus/browser-agent/requests</code></td>
+<td><code>GET</code></td>
+<td>Shell only (<code>NEXUS_MCP_NX_APPROVER_TOKEN</code>): the requests that wait for the person</td>
+</tr>
+<tr>
+<td><code>/v1/nexus/browser-agent/requests/update</code></td>
+<td><code>POST</code></td>
+<td>Shell only: <code>{id, state}</code> with <code>running</code>, <code>declined</code>, <code>done</code>, <code>failed</code> or <code>stopped</code>, and for an ended run its answer and counts; a request moves in one direction only (409 otherwise), so one yes is one run</td>
 </tr>
 <tr>
 <td><code>/nexus/memories</code></td>

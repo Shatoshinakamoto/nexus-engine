@@ -96,7 +96,7 @@ rule and the handshake. Each service lists the routes it serves in the profile.<
 <td>C4 Ollama routes</td>
 <td><code>/api/version</code>, <code>/api/tags</code>, <code>/api/show</code>, <code>/api/ps</code>, <code>/api/chat</code>, <code>/api/generate</code>, <code>/api/embed</code>, <code>/api/pull</code>, <code>/v1/models</code>, <code>/v1/chat/completions</code></td>
 <td>all; <code>/api/pull</code> passes through to Ollama (501 <code>pull_unavailable</code> in mock mode)</td>
-<td><code>/api/version</code>, <code>/api/tags</code>, <code>/api/chat</code>, <code>/api/generate</code>, <code>/v1/*</code>; <code>/api/pull</code> answers 501 <code>pull_unavailable</code></td>
+<td><code>/api/version</code>, <code>/api/tags</code>, <code>/api/show</code> (since 2026-12-26), <code>/api/chat</code>, <code>/api/generate</code>, <code>/v1/*</code>; <code>/api/pull</code> answers 501 <code>pull_unavailable</code></td>
 </tr>
 <tr>
 <td>C5 Bearer token</td>

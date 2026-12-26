@@ -226,7 +226,10 @@ passed both times, 5 steps replayed. Most calls come from tasks the model fails 
 and a failed run teaches no route. On the six passed tasks the calls went from 33 to 30. The first step from the start
 page, `extract` and the answer still need the model. The memory stays opt-in.
 
-@@MEM
+**Measured again (2026-12-26, after `NTI-133`; gate still not met).** The same ten tasks: 10 of 10 in both passes, 54 model
+calls in the first and 45 in the second, 10 steps replayed: **17% fewer**, the gate asks for 30%. Eight tasks went from 28
+calls to 19 (32% fewer); the other two go round between pages until the step budget ends, cost 13 calls each time and
+teach no route (`HistoryTest/runs/2026-12-26_233454Z_browser-agent-gate_ac644a2`).
 
 ### Site scout: reading the menus first (`NTI-134`)
 
@@ -607,6 +610,9 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-26_200843Z_browser-agent-gate_fc83fa9` | `NTI-157`: the three misses of the fourth set again (development data) | pass, 3/3 |
 | `HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9` | `NTI-157` fifth held-out set (10 new tasks behind two menus), run once | **pass, 8/10** (needs 8), 44 model calls |
 | `HistoryTest/runs/2026-12-26_210919Z_browser-agent-gate_fc83fa9` | `NTI-157`: the 20-task gate with the same program | **pass, 20/20** (needs 18), 89 model calls |
+| `HistoryTest/runs/2026-12-26_222648Z_browser-agent-gate_ac644a2` | `NTI-158`: the task "latest notice" again (development data) | pass, 1/1 |
+| `HistoryTest/runs/2026-12-26_222004Z_browser-agent-gate_565292a` | `NTI-133` memory gate, stopped early: the memory made tasks longer; causes found | **fail**, 12 of 20 task runs |
+| `HistoryTest/runs/2026-12-26_233454Z_browser-agent-gate_ac644a2` | `NTI-133` memory gate after the fix | **fail**: 17% fewer model calls (needs 30%), 10/10 both passes |
 | `HistoryTest/runs/2026-12-26_183423Z_browser-agent_61e999a` | Whole `nexus-proxy` suite with real headless Chromium: scout, page notes, message boxes, agents' requests | pass, 684 (18 ignored: they need a model or outside programs) |
 | `HistoryTest/runs/2026-12-26_183424Z_claude-desktop_61e999a` | `NTI-110` the whole way with the real programs: an agent asks, the person starts, one form allowed, one refused, exactly one POST; whole desktop core and window suites | pass; no click-through in a window |
 

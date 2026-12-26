@@ -106,7 +106,7 @@ refused every time. A task took about 3 minutes on average in the last run of th
   shows in the list of running programs while the task runs and stays in your command history.
 - There is no archived score for a model larger than 7B.
 - Route memory was meant to save 30 percent of the model calls on a repeated task set. It
-  [saved 5.5 percent](repo:HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md): 73 calls became 69.
+  [saved 17 percent](repo:HistoryTest/runs/2026-12-26_233454Z_browser-agent-gate_ac644a2/RUN.md): 54 calls became 45.
 - Requests that only read a page are never held for a yes. A badly built site can still change something on such a
   request, and a page can put data into the address of one, to a site on your list. The locks lower the risk, they do
   not remove it: list only sites you trust, and use an account that can do little.

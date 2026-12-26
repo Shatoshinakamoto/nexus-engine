@@ -137,7 +137,7 @@ Gateway security settings are constructor options, not process environment varia
 <tr>
 <td><code>NEXUS_BROWSER_AGENT</code></td>
 <td>unset (off)</td>
-<td>nexus-proxy: <code>1</code>, <code>on</code> or <code>true</code> shows the tool <code>browser_agent:run</code> and its route <code>POST /v1/nexus/browser-agent/run</code>. They start no browser: they check the task and the start page and answer 501 with the advice to type them into NEXUS Desktop, Tools, Browser agent (<a href="../features/browser-agent.html">page</a>).</td>
+<td>nexus-proxy: <code>1</code>, <code>on</code> or <code>true</code> lets an agent <strong>ask</strong> for a browser run; the person's Start in NEXUS Desktop begins it. Full row further down; <a href="../features/browser-agent.html#agents-that-ask-for-a-run-nti-110">page</a>.</td>
 </tr>
 <tr>
 <td><code>NEXUS_TOKEN_BUDGET</code></td>
@@ -1548,6 +1548,35 @@ None of them reaches the <code>nexus-browse</code> program: it starts with a cle
 </tr>
 </tbody>
 </table></div>
+<h2 id="added-2026-12-26-agents-may-ask-for-browser-runs-nti-110">Added 2026-12-26 (agents may ask for browser runs, <code>NTI-110</code>)</h2>
+<p>NEXUS Desktop sets both for the proxy it starts; set them by hand only for tests.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_BROWSER_AGENT</code></td>
+<td>nexus-proxy: <code>/v1/nexus/browser-agent/*</code>, the tools <code>browser_agent:run</code> and <code>browser_agent:result</code> (read on every call)</td>
+<td>unset (off: every call answers 404 <code>browser_agent_off</code> and no tool is offered)</td>
+<td><code>1</code>, <code>on</code> or <code>true</code> = on; anything else off. The desktop sets it from <a href="claude-desktop-json.html"><code>agentBrowserRuns</code></a></td>
+<td>On, an agent can only ask; a run starts after the person's Start in NEXUS Desktop (<a href="../features/browser-agent.html#agents-that-ask-for-a-run-nti-110">feature page</a>, OWASP LLM06, NIST CM-7)</td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_NX_APPROVER_TOKEN</code></td>
+<td>nexus-proxy: the shell-only routes <code>/v1/nexus/browser-agent/requests*</code> and, since <code>NTI-103</code>, <code>/v1/nexus/mcp/approvals*</code></td>
+<td>unset: nobody can answer, so asking for a browser run is refused (503 <code>no_desktop</code>) and the shell routes answer 403</td>
+<td>a random value of at least 32 bytes, different from the gateway's tokens; the desktop makes a new one for each session</td>
+<td><strong>A secret</strong>: whoever has it can answer in the person's place (NIST AC-5, CWE-522). Never give it to an agent, a tool server or a log</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="added-2026-12-22-community-sharing-hub-publisher-key-folder-and-hub-key-csh-pc-3b">Added 2026-12-22 (community sharing hub: publisher key folder and hub key, <code>CSH-PC-3b</code>)</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -1648,7 +1677,7 @@ datasets it has a switch in Settings › Services › NEXUS Runtime (<code>--sha
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/environment-variables.md"><code>docs/configuration/environment-variables.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/mcp-servers.html"><span>Previous</span>Configuration Reference</a><a class="pager-next" href="../../reference/configuration/direct-load-json.html"><span>Next</span>direct-load.json (direct model loading setting)</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l3"><a href="#callers-of-the-workflow-v1-routes">Callers of the workflow-v1 routes</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-05-loader-licence-gate-lic-6">Added 2026-12-05 (loader licence gate, LIC-6)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li><li class="toc-l2"><a href="#added-2026-12-06-compressed-kv-pages-rtm-8--ar-21">Added 2026-12-06 (compressed KV pages, RTM-8 / AR-21)</a></li><li class="toc-l2"><a href="#added-2026-12-07-sweep-folder-source-swp-c3">Added 2026-12-07 (sweep folder source, SWP-C3)</a></li><li class="toc-l2"><a href="#added-2026-12-22-model-pick-by-minimum-benchmark-score-nbs-47">Added 2026-12-22 (model pick by minimum benchmark score, NBS-47)</a></li><li class="toc-l2"><a href="#added-2026-12-12-lm-studio-compatible-api-nti-14">Added 2026-12-12 (LM Studio-compatible API, NTI-14)</a></li><li class="toc-l2"><a href="#added-2026-12-12-site-learning-render-javascript-nti-11">Added 2026-12-12 (site learning "render JavaScript", NTI-11)</a></li><li class="toc-l2"><a href="#added-2026-12-13-nexus-desktop-browser-agent-nti-78">Added 2026-12-13 (NEXUS Desktop browser agent, NTI-78)</a></li><li class="toc-l2"><a href="#added-2026-12-22-community-sharing-hub-publisher-key-folder-and-hub-key-csh-pc-3b">Added 2026-12-22 (community sharing hub: publisher key folder and hub key, CSH-PC-3b)</a></li><li class="toc-l2"><a href="#added-2026-12-13-hybrid-post-quantum-signatures-nti-106">Added 2026-12-13 (hybrid post-quantum signatures, NTI-106)</a></li><li class="toc-l2"><a href="#added-2026-12-13-child-safety-broad-screen-switch">Added 2026-12-13 (child-safety broad screen switch)</a></li><li class="toc-l2"><a href="#added-2026-12-26-zero-retention-ephemeral-mode">Added 2026-12-26 (zero-retention ephemeral mode)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l3"><a href="#callers-of-the-workflow-v1-routes">Callers of the workflow-v1 routes</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-05-loader-licence-gate-lic-6">Added 2026-12-05 (loader licence gate, LIC-6)</a></li><li class="toc-l2"><a href="#added-2026-12-01-image-decoding-ogec-1b">Added 2026-12-01 (image decoding, OGEC-1b)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li><li class="toc-l2"><a href="#added-2026-12-06-compressed-kv-pages-rtm-8--ar-21">Added 2026-12-06 (compressed KV pages, RTM-8 / AR-21)</a></li><li class="toc-l2"><a href="#added-2026-12-07-sweep-folder-source-swp-c3">Added 2026-12-07 (sweep folder source, SWP-C3)</a></li><li class="toc-l2"><a href="#added-2026-12-22-model-pick-by-minimum-benchmark-score-nbs-47">Added 2026-12-22 (model pick by minimum benchmark score, NBS-47)</a></li><li class="toc-l2"><a href="#added-2026-12-12-lm-studio-compatible-api-nti-14">Added 2026-12-12 (LM Studio-compatible API, NTI-14)</a></li><li class="toc-l2"><a href="#added-2026-12-12-site-learning-render-javascript-nti-11">Added 2026-12-12 (site learning "render JavaScript", NTI-11)</a></li><li class="toc-l2"><a href="#added-2026-12-13-nexus-desktop-browser-agent-nti-78">Added 2026-12-13 (NEXUS Desktop browser agent, NTI-78)</a></li><li class="toc-l2"><a href="#added-2026-12-26-agents-may-ask-for-browser-runs-nti-110">Added 2026-12-26 (agents may ask for browser runs, NTI-110)</a></li><li class="toc-l2"><a href="#added-2026-12-22-community-sharing-hub-publisher-key-folder-and-hub-key-csh-pc-3b">Added 2026-12-22 (community sharing hub: publisher key folder and hub key, CSH-PC-3b)</a></li><li class="toc-l2"><a href="#added-2026-12-13-hybrid-post-quantum-signatures-nti-106">Added 2026-12-13 (hybrid post-quantum signatures, NTI-106)</a></li><li class="toc-l2"><a href="#added-2026-12-13-child-safety-broad-screen-switch">Added 2026-12-13 (child-safety broad screen switch)</a></li><li class="toc-l2"><a href="#added-2026-12-26-zero-retention-ephemeral-mode">Added 2026-12-26 (zero-retention ephemeral mode)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

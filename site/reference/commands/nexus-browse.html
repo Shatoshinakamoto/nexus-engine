@@ -151,17 +151,17 @@ on these systems only. On Windows the program says so and ends with code 4, also
 <tr>
 <td><code>--max-seconds</code></td>
 <td>integer</td>
-<td>300</td>
+<td>900 (300 until 2026-12-26)</td>
 <td>10–3600</td>
-<td>Most seconds for the whole run.</td>
-<td>—</td>
+<td>Most seconds for the whole run. A run that only read pages stops as soon as one more model call as slow as the slowest one so far would pass the limit, and asks the model one last question instead (<code>NTI-156</code>). A model call that is under way is not cut off, so a run can end later than this by one call.</td>
+<td>Bounds cost and time (CWE-400).</td>
 </tr>
 <tr>
 <td><code>--model-timeout</code></td>
 <td>integer</td>
-<td>120</td>
+<td>600 (120 until 2026-12-26)</td>
 <td>5–1800</td>
-<td>Most seconds for one model reply.</td>
+<td>Most seconds for one model reply. A 7B model without a graphics card needs up to a minute or two for a long page.</td>
 <td>—</td>
 </tr>
 <tr>
@@ -211,6 +211,14 @@ on these systems only. On Windows the program says so and ends with code 4, also
 <td>a folder you own, mode 0700 (created 0700 if missing); not a link</td>
 <td><code>NTI-77</code> route memory: pages and steps are kept as hashes in a screen atlas (<code>browse-atlas.sqlite</code>) and each finished task's answer page in <code>browse-routes.json</code>. A repeated task walks its known route without model calls; the model answers on the remembered page.</td>
 <td>Stores no page text, URLs, host names, typed text or task text (hashes only). Replayed steps pass the same approval checks; form submits, purchases, log-ins, downloads and typing are never replayed.</td>
+</tr>
+<tr>
+<td><code>--no-scout</code></td>
+<td>switch</td>
+<td>off</td>
+<td>—</td>
+<td><code>NTI-134</code>: do not let the agent read the start site's menu pages itself before the first model call. By default (with <code>--start</code>) it reads up to 60 same-site pages, read only, in at most 30 seconds, in a tab of its own that it closes afterwards, and shows the model a short site map when a page behind a menu matches the task.</td>
+<td>Off = the agent opens no page on its own. On, the scout only sends GET requests to same-site links that pass its allow-list (no downloads, purchases, new tabs, action words or odd query strings), the write gate stays on, and every page it opened is listed in the report (<code>scouted</code>).</td>
 </tr>
 <tr>
 <td><code>--forget-route</code></td>
@@ -270,9 +278,16 @@ Desktop a question that gets no answer within 120 seconds is refused.</p>
 <h2 id="output-and-exit-codes">Output and exit codes</h2>
 <p>stdout: the run report as pretty JSON (<code>answer</code>, <code>stop</code>, <code>steps[]</code> with <code>action</code>, <code>outcome</code>, <code>approval</code>,
 <code>url</code>, <code>blocked_writes</code>, then <code>approvals_asked</code>, <code>approvals_granted</code>, <code>writes_passed</code>, <code>popups_closed</code>,
-<code>downloads[]</code> as <code>[state, bytes, sha256]</code>, <code>model_calls</code>, and <code>replayed</code> = steps taken from <code>--memory</code> without a
-model call). An entry of <code>writes_passed</code> and <code>blocked_writes</code> is <code>METHOD url</code>, or <code>WebSocket host:port</code>, at most 300
+<code>downloads[]</code> as <code>[state, bytes, sha256]</code>, <code>model_calls</code>, <code>replayed</code> = steps taken from <code>--memory</code> without a
+model call, since <code>NTI-156</code> <code>late_answer</code> = the run did not finish and <code>answer</code> is the model's reply to one last question
+with the pages opened so far, and since <code>NTI-134</code> <code>scouted[]</code> = the path of every page the agent opened by itself before the first model
+call, also one that never answered, <code>scout_map</code> = a site map was shown to the model, <code>scout_best</code> = the page the
+one-line hint named or <code>null</code>, <code>scout_blocked_writes[]</code> = what the start page and the scouted pages tried to send by
+themselves before the first step, all refused). An entry of <code>writes_passed</code>,
+<code>blocked_writes</code> and <code>scout_blocked_writes</code> is <code>METHOD url</code>, or <code>WebSocket host:port</code>, at most 300
 characters. <code>blocked_writes</code> holds what was refused since the step before, also what the page tried by itself.
+When a website shows a message box, the step's <code>outcome</code> quotes its text (since <code>NTI-155</code>): an alert is closed, and a
+question (<code>confirm</code>, <code>prompt</code>) always gets the answer Cancel, so the action behind it does not happen.
 The report does not repeat the task (since 2026-12-22), because a task may hold a password. A text of three or more
 characters that was typed into a password field is <code>***</code> in every field of the report, the answer and the addresses
 included, and in the approval questions. Still, do not write a password into the task: other programs of your account can read this command line while
@@ -301,7 +316,7 @@ question lines.</p>
 </tr>
 <tr>
 <td>3</td>
-<td>Stopped by a budget (<code>step_budget</code>, <code>time_budget</code>, <code>failures</code>).</td>
+<td>Stopped by a budget (<code>step_budget</code>, <code>time_budget</code>, <code>failures</code>). The report may still hold an answer, marked <code>late_answer: true</code>; a line on stderr says so.</td>
 </tr>
 <tr>
 <td>4</td>
@@ -330,6 +345,15 @@ nexus-browse --task <span class="hljs-string">&quot;List the product names on pa
 page only.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-browse --task <span class="hljs-string">&quot;What is the price of the Wool Rug?&quot;</span> --start https://shop.example/ --allow shop.example \
   --model qwen2.5-7b-instruct-q4_k_m --memory ~/.nexus/browse-memory --deny-all | jq <span class="hljs-string">&#x27;{answer, model_calls, replayed}&#x27;</span></code></pre></div>
+<p>Site scout (<code>NTI-134</code>): see what the agent read by itself, or turn that off.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-browse --task <span class="hljs-string">&quot;Which volunteer is the driver?&quot;</span> --start https://shop.example/ --allow shop.example \
+  --model qwen2.5-7b-instruct-q4_k_m --deny-all | jq <span class="hljs-string">&#x27;{answer, scouted, scout_best}&#x27;</span>
+nexus-browse --task <span class="hljs-string">&quot;Which volunteer is the driver?&quot;</span> --start https://shop.example/ --allow shop.example \
+  --model qwen2.5-7b-instruct-q4_k_m --deny-all --no-scout | jq <span class="hljs-string">&#x27;{answer, model_calls}&#x27;</span></code></pre></div>
+<p>A run that did not finish (<code>NTI-156</code>): take the answer only when it is a finished one.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-browse --task <span class="hljs-string">&quot;How many stores are there?&quot;</span> --start https://shop.example/ --allow shop.example \
+  --model qwen2.5-7b-instruct-q4_k_m --deny-all &gt; run.json \
+  || jq -r <span class="hljs-string">&#x27;if .late_answer then &quot;not finished, so far: \(.answer)&quot; else &quot;no answer (\(.stop))&quot; end&#x27;</span> run.json</code></pre></div>
 <h2 id="see-also">See also</h2>
 <ul>
 <li>Feature page: <a href="../features/browser-agent.html">browser-agent.md</a></li>

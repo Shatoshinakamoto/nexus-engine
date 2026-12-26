@@ -17,7 +17,9 @@
 ### Measured
 - Qwen2.5-7B-Instruct on 4 cloud CPU cores: a fifth set of ten unseen tasks behind two menus, run once, **8 of 10**
   (gate: 8, met; [run](../HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9/RUN.md)); the 20 local tasks: **20 of 20** ([run](../HistoryTest/runs/2026-12-26_210919Z_browser-agent-gate_fc83fa9/RUN.md)). The two
-  misses are plan row `NTI-158`.
+  misses were fixed as plan row `NTI-158`; both tasks pass now.
+- Route memory on ten used tasks, run twice: 10 of 10 both times, 17% fewer model calls the second time
+  ([run](../HistoryTest/runs/2026-12-26_233454Z_browser-agent-gate_ac644a2/RUN.md)); the goal is 30%, so row `NTI-133` stays open.
 
 ## 2026-12-26 - Browser agent: finds pages behind menus, remembers what it read, and an agent in chat can ask for a run (NTI-134, NTI-155, NTI-156, NTI-110)
 

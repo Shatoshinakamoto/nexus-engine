@@ -1,0 +1,11 @@
+id: 2026-12-26_233454Z_browser-agent-gate_ac644a2
+verdict: fail
+verdict_reason: not recorded
+passed: 20
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ac644a268f538644961008ed0dcda2d4a4ef2ce7
+machine: cloud

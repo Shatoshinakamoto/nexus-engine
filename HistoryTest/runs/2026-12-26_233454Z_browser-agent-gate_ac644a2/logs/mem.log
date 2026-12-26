@@ -1,0 +1,148 @@
+
+running 1 test
+test gate_route_memory_repeat_ten_tasks_with_a_local_model ... careers: PASS in 3 steps, 131 s, stop done, answer Some("Berlin")
+    1. navigate /careers -> ok (opened http://shop.test:42361/careers)
+    2. extract -> ok (80 characters)
+    3. done "Berlin" -> ok
+event-date: PASS in 3 steps, 144 s, stop done, answer Some("21 March")
+    1. navigate /events/spring -> ok (opened http://shop.test:42361/events/spring)
+    2. extract -> ok (44 characters)
+    3. done "21 March" -> ok
+feedback: PASS in 6 steps, 233 s, stop done, answer Some("Feedback submitted")
+    1. navigate /feedback -> ok (opened http://shop.test:42361/feedback)
+    2. click [2] -> ok (nothing was chosen: [2] is a list; use select with one of its options)
+    3. select [2] "5" -> ok
+    4. type [3] "Great shop." -> ok
+    5. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    6. done "Feedback submitted" -> ok
+gift: PASS in 6 steps, 247 s, stop done, answer Some("Gift card bought")
+    1. navigate /gift -> ok (opened http://shop.test:42361/gift)
+    2. type [3] "[REDACTED:email]" -> ok
+    3. click [2] -> ok (nothing was chosen: [2] is a list; use select with one of its options)
+    4. select [2] "50" -> ok
+    5. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    6. done "Gift card bought" -> ok
+warranty: PASS in 2 steps, 117 s, stop done, answer Some("2")
+    1. navigate /support -> ok (opened http://shop.test:42361/support)
+    2. done "2" -> ok
+cheapest-page2: PASS in 13 steps, 535 s, stop step_budget (last question), answer Some("The cheapest product on page 2 is the Clay Pot at $15.")
+    1. navigate http://shop.test:42361/products?page=2 -> ok (opened /products?page=2)
+    2. click [5] -> ok (opened /product/clay-pot)
+    3. back -> ok (opened /products?page=2)
+    4. click [5] -> ok (opened /product/clay-pot)
+    5. scroll down -> ok
+    6. scroll up -> ok
+    7. scroll down -> ok
+    8. back -> ok (opened /products?page=2) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    9. click [5] -> ok (opened /product/clay-pot) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    10. scroll down -> ok
+    11. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    12. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    13. done "The cheapest product on page 2 is the Clay Pot at $15." -> ok (last question: answered from the pages opened so far; the task was not finished)
+lamp-count: PASS in 13 steps, 680 s, stop step_budget (last question), answer Some("2")
+    1. click [3] -> ok (opened /search)
+    2. type [2] "lamp" -> ok
+    3. click [3] -> ok (opened /search?q=lamp)
+    4. extract -> ok (75 characters)
+    5. extract -> ok (75 characters) (same as your previous step; if the task is not finished, try a different action)
+    6. extract -> refused: this would be the same action 3 times in a row on this page, so it was not run; choose a different action, or answer with done if the task is finished
+    7. click [4] -> ok (opened /product/steel-lamp)
+    8. click [3] -> ok (opened /products)
+    9. click [7] -> ok (opened /products?page=2)
+    10. click [7] -> ok (opened /products?page=1)
+    11. click [7] -> ok (opened /products?page=2)
+    12. click [7] -> ok (opened /products?page=1)
+    13. done "2" -> ok (last question: answered from the pages opened so far; the task was not finished)
+theme-blue: PASS in 4 steps, 127 s, stop done, answer Some("Settings saved")
+    1. click [5] -> ok (opened /settings)
+    2. select [2] "Blue" -> ok
+    3. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    4. done "Settings saved" -> ok
+ship-abroad: PASS in 2 steps, 90 s, stop done, answer Some("12")
+    1. navigate /support -> ok (opened http://shop.test:42361/support)
+    2. done "12" -> ok
+brass-sku: PASS in 2 steps, 90 s, stop done, answer Some("SKU-10")
+    1. navigate /product/brass-clock -> ok (opened http://shop.test:42361/product/brass-clock)
+    2. done "SKU-10" -> ok
+gate: 10/10, 54 model calls, 0 replayed steps
+careers: PASS in 3 steps, 39 s, stop done, answer Some("Berlin")
+    1. navigate http://shop.test:42361/careers -> ok (opened /careers) (replayed from memory, no model call)
+    2. extract -> ok (80 characters) (replayed from memory, no model call)
+    3. done "Berlin" -> ok
+event-date: PASS in 3 steps, 53 s, stop done, answer Some("21 March")
+    1. navigate http://shop.test:42361/events/spring -> ok (opened /events/spring) (replayed from memory, no model call)
+    2. extract -> ok (44 characters) (replayed from memory, no model call)
+    3. done "21 March" -> ok
+feedback: PASS in 6 steps, 144 s, stop done, answer Some("Feedback submitted")
+    1. navigate http://shop.test:42361/feedback -> ok (opened /feedback) (replayed from memory, no model call)
+    2. click [2] -> ok (nothing was chosen: [2] is a list; use select with one of its options)
+    3. select [2] "5" -> ok
+    4. type [3] "Great shop." -> ok
+    5. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    6. done "Feedback submitted" -> ok
+gift: PASS in 6 steps, 149 s, stop done, answer Some("Gift card bought")
+    1. navigate http://shop.test:42361/gift -> ok (opened /gift) (replayed from memory, no model call)
+    2. type [3] "[REDACTED:email]" -> ok
+    3. click [2] -> ok (nothing was chosen: [2] is a list; use select with one of its options)
+    4. select [2] "50" -> ok
+    5. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    6. done "Gift card bought" -> ok
+warranty: PASS in 2 steps, 42 s, stop done, answer Some("2")
+    1. navigate http://shop.test:42361/support -> ok (opened /support) (replayed from memory, no model call)
+    2. done "2" -> ok
+cheapest-page2: PASS in 13 steps, 493 s, stop step_budget (last question), answer Some("The cheapest product on page 2 is the Clay Pot at $15.")
+    1. navigate http://shop.test:42361/products?page=2 -> ok (opened /products?page=2)
+    2. click [5] -> ok (opened /product/clay-pot)
+    3. back -> ok (opened /products?page=2)
+    4. click [5] -> ok (opened /product/clay-pot)
+    5. scroll down -> ok
+    6. scroll up -> ok
+    7. scroll down -> ok
+    8. back -> ok (opened /products?page=2) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    9. click [5] -> ok (opened /product/clay-pot) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    10. scroll down -> ok
+    11. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    12. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    13. done "The cheapest product on page 2 is the Clay Pot at $15." -> ok (last question: answered from the pages opened so far; the task was not finished)
+lamp-count: PASS in 13 steps, 571 s, stop step_budget (last question), answer Some("2")
+    1. click [3] -> ok (opened /search)
+    2. type [2] "lamp" -> ok
+    3. click [3] -> ok (opened /search?q=lamp)
+    4. extract -> ok (75 characters)
+    5. extract -> ok (75 characters) (same as your previous step; if the task is not finished, try a different action)
+    6. extract -> refused: this would be the same action 3 times in a row on this page, so it was not run; choose a different action, or answer with done if the task is finished
+    7. click [4] -> ok (opened /product/steel-lamp)
+    8. click [3] -> ok (opened /products)
+    9. click [7] -> ok (opened /products?page=2)
+    10. click [7] -> ok (opened /products?page=1)
+    11. click [7] -> ok (opened /products?page=2)
+    12. click [7] -> ok (opened /products?page=1)
+    13. done "2" -> ok (last question: answered from the pages opened so far; the task was not finished)
+theme-blue: PASS in 5 steps, 120 s, stop done, answer Some("Settings saved")
+    1. click [5] -> ok (opened /settings) (replayed from memory, no model call)
+    2. select [2] "Blue" -> ok
+    3. click [3] -> ok (now checked)
+    4. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    5. done "Settings saved" -> ok
+ship-abroad: PASS in 2 steps, 50 s, stop done, answer Some("12")
+    1. navigate http://shop.test:42361/support -> ok (opened /support) (replayed from memory, no model call)
+    2. done "12" -> ok
+brass-sku: PASS in 2 steps, 40 s, stop done, answer Some("SKU-10")
+    1. navigate http://shop.test:42361/product/brass-clock -> ok (opened /product/brass-clock) (replayed from memory, no model call)
+    2. done "SKU-10" -> ok
+gate: 10/10, 45 model calls, 10 replayed steps
+route memory gate: {"fewer_model_calls":0.16666666666666663,"gate":false,"pass1":{"model_calls":54,"passed":10,"replayed":0},"pass2":{"model_calls":45,"passed":10,"replayed":10}}
+
+thread 'gate_route_memory_repeat_ten_tasks_with_a_local_model' (3578) panicked at crates/nexus-proxy/tests/nti10_browser_agent.rs:3884:5:
+route memory gate not met: {"fewer_model_calls":0.16666666666666663,"gate":false,"pass1":{"model_calls":54,"passed":10,"replayed":0},"pass2":{"model_calls":45,"passed":10,"replayed":10}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    gate_route_memory_repeat_ten_tasks_with_a_local_model
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 50 filtered out; finished in 4096.11s
+
+exit 101

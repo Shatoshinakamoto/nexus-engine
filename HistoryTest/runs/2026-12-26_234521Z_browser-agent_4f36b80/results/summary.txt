@@ -1,0 +1,11 @@
+id: 2026-12-26_234521Z_browser-agent_4f36b80
+verdict: pass
+verdict_reason: not recorded
+passed: 697
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4f36b80c2003983d9df692019a5f9f9d07455ae1
+machine: cloud
