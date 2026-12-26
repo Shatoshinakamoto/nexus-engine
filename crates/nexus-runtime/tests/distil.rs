@@ -79,6 +79,17 @@ fn run(
     s: &DistilSettings,
     stop: &dyn Fn() -> Option<&'static str>,
 ) -> Result<DistilReport, String> {
+    run_in(d, out, s, stop, None)
+}
+
+/// As [`run`], with a checkpoint folder.
+fn run_in(
+    d: &Dir,
+    out: &Path,
+    s: &DistilSettings,
+    stop: &dyn Fn() -> Option<&'static str>,
+    checkpoint: Option<&Path>,
+) -> Result<DistilReport, String> {
     distil_job(
         &DistilJob {
             student: &d.at("student.gguf"),
@@ -88,6 +99,7 @@ fn run(
             benchmark: Some(&d.at("items.jsonl")),
             out,
             key: &d.at("adapter.pk8"),
+            checkpoint,
         },
         s,
         None,
@@ -179,6 +191,83 @@ fn a_teacher_improves_a_student_and_the_adapter_verifies() {
         "stopped"
     );
     assert!(!c.exists());
+}
+
+/// DST-17: a run that is cut off again and again ends with the same adapter, bit for bit, and the same numbers.
+#[test]
+fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {
+    use std::cell::Cell;
+    let d = Dir::new("resume");
+    teacher_knows(&d, "train.jsonl");
+    teacher_knows(&d, "heldout.jsonl");
+    let weights = |f: &Path| {
+        let student = NexusEngine::load(d.at("student.gguf"), None).unwrap();
+        let base = NexusBase::new(student.file(), file_sha256(&d.at("student.gguf")).unwrap());
+        let policy = nxu::VerifyPolicy::at(nxu::unix_now());
+        // The digest over all weights; signature and time beside it differ from run to run.
+        nxu::verify(&std::fs::read(f).unwrap(), &base, &policy)
+            .unwrap()
+            .manifest
+            .body_sha256
+    };
+    let numbers = |r: &DistilReport| {
+        let bits = [r.first_loss.to_bits(), r.last_loss.to_bits()];
+        let run = nexus_distil::record::Run {
+            adapter_cid: None,
+            wall_ms: 1,
+            ..r.run.clone()
+        };
+        let parts = (r.answers_dropped, r.too_long, r.answers_verdict);
+        (format!("{run:?}"), bits, parts)
+    };
+    let s = DistilSettings {
+        steps: 60,
+        lr: 2e-4,
+        ..settings()
+    };
+    let polls = Cell::new(0);
+    let count = || {
+        polls.set(polls.get() + 1);
+        None
+    };
+    let whole = d.at("whole.nxu");
+    let one = run(&d, &whole, &s, &count).unwrap();
+    assert_eq!(one.earlier_seconds, 0.0);
+    let all = polls.get();
+
+    // Every start gets a few polls further than the one before, so the cuts fall into every part of the run.
+    let (dir, out) = (d.at("checkpoint"), d.at("cut.nxu"));
+    let (mut starts, mut last) = (0, None);
+    while last.is_none() {
+        starts += 1;
+        assert!(starts < 40, "it never ends");
+        let left = Cell::new(9 * starts);
+        let cut = || {
+            left.set(left.get() - 1);
+            (left.get() < 0).then_some("cut")
+        };
+        match run_in(&d, &out, &s, &cut, Some(&dir)) {
+            Ok(r) => last = Some(r),
+            Err(e) => assert_eq!(e, "cut"),
+        }
+    }
+    let cut = last.unwrap();
+    eprintln!(
+        "{all} polls in one piece, {starts} starts, kept {}",
+        one.run.kept
+    );
+    assert!(starts > 4 && cut.earlier_seconds > 0.0);
+    assert_eq!(numbers(&cut), numbers(&one));
+    assert!(one.run.kept, "{}", one.run.reason);
+    assert_eq!(weights(&out), weights(&whole));
+
+    // SECURITY: the folder of this job answers for no other one (CWE-345).
+    let other = DistilSettings {
+        seed: s.seed + 1,
+        ..s.clone()
+    };
+    let e = run_in(&d, &d.at("x.nxu"), &other, &|| None, Some(&dir)).unwrap_err();
+    assert!(e.contains("another job"), "{e}");
 }
 
 #[test]

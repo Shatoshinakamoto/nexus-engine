@@ -396,6 +396,7 @@ pub fn tick(
                     benchmark: Some(&data.benchmark),
                     out,
                     key: &c.adapter_key,
+                    checkpoint: None,
                 },
                 &DistilSettings {
                     // The signed plan names the mode.

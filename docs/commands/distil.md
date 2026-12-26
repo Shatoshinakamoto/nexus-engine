@@ -9,9 +9,9 @@ is written only when the student got better on rows it never saw. Runs as an ord
 
 ```text
 nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout ROWS.jsonl --out ADAPTER.nxu --report RUN.json
-                     [--benchmark ITEMS.jsonl] [--mode auto|logits|answers] [--text teacher|reference] [--steps N] [--batch N]
+                     [--benchmark ITEMS.jsonl] [--mode auto|logits|answers] [--text teacher|reference|student] [--steps N] [--batch N]
                      [--rank N] [--alpha A] [--lr LR] [--seed N] [--top-k N] [--max-seq N] [--max-new N] [--check-answers N]
-                     [--key FILE] [--lifetime-hours H] [--max-resident-mb MB]
+                     [--key FILE] [--lifetime-hours H] [--max-resident-mb MB] [--checkpoint DIR]
 ```
 
 ## Flags
@@ -26,7 +26,7 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
 | `--out` | required | new file | The signed adapter |
 | `--report` | required | new file | Run report, the input of `nexus-distil result` |
 | `--mode` | `auto` | `auto`, `logits`, `answers` | See below. `auto` takes `logits` when both models share a vocabulary |
-| `--text` | `teacher` | `teacher`, `reference` | Whose text is learned. `reference` uses the rows' own answers with the teacher's word probabilities: much faster, `logits` only. **The student also learns the rows' wording**: with short answers it got worse in a benchmark ([numbers](../features/autonomous-distillation.md#measured)) |
+| `--text` | `teacher` | `teacher`, `reference`, `student` | Whose text is learned. `student`: the student writes the answer itself and learns the teacher's word probabilities on it, `logits` only. `reference` uses the rows' own answers with the teacher's word probabilities: much faster, `logits` only. **The student also learns the rows' wording**: with short answers it got worse in a benchmark ([numbers](../features/autonomous-distillation.md#measured)) |
 | `--steps` | 100 | 1..=100,000 | Optimiser steps |
 | `--batch` | 1 | 1..=64 | Rows per step in `answers` mode; `logits` takes one |
 | `--rank`, `--alpha` | 8, 16 | 1..=64, up to 1024 | LoRA size and scale |
@@ -39,6 +39,7 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
 | `--key` | as `train-lora` | PKCS#8 Ed25519 | Signs the adapter |
 | `--lifetime-hours` | 168 | 1..=720 | Validity of the adapter |
 | `--max-resident-mb` | 3/4 of free memory | MiB | Refuses before the teacher starts when the student's weights would not fit |
+| `--checkpoint` | none | a new folder, or one of the same job | Keeps finished work there, so a run that was cut off goes on when the same command is given again ([below](#going-on-after-a-restart)). **The folder holds training text in the clear**; it is made private to the user and is not removed by this command |
 
 ## Modes
 
@@ -63,18 +64,39 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
 
 The cheap checks come first: a lesson that fails the loss or the size check costs no answer round.
 
+## Going on after a restart
+
+With `--checkpoint DIR` the same command continues where the last one stopped, after a power cut, a restart or a kill. The
+result is the same, bit for bit, as from a run without a stop on the same machine and program.
+
+| Kept in the folder | When | Lost by a cut |
+|---|---|---|
+| Lessons, held-out losses, the student's answers | after each one | the one in progress |
+| Weights, both optimiser averages, the step | every 25 steps, in two files in turn | at most 25 steps |
+
+The data order is fixed by the step, and training uses no other random numbers after the start, so both need no file.
+
+- **SECURITY:** the folder starts with a SHA-256 over the program version, the settings and the digests of both models and
+  all row files. Another job is refused (`belongs to another job`), so old work never ends up in a new result (CWE-345).
+- Every part has a length and a SHA-256. A half-written last part is cut away and done again; a damaged training file
+  counts as missing and the other one is used (CWE-354). The digests find damage, not a forger: whoever can write in the
+  folder could also change the models or the program.
+- A lock file lets one run use the folder at a time.
+- Delete the folder when the run is done.
+
 An answer is right when its last number equals the last number in the reference's last line, or, without a number, when it
 contains that line. Do not use `answer` for tasks this rule cannot judge.
 
 ## Output
 
 One JSON line: `run` (also written to `--report`), `update_id`, `answers_dropped`, `too_long`, `first_loss`, `last_loss`,
-`teacher_seconds`, `train_seconds`, `answers_verdict`, `largest_change`. Fields of `run`:
+`teacher_seconds`, `train_seconds`, `earlier_seconds`, `answers_verdict`, `largest_change`. Fields of `run`:
 [distil-record-formats](../files/distil-record-formats.md).
 
 | Field | Meaning |
 |---|---|
 | `answers_verdict` | `better`: proven by the rule that chooses a teacher (at least 100 rows, 6 changed answers, 2 points, Wilson 95 % bound). `worse`: clearly more lost than gained, the adapter is dropped. `no_clear_difference`: neither. Absent with `--check-answers 0` |
+| `earlier_seconds` | Seconds spent by earlier starts of the same run (`--checkpoint`), up to their last finished part. Included in `run.wall_ms`; `teacher_seconds` and `train_seconds` count only the last start |
 | `largest_change` | Largest share by which the adapter changes one weight matrix; the verifier allows 0.05. Absent when the loss check ended the lesson |
 
 `answers.n` in `run` is the number of rows that were asked; it is smaller than `--check-answers` when the check ended early or the
@@ -98,6 +120,10 @@ nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl 
 # Full: the teacher writes the answers, 200 of the student's answers are checked, benchmark overlap is removed.
 nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
   --benchmark items.jsonl --check-answers 200 --steps 300 --out small-math.nxu --report run.json
+
+# A long run that survives a restart: give the same command again to go on.
+nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
+  --steps 1000 --checkpoint ck --out small-math.nxu --report run.json
 
 # Use the result.
 nexus-runtime run small.gguf --chat --prompt "What is 17 * 23?" --adapter small-math.nxu

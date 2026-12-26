@@ -22,11 +22,13 @@ use std::path::Path;
 use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use nexus_distil::overlap::{read_questions, Items};
 use nexus_distil::record::{gate, Answers, Mode, Run, Settings, Text};
 use nexus_share::cid::{Cid, CODEC_RAW};
 
+use crate::distil_resume::{Checkpoint, Replay};
 use crate::engine::BatchToken;
 use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
 use crate::lora_train::{
@@ -50,6 +52,11 @@ pub const DEFAULT_CHECK_ANSWERS: usize = 100;
 /// Fewest rows, and most times, between two looks at the answers ([`compare_answers`]).
 const ANSWER_BLOCK: usize = 20;
 const ANSWER_LOOKS: usize = 5;
+/// Largest saved lesson: its text, and probabilities for the longest one at the largest `top_k`.
+const MAX_LESSON_BYTES: usize = 64 * MAX_FIELD_BYTES + MAX_TRAIN_SEQ * 1024 * 8;
+const BAD_PART: &str = "a part in the checkpoint folder does not fit this job";
+/// Steps between two saves of the training state.
+const SAVE_EVERY: usize = 25;
 /// Largest benchmark item file for the overlap check.
 const MAX_BENCHMARK_BYTES: u64 = 256 << 20;
 
@@ -166,6 +173,8 @@ pub struct DistilJob<'a> {
     /// The `.nxu` file (must not exist).
     pub out: &'a Path,
     pub key: &'a Path,
+    /// Folder that lets the same job go on after it was cut off ([`crate::distil_resume`]).
+    pub checkpoint: Option<&'a Path>,
 }
 
 /// What a run measured, plus facts that are useful here but not part of the signed record.
@@ -181,6 +190,8 @@ pub struct DistilReport {
     pub last_loss: f64,
     pub teacher_seconds: f64,
     pub train_seconds: f64,
+    /// Part of the run's time that was spent before it was cut off and went on; 0 for a run in one piece.
+    pub earlier_seconds: f64,
     /// What the checked answers prove: `better`, `worse` or `no_clear_difference`; absent when none were checked.
     pub answers_verdict: Option<&'static str>,
     /// Largest share by which the adapter changes one weight matrix (the verifier allows 0.05). Absent when the
@@ -394,6 +405,7 @@ fn rows_right(
     rows: &[Row],
     max_new: usize,
     stop: &dyn Fn() -> Option<&'static str>,
+    kept: &mut Replay,
 ) -> Result<Vec<bool>, String> {
     let mut out = Vec::with_capacity(rows.len());
     for r in rows {
@@ -401,7 +413,11 @@ fn rows_right(
             return Err(why.into());
         }
         let want = r.answer.as_deref().unwrap_or_default();
-        out.push(answer(engine, &r.prompt, max_new)?.is_some_and(|t| right(want, &t)));
+        let is_right = kept.next(1, || {
+            let text = answer(engine, &r.prompt, max_new)?;
+            Ok(vec![u8::from(text.is_some_and(|t| right(want, &t)))])
+        })?;
+        out.push(is_right == [1]);
     }
     Ok(out)
 }
@@ -437,6 +453,7 @@ fn in_blocks(
 /// Lets `engine` answer `rows` without and with the adapter and compares the answers row by row (DST-14, DST-16; when it
 /// ends early: [`in_blocks`]).
 ///
+/// * `kept` - answers of an earlier run of the same job, and where new ones are saved.
 /// * `progress` - called after each block with the number of rows done.
 ///
 /// # Errors
@@ -447,12 +464,13 @@ pub(crate) fn compare_answers(
     rows: &[Row],
     max_new: usize,
     stop: &dyn Fn() -> Option<&'static str>,
+    kept: &mut Replay,
     progress: &dyn Fn(usize),
 ) -> Result<Answers, String> {
     in_blocks(rows.len(), &mut |part, with| {
         engine.set_adapter(with.then(|| adapter.clone()));
         let end = part.end;
-        let got = rows_right(engine, &rows[part], max_new, stop);
+        let got = rows_right(engine, &rows[part], max_new, stop, kept);
         // SECURITY: taken off before an error leaves, so no caller goes on with an adapter nobody accepted.
         engine.set_adapter(None);
         if with {
@@ -532,7 +550,94 @@ struct Lessons {
     too_long: u64,
 }
 
+/// Positions of `ex` whose next token belongs to the answer.
+fn taught(ex: &TrainExample) -> usize {
+    ex.target.iter().skip_while(|t| !**t).count()
+}
+
+/// Finds the text of one lesson and the teacher's probabilities for it, as bytes for [`Replay`]: one byte 1, the length of
+/// the text (4 bytes), the text, then per taught position the token ids (4 bytes each) and their probabilities (f32 bits).
+/// Empty when there is no usable text. A text that is too long to train on carries no probabilities.
+fn make_lesson(
+    teacher: &NexusEngine,
+    student: &NexusEngine,
+    r: &Row,
+    vocab: usize,
+    mode: Mode,
+    s: &DistilSettings,
+) -> Result<Vec<u8>, String> {
+    let text = match (s.text, &r.answer) {
+        (Text::Reference, Some(a)) => Some(a.clone()),
+        (Text::Reference, None) => {
+            return Err("reference text needs an answer in every training row".into())
+        }
+        // Nothing is checked here: a wrong answer is a lesson too, because the teacher's probabilities say where.
+        (Text::Student, _) => answer(student, &r.prompt, s.max_new)?,
+        // A row without an answer cannot be checked; the teacher's text is taken as it is.
+        (Text::Teacher, reference) => answer(teacher, &r.prompt, s.max_new)?
+            .filter(|t| reference.as_deref().is_none_or(|a| right(a, t))),
+    };
+    let Some(text) = text else {
+        return Ok(Vec::new());
+    };
+    let mut out = vec![1];
+    out.extend((text.len() as u32).to_le_bytes());
+    out.extend(text.as_bytes());
+    if mode == Mode::Logits {
+        match chat_example(student, &r.prompt, &text) {
+            Ok(ex) if ex.ids.len() <= s.max_seq => {
+                for (ids, probs) in teacher_rows(teacher, &ex, vocab, s.top_k)? {
+                    out.extend(ids.iter().flat_map(|v| v.to_le_bytes()));
+                    out.extend(probs.iter().flat_map(|v| v.to_le_bytes()));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(out)
+}
+
+/// Reads the bytes of [`make_lesson`]; `None` when there was no usable text.
+///
+/// # Errors
+/// [`BAD_PART`]. SECURITY: ids and probabilities are checked although a hash covered them, because an id outside the
+/// vocabulary would be an index later (CWE-125).
+#[allow(clippy::type_complexity)]
+fn read_lesson(
+    b: &[u8],
+    k: usize,
+    vocab: usize,
+) -> Result<Option<(String, Vec<(Vec<u32>, Vec<f32>)>)>, String> {
+    if b.is_empty() {
+        return Ok(None);
+    }
+    let read = || {
+        let len = u32::from_le_bytes(b.get(1..5)?.try_into().ok()?) as usize;
+        let (text, rest) = b[5..].split_at_checked(len)?;
+        let text = std::str::from_utf8(text).ok()?.to_string();
+        let words = |b: &[u8]| -> Vec<[u8; 4]> { b.as_chunks().0.to_vec() };
+        if !rest.len().is_multiple_of(k * 8) {
+            return None;
+        }
+        let rows: Vec<_> = rest
+            .chunks_exact(k * 8)
+            .map(|r| {
+                let (ids, probs) = r.split_at(k * 4);
+                let ids: Vec<u32> = words(ids).into_iter().map(u32::from_le_bytes).collect();
+                let probs: Vec<f32> = words(probs).into_iter().map(f32::from_le_bytes).collect();
+                (ids, probs)
+            })
+            .collect();
+        let good = rows.iter().all(|(ids, p)| {
+            ids.iter().all(|i| (*i as usize) < vocab) && p.iter().all(|p| (0.0..=1.0).contains(p))
+        });
+        good.then_some((text, rows))
+    };
+    read().map(Some).ok_or_else(|| BAD_PART.into())
+}
+
 /// Lets the teacher prepare up to `want` lessons in file order.
+#[allow(clippy::too_many_arguments)]
 fn prepare(
     teacher: &NexusEngine,
     student: &NexusEngine,
@@ -541,6 +646,7 @@ fn prepare(
     mode: Mode,
     s: &DistilSettings,
     stop: &dyn Fn() -> Option<&'static str>,
+    kept: &mut Replay,
     progress: &dyn Fn(&str, usize, usize),
 ) -> Result<Lessons, String> {
     let vocab = student.manifest().architecture.vocab_size;
@@ -560,47 +666,24 @@ fn prepare(
         if let Some(why) = stop() {
             return Err(why.into());
         }
-        let own;
-        let text = match (s.text, &r.answer) {
-            (Text::Reference, Some(a)) => a.as_str(),
-            (Text::Reference, None) => {
-                return Err("reference text needs an answer in every training row".into())
-            }
-            // Nothing is checked here: a wrong answer is a lesson too, because the teacher's probabilities say where.
-            (Text::Student, _) => match answer(student, &r.prompt, s.max_new)? {
-                Some(t) => {
-                    own = t;
-                    own.as_str()
-                }
-                None => {
-                    out.answers_dropped += 1;
-                    continue;
-                }
-            },
-            (Text::Teacher, reference) => match answer(teacher, &r.prompt, s.max_new)? {
-                // A row without an answer cannot be checked; the teacher's text is taken as it is.
-                Some(t) if reference.as_deref().is_none_or(|a| right(a, &t)) => {
-                    own = t;
-                    own.as_str()
-                }
-                _ => {
-                    out.answers_dropped += 1;
-                    continue;
-                }
-            },
+        let made = kept.next(MAX_LESSON_BYTES, || {
+            make_lesson(teacher, student, r, vocab, mode, s)
+        })?;
+        let Some((text, rows)) = read_lesson(&made, s.top_k, vocab)? else {
+            out.answers_dropped += 1;
+            continue;
         };
-        let ex = match chat_example(student, &r.prompt, text) {
+        let ex = match chat_example(student, &r.prompt, &text) {
             Ok(ex) if ex.ids.len() <= s.max_seq => ex,
             _ => {
                 out.too_long += 1;
                 continue;
             }
         };
-        let rows = if mode == Mode::Logits {
-            teacher_rows(teacher, &ex, vocab, s.top_k)?
-        } else {
-            Vec::new()
-        };
+        let wanted = if mode == Mode::Logits { taught(&ex) } else { 0 };
+        if rows.len() != wanted {
+            return Err(BAD_PART.into());
+        }
         // SECURITY: the stored probabilities are capped, so many long rows cannot exhaust memory (CWE-770).
         cache += rows.len() * s.top_k * 8;
         if cache > MAX_TEACHER_CACHE {
@@ -693,6 +776,20 @@ pub fn distil_job(
             need >> 20
         ));
     }
+    // Everything a result depends on. Another program version may calculate differently, so it is part of the name.
+    let name = serde_json::to_vec(&(
+        (
+            "nexus-distil-checkpoint-1",
+            env!("CARGO_PKG_VERSION"),
+            mode,
+            s,
+        ),
+        (&train_sha256, &heldout_sha256, &teacher_base, &student_base),
+        job.benchmark.map(sha).transpose()?,
+    ))
+    .map_err(|_| "the job could not be named")?;
+    let saved = Checkpoint::open(job.checkpoint, Sha256::digest(name).into())?;
+    let mut kept = saved.log("lessons.log")?;
     let lessons = prepare(
         &teacher,
         &student,
@@ -701,11 +798,13 @@ pub fn distil_job(
         mode,
         s,
         stop,
+        &mut kept,
         progress,
     )?;
+    let mut earlier_ms = kept.earlier_ms;
     // The teacher's memory is needed for training.
     drop(teacher);
-    let teacher_seconds = t0.elapsed().as_secs_f64();
+    let teacher_seconds = t0.elapsed().as_secs_f64() + kept.earlier_ms as f64 / 1e3;
 
     let checked = s.check_answers.min(held.len());
     let cfg = LoraConfig {
@@ -731,24 +830,42 @@ pub fn distil_job(
     if held.len() < checked.max(1) {
         return Err("too many held-out rows are longer than the trainer allows".into());
     }
-    let loss = |tr: &LoraTrainer<'_>| -> Result<i64, String> {
+    let loss = |tr: &LoraTrainer<'_>, kept: &mut Replay| -> Result<i64, String> {
         let mut sum = 0.0;
         for ex in &held_ex {
             if let Some(why) = stop() {
                 return Err(why.into());
             }
-            sum += tr.eval_loss(ex).map_err(|e| e.to_string())?;
+            let one = kept.next(8, || {
+                let l = tr.eval_loss(ex).map_err(|e| e.to_string())?;
+                Ok(l.to_le_bytes().to_vec())
+            })?;
+            sum += f64::from_le_bytes(one.try_into().map_err(|_| BAD_PART)?);
         }
         let mean = sum / held_ex.len() as f64;
         mean.is_finite()
             .then(|| micro(mean))
             .ok_or_else(|| "the held-out loss is not a finite number".into())
     };
-    let loss_before_micro = loss(&tr)?;
+    let mut kept = saved.log("loss-before.log")?;
+    let loss_before_micro = loss(&tr, &mut kept)?;
+    earlier_ms += kept.earlier_ms;
 
     let t1 = Instant::now();
-    let (mut first_loss, mut last_loss) = (0.0, 0.0);
-    for step in 0..s.steps {
+    let (mut first_loss, mut last_loss, mut train_ms) = (0.0, 0.0, 0);
+    // The saved state: first loss, last loss, milliseconds, then the trainer's own state.
+    if let Some((_, state)) = saved.load(24 + tr.state_bytes())? {
+        let number = |at: usize| -> Option<[u8; 8]> { state.get(at..at + 8)?.try_into().ok() };
+        let (Some(a), Some(b), Some(c)) = (number(0), number(8), number(16)) else {
+            return Err(BAD_PART.into());
+        };
+        tr.restore(&state[24..]).map_err(|_| BAD_PART)?;
+        (first_loss, last_loss) = (f64::from_le_bytes(a), f64::from_le_bytes(b));
+        train_ms = u64::from_le_bytes(c);
+    }
+    earlier_ms += train_ms;
+    let done = tr.steps() as usize;
+    for step in done..s.steps {
         if let Some(why) = stop() {
             return Err(why.into());
         }
@@ -767,11 +884,22 @@ pub fn distil_job(
             first_loss = l;
         }
         last_loss = l;
+        if job.checkpoint.is_some() && ((step + 1) % SAVE_EVERY == 0 || step + 1 == s.steps) {
+            let ms = train_ms + t1.elapsed().as_millis() as u64;
+            let mut state = Vec::with_capacity(24 + tr.state_bytes());
+            state.extend(first_loss.to_le_bytes());
+            state.extend(last_loss.to_le_bytes());
+            state.extend(ms.to_le_bytes());
+            state.extend(tr.state().map_err(|e| e.to_string())?);
+            saved.save(tr.steps(), &state)?;
+        }
         progress("train", step + 1, s.steps);
     }
-    let train_seconds = t1.elapsed().as_secs_f64();
+    let train_seconds = t1.elapsed().as_secs_f64() + train_ms as f64 / 1e3;
 
-    let loss_after_micro = loss(&tr)?;
+    let mut kept = saved.log("loss-after.log")?;
+    let loss_after_micro = loss(&tr, &mut kept)?;
+    earlier_ms += kept.earlier_ms;
     let tensors = tr
         .adapter_tensors_as(crate::native_io::Dt::Bf16)
         .map_err(|e| e.to_string())?;
@@ -836,14 +964,17 @@ pub fn distil_job(
                 let overlay = LoraOverlay::from_tensors(student.file(), &tensors, s.alpha)
                     .map_err(|e| e.to_string())?;
                 let rows = &held[..checked];
+                let mut kept = saved.log("answers.log")?;
                 answers = Some(compare_answers(
                     &student,
                     &overlay,
                     rows,
                     s.max_new,
                     stop,
+                    &mut kept,
                     &|n| progress("answers", n, checked),
                 )?);
+                earlier_ms += kept.earlier_ms;
             }
             if gate(loss_before_micro, loss_after_micro, answers.as_ref()) {
                 nxu::write_update_file(job.out, &bytes)?;
@@ -886,7 +1017,7 @@ pub fn distil_job(
         overlap_checked: benchmark.is_some(),
         rows_removed,
         hardware: hardware(),
-        wall_ms: t0.elapsed().as_millis() as u64,
+        wall_ms: t0.elapsed().as_millis() as u64 + earlier_ms,
     };
     // A report the ledger would refuse is a bug here, not something to hand on.
     run.check()?;
@@ -901,6 +1032,7 @@ pub fn distil_job(
         last_loss,
         teacher_seconds,
         train_seconds,
+        earlier_seconds: earlier_ms as f64 / 1e3,
     })
 }
 
@@ -976,6 +1108,37 @@ mod tests {
         assert_eq!(ids2, [1, 3]);
         assert!((p.iter().sum::<f32>() - 1.0).abs() < 1e-6);
         assert!(p[ids.iter().position(|i| *i == 1).unwrap()] > 0.7);
+    }
+
+    #[test]
+    fn a_saved_lesson_is_read_back_exactly_or_refused() {
+        let part = |text: &str, ids: [u32; 4], p: [f32; 4]| {
+            let mut b = vec![1];
+            b.extend((text.len() as u32).to_le_bytes());
+            b.extend(text.as_bytes());
+            for at in [0, 2] {
+                b.extend(ids[at..at + 2].iter().flat_map(|v| v.to_le_bytes()));
+                b.extend(p[at..at + 2].iter().flat_map(|v| v.to_le_bytes()));
+            }
+            b
+        };
+        let good = part("a é", [1, 2, 3, 4], [0.1, 0.9, 1.0, 0.0]);
+        let (text, rows) = read_lesson(&good, 2, 5).unwrap().unwrap();
+        assert_eq!(text, "a é");
+        assert_eq!(
+            rows,
+            [(vec![1, 2], vec![0.1, 0.9]), (vec![3, 4], vec![1.0, 0.0])]
+        );
+        assert!(read_lesson(&[], 2, 5).unwrap().is_none());
+        // SECURITY: an id outside the vocabulary, impossible probabilities, and every shorter part.
+        assert!(read_lesson(&good, 2, 4).is_err());
+        for p in [f32::NAN, -0.1, 1.1] {
+            assert!(read_lesson(&part("a", [0; 4], [p; 4]), 2, 5).is_err());
+        }
+        // The first 9 bytes end the text; whole rows of 16 bytes may follow.
+        for n in (1..good.len()).filter(|n| *n < 9 || !(n - 9).is_multiple_of(16)) {
+            assert!(read_lesson(&good[..n], 2, 5).is_err(), "{n}");
+        }
     }
 
     #[test]

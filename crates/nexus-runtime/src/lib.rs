@@ -554,6 +554,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+/// The optimiser of the LoRA trainer, with a state that can be saved.
+pub mod adamw;
 /// NBS-47: the smallest installed model that meets a minimum benchmark score on this computer (opt-in route).
 pub mod bench_pick;
 /// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
@@ -568,6 +570,8 @@ pub mod category_adapters;
 pub mod convert_repack;
 /// NBS-48 / NXDB-74: `decide` asks a second model once when the first is unsure (docs/commands/decide.md).
 pub mod decide_escalate;
+/// A distillation run goes on after a restart (DST-17).
+pub mod distil_resume;
 /// Training records between peers over community sessions (autonomous distillation plan, DST-9).
 pub mod distil_swarm;
 /// NXDB-58.13: NXDB body backend of the embodied routes (`embodb.json` `backend: "nxdb"`).

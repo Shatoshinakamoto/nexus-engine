@@ -12,8 +12,8 @@ ordinary user, on the CPU, without network. Python 3.10 or newer, standard libra
 
 ```text
 python3 -I scripts/real/dst_long_lesson.py --runtime BIN --student FILE --teacher FILE --rows DIR --items FILE --out DIR
-        --steps N --check-answers N [--lr X] [--text reference|teacher] [--need better|kept]
-        [--student-sha256 HEX] [--teacher-sha256 HEX]
+        --steps N --check-answers N [--lr X] [--text reference|teacher|student] [--need better|kept]
+        [--student-sha256 HEX] [--teacher-sha256 HEX] [--continue]
 ```
 
 | Flag | Default | Allowed | What it does |
@@ -22,13 +22,14 @@ python3 -I scripts/real/dst_long_lesson.py --runtime BIN --student FILE --teache
 | `--student`, `--teacher` | required | `.nexus`, GGUF | The model that learns and the model that teaches. **This script does not choose the teacher and does not know licences**: take a pair that [`nexus-distil pairs`](nexus-distil.md) proved |
 | `--rows` | required | a folder | Holds `train.jsonl` and `heldout.jsonl` |
 | `--items` | required | JSONL | Benchmark items. Training rows that repeat one are removed by the job |
-| `--out` | required | a folder that does not exist | Receives `adapter.nxu` (only when kept), `run.json` and `summary.json`. An existing folder is refused, so no earlier run is overwritten |
+| `--out` | required | a folder that does not exist | Receives `rule.json` before anything runs, then `adapter.nxu` (only when kept), `run.json` and `summary.json`. An existing folder is refused without `--continue`, so no earlier run is overwritten |
 | `--steps` | required | 1..=100,000 | Optimiser steps |
 | `--check-answers` | required | 0..=2,000 | Held-out questions the student answers before and after. **Fix it before the run** with `nexus-distil answer-rows` |
 | `--lr` | 0.0002 | above 0, up to 0.01 | Learning rate. Lower it when a lesson ends with `norm_too_large` |
-| `--text` | `reference` | `reference`, `teacher` | `reference`: the rows' own answers with the teacher's word probabilities (both models need the same vocabulary). `teacher`: the teacher writes the answers, many times slower |
+| `--text` | `reference` | `reference`, `teacher`, `student` | `reference`: the rows' own answers with the teacher's word probabilities (both models need the same vocabulary). `teacher`: the teacher writes the answers, many times slower. `student`: the student writes them and the teacher's word probabilities correct it (same vocabulary) |
 | `--need` | `better` | `better`, `kept` | The pass rule, below |
 | `--student-sha256`, `--teacher-sha256` | none | 64 hex digits | Expected SHA-256 of the model files. Another file ends the run before any training |
+| `--continue` | off | with an unfinished `--out` | Goes on after a restart. Give every other option as before |
 
 ## The pass rule
 
@@ -40,6 +41,17 @@ python3 -I scripts/real/dst_long_lesson.py --runtime BIN --student FILE --teache
 `--need better` with fewer than 100 questions is refused at once (`too_few_answers_to_prove_better`), because it could
 never pass.
 
+## After a restart
+
+Give the same command again with `--continue` added. Lessons, held-out losses and answers that were finished are read back,
+and at most 25 training steps are repeated. The result is the same as without the cut
+([how](distil.md#going-on-after-a-restart)).
+
+`rule.json` holds every setting and the pass rule from before the first start. Other values are refused
+(`not_the_same_rule`), so the rule cannot change after part of the result is known. A run that has a `summary.json` is
+finished and never continues (`already_finished`). `<out>/checkpoint` holds training text; the script removes it once the
+summary is written.
+
 **How many questions.** `nexus-distil answer-rows --gain-percent G` prints the number that shows a gain of G points in
 four of five runs. It depends on how many answers a lesson changes at all, which is not known before the first long
 lesson; the command prints the number for 15, 25 and 35 %. A run that ends `no_clear_difference` with fewer questions than
@@ -50,14 +62,14 @@ that says nothing about smaller gains.
 `summary.json` and the same text on stdout: `pass`, `need`, `kept`, `reason`, `answers` (`n`, `before`, `after`, `wins`,
 `losses`), `answers_verdict`, `loss_before`, `loss_after`, `largest_change` (largest relative change of a weight matrix;
 the verifier's cap is 0.05), `mode`, the settings, the row counts and digests, minutes for the teacher, the training and
-the whole run, `hardware`, and the model digests when pins were given. The last line is `PASS: dst_long_lesson` or
+the whole run, `hardware`, `minutes_before_the_last_cut` (0 for a run in one piece), and the model digests when pins were given. The last line is `PASS: dst_long_lesson` or
 `NOT PASSED: dst_long_lesson`.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | The pass rule holds |
 | 1 | The lesson ran and the rule does not hold. This is a result, not an error: `summary.json` says why |
-| 2 | Wrong usage, a missing or wrong file, or the job itself failed. Codes on stderr: `bad_steps`, `bad_check_answers`, `bad_lr`, `bad_sha256`, `too_few_answers_to_prove_better`, `input_missing`, `model_unreadable`, `model_is_not_the_pinned_file`, `out_exists_or_cannot_be_made`, `the_job_failed`, `report_unreadable` |
+| 2 | Wrong usage, a missing or wrong file, or the job itself failed. Codes on stderr: `bad_steps`, `bad_check_answers`, `bad_lr`, `bad_sha256`, `too_few_answers_to_prove_better`, `input_missing`, `model_unreadable`, `model_is_not_the_pinned_file`, `out_exists_or_cannot_be_made`, `nothing_to_continue`, `not_the_same_rule`, `already_finished`, `the_job_failed`, `report_unreadable` |
 
 The adapter is signed with keys that are made for this run inside `--out` (Ed25519 and ML-DSA-65) and removed when the
 job ends. Checking the adapter needs only the public halves, which the adapter carries. No key, path or row text is

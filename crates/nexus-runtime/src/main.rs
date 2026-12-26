@@ -443,6 +443,10 @@ enum Commands {
         /// Memory budget for the student's weights in MiB. Default: three quarters of the free memory.
         #[arg(long)]
         max_resident_mb: Option<u64>,
+        /// Folder for finished parts of the run. After a restart the same command goes on from there. It holds training
+        /// text; delete it when the run is done.
+        #[arg(long)]
+        checkpoint: Option<PathBuf>,
     },
 
     /// One autonomous distillation step: read signed scores, pick the lesson worth most, train, keep or drop, sign the
@@ -3872,6 +3876,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             key,
             lifetime_hours,
             max_resident_mb,
+            checkpoint,
         } => {
             use nexus_distil::record::{Mode, Text};
             use nexus_runtime::distil_job::{DistilJob, DistilSettings};
@@ -3900,6 +3905,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     benchmark: benchmark.as_deref(),
                     out: &out,
                     key: &key,
+                    checkpoint: checkpoint.as_deref(),
                 },
                 &DistilSettings {
                     mode: match mode.as_str() {

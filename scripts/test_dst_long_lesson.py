@@ -38,6 +38,9 @@ args = sys.argv[1:]
 key = args[args.index("--key") + 1]
 open(key, "w").write("private")
 open(os.path.join(os.path.dirname(key), "mldsa65.pk8"), "w").write("private")
+saved = args[args.index("--checkpoint") + 1]
+os.makedirs(saved, exist_ok=True)
+open(os.path.join(saved, "lessons.log"), "a").write("part ")
 fake = json.loads(os.environ["FAKE_REPORT"])
 if fake.get("fail"):
     sys.exit(1)
@@ -46,7 +49,7 @@ run = {"mode": "logits", "kept": fake["kept"], "reason": fake["reason"], "answer
        "rows_removed": 0, "train_sha256": "aa", "heldout_sha256": "bb", "hardware": "test"}
 print("a line of progress")
 print(json.dumps({"run": run, "answers_verdict": fake.get("verdict"), "largest_change": 0.02,
-                  "teacher_seconds": 60.0, "train_seconds": 120.0}))
+                  "earlier_seconds": 600.0, "teacher_seconds": 60.0, "train_seconds": 120.0}))
 """
 
 
@@ -110,7 +113,25 @@ class LongLesson(unittest.TestCase):
     def test_a_failed_job_is_an_error_and_leaves_no_key(self):
         code, _, err = self.lesson({"fail": True}, "--check-answers", "0", "--need", "kept")
         self.assertEqual((code, err.strip()), (2, "error: the_job_failed"))
-        self.assertEqual([p.name for p in (self.t / "out").iterdir()], [])
+        self.assertEqual(sorted(p.name for p in (self.t / "out").iterdir()), ["checkpoint", "rule.json"])
+
+    def test_a_cut_run_goes_on_only_under_the_same_rule(self):
+        ok = {"kept": True, "reason": "kept", "verdict": "better"}
+        rule = ["--check-answers", "300", "--text", "student"]
+        self.assertEqual(self.lesson(ok, *rule, "--continue")[2].strip(), "error: nothing_to_continue")
+        self.assertEqual(self.lesson({"fail": True}, *rule)[0], 2)
+        out = self.t / "out"
+        (out / "adapter.nxu").write_text("half written", encoding="utf-8")
+        for other in (["--check-answers", "200", "--text", "student"], [*rule, "--need", "kept"], [*rule, "--lr", "0.001"]):
+            code, _, err = self.lesson(ok, *other, "--continue")
+            self.assertEqual((code, err.strip()), (2, "error: not_the_same_rule"), other)
+        code, text, _ = self.lesson(ok, *rule, "--continue")
+        self.assertEqual(code, 0, text)
+        self.assertGreaterEqual(json.loads((out / "summary.json").read_text())["total_minutes"], 10)
+        # The parts hold training text; they go once there is a result. A finished run does not go on.
+        self.assertFalse((out / "checkpoint").exists())
+        self.assertFalse((out / "adapter.nxu").exists())
+        self.assertEqual(self.lesson(ok, *rule, "--continue")[2].strip(), "error: already_finished")
 
     def test_refusals_come_before_anything_runs(self):
         ok = {"kept": True, "reason": "kept", "verdict": "better"}

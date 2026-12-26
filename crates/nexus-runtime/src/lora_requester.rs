@@ -39,6 +39,7 @@ use crate::distil_auto::same_file;
 use crate::distil_job::{
     compare_answers, micro, parse_rows, read_rows, read_text, Row, MAX_HELDOUT,
 };
+use crate::distil_resume::Replay;
 use crate::lora_job::{pick_mode, LoraJobSettings};
 use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
 use crate::lora_train::{chat_example, LoraConfig, LoraTrainer, MAX_DATA_BYTES, MAX_DATA_ROWS};
@@ -362,6 +363,7 @@ fn judge(
                 rows,
                 s.max_new,
                 stop,
+                &mut Replay::off(),
                 &|_| {},
             )?);
         }

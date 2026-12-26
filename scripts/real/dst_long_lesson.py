@@ -9,28 +9,33 @@ Purpose
 
 Usage
     dst_long_lesson.py --runtime BIN --student FILE --teacher FILE --rows DIR --items FILE --out DIR
-                       --steps N --check-answers N [--lr X] [--text reference|teacher] [--need better|kept]
-                       [--student-sha256 HEX] [--teacher-sha256 HEX]
+                       --steps N --check-answers N [--lr X] [--text reference|teacher|student] [--need better|kept]
+                       [--student-sha256 HEX] [--teacher-sha256 HEX] [--continue]
 
     --runtime BIN        built `nexus-runtime` program
     --student FILE       the model that learns (`.nexus` or GGUF)
     --teacher FILE       the model that teaches
     --rows DIR           folder with train.jsonl and heldout.jsonl (scripts/real/dst_rows_gsm8k.py writes it)
     --items FILE         benchmark items (JSONL); training rows that repeat one are removed by the job
-    --out DIR            new folder for adapter.nxu, run.json and summary.json; must not exist yet
+    --out DIR            new folder for adapter.nxu, run.json and summary.json; must not exist yet, except with --continue
     --steps N            optimiser steps, 1..100000
     --check-answers N    held-out rows the student answers before and after, 0..2000. Fix it before the run:
                          `nexus-distil answer-rows --gain-percent G` says how many rows a gain of G points needs
     --lr X               learning rate, default 0.0002 (the job's default). Lower it when a pilot ends with
                          `norm_too_large`
-    --text reference|teacher
+    --text reference|teacher|student
                          default `reference`: the rows' own answers with the teacher's word probabilities (same
-                         vocabulary needed, fast). `teacher`: the teacher writes the answers (any two models, slow)
+                         vocabulary needed, fast). `teacher`: the teacher writes the answers (any two models, slow).
+                         `student`: the student writes them and the teacher's word probabilities correct it (same
+                         vocabulary needed)
     --need better|kept   the pass rule, default `better`: the adapter was kept AND its answers are proven better
                          (at least 100 rows, at least 6 changed answers, gain of at least 2 %, Wilson 95 % bound).
                          `kept` only asks that the job kept the adapter
     --student-sha256, --teacher-sha256
                          expected SHA-256 of the model files; a different file ends the run before any training
+    --continue           go on with a run in --out that was cut off (restart, power). Give the same options as before;
+                         other values are refused, so the pass rule cannot change on the way. Finished parts are
+                         read from <out>/checkpoint and the result is the same as without the cut
 
 Exit status
     0 the pass rule holds; 1 it does not (the lesson ran, the result is in summary.json); 2 bad input or the job
@@ -41,13 +46,15 @@ Inputs (trust boundaries)
       two SHA-256 options the model files are hashed here first, so a run on another machine uses the same bytes
       (CWE-494). This script does not choose the teacher and knows no licences: `nexus-distil pairs` does both.
     * The job is started with a fixed argument list and no shell (CWE-78). Its report is parsed with the json module.
-    * --out must be new, so nothing is overwritten (CWE-73). The signing keys of the adapter (Ed25519 and, beside it,
-      ML-DSA-65) are throwaways made by the job inside --out and removed when the job ends: the signed adapter only
-      needs the public halves. No key or path is printed (CWE-532).
+    * --out must be new, or hold an unfinished run of this script with the same rule, so no result is overwritten
+      (CWE-73). The signing keys of the adapter (Ed25519 and, beside it, ML-DSA-65) are throwaways made by the job
+      inside --out and removed when the job ends: the signed adapter only needs the public halves. No key or path is
+      printed (CWE-532).
 
 Outputs
-    <out>/adapter.nxu (only when kept), <out>/run.json (the job's report, input of `nexus-distil result`),
-    <out>/summary.json and the same summary on stdout.
+    <out>/rule.json (the settings and the pass rule, written before anything runs), <out>/checkpoint (finished parts,
+    with training text; removed when the summary is written), <out>/adapter.nxu (only when kept), <out>/run.json (the
+    job's report, input of `nexus-distil result`), <out>/summary.json and the same summary on stdout.
 
 Dependencies
     Python 3 standard library only. Run it with `python3 -I`. No network, no GPU.
@@ -57,6 +64,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -104,10 +112,11 @@ def main() -> None:
     ap.add_argument("--steps", required=True, type=int)
     ap.add_argument("--check-answers", required=True, type=int)
     ap.add_argument("--lr", type=float, default=2e-4)
-    ap.add_argument("--text", choices=["reference", "teacher"], default="reference")
+    ap.add_argument("--text", choices=["reference", "teacher", "student"], default="reference")
     ap.add_argument("--need", choices=["better", "kept"], default="better")
     ap.add_argument("--student-sha256")
     ap.add_argument("--teacher-sha256")
+    ap.add_argument("--continue", dest="go_on", action="store_true")
     a = ap.parse_args()
 
     # SECURITY: allow-listed ranges before anything runs (CWE-20).
@@ -125,25 +134,47 @@ def main() -> None:
             die("input_missing")
     pins = {"student_sha256": check_pin(a.student, a.student_sha256),
             "teacher_sha256": check_pin(a.teacher, a.teacher_sha256)}
-    try:
-        # SECURITY: a new folder only, so an earlier run is never overwritten (CWE-73).
-        os.makedirs(a.out, exist_ok=False)
-    except OSError:
-        die("out_exists_or_cannot_be_made")
+    adapter, report, key, saved, rule_file, summary_file = (os.path.join(a.out, n) for n in (
+        "adapter.nxu", "run.json", "throwaway-key.pk8", "checkpoint", "rule.json", "summary.json"))
+    rule = {"steps": a.steps, "check_answers": a.check_answers, "lr": a.lr, "text": a.text, "need": a.need, **pins}
+    if a.go_on:
+        try:
+            with open(rule_file, encoding="utf-8") as f:
+                before = json.load(f)
+        except (OSError, ValueError):
+            die("nothing_to_continue")
+        # SECURITY: the rule was fixed before the run; it cannot be changed after a look at a part of it (CWE-345).
+        if before != rule:
+            die("not_the_same_rule")
+        if os.path.lexists(summary_file):
+            die("already_finished")
+        # Without a summary these two are leftovers of the last moments before the cut; the job writes them again.
+        for path in (adapter, report):
+            if os.path.lexists(path):
+                os.remove(path)
+    else:
+        try:
+            # SECURITY: a new folder only, so an earlier run is never overwritten (CWE-73).
+            os.makedirs(a.out, exist_ok=False)
+        except OSError:
+            die("out_exists_or_cannot_be_made")
+        with open(rule_file, "x", encoding="utf-8") as f:
+            json.dump(rule, f)
+            f.flush()
+            os.fsync(f.fileno())
 
-    adapter, report, key = (os.path.join(a.out, n) for n in ("adapter.nxu", "run.json", "throwaway-key.pk8"))
     # SECURITY: fixed argument list, no shell (CWE-78).
     cmd = [a.runtime, "distil", "--student", a.student, "--teacher", a.teacher, "--train", train,
            "--heldout", heldout, "--benchmark", a.items, "--out", adapter, "--report", report,
            "--text", a.text, "--steps", str(a.steps), "--check-answers", str(a.check_answers),
-           "--lr", repr(a.lr), "--key", key]
+           "--lr", repr(a.lr), "--key", key, "--checkpoint", saved]
     started = time.time()
     try:
         done = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, check=False)
     finally:
         # SECURITY: the private halves of the throwaway signing keys do not outlive the run (CWE-522). The job writes
-        # its post-quantum key beside the one named with --key; --out was made by this run, so every `.pk8` file in
-        # it is one of the two.
+        # its post-quantum key beside the one named with --key; --out was made by this script, so every `.pk8` file
+        # in it is one of the two.
         for name in os.listdir(a.out):
             if name.endswith(".pk8"):
                 try:
@@ -169,11 +200,14 @@ def main() -> None:
         "train_rows": run["train_rows"], "heldout_rows": run["heldout_rows"], "rows_removed": run["rows_removed"],
         "train_sha256": run["train_sha256"], "heldout_sha256": run["heldout_sha256"],
         "teacher_minutes": round(rep["teacher_seconds"] / 60, 1), "train_minutes": round(rep["train_seconds"] / 60, 1),
-        "total_minutes": round((time.time() - started) / 60, 1), "hardware": run["hardware"], **pins,
+        "total_minutes": round((time.time() - started + rep.get("earlier_seconds", 0.0)) / 60, 1),
+        "minutes_before_the_last_cut": round(rep.get("earlier_seconds", 0.0) / 60, 1), "hardware": run["hardware"], **pins,
     }
     text = json.dumps(summary, indent=1)
-    with open(os.path.join(a.out, "summary.json"), "w", encoding="utf-8") as f:
+    with open(summary_file, "x", encoding="utf-8") as f:
         f.write(text + "\n")
+    # SECURITY: training text does not stay behind (CWE-459). The folder was made by the job inside --out.
+    shutil.rmtree(saved, ignore_errors=True)
     print(text)
     print("PASS: dst_long_lesson" if passed else "NOT PASSED: dst_long_lesson")
     sys.exit(0 if passed else 1)

@@ -47,12 +47,13 @@
 // planned SSM LoRA path can be finished; allowed here so CI clippy stays blocking for everything else.
 #![allow(dead_code, unused_assignments)]
 
+use crate::adamw::AdamW;
 use crate::engine::NexusEngine;
 use crate::error::{Result, RuntimeError};
 use crate::native_io::Dt;
 use crate::nxu::AdapterTensor;
 use candle_core::{CpuStorage, CustomOp1, DType, Device, Layout, Shape, Tensor, Var, D};
-use candle_nn::optim::{AdamW, Optimizer, ParamsAdamW};
+use candle_nn::optim::{Optimizer, ParamsAdamW};
 use nexus_ollama::{LayerKind, MlaSpec, MoeRouting};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
@@ -3745,6 +3746,48 @@ impl<'e> LoraTrainer<'e> {
                 var.set(t).map_err(ce)?;
             }
         }
+        Ok(())
+    }
+
+    /// Everything a later run needs to go on after [`Self::steps`] steps: the counters, and adapter and optimiser state bit
+    /// for bit.
+    ///
+    /// # Errors
+    /// Fast weights are set (they are not part of the state), or a tensor error.
+    pub fn state(&self) -> Result<Vec<u8>> {
+        if !self.fast.is_empty() {
+            return Err(RuntimeError::InvalidInput(
+                "a trainer with fast weights cannot be saved".into(),
+            ));
+        }
+        let mut out = [self.steps.to_le_bytes(), self.rows.to_le_bytes()].concat();
+        out.extend(self.opt.state().map_err(ce)?);
+        Ok(out)
+    }
+
+    /// Size of [`Self::state`] in bytes.
+    pub fn state_bytes(&self) -> usize {
+        24 + self.trainable_params() * 3 * self.cfg.dtype.size_in_bytes()
+    }
+
+    /// Goes on from [`Self::state`] of a trainer with the same base and configuration.
+    ///
+    /// # Errors
+    /// A state that does not fit; the trainer is unchanged then.
+    ///
+    /// # Security
+    /// Sizes and values are checked before anything is set (CWE-130, CWE-754); the step limit still holds (CWE-400).
+    pub fn restore(&mut self, state: &[u8]) -> Result<()> {
+        let bad = || RuntimeError::InvalidInput("the training state does not fit".into());
+        let number = |at: usize| -> Option<u64> {
+            Some(u64::from_le_bytes(state.get(at..at + 8)?.try_into().ok()?))
+        };
+        let (steps, rows) = (number(0).ok_or_else(bad)?, number(8).ok_or_else(bad)?);
+        if steps > MAX_TRAIN_STEPS as u64 {
+            return Err(bad());
+        }
+        self.opt.restore(&state[16..]).map_err(|_| bad())?;
+        (self.steps, self.rows) = (steps, rows);
         Ok(())
     }
 
