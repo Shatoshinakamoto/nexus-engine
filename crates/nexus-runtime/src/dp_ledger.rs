@@ -9,15 +9,23 @@
 //! Inputs: the data file's SHA-256 (computed by the caller from the exact bytes trained on), the planned run
 //! (sampling rate, noise, steps), delta and the budget. Ledger files live in a folder the caller picks (default
 //! `<config>/nexus/dp-ledger/`, next to the growth limits file).
-//! Outputs: the spent and planned epsilon; after a run, an updated ledger file.
+//! Outputs: the spent and planned epsilon; an updated ledger file, written before the first step of a run.
+//!
+//! What the ledger does not cover: the loss values a run shows. They are computed from the rows without noise, so
+//! they are outside epsilon; [`LOSS_NOTE`] says so next to them.
 //!
 //! Security:
 //!  - The key is the content hash, so renaming or copying the data file does not reset its budget (NIST SP 800-226).
 //!  - Fail closed: an unreadable, oversized, linked or malformed ledger refuses the run instead of treating the data as
 //!    unspent (CWE-636); every recorded run is range-checked again by the accountant.
+//!  - Booked first: the whole planned run is written before its first step ([`Booking`]). A run that the norm limit
+//!    refuses, that fails or that is killed is therefore in the ledger (NIST SP 800-226, CWE-636). A run that ends
+//!    early is corrected down to the steps it started, never below them.
 //!  - Bounded: at most 4096 runs per data file and a 256 KiB file cap (CWE-400); atomic writes (temp + rename).
 //!  - Accepted risk: the ledger is local and unsigned; deleting it resets the budget, as for passive training. Treat a
 //!    data set as spent when its budget runs out. `TODO(security)`: sign ledgers with the node key.
+//!  - Accepted risk: there is no lock between processes. Two runs that start on the same data in the same moment can
+//!    overwrite each other's entry (CWE-362); start them one after the other.
 //!
 //! Dependencies: `dp` (accountant), `passive_train` (small-file read and atomic write helpers), serde_json.
 
@@ -32,6 +40,13 @@ pub const MAX_LEDGER_RUNS: usize = 4096;
 
 /// The default budget for one data file (the design's per-model default).
 pub const DEFAULT_MAX_EPSILON: f64 = 8.0;
+
+/// Shown next to the loss values of a DP run (command line and job report).
+///
+/// SECURITY: the losses come straight from the training rows, so a person who shares them shares something the
+/// signed epsilon does not bound (CWE-359).
+pub const LOSS_NOTE: &str =
+    "the loss values shown carry no noise and are not covered by epsilon; do not share them";
 
 /// The ledger of one data file.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -136,20 +151,86 @@ pub fn check(ledger: &Ledger, run: DpRun, delta: f64, max_epsilon: f64) -> Resul
     })
 }
 
-/// Records a finished run and writes the ledger. Call only after the update was written.
-///
-/// # Errors
-/// The ledger is full or cannot be written.
-pub fn record(dir: &Path, ledger: &mut Ledger, run: DpRun) -> Result<(), String> {
-    if ledger.runs.len() >= MAX_LEDGER_RUNS {
-        return Err("the privacy ledger for this data is full".into());
-    }
-    ledger.version = 1;
-    ledger.runs.push(run);
+/// Writes the ledger file of `ledger.data_sha256` (atomic replace).
+fn save(dir: &Path, ledger: &Ledger) -> Result<(), String> {
     let path = path_for(dir, &ledger.data_sha256)?;
     let body = serde_json::to_string(ledger)
         .map_err(|_| "the privacy ledger could not be written".to_string())?;
     crate::passive_train::write_atomic(&path, &body, "privacy ledger")
+}
+
+/// A run that is in the ledger from before its first step until after its last one.
+///
+/// [`Booking::open`] writes the whole planned run. The caller then calls [`Booking::step_starts`] before every step.
+/// Dropping the booking corrects the entry when fewer steps were started than planned (cancel, failure): to the
+/// started steps, or away when there were none.
+///
+/// # Security
+/// The spend is on disk before the data is used, so no later refusal, error or crash can lose it (fail closed,
+/// CWE-636, NIST SP 800-226). When the correction cannot be written, the full planned run stays: the ledger may then
+/// count too much, never too little.
+#[derive(Debug)]
+pub struct Booking {
+    dir: PathBuf,
+    data_sha256: String,
+    planned: DpRun,
+    started: u64,
+}
+
+impl Booking {
+    /// Adds `run` to `ledger` (as read by [`load`] and accepted by [`check`]) and writes it to `dir`.
+    ///
+    /// # Errors
+    /// The ledger is full or cannot be written. The caller must then not train.
+    pub fn open(dir: &Path, mut ledger: Ledger, run: DpRun) -> Result<Self, String> {
+        if ledger.runs.len() >= MAX_LEDGER_RUNS {
+            return Err("the privacy ledger for this data is full".into());
+        }
+        ledger.version = 1;
+        ledger.runs.push(run);
+        save(dir, &ledger)?;
+        Ok(Self {
+            dir: dir.to_path_buf(),
+            data_sha256: ledger.data_sha256,
+            planned: run,
+            started: 0,
+        })
+    }
+
+    /// Counts one more step. Call it right before the step, so a step that fails half-way still counts.
+    pub fn step_starts(&mut self) {
+        self.started = self.started.saturating_add(1);
+    }
+
+    /// Whether `r` is this booking's entry. The two rates are compared with a small tolerance, because a number can
+    /// change in its last digit when it goes through the JSON file.
+    fn is_entry(&self, r: &DpRun) -> bool {
+        r.steps == self.planned.steps
+            && (r.q - self.planned.q).abs() <= 1e-9
+            && (r.sigma - self.planned.sigma).abs() <= 1e-9
+    }
+}
+
+impl Drop for Booking {
+    fn drop(&mut self) {
+        if self.started >= self.planned.steps {
+            return;
+        }
+        // Read again: another run may have added its own entry since. SECURITY: on any problem the full planned run
+        // stays in the ledger (fail closed, CWE-636).
+        let Ok(mut l) = load(&self.dir, &self.data_sha256) else {
+            return;
+        };
+        let Some(i) = l.runs.iter().rposition(|r| self.is_entry(r)) else {
+            return;
+        };
+        if self.started == 0 {
+            l.runs.remove(i);
+        } else {
+            l.runs[i].steps = self.started;
+        }
+        let _ = save(&self.dir, &l);
+    }
 }
 
 #[cfg(test)]
@@ -172,12 +253,16 @@ mod tests {
             sigma: 1.0,
             steps: 16,
         };
-        let mut l = load(&d, SHA).unwrap();
+        let l = load(&d, SHA).unwrap();
         assert!(l.runs.is_empty());
         let one = check(&l, run, 1e-5, 50.0).unwrap();
         assert_eq!(one.spent, 0.0);
         assert!((one.total - crate::dp::epsilon(0.25, 1.0, 16, 1e-5).unwrap().0).abs() < 1e-9);
-        record(&d, &mut l, run).unwrap();
+        let mut b = Booking::open(&d, l, run).unwrap();
+        for _ in 0..run.steps {
+            b.step_starts();
+        }
+        drop(b);
         let l2 = load(&d, SHA).unwrap();
         assert_eq!(l2.runs, vec![run]);
         let two = check(&l2, run, 1e-5, 50.0).unwrap();
@@ -190,6 +275,41 @@ mod tests {
         // A budget between one and two runs refuses the second, before training.
         let err = check(&l2, run, 1e-5, (one.total + two.total) / 2.0).unwrap_err();
         assert!(err.contains("above the budget"), "{err}");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_run_is_booked_before_its_first_step_and_corrected_when_it_ends_early() {
+        let d = dir("booking");
+        // A rate that has no short decimal form, as a real `batch / rows` has.
+        let run = DpRun {
+            q: 4.0 / 13.0,
+            sigma: 1.1,
+            steps: 10,
+        };
+        let steps = || -> Vec<u64> {
+            let l = load(&d, SHA).unwrap();
+            l.runs.iter().map(|r| r.steps).collect()
+        };
+        // On disk before any step.
+        let mut first = Booking::open(&d, load(&d, SHA).unwrap(), run).unwrap();
+        assert_eq!(steps(), [10]);
+        // Cancelled in the third step: the started steps stay.
+        for _ in 0..3 {
+            first.step_starts();
+        }
+        drop(first);
+        assert_eq!(steps(), [3]);
+        // Stopped before the first step: nothing was spent.
+        drop(Booking::open(&d, load(&d, SHA).unwrap(), run).unwrap());
+        assert_eq!(steps(), [3]);
+        // Killed (the correction never runs): the whole planned run counts.
+        std::mem::forget(Booking::open(&d, load(&d, SHA).unwrap(), run).unwrap());
+        assert_eq!(steps(), [3, 10]);
+        // SECURITY: when the ledger cannot be written, there is no booking and so no training.
+        let blocked = d.join("a-file");
+        std::fs::write(&blocked, "x").unwrap();
+        assert!(Booking::open(&blocked, load(&d, SHA).unwrap(), run).is_err());
         let _ = std::fs::remove_dir_all(&d);
     }
 

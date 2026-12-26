@@ -106,9 +106,11 @@ file with one stray tensor was called an image add-on with confidence 0.8.
 | Two formats in one file | Finding `polyglot`, trust drops to `guessed`, highest risk class `S2` | Do not trust it |
 | Python pickle, which can run code | `refuse-with-guidance` and a safer next step | Get the safetensors version |
 
-A PyTorch file (`.pt`, `pytorch_model.bin`) can be converted to safetensors in the Model Workshop of the desktop. A separate
-helper process with few rights does this, on Linux (x86-64) and Windows. On other systems it is refused. The public download
-holds neither the desktop nor this helper. The numbers matched the
+A PyTorch file (`.pt`, `pytorch_model.bin`) can be turned into safetensors with one request to the server:
+[Open a PyTorch model safely](../tutorials/sandboxed-conversion-and-desktop-parity.html) shows it step by step. A separate
+helper process with few rights does the work. On Linux (x86-64) the server starts itself as this helper, so the public
+download can do it too. On Windows it needs `nexus-s2-converter.exe` from the source code beside the server. On other systems
+it is refused, and the desktop app cannot do it yet. The numbers matched the
 publisher's own safetensors files exactly on
 [Linux](repo:HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00/RUN.md) and
 [Windows](repo:HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17/RUN.md). The helper is a process

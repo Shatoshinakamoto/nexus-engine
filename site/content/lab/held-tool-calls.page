@@ -1,0 +1,11 @@
+---
+title: Tool calls that wait for your yes
+description: You can set a tool to "Ask me first". When a model asks for it, nothing runs. The call waits, and you see the exact tool and its values. Your yes counts once, for exactly that call, and only for five minutes. After that the model has to ask again.
+group: Routing, tools and the sandbox
+order: 17
+scene: held-tool-calls
+---
+# Tool calls that wait for your yes
+
+```gen lab-spec held-tool-calls
+```

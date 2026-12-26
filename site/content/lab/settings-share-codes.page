@@ -1,0 +1,11 @@
+---
+title: The settings code: 16 characters that open a stored copy
+description: You can move your settings to another computer with a code of 16 characters. The settings are not inside the code. They wait in an encrypted copy, and the code finds and opens that copy until it is too old or used up.
+group: Networks and training
+order: 30
+scene: settings-share-codes
+---
+# The settings code: 16 characters that open a stored copy
+
+```gen lab-spec settings-share-codes
+```

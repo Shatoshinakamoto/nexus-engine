@@ -1,0 +1,129 @@
+---
+title: The Teams view, one leading agent and its helpers
+description: What the Teams view of the Develop tab does today: helper chats beside a leading chat, three ways to run them, your approval before joining, and which controls are only labels or plans.
+group: Agents and tools
+order: 35
+status: partial
+status_note: The view opens helper chats and collects your approvals, but the running order, extra computers, tool route and joining are only labels or plans. No archived run covers this view.
+ref: docs/features/develop-tab.md, docs/features/coordinator-workflows.md
+---
+# The Teams view, one leading agent and its helpers
+
+:::plain In plain English
+Think of a notice board on a building site: one card for the foreman and one for each worker. The **Teams** view is such
+a board. It shows a leading chat with its helper chats, and it can open a new helper chat. It does not hand out work,
+start helpers or put their files together. You do that, or a separate program does.
+:::
+
+An **agent** here is a chat in which a model works on a task. The screen calls a helper a **subthread** and the
+leading chat the **orchestrator**.
+
+## What you can do with it
+
+- **See the crew:** each chat with its model, state and progress.
+- **Open a helper** and give it a task.
+- **Tick off helpers** before a last chat joins their work.
+
+In NEXUS Desktop, open **Develop** and a project, then the tab **Work · Teams · Plan · Ideas · Agents · Coordinator**
+and **Teams · Mission Control**. The app is only in the source, not in the public download.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Cards and **Spawn subthread** | On, inside the experimental Develop tab | Open the view |
+| Live state, progress and "Waiting on" | Needs data from the [coordinator](develop-and-coordinator.html) | Give a chat a role with `nexus-develop coord act roleSet` |
+| **Execution mode** | Preview. Changes only this screen | The menu. It always starts at Sequential |
+| **Allow dynamic P2P peer scaling** | Off. Preview: no other computer is asked | The tick box, also in Settings |
+| Tool route, containment, sandbox environment, approved local tools | Preview: shown, but no program reads them | Menus and a text box |
+| **Apply approved diffs** | Preview: opens a chat with a prepared request | Tick every finished helper |
+| Windows | Not tried | No archived run anywhere |
+
+## How it works, step by step
+
+1. **The leading card** is the chat with the coordinator role. Without one it is the first ordinary chat of the project
+   that does not belong to another chat.
+2. **Spawn subthread** makes an empty helper chat and opens it. No model runs yet. You write the task and press Enter,
+   and the chat's model answers.
+3. **The helper's card** shows its state. Without a role it says "waiting" and 0 %, even while the model is answering,
+   until you set the chat to "done". With a role it shows working, waiting, blocked, review or done, and the share of
+   finished steps (50 % for a working helper without a list of steps).
+4. **Refresh** reads the coordinator data again. That also happens when you open the view, not in between.
+5. **Steer thread** opens the helper's chat.
+
+## The three ways to run helpers
+
+The menu starts, stops and orders nothing:
+
+| Choice | The idea | What you do today |
+|---|---|---|
+| Sequential (in-order) | One after the other | Wait for one helper, then write to the next |
+| Parallel Rapid-Fire (out-of-order) | At the same time | Send a message in several chats. At most 4 answers of local models run at once (`MAX_CHAT_STREAMS`), and they share the computer's speed |
+| Sync & Merge (finalizer) | A last helper joins the work | Open the prepared chat, read its request and send it |
+
+These really hand out work (see [the Develop guide](develop-and-coordinator.html)):
+
+- **Hand to a CLI worker**, in the part **Plan**, gives one item to a coding tool.
+- `nexus-develop work`, in a terminal, lets its workers write one after the other, until a check that you approved
+  passes or the rounds are used up. It saves files straight into the project folder, without asking for each one. Its
+  own coordinator and workers have no card here.
+- `nexus-develop runner` lets a model take a thread's next turn when a message arrives for it.
+
+## Joining the work: conflicts and your yes
+
+A helper whose state is "done" or "review" is marked **Merge ready** and listed under **Sync & Merge Finalizer** with
+the box **Approve for apply**. **Apply approved diffs** stays grey until all are ticked. It then opens a new chat with
+one prepared sentence in the message box. Nothing is sent. The sentence names only the number of
+helpers: add what to join. In the last two modes, **Open Sync & Merge** opens a similar chat without any tick.
+
+The code has a warning for two helpers that changed the same file. It cannot appear yet, because the view gets no lists
+of files: each helper shows "0 file(s)".
+
+So the ticks alone protect nothing. The working protection is in each helper's own chat. With a project folder attached,
+a model can propose up to 8 whole files per answer (`MAX_FILES`):
+
+1. You see the changed lines of each file, with **Keep** and **Discard**.
+2. **Keep** asks once more in a system dialog, then saves.
+3. If the file changed after you were shown the lines, saving is refused.
+
+When two helpers change the same file, the second chat can show the first helper's lines as removed. Read before you
+press **Keep**.
+
+:::secure How it is kept safe
+- **The buttons only make or open chats.** None sends a message, starts a command or changes a project file.
+- **Only you name the coordinator.** A model cannot give itself that role.
+- **Saving stays in the attached folder** (CWE-22), and is refused when the file changed in between (CWE-367).
+- **All names and texts are shown as plain text** (CWE-79).
+:::
+
+:::honest What does not work yet
+- **The menus promise more than happens.** "Peer Sandbox Only" and "Bubblewrap" are stored choices. They lock nothing in,
+  here or in the Chat view, which shows the same badge. See [what really limits tools](sandbox-and-mcp-security.html).
+- **Stay in a chat until its answer has ended.** If you open Teams earlier, its text and proposed files are kept, but
+  its plan changes and tool calls are not carried out.
+- **No other computer helps.** Free or paid peers, the peer cap and a peer ID change labels or nothing. No money is
+  spent. To use another computer, pick a model of a saved connection in a helper's chat. Your messages and a summary of
+  the project then leave yours. The app asks first, once per connection each time it starts.
+- Your ticks are forgotten when you leave the view.
+:::
+
+## Try it
+
+The view runs in a browser with sample data and canned answers. You need the source and Node.js 22.13 or newer:
+
+```bash
+cd claude-ui
+npm ci --ignore-scripts
+npm run build
+npm run preview        # then open http://127.0.0.1:4173 and choose Develop
+```
+
+For the real app, run `make desktop-install` and `make desktop` in the main folder
+([what your system needs](doc:docs/commands/claude-rust.md)).
+
+:::code Where it lives in the code
+- The view: [`DevelopTeams.tsx`](repo:claude-ui/src/components/develop/DevelopTeams.tsx), its rules: [`teams.ts`](repo:claude-ui/src/lib/teams.ts), tests: [`teams.test.ts`](repo:claude-ui/tests/teams.test.ts)
+- Tool route and containment texts: [`mcpRouting.ts`](repo:claude-ui/src/lib/mcpRouting.ts), stored choices: [`layoutPrefs.ts`](repo:claude-ui/src/lib/layoutPrefs.ts)
+- Proposed files: [`DevelopChanges.tsx`](repo:claude-ui/src/components/develop/DevelopChanges.tsx), saving: [`workspace.rs`](repo:claude-rust/core/src/workspace.rs)
+- Terminal commands: [nexus-develop](doc:docs/commands/nexus-develop.md)
+:::

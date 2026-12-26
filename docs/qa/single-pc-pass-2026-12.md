@@ -73,7 +73,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       chat to `/v1/chat/completions` mid-sweep, and read `qos::stats()` yield latency from the test log
       (`cargo test --release -p nexus-runtime --test fourth_mode_cap_contracts cap424 -- --nocapture` too).
 - [ ] FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
-      the process working set in Task Manager before and after (the log shows "CAP-421 idle suspension");
+      the process working set in Task Manager before and after (the log shows "idle suspension");
       then send a chat and note the first-token time.
 - [ ] FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
       check the `x-nexus-ram-ceiling` header against Task Manager's available memory; then start a real sweep

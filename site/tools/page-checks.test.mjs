@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PENDING, checkPages, handWritten, readKnown, textProblems } from './lib/page-checks.mjs';
+import { checkPages, handWritten, readKnown, textProblems } from './lib/page-checks.mjs';
 import { optionNames, rustOptions, rustPrograms } from './lib/rustflags.mjs';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,6 +84,11 @@ test('header, links and boxes', () => {
   has('[x](javascript:alert)', 'this kind of link is not allowed');
   has(':::plain\nA', 'a ::: box is not closed');
   has(':::nonsense\nA\n:::', 'unknown box');
+  const sample = (title) => `\`\`\`text${title}\nA\n\`\`\`\n`;
+  has(`:::tabs\n@tab Linux\n${sample('')}@tab Windows\n${sample('')}:::`, 'a line begins with @');
+  has(`:::tabs\n${sample(' title="Linux"')}${sample('')}:::`, 'has no title=');
+  has(`:::tabs\n${sample(' title="Linux"')}:::`, 'needs at least two code samples');
+  clean(`:::tabs\n${sample(' title="Linux"')}${sample(' title="Windows"')}:::`);
   const bad = textProblems({ file: 'learn/x.page', meta: { title: 'T', description: 'D' }, body: 'Text.' }, known);
   for (const part of [':::plain', ':::honest', 'the header has no status', 'no source file', 'no heading']) assert.ok(bad.some((m) => m.includes(part)), part);
 });
@@ -107,9 +112,7 @@ test('a very long hostile page is answered at once', () => {
   assert.ok(Date.now() - t < 6000);
 });
 
-test('the list of pages still to be rewritten holds only real pages, and no clean one', () => {
-  const files = new Set(handWritten(SITE).map((p) => p.file));
-  for (const f of PENDING) assert.ok(files.has(f), `${f} is not a page`);
-  const bad = new Set(checkPages({ siteDir: SITE }).problems.map((p) => p.file));
-  for (const f of bad) assert.ok(PENDING.has(f), `${f} has problems and is not on the list`);
+test('every page of the site follows the rules', () => {
+  assert.ok(handWritten(SITE).length > 80); // an empty folder would pass without being looked at
+  assert.deepEqual(checkPages({ siteDir: SITE }).problems, []);
 });

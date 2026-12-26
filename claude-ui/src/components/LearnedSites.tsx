@@ -138,7 +138,7 @@ export function LearnedSites({
     const r = await op<{ outcome: string; next_allowed_at?: number; estimated_minutes?: number }>(b.body);
     if (!r) return;
     const msg: Record<string, string> = {
-      accepted: `Queued. It is read slowly in the background (about ${r.estimated_minutes ?? "?"} minutes).`,
+      accepted: `Queued. It is read slowly in the background (about ${r.estimated_minutes ?? "?"} minutes, longer when the site asks for more time between pages).`,
       in_progress: "Already being learned.",
       already_learned: `Already learned; it can be read again ${relTime(r.next_allowed_at ?? null)}.`,
       refresh_started: "Refresh started.",

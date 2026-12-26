@@ -33,9 +33,10 @@
 //! separation from the swarm key `SWM-D2`); encryption at rest per namespace (SC-28); mandatory
 //! egress scrubbing (CWE-200, CWE-312, CWE-359); bounded sizes everywhere (CWE-400, CWE-770);
 //! hash-chained append-only audit (AU-9, AU-10); fixed error codes that never echo secrets
-//! (CWE-209, CWE-532).
+//! (CWE-209, CWE-532); key files that only the current user can read (CWE-732).
 //!
-//! Dependencies: ring, rusqlite, serde/serde_json, sha2, hex, regex, toml (see Cargo.toml).
+//! Dependencies: ring, rusqlite, serde/serde_json, sha2, hex, regex, toml, and nexus-pq-sign for
+//! private key files on Unix and Windows (see Cargo.toml).
 
 pub mod advisory;
 pub mod anchor;
@@ -134,7 +135,56 @@ pub fn parse_hex<const N: usize>(s: &str) -> Result<[u8; N]> {
 /// Writes `bytes` to `path` atomically (temporary file in the same folder, then rename), so a
 /// crash never leaves a half-written file (CAP-1201..1208 crash recovery; CWE-367 avoided by
 /// creating the temporary file with `create_new`).
+///
+/// For files that carry no readable secret: the configuration, certificates, approvals, encrypted
+/// bundles and backups, registry pages. On Unix they are 0600 where the file system can keep that.
+/// On Windows they keep the permissions of their folder, because many of them are made to be
+/// handed on (a bundle on a stick, a registry in a shared folder) and an access list for one
+/// account would lock the receiver out. Keys go through [`write_private`].
 pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
+    write_through(path, bytes, |tmp| {
+        let f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(tmp)
+            .map_err(|_| MeshError("io"))?;
+        #[cfg(unix)]
+        restrict_file(tmp);
+        Ok(f)
+    })
+}
+
+/// Writes key material to `path` atomically, readable by the current user only: mode 0600 on Unix,
+/// an access list with one entry for this account on Windows. Used for the node key, the Noise key,
+/// the master key (also the hardware-sealed one) and for what a backup restore writes.
+///
+/// Errors: `key_permissions` when the system refuses to make the file private (no key byte was
+/// written then), `io` for every other write error, `bad_path`, `rng`.
+///
+/// Security: the temporary file is made private before the first byte is written, and the rename
+/// keeps its access list, so there is no moment in which another account can read the key. A
+/// refusal is an error, never a key with the permissions of its folder (CWE-732, CWE-636, NIST AC-3).
+pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
+    write_through(path, bytes, |tmp| {
+        nexus_pq_sign::key_file::create_private(tmp).map_err(|e| {
+            // The helper gives fixed codes; only this one says that the permissions were the reason.
+            if e == "key-permissions" {
+                MeshError("key_permissions")
+            } else {
+                MeshError("io")
+            }
+        })
+    })
+}
+
+/// The shared part of [`write_atomic`] and [`write_private`]: `create` opens the new temporary file
+/// in the folder of `path`; the bytes are written, flushed to disk and renamed into place. The
+/// temporary file is removed on every error, so no copy of a key stays behind.
+fn write_through(
+    path: &std::path::Path,
+    bytes: &[u8],
+    create: impl FnOnce(&std::path::Path) -> Result<std::fs::File>,
+) -> Result<()> {
     use std::io::Write;
     let dir = path.parent().ok_or(MeshError("bad_path"))?;
     std::fs::create_dir_all(dir).map_err(|_| MeshError("io"))?;
@@ -142,33 +192,86 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
     ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut rnd)
         .map_err(|_| MeshError("rng"))?;
     let tmp = dir.join(format!(".tmp-{}", hex::encode(rnd)));
-    {
-        let mut f = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)
-            .map_err(|_| MeshError("io"))?;
-        restrict_file(&tmp);
-        f.write_all(bytes).map_err(|_| MeshError("io"))?;
-        f.sync_all().map_err(|_| MeshError("io"))?;
-    }
-    std::fs::rename(&tmp, path).map_err(|_| {
-        let _ = std::fs::remove_file(&tmp);
-        MeshError("io")
-    })
+    let mut f = create(&tmp)?;
+    let written = f.write_all(bytes).and_then(|()| f.sync_all());
+    // Closed before the rename and the removal: Windows does neither with a file that is still open here.
+    drop(f);
+    written
+        .and_then(|()| std::fs::rename(&tmp, path))
+        .map_err(|_| {
+            let _ = std::fs::remove_file(&tmp);
+            MeshError("io")
+        })
 }
 
-/// Restricts a file to the owner (0600) on Unix; on Windows the per-user profile ACL applies.
+/// Restricts an existing file to its owner: mode 0600 on Unix, an access list with one entry for
+/// the current user on Windows. For files that another library creates (the SQLite store) and for
+/// encrypted images; key files use [`write_private`], which is private from the first moment.
 ///
-/// Security: key files and the store hold secrets (CWE-732, NIST AC-3).
+/// Security: CWE-732, NIST AC-3. A failure is not reported, so never rely on this for a key. In the
+/// store the item contents are encrypted per namespace; ids, names and the audit log are not.
 pub fn restrict_file(path: &std::path::Path) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    {
+        let _ = nexus_pq_sign::winacl::restrict_to_owner(path);
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         let _ = path;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nexus_pq_sign::key_file::check_private;
+
+    /// A new folder under the system's temporary folder.
+    fn folder(name: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("nexus-mesh-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// Runs on Unix and on Windows: `check_private` reads the mode there and the access list here.
+    /// The files are made by the code that the node uses, not by hand.
+    #[test]
+    fn every_key_file_is_private_to_its_user() {
+        let d = folder("keys");
+        identity::MeshIdentity::load_or_create(&d.join("identity.pk8")).unwrap();
+        identity::MeshIdentity::generate()
+            .unwrap()
+            .save(&d.join("ca.pk8"))
+            .unwrap();
+        transport::NoiseKey::load_or_create(&d.join("noise.key")).unwrap();
+        write_private(&d.join("master.key"), &[7u8; 32]).unwrap();
+        for name in ["identity.pk8", "ca.pk8", "noise.key", "master.key"] {
+            check_private(&d.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+        assert_eq!(std::fs::read(d.join("master.key")).unwrap(), [7u8; 32]);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// A write that cannot finish leaves no temporary file, because it could hold a key.
+    #[test]
+    fn a_failed_write_leaves_nothing_behind() {
+        let d = folder("failed");
+        // A folder with a file in it stands where the key should go, so the last step (rename) fails.
+        let target = d.join("master.key");
+        std::fs::create_dir_all(target.join("inner")).unwrap();
+        assert_eq!(write_private(&target, b"secret"), Err(MeshError("io")));
+        assert_eq!(write_atomic(&target, b"text"), Err(MeshError("io")));
+        let left: Vec<_> = std::fs::read_dir(&d)
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(left, ["master.key"]);
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }

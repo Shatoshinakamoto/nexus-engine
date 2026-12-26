@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>"Hello: list models and ask one question" · NEXUS Engine</title>
-<meta name="description" content="&quot;The smallest real web page for NEXUS: two fetch() calls, GET /v1/models and POST /v1/chat/completions.&quot;">
+<title>Hello: list models and ask one question · NEXUS Engine</title>
+<meta name="description" content="The smallest finished web page for NEXUS, with its whole source. It lists your models, asks one of them a question and shows the answer.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="&quot;Hello: list models and ask one question&quot;">
-<meta property="og:description" content="&quot;The smallest real web page for NEXUS: two fetch() calls, GET /v1/models and POST /v1/chat/completions.&quot;">
+<meta property="og:title" content="Hello: list models and ask one question">
+<meta property="og:description" content="The smallest finished web page for NEXUS, with its whole source. It lists your models, asks one of them a question and shows the answer.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,99 +32,72 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html" aria-current="page">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
-<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">.dbrt &amp; Composite Model Inspector Script</a></li></ul></details></nav>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html" aria-current="page">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Look at your running runtime</a></li><li><a href="../examples/router-and-tuner.html">Tool search, guessed words and device advice</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Ask about a long text in a web page</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>"Hello: list models and ask one question"</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>Hello: list models and ask one question</span></p>
 <article class="content prose">
 <h1 id="hello-list-models-and-ask-one-question">Hello: list models and ask one question</h1>
-<p>The smallest useful page: it asks the runtime which models it can serve, then sends one question and shows the
-answer and the raw JSON. Two HTTP calls, about 120 lines of commented JavaScript, no libraries.</p>
-<p><a href="../examples/apps/hello/">Open the page</a> (it only talks to an engine when you serve it from your own computer; see
-<a href="./index.html#how-to-run-any-of-the-web-pages">how to run</a>). Follow the step-by-step version in the tutorial
-<a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a>.</p>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Tested in Chromium on Linux against the runtime with a small model (archived run) and again with a fresh build. Windows, Mac and other browsers were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>This page is the finished version of the page from the tutorial. You choose a model from a list, write a question and
+get an answer from your own computer. It is a good first piece to take apart, like a simple radio with an open back: two
+requests, one HTML file, one JavaScript file, one style file and no library.</p>
+</div></aside>
+<p><a href="../examples/apps/hello/">The page</a> opens here too, but it gets no answers on a public website. Start it from your own computer.
+The tutorial <a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a> builds a smaller version step by step.</p>
+<h2 id="how-to-start-it">How to start it</h2>
+<ol>
+<li>Start the runtime with a model: <a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a>.</li>
+<li>With the source code, go to the folder of the page. Without it, copy the source below into <code>index.html</code> and <code>app.js</code>
+in an empty folder, and save <a href="../examples/apps/hello/style.css">style.css</a> beside them.</li>
+<li>Start a small web server there (on Windows, <code>py</code> in place of <code>python3</code>):</li>
+</ol>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/examples/apps/hello
+python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<ol start="4">
+<li>Open <code>http://127.0.0.1:8080/</code> and press <strong>List models</strong>. Choose a chat model in the list <strong>Model</strong>, then press <strong>Ask</strong>.</li>
+</ol>
 <h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
-<p>Driven in Chromium by a test script against the runtime serving <code>qwen2.5-0.5b-instruct-q4_k_m</code> (4-core cloud CPU):</p>
+<p>A test script used the page in Chromium with the model Qwen2.5 0.5B, on a cloud computer with four processor cores
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md" rel="noopener noreferrer" class="src-link">the run</a>). The question was &quot;In one sentence, what is a context window?&quot;:</p>
 <blockquote>
-<p>Done in 3379 ms · 39 prompt tokens, 22 generated.</p>
+<p>Done in 2721 ms · 39 prompt tokens, 22 generated.</p>
 <p>A context window is a small area within a larger window that displays information related to the current focus or
 query.</p>
 </blockquote>
-<aside class="callout honest"><p class="callout-title">The answer is wrong, and that is real</p><div class="callout-body">
-<p>A 0.5-billion-parameter model confused the AI term with a window on screen. That is what this model really said at
-temperature 0; we did not edit it. Larger models answer this correctly. The page shows whatever your model returns.</p>
-</div></aside>
-<p>The same two requests, recorded from the runtime:</p>
-<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/models</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 5 ms · recorded 2026-12-01T15:20:30Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;nexus_direct&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span>
-      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;owned_by&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span>
-    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;nexus_direct&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0.gguf&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span>
-      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;owned_by&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;list&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;provider_declared_hidden_offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
-<span class="hljs-punctuation">}</span></code></pre></div>
-<div class="transcript"><p class="transcript-head"><span class="verb verb-post">POST</span> <code>/v1/chat/completions</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Request body</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;messages&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;user&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;In one sentence, what is a context window?&quot;</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;max_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">64</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;temperature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
-<span class="hljs-punctuation">}</span></code></pre><p class="live-meta">Response: HTTP 200 in 3186 ms · model <code>qwen2.5-0.5b-instruct-q4_k_m</code> · recorded 2026-12-01T15:20:30Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;choices&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;finish_reason&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;stop&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;A context window is a small area within a larger window that displays information related to the current focus or query.&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;assistant&quot;</span>
-      <span class="hljs-punctuation">}</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chatcmpl-nexus-1796138430&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;nexus_telemetry&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;active_param_ratio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;experts_evaluated&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;experts_skipped&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;kv_cache_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1499136</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ssm_state_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;tokens_per_sec&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6.916542463719943</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3180.7800089999996</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ttft_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1109.010804</span>
-  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chat.completion&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;completion_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">22</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">39</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">61</span>
-  <span class="hljs-punctuation">}</span>
-<span class="hljs-punctuation">}</span></code></pre></div>
-<h2 id="the-page">The page</h2>
+<p>The answer is wrong. For a language model, the context window is the amount of text it can look at in one go. The small model
+confused it with a window on the screen. We left it as it was.</p>
+<p>We also tried what goes wrong:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What we did</th>
+<th>What the page says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entered <code>http://example.com:11436</code></td>
+<td><code>Use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;.</code> Nothing is sent</td>
+</tr>
+<tr>
+<td>Entered an address where no runtime listens</td>
+<td>&quot;Could not reach the runtime. Is it running, and is this page served from 127.0.0.1 or localhost?&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works">How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/752ee09c0615bc4e-dark.svg" title="Open the diagram at full size"><img src="../diagrams/752ee09c0615bc4e-dark.svg" alt="The page asks the runtime for the models, then sends the question and shows the answer as plain text" loading="lazy"></a><a class="only-light" href="../diagrams/752ee09c0615bc4e-light.svg" title="Open the diagram at full size"><img src="../diagrams/752ee09c0615bc4e-light.svg" alt="The page asks the runtime for the models, then sends the question and shows the answer as plain text" loading="lazy"></a></figure>
+<ul>
+<li><code>checkedBase</code> accepts only <code>http</code> addresses of your own computer, so your question cannot go somewhere else by a typing
+mistake (CWE-918).</li>
+<li><code>getJson</code> sends a request with a time limit and turns errors into sentences.</li>
+<li>The answer is written with <code>textContent</code>. If a model writes HTML or a script, you see it as text and nothing runs (CWE-79).</li>
+</ul>
+<h2 id="the-source">The source</h2>
 <div class="code code-file" data-lang="html" data-title="examples/apps/hello/index.html"><div class="code-title">examples/apps/hello/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
 <span class="hljs-comment">&lt;!--
   NEXUS example app 1: &quot;hello&quot; (list models, ask one question).
@@ -132,8 +105,8 @@ temperature 0; we did not edit it. Larger models answer this correctly. The page
   Trust boundary: this page (browser) -&gt; the NEXUS runtime on this computer (loopback HTTP).
   Security: no inline script or style (works under script-src &#x27;self&#x27; / style-src &#x27;self&#x27;, CWE-79);
   every reply is written with textContent, never innerHTML; the engine address is limited to
-  loopback by app.js. Serve this folder from 127.0.0.1 or localhost: the runtime only answers
-  browser pages from those origins (CORS allow-list, NIST SC-7).
+  loopback by app.js. Serve this folder from 127.0.0.1 or localhost: only for pages from there does
+  the runtime send the CORS header that lets the browser show its answers to the page (NIST SC-7).
 --&gt;</span>
 <span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
 <span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
@@ -173,7 +146,6 @@ temperature 0; we did not edit it. Larger models answer this correctly. The page
 <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/hello/index.html"><code>site/examples/apps/hello/index.html</code></a>, read at build time.</p>
-<h2 id="the-javascript">The JavaScript</h2>
 <div class="code code-file" data-lang="javascript" data-title="examples/apps/hello/app.js"><div class="code-title">examples/apps/hello/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
  * NEXUS example app 1: &quot;hello&quot; — app.js
  *
@@ -308,28 +280,28 @@ $(<span class="hljs-string">&#x27;ask&#x27;</span>).<span class="hljs-title func
   }
 });
 
-<span class="hljs-comment">// The runtime&#x27;s CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
-<span class="hljs-comment">// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.</span>
+<span class="hljs-comment">// The runtime&#x27;s CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other</span>
+<span class="hljs-comment">// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.</span>
 <span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
 <span class="hljs-keyword">if</span> (!servedLocally) {
-  <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">&quot;This copy of the page is not served from your own computer, so the browser will not show it the runtime&#x27;s answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&quot;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
 }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/hello/app.js"><code>site/examples/apps/hello/app.js</code></a>, read at build time.</p>
-<h2 id="how-it-works">How it works</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/99bf04fea22d5845-dark.svg" title="Open the diagram at full size"><img src="../diagrams/99bf04fea22d5845-dark.svg" alt="The hello page calls the runtime twice" loading="lazy"></a><a class="only-light" href="../diagrams/99bf04fea22d5845-light.svg" title="Open the diagram at full size"><img src="../diagrams/99bf04fea22d5845-light.svg" alt="The hello page calls the runtime twice" loading="lazy"></a></figure>
-<p>The browser sends a CORS preflight (<code>OPTIONS</code>) before the <code>POST</code> because the body is JSON. The runtime answers the
-preflight with <code>Access-Control-Allow-Methods: GET, POST, OPTIONS</code> and <code>Access-Control-Allow-Headers: Content-Type, Authorization</code>, but only echoes <code>Access-Control-Allow-Origin</code> for a localhost origin.</p>
-<h2 id="change-it">Change it</h2>
+<aside class="callout honest"><p class="callout-title">What it does not do</p><div class="callout-body">
 <ul>
-<li>Ask with the Ollama shape instead: <code>POST /api/chat</code> with <code>{&quot;model&quot;, &quot;messages&quot;, &quot;stream&quot;: false}</code> returns
-<code>{&quot;message&quot;:{&quot;content&quot;}}</code>. See <a href="../api/runtime.html">the transcript</a>.</li>
-<li>Raise <code>max_tokens</code> for longer answers; the runtime also reports <code>nexus_telemetry.tokens_per_sec</code> and <code>ttft_ms</code>.</li>
+<li>It keeps no conversation and shows the answer only when it is complete. <a href="chat-stream.html">Streaming chat</a> does both.</li>
+<li>Answers are cut after 96 tokens (<code>max_tokens</code> in the source). The box with the whole answer then says
+<code>&quot;finish_reason&quot;: &quot;length&quot;</code>.</li>
+<li>It gives up after two minutes. A big model on a slow computer can need longer.</li>
+<li>Tried only in Chromium on Linux.</li>
 </ul>
+</div></aside>
+<p>Next: <a href="chat-stream.html">Streaming chat window</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/index.html"><span>Previous</span>Overview</a><a class="pager-next" href="../examples/chat-stream.html"><span>Next</span>"Streaming chat window"</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/index.html"><span>Previous</span>Overview</a><a class="pager-next" href="../examples/chat-stream.html"><span>Next</span>Streaming chat window</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#the-page">The page</a></li><li class="toc-l2"><a href="#the-javascript">The JavaScript</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#change-it">Change it</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

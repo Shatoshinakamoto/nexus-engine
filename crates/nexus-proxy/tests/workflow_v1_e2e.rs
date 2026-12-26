@@ -6,10 +6,13 @@
 //          (active-tenant quota, cancel & 409 conflict), WFR-7 (tenant-isolated
 //          artifacts, digest/traversal/cross-tenant checks & purge), and WFR-9
 //          (strictly bound single-use approvals & passed/failed/skipped/not_run
-//          verification verdicts).
+//          verification verdicts). A second test runs a two-task job from the first
+//          claim to "succeeded" and tries every shortcut on the way.
 // Security controls:
 //   - Authenticated principal tokens stored as SHA-256 digests (CWE-287, NIST IA-2).
 //   - Cross-tenant isolation and revocation/expiry enforcement (CWE-639, CWE-284, OWASP A01).
+//   - Project and policy scope of the STORED job, owner-only routes, leases bound to the caller,
+//     approvals by somebody else than the worker (CWE-639, NIST AC-3 / AC-5).
 //   - Artifact digest checks, path traversal rejection, and bounded storage (CWE-22, CWE-345, CWE-400).
 // =============================================================================
 
@@ -158,7 +161,22 @@ fn build_principals_json() -> String {
     let bob_hash = sha256_hex(b"bob-secret-token");
     let revoked_hash = sha256_hex(b"revoked-secret-token");
     let expired_hash = sha256_hex(b"expired-secret-token");
+    let worker_hash = sha256_hex(b"worker-secret-token");
+    let carol_hash = sha256_hex(b"carol-secret-token");
     json!([
+        {
+            "principal": "worker:one",
+            "token_sha256": worker_hash,
+            "tenants": ["tenant:alpha"],
+            "projects": ["project:one"],
+            "policy_snapshots": ["policy:v1"]
+        },
+        {
+            "principal": "user:carol",
+            "token_sha256": carol_hash,
+            "tenants": ["tenant:alpha"],
+            "projects": ["project:three"]
+        },
         {
             "principal": "user:alice",
             "token_sha256": alice_hash,
@@ -581,9 +599,8 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
     assert_eq!(st, StatusCode::OK);
     assert_eq!(purged["purged_count"], 1);
 
-    // --- WFR-9: Strictly bound single-use approvals & verification outcomes ---
-    let args_digest = sha256_hex(b"{\"cmd\":\"cargo test\"}");
-    let (st, app_res) = send_json(
+    // --- WFR-9: an approval that fits no task is refused, and a verdict word must be known ---
+    let (st, body) = send_json(
         &app,
         Method::POST,
         "/v1/nexus/workflows/job:e2e-alpha-1/approvals",
@@ -593,64 +610,23 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
             "tenant_id": "tenant:alpha",
             "approval_id": "appr:1",
             "operation": "tool.run",
-            "args_digest_hex": args_digest,
+            "args_digest_hex": sha256_hex(b"{\"cmd\":\"cargo test\"}"),
             "target": "crate:nexus-proxy",
             "ttl_ms": 60000,
             "event_id": "evt:appr-1"
         })),
     )
     .await;
-    assert_eq!(st, StatusCode::CREATED, "app_res={app_res}");
-
-    let now_ms = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_millis() as i64;
-    // Wrong target / actor / args digest must NOT match or consume approval
-    assert!(!store
-        .consume_verified_workflow_approval(
-            "tenant:alpha",
-            "job:e2e-alpha-1",
-            "appr:1",
-            "tool.run",
-            &args_digest,
-            "crate:other",
-            "user:alice",
-            now_ms,
-        )
-        .unwrap());
-    // Exact tuple succeeds once and refuses replay
-    assert!(store
-        .consume_verified_workflow_approval(
-            "tenant:alpha",
-            "job:e2e-alpha-1",
-            "appr:1",
-            "tool.run",
-            &args_digest,
-            "crate:nexus-proxy",
-            "user:alice",
-            now_ms,
-        )
-        .unwrap());
-    assert!(!store
-        .consume_verified_workflow_approval(
-            "tenant:alpha",
-            "job:e2e-alpha-1",
-            "appr:1",
-            "tool.run",
-            &args_digest,
-            "crate:nexus-proxy",
-            "user:alice",
-            now_ms,
-        )
-        .unwrap());
-
-    // Verification verdicts: passed / failed / skipped / not_run accepted; bogus rejected
-    for (idx, outcome) in ["passed", "failed", "skipped", "not_run"]
-        .iter()
-        .enumerate()
-    {
-        let (st, v_res) = send_json(
+    assert_eq!(st, StatusCode::BAD_REQUEST, "{body}");
+    for (outcome, expected) in [
+        ("skipped", StatusCode::CREATED),
+        ("not_run", StatusCode::CREATED),
+        // Alice held the lease of this task before it was revoked, and the task is not finished.
+        ("passed", StatusCode::BAD_REQUEST),
+        ("failed", StatusCode::BAD_REQUEST),
+        ("maybe", StatusCode::BAD_REQUEST),
+    ] {
+        let (st, body) = send_json(
             &app,
             Method::POST,
             "/v1/nexus/workflows/job:e2e-alpha-1/verify",
@@ -658,33 +634,17 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
             None,
             Some(json!({
                 "tenant_id": "tenant:alpha",
-                "verification_id": format!("ver:{idx}"),
+                "verification_id": format!("ver:{outcome}"),
                 "task_id": "task:step-1",
                 "outcome": outcome,
                 "summary": format!("verdict {outcome}"),
-                "evidence_sha256": sha256_hex(outcome.as_bytes()),
-                "event_id": format!("evt:ver-{idx}")
+                "evidence_sha256": digest,
+                "event_id": format!("evt:ver-{outcome}")
             })),
         )
         .await;
-        assert_eq!(st, StatusCode::CREATED, "outcome={outcome} res={v_res}");
+        assert_eq!(st, expected, "outcome={outcome} body={body}");
     }
-    let (st, _) = send_json(
-        &app,
-        Method::POST,
-        "/v1/nexus/workflows/job:e2e-alpha-1/verify",
-        Some("alice-secret-token"),
-        None,
-        Some(json!({
-            "tenant_id": "tenant:alpha",
-            "verification_id": "ver:bad",
-            "outcome": "maybe",
-            "summary": "invalid",
-            "event_id": "evt:ver-bad"
-        })),
-    )
-    .await;
-    assert_eq!(st, StatusCode::BAD_REQUEST);
 
     // --- WFR-6: Cancel + duplicate-cancel 409 + active-tenant quota enforcement ---
     let (st, can) = send_json(
@@ -766,4 +726,234 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
     )
     .await;
     assert_eq!(st, StatusCode::TOO_MANY_REQUESTS, "over_body={over_body}");
+}
+
+/// `POST path` with the token of `who`, and the tenant that every body names.
+async fn post(app: &Router, who: &str, path: &str, mut body: Value) -> (StatusCode, Value) {
+    body["tenant_id"] = json!("tenant:alpha");
+    let token = format!("{who}-secret-token");
+    let token = if who == "operator" {
+        "mgmt-operator-token"
+    } else {
+        &token
+    };
+    send_json(
+        app,
+        Method::POST,
+        &format!("/v1/nexus/workflows/{path}"),
+        Some(token),
+        None,
+        Some(body),
+    )
+    .await
+}
+
+/// Body of a claim, renewal or completion of attempt `n`.
+fn lease(n: u32, event: &str) -> Value {
+    json!({
+        "attempt_id": format!("att:{n}"),
+        "worker_id": "worker-label",
+        "lease_id": format!("lease:{n}"),
+        "event_id": event,
+    })
+}
+
+/// One job from the first claim to "succeeded", with every shortcut tried on the way.
+#[tokio::test]
+async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
+    let _lock = ENV_LOCK.lock().await;
+    let principals = build_principals_json();
+    let _env = EnvGuard::set(&[
+        ("NEXUS_MANAGEMENT_TOKEN", Some("mgmt-operator-token")),
+        ("NEXUS_WORKFLOW_PRINCIPALS", Some(&principals)),
+    ]);
+    let (app, _store) = test_state();
+    let mut job = sample_job(
+        "job:full",
+        "tenant:alpha",
+        "user:alice",
+        "project:one",
+        "policy:v1",
+    );
+    let mut second = job["tasks"][0].clone();
+    second["task_id"] = json!("task:step-2");
+    second["kind"] = json!("repository.write");
+    second["side_effect_class"] = json!("write");
+    second["depends_on"] = json!(["task:step-1"]);
+    job["tasks"].as_array_mut().unwrap().push(second);
+    // The operator token works although a principal list is set.
+    let (st, body) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows",
+        Some("mgmt-operator-token"),
+        None,
+        Some(job),
+    )
+    .await;
+    assert_eq!(st, StatusCode::ACCEPTED, "{body}");
+
+    // Carol is in the same tenant but not in this project: nothing about the job is open to her.
+    for path in ["job:full", "job:full/events"] {
+        let (st, _) = send_json(
+            &app,
+            Method::GET,
+            &format!("/v1/nexus/workflows/{path}?tenant_id=tenant:alpha"),
+            Some("carol-secret-token"),
+            None,
+            None,
+        )
+        .await;
+        assert_eq!(st, StatusCode::FORBIDDEN, "{path}");
+    }
+    let (st, _) = post(
+        &app,
+        "carol",
+        "job:full/tasks/task:step-1/claim",
+        lease(9, "evt:c9"),
+    )
+    .await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+    // The worker may work on the job, but not cancel it or approve for it.
+    let (st, _) = post(
+        &app,
+        "worker",
+        "job:full/cancel",
+        json!({"event_id": "evt:x1"}),
+    )
+    .await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+
+    // First task: read only, no approval. Only the caller that claimed it can finish it.
+    let (st, body) = post(
+        &app,
+        "worker",
+        "job:full/tasks/task:step-1/claim",
+        lease(1, "evt:c1"),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{body}");
+    let mut done = lease(1, "evt:d1");
+    done["succeeded"] = json!(true);
+    let (st, _) = post(
+        &app,
+        "alice",
+        "job:full/tasks/task:step-1/complete",
+        done.clone(),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CONFLICT);
+    let (st, body) = post(&app, "worker", "job:full/tasks/task:step-1/complete", done).await;
+    assert_eq!(st, StatusCode::OK, "{body}");
+
+    // Second task: now ready, and the status route says what an approval has to name.
+    let status = |app: Router| async move {
+        send_json(
+            &app,
+            Method::GET,
+            "/v1/nexus/workflows/job:full?tenant_id=tenant:alpha",
+            Some("alice-secret-token"),
+            None,
+            None,
+        )
+        .await
+        .1
+    };
+    let run = status(app.clone()).await;
+    assert_eq!(run["status"], "running");
+    let task = &run["tasks"][1];
+    assert_eq!(task["status"], "ready", "{run}");
+    assert_eq!(task["needs_approval"], true);
+    let approval = json!({
+        "approval_id": "appr:1",
+        "operation": task["kind"],
+        "args_digest_hex": task["task_sha256"],
+        "target": task["task_id"],
+        "ttl_ms": 60000,
+        "event_id": "evt:a1"
+    });
+    let claim_path = "job:full/tasks/task:step-2/claim";
+    let (st, _) = post(&app, "worker", claim_path, lease(2, "evt:c2")).await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "no approval");
+    let (st, _) = post(&app, "worker", "job:full/approvals", approval.clone()).await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "the worker cannot approve");
+    let (st, body) = post(&app, "alice", "job:full/approvals", approval).await;
+    assert_eq!(st, StatusCode::CREATED, "{body}");
+    let mut with_approval = lease(2, "evt:c2");
+    with_approval["approval_id"] = json!("appr:1");
+    let (st, _) = post(&app, "alice", claim_path, with_approval.clone()).await;
+    assert_eq!(
+        st,
+        StatusCode::FORBIDDEN,
+        "the approver cannot be the worker"
+    );
+    let (st, body) = post(&app, "worker", claim_path, with_approval).await;
+    assert_eq!(st, StatusCode::OK, "{body}");
+    let mut done = lease(2, "evt:d2");
+    done["succeeded"] = json!(true);
+    let (st, _) = post(&app, "worker", "job:full/tasks/task:step-2/complete", done).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(status(app.clone()).await["status"], "verifying");
+
+    // The verdict: not by the worker, and not without evidence that is in the job.
+    let report = b"42 tests passed";
+    let verdict = |n: u32| {
+        json!({
+            "verification_id": format!("ver:{n}"),
+            "outcome": "passed",
+            "summary": "checked by hand",
+            "evidence_sha256": sha256_hex(report),
+            "event_id": format!("evt:v{n}")
+        })
+    };
+    let (st, _) = post(&app, "alice", "job:full/verify", verdict(1)).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST, "no such evidence");
+    let (st, body) = post(
+        &app,
+        "worker",
+        "job:full/artifacts",
+        json!({
+            "artifact_id": "art:report",
+            "produced_by_task_id": "task:step-2",
+            "filename": "report.txt",
+            "payload_hex": hex::encode(report),
+            "sha256_hex": sha256_hex(report),
+            "ttl_ms": 60000,
+            "event_id": "evt:art"
+        }),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CREATED, "{body}");
+    let (st, _) = post(&app, "worker", "job:full/verify", verdict(2)).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST, "the worker cannot judge");
+    let (st, body) = post(&app, "alice", "job:full/verify", verdict(3)).await;
+    assert_eq!(st, StatusCode::CREATED, "{body}");
+    assert_eq!(status(app.clone()).await["status"], "succeeded");
+
+    // The event log names the authenticated callers and gives no lease id away.
+    let (_, events) = send_json(
+        &app,
+        Method::GET,
+        "/v1/nexus/workflows/job:full/events?tenant_id=tenant:alpha",
+        Some("alice-secret-token"),
+        None,
+        None,
+    )
+    .await;
+    let events = events["events"].as_array().unwrap();
+    assert!(events
+        .iter()
+        .all(|e| !e["payload_json"].as_str().unwrap().contains("lease:")));
+    let actor_of = |kind: &str| {
+        events
+            .iter()
+            .find(|e| e["event_type"] == kind)
+            .map(|e| e["actor_id"].clone())
+    };
+    assert_eq!(actor_of("task.claimed"), Some(json!("worker:one")));
+    assert_eq!(actor_of("approval.granted"), Some(json!("user:alice")));
+    assert_eq!(
+        actor_of("job.succeeded"),
+        Some(json!("system:workflow-ledger"))
+    );
 }

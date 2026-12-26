@@ -1,52 +1,77 @@
 ---
-title: "Python: stream a chat answer"
-description: "A standard-library-only Python script that streams /v1/chat/completions, with loopback-only address checks and terminal-safe output."
+title: Stream a chat answer from Python
+description: One Python file without extra packages that asks the runtime a question and prints the answer while it arrives.
 group: Scripts
 order: 10
+status: partial
+status_note: Tested on Linux with a small model, in an archived run and again with a fresh build. Windows and Mac were not tried.
+ref: docs/features/nexus-runtime.md
 ---
-# Python: stream a chat answer
+# Stream a chat answer from Python
 
-One file, no packages to install: `urllib` from the standard library streams an answer from the runtime and prints it
-as it arrives.
+:::plain In plain English
+You type a question into a terminal, and the answer appears there piece by piece. The script is one file and needs
+nothing but Python. It is like a telephone to your model.
+:::
+
+## How to start it
+
+You need [Python](https://www.python.org) 3.9 or newer, a [running runtime with a model](../tutorials/run-the-runtime.html)
+and the source code of NEXUS. In its folder (on Windows, `py` in place of `python3`):
 
 ```sh
 python3 site/examples/scripts/stream_chat.py "Write a haiku about local AI."
-python3 site/examples/scripts/stream_chat.py --model qwen2.5-0.5b-instruct-q8_0 --max-tokens 200 "Explain KV caches simply."
+python3 site/examples/scripts/stream_chat.py --max-tokens 200 "Explain in three sentences why the sea is salty."
 ```
+
+| Option | Default | Meaning |
+|---|---|---|
+| the question | none | The first 4,000 characters are sent |
+| `--model` | the first model in the list | The model that answers |
+| `--max-tokens` | 128 | Longest answer in tokens (pieces of words), at most 4096 |
+| `--base` | `http://127.0.0.1:11436` | The runtime, only on your own computer |
 
 ## What happened when we ran it
 
+With the model Qwen2.5 0.5B, the first question gave this in an
+[archived run](repo:HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md) on a cloud computer:
+
 ```text
-$ python3 stream_chat.py --model qwen2.5-0.5b-instruct-q4_k_m --max-tokens 60 "Write a haiku about local AI."
 In the heart of the city,
 Local AI whispers to the heart,
 AI in the heart of the city.
 
-[qwen2.5-0.5b-instruct-q4_k_m] first text after 3.22 s, 2 events, 3.22 s total
-
-$ python3 stream_chat.py --base http://example.com x
-stream_chat.py: use http://127.0.0.1:<port> or http://localhost:<port>      (exit code 2)
+[qwen2.5-0.5b-instruct-q4_k_m] first text after 2.50 s, 2 events, 2.50 s total
 ```
 
-(Not a great haiku: it is a 0.5B model. The output is exactly what it wrote.)
+The newest version gave the same haiku. The model is very small, and its answer about the sea
+was wrong.
 
-## Options
+| What we did | Message | Exit code |
+|---|---|---|
+| A model that does not exist | `HTTP 404: {"error":{"message":"Model not found: ...` | 1 |
+| No runtime at the address | `could not reach the runtime at ...` | 1 |
+| Runtime stopped midway | `the answer broke off ...` | 1 |
+| `--base http://example.com` | `use http://127.0.0.1:<port> or http://localhost:<port>` | 2 |
 
-| Option | Type | Default | Allowed | Meaning |
-|---|---|---|---|---|
-| `question` | text | (required) | up to 4000 characters are sent | What to ask |
-| `--base` | URL | `http://127.0.0.1:11436` | `http://127.0.0.1:<port>` or `http://localhost:<port>` only | Runtime address |
-| `--model` | name | first model of `GET /v1/models` | any listed model | Model to use |
-| `--max-tokens` | integer | 128 | 1 to 4096 | Most new tokens |
+Exit code 0 means the whole answer came.
 
-Exit codes: `0` answered, `1` refused or unreachable, `2` bad argument.
+## How it works
 
-:::secure Security
-- The address is parsed and must be plain `http` to a loopback host with no path, query or user info (CWE-918).
-- Model output is untrusted. Control characters other than newline and tab are removed before printing, so an
-  answer cannot send terminal escape sequences that rewrite your screen (CWE-150).
-- Every socket read has a timeout (CWE-400).
-:::
+1. It accepts only an address on your own computer (CWE-918), and goes around a web proxy (CWE-200).
+2. It asks `GET /v1/models` for the list, unless you named a model.
+3. It sends the question to `POST /v1/chat/completions` with `"stream": true`.
+4. The answer comes in lines that begin with `data:`. `data: [DONE]` ends it.
+5. It removes control characters, so an answer cannot clear or rewrite your terminal (CWE-150).
+
+## The source
 
 ```gen source path=site/examples/scripts/stream_chat.py lang=python
 ```
+
+:::honest What to know
+- A short answer arrives in one piece, because the runtime checks text in portions first.
+- It keeps no conversation.
+:::
+
+Next: [change the question while the answer is being written](inject-shell.html).

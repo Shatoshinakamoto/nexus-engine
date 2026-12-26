@@ -337,7 +337,7 @@ export default function DevelopDocs(props: DevPanelProps) {
             </div>
           </Card>
 
-          <Card title={`Layout check: ${view.findingCount} finding${view.findingCount === 1 ? "" : "s"}`} subtitle="What is missing or out of date in the docs layout (DK-C01..DK-C09).">
+          <Card title={`Layout check: ${view.findingCount} finding${view.findingCount === 1 ? "" : "s"}`} subtitle="What is missing or out of date in the docs layout.">
             {view.findings.length ? (
               <ul className="small" aria-label="Findings">
                 {view.findings.slice(0, 100).map((f, i) => (

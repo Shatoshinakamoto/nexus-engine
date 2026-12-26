@@ -22,9 +22,9 @@
 //   - NIST SP 800-53 CM-7 / CWE-400: the planner never schedules more bytes
 //     on a device than its declared budget, and it never places work on a
 //     device that is not marked available.
-//   - MDC-SR-4 (safeguards win): a device flagged `display` or not
-//     `eligible` is never assigned layers; the CPU fallback is always kept
-//     as the last option.
+//   - MDC-SR-4 (safeguards win): a device flagged `is_display` (it draws the
+//     screen, or that is not known) or not `eligible` is never assigned
+//     layers; the CPU fallback is always kept as the last option.
 //   - MDC-SR-5 (no silent wrong answer): the plan records the backend/dtype
 //     facts it was given; execution must still pass the parity gate before a
 //     device is used (enforced by `compute::parity`, not here).
@@ -60,7 +60,8 @@ pub struct DeviceBudget {
     /// Whether this device is eligible for placement right now (compiled in,
     /// consented, not refused by safeguards). Ineligible devices are skipped.
     pub eligible: bool,
-    /// True when this is the display-driving GPU. MDC-SR-4: never assigned.
+    /// True when this GPU draws the screen, or when nobody can tell whether it does.
+    /// SECURITY: such a device is never assigned (docs/security/gpu-safety-rules.md, rule 1).
     pub is_display: bool,
     /// True for the CPU fallback device.
     pub is_cpu: bool,
@@ -241,7 +242,7 @@ pub fn plan_placement(
         } else if d.is_display {
             refused.push((
                 d.id.clone(),
-                "display-driving GPU is never assigned (MDC-SR-4)".to_string(),
+                "this GPU may draw the screen, so nothing is planned for it".to_string(),
             ));
         } else {
             candidates.push(d.clone());

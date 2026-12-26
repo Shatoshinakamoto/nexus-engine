@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use crate::cache::{canonicalize_json_str, compute_canonical_args_hash, now_epoch_ms};
 use crate::error::ProxyError;
 use crate::executor::{
-    execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse,
+    execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse, APPROVAL_REQUIRED,
     TOOL_OUTPUT_ARCHIVAL_FAILED,
 };
 use crate::server::AppState;
@@ -24,9 +24,6 @@ use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
 
 const MAX_GATEWAY_REQUEST_BYTES: usize = 256 * 1024;
 const MAX_GATEWAY_RESPONSE_BYTES: usize = 1024 * 1024;
-
-/// `error` of a call that the MCP gateway holds for the owner's approval (nothing ran).
-pub(crate) const APPROVAL_REQUIRED: &str = "approval_required";
 
 #[derive(Deserialize)]
 struct GatewayToolResponse {
@@ -40,8 +37,8 @@ pub async fn tools_execute_handler(
     Json(mut raw_body): Json<Value>,
 ) -> Result<axum::response::Response, ProxyError> {
     // HX-17 (opt-in, NEXUS_MCP_NX_EXEC=1): the management gate (Origin + token) applies to the execute path, and
-    // the approval card travels in `mcp_nx_approval`, never inside the typed request (so it cannot be mistaken
-    // for a caller-controlled risk field).
+    // the id of an approved call travels in `mcp_nx_approval`, never inside the typed request (so it cannot be
+    // mistaken for a caller-controlled risk field).
     let exec_gate_on = crate::mcp_nx::exec_gate::enabled();
     if exec_gate_on {
         if let Some(refusal) = crate::routes::mcp_nx::guard(&headers) {
@@ -67,7 +64,8 @@ pub async fn tools_execute_handler(
     let mut req: ToolExecuteRequest = serde_json::from_value(raw_body)
         .map_err(|e| ProxyError::BadRequest(format!("Failed to parse ToolExecuteRequest: {e}")))?;
 
-    // NTI-110: browser_agent:run never bypasses the NTI-78 native approval pipe or accepts approve arguments.
+    // NTI-110: browser_agent:run starts nothing and takes no approve arguments; the person starts a run in NEXUS
+    // Desktop.
     if req.tool_name.trim() == crate::routes::mcp_nx::BROWSER_AGENT_TOOL {
         if !crate::routes::mcp_nx::browser_agent_enabled() {
             return Ok((
@@ -87,19 +85,9 @@ pub async fn tools_execute_handler(
                         .into_response());
                 }
             };
-        return Ok((
-            axum::http::StatusCode::ACCEPTED,
-            Json(json!({
-                "status": "approval_required",
-                "protocol": "nti-78-approval-pipe-v1",
-                "started": false,
-                "tool": crate::routes::mcp_nx::BROWSER_AGENT_TOOL,
-                "task": task,
-                "start_url": start_url,
-                "how": "press Start in NEXUS Desktop; approvals arrive only via nexus-browse --approval-pipe",
-            })),
-        )
-            .into_response());
+        return Ok(crate::routes::mcp_nx::browser_agent_not_started(
+            &task, &start_url,
+        ));
     }
 
     if exec_gate_on {
@@ -128,13 +116,18 @@ pub async fn tools_execute_handler(
                     req.allow_destructive = Some(level == "destructive");
                 }
             }
-            crate::mcp_nx::exec_gate::ExecDecision::NeedsApproval(card) => {
-                return Ok((
-                    axum::http::StatusCode::ACCEPTED,
-                    Json(json!({"status": "approval_required", "side_effect_level": level, "card": card,
-                                "how": "show the person the tool and arguments, then resend the same call with the card in `mcp_nx_approval`"})),
-                )
-                    .into_response());
+            crate::mcp_nx::exec_gate::ExecDecision::NeedsApproval { id } => {
+                // SECURITY: the caller gets the id and a text, never the signed card, so it cannot approve its own
+                // call (NIST AC-5). `success: false` keeps a client from showing the call as done (CWE-451).
+                let call_id = req
+                    .tool_call_id
+                    .unwrap_or_else(|| format!("call_{}", now_epoch_ms()));
+                let held = crate::mcp_nx::exec_gate::held_response(call_id, &id);
+                let mut answer = serde_json::to_value(held)?;
+                answer["status"] = json!(APPROVAL_REQUIRED);
+                answer["side_effect_level"] = json!(level);
+                answer["how"] = json!("a person approves the call with the approver token (POST /v1/nexus/mcp/approvals/decide); then send the same call again with the id in `mcp_nx_approval`");
+                return Ok((axum::http::StatusCode::ACCEPTED, Json(answer)).into_response());
             }
             crate::mcp_nx::exec_gate::ExecDecision::Deny { message, .. } => {
                 return Err(ProxyError::PermissionDenied(message))
@@ -197,6 +190,10 @@ pub async fn tools_execute_handler(
 
     Ok(Json(resp).into_response())
 }
+
+/// Answer for a call that the MCP gateway did not run because it is busy or not ready (HTTP 503). Fixed text: nothing
+/// of the gateway's own answer is passed on (CWE-209).
+const GATEWAY_BUSY: &str = "The MCP Gateway did not run the call: too many approvals or calls are waiting, or the server is not connected. Send the call again later";
 
 pub(crate) async fn execute_gateway_tool(
     req: ToolExecuteRequest,
@@ -320,6 +317,10 @@ pub(crate) async fn execute_gateway_tool(
         }
     }
 
+    // A call that may change something makes stored answers out of date, in every session, from now until it ends.
+    let _change = (level != "readonly").then(|| state.cache.begin_change());
+    let seen_changes = state.cache.changes();
+
     // The approval id (format checked above) goes with the call, so the gateway can match it.
     let mut gateway_body = json!({
         "server": card.server_name,
@@ -377,6 +378,12 @@ pub(crate) async fn execute_gateway_tool(
         return Err(ProxyError::PermissionDenied(
             "The MCP Gateway refused the call: it is not approved, or the approval does not match it".to_string(),
         ));
+    }
+    // 503: the gateway did not run the call. Its list of waiting approvals is full, too many calls run at once, its
+    // tool list is not ready, or the server is not connected. That says nothing about the call itself, so failure
+    // memory must not learn it: the same call would be refused for the rest of the session.
+    if response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE {
+        return Err(ProxyError::Upstream(GATEWAY_BUSY.to_string()));
     }
     if !response.status().is_success() {
         let message = format!("MCP Gateway returned HTTP {}", response.status());
@@ -469,6 +476,7 @@ pub(crate) async fn execute_gateway_tool(
 
     if cache_allowed {
         state.cache.put_readonly(
+            seen_changes,
             &session_id,
             &tool_name,
             &args_hash,
@@ -721,10 +729,10 @@ mod approval_tests {
             async move {
                 let req =
                     serde_json::from_value(json!({ "session_id": "wf", "steps": steps })).unwrap();
-                let reply = workflows_execute_handler(State(st), Json(req))
+                let headers = axum::http::HeaderMap::new();
+                let reply = workflows_execute_handler(State(st), headers, Json(req))
                     .await
-                    .unwrap()
-                    .into_response();
+                    .unwrap();
                 let body = axum::body::to_bytes(reply.into_body(), 1 << 20)
                     .await
                     .unwrap();

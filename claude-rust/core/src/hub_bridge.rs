@@ -455,7 +455,12 @@ impl Bridge {
                 Err(e) => return hub_bad(e),
             }
         };
-        let rows = crate::collections::search(crate::collections::localai(), &words, format, capability);
+        // A collection that fails its pinned digest says so instead of looking like a search without results.
+        let entries = match crate::collections::localai() {
+            Ok(e) => e,
+            Err(e) => return hub_bad(e),
+        };
+        let rows = crate::collections::search(entries, &words, format, capability);
         Self::filtered(rows, &post)
     }
 

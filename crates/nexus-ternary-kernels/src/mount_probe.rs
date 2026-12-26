@@ -397,7 +397,7 @@ pub fn probe_with_fallback(active: &KernelSet, fallback: &KernelSet) -> MountPro
     SIMD_TRUSTED.store(false, Ordering::Relaxed);
     // SECURITY (AU-3): one fixed-format line; kernel names come from this file, not from input.
     eprintln!(
-        "[nexus-kernels] CAP-436 mount probe: kernels {:?} returned wrong known answers on path '{}'; this process now uses the verified scalar kernels",
+        "[nexus-kernels] self-test before a model is mounted: kernels {:?} returned wrong known answers on path '{}'; this process now uses the verified scalar kernels",
         bad, path_before
     );
     let scalar_bad = probe_set(&v, fallback);

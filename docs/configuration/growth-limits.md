@@ -11,6 +11,27 @@ The growth limits policy (feature page: [`features/growth-limits.md`](../feature
 | Environment | `NEXUS_GROWTH_MAX_PARAMS_B`, `NEXUS_GROWTH_MAX_STORAGE_GIB`, `NEXUS_GROWTH_MIN_FREE_GIB` | |
 | Command-line flags | `nexus-runtime grow --max-params-b / --max-storage-gib / --min-free-gib` | highest |
 
+### Files that move with it
+
+**`NEXUS_GROWTH_LIMITS` moves more than this file.** The runtime looks for several other files and folders next to the
+policy file, so they move together when you point the variable at another folder. A file that has its own variable
+stays where that variable says.
+
+| In the same folder | What it is | Its own variable |
+|---|---|---|
+| `swarm.json` and `swarm/` | Peer swarm settings, and the folder with this computer's node key and shared packages ([`swarm-json.md`](./swarm-json.md)) | `NEXUS_SWARM_SETTINGS` (moves both) |
+| `network-training.json` | Network training policy ([`network-training.md`](./network-training.md)). Its received updates are in the models folder and do not move | `NEXUS_NETWORK_TRAINING` |
+| `passive-training.json` and `passive-training/` | Passive training policy, kept generations and used minutes ([`passive-training.md`](./passive-training.md)) | `NEXUS_PASSIVE_TRAINING` (moves both) |
+| `update-signing/` | The two keys that sign your `.nxu` updates | `NEXUS_UPDATE_KEY` (names the first key; the second is in the same folder) |
+| `dp-ledger/` | The record of privacy spent on your training data | none |
+| `lora-tune/` | The learned LoRA settings | none |
+
+A file you leave behind is not deleted, but the runtime no longer reads it. It then starts with the defaults: the
+swarm and both kinds of training are off, it makes a **new** node key and **new** signing keys, so peers who trusted
+the old ones do not know the new ones, and it starts an **empty** privacy ledger, so earlier privacy spending is no
+longer counted. If you change the variable, stop the runtime and move the whole folder with it. Treat the folder as
+private: it holds private keys.
+
 A missing file means the defaults. A file that is not a regular file, is over 64 KiB, has an unknown key or an
 out-of-range value is an error: `grow` stops, and the runtime server blocks growth and training until a valid policy
 is saved (fail closed). The server reads the file at start; the desktop and `POST /v1/nexus/growth/limits` change it
@@ -22,9 +43,9 @@ Format: JSON. JSON has no comments, so the keys are documented here.
 
 | Key | Type | Default | Allowed | Required | Description | Security impact and recommended value |
 |---|---|---|---|---|---|---|
-| `max_parameters` | integer or `null` | `null` | 1 to 10^18 | no | Most parameters a grown model may have. `null` = no cap. | Bounds growth (CWE-770). Set it to the largest model you mean to build, for example `600000000000`. |
-| `max_storage_bytes` | integer or `null` | `null` | 1 to 2^60 | no | Most disk bytes for a grown model, including the whole `.nxm` it is added to; also the most a train / fine-tune job's checkpoint budget may be. `null` = no cap. | Stops one model filling a drive (CWE-400, NIST SC-5). Set it below the drive's size, for example `429496729600` (400 GiB). |
-| `min_free_disk_bytes` | integer | `10737418240` (10 GiB) | 0 to 2^60 | no | Free space that must stay on the output drive before and during growth and before a training job starts. 0 = off. | Keeps the OS and other apps working (CWE-400). Keep at least 10 GiB; 0 removes the guard and is not recommended. |
+| `max_parameters` | integer or `null` | `null` | 1 to 10^15 | no | Most parameters a grown or merged model may have. `null` = no cap. | Bounds growth (CWE-770). Set it to the largest model you mean to build, for example `600000000000`. |
+| `max_storage_bytes` | integer or `null` | `null` | 1 to 2^60 | no | Most disk bytes for a grown or merged model; for a grow, including the whole `.nxm` it is added to; also the most a train / fine-tune job's checkpoint budget may be. `null` = no cap. | Stops one model filling a drive (CWE-400, NIST SC-5). Set it below the drive's size, for example `429496729600` (400 GiB). |
+| `min_free_disk_bytes` | integer | `10737418240` (10 GiB) | 0 to 2^60 | no | Free space that must stay on the output drive before and during growth, and before a training or merge job starts. 0 = off. | Keeps the OS and other apps working (CWE-400). Keep at least 10 GiB; 0 removes the guard and is not recommended. |
 
 No key holds a secret.
 
@@ -32,7 +53,7 @@ No key holds a secret.
 
 | Variable | Unit | Meaning |
 |---|---|---|
-| `NEXUS_GROWTH_LIMITS` | path | Policy file location. |
+| `NEXUS_GROWTH_LIMITS` | path | Policy file location. Its folder also holds the files listed under "Files that move with it". |
 | `NEXUS_GROWTH_MAX_PARAMS_B` | billions | Overrides `max_parameters`; `none` or `0` clears it. |
 | `NEXUS_GROWTH_MAX_STORAGE_GIB` | GiB | Overrides `max_storage_bytes`; `none` or `0` clears it. |
 | `NEXUS_GROWTH_MIN_FREE_GIB` | GiB | Overrides `min_free_disk_bytes`. |

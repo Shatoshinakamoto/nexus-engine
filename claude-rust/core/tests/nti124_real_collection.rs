@@ -84,7 +84,7 @@ fn manager(tag: &str) -> (std::path::PathBuf, Arc<Downloads>) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "needs network access to huggingface.co"]
 async fn real_collection_entries_match_the_hub_and_one_downloads() {
-    let all = collections::localai();
+    let all = collections::localai().expect("the shipped collection matches its pinned digest");
     assert!(all.len() >= 500, "{} entries", all.len());
     let step = all.len() / 40;
     // Digests and sizes: compare the shipped file list with the Hub's for the same entries.

@@ -78,8 +78,8 @@ pub fn evaluate_backend_health(
                 checks.push(HealthCheck {
                     check: "policy-loopback".to_string(),
                     verdict: "fail".to_string(),
-                    detail: "Offline Mode is on and loopback backends are disallowed \
-                             (DR-28); the backend cannot connect"
+                    detail: "Offline Mode is on and loopback backends are disallowed; \
+                             the backend cannot connect"
                         .to_string(),
                 });
                 healthy = false;
@@ -282,7 +282,7 @@ mod tests {
                     .find(|c| c.check == "policy-loopback")
                     .unwrap();
                 assert_eq!(check.verdict, "fail");
-                assert!(check.detail.contains("DR-28"));
+                assert!(check.detail.contains("Offline Mode is on"));
             } else {
                 assert!(h.healthy, "{}", h.backend_id);
             }

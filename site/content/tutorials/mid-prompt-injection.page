@@ -1,109 +1,121 @@
 ---
-title: Change the question mid-answer
-description: Open a streamed answer for injection, read the session id, add a message while the model is still writing, and confirm where it entered.
+title: Change the question while the answer is being written
+description: Start a long answer in one terminal, send a correction from a second one while the model still writes, and see where it entered.
 group: Build with the API
 order: 30
+status: partial
+status_note: Every command ran on a Linux cloud computer with a fresh build and one small model, steps 1 to 3 also with the public download. Windows and Mac were not tried.
+ref: docs/features/mid-prompt-injection.md, docs/features/mid-prompt-extensions.md
+lab: mid-prompt-injection
 ---
-# Change the question mid-answer
-
-Most chat systems make you wait for the answer to finish, or stop it and start again. NEXUS lets you add a message to
-an answer that is still being written. The runtime feeds your message to the model at the next token boundary, and
-the model carries on with everything it has already worked out still in memory.
+# Change the question while the answer is being written
 
 :::plain In plain English
-You ask a question. Halfway through the answer you realise you meant something else. You type the correction, and the
-model reads it and changes course straight away, without starting over.
+You ask about a sailing ship, and while the model writes you notice that you meant a steam ship. With NEXUS you do not
+have to stop and start again. You hand the model a note, it reads the note at its next word and goes on from there. It is
+like calling to a cook "no onions, please" while the pan is on the stove. At the end you have done this with two terminals.
 :::
 
-What it costs: one extra prefill of your message (16 tokens in our run) instead of re-reading the whole conversation.
-How it works inside, with the KV cache drawn step by step: [Visual Lab: mid-prompt injection](../lab/mid-prompt-injection.html).
+## What you need
 
-::::step Open an injectable stream
-Add `"nexus_inject": true` to a streamed `/api/chat` (or `/v1/chat/completions`) request. A request that is not
-streamed is refused, because there would be nothing running to inject into.
+- A running runtime with the small model, from [Start the NEXUS runtime](run-the-runtime.html).
+- Two more terminals, open in the same folder.
+- On Windows, use the [ready-made web page](../examples/mid-prompt-inject.html) instead. It does the same with two buttons.
 
-```live POST runtime /api/chat id=inject-chat stream
-{
+| Part | State | How to switch it on |
+|---|---|---|
+| Adding a message to a running answer | Off | `"nexus_inject": true` in the request, together with `"stream": true` |
+
+::::step Start a long answer
+In the first terminal:
+
+```sh
+curl -sN http://127.0.0.1:11436/api/chat -H "Content-Type: application/json" -d '{
   "model": "qwen2.5-0.5b-instruct-q4_k_m",
   "stream": true,
   "nexus_inject": true,
-  "messages": [{ "role": "user", "content": "Count slowly from 1 to 60, one number per line." }],
-  "options": { "num_predict": 160, "temperature": 0 }
-}
+  "messages": [{"role": "user", "content": "Explain in detail, in ten long paragraphs, how a sailing ship works."}],
+  "options": {"num_predict": 1500, "temperature": 0}
+}' | tee answer.txt
 ```
 
-The first NDJSON line carries the session:
+`"stream": true` sends the answer in pieces. `tee` shows them and also saves them in `answer.txt`. The first line comes
+at once and has no text yet. It holds the number of this answer:
 
-```json
-{"done":false,"message":{"content":"","role":"assistant"},"nexus_session":"<32 hex characters>","nexus_inject_url":"/v1/nexus/sessions/<id>/inject"}
+```text
+{"done":false,"message":{"content":"","role":"assistant"},"nexus_inject_url":"/v1/nexus/sessions/.../inject",
+ "nexus_session":"...", ...}
 ```
+
+The number has 32 characters. Only the program that started the answer gets it.
 ::::
 
-::::step Inject while it is running
-Send a message to the session within the time the answer is still being written:
+::::step Send your correction
+Be quick: this works only while the model writes. In the second terminal:
 
 ```sh
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -d '{"content":"Stop counting. Say DONE."}'
+ID=$(grep -o '"nexus_session":"[0-9a-f]*"' answer.txt | cut -d'"' -f4)
+curl http://127.0.0.1:11436/v1/nexus/sessions/$ID/inject -H "Content-Type: application/json" \
+  -d '{"content": "I meant a steam ship. Answer in one sentence: what moves a steam ship?"}'
 ```
 
-```gen transcript id=inject-chat-inject
+The first line takes the number out of the file. The second sends your message. The reply:
+
+```text
+{"extend_tokens":0,"queued_tokens":27,"when":"now"}
 ```
 
-`202` means queued. `queued_tokens` is your message encoded as a user turn, with the model's own chat-template
-markers around it.
-
-| Body field | Values | Default | Meaning |
-|---|---|---|---|
-| `content` | text, 1 byte to the runtime's cap | (required) | What to add |
-| `as` | `user_turn`, `text` | `user_turn` | `user_turn` closes the reply and opens a new user turn; `text` appends raw text to the reply |
-| `images` | one base64 PNG or JPEG | none | A picture with a user turn, for vision models |
+Your message became 27 **tokens** (words or pieces of words) and waits for the model's next step.
 ::::
 
-::::step Check where it entered
-The last line lists the token positions where injections were applied:
+::::step See the answer turn
+We sent the message after ten seconds. The answer (put together from the lines) went on like this:
 
-```json
-{"done":true,"done_reason":"stop","eval_count":23,"nexus_injections_applied":[22], ...}
+```text
+1. Design and Construction: The first step in building a sailing ship is toA steam ship moves by burning fuel,
+typically coal, to produce steam that drives the engine.
 ```
 
-In our run the model had written `1` to `10` and started `1`, then read "Stop counting. Say DONE." and wrote `DONE`.
-Without the injection the same prompt ran to 40 (110 tokens).
+The model was in the middle of a sentence. It read the message there and answered it. The text before stays, and nothing
+marks the place, so old and new text run together. The last line tells you where it entered:
+
+```text
+{"done":true,"done_reason":"stop","eval_count":98, ... "nexus_injections_applied":[79], ...}
+```
+
+After 79 tokens of the answer. In all it had 98. Without the message the same question ran to 923.
+
+In another try the model added that the propellers "turn the sails". That is wrong: a small model mixes the two ships up.
 ::::
 
-::::step Do it from a web page
-The [mid-answer injection example](../examples/mid-prompt-inject.html) is a complete page: it starts the stream, turns
-on the **Inject** button when the session line arrives, and posts your message. The core of it:
+::::step Try the other ways
+Add one of these to the message of step 2:
 
-```gen source path=site/examples/apps/mid-prompt-inject/app.js from=88 to=130 lang=javascript
-```
+| Field | What happens |
+|---|---|
+| `"when": "boundary"` | It waits for the end of a sentence or line, at most 32 tokens |
+| `"when": "after_answer"` | It waits until the answer has ended, and is then answered as a new question |
+| `"as": "context"` | It enters as news, and the model goes on with its answer |
+| `"as": "text"` | The words are added to the model's own text. They do not appear on the screen |
 
-Or from a terminal: [inject.sh](../examples/inject-shell.html).
+All four worked. With `boundary` the new sentence started after a finished one. With `context` and `text` our small model
+gave no clear answer: it wrote on or repeated itself. [The guide](../learn/mid-prompt-injection.html) shows undo and more.
 ::::
 
-## Timeline of our run
+## If something goes wrong
 
-```mermaid alt="Timeline of the recorded injection"
-gantt
-    dateFormat X
-    axisFormat %s
-    title Recorded run: tokens over time (approximate)
-    section Model
-    Prefill prompt (44 tokens)       :0, 1
-    Writes 1 to 10 (22 tokens)       :1, 3
-    Prefill injected turn (16 tokens):3, 4
-    Writes DONE                      :4, 4
-    section Client
-    Session line arrives             :milestone, 0, 0
-    POST inject (202)                :milestone, 3, 3
-```
+| You see | What it means |
+|---|---|
+| `no injectable stream with this id is running` (error 404) | The answer has already ended, or the number is wrong. Start step 1 again and be quicker |
+| `nexus_inject needs "stream": true` (error 400) | Without streaming there is nothing to add to |
+| Error 415 | The part with `Content-Type` is missing |
 
-:::honest What is and is not exact
-The position in `nexus_injections_applied` is exact (counted by the runtime). The timeline above is approximate: it
-is drawn from the 3-second injection delay and the total time of 3.7 s, not from per-token timestamps.
+:::honest What to know
+- The model may ignore your message, or misunderstand it.
+- Up to about 256 bytes are held back for a safety check. A few old words can therefore appear after you sent the message.
+- This needs a model that the NEXUS runtime runs itself, with a chat format it knows. For models in Ollama the proxy
+  has a substitute that starts the answer again.
+- Our 79 tokens in ten seconds come from a busy cloud computer. On yours the place will be another.
 :::
 
-:::secure Security
-The session id is a random capability sent only to the client that opened the stream; unknown, malformed and finished
-ids all get the same `404` (CWE-639, CWE-204). Injected text passes the content gate and is always encoded as text, so
-typing `<|im_end|>` cannot forge a turn boundary (CWE-74, OWASP LLM01).
-:::
+Next: [the same as a web page](../examples/mid-prompt-inject.html), or [as one shell script](../examples/inject-shell.html).

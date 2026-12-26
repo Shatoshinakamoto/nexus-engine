@@ -327,7 +327,7 @@ pub fn maybe_suspend<'a>(
         true,
     );
     // SECURITY (AU-3): fixed-format line, numbers only.
-    eprintln!("[nexus-runtime] CAP-421 idle suspension: released {released} bytes of weight pages from {} model(s)", reports.len());
+    eprintln!("[nexus-runtime] idle suspension: released {released} bytes of weight pages from {} loaded model(s)", reports.len());
     reports
 }
 

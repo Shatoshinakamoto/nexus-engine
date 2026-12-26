@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plain text sheets for measured numbers · NEXUS Engine</title>
+<meta name="description" content="Sheets in .nxs files keep numbers together with their unit and their uncertainty and calculate exactly. The file, the command that reads it, an example, and what it refuses.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Plain text sheets for measured numbers">
+<meta property="og:description" content="Sheets in .nxs files keep numbers together with their unit and their uncertainty and calculate exactly. The file, the command that reads it, an example, and what it refuses.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group" open><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html" aria-current="page">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Scores, sharing and licences</span><span class="sep">/</span><span>Plain text sheets for measured numbers</span></p>
+<article class="content prose">
+<h1 id="plain-text-sheets-for-measured-numbers">Plain text sheets for measured numbers</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The program passed its 13 automated tests in the Linux cloud, but it exists only in the source code, no other part of NEXUS reads .nxs files yet, and there is no archived run on Windows or a Mac.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nxs-sheets.html">Full reference: .nxs sheets</a><a class="pill" href="../reference/files/nxs-sheet-format.html">Full reference: .nxs sheet format</a><a class="pill" href="../reference/commands/nexus-sheet.html">Full reference: nexus-sheet</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A sheet is a table that calculates, like a spreadsheet. But it is a plain text file that any editor can open. Each number
+carries its <strong>unit</strong>, such as seconds or gigabytes, and if you like its <strong>uncertainty</strong>, that is how far it may be off. It
+works like a strict bookkeeper: adding seconds to gigabytes is refused with a clear message instead of giving a wrong number.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Write down measurements with units, such as <code>13.9 s</code> or <code>20tok/s</code> (20 <strong>tokens</strong>, pieces of words, per second).</li>
+<li>Give a column one formula that holds for every row.</li>
+<li>Get a mean value together with its uncertainty.</li>
+<li>Compare two versions of a sheet line by line, because it is text.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The program <code>nexus-sheet</code></td>
+<td>Only in the source code, not in the public download</td>
+<td>Build it, see below</td>
+</tr>
+<tr>
+<td>Other parts of NEXUS</td>
+<td>None of them reads <code>.nxs</code> files yet</td>
+<td>Not possible yet</td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no switch. The program reads one file, prints a result and ends. It writes no files.</p>
+<h2 id="an-example">An example</h2>
+<p>This file comes with the source code. The numbers are <strong>made up</strong> for the example and are not a measurement of NEXUS.</p>
+<div class="code code-file" data-lang="nxs" data-title="crates/nexus-sheet/examples/bench.nxs"><div class="code-title">crates/nexus-sheet/examples/bench.nxs <span class="muted">lines 1 to 31</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">// Decode speed of one model on two machines, five runs each (illustrative numbers).
+const Target = 20tok/s
+const Weights = 4.1GB
+
+sheet Runs
+
+Seconds : Number s
+Tokens  : Number tok
+Rate    : Number tok/s
+
+| Machine | Run | Tokens | Seconds | Rate | Beats | Total |
+| ------- | --- | ------ | ------- | ---- | ----- | ----- |
+| laptop  | 1   | 256    | 13.9    | *    | *     | *     |
+| laptop  | 2   | 256    | 14.2    | *    | *     | *     |
+| laptop  | 3   | 256    | 13.7    | *    | *     | *     |
+| desktop | 1   | 256    | 9.8     | *    | *     | *     |
+| desktop | 2   | 256    | 10.1    | *    | *     | *     |
+
+Rate  := Tokens / Seconds
+Beats := Rate &gt;= Target
+Total := prev(Total, 0s) + Seconds
+
+sheet Summary
+
+| Label            | Value                                  |
+| ---------------- | -------------------------------------- |
+| Mean rate        | = Runs.Rate.estimate()                 |
+| Fastest          | = Runs.Rate.max()                      |
+| Wall time        | = Runs.Seconds.sum().to('min')         |
+| Bandwidth needed | = (Weights * Target / 1tok).to('GB/s') |
+| Runs over target | = Runs.Beats.trues()                   |</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/examples/bench.nxs#L1-L31"><code>crates/nexus-sheet/examples/bench.nxs</code></a>, read at build time.</p>
+<ul>
+<li><code>const</code> gives a value a name. A line that starts with <code>//</code> is a comment.</li>
+<li><code>Seconds : Number s</code> says that a column holds seconds. You can then write a bare <code>13.9</code>.</li>
+<li>A <code>*</code> marks a cell that the formula below the table fills in.</li>
+<li><code>prev(Total, 0s)</code> is the value one row higher, and <code>0s</code> in the first row. So <code>Total</code> is a running sum.</li>
+</ul>
+<p>The second sheet reads the first one, for example with <code>Runs.Rate.estimate()</code>. The program prints:</p>
+<div class="code code-file" data-lang="expected" data-title="crates/nexus-sheet/examples/bench.expected"><div class="code-title">crates/nexus-sheet/examples/bench.expected <span class="muted">lines 1 to 20</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">sheet Runs
+
+| Machine | Run | Tokens  | Seconds | Rate            | Beats | Total  |
+| ------- | --- | ------- | ------- | --------------- | ----- | ------ |
+| laptop  | 1   | 256 tok | 13.9 s  | 18.417266 tok/s | false | 13.9 s |
+| laptop  | 2   | 256 tok | 14.2 s  | 18.028169 tok/s | false | 28.1 s |
+| laptop  | 3   | 256 tok | 13.7 s  | 18.686131 tok/s | false | 41.8 s |
+| desktop | 1   | 256 tok | 9.8 s   | 26.122449 tok/s | true  | 51.6 s |
+| desktop | 2   | 256 tok | 10.1 s  | 25.346535 tok/s | true  | 61.7 s |
+
+sheet Summary
+
+| Label            | Value            |
+| ---------------- | ---------------- |
+| Mean rate        | 21.3 ± 1.8 tok/s |
+| Fastest          | 26.122449 tok/s  |
+| Wall time        | 1.028333 min     |
+| Bandwidth needed | 82 GB/s          |
+| Runs over target | 2                |
+</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/examples/bench.expected#L1-L20"><code>crates/nexus-sheet/examples/bench.expected</code></a>, read at build time.</p>
+<p><code>21.3 ± 1.8 tok/s</code> means: the mean is 21.3, and it may well be off by 1.8, its <strong>standard error</strong>. That is a common
+measure of how much a mean would change if you measured again. An automatic test
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md" rel="noopener noreferrer" class="src-link">compares the calculated tables with this stored result</a>.</p>
+<h2 id="how-it-calculates">How it calculates</h2>
+<ol>
+<li><strong>Exact fractions.</strong> Most programs store 0.1 only roughly, so 0.1 + 0.2 is not quite 0.3 for them. Here it is. With
+<code>--exact</code> you see the fractions, and 1/3 + 1/6 gives 1/2.</li>
+<li><strong>Units take part.</strong> Tokens divided by seconds gives tokens per second. Known are units of time, of data, tokens
+and percent.</li>
+<li><strong>Uncertainty is passed on.</strong> In a table cell you write <code>10.5(3)</code> for 10.5 ± 0.3. Only a formula also knows
+<code>= 21.3tok/s ± 1.8</code> or <code>+/-</code>, so a printed result with ± cannot be pasted back as a plain cell. In a formula the
+unit follows the number without a space. For a sum of independent values the program uses this rule:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>u</mi><mo>=</mo><msqrt><mrow><msubsup><mi>u</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>u</mi><mn>2</mn><mn>2</mn></msubsup></mrow></msqrt></mrow><annotation encoding="application/x-tex">u = \sqrt{u_1^2 + u_2^2}</annotation></semantics></math></span></div>
+<p>Here <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">u_1</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">u_2</annotation></semantics></math></span> are the two uncertainties, and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span> is the one of the sum.</p>
+<p>You can use <code>sum</code>, <code>mean</code>, <code>estimate</code> (mean with its uncertainty), <code>min</code>, <code>max</code>, <code>count</code>, <code>trues</code> (how many are true), <code>stdev</code>
+and <code>stderr</code> (how much values scatter), <code>prev</code>, <code>if</code>, <code>abs</code>, <code>round</code> and <code>to</code> (show in another unit).</p>
+<h2 id="what-it-refuses">What it refuses</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adding time and data</td>
+<td><code>cannot add ms and GB: they measure Time and Data</code></td>
+</tr>
+<tr>
+<td>Two columns that need each other</td>
+<td><code>circular reference: S.A -&gt; S.B -&gt; S.A</code></td>
+</tr>
+<tr>
+<td>A unit it does not know</td>
+<td><code>unknown unit `parsec` </code></td>
+</tr>
+<tr>
+<td>A type it does not know</td>
+<td><code>unknown type `Numbr` </code></td>
+</tr>
+<tr>
+<td>A row with too few or too many cells</td>
+<td><code>row has 1 cells but the header has 2</code></td>
+</tr>
+<tr>
+<td>Dividing by zero</td>
+<td><code>division by zero</code></td>
+</tr>
+<tr>
+<td>A number that grows without end</td>
+<td><code>number too large (over 4096 bits)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each message names the file, the line and the position. All mistakes are listed at once, and a cell that could not be
+calculated shows <code>#ERROR</code>.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>Formulas cannot run programs.</strong> They are read by a small language of their own that can only calculate (CWE-94).</li>
+<li><strong>Limits.</strong> A file may have 4 MiB, 64 sheets, 256 columns and 100,000 rows per sheet, and formulas may be nested 64 levels
+deep (CWE-400, CWE-674).</li>
+<li><strong>Text stays text.</strong> A <code>|</code> in a cell is marked in the output, so it cannot fake an extra column (CWE-116).</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>You need Rust and the source code of two repositories, <code>nexus-engine</code> and <code>nexus-database</code>, in folders side by side. In the
+folder <code>nexus-engine</code>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build -p nexus-sheet
+./target/debug/nexus-sheet lint crates/nexus-sheet/examples/bench.nxs     <span class="hljs-comment"># only look for mistakes</span>
+./target/debug/nexus-sheet <span class="hljs-built_in">print</span> crates/nexus-sheet/examples/bench.nxs    <span class="hljs-comment"># calculate and show the tables</span>
+./target/debug/nexus-sheet <span class="hljs-built_in">eval</span> <span class="hljs-string">&quot;1/3 + 1/6&quot;</span> --exact                       <span class="hljs-comment"># one formula without a file</span></code></pre></div>
+<p>The program ends with code 0 when all is well, 1 when the sheet has mistakes, and 2 when the command or the file name is wrong.</p>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>It stands alone.</strong> The benchmark pages, the desktop and the runtime do not use sheets.</li>
+<li><strong>No other units.</strong> Money, length, weight or temperature are missing.</li>
+<li><strong>No import.</strong> It does not read CSV or Excel files. You type or paste the table.</li>
+<li><strong>Uncertainty is a simple rule.</strong> It treats all values as independent of each other. If two values share the same
+error, the result is wrong. Comparisons such as <code>&gt;=</code> ignore the uncertainty.</li>
+<li><strong><code>estimate</code> looks only at how the values scatter.</strong> It ignores an uncertainty that the single cells carry.</li>
+<li><strong>Not everything is exact.</strong> Uncertainty, <code>stdev</code> and <code>stderr</code> are worked out with ordinary rounded numbers. The output
+is rounded unless you use <code>--exact</code>, and that leaves the uncertainty out.</li>
+<li><strong>Tried with small tables only.</strong> No archived run covers large ones.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>File format and calculation: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/src/sheet.rs" rel="noopener noreferrer" class="src-link">sheet.rs</a></li>
+<li>Numbers, units, formulas: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/src/value.rs" rel="noopener noreferrer" class="src-link">value.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/src/units.rs" rel="noopener noreferrer" class="src-link">units.rs</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/src/expr.rs" rel="noopener noreferrer" class="src-link">expr.rs</a></li>
+<li>The command: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/src/bin/nexus-sheet.rs" rel="noopener noreferrer" class="src-link">nexus-sheet.rs</a>, tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-sheet/tests/sheets.rs" rel="noopener noreferrer" class="src-link">sheets.rs</a></li>
+<li>The full format: <a href="../reference/files/nxs-sheet-format.html">description of .nxs files</a></li>
+</ul>
+</div></aside>
+<p>The idea of sheets with units comes from the open project Omasheet, see <a href="credits.html">credits</a>. For real measurements
+of NEXUS, see <a href="benchmark-scores.html">Benchmark scores</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/settings-share-codes.html"><span>Previous</span>Export, import and share your settings</a><a class="pager-next" href="../learn/model-library.html"><span>Next</span>Finding, downloading and keeping models</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#an-example">An example</a></li><li class="toc-l2"><a href="#how-it-calculates">How it calculates</a></li><li class="toc-l2"><a href="#what-it-refuses">What it refuses</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

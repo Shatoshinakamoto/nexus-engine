@@ -7,25 +7,30 @@ others so later on we don't have to implement them." Code: `crates/nexus-gpu-bac
 
 ## 1. Overview
 
-Until now every NEXUS GPU kernel ran through one stack: `wgpu` 0.20 with hand-written WGSL. This crate adds a choice of
-backend behind one interface, all in Rust:
+Before this crate every NEXUS GPU kernel ran through one stack: `wgpu` with hand-written WGSL (wgpu 0.20 then, wgpu 30
+since the `MDC-7` upgrade). This crate adds a choice of backend behind one interface, all in Rust:
 
 | Backend name | What runs | GPUs it reaches | Build |
 |---|---|---|---|
-| `wgpu` (default) | The existing WGSL Q8_0 kernel in `nexus-ternary-kernels` (wgpu 0.20) | Any Vulkan, Direct3D 12 or Metal GPU | Always compiled |
+| `wgpu` (default) | The existing WGSL Q8_0 kernel in `nexus-ternary-kernels` (wgpu 30) | Any Vulkan, Direct3D 12 or Metal GPU | Always compiled |
 | `cubecl-wgpu` | CubeCL kernels over wgpu 30 | Any Vulkan, Direct3D 12 or Metal GPU (AMD, NVIDIA, Intel, Apple) | Feature `cubecl-wgpu` |
 | `cubecl-cuda` | The same CubeCL kernels compiled for CUDA | NVIDIA GPUs with the NVIDIA driver | Feature `cubecl-cuda` |
 | `cubecl-hip` | The same CubeCL kernels compiled for ROCm HIP | AMD GPUs with a ROCm/HIP runtime | Feature `cubecl-hip` |
 
-Kernels so far: Q8_0 matrix-vector product (all backends) and single-head decode attention (CubeCL backends). The
-native runtime does not call this crate yet; wiring it into `gpu_inference.rs` and the planner is task `MDC-8`/`MDC-9`.
+Kernels so far: Q8_0 matrix-vector product (all backends) and single-head decode attention (CubeCL backends).
+
+**What the native runtime uses of it today:** the read-only device list. `nexus-runtime` links this crate in every
+build and asks it which GPUs each backend sees, for the GPU inventory and the placement plan
+(`device_inventory.rs`); that creates no GPU device. No model answer is computed through this crate: the engine's own
+GPU offload runs in `gpu_inference.rs`, and the `GpuCompute` adapter in `compute.rs` exists only in a build with the
+feature `gpu-backends` and has no caller in the engine. Running a model through it is task `MDC-8`.
 
 ## 2. How it works
 
 ```mermaid
 flowchart LR
   C[Caller: BackendKind + device index] --> L[nexus_gpu_backends]
-  L -->|wgpu| W[gpu_q8::PreparedQ8Matvec, wgpu 0.20 WGSL]
+  L -->|wgpu| W[gpu_q8::PreparedQ8Matvec, wgpu 30 WGSL]
   L -->|cubecl-*| K[worker thread: owns the device]
   K --> CK[CubeCL kernels: q8_matvec, attn_scores, attn_mix]
   CK --> R1[wgpu 30: Vulkan / DX12 / Metal]
@@ -88,7 +93,7 @@ let y = gpu.matvec(&x)?;
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
 | `cubecl` (+ `cubecl-wgpu`, `cubecl-cuda`, `cubecl-hip`) | =0.11.4, MIT OR Apache-2.0 | Rust GPU kernels compiled per backend | OSV 2026-12-02: no advisories |
-| `wgpu` | 30.0.2 (through cubecl-wgpu) | Device for `cubecl-wgpu` | OSV 2026-12-02: no advisories |
+| `wgpu` | 30.0.2 (the only version in `Cargo.lock`; through `nexus-ternary-kernels` and cubecl-wgpu) | Device for `wgpu` and `cubecl-wgpu` | OSV 2026-12-02: no advisories |
 | `cudarc` | 0.19.x (through cubecl-cuda) | CUDA driver and NVRTC, loaded at run time | OSV 2026-12-02 (0.19.10): no advisories |
 | `tracel-llvm-bundler` | 23.1.0-4 (build dependency of cubecl-cuda / cubecl-hip) | Downloads an LLVM bundle at build time | see limitation 1 |
 | `pollster` | 0.3 (already in Cargo.lock) | Blocks on wgpu 30 adapter futures | — |
@@ -124,6 +129,9 @@ let y = gpu.matvec(&x)?;
 | `failed to run custom build command for tracel-llvm-bundler` | The LLVM download failed (network or TLS proxy); see limitation 1. |
 
 ## 8. Test evidence
+
+The owner-PC runs below are from 2026-12-02, when the `wgpu` backend still ran on wgpu 0.20. They say nothing about
+that backend on wgpu 30.
 
 - Cloud (no GPU): unit tests 9 of 9 pass with all backends compiled; `list` reports no devices on every backend
   without error; `run` without `--yes-use-gpu` refuses (exit 3). Runs are listed in the changelog entry of 2026-12-02.
