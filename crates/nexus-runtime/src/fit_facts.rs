@@ -440,7 +440,11 @@ fn split_siblings(
     {
         return Err("shard 1 split keys do not match its name".into());
     }
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    // A bare file name has the empty path as its parent, which means the current folder.
+    let dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
     let canon_dir =
         std::fs::canonicalize(dir).map_err(|_| "cannot resolve the model folder".to_string())?;
     let mut out = Vec::with_capacity(total - 1);
@@ -542,7 +546,10 @@ fn safetensors_facts(path: &Path, layout: RuntimeLayout) -> Result<ModelFacts, S
     let dir = if path.is_dir() {
         path.to_path_buf()
     } else {
-        path.parent().map(Path::to_path_buf).unwrap_or_default()
+        path.parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."))
+            .to_path_buf()
     };
     let shards: Vec<std::path::PathBuf> =
         if path.is_file() && label.to_ascii_lowercase().ends_with(".safetensors") {
