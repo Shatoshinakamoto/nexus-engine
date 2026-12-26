@@ -166,10 +166,29 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-26 18:40:05 | claude-rust | `c61ca41` | pass | [First-run setup suggests the engine built in the same checkout](runs/2026-12-26_184005Z_claude-rust_c61ca41/RUN.md) |
+| 2026-12-26 18:36:10 | scan | `c10647e` | pass | [Secret scan of the engine batch, public test key ignored](runs/2026-12-26_183610Z_scan_c10647e/RUN.md) |
+| 2026-12-26 18:35:09 | scan | `c10647e` | fail | [Secret scan of the engine batch](runs/2026-12-26_183509Z_scan_c10647e/RUN.md) |
+| 2026-12-26 18:29:39 | lint | `64beeaf` | pass | [Format and clippy for the whole workspace](runs/2026-12-26_182939Z_lint_64beeaf/RUN.md) |
+| 2026-12-26 18:27:52 | e2e | `64beeaf` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_182752Z_e2e_64beeaf/RUN.md) |
+| 2026-12-26 18:23:24 | desktop | `64beeaf` | pass | [NEXUS Desktop: where to train a LoRA adapter (LTS-8)](runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md) |
+| 2026-12-26 18:13:28 | lora-service | `64beeaf` | pass | [nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8), lessons by demand](runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md) |
 | 2026-12-26 18:10:12 | runtime | `ca4e856` | pass | [Signals of helper programs stay inside; a too long chat gets its reason](runs/2026-12-26_181012Z_runtime_ca4e856/RUN.md) |
+| 2026-12-26 18:08:08 | distil | `64beeaf` | pass | [Distillation and LoRA records with the gateway's demand](runs/2026-12-26_180808Z_distil_64beeaf/RUN.md) |
+| 2026-12-26 17:43:33 | lora-service | `d615c74` | invalid | [INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a](runs/2026-12-26_174333Z_lora-service_d615c74/RUN.md) |
+| 2026-12-26 17:43:18 | distil | `d615c74` | pass | [Distillation and LoRA records: one release for the command and the desktop](runs/2026-12-26_174318Z_distil_d615c74/RUN.md) |
 | 2026-12-26 17:41:48 | engine | `9579405` | pass | [Real-run bugs, a new Windows identity per helper run, read-only mission runs, totals](runs/2026-12-26_174148Z_engine_9579405/RUN.md) |
+| 2026-12-26 17:22:44 | lora-service | `e98924c` | pass | [nexus-runtime: lessons inside the server, second provider, compared adapters](runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) |
+| 2026-12-26 17:18:42 | lint | `e98924c` | pass | [Format and clippy for the whole workspace](runs/2026-12-26_171842Z_lint_e98924c/RUN.md) |
+| 2026-12-26 17:16:15 | desktop | `e98924c` | pass | [NEXUS Desktop: card Lessons between your models](runs/2026-12-26_171615Z_desktop_e98924c/RUN.md) |
+| 2026-12-26 17:14:09 | lora-service | `e98924c` | invalid | [INVALID (The system stopped the compiler (signal 9, out of memory: two compilers of about 5 GB each beside a running benchmark). No test ran. Repeated with one compiler at a time: 2026-12-26_172244Z_l](runs/2026-12-26_171409Z_lora-service_e98924c/RUN.md) |
+| 2026-12-26 17:13:45 | e2e | `e98924c` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_171345Z_e2e_e98924c/RUN.md) |
+| 2026-12-26 17:13:43 | distil | `e98924c` | pass | [Distillation and LoRA records: repeat, effect, share](runs/2026-12-26_171343Z_distil_e98924c/RUN.md) |
+| 2026-12-26 17:06:54 | e2e | `2421b5a` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_170654Z_e2e_2421b5a/RUN.md) |
+| 2026-12-26 17:01:59 | distil | `2421b5a` | pass | [Distillation and LoRA records: repeat, effect, share](runs/2026-12-26_170159Z_distil_2421b5a/RUN.md) |
+| 2026-12-26 17:01:59 | desktop | `2421b5a` | pass | [NEXUS Desktop: card Lessons between your models](runs/2026-12-26_170159Z_desktop_2421b5a/RUN.md) |
 | 2026-12-26 17:00:50 | claude-desktop | `1b55740` | pass | [Desktop core, page, packaging and browser checks of the large safety-claims branch](runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md) |
 | 2026-12-26 17:00:49 | engine | `1b55740` | pass | [Engine, proxy and repository checks of the large safety-claims branch](runs/2026-12-26_170049Z_engine_1b55740/RUN.md) |
+| 2026-12-26 16:42:20 | distil-effect | `64beeaf` | pass | [Public benchmarks without and with the adapter of the kept pilot lesson: worse at maths](runs/2026-12-26_164220Z_distil-effect_64beeaf/RUN.md) |
 | 2026-12-26 16:40:41 | site | `1b4a4da` | pass | [Whole engine site at desktop and phone size, final content of the large site pull request](runs/2026-12-26_164041Z_site_1b4a4da/RUN.md) |
 | 2026-12-26 16:39:21 | e2e | `1b4a4da` | pass | [JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request](runs/2026-12-26_163921Z_e2e_1b4a4da/RUN.md) |
 | 2026-12-26 16:23:37 | site | `188fe3e` | pass | [Every page and lab of the engine site, desktop and phone](runs/2026-12-26_162337Z_site_188fe3e/RUN.md) |

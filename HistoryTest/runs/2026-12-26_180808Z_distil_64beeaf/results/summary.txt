@@ -1,0 +1,11 @@
+id: 2026-12-26_180808Z_distil_64beeaf
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 105
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 12.8
+commit: 64beeaf8327383be8421892536a6d1c4bfdcdc51
+machine: cloud

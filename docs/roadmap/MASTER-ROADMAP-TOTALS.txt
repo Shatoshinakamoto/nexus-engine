@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 783
+Reachable Markdown documents: 785
 
-SOURCE_ENTRIES_TOTAL = 141182
+SOURCE_ENTRIES_TOTAL = 141183
 SOURCE_CHECKED_CHECKBOXES = 139202
-SOURCE_CLAIMS_DONE_ROWS = 1020
-SOURCE_PARTIAL_ROWS = 132
-SOURCE_UNCHECKED_CHECKBOXES = 681
+SOURCE_CLAIMS_DONE_ROWS = 1023
+SOURCE_PARTIAL_ROWS = 133
+SOURCE_UNCHECKED_CHECKBOXES = 678
 SOURCE_UNMARKED_ENTRIES = 147
-SOURCE_CHECKED_OR_CLAIMED_DONE = 140222
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 960
-FEATURE_PLAN_TASK_ROWS = 1023
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 636
-FEATURE_PLAN_ROWS_PARTIAL = 121
-FEATURE_PLAN_ROWS_NOT_STARTED = 266
+SOURCE_CHECKED_OR_CLAIMED_DONE = 140225
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 958
+FEATURE_PLAN_TASK_ROWS = 1024
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 639
+FEATURE_PLAN_ROWS_PARTIAL = 122
+FEATURE_PLAN_ROWS_NOT_STARTED = 263
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 141179
+NOT_INDEPENDENTLY_VERIFIED = 141180
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,7 +26,7 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=1023; checked=0; claims-done=636; partial=121; unchecked=210; unmarked=56; independently-verified=0
+Feature-plan task rows: total=1024; checked=0; claims-done=639; partial=122; unchecked=207; unmarked=56; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=16577; claims-done=0; partial=0; unchecked=283; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
 Other linked document checkboxes: total=122685; checked=122526; claims-done=0; partial=0; unchecked=159; unmarked=0; independently-verified=0
@@ -54,7 +54,7 @@ docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checke
 docs/research/cross-project-agent-workflows-and-world-models.md: total=18; checked-or-claimed=1; partial-unchecked-or-unmarked=17
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=2; partial-unchecked-or-unmarked=11
 docs/roadmap/ARTEX-INTEGRATION-PLAN.md: total=11; checked-or-claimed=11; partial-unchecked-or-unmarked=0
-docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md: total=25; checked-or-claimed=14; partial-unchecked-or-unmarked=11
+docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md: total=26; checked-or-claimed=17; partial-unchecked-or-unmarked=9
 docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md: total=5000; checked-or-claimed=5000; partial-unchecked-or-unmarked=0
 docs/roadmap/BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md: total=5000; checked-or-claimed=5000; partial-unchecked-or-unmarked=0
 docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md: total=61; checked-or-claimed=30; partial-unchecked-or-unmarked=31

@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-783 reachable local Markdown documents traced recursively from
+785 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 141182. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 141183. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140222.
+      field: only 3 item(s) are marked independently verified, not 140225.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -127,6 +127,7 @@ docs/commands/diag-collect.md | checkbox-only | total=0 | source-claimed complet
 docs/commands/distil-auto.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/distil.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/docs-tests.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/dst-effect-real.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/dst-long-lesson.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/dst-rows-gsm8k.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/elastic.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -145,6 +146,7 @@ docs/commands/latency-lab.md | checkbox-only | total=0 | source-claimed complete
 docs/commands/licence-detect.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/licence-pool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/lora-accept.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/lora-compare.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/lora-provider.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/lts-handover-real.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/lts-service-real.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -705,7 +707,7 @@ docs/research/selective-retrieval-plan.md | checkbox-only | total=0 | source-cla
 docs/research/tpu-big-model-lessons.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=2 | needs review=11 | independently verified=0 | not independently verified=13
 docs/roadmap/ARTEX-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md | checkboxes + feature-plan task rows | total=25 | source-claimed complete=14 | needs review=11 | independently verified=0 | not independently verified=25
+docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md | checkboxes + feature-plan task rows | total=26 | source-claimed complete=17 | needs review=9 | independently verified=0 | not independently verified=26
 docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md | checkbox-only | total=5000 | source-claimed complete=5000 | needs review=0 | independently verified=0 | not independently verified=5000
 docs/roadmap/BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md | checkbox-only | total=5000 | source-claimed complete=5000 | needs review=0 | independently verified=0 | not independently verified=5000
 docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1215,7 +1217,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=1023 | source-claimed complete=636 | needs review=387 | independently verified=0 | not independently verified=1023 =====
+===== Feature-plan task rows | total=1024 | source-claimed complete=639 | needs review=385 | independently verified=0 | not independently verified=1024 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1278,10 +1280,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:363 | source-claims-done | independently-verified=no | status=done
 [x] DST-6 | engine
     source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:364 | source-claims-done | independently-verified=no | status=done
-[ ] DST-7 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:365 | source-partial | independently-verified=no | status=partial: `nexus-runtime distil-auto` with levels `off`, `suggest`, `local`, power gate, daily budget and growth caps; open: idle gate inside the server, job rou
-[ ] DST-8 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:366 | source-unchecked | independently-verified=no | status=open
+[x] DST-7 | engine
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:365 | source-claims-done | independently-verified=no | status=done 2026-12-26: `nexus-runtime distil-auto` with levels `off`, `suggest`, `local`, power gate, daily budget and growth caps; the same steps inside `nexus-runti
+[x] DST-8 | engine
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:366 | source-claims-done | independently-verified=no | status=done 2026-12-26: `nexus-distil effect` signs `nexus-distil-effect-v1`, `audit --effect` recomputes it, and the README of a shared adapter shows it ([how](../com
 [ ] DST-9 | engine
     source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:367 | source-unchecked | independently-verified=no | status=open
 [x] DST-10 | P2P
@@ -1296,24 +1298,26 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:372 | source-claims-done | independently-verified=no | status=done 2026-12-22: `answers.rs`, `wins` and `losses` in results and checks, verdict `better` / `worse` / `no_clear_difference`, `nexus-distil answer-rows`, the sa
 [ ] DST-15 | engine
     source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:373 | source-unchecked | independently-verified=no | status=open
+[ ] DST-16 | engine
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:374 | source-unchecked | independently-verified=no | status=open
 [x] LTS-1 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:374 | source-claims-done | independently-verified=no | status=done
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:375 | source-claims-done | independently-verified=no | status=done
 [ ] LTS-2 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:375 | source-partial | independently-verified=no | status=done 2026-12-22: `nexus-distil data-key`, `data-seal`, `data-open`, `data-wipe` ([feature page](../features/lora-data-handover.md)). Follow-ups, not blocking LT
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:376 | source-partial | independently-verified=no | status=done 2026-12-22: `nexus-distil data-key`, `data-seal`, `data-open`, `data-wipe` ([feature page](../features/lora-data-handover.md)). Follow-ups, not blocking LT
 [x] LTS-3 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:376 | source-claims-done | independently-verified=no | status=done 2026-12-26: `nexus-runtime lora-provider`, off by default ([feature page](../features/lora-training-service.md)). It works on folders; the network transpor
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:377 | source-claims-done | independently-verified=no | status=done 2026-12-26: `nexus-runtime lora-provider`, off by default ([feature page](../features/lora-training-service.md)). It works on folders; the network transpor
 [x] LTS-4 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:377 | source-claims-done | independently-verified=no | status=done 2026-12-26: `nexus-distil claims` and `release` choose the provider by accepted earlier work and, when asked, by a proven benchmark score on its own hardwa
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:378 | source-claims-done | independently-verified=no | status=done 2026-12-26: `nexus-distil claims` and `release` choose the provider by accepted earlier work and, when asked, by a proven benchmark score on its own hardwa
 [ ] LTS-5 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:378 | source-unchecked | independently-verified=no | status=open
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:379 | source-partial | independently-verified=no | status=partial: `nexus-distil share` prepares the folder for `nexus-share pack` with the second yes ([how](../commands/nexus-distil.md#sharing-an-adapter)); open: the
 [x] LTS-6 | both
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:379 | source-claims-done | independently-verified=no | status=done 2026-12-26: the engine writes the signed offer `nexus-lora-offer-v1` ([format](../files/distil-record-formats.md)); the board on the gateway (off by defaul
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:380 | source-claims-done | independently-verified=no | status=done 2026-12-26: the engine writes the signed offer `nexus-lora-offer-v1` ([format](../files/distil-record-formats.md)); the board on the gateway (off by defaul
 [ ] LTS-7 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:380 | source-unchecked | independently-verified=no | status=open
-[ ] LTS-8 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:381 | source-unchecked | independently-verified=no | status=open
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:381 | source-partial | independently-verified=no | status=done 2026-12-26: `nexus-distil repeat` draws and signs the second job, `nexus-runtime lora-compare` measures the distance and signs `nexus-lora-replay-v1`; a di
+[x] LTS-8 | engine
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:382 | source-claims-done | independently-verified=no | status=done 2026-12-26: the choice *Where to train* in Model Workshop › Train LoRA, jobs with offers, release and check through `/v1/nexus/training/orders` ([how](../f
 [ ] LTS-9 | engine
-    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:382 | source-unchecked | independently-verified=no | status=open
+    source=docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md:383 | source-unchecked | independently-verified=no | status=open
 [ ] CSH-0 | engine
     source=docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md:269 | source-unmarked | independently-verified=no | status=none
 [x] CSH-1 | engine

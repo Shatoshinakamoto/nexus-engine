@@ -26,7 +26,7 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
 | `--out` | required | new file | The signed adapter |
 | `--report` | required | new file | Run report, the input of `nexus-distil result` |
 | `--mode` | `auto` | `auto`, `logits`, `answers` | See below. `auto` takes `logits` when both models share a vocabulary |
-| `--text` | `teacher` | `teacher`, `reference` | Whose text is learned. `reference` uses the rows' own answers with the teacher's word probabilities: much faster, `logits` only |
+| `--text` | `teacher` | `teacher`, `reference` | Whose text is learned. `reference` uses the rows' own answers with the teacher's word probabilities: much faster, `logits` only. **The student also learns the rows' wording**: with short answers it got worse in a benchmark ([numbers](../features/autonomous-distillation.md#measured)) |
 | `--steps` | 100 | 1..=100,000 | Optimiser steps |
 | `--batch` | 1 | 1..=64 | Rows per step in `answers` mode; `logits` takes one |
 | `--rank`, `--alpha` | 8, 16 | 1..=64, up to 1024 | LoRA size and scale |
