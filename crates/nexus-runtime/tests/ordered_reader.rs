@@ -56,9 +56,13 @@ fn ordered_reader_is_off_by_default_reads_ahead_and_changes_nothing() {
     drop(plain);
 
     let engine = NexusEngine::load(&out, Some(512)).unwrap();
-    assert!(engine.enable_ordered_reader(ReaderConfig { max_mib_s: 0 }));
+    let settings = |max_mib_s| ReaderConfig {
+        max_mib_s,
+        may_rest: false,
+    };
+    assert!(engine.enable_ordered_reader(settings(0)));
     assert!(
-        !engine.enable_ordered_reader(ReaderConfig { max_mib_s: 1 }),
+        !engine.enable_ordered_reader(settings(1)),
         "first decision stands"
     );
     let with_reader = run(&engine, &IDS);

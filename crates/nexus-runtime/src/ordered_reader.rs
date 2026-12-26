@@ -21,7 +21,9 @@
 //   BML-13 (docs/features/prompt-blocks.md): on Linux the reader starts by itself for a model larger than half the
 //   memory. A long prompt of such a model needs nearly every weight of each layer, so the engine then hands over the
 //   whole next layer. Measured with DeepSeek-V2-Lite (10.4 GB) and 6 GB of memory: a prompt of 289 tokens in 16.6 s
-//   against 22.6 s, writing with 1.54 against 1.26 tokens per second.
+//   against 22.6 s, writing with 1.54 against 1.26 tokens per second. When the same model fits in memory, reading ahead
+//   brings nothing and costs 8 % of the writing speed. So a reader that started by itself rests while nothing comes from
+//   the disk ([`Rest`]).
 //
 // Inputs / outputs / trust boundaries
 //   Input: byte ranges the engine took from `NexusFile::tensor_bytes`, which bounds-checks each tensor against the
@@ -38,10 +40,10 @@
 //     `NEXUS_ORDERED_READER` that is not on its list. Errors of the hints are ignored (they are advice only).
 //   - NIST SP 800-53 SC-5 (resource availability): one reader per engine, so a model cannot flood the drive queue.
 //
-// Dependencies: std only, plus `libc` for `madvise` on Linux and `windows-sys` for `PrefetchVirtualMemory` on Windows
-//   (both already dependencies of this crate).
+// Dependencies: std only, plus `libc` for `madvise` and `getrusage` on Linux and `windows-sys` for
+//   `PrefetchVirtualMemory` on Windows (both already dependencies of this crate).
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -55,6 +57,11 @@ pub const MAX_RANGES_PER_JOB: usize = 4096;
 pub const PIECE_BYTES: usize = 4 << 20;
 /// A job submitted this many jobs before the newest one is stale (the compute has moved past it) and is skipped.
 pub const STALE_AFTER: u64 = 4;
+/// Jobs in a row that found every page in memory, after which the reader rests ([`Rest`]). A model with 26 layers has
+/// about two jobs per layer and token, so this is one or two tokens.
+pub const QUIET_JOBS: u32 = 64;
+/// A resting reader still does one job in this many, to notice when weights come from the disk again.
+pub const PROBE_EVERY: u32 = 16;
 /// Page stride used to touch memory. 4 KiB is the smallest page on every supported OS; touching more often than the
 /// real page size only costs a few extra loads.
 const PAGE: usize = 4096;
@@ -68,6 +75,8 @@ pub struct ReaderStats {
     pub jobs_dropped_full: AtomicU64,
     /// Jobs skipped because they were stale by the time the reader reached them.
     pub jobs_stale: AtomicU64,
+    /// Jobs that were not even prepared because the reader rested.
+    pub jobs_rested: AtomicU64,
     /// Jobs read to the end.
     pub jobs_done: AtomicU64,
     /// Bytes paged in (touched) by the reader.
@@ -84,6 +93,7 @@ pub struct ReaderSnapshot {
     pub jobs_submitted: u64,
     pub jobs_dropped_full: u64,
     pub jobs_stale: u64,
+    pub jobs_rested: u64,
     pub jobs_done: u64,
     pub bytes_read: u64,
     pub busy_us: u64,
@@ -97,6 +107,7 @@ impl ReaderStats {
             jobs_submitted: self.jobs_submitted.load(Ordering::Relaxed),
             jobs_dropped_full: self.jobs_dropped_full.load(Ordering::Relaxed),
             jobs_stale: self.jobs_stale.load(Ordering::Relaxed),
+            jobs_rested: self.jobs_rested.load(Ordering::Relaxed),
             jobs_done: self.jobs_done.load(Ordering::Relaxed),
             bytes_read: self.bytes_read.load(Ordering::Relaxed),
             busy_us: self.busy_us.load(Ordering::Relaxed),
@@ -110,6 +121,9 @@ impl ReaderStats {
 pub struct ReaderConfig {
     /// Read-rate cap in MiB/s; `0` = no cap. Leaves room for the demand faults of the running layer.
     pub max_mib_s: u64,
+    /// Whether the reader rests while every weight is in memory ([`Rest`]). A person who switched the reader on wants it
+    /// always, so only a reader that started by itself rests.
+    pub may_rest: bool,
 }
 
 impl ReaderConfig {
@@ -140,8 +154,69 @@ impl ReaderConfig {
             .and_then(|v| v.trim().parse::<u64>().ok())
             .unwrap_or(0)
             .min(1_000_000);
-        Some(Self { max_mib_s })
+        Some(Self {
+            max_mib_s,
+            may_rest: switch.is_none(),
+        })
     }
+}
+
+/// Decides when the reader rests.
+///
+/// Reading ahead costs processor time, and it brings nothing while the system still holds the whole model in memory. After
+/// [`QUIET_JOBS`] jobs in a row without any reading from the disk, only one job in [`PROBE_EVERY`] is still done. The first
+/// of them that reads from the disk wakes the reader.
+#[derive(Debug, Default)]
+struct Rest {
+    /// Jobs in a row that found everything in memory, up to [`QUIET_JOBS`].
+    quiet: AtomicU32,
+    /// Jobs offered while resting. Chooses the ones that are still done.
+    offered: AtomicU32,
+}
+
+impl Rest {
+    /// Whether the next job is worth preparing.
+    fn wants_job(&self) -> bool {
+        self.quiet.load(Ordering::Relaxed) < QUIET_JOBS
+            || self
+                .offered
+                .fetch_add(1, Ordering::Relaxed)
+                .is_multiple_of(PROBE_EVERY)
+    }
+
+    /// Takes note of one job. Only the reader's thread calls this, so load and store need no lock.
+    fn note(&self, from_memory: bool) {
+        let quiet = if from_memory {
+            self.quiet.load(Ordering::Relaxed) + 1
+        } else {
+            0
+        };
+        self.quiet.store(quiet.min(QUIET_JOBS), Ordering::Relaxed);
+    }
+}
+
+/// How often the calling thread had to wait, and how many blocks it brought from the disk, since it started. The sum grows
+/// whenever a page was not there at once: a read from a local disk counts as blocks, and a wait for another thread, a
+/// network drive or a file system in user space counts as a voluntary change to another thread. A thread that was only
+/// interrupted because the processor is busy counts neither.
+///
+/// `None` where the system does not say. The reader then never rests.
+#[allow(clippy::useless_conversion)] // the fields of `rusage` have 32 bits on some systems
+fn waits_and_blocks() -> Option<i64> {
+    #[cfg(target_os = "linux")]
+    {
+        let mut usage = std::mem::MaybeUninit::<libc::rusage>::zeroed();
+        // SECURITY: the kernel fills exactly this one structure, which lives on our stack for the whole call (CWE-787).
+        let failed = unsafe { libc::getrusage(libc::RUSAGE_THREAD, usage.as_mut_ptr()) };
+        if failed != 0 {
+            return None;
+        }
+        // SECURITY: zeroed above, and every bit pattern is a valid value of its integer fields (CWE-908).
+        let usage = unsafe { usage.assume_init() };
+        Some(i64::from(usage.ru_nvcsw).saturating_add(i64::from(usage.ru_inblock)))
+    }
+    #[cfg(not(target_os = "linux"))]
+    None
 }
 
 /// One unit of work: address ranges inside the owner's mapping, in the order they will be read.
@@ -184,6 +259,8 @@ pub struct OrderedReader {
     stop: Arc<AtomicBool>,
     newest: Arc<AtomicU64>,
     stats: Arc<ReaderStats>,
+    /// `None` for a reader that never rests.
+    rest: Option<Arc<Rest>>,
 }
 
 impl OrderedReader {
@@ -194,10 +271,11 @@ impl OrderedReader {
         let stop = Arc::new(AtomicBool::new(false));
         let newest = Arc::new(AtomicU64::new(0));
         let stats = Arc::new(ReaderStats::default());
-        let (s2, n2, st2) = (stop.clone(), newest.clone(), stats.clone());
+        let rest = cfg.may_rest.then(Arc::<Rest>::default);
+        let (s2, n2, st2, r2) = (stop.clone(), newest.clone(), stats.clone(), rest.clone());
         let handle = std::thread::Builder::new()
             .name("nexus-ordered-reader".into())
-            .spawn(move || run(rx, cfg, &s2, &n2, &st2))
+            .spawn(move || run(rx, cfg, &s2, &n2, &st2, r2.as_deref()))
             .ok()?;
         Some(Self {
             tx: Some(tx),
@@ -205,7 +283,18 @@ impl OrderedReader {
             stop,
             newest,
             stats,
+            rest,
         })
+    }
+
+    /// Whether the engine should prepare the next job. Ask once for each job, before the work of collecting its ranges;
+    /// `false` only while the reader rests because the whole model is in memory.
+    pub fn wants_job(&self) -> bool {
+        let wanted = self.rest.as_ref().is_none_or(|rest| rest.wants_job());
+        if !wanted {
+            self.stats.jobs_rested.fetch_add(1, Ordering::Relaxed);
+        }
+        wanted
     }
 
     /// Queues `ranges` (address, length) for reading in file order. Never blocks: when the queue is full the job is
@@ -266,6 +355,7 @@ fn run(
     stop: &AtomicBool,
     newest: &AtomicU64,
     stats: &ReaderStats,
+    rest: Option<&Rest>,
 ) {
     let rate_bytes_s = cfg.max_mib_s.saturating_mul(1 << 20);
     while let Ok(job) = rx.recv() {
@@ -277,6 +367,9 @@ fn run(
             continue;
         }
         let mut finished = true;
+        // Whether all pieces so far were in memory, `None` before the first one. A job that is given up on the way counts
+        // with the pieces it did.
+        let mut from_memory: Option<bool> = None;
         'job: for &(addr, len) in &job.ranges {
             let mut off = 0usize;
             while off < len {
@@ -289,9 +382,13 @@ fn run(
                     break 'job;
                 }
                 let n = PIECE_BYTES.min(len - off);
+                let before = rest.and_then(|_| waits_and_blocks());
                 let t0 = Instant::now();
                 touch(addr + off, n);
                 let took = t0.elapsed();
+                // Looks only at the reading itself, so the pauses of the rate cap below do not count as waiting.
+                let was_there = before.is_some() && before == waits_and_blocks();
+                from_memory = Some(from_memory.unwrap_or(true) && was_there);
                 stats.bytes_read.fetch_add(n as u64, Ordering::Relaxed);
                 stats
                     .busy_us
@@ -309,6 +406,9 @@ fn run(
                 }
                 off += n;
             }
+        }
+        if let (Some(rest), Some(from_memory)) = (rest, from_memory) {
+            rest.note(from_memory);
         }
         if finished {
             stats.jobs_done.fetch_add(1, Ordering::Relaxed);
@@ -365,10 +465,22 @@ mod tests {
 
     #[test]
     fn the_switch_is_allow_listed_and_the_model_decides_without_it() {
-        let on = |max_mib_s| Some(ReaderConfig { max_mib_s });
-        // Without the switch the model and the system decide (BML-13).
+        let on = |max_mib_s| {
+            Some(ReaderConfig {
+                max_mib_s,
+                may_rest: false,
+            })
+        };
+        // Without the switch the model and the system decide (BML-13), and the reader rests when it brings nothing.
         assert_eq!(ReaderConfig::parse(None, None, false), None);
-        assert_eq!(ReaderConfig::parse(None, Some("300"), true), on(300));
+        let by_itself = ReaderConfig {
+            max_mib_s: 300,
+            may_rest: true,
+        };
+        assert_eq!(
+            ReaderConfig::parse(None, Some("300"), true),
+            Some(by_itself)
+        );
         for automatic in [false, true] {
             let parse = |switch, max| ReaderConfig::parse(Some(switch), max, automatic);
             // A value that is not on the list turns the reader off, also where it would start by itself.
@@ -400,10 +512,97 @@ mod tests {
     }
 
     #[test]
+    fn the_reader_rests_after_quiet_jobs_and_wakes_at_the_first_read() {
+        let rest = Rest::default();
+        for _ in 1..QUIET_JOBS {
+            assert!(rest.wants_job());
+            rest.note(true);
+        }
+        // One read from the disk starts the count again.
+        rest.note(false);
+        for _ in 0..QUIET_JOBS {
+            assert!(rest.wants_job());
+            rest.note(true);
+        }
+        // Now it rests. More quiet jobs change nothing, and one job in sixteen is still done.
+        rest.note(true);
+        let done = |n: u32| (0..n).filter(|_| rest.wants_job()).count() as u32;
+        assert_eq!(done(4 * PROBE_EVERY), 4);
+        rest.note(false);
+        assert_eq!(done(100), 100);
+    }
+
+    /// Hands the reader `jobs` jobs over `buf`, one after the other. Returns how many of them it wanted.
+    fn feed(r: &OrderedReader, buf: &[u8], jobs: u32) -> u32 {
+        let mut wanted = 0;
+        for _ in 0..jobs {
+            if r.wants_job() {
+                wanted += 1;
+                let before = r.stats().jobs_done;
+                r.submit(vec![(buf.as_ptr() as usize, buf.len())]);
+                let t0 = Instant::now();
+                while r.stats().jobs_done == before && t0.elapsed() < Duration::from_secs(10) {
+                    std::thread::sleep(Duration::from_micros(50));
+                }
+            }
+        }
+        wanted
+    }
+
+    #[test]
+    fn weights_in_memory_let_only_a_reader_rest_that_started_by_itself() {
+        let buf = vec![5u8; 64 << 10];
+        for may_rest in [true, false] {
+            let r = OrderedReader::start(ReaderConfig {
+                max_mib_s: 0,
+                may_rest,
+            })
+            .expect("thread");
+            // Far more jobs than it takes to rest, because a job can wait now and then for other reasons.
+            let wanted = feed(&r, &buf, 40 * QUIET_JOBS);
+            let rested = r.stats().jobs_rested;
+            assert_eq!(u64::from(wanted) + rested, u64::from(40 * QUIET_JOBS));
+            // Only Linux tells whether a page was in memory; elsewhere the reader works on.
+            assert_eq!(
+                rested > 0,
+                may_rest && cfg!(target_os = "linux"),
+                "{rested}"
+            );
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_wait_is_noticed_and_memory_is_not_mistaken_for_one() {
+        let buf = vec![9u8; 1 << 20];
+        touch(buf.as_ptr() as usize, buf.len());
+        // Memory that is there does not count. Tried a few times: other things can make a thread wait once.
+        let quiet = (0..50).any(|_| {
+            let before = waits_and_blocks().expect("Linux tells");
+            touch(buf.as_ptr() as usize, buf.len());
+            waits_and_blocks() == Some(before)
+        });
+        assert!(quiet);
+        // A sleep is a wait, like a page that is still on its way.
+        let before = waits_and_blocks().expect("Linux tells");
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(waits_and_blocks().expect("Linux tells") > before);
+    }
+
+    /// A reader that never rests, with a limit in MiB per second (0 = none).
+    fn always(max_mib_s: u64) -> OrderedReader {
+        OrderedReader::start(ReaderConfig {
+            max_mib_s,
+            may_rest: false,
+        })
+        .expect("thread")
+    }
+
+    #[test]
     fn reader_touches_ranges_in_order_and_shuts_down() {
         let buf = vec![7u8; 9 << 20];
         let base = buf.as_ptr() as usize;
-        let mut r = OrderedReader::start(ReaderConfig { max_mib_s: 0 }).expect("thread");
+        let mut r = always(0);
         r.submit(vec![(base + (5 << 20), 4 << 20), (base, 5 << 20)]);
         // Wait (bounded) for the job; this is a unit test of the reader itself, not a poll of other work.
         let t0 = Instant::now();
@@ -424,7 +623,7 @@ mod tests {
         let buf = vec![1u8; 64 << 20];
         let base = buf.as_ptr() as usize;
         // A tight cap keeps the first job busy so later ones pile up.
-        let mut r = OrderedReader::start(ReaderConfig { max_mib_s: 8 }).expect("thread");
+        let mut r = always(8);
         let t0 = Instant::now();
         for _ in 0..20 {
             r.submit(vec![(base, 64 << 20)]);
@@ -444,7 +643,7 @@ mod tests {
     fn rate_cap_paces_reads() {
         let buf = vec![3u8; 8 << 20];
         let base = buf.as_ptr() as usize;
-        let mut r = OrderedReader::start(ReaderConfig { max_mib_s: 64 }).expect("thread");
+        let mut r = always(64);
         r.submit(vec![(base, 8 << 20)]);
         let t0 = Instant::now();
         while r.stats().jobs_done < 1 && t0.elapsed() < Duration::from_secs(10) {

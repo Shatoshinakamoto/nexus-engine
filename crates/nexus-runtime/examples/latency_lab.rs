@@ -323,7 +323,8 @@ fn main() {
         }
         println!(
             "{}",
-            serde_json::json!({"prompt_tokens": n, "ttft_ms": ttft, "cold": cold})
+            serde_json::json!({"prompt_tokens": n, "ttft_ms": ttft, "cold": cold,
+                "reader": engine.ordered_reader_stats()})
         );
         return;
     }
@@ -355,7 +356,8 @@ fn main() {
         println!(
             "{}",
             serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "prompt_tokens": prompt_tokens,
-                "ttft_ms": median(&ttft), "ids_fnv1a": format!("{fnv:016x}"), "cold": cold, "load_ms": load_ms})
+                "ttft_ms": median(&ttft), "ids_fnv1a": format!("{fnv:016x}"), "cold": cold, "load_ms": load_ms,
+                "reader": engine.ordered_reader_stats()})
         );
         return;
     }

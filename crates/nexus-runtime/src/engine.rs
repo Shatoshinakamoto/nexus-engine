@@ -8695,8 +8695,8 @@ impl NexusEngine {
         };
         if let Some(reader) = self.ordered_reader() {
             // DRV-6: the single ordered reader replaces the many-thread prefetch (they would compete). While this
-            // layer runs, it reads the NEXT layer's weights in file order.
-            if let Some(next) = next {
+            // layer runs, it reads the NEXT layer's weights in file order, unless it rests (all weights in memory).
+            if let Some(next) = next.filter(|_| reader.wants_job()) {
                 reader.submit(self.tensor_ranges(&names(next, whole)));
             }
         } else if self.prefetch_on() {
@@ -8719,7 +8719,8 @@ impl NexusEngine {
         self.expert_tier_observe(layer, &experts);
         let experts = experts.into_iter();
         let reader = self.ordered_reader();
-        if whole && reader.is_some() {
+        // Nothing to do either while the reader rests because all weights are in memory.
+        if reader.is_some_and(|r| whole || !r.wants_job()) {
             return;
         }
         if reader.is_some() || self.prefetch_on() {

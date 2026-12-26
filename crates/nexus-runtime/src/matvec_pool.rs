@@ -90,6 +90,14 @@ fn pool() -> Option<&'static rayon::ThreadPool> {
     .as_ref()
 }
 
+/// LAT experiment: runs `f` on a pool worker so that pool dispatches made inside it are issued from a worker.
+pub fn install_for_lab<R: Send>(f: impl FnOnce() -> R + Send) -> R {
+    match pool() {
+        Some(p) => p.install(f),
+        None => f(),
+    }
+}
+
 /// Runs `job` once for every item, in parallel, and waits for all of them. Uses the persistent pool when it is on,
 /// else one scoped thread per item (the previous behaviour). Returns the first error; a panicking item becomes
 /// `RuntimeError::Format("matvec shard thread panicked")`, as before.
@@ -101,14 +109,6 @@ fn pool() -> Option<&'static rayon::ThreadPool> {
 ///
 /// # Errors
 /// The first error any item returned, or the panic error.
-/// LAT experiment: runs `f` on a pool worker so that pool dispatches made inside it are issued from a worker.
-pub fn install_for_lab<R: Send>(f: impl FnOnce() -> R + Send) -> R {
-    match pool() {
-        Some(p) => p.install(f),
-        None => f(),
-    }
-}
-
 pub fn run_shards<T, F>(items: Vec<T>, job: F) -> Result<()>
 where
     T: Send,
