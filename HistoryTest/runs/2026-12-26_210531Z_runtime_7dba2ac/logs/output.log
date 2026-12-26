@@ -1,0 +1,46 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 25s
+     Running tests/fourth_mode_xiv_api.rs (target/debug/build/nexus-runtime/37585de1d2f4805d/out/fourth_mode_xiv_api-37585de1d2f4805d)
+
+running 7 tests
+test cap544_state_patch_stream_is_atomic_schema_checked_and_persisted ... ok
+test cap559_nexus_wire_multiplexes_typed_channels ... ok
+test cap554_atlas_map_lists_slices_centroids_and_growth ... ok
+test uix17_a_beaten_memory_limit_is_not_reported ... ok
+test cap560_polyglot_gateway_assistants_and_mcp ... ok
+test cap550_breakpoint_debugger_pauses_steps_edits_and_streams ... ok
+test cap552_tuner_profile_measures_trials_and_reports_infeasibility ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.44s
+
+     Running tests/request_gate.rs (target/debug/build/nexus-runtime/a6968b149cb21ec1/out/request_gate-a6968b149cb21ec1)
+
+running 1 test
+test no_route_answers_a_web_page_or_a_write_without_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.65s
+

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "125ec00d751d58428df8166c9b616cf29b0d287d3e4597eba1808c3df769e5bd",
+   "size": 1381
+  },
+  "command.txt": {
+   "sha256": "35de6ac493c4b818e4038bdb32d2e906939fe4b616459fb2f12cb0e331d85502",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "f32376a8ceaaa1b80f9d86b3d00b6c15072a84e4ad2922560ccf6d7d96b3c95e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "ee5076b58f6d0d256eaff576cf5813d79d0ff21e3258e98a68e2c58eade591a2",
+   "size": 88
+  },
+  "results/summary.txt": {
+   "sha256": "ff15ef6d57829aea72791d7f4038e52215f8760a8a73894087b028ffc9b3199e",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "534fbec8a6c53aa6afc71cbd3893453f825b4f8591a63c13384d5b0940f44de6",
+  "run_id": "2026-12-26_210531Z_runtime_7dba2ac"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7dba2ac496db1d253b9089a5efdc443401e26fd2",
+  "count_unit": "",
+  "date_utc": "2026-12-26T21:08:52Z",
+  "dirty": false,
+  "duration_s": 95.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_210852Z_claude-ui_7dba2ac",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Keyboard walk after UIX-17/23/38",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

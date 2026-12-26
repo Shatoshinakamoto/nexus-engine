@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-ui && npx vite build | tail -1 && node tests/keyboard-walk.mjs --out /tmp/x/kw | tail -15

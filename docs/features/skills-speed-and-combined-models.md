@@ -78,4 +78,4 @@ None added.
 
 ## 8. Test evidence
 
-`claude-ui/tests/{combined,measure-speed,publish-preview,p2p-workspace}.test.ts`, the browser walk (`tests/ui-smoke.mjs`), `uix17_a_beaten_memory_limit_is_not_reported`, `uix23_a_received_skill_is_asked_about_and_sent_without_a_measurement`. TESTRUNS
+`claude-ui/tests/{combined,measure-speed,publish-preview,p2p-workspace}.test.ts`, the browser walk (`tests/ui-smoke.mjs`), `uix17_a_beaten_memory_limit_is_not_reported`, `uix23_a_received_skill_is_asked_about_and_sent_without_a_measurement`. Runs: [desktop job](../../HistoryTest/runs/2026-12-26_210202Z_claude-rust_7dba2ac/RUN.md), [interface and browser tests](../../HistoryTest/runs/2026-12-26_210354Z_claude-ui_7dba2ac/RUN.md), [runtime](../../HistoryTest/runs/2026-12-26_210531Z_runtime_7dba2ac/RUN.md), [keyboard walk](../../HistoryTest/runs/2026-12-26_210852Z_claude-ui_7dba2ac/RUN.md).

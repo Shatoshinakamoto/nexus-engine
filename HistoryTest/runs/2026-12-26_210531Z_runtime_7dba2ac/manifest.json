@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f76b66c7776e863584af1e01757d8563d66c0674186b1e4e7d84d11698e1f0d",
+   "size": 1396
+  },
+  "command.txt": {
+   "sha256": "28c59f5c3530388ec6bf501ee37b3880a85edbea01a58fd9dbb8bda150fc6f1f",
+   "size": 260
+  },
+  "environment.md": {
+   "sha256": "9fe7cc40ba7a86bfa65b17366429553d357655f7878c4c7e11025adf24e972f7",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a51d281d52413f878b7bdbd8245ee6f6382b402c323563a6481ac713724e43db",
+   "size": 1976
+  },
+  "results/summary.txt": {
+   "sha256": "a6dce82ac291bf208dd98279e29962bd11c5696eabef486a831d99f986cad09f",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "509ca08a10b54fc078523ae28dfa074437c2bd6799a108a866f5f4b385488242",
+  "run_id": "2026-12-26_210354Z_claude-ui_7dba2ac"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7dba2ac496db1d253b9089a5efdc443401e26fd2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T21:05:31Z",
+  "dirty": false,
+  "duration_s": 195.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_210531Z_runtime_7dba2ac",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime tuner and request gate after UIX-17",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

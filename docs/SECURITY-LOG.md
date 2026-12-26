@@ -6,7 +6,7 @@
 - **What changed:** the parts that marking added are taken out of a PNG, WAV or GIF file, and the SHA-256 of the rest is compared with the digest that the signed mark names. The answer has `content_matches_mark`, and the window says when it is not true. `verify-file` takes 4 MiB instead of 1 MiB. The window sends the bytes of a file that the person picked, never a path.
 - **Why it is secure now:** NIST SP 800-53 SI-7 and AU-10: signature and content are both checked. A file that cannot be taken apart counts as not matching (CWE-636). All lengths are checked before use (CWE-125).
 - **Residual risk:** with a C2PA manifest in the file (a build option that is off) the answer can be "not known". Without a mark nothing can be said, and the window says so.
-- **Verification:** `a_mark_belongs_to_one_content_only` (changed, cut off and copied, three formats), `uix38_a_file_from_outside_is_checked_with_its_content` (over HTTP), `uix38_a_file_is_sent_as_bytes_for_its_mark`, `claude-ui/tests/gallery.test.ts`. TESTRUNS
+- **Verification:** `a_mark_belongs_to_one_content_only` (changed, cut off and copied, three formats), `uix38_a_file_from_outside_is_checked_with_its_content` (over HTTP), `uix38_a_file_is_sent_as_bytes_for_its_mark`, `claude-ui/tests/gallery.test.ts`. Runs: [desktop job](../HistoryTest/runs/2026-12-26_210202Z_claude-rust_7dba2ac/RUN.md), [interface and browser tests](../HistoryTest/runs/2026-12-26_210354Z_claude-ui_7dba2ac/RUN.md), [runtime](../HistoryTest/runs/2026-12-26_210531Z_runtime_7dba2ac/RUN.md).
 
 ## 2026-12-26 — Roles on a shared computer: members cannot change what the manager decides
 - **Type:** hardening
