@@ -12,16 +12,20 @@
 //! Offers of providers for a LoRA job, and the choice among them.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use ring::signature::Ed25519KeyPair;
 use serde::Serialize;
 
+use nexus_bench::decentral::unix_secs;
 use nexus_pq_sign::hybrid::Policy;
+use nexus_pq_sign::PqSigningKey;
 
 use crate::claim::{claim_holds, job_of, pick_claim, Pick, MAX_CLAIMS};
-use crate::handover::{open_statement, KeyStatement};
-use crate::ledger::Ledger;
+use crate::handover::{open_statement, seal_file, KeyStatement, Receipt};
+use crate::ledger::{Ledger, Store};
 use crate::record::{open, Body, Entry};
+use crate::replay::already_trained;
 use crate::scores::{json_files, Scores, MAX_FILE};
 use crate::select::read_capped;
 
@@ -34,6 +38,9 @@ pub struct Rules {
     pub measurers: BTreeSet<String>,
     /// When set, only these providers may get the data.
     pub providers: Option<BTreeSet<String>>,
+    /// A provider that already sent an adapter for the same training may get it again, for example because the first
+    /// adapter has expired. Such a repeat proves nothing (`replay::comparable` refuses it).
+    pub again: bool,
 }
 
 /// A claim that was left out, and why.
@@ -52,6 +59,26 @@ pub struct Chosen {
     pub claim: Vec<u8>,
     /// The signed data key statement the package is sealed to.
     pub statement: Vec<u8>,
+}
+
+/// The data of a job on its way to one provider.
+#[derive(Clone, Copy)]
+pub struct Parcel<'a> {
+    /// The own signed job record.
+    pub job: &'a [u8],
+    /// The claim the person agreed to. When another provider would get the data by now, nothing is sent.
+    pub agreed: Option<&'a str>,
+    pub data: &'a Path,
+    /// The package to write; must not exist.
+    pub out: &'a Path,
+}
+
+/// A sealed package and the choice behind it.
+#[derive(Debug, Clone)]
+pub struct Sent {
+    pub receipt: Receipt,
+    pub pick: Pick,
+    pub refused: Vec<Refused>,
 }
 
 /// Verified files of providers.
@@ -132,8 +159,15 @@ impl Offers {
         now: i64,
     ) -> (Result<Chosen, String>, Vec<Refused>) {
         let (mut good, mut refused) = (Vec::new(), Vec::new());
+        // SECURITY: a machine that already sent an adapter for this training would only have to send it again, and the
+        // repeat would prove nothing (CWE-345, `replay`).
+        let trained = already_trained(ledger, job);
         for (e, _) in self.claims.values() {
-            match self.usable(job, e, r, now) {
+            let usable = self.usable(job, e, r, now).and_then(|b| {
+                let ok = r.again || !trained.contains(&e.key);
+                ok.then_some(b).ok_or("trained_it_before".into())
+            });
+            match usable {
                 Ok(_) => good.push(e.clone()),
                 Err(reason) if reason == "other_job" => {}
                 Err(reason) => refused.push(Refused {
@@ -163,6 +197,46 @@ impl Offers {
             })
         });
         (chosen, refused)
+    }
+
+    /// Chooses the provider, seals the data of the job to its key and keeps its claim in the ledger, where the check of
+    /// the returned adapter looks it up.
+    ///
+    /// The caller must have the person's yes for this one job (NIST AC-4).
+    ///
+    /// # Errors
+    /// `choice_changed` when another claim than `s.agreed` would win now, and the codes of [`Offers::choose`],
+    /// [`seal_file`] and [`Store::import`].
+    ///
+    /// # Security
+    /// The person's yes counts for the machine they saw, not for one that came later (CWE-367). Without the claim in the
+    /// ledger there is no package either (fails closed).
+    pub fn release(
+        &self,
+        s: &Parcel<'_>,
+        store: &mut Store,
+        r: &Rules,
+        (ed, pq): (&Ed25519KeyPair, Option<&PqSigningKey>),
+        now: &str,
+        policy: Policy,
+    ) -> Result<Sent, String> {
+        let job = open(s.job, policy)?;
+        let secs = unix_secs(now).ok_or("bad_clock")?;
+        let (chosen, refused) = self.choose(&job, &store.ledger, r, secs);
+        let c = chosen?;
+        if s.agreed.is_some_and(|cid| cid != c.pick.claim_cid) {
+            return Err("choice_changed".into());
+        }
+        let receipt = seal_file(s.job, &c.statement, s.data, s.out, ed, pq, now, policy)?;
+        if let Err(e) = store.import(&c.claim) {
+            let _ = std::fs::remove_file(s.out);
+            return Err(e);
+        }
+        Ok(Sent {
+            receipt,
+            pick: c.pick,
+            refused,
+        })
     }
 }
 

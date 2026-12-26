@@ -1,0 +1,11 @@
+id: 2026-12-26_183610Z_scan_c10647e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.5
+commit: c10647e129beb5847e5200eeb8d26a47e89e123d
+machine: cloud
