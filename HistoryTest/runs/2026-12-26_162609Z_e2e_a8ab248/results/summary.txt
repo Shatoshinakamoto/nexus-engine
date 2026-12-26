@@ -1,0 +1,11 @@
+id: 2026-12-26_162609Z_e2e_a8ab248
+verdict: pass
+verdict_reason: not recorded
+passed: 234
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a8ab24804f78a48229b05b92f3995e3d5798529a
+machine: cloud

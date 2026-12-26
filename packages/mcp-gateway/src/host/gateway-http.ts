@@ -13,6 +13,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { decodeEmbeddingBlob } from '../compiler/tool-card-compiler.js';
 import { ToolArgumentValidationError } from '../security/tool-argument-validator.js';
 import { candidateSchemaPins } from '../security/schema-fingerprint.js';
+import { ContainmentError, parseContainment } from './containment.js';
 import { McpHostPool, McpServerUnavailableError, ServerConnectionOptions } from './mcp-host-pool.js';
 import { ApprovalQueue, isApprovalId } from './approvals.js';
 
@@ -86,6 +87,11 @@ export function parseGatewayConfig(env: NodeJS.ProcessEnv = process.env): Gatewa
       if (options.env !== undefined && (!options.env || typeof options.env !== 'object' || Array.isArray(options.env) ||
           Object.values(options.env).some((entry) => typeof entry !== 'string'))) {
         throw new Error(`MCP stdio server '${value.name}' env must map strings to strings`);
+      }
+      if (options.contain !== undefined) parseContainment(value.name, options.contain);
+      // SECURITY: an operator who wants every local tool contained gets a refusal, not a direct start (CWE-636).
+      else if (env.NEXUS_MCP_REQUIRE_CONTAINMENT === 'true') {
+        throw new ContainmentError(`MCP server '${value.name}': NEXUS_MCP_REQUIRE_CONTAINMENT is on and it has no contain settings`);
       }
       return { name: value.name, options: options as unknown as ServerConnectionOptions };
     }
@@ -372,6 +378,7 @@ export function createGatewayHttpHandler(
         return side_effect_level ? [{
           ...card,
           side_effect_level,
+          runs_in: pool.runsIn(card.server_name),
           embedding: card.embedding ? Array.from(decodeEmbeddingBlob(card.embedding)) : [],
         }] : [];
       });

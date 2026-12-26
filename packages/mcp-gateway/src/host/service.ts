@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { versionLine } from '../version.js';
 import { McpHostPool } from './mcp-host-pool.js';
 import { SqliteStore } from '../store/sqlite-store.js';
+import { ContainmentError } from './containment.js';
 import { ApprovalQueue } from './approvals.js';
 import { assertApprovedGatewaySchemas, assertCompleteGatewayRegistry, createGatewayHttpHandler, parseGatewayConfig } from './gateway-http.js';
 
@@ -81,7 +82,9 @@ async function main(): Promise<void> {
   process.on('SIGTERM', close);
 }
 
-void main().catch(() => {
+void main().catch((error: unknown) => {
+  // Its text is made of the server's name and fixed words, and a person cannot fix a wall they are not told about.
+  if (error instanceof ContainmentError) console.error(error.message);
   // Avoid leaking configured server URLs, commands, or credentials in startup logs.
   console.error('NEXUS MCP Gateway startup failed; check static config and upstream availability');
   process.exitCode = 1;

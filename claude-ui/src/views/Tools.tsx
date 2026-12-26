@@ -21,6 +21,7 @@ import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Inp
 import { McpStudioCard } from "../components/McpStudioCard";
 import { EmbodiedMemory } from "../components/EmbodiedMemory";
 import { RemoteHands } from "../components/RemoteHands";
+import { ServerWalls } from "../components/ServerWalls";
 import { ToolShare } from "../components/ToolShare";
 import { BrowserAgent } from "../components/BrowserAgent";
 import { DecepticonPanel } from "../components/DecepticonPanel";
@@ -504,6 +505,11 @@ function Gateway() {
     const next = { ...config, mcp: { ...config.mcp, approvalTools } };
     await saveConfig(bridge, next, ask ? `${tool} now waits for your yes (restart the gateway and the proxy to apply)` : `${tool} no longer waits for your yes (restart the gateway and the proxy to apply)`);
   };
+  // TRC-4: the gateway reads where a server runs when it starts, so a change applies after its restart.
+  const setWalls = (server: McpServerConfig) => {
+    const servers = config.mcp.servers.map((s) => (s.name === server.name ? server : s));
+    return saveConfig(bridge, { ...config, mcp: { ...config.mcp, servers } }, `${server.name}: saved where it runs (restart the gateway to apply)`);
+  };
   const remove = async (name: string) => {
     const next = {
       ...config,
@@ -549,6 +555,7 @@ function Gateway() {
                   </span>
                   <Button size="sm" variant="danger" icon="trash" label={`Remove ${s.name}`} onClick={() => void remove(s.name)} />
                 </div>
+                {s.type === "stdio" ? <ServerWalls server={s} onSave={setWalls} /> : null}
                 <div className="table-wrap" style={{ marginTop: 10 }}>
                   <table className="table">
                     <tbody>

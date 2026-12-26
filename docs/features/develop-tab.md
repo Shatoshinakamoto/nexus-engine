@@ -151,6 +151,32 @@ The user message shows only what you typed; attachments and web sources fold und
   Sentry), marked "also in ...". Browse providers also features 24 more providers from 9router's list
   (`registry/router9-providers.json`), 56 in all.
 
+### Where connector tools run, and your limit on it (2026-12-26, TRC-5)
+
+Every connector in the **Connectors** menu carries a badge. The app works it out from how the connector is started; a
+server's own description never decides it.
+
+| Badge | Meaning |
+|---|---|
+| This computer, in a sandbox | A local connector that this app starts under bubblewrap (Linux) or Seatbelt (macOS) |
+| This computer | A local connector with no such sandbox, which is every one on Windows: it can read what you can read |
+| Another service | A remote connector; the arguments of a call leave this computer |
+
+**Where tools may run** sets a limit for that chat: *Anywhere* (the default), *On this computer only*, *On this computer, in
+a sandbox only*, or *Not on this computer*. A connector outside the limit is switched off, and the model is not told
+about its tools. The limit also goes with every request: the desktop core (`claude-rust/core/src/tool_place.rs`) works the
+place out again and refuses with a reason before it starts a program, contacts a service or opens a dialog. An unknown
+limit is refused. The approval dialog, the running line and the finished call name the place too.
+
+What it does not do:
+
+- It is a limit you put on your own chat, not a defence against a changed app window. The approval of each call stays.
+- Each chat keeps its own limit until the app closes. After a restart it is *Anywhere* again.
+- "Sandbox" here means the sandbox around local connectors. It is not a virtual machine: the program shares your kernel, and
+  has the network if you allowed it. For containers and virtual machines see
+  [contained-mcp-servers.md](contained-mcp-servers.md); those are servers of the MCP gateway, not of this menu.
+- Tools that run on another person's machine are chosen in the P2P-AI network, not here.
+
 ### Local connectors: npx and uvx servers on this computer (2026-12-06, DEV-36)
 
 Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as programs on the computer
@@ -165,7 +191,8 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
 - **Save** asks in a native dialog that shows every argument, key name, the shared folder, the network setting and
   the isolation. The first start in each app run asks again (unless you just saved it); **Check tools** starts it and
   lists its tools. Each tool call asks, like a remote connector's.
-- In a Develop chat the local connector appears in the Connectors menu ("local program; you approve each call").
+- In a Develop chat the local connector appears in the Connectors menu ("you approve each call"), with
+  a badge that says where it runs.
 - **Isolation.** On Linux with bubblewrap (`/usr/bin/bwrap`) the program sees the system read-only, a home
   folder that is empty but for the program folders on your PATH (read-only, for example `~/.cargo`, without its
   credential files) and a fresh `/tmp`; it can change only its own folder (`<data>/local-connectors/<id>`) and the folder you
@@ -460,6 +487,7 @@ Whisper model folder installed; without one it answers "no speech backend" and t
 | GitHub token misuse or a different host | Requests are built only for `https://api.github.com/repos/…` and re-checked before sending; owner/name, ref and path are allow-listed (no `..`); the token is read from the key store and sent only there; no redirects; 5,000 tree entries, 512 KiB a file, binary files refused | CWE-918, CWE-22, CWE-522, NIST IA-5 |
 | A model links repositories to read later | `repos` is person-only in the shell, like instructions and knowledge | NIST AC-6, OWASP LLM01 |
 | A connector (remote MCP server) or its tool descriptions carry instructions ("tool poisoning") | Tool descriptions are cut to one line of 100 characters in the system prompt and labelled as hints; results are fenced (fence longer than any backtick run) and labelled data; only switched-on connectors and listed tools are accepted; at most 3 calls a reply, 4 rounds a message | OWASP LLM01/LLM06, CWE-20, CWE-400 |
+| A tool runs somewhere the person did not expect | The core works out the place (sandbox, this computer, another service) and shows it in the dialog; the chat's limit is checked there before any start, contact or dialog; an unknown limit is refused | NIST AC-6, SC-7, CWE-636, CWE-451 |
 | A model runs connector tools the person did not want | Every `mcp.call` asks in a native dialog showing connector, tool and arguments; the audit log keeps host and tool only (no arguments or results) | NIST AC-6, AU-2, CWE-862, CWE-359 |
 | Sign-in tokens stolen or misdirected | OAuth 2.1: PKCE S256 required, `state` compared in constant time, `resource` indicator (RFC 8707) bound to the connector address, redirect to `127.0.0.1` on a random port, listener accepts loopback peers only and only `GET /callback`, 5-minute limit; every metadata, registration and token endpoint must be https and resolve to public addresses; tokens stored in the key store as `mcp-oauth.<id>`, refreshed when stale, never shown to the page | RFC 9700, RFC 8252, CWE-352, CWE-522, CWE-918, NIST IA-5 |
 | The sign-in opener is misused to launch other programs | `open_sign_in_page` opens only https addresses with no credentials, no leading `-` and no control characters, and only after the person allowed the sign-in dialog | CWE-88, CWE-601 |
@@ -655,6 +683,9 @@ Providers and connectors (DEV-30..32): [Rust 220/220](../../HistoryTest/runs/202
 Connectors (DEV-25..28): [Rust 212/212](../../HistoryTest/runs/2026-12-06_053943Z_claude-rust_af139a2/RUN.md),
 [UI 282/282](../../HistoryTest/runs/2026-12-06_053959Z_claude-ui_af139a2/RUN.md),
 [preview click-through 20/20](../../HistoryTest/runs/2026-12-06_054122Z_claude-ui-develop-preview_af139a2/RUN.md).
+
+Where connector tools run (TRC-5): [Page: 811 tests and the browser check](../../HistoryTest/runs/2026-12-26_174350Z_claude-ui_7858a7c/RUN.md),
+[desktop core and packaging tests](../../HistoryTest/runs/2026-12-26_174651Z_claude-rust_7858a7c/RUN.md).
 
 Dictation (DEV-29): [Rust 240/240](../../HistoryTest/runs/2026-12-06_204222Z_claude-rust_1288574/RUN.md),
 [UI 312/312](../../HistoryTest/runs/2026-12-06_204227Z_claude-ui_1288574/RUN.md),

@@ -26,6 +26,7 @@ import { createCommunityDemo, DEMO_ATLAS_CID, DEMO_LORA_CID, DEMO_SHARE_CID } fr
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
+import { placeAllowed, toolPlace } from "../lib/toolPlaces";
 import { encodeWav, toBase64 } from "../lib/voice";
 import type {
   AuditEntry,
@@ -56,6 +57,9 @@ function demoDeltaMs(): number {
 }
 
 
+/** The preview acts like a Linux computer with bubblewrap; the shell's sentence is shortened here (tool_place.rs). */
+const DEMO_ISOLATION = "bubblewrap" as const;
+const DEMO_PLACE_REFUSED = "This connector runs outside the place this chat's tools may use.";
 const NOW = Date.now();
 const LABELS: Record<ServiceId, string> = { proxy: "NEXUS Proxy", runtime: "NEXUS Runtime", gateway: "MCP Gateway", ollama: "Ollama" };
 
@@ -2088,7 +2092,7 @@ export function createMockBridge(): Bridge {
         return delay(readLinkDemo(link));
       },
       async list() {
-        return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: "bubblewrap" as const, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });
+        return delay({ ok: true as const, enabled: demoConnections.enabled, isolation: DEMO_ISOLATION, items: demoLocal.map((c) => ({ ...c, running: demoLocalRunning.has(c.id) })) });
       },
       async save(connector) {
         // The real shell checks the command line (no shells, sudo or inline code) and asks in a native dialog.
@@ -2114,7 +2118,8 @@ export function createMockBridge(): Bridge {
       },
     },
     mcp: {
-      async tools(id) {
+      async tools(id, place) {
+        if (!placeAllowed(place ?? "any", toolPlace(id, DEMO_ISOLATION))) return delay({ ok: false as const, error: DEMO_PLACE_REFUSED, code: "E_BAD_REQUEST" as const });
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
         if (id.startsWith("stdio-")) {
           if (!demoLocal.some((c) => c.id === id)) return delay({ ok: false as const, error: "Unknown connector.", code: "E_BAD_REQUEST" as const });
@@ -2126,7 +2131,8 @@ export function createMockBridge(): Bridge {
         if (demoNeedsSignIn(c) && !demoSignedIn.has(id)) return delay({ ok: false as const, error: "This connector needs you to sign in (or a valid key).", code: "E_SIGN_IN" as const });
         return delay({ ok: true as const, tools: DEMO_MCP_TOOLS });
       },
-      async call(id, tool, args) {
+      async call(id, tool, args, place) {
+        if (!placeAllowed(place ?? "any", toolPlace(id, DEMO_ISOLATION))) return delay({ ok: false as const, error: DEMO_PLACE_REFUSED, code: "E_BAD_REQUEST" as const });
         if (!demoConnections.enabled) return delay({ ok: false as const, error: "Connections are off. Switch them on in Connections first.", code: "E_PRIVACY_LOCK" as const });
         const local = demoLocal.find((x) => x.id === id);
         if (local) {

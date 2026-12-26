@@ -1,0 +1,11 @@
+id: 2026-12-26_142835Z_mcp-containment_4ca4e65
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 132
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 18.2
+commit: 4ca4e65489bc142ff481b0dd064d5f90eccb6d49
+machine: cloud

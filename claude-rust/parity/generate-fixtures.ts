@@ -430,6 +430,17 @@ const ASK_INPUTS: unknown[] = [
   { mcp: { ...ASK_MCP, approvalTools: Array.from({ length: 512 }, () => "fs:rm") } },
   { mcp: { approvalTools: ["fs:rm"] } },
 ];
+// TRC-4 contained tool servers: every key, every refusal, and strict defaults left out of the saved form.
+const boxed = (contain: unknown) => ({ mcp: { servers: [{ name: "n", type: "stdio", command: "node", args: ["/w/s.js"], env: {}, contain }], allowedTools: ["n:t"], toolPolicies: { "n:t": "write" } } });
+const IMG = { with: "docker", image: "node:22-alpine" };
+const FULL = { cpus: 4, memory_mb: 2048, runtime: "krun", folders: [{ path: "/w", write: true }, { path: "C:\\data", write: false }], network: true, image: `ghcr.io/a/b:1@sha256:${"a".repeat(64)}`, with: "podman" };
+ASK_INPUTS.push(
+  ...[IMG, FULL, { ...IMG, network: false, folders: [] }, { with: "bubblewrap", folders: [{ path: "/w" }] }, null, [], "docker", {}, { with: "none" }, { with: "docker" }, { ...IMG, image: "-v" },
+    { ...IMG, image: 5 }, { ...IMG, privileged: true }, { ...IMG, network: "yes" }, { ...IMG, folders: {} }, { ...IMG, folders: Array(9).fill({ path: "/a" }) }, { ...IMG, folders: ["/a"] },
+    { ...IMG, folders: [{ path: "/a", mode: 1 }] }, { ...IMG, folders: [{ path: "a" }] }, { ...IMG, folders: [{ path: "/a,target=/etc" }] }, { ...IMG, folders: [{ path: "/a\u202eb" }] },
+    { ...IMG, folders: [{ path: "/a", write: 1 }] }, { ...IMG, folders: [{}] }, { ...IMG, runtime: "runc" }, { ...IMG, memory_mb: 63 }, { ...IMG, memory_mb: 64.0, cpus: 1 }, { ...IMG, memory_mb: 99.5 },
+    { ...IMG, cpus: 65 }, { ...IMG, cpus: "2" }, { with: "bubblewrap", image: "x" }, { with: "bubblewrap", cpus: 1 }].map(boxed),
+);
 for (const input of ASK_INPUTS) {
   const r = validateConfig(input);
   out.validateConfig.push(r.ok ? { input, ok: true, config: r.config } : { input, ok: false, error: r.error });
@@ -468,6 +479,18 @@ for (const [a, b] of [[[], ["fs:rm"]], [["fs:rm", "fs:write_file"], ["fs:rm"]], 
   const r = validateConfig({ ...frozenEraDefault(), mcp: { ...ASK_MCP, allowedTools: ["fs:read"], approvalTools: ["fs:rm"] } });
   if (!r.ok) throw new Error(r.error);
   out.configChanges.push({ prev, next: r.config, changes: configChanges(prev, r.config) });
+}
+
+{
+  // TRC-4: a new contained server, one more hole in the walls, and no walls any more.
+  const conf = (contain?: unknown) => {
+    const r = validateConfig({ ...frozenEraDefault(), ...boxed(contain) });
+    if (!r.ok) throw new Error(r.error);
+    return r.config;
+  };
+  for (const [prev, next] of [[frozenEraDefault(), conf(IMG)], [conf(IMG), conf(FULL)], [conf(FULL), conf(undefined)], [conf(undefined), conf(IMG)]] as const) {
+    out.configChanges.push({ prev, next, changes: configChanges(prev, next) });
+  }
 }
 
 // Endpoints.
@@ -898,6 +921,14 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
       }
     }
   }
+}
+// TRC-4 launch case: the walls go to the gateway unchanged.
+{
+  const r = validateConfig({ services: { gateway: { enabled: true } }, ...boxed(FULL) });
+  if (!r.ok) throw new Error(r.error);
+  const gatewayToken = "t".repeat(64);
+  const result = buildLaunchPlan(r.config, "gateway", PATHS[0], { gatewayToken }, false);
+  launchCases.push({ config: r.config, service: "gateway", paths: PATHS[0], preview: false, token: gatewayToken, result });
 }
 // CSH-PC-3b launch cases (fixed values, no seeded choices): a data folder chosen with `--nexus-data-dir` gives the
 // runtime, and only the runtime, its own publisher key folder and peer swarm (SWM-20); the usual data folder sets

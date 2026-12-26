@@ -14,6 +14,7 @@
  *           host, key handling; see github_bridge.rs / web_bridge.rs / remote_chat_bridge.rs). File text is added
  *           as fenced data (lib/develop fileBlock). Repository names are pre-checked here with the same pattern
  *           as the shell for a clear message (CWE-20).
+ *           Each connector says where its tools run; the chat's limit on that is enforced by the shell (tool_place.rs).
  * Attribution: Claude desktop connectors menu and "Add from GitHub" (Anthropic). Ideas only; see CREDITS.md.
  */
 
@@ -23,7 +24,8 @@ import type { DevProject } from "../../bridge/develop-types";
 import { useBridge } from "../../lib/bridge-context";
 import { navigate, toast, useAsync } from "../../lib/store";
 import { normalizeRepo, remoteModelId, repoHostLabel, type ConnectorTools } from "../../lib/develop";
-import { Badge, Button, Callout, Card, Input, Switch } from "../ui";
+import { PLACE_LIMITS, placeAllowed, placeBadge, toolPlace, type PlaceLimit } from "../../lib/toolPlaces";
+import { Badge, Button, Callout, Card, Input, Select, Switch } from "../ui";
 import { Icon } from "../Icon";
 
 /** Most files added from GitHub to one message, and most bytes of one file. */
@@ -33,7 +35,7 @@ export const MAX_GITHUB_FILES = 4;
 const modelCache = new Map<string, string[]>();
 
 /** The saved Connections and the models of each chat connection (Develop's model picker). */
-export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; remote: { value: string; label: string }[]; hasSearch: boolean; loading: boolean } {
+export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; remote: { value: string; label: string }[]; hasSearch: boolean; isolation: string; loading: boolean } {
   const bridge = useBridge();
   const r = useAsync(async () => {
     const l = await bridge.connections.list();
@@ -54,7 +56,7 @@ export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; r
     // shell's local runner, and baseUrl only names the program for display (it is never contacted).
     const local = await bridge.localMcp.list();
     const locals: ConnectionInfo[] = local.ok ? local.items.map((c) => ({ id: c.id, name: c.name, kind: "mcp" as const, baseUrl: `local:${c.argv[0] ?? ""}`, secret: null })) : [];
-    return { ok: true as const, data: { enabled: l.enabled, items: [...l.items, ...locals], remote } };
+    return { ok: true as const, data: { enabled: l.enabled, items: [...l.items, ...locals], remote, isolation: local.ok ? local.isolation : "none" } };
   }, []);
   const d = r.data;
   return {
@@ -62,6 +64,7 @@ export function useConnections(): { enabled: boolean; items: ConnectionInfo[]; r
     items: d?.items ?? [],
     remote: d?.remote ?? [],
     hasSearch: (d?.items ?? []).some((c) => c.kind === "searxng" || c.kind === "brave"),
+    isolation: d?.isolation ?? "none",
     loading: r.loading,
   };
 }
@@ -71,9 +74,10 @@ const toolCache = new Map<string, ConnectorTools["tools"]>();
 
 /**
  * The tools of the connectors switched on for a chat. Connectors that fail to list (for example, not signed in)
- * are left out and named in `failed`, so the chat can say why.
+ * are left out and named in `failed`, so the chat can say why. Connectors outside the chat's limit are left out too, so
+ * the model never sees their tools; the shell gets the limit and refuses them itself.
  */
-export function useConnectorTools(conns: ReturnType<typeof useConnections>, on: string[]): { connectors: ConnectorTools[]; failed: { name: string; error: string }[] } {
+export function useConnectorTools(conns: ReturnType<typeof useConnections>, on: string[], limit: PlaceLimit): { connectors: ConnectorTools[]; failed: { name: string; error: string }[] } {
   const bridge = useBridge();
   const [state, setState] = useState<{ connectors: ConnectorTools[]; failed: { name: string; error: string }[] }>({ connectors: [], failed: [] });
   const key = on.join(",");
@@ -83,10 +87,10 @@ export function useConnectorTools(conns: ReturnType<typeof useConnections>, on: 
       const connectors: ConnectorTools[] = [];
       const failed: { name: string; error: string }[] = [];
       if (conns.enabled) {
-        for (const c of conns.items.filter((x) => x.kind === "mcp" && on.includes(x.id))) {
+        for (const c of conns.items.filter((x) => x.kind === "mcp" && on.includes(x.id) && placeAllowed(limit, toolPlace(x.id, conns.isolation)))) {
           let tools = toolCache.get(c.id);
           if (!tools) {
-            const r = await bridge.mcp.tools(c.id);
+            const r = await bridge.mcp.tools(c.id, limit);
             if (!r.ok) {
               failed.push({ name: c.name, error: r.error });
               continue;
@@ -103,7 +107,7 @@ export function useConnectorTools(conns: ReturnType<typeof useConnections>, on: 
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, conns.enabled, conns.items]);
+  }, [key, limit, conns.enabled, conns.items, conns.isolation]);
   return state;
 }
 
@@ -123,6 +127,9 @@ export interface ConnectorsMenuProps {
   /** Connector ids switched on for this chat, and the switch. */
   mcpOn: string[];
   setMcp: (id: string, on: boolean) => void;
+  /** Where this chat's tools may run, and the choice. */
+  limit: PlaceLimit;
+  setLimit: (v: PlaceLimit) => void;
   /** Connectors that could not list their tools. */
   mcpFailed: { name: string; error: string }[];
   onClose: () => void;
@@ -168,18 +175,32 @@ export function ConnectorsMenu(p: ConnectorsMenuProps) {
             Add files
           </Button>
         </div>
+        {p.conns.items.some((c) => c.kind === "mcp") ? (
+          <div className="dev-connector-row">
+            <Icon name="shield" size={15} />
+            <span>
+              <strong>Where tools may run</strong>
+              <span className="muted"> in this chat</span>
+            </span>
+            <Select title="A call to a tool outside this place is refused before anything starts." aria-label="Where tools may run" value={p.limit} onChange={(e) => p.setLimit(e.target.value as PlaceLimit)} options={PLACE_LIMITS} />
+          </div>
+        ) : null}
         {p.conns.items
           .filter((c) => c.kind === "mcp")
           .map((c) => {
             const fail = p.mcpFailed.find((f) => f.name === c.name);
+            const place = toolPlace(c.id, p.conns.isolation);
+            const badge = placeBadge(place);
+            const allowed = placeAllowed(p.limit, place);
             return (
               <div className="dev-connector-row" key={c.id}>
                 <Icon name="zap" size={15} />
                 <span>
                   <strong>{c.name}</strong>
-                  <span className="muted"> {fail ? `not ready: ${fail.error}` : c.id.startsWith("stdio-") ? "local program; you approve each call" : "connector tools; you approve each call"}</span>
+                  <span className="muted"> {!allowed ? "off: it runs outside the place you chose" : fail ? `not ready: ${fail.error}` : "you approve each call"}</span>{" "}
+                  <Badge tone={badge.tone}>{badge.text}</Badge>
                 </span>
-                <Switch label={`Use ${c.name}`} checked={p.mcpOn.includes(c.id)} disabled={!p.conns.enabled} onChange={(v) => p.setMcp(c.id, v)} />
+                <Switch label={`Use ${c.name}`} checked={allowed && p.mcpOn.includes(c.id)} disabled={!p.conns.enabled || !allowed} onChange={(v) => p.setMcp(c.id, v)} />
               </div>
             );
           })}

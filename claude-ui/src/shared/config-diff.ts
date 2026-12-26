@@ -22,7 +22,7 @@
  * Dependencies: ./canonical.
  */
 
-import type { DesktopConfig, McpServerConfig, ToolRisk } from "../bridge/types";
+import type { DesktopConfig, McpContain, McpServerConfig, ToolRisk } from "../bridge/types";
 import { canonicalJson } from "./canonical";
 
 export interface ConfigChange {
@@ -43,7 +43,23 @@ const GUARD_KEYS = ["failure_loop_guard", "strict_schema_validation", "require_f
 const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
 
 function describeServer(s: McpServerConfig): string {
-  return s.type === "stdio" ? `${s.command} ${s.args.join(" ")}`.trim() : s.url;
+  if (s.type !== "stdio") return s.url;
+  const line = `${s.command} ${s.args.join(" ")}`.trim();
+  return s.contain ? `${line} (${describeContain(s.contain)})` : line;
+}
+
+/** What walls a tool server gets, in words a person can judge: every hole in them is named (CWE-451). */
+export function describeContain(c: McpContain): string {
+  const parts = [`contained with ${c.with}${c.image ? `, image ${c.image}` : ""}${c.runtime ? `, runtime ${c.runtime}` : ""}`];
+  parts.push(c.network ? "may use the network" : "no network");
+  if (!c.folders) parts.push("no folders of this computer");
+  for (const f of c.folders ?? []) parts.push(`${f.write ? "may change" : "may read"} ${f.path}`);
+  return parts.join("; ");
+}
+
+/** SECURITY: said whenever a change takes the walls away, or a wall's loss would read like any other edit. */
+function wallLost(old: McpServerConfig, s: McpServerConfig): string {
+  return old.type === "stdio" && old.contain && !(s.type === "stdio" && s.contain) ? " (no longer contained: runs directly on this computer)" : "";
 }
 
 /**
@@ -99,7 +115,7 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
   for (const [key, s] of after) {
     const old = before.get(key);
     if (!old) add(`mcp.servers.${s.name}`, `New tool server ${s.name}: ${describeServer(s)}`, true);
-    else if (!same(old, s)) add(`mcp.servers.${s.name}`, `Tool server ${s.name} changed: ${describeServer(s)}`, true);
+    else if (!same(old, s)) add(`mcp.servers.${s.name}`, `Tool server ${s.name} changed: ${describeServer(s)}${wallLost(old, s)}`, true);
   }
   for (const [key, s] of before) if (!after.has(key)) add(`mcp.servers.${s.name}`, `Tool server ${s.name} removed`);
 

@@ -42,6 +42,21 @@ stderr is discarded rather than copied into Gateway logs; troubleshoot the serve
 separately without exposing secrets. The tool risk policy is operator-owned; upstream MCP descriptions or request
 fields do not grant write/destructive permission.
 
+### Servers behind a wall (since 2026-12-26)
+
+A `stdio` entry may carry `contain`, which starts the server in Docker, Podman or Bubblewrap instead of directly on this
+computer, without network and without folders unless you name them:
+
+```bash
+export NEXUS_MCP_SERVERS='[{"name":"filesystem","options":{"type":"stdio","command":"node","args":["/opt/mcp/filesystem-server.js"],
+  "contain":{"with":"docker","image":"node:22-alpine","folders":[{"path":"/opt/mcp"}]}}}]'
+export NEXUS_MCP_REQUIRE_CONTAINMENT=true   # optional: refuse to start while any stdio server has no wall
+```
+
+A wrong setting, a missing program or a missing image stops the server; it never starts without its wall instead. `GET
+/v1/tools` says `runs_in` (`host`, `container`, `vm`, `remote`) for every tool. Every key and the threat model:
+[features/contained-mcp-servers.md](features/contained-mcp-servers.md).
+
 ### Owner approvals ("ask the owner", backend idea 11, since 2026-11-24)
 
 Any allowed tool can wait for the owner instead of running at once (read-only tools too since 2026-12-22, for

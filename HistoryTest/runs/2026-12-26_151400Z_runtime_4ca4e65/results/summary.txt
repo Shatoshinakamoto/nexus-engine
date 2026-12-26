@@ -1,0 +1,11 @@
+id: 2026-12-26_151400Z_runtime_4ca4e65
+verdict: partial
+verdict_reason: not recorded
+passed: 1905
+failed: 5
+skipped: 111
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4ca4e65489bc142ff481b0dd064d5f90eccb6d49
+machine: cloud

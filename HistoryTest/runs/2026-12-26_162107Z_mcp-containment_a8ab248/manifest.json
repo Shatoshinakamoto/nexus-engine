@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "05ad2e1ff2b647609a9d43e92a7043f91bc98cd2a3e86a61d9c9e0c48a39caf1",
+   "size": 1476
+  },
+  "command.txt": {
+   "sha256": "fb15cf0d6f7c768ace96c6b461ddb122fe3eb37d98e8e745afa4b74f9fbcc117",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "c77722d7fe2585b4ad3ff9f11976a7a7b436713d9b28327f464a8561495914bb",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "be720f2163701ae27f7c209a22b4d7ed611ff73a0719c65e8c00c32c7abe82d4",
+   "size": 33212
+  },
+  "results/summary.txt": {
+   "sha256": "72c617fae910edc1a8f5b4e8cf95e20de33cd01f84452e378511d497842dfae0",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "282cf0dd2a8ac6d5e511a245a7bbf3b6930ca3f3a0478f9bba443c8d488e117d",
+  "run_id": "2026-12-26_154154Z_e2e_e64f10d"
+ },
+ "run": {
+  "area": "mcp-containment",
+  "branch_or_pr": "596",
+  "collected_utc": "",
+  "commit": "a8ab24804f78a48229b05b92f3995e3d5798529a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T16:21:07Z",
+  "dirty": false,
+  "duration_s": 12.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_162107Z_mcp-containment_a8ab248",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 135,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build peer sandboxes and tool controls",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MCP gateway suite with reasons for a failed contained start",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
