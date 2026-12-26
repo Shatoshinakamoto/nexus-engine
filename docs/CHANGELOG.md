@@ -1,4 +1,4 @@
-## 2026-12-26 - Open sweep and runtime rows finished: shared-prefix speed-up, several answers per prompt, ONNX and whisper.cpp files
+## 2026-12-26 - Open sweep and runtime rows: shared-prefix speed-up, several answers per prompt, ONNX and whisper.cpp files
 
 ### Added
 - `POST /v1/nexus/alternatives` ([page](features/alternatives.md)): up to eight answers to one prompt, read once and
@@ -32,6 +32,9 @@
 ### Roadmaps
 - Sweep modes, latency, native formats, Rubik's cube runtime and runtime methods: rows checked against the code and
   closed with their test, or marked with what they wait for.
+  Partial, because the row promises more than is built or measured: `RTM-13` (three answers cost 3.1 times one, goal
+  below 1.5), `RTM-15` (no planner station), `NFL-7` (no FLUX folders), `NFL-3` and `RCR-7` (large models on the PC) and
+  `RCR-12` (batched Whisper decoding measured at 1.13x, not built).
 
 Run: [`2026-12-26_175528Z_runtime_920c0dd`](../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md).
 

@@ -1,6 +1,6 @@
 # Several answers to one prompt (`/v1/nexus/alternatives`)
 
-Row `RTM-13` of the [runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md). Built 2026-12-26.
+Row `RTM-13` of the [runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md). Built 2026-12-26; the row stays partial, because three answers cost 3.1 times one and its goal is below 1.5.
 
 ## 1. Overview
 
