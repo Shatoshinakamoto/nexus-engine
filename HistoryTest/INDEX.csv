@@ -2832,7 +2832,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_144923Z_runtime_1f7120b,2026-12-26T14:49:23Z,runtime,1f7120b,,cloud container,pass,102,0,3,"nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space"
 2026-12-26_145318Z_runtime_6bc547f,2026-12-26T14:53:18Z,runtime,6bc547f,,cloud container,pass,5,0,0,"nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it"
 2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
+2026-12-26_150133Z_claude-rust_2ccec09,2026-12-26T15:01:33Z,claude-rust,2ccec09,,user PC (Windows),pass,24,0,0,Choose your IDE on Windows: 24 tests and a real start of a stand-in program
+2026-12-26_150906Z_claude-rust_dd4477c,2026-12-26T15:09:06Z,claude-rust,dd4477c,,user PC (Windows),partial,726,17,4,"Sharing folder, waiting notes and secret check on Windows: core library"
+2026-12-26_150906Z_claude-rust_dd4477c-2,2026-12-26T15:09:06Z,claude-rust,dd4477c,,user PC (Windows),pass,219,0,,"Command line for outside agents, secret list, share packages and category database on Windows"
 2026-12-26_151400Z_runtime_4ca4e65,2026-12-26T15:14:00Z,runtime,4ca4e65,,cloud container,partial,1905,5,111,"nexus-runtime integration tests, debug build"
+2026-12-26_152115Z_claude-rust_28b1a30,2026-12-26T15:21:15Z,claude-rust,28b1a30,,cloud container,pass,826,0,20,"Core library with the chooser, the hand-off folder and the secret check"
+2026-12-26_152115Z_claude-ui_28b1a30,2026-12-26T15:21:15Z,claude-ui,28b1a30,,cloud container,pass,1085,0,2,"Window: type check, unit tests, build and the browser test"
 2026-12-26_152648Z_distil_51adf66,2026-12-26T15:26:48Z,distil,51adf66,,cloud container,pass,2381,0,23,"After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs"
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
 2026-12-26_162107Z_mcp-containment_a8ab248,2026-12-26T16:21:07Z,mcp-containment,a8ab248,596,cloud container,pass,135,0,0,MCP gateway suite with reasons for a failed contained start
