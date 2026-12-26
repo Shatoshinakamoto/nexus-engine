@@ -510,10 +510,12 @@ impl Bridge {
         let Some(body) = call.body.as_ref().filter(|b| b.is_object()) else {
             return Ok(Ok(answer));
         };
-        let send = |body: Value| {
+        let send = |body: Value| async move {
             let mut req = HttpRequest::new(port, call.method, call.path.clone(), Some(body));
             req.timeout = Duration::from_millis(LONG_CALL_TIMEOUT_MS);
-            self.exchange("proxy.held", req)
+            // The first try carried the proxy's token (if one is saved), so the repeat needs it too.
+            self.add_proxy_token(&mut req).await;
+            self.exchange("proxy.held", req).await
         };
         match action {
             "toolsExecute" => {

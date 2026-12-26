@@ -1,0 +1,136 @@
+
+> @nexus-engine/nexus-cli@0.1.0 test
+> npx tsx --test tests/nexus-cli.test.ts
+
+TAP version 13
+# === NEXUS Engine Runtime Status ===
+# Database Path: [REDACTED:hostname]/wtm/packages/nexus-cli/test_cli_state.db
+# --- Persistent Store Summary (SQLite) ---
+# Database file does not exist yet (not created by read-only status check).
+# --- Proxy Health Check ---
+# Connecting to: http://127.0.0.1:11435/health
+# (node:3961) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Airlock Structural Extraction (F-08, F-16)
+    # Subtest: should extract line slices 1-indexed inclusive
+    ok 1 - should extract line slices 1-indexed inclusive
+      ---
+      duration_ms: 19.031416
+      type: 'test'
+      ...
+    # Subtest: should extract JSONPath fields
+    ok 2 - should extract JSONPath fields
+      ---
+      duration_ms: 0.480658
+      type: 'test'
+      ...
+    # Subtest: should extract markdown sections
+    ok 3 - should extract markdown sections
+      ---
+      duration_ms: 14.769064
+      type: 'test'
+      ...
+    1..3
+ok 1 - Airlock Structural Extraction (F-08, F-16)
+  ---
+  duration_ms: 35.251958
+  type: 'suite'
+  ...
+# Status: OFFLINE (Proxy not running on http://127.0.0.1:11435)
+# Successfully registered 1 tool(s) under server 'fs-server':
+# ┌─────────┬─────────────────────┬───────────┬───────────────────────────────────┬────────────┬────────────────────────┐
+# │ (index) │ ID                  │ Name      │ Signature                         │ Level      │ Purpose                │
+# ├─────────┼─────────────────────┼───────────┼───────────────────────────────────┼────────────┼────────────────────────┤
+# │ 0       │ 'fs-server:fs_read' │ 'fs_read' │ 'fs_read([path]: string): object' │ 'readonly' │ 'Reads file from disk' │
+# └─────────┴─────────────────────┴───────────┴───────────────────────────────────┴────────────┴────────────────────────┘
+# === Hybrid Tool Routing Results for query: "read file" ===
+# Top 1 tool(s) selected:
+# ┌─────────┬──────┬─────────────────────┬──────────┬──────────┬──────────┬───────────────────────────────────┬────────────┬────────────────────────┐
+# │ (index) │ Rank │ ID                  │ Score    │ BM25     │ Vector   │ Signature                         │ Level      │ Purpose                │
+# ├─────────┼──────┼─────────────────────┼──────────┼──────────┼──────────┼───────────────────────────────────┼────────────┼────────────────────────┤
+# │ 0       │ 1    │ 'fs-server:fs_read' │ '0.8655' │ '1.0000' │ '0.6158' │ 'fs_read([path]: string): object' │ 'readonly' │ 'Reads file from disk' │
+# └─────────┴──────┴─────────────────────┴──────────┴──────────┴──────────┴───────────────────────────────────┴────────────┴────────────────────────┘
+# === Task State Graph (Session: ALL) ===
+# Nodes Count: 0 | Edges Count: 0
+# No task nodes found.
+# === Data Airlock Artifact Query ===
+# Artifact ID: art-12345
+# Tool Name:   test_tool
+# Byte Size:   26 bytes
+# Structure:   {"kind":"json"}
+# Query:       $.message
+# --- Matched Slice ---
+# hello airlock
+# Provenance: artifact://art-12345 (tool: test_tool)
+# === NEXUS Engine Runtime Status ===
+# Database Path: [REDACTED:hostname]/wtm/packages/nexus-cli/does_not_exist_cli_test.db
+# --- Persistent Store Summary (SQLite) ---
+# Database file does not exist yet (not created by read-only status check).
+# --- Proxy Health Check ---
+# Connecting to: http://127.0.0.1:11435/health
+# Subtest: CLI Commands Integration (F-16)
+    # Subtest: should execute status command against test DB
+    ok 1 - should execute status command against test DB
+      ---
+      duration_ms: 75.053092
+      type: 'test'
+      ...
+    # Subtest: should register tools and route tools via CLI functions
+    ok 2 - should register tools and route tools via CLI functions
+      ---
+      duration_ms: 231.282978
+      type: 'test'
+      ...
+    # Subtest: should inspect task graph and query airlock via CLI functions
+    ok 3 - should inspect task graph and query airlock via CLI functions
+      ---
+      duration_ms: 11.174664
+      type: 'test'
+      ...
+# Status: OFFLINE (Proxy not running on http://127.0.0.1:11435)
+# === Data Airlock Artifact Query ===
+# Artifact ID: art-12345
+# Tool Name:   test_tool
+# Byte Size:   26 bytes
+# Structure:   {"kind":"json"}
+# Query:       regex:(a+)+
+    # Subtest: supports === Header === sections, avoids creating DBs on read-only calls, and enforces ms/0 TTLs + ReDoS guards
+    ok 4 - supports === Header === sections, avoids creating DBs on read-only calls, and enforces ms/0 TTLs + ReDoS guards
+      ---
+      duration_ms: 54.525017
+      type: 'test'
+      ...
+    1..4
+ok 2 - CLI Commands Integration (F-16)
+  ---
+  duration_ms: 374.352484
+  type: 'suite'
+  ...
+# Subtest: CLI HTTP benchmark integration
+    # Subtest: measures local streaming requests, preserves reports, and fails honestly
+    ok 1 - measures local streaming requests, preserves reports, and fails honestly
+      ---
+      duration_ms: 43162.081743
+      type: 'test'
+      ...
+    # Subtest: tools catalog, multi-runtime tools add (npx/uvx/binary), SQLite registration, and registry generate --check work safely
+    ok 2 - tools catalog, multi-runtime tools add (npx/uvx/binary), SQLite registration, and registry generate --check work safely
+      ---
+      duration_ms: 5735.210019
+      type: 'test'
+      ...
+    1..2
+ok 3 - CLI HTTP benchmark integration
+  ---
+  duration_ms: 48897.663925
+  type: 'suite'
+  ...
+1..3
+# tests 9
+# suites 3
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53246.845934
