@@ -698,27 +698,39 @@ pub fn gqa_attention_step(
 
     let group_size = num_q_heads / num_kv_heads;
     let scale = 1.0 / (head_dim as f32).sqrt();
-    let mut scores = vec![0.0f32; seq_len];
+    // LAT-10: group-shared KV loads — each key and value row is read once per KV group and
+    // applied across all query heads in that group. Per-head arithmetic and accumulation order
+    // stay bit-identical to scoring each query head separately.
+    let mut scores = vec![0.0f32; group_size * seq_len];
 
-    for qh in 0..num_q_heads {
-        let kvh = qh / group_size;
-        let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
-
-        for (t, score) in scores.iter_mut().enumerate() {
+    for kvh in 0..num_kv_heads {
+        let q_start = kvh * group_size;
+        for t in 0..seq_len {
             let k_off = t * kv_stride + kvh * head_dim;
             let k_slice = &k_cache[k_off..k_off + head_dim];
-            *score = dot_f32_dispatch(q_slice, k_slice) * scale;
+            for g in 0..group_size {
+                let qh = q_start + g;
+                let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
+                scores[g * seq_len + t] = dot_f32_dispatch(q_slice, k_slice) * scale;
+            }
         }
 
-        softmax_inplace(&mut scores);
+        for g in 0..group_size {
+            softmax_inplace(&mut scores[g * seq_len..(g + 1) * seq_len]);
+            let qh = q_start + g;
+            out[qh * head_dim..(qh + 1) * head_dim].fill(0.0);
+        }
 
-        let out_slice = &mut out[qh * head_dim..(qh + 1) * head_dim];
-        out_slice.fill(0.0);
-        for (t, &w) in scores.iter().enumerate() {
+        for t in 0..seq_len {
             let v_off = t * kv_stride + kvh * head_dim;
             let v_slice = &v_cache[v_off..v_off + head_dim];
-            for d in 0..head_dim {
-                out_slice[d] += w * v_slice[d];
+            for g in 0..group_size {
+                let w = scores[g * seq_len + t];
+                let qh = q_start + g;
+                let out_slice = &mut out[qh * head_dim..(qh + 1) * head_dim];
+                for d in 0..head_dim {
+                    out_slice[d] += w * v_slice[d];
+                }
             }
         }
     }
@@ -950,32 +962,50 @@ pub fn gqa_attention_step_paged_heads(
         }
         return Ok(());
     }
-    for qh in heads.clone() {
-        let kvh = qh / group_size;
-        let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
-        for (i, score) in scores.iter_mut().enumerate() {
+    // LAT-10: group-shared KV loads in the portable paged path; bit-identical per-head order.
+    let win_len = seq_len - first;
+    let first_kvh = heads.start / group_size;
+    let last_kvh = (heads.end - 1) / group_size;
+    let mut group_scores = vec![0.0f32; group_size * win_len];
+    for kvh in first_kvh..=last_kvh {
+        let q_lo = heads.start.max(kvh * group_size);
+        let q_hi = heads.end.min((kvh + 1) * group_size);
+        let n_grp = q_hi - q_lo;
+        for i in 0..win_len {
             let t = first + i;
             let off = (t % page_tokens) * kv_stride + kvh * head_dim;
             let k_slice = &k_pages[t / page_tokens][off..off + head_dim];
-            let raw = dot_f32_dispatch(q_slice, k_slice) * scale;
-            *score = match opts.softcap {
-                Some(cap) => cap * (raw / cap).tanh(),
-                None => raw,
-            };
+            for g in 0..n_grp {
+                let qh = q_lo + g;
+                let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
+                let raw = dot_f32_dispatch(q_slice, k_slice) * scale;
+                group_scores[g * win_len + i] = match opts.softcap {
+                    Some(cap) => cap * (raw / cap).tanh(),
+                    None => raw,
+                };
+            }
         }
-        match opts.sinks {
-            Some(sinks) => softmax_with_sink(&mut scores, sinks[qh]),
-            None => softmax_inplace(&mut scores),
+        for g in 0..n_grp {
+            let qh = q_lo + g;
+            let s_slice = &mut group_scores[g * win_len..(g + 1) * win_len];
+            match opts.sinks {
+                Some(sinks) => softmax_with_sink(s_slice, sinks[qh]),
+                None => softmax_inplace(s_slice),
+            }
+            let o = qh - heads.start;
+            out[o * head_dim..(o + 1) * head_dim].fill(0.0);
         }
-        let o = qh - heads.start;
-        let out_slice = &mut out[o * head_dim..(o + 1) * head_dim];
-        out_slice.fill(0.0);
-        for (i, &w) in scores.iter().enumerate() {
+        for i in 0..win_len {
             let t = first + i;
             let off = (t % page_tokens) * kv_stride + kvh * head_dim;
             let v_slice = &v_pages[t / page_tokens][off..off + head_dim];
-            for d in 0..head_dim {
-                out_slice[d] += w * v_slice[d];
+            for g in 0..n_grp {
+                let w = group_scores[g * win_len + i];
+                let o = (q_lo + g) - heads.start;
+                let out_slice = &mut out[o * head_dim..(o + 1) * head_dim];
+                for d in 0..head_dim {
+                    out_slice[d] += w * v_slice[d];
+                }
             }
         }
     }
@@ -2355,5 +2385,76 @@ mod shared_prefix_tests {
             0..n_q
         )
         .is_err());
+    }
+
+    #[test]
+    fn lat10_gqa_group_sharing_bit_identical() {
+        let (seq_len, n_q, n_kv, hd, page) = (13, 8, 2, 16, 4);
+        let fill = |n: usize, seed: u32| -> Vec<f32> {
+            (0..n)
+                .map(|i| {
+                    (((i as u32).wrapping_mul(1664525).wrapping_add(seed)) % 97) as f32 * 0.03 - 1.4
+                })
+                .collect()
+        };
+        let q = fill(n_q * hd, 7);
+        let k = fill(seq_len * n_kv * hd, 19);
+        let v = fill(seq_len * n_kv * hd, 31);
+        let mut got = vec![0.0f32; n_q * hd];
+        gqa_attention_step(&q, &k, &v, seq_len, n_q, n_kv, hd, &mut got).unwrap();
+
+        // Independent per-head reference (must be bit-identical).
+        let gs = n_q / n_kv;
+        let stride = n_kv * hd;
+        let scale = 1.0 / (hd as f32).sqrt();
+        let mut want = vec![0.0f32; n_q * hd];
+        for qh in 0..n_q {
+            let kvh = qh / gs;
+            let qs = &q[qh * hd..(qh + 1) * hd];
+            let mut s = vec![0.0f32; seq_len];
+            for t in 0..seq_len {
+                let off = t * stride + kvh * hd;
+                s[t] = dot_f32_dispatch(qs, &k[off..off + hd]) * scale;
+            }
+            softmax_inplace(&mut s);
+            let o = &mut want[qh * hd..(qh + 1) * hd];
+            for t in 0..seq_len {
+                let off = t * stride + kvh * hd;
+                for d in 0..hd {
+                    o[d] += s[t] * v[off + d];
+                }
+            }
+        }
+        assert_eq!(got.len(), want.len());
+        for (i, (a, b)) in got.iter().zip(&want).enumerate() {
+            assert_eq!(a.to_bits(), b.to_bits(), "bit mismatch at {i}: {a} vs {b}");
+        }
+
+        // Verify partial head range spanning two KV groups on paged attention.
+        let n_pages = seq_len.div_ceil(page);
+        let mut kp_buf = vec![0.0f32; n_pages * page * stride];
+        let mut vp_buf = vec![0.0f32; n_pages * page * stride];
+        kp_buf[..k.len()].copy_from_slice(&k);
+        vp_buf[..v.len()].copy_from_slice(&v);
+        let kp: Vec<&[f32]> = kp_buf.chunks(page * stride).collect();
+        let vp: Vec<&[f32]> = vp_buf.chunks(page * stride).collect();
+        let mut sub = vec![0.0f32; 5 * hd];
+        gqa_attention_step_paged_heads(
+            &q,
+            &kp,
+            &vp,
+            page,
+            seq_len,
+            n_q,
+            n_kv,
+            hd,
+            AttentionOptions::default(),
+            1..6,
+            &mut sub,
+        )
+        .unwrap();
+        for (i, (a, b)) in sub.iter().zip(&want[hd..6 * hd]).enumerate() {
+            assert_eq!(a.to_bits(), b.to_bits(), "paged slice bit mismatch at {i}");
+        }
     }
 }
