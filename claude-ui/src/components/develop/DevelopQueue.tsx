@@ -86,7 +86,7 @@ function ItemRow({ it, props, compact, edit }: { it: DevItem; props: DevPanelPro
             {checks.filter((c) => c.passed).length}/{checks.length} checks
           </Badge>
         ) : null}
-        {it.author === "model" ? <Badge tone="info">Model</Badge> : null}
+        {it.origin || it.author === "imported" ? <Badge tone="warn">From a file</Badge> : it.author === "model" ? <Badge tone="info">Model</Badge> : null}
         <span style={{ marginLeft: "auto" }} className="row">
           {edit ? (
             <>

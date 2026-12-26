@@ -69,7 +69,9 @@ export interface DevNote {
   sources: string[];
   threadId: string | null;
   format: NoteFormat;
-  author: "person" | "model";
+  /** "imported": the text came from a file; `origin` says which one. */
+  author: "person" | "model" | "imported";
+  origin?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -89,7 +91,9 @@ export interface DevItem {
   checkIds: string[];
   checklist: { text: string; done: boolean }[];
   milestone: string;
-  author: "person" | "model";
+  /** "imported": the text came from a file; `origin` says which one. */
+  author: "person" | "model" | "imported";
+  origin?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -111,7 +115,9 @@ export interface DevCheck {
   argv: string[];
   workdir: string;
   timeoutSecs: number;
-  source: "person" | "model" | "github-actions";
+  /** "imported": the check came from a file; `origin` says which one. */
+  source: "person" | "model" | "github-actions" | "imported";
+  origin?: string;
   approvedDigest: string | null;
   lastRun: DevCheckRun | null;
   /** Computed by the shell: approved for the current command, and passed with it. */
@@ -222,7 +228,76 @@ export type DevelopAction =
   | "cliWorkerPresets"
   | "cliWorkerRun"
   | "cliWorkerApply"
-  | "cliWorkerDiscard";
+  | "cliWorkerDiscard"
+  // FQK-42: share a project as a folder (claude-rust core/src/handoff.rs); only the person, never a model.
+  | "handoffPreview"
+  | "handoffExport"
+  | "handoffOpen"
+  | "handoffApply";
+
+/** How many records of each kind. */
+export interface HandoffCounts {
+  items: number;
+  checks: number;
+  notes: number;
+}
+
+/** `handoffPreview`: what a folder of the project would hold. */
+export interface HandoffPreview extends HandoffCounts {
+  plans: number;
+  memory: number;
+  files: number;
+  bytes: number;
+  /** What was taken out of the texts: kind and count, never the value. */
+  redactions: Record<string, number>;
+}
+
+/** `handoffExport`: the folder that was written. */
+export interface HandoffExported {
+  folder: string;
+  files: number;
+  redactions: Record<string, number>;
+  /** False when other accounts may read the folder, for example on a USB stick. */
+  private: boolean;
+}
+
+/** `handoffOpen`: what taking the folder in would do. Nothing has changed yet. */
+export interface HandoffOpened {
+  /** Names the checked contents in the app for ten minutes; good for one `handoffApply`. */
+  token: string;
+  folderName: string;
+  added: HandoffCounts;
+  /** Always zero here: a record that differs waits in `conflicts`. */
+  updated: HandoffCounts;
+  same: number;
+  /** Records that differ here, with the fields that differ. */
+  conflicts: { id: string; kind: string; title: string; local: Record<string, unknown>; incoming: Record<string, unknown> }[];
+  deletions: { id: string; kind: string; title: string; rev: number }[];
+  /** Imported texts that a model could read later. */
+  texts: { where: string; text: string; cut: boolean }[];
+  /** They become suggestions in the Coordinator tab. One with a `problem` is left out. */
+  rules: { text: string; problem?: string }[];
+  /** One with a `problem` cannot be picked. */
+  memory: { name: string; description: string; problem?: string }[];
+  /** Records of the folder that were deleted here and stay deleted. */
+  stayDeleted: number;
+  /** Deletions of the folder that a newer edit here outweighs. */
+  newerHere: number;
+  /** Finished tasks that go back to review. */
+  doneToReview: number;
+}
+
+/** `handoffApply`: what was done. */
+export interface HandoffApplied {
+  added: HandoffCounts;
+  updated: HandoffCounts;
+  deleted: number;
+  kept: number;
+  memory: number;
+  suggestions: number;
+  doneToReview: number;
+  approvalsCleared: number;
+}
 
 /** One ranked function from a fast-anything scan (fast_kit::scan_view). */
 export interface FastHotspot {
