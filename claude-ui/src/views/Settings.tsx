@@ -40,6 +40,7 @@ import {
 } from "../lib/layoutPrefs";
 import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
+import { memoryChoices } from "../components/MemoryLimit";
 import { SettingsShare } from "../components/SettingsShare";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkHfMirror, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
@@ -1013,7 +1014,7 @@ function ExtraValue({ extra, value, keys, onChange }: { extra: Extra; value: str
           maxLength={extra.kind === "line" ? 500 : 1024}
           spellCheck={extra.kind === "line"}
           aria-invalid={problem ? true : undefined}
-          choices={extra.kind === "key" ? keys.map((k) => ({ value: k })) : extra.kind === "address" ? [{ value: "http://127.0.0.1:8787" }] : []}
+          choices={extra.kind === "key" ? keys.map((k) => ({ value: k })) : extra.kind === "address" ? [{ value: "http://127.0.0.1:8787" }] : extra.kind === "gigabytes" ? memoryChoices(undefined) : []}
           onChange={(e) => onChange(e.target.value)}
         />
       )}

@@ -677,8 +677,6 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "mediaConsentAdd",
   "mediaConsentRevoke",
   "ocrRead",
-  "memoryState",
-  "memoryLimitSet",
   "jobsList",
   "jobCancel",
   "jobResume",
@@ -956,7 +954,8 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
   const extras = [
     { a2aClient: true, database: true, databaseKey: secret, artex: true, artexAddress: "http://127.0.0.1:8787", artexToken: secret, artexAuthorized: "engagement 7" },
     { database: true, databaseKey: "NOT_STORED", decepticon: true, decepticonToken: "NOT_STORED", artexAddress: "http://127.0.0.1:8787" },
-    { decepticon: true, decepticonRules: "AB".repeat(32), gatewaySetupDir: "A:\\gateway\\deploy" },
+    { decepticon: true, decepticonRules: "AB".repeat(32), gatewaySetupDir: "A:\\gateway\\deploy", modelMemory: "24" },
+    { modelMemory: "off" },
     {},
   ];
   const configs = extras.map((e) => {
@@ -966,7 +965,7 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
     out.validateConfig.push({ input, ok: true, config: r.config });
     return r.config;
   });
-  for (const bad of [{ artex: "1" }, { artexAddress: "http://example.com" }, { artexAddress: "ftp://x" }, { artexToken: "a b" }, { decepticonRules: "zz" }, { gatewaySetupDir: "results" }, { gatewaySetupDir: "/srv/../etc" }, { artexAuthorized: "a\nb" }, { artexAuthorized: 5 }]) {
+  for (const bad of [{ artex: "1" }, { artexAddress: "http://example.com" }, { artexAddress: "ftp://x" }, { artexToken: "a b" }, { decepticonRules: "zz" }, { gatewaySetupDir: "results" }, { gatewaySetupDir: "/srv/../etc" }, { artexAuthorized: "a\nb" }, { artexAuthorized: 5 }, { modelMemory: "0" }, { modelMemory: "16385" }, { modelMemory: 8 }]) {
     const input = { extras: bad };
     const r = validateConfig(input);
     if (r.ok) throw new Error(`accepted ${JSON.stringify(bad)}`);

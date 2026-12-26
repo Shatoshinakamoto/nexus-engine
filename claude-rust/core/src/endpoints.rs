@@ -996,14 +996,6 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "mediaConsentRevoke" => EndpointCall::post("/v1/nexus/media/consent/revoke", Value::Object(pick_keys(&o, &["id", "date"]))),
         // UIX-23: the printed text of one picture.
         "ocrRead" => EndpointCall::post("/v1/nexus/ocr", Value::Object(pick_keys(&o, &["image", "model"]))),
-        // UIX-17: memory for loaded models. SECURITY: main memory only, 1 to 4096 GiB (CWE-20, CWE-400).
-        "memoryState" => EndpointCall::get("/v1/nexus/memory/state"),
-        "memoryLimitSet" => match o.get("gib").and_then(Value::as_f64) {
-            Some(g) if g.fract() == 0.0 && (1.0..=4096.0).contains(&g) => {
-                EndpointCall::post("/v1/nexus/memory/policy", json!({ "device": "cpu", "ceiling_bytes": (g as i64) << 30 }))
-            }
-            _ => return Err("Invalid memory limit".to_string()),
-        },
         "galleryItem" | "galleryVerify" | "galleryRemove" => {
             let id = units_lossy(&param(o.get("id"), ""));
             // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

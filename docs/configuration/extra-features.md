@@ -10,6 +10,7 @@ when at least one is set. **Order:** a value set here becomes the environment va
 | `database` | SQLite-NX database | on or off | off | nothing | proxy as `NEXUS_SQLITE_NX` | Opens a database route on this computer. |
 | `databaseKey` | SQLite-NX seal key | name of a key-store entry | empty | `database` | proxy as `NEXUS_SQLITE_NX_SEAL_KEY` | Seals the database (SC-28). Set it before real data goes in. |
 | `gatewaySetupDir` | P2P gateway setup folder | absolute folder, no `..` | empty | nothing | runtime as `NEXUS_P2P_GATEWAY_SETUP_DIR` | Holds files of your gateway. Choose a folder that only you can read (CWE-732). |
+| `modelMemory` | Memory for models (GB) | whole number from 1 to 16384, or `off` | empty | nothing | runtime as `NEXUS_RESIDENCY_BUDGET_MB` (in MiB, `off` is 0) | Protects the computer from running out of memory (CWE-400). Empty lets the runtime decide; `off` takes the protection away. Also on Runtime › Overview |
 | `artex` | ARTEX | on or off | off | nothing | proxy as `NEXUS_ARTEX` | A security testing tool. Only for systems you may test. |
 | `artexAddress` | ARTEX address | web address; `http://` only on this computer | empty | `artex` | proxy as `NEXUS_ARTEX_ENDPOINT` | Token goes there. Use this computer or `https://` (SC-8). |
 | `artexToken` | ARTEX token | name of a key-store entry | empty | `artex` | proxy as `NEXUS_ARTEX_TOKEN` | Secret: key store only (IA-5). |
@@ -35,7 +36,8 @@ No key is required. Unknown keys are dropped, and one wrong value refuses the wh
   "extras": {
     "database": true,
     "databaseKey": "my-database-key",
-    "gatewaySetupDir": "/home/you/gateway"
+    "gatewaySetupDir": "/home/you/gateway",
+    "modelMemory": "16"
   }
 }
 ```

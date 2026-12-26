@@ -1158,10 +1158,6 @@ export function createMockBridge(): Bridge {
         return ok(studio.consents.add(b));
       case "mediaConsentRevoke":
         return ok(studio.consents.revoke(b.id));
-      case "memoryState":
-        return ok(studio.memory());
-      case "memoryLimitSet":
-        return ok(studio.setMemory(b.gib));
       case "ocrRead":
         // Honest preview: no model runs here, so no text is made up.
         return { ok: false, error: "Pictures are read by the NEXUS runtime; start the desktop app with the runtime to read one.", status: 503, code: "E_UPSTREAM" };

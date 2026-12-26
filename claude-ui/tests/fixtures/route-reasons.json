@@ -196,7 +196,7 @@
   },
   {
     "kind": "open",
-    "why": "plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens",
+    "why": "plan and reserve memory for jobs, schedules and consolidation of growth",
     "row": "UIX-17",
     "routes": [
       "/v1/nexus/memory/*",

@@ -14,7 +14,7 @@
 
 import { isHiddenOrControl } from "./setup";
 
-export type ExtraKind = "switch" | "address" | "key" | "line" | "hex" | "folder";
+export type ExtraKind = "switch" | "address" | "key" | "line" | "hex" | "folder" | "gigabytes";
 type ExtraService = "proxy" | "runtime" | null;
 
 export interface Extra {
@@ -37,6 +37,7 @@ export const EXTRAS: readonly Extra[] = [
   x("database", "SQLite-NX database", "switch", "", "proxy", "NEXUS_SQLITE_NX", "A database with history and code search inside the proxy. Without a seal key it is kept in memory only."),
   x("databaseKey", "SQLite-NX seal key", "key", "database", "proxy", "NEXUS_SQLITE_NX_SEAL_KEY", "Keeps the database on disk. The stored key must be at least 64 hexadecimal digits."),
   x("gatewaySetupDir", "P2P gateway setup folder", "folder", "", "runtime", "NEXUS_P2P_GATEWAY_SETUP_DIR", "The deploy/volunteer folder with setup.sh, to run your own gateway from this app. Also turn on the P2P-AI control routes in Services."),
+  x("modelMemory", "Memory for models (GB)", "gigabytes", "", "runtime", "NEXUS_RESIDENCY_BUDGET_MB", "The most memory all loaded models may take together. Empty: the runtime decides. off: no limit."),
   x("artex", "ARTEX", "switch", "", "proxy", "NEXUS_ARTEX", "Connects your own ARTEX server for security tests you are allowed to run."),
   x("artexAddress", "ARTEX address", "address", "artex", "proxy", "NEXUS_ARTEX_ENDPOINT", "Where your ARTEX server answers."),
   x("artexToken", "ARTEX token", "key", "artex", "proxy", "NEXUS_ARTEX_TOKEN", "The key it was stored under in Settings › Keys."),
@@ -70,6 +71,9 @@ export function extraProblem(kind: ExtraKind, s: string): string | null {
       return s.length > 500 ? "must be text up to 500 characters" : null;
     case "hex":
       return /^[0-9A-Fa-f]{64}$/.test(s) ? null : "must be 64 hexadecimal digits";
+    // 1 GB to 16 TB: the range the runtime accepts for its budget (crates/nexus-runtime/src/residency.rs).
+    case "gigabytes":
+      return s === "off" || (/^[1-9][0-9]{0,4}$/.test(s) && Number(s) <= 16384) ? null : "must be a whole number of GB from 1 to 16384, or off";
     case "folder":
       return !/^(?:\/|[A-Za-z]:[\\/])/.test(s) || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(s) ? "must be an absolute folder path" : null;
     default:
@@ -116,6 +120,8 @@ export function usedExtras(extras: Extras | undefined, service: string): { extra
  */
 export function extraEnvironment(extras: Extras | undefined, service: string, key: (name: string) => string | null): { name: string; value: string; secret: boolean }[] {
   return usedExtras(extras, service).flatMap(({ extra, value }): { name: string; value: string; secret: boolean }[] => {
+    // The runtime reads MiB, and 0 as "no limit".
+    if (extra.kind === "gigabytes") return [{ name: extra.env, value: value === "off" ? "0" : String(Number(value) * 1024), secret: false }];
     if (extra.kind !== "key") return [{ name: extra.env, value: value === true ? "1" : String(value), secret: false }];
     const found = key(String(value));
     return found === null ? [] : [{ name: extra.env, value: found, secret: true }];

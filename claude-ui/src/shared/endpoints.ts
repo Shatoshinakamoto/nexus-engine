@@ -780,13 +780,6 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   mediaConsentRevoke: (b) => ({ method: "POST", path: "/v1/nexus/media/consent/revoke", body: pick(obj(b), ["id", "date"]) }),
   // UIX-23: the printed text of one picture; the runtime checks the picture and the model name.
   ocrRead: (b) => ({ method: "POST", path: "/v1/nexus/ocr", body: pick(obj(b), ["image", "model"]) }),
-  // UIX-17: how much memory loaded models may take together. SECURITY: main memory only, 1 to 4096 GiB (CWE-20, CWE-400).
-  memoryState: () => ({ method: "GET", path: "/v1/nexus/memory/state" }),
-  memoryLimitSet: (b) => {
-    const { gib } = obj(b);
-    if (typeof gib !== "number" || !Number.isInteger(gib) || gib < 1 || gib > 4096) throw new Error("Invalid memory limit");
-    return { method: "POST", path: "/v1/nexus/memory/policy", body: { device: "cpu", ceiling_bytes: gib * 1024 ** 3 } };
-  },
   // UIX-13: the background jobs the window can list, stop and continue.
   jobsList: () => ({ method: "GET", path: "/v1/nexus/jobs" }),
   jobCancel: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/cancel`, body: {} }),

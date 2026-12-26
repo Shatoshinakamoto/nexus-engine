@@ -67,9 +67,8 @@ export function createStudioDemo() {
     row(2, "math", "The sum of 1 to 100 is 5050.", "CC-BY-4.0", "DETERMINISTIC_TOOL", "b2"),
     row(3, "math", "<b>17 is prime.</b>", "CC-BY-4.0", "EXTERNAL_SOURCE", "b2", "peer-key"),
   ];
-  // UIX-14, UIX-17: the demo keeps the same rules as the runtime: a written consent only, and a limit for main memory.
+  // UIX-14: the demo keeps the same rule as the runtime: a written consent only.
   let consents: Record<string, unknown>[] = [];
-  let limit = 0;
   const lost = { ok: false as const, error: "output-not-found", status: 404, code: "E_UPSTREAM" as const };
   const find = (id: unknown) => outputs.find((o) => o.id === id);
 
@@ -103,11 +102,6 @@ export function createStudioDemo() {
         consents = consents.map((c) => (c.id === id ? { ...c, revoked: true } : c));
         return { ok: true, revoked: id, quarantined_outputs: 0 };
       },
-    },
-    memory: () => ({ budgets: limit ? [{ device: "cpu", ceiling_bytes: limit }] : [], reservations: [] }),
-    setMemory(gib: unknown) {
-      limit = Number(gib) * 1024 ** 3;
-      return { ok: true, device: "cpu", ceiling_bytes: limit };
     },
     gallery: () => ({ ok: true, outputs, total: outputs.length, quarantined: 0 }),
     /** One output, `null` when there is none. */

@@ -396,11 +396,12 @@ async function run(theme) {
   await axe(page, `[${theme}] Studio › Models`);
   if (shots) await page.screenshot({ path: join(out, `${theme}-studio-models.png`) });
 
-  // UIX-17: a memory limit for models.
+  // UIX-17: a memory limit for models; it is one setting, so Extra features shows the same value.
   await openView(page, "Runtime");
   await page.locator("#rt-memory-limit").fill("8");
   await page.getByRole("button", { name: "Set limit" }).click();
-  check(`[${theme}] the memory limit is set`, await shows(page.getByRole("button", { name: "Remove limit" }).and(page.locator(":enabled"))));
+  check(`[${theme}] the memory limit is set`, await shows(page.getByText("8 GB for all loaded models together")));
+  await axe(page, `[${theme}] Runtime › Memory for models`);
 
   // UIX-24: a template runs as a small form, without the builder.
   await openView(page, "Workflows");

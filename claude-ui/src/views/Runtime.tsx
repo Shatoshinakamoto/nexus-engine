@@ -390,7 +390,7 @@ function Overview() {
               <KeyValues items={rows.used} />
               <strong className="small">Saved, not used yet</strong>
               <div className="small muted">
-                The runtime keeps these values, but they do not change how it runs a model today. The memory limits that work are in Settings › Services › NEXUS runtime.
+                The runtime keeps these values, but they do not change how it runs a model today. The memory limit that works is “Memory for models” on this page.
               </div>
               <KeyValues items={rows.savedOnly} />
             </div>

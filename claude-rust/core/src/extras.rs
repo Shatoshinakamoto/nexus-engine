@@ -37,6 +37,8 @@ pub enum ExtraKind {
     Hex,
     /// An absolute folder path.
     Folder,
+    /// A whole number of GB from 1 to 16384, or `off`; it reaches the service in MiB.
+    Gigabytes,
 }
 
 /// One extra: its name in the settings, its rule, and the variable it becomes.
@@ -57,16 +59,17 @@ const fn x(name: &'static str, label: &'static str, kind: ExtraKind, needs: &'st
     Extra { name, label, kind, needs, service, env }
 }
 
-use ExtraKind::{Address, Folder, Hex, Key, Line, Switch};
+use ExtraKind::{Address, Folder, Gigabytes, Hex, Key, Line, Switch};
 const PROXY: Option<ServiceKind> = Some(ServiceKind::Proxy);
 const RUNTIME: Option<ServiceKind> = Some(ServiceKind::Runtime);
 
 /// Every extra, in the order of the settings page (the same order as `EXTRAS` in extras.ts).
-pub const EXTRAS: [Extra; 13] = [
+pub const EXTRAS: [Extra; 14] = [
     x("a2aClient", "Outside agents (A2A)", Switch, "", None, ""),
     x("database", "SQLite-NX database", Switch, "", PROXY, "NEXUS_SQLITE_NX"),
     x("databaseKey", "SQLite-NX seal key", Key, "database", PROXY, "NEXUS_SQLITE_NX_SEAL_KEY"),
     x("gatewaySetupDir", "P2P gateway setup folder", Folder, "", RUNTIME, "NEXUS_P2P_GATEWAY_SETUP_DIR"),
+    x("modelMemory", "Memory for models (GB)", Gigabytes, "", RUNTIME, "NEXUS_RESIDENCY_BUDGET_MB"),
     x("artex", "ARTEX", Switch, "", PROXY, "NEXUS_ARTEX"),
     x("artexAddress", "ARTEX address", Address, "artex", PROXY, "NEXUS_ARTEX_ENDPOINT"),
     x("artexToken", "ARTEX token", Key, "artex", PROXY, "NEXUS_ARTEX_TOKEN"),
@@ -86,6 +89,7 @@ static THIS_COMPUTER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^http://(?:127\.0\.0\.1|localhost|\[::1\])(?::|/|$)").expect("static pattern"));
 static KEY_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_.-]{1,64}$").expect("static pattern"));
 static HEX64: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9A-Fa-f]{64}$").expect("static pattern"));
+static GIGABYTES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[1-9][0-9]{0,4}$").expect("static pattern"));
 static ABSOLUTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:/|[A-Za-z]:[\\/])").expect("static pattern"));
 static DOT_DOT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[\\/])\.\.(?:[\\/]|$)").expect("static pattern"));
 
@@ -105,6 +109,10 @@ fn check_text(kind: ExtraKind, s: &str) -> Result<String, &'static str> {
         ExtraKind::Line if utf16_len(s) > 500 => Err("must be text up to 500 characters"),
         ExtraKind::Hex if !HEX64.is_match(s) => Err("must be 64 hexadecimal digits"),
         ExtraKind::Folder if !ABSOLUTE.is_match(s) || DOT_DOT.is_match(s) => Err("must be an absolute folder path"),
+        // 1 GB to 16 TB: the range the runtime accepts for its budget (crates/nexus-runtime/src/residency.rs).
+        ExtraKind::Gigabytes if s != "off" && !(GIGABYTES.is_match(s) && s.parse::<u32>().is_ok_and(|n| n <= 16384)) => {
+            Err("must be a whole number of GB from 1 to 16384, or off")
+        }
         ExtraKind::Hex => Ok(s.to_ascii_lowercase()),
         _ => Ok(s.to_string()),
     }
@@ -165,6 +173,8 @@ pub fn environment(extras: &Map<String, Value>, service: ServiceKind, key: &dyn 
     used(extras, service)
         .filter_map(|(e, v)| match (e.kind, v) {
             (ExtraKind::Key, Value::String(name)) => key(name).map(|value| (e.env, value, true)),
+            // The runtime reads MiB, and 0 as "no limit"; the text was checked when the settings were read.
+            (ExtraKind::Gigabytes, Value::String(s)) => Some((e.env, (s.parse::<u64>().unwrap_or(0) * 1024).to_string(), false)),
             (_, Value::String(s)) => Some((e.env, s.clone(), false)),
             _ => Some((e.env, "1".to_string(), false)),
         })
@@ -201,6 +211,15 @@ mod tests {
     }
 
     #[test]
+    fn uix17_the_memory_limit_reaches_only_the_runtime_in_mib() {
+        for (text, mib) in [("1", "1024"), ("8", "8192"), ("16384", "16777216"), ("off", "0")] {
+            let set = ok(json!({ "modelMemory": text }));
+            assert_eq!(environment(&set, ServiceKind::Runtime, &|_| None), [("NEXUS_RESIDENCY_BUDGET_MB", mib.to_string(), false)]);
+            assert!(environment(&set, ServiceKind::Proxy, &|_| None).is_empty());
+        }
+    }
+
+    #[test]
     fn uix11_hostile_values_are_refused() {
         for (name, bad) in [
             ("artex", json!("1")),
@@ -215,6 +234,11 @@ mod tests {
             ("gatewaySetupDir", json!("results")),
             ("gatewaySetupDir", json!("/srv/../etc")),
             ("gatewaySetupDir", json!(5)),
+            ("modelMemory", json!(8)),
+            ("modelMemory", json!("0")),
+            ("modelMemory", json!("16385")),
+            ("modelMemory", json!("8 GB")),
+            ("modelMemory", json!("OFF")),
         ] {
             assert!(check_extras(Some(&json!({ name: bad }))).is_err(), "{name}");
         }

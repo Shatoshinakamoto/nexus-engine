@@ -10,11 +10,11 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 
 | Reached | Routes |
 |---|---|
-| On a screen | 232 |
+| On a screen | 230 |
 | A screen uses another route for the same thing | 66 |
 | For other programs | 110 |
 | For developers | 112 |
-| Open: a screen is planned | 115 |
+| Open: a screen is planned | 117 |
 
 | Route | Service | Screen, or why there is none |
 |---|---|---|
@@ -172,7 +172,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/embodb/status` | runtime | Tools |
 | `GET /v1/nexus/embodb/tools` | runtime | Tools |
 | `GET /v1/nexus/epistemic/calibration` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `GET /v1/nexus/fit` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/fit` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `GET /v1/nexus/gallery` | runtime | Activity, Chat, Studio |
 | `GET /v1/nexus/gallery/:id` | runtime | Activity, Chat, Studio |
 | `GET /v1/nexus/generators` | runtime | a description of a feature for programmers: fields, limits and formats |
@@ -180,10 +180,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/gpu/adapters` | runtime | RuntimeGpu |
 | `GET /v1/nexus/gpu/inventory` | runtime | RuntimeGpu |
 | `GET /v1/nexus/gpu/placement` | runtime | RuntimeGpu |
-| `GET /v1/nexus/growth/certificate` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/growth/certificate` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `GET /v1/nexus/growth/limits` | runtime | ModelWorkshop |
-| `GET /v1/nexus/growth/schedules` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `GET /v1/nexus/growth/stacktrace/:response_id` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/growth/schedules` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `GET /v1/nexus/growth/stacktrace/:response_id` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `GET /v1/nexus/handoff/plan` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/hands/presence` | runtime | Tools |
 | `GET /v1/nexus/helpers` | runtime | the app itself uses it when it starts, stops or asks |
@@ -203,11 +203,11 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/layer/spans` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/stats` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/ws` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `GET /v1/nexus/media/consent` | runtime | Activity, Chat, Runtime, Studio |
+| `GET /v1/nexus/media/consent` | runtime | Activity, Chat, Studio |
 | `GET /v1/nexus/media/fetch` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `GET /v1/nexus/media/generation-record` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `GET /v1/nexus/media/safeguards` | runtime | RuntimeMediaRules |
-| `GET /v1/nexus/memory/state` | runtime | Runtime |
+| `GET /v1/nexus/memory/state` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `GET /v1/nexus/mesh/audit` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/mesh/config` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/mesh/peers` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
@@ -250,10 +250,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/router/state` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/runtime/config` | runtime | Runtime |
 | `GET /v1/nexus/safeguards` | runtime | Runtime |
-| `GET /v1/nexus/self-train/certificate` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `GET /v1/nexus/self-train/limits` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `GET /v1/nexus/self-train/schedules` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `GET /v1/nexus/self-train/stacktrace/:response_id` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `GET /v1/nexus/self-train/certificate` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `GET /v1/nexus/self-train/limits` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `GET /v1/nexus/self-train/schedules` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `GET /v1/nexus/self-train/stacktrace/:response_id` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `GET /v1/nexus/sessions/:id/authors` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
 | `GET /v1/nexus/slices/telemetry` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/speech/contract` | runtime | a description of a feature for programmers: fields, limits and formats |
@@ -410,17 +410,17 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/gpu/tensors` | runtime | RuntimeGpu |
 | `POST /v1/nexus/graphs/import` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/graphs/run` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
-| `POST /v1/nexus/grow/determined-size` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/grow/determined-size` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `POST /v1/nexus/grow/scan` | runtime | ModelWorkshop |
-| `POST /v1/nexus/growth/apoptosis` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/growth/bisect` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/growth/compile-rules` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/growth/consolidate` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/growth/apoptosis` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/growth/bisect` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/growth/compile-rules` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/growth/consolidate` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `POST /v1/nexus/growth/limits` | runtime | ModelWorkshop |
-| `POST /v1/nexus/growth/mitosis` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/growth/respond` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/growth/schedules/cancel` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/growth/unlearn` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/growth/mitosis` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/growth/respond` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/growth/schedules/cancel` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/growth/unlearn` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `POST /v1/nexus/hands/presence` | runtime | Tools |
 | `POST /v1/nexus/harvest/multi-teacher` | runtime | the training run itself adds checked rows, exports them and thins them out; Memory, Training data shows, filters and removes them |
 | `POST /v1/nexus/harvest/teacher` | runtime | the training run itself adds checked rows, exports them and thins them out; Memory, Training data shows, filters and removes them |
@@ -454,7 +454,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/latent/exchange` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/layer/cancel` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/media/:id/inject` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/media/consent` | runtime | Activity, Chat, Runtime, Studio |
+| `POST /v1/nexus/media/consent` | runtime | Activity, Chat, Studio |
 | `POST /v1/nexus/media/consent/revoke` | runtime | Activity, Chat, Studio |
 | `POST /v1/nexus/media/generation-record` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `POST /v1/nexus/media/generation-record/verify` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
@@ -463,10 +463,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/media/safeguards/preset` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
 | `POST /v1/nexus/media/safeguards/toggle` | runtime | RuntimeMediaRules |
 | `POST /v1/nexus/media/upload` | runtime | open, UIX-38: consent for a voice, provenance of a finished work, and components with their licences |
-| `POST /v1/nexus/memory/plan` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/memory/policy` | runtime | Runtime |
-| `POST /v1/nexus/memory/release` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/memory/reserve` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/memory/plan` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/memory/policy` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/memory/release` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/memory/reserve` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `POST /v1/nexus/mesh/audit` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/mesh/config` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/mesh/consult` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
@@ -486,7 +486,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/nxdb/lessons/op` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/nxdb/notebook/op` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/nxdb/op` | runtime | ModelWorkshop |
-| `POST /v1/nexus/ocr` | runtime | Activity, Chat, Runtime, Studio |
+| `POST /v1/nexus/ocr` | runtime | Activity, Chat, Studio |
 | `POST /v1/nexus/offline` | runtime | Models, Settings |
 | `POST /v1/nexus/open-knowledge/search` | runtime | ModelWorkshop |
 | `POST /v1/nexus/open-knowledge/sql-check` | runtime | ModelWorkshop |
@@ -544,15 +544,15 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/safeguards/evaluate` | runtime | Runtime |
 | `POST /v1/nexus/safeguards/profile` | runtime | Runtime |
 | `POST /v1/nexus/safeguards/toggle` | runtime | Runtime, RuntimeDiagnostics |
-| `POST /v1/nexus/self-train/apoptosis` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/self-train/bisect` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/self-train/compile-rules` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/self-train/consolidate` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/self-train/limits` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/self-train/mitosis` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/self-train/respond` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/self-train/schedules/cancel` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/self-train/unlearn` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/self-train/apoptosis` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/self-train/bisect` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/self-train/compile-rules` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/self-train/consolidate` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/self-train/limits` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/self-train/mitosis` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/self-train/respond` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/self-train/schedules/cancel` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/self-train/unlearn` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `POST /v1/nexus/sessions/:id/authors` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
 | `POST /v1/nexus/sessions/:id/branch` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
 | `POST /v1/nexus/sessions/:id/inject` | runtime | open, UIX-38: go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats |
@@ -631,8 +631,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/tools/review` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/training/passive` | runtime | ModelWorkshop |
 | `POST /v1/nexus/tune-for-device` | runtime | Runtime |
-| `POST /v1/nexus/tuner/profile` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
-| `POST /v1/nexus/tuner/sla` | runtime | open, UIX-17: plan and reserve memory, schedules and consolidation of growth; the limits themselves have screens |
+| `POST /v1/nexus/tuner/profile` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
+| `POST /v1/nexus/tuner/sla` | runtime | open, UIX-17: plan and reserve memory for jobs, schedules and consolidation of growth |
 | `POST /v1/nexus/uacl/policy` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/updates/inspect` | runtime | ModelWorkshop |
 | `POST /v1/nexus/updates/pack` | runtime | ModelWorkshop |

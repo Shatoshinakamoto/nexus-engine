@@ -351,8 +351,6 @@ export const RUNTIME_ACTIONS = [
   "mediaConsentAdd",
   "mediaConsentRevoke",
   "ocrRead",
-  "memoryState",
-  "memoryLimitSet",
   "jobsList",
   "jobCancel",
   "jobResume",

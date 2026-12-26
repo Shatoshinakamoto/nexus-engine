@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/tests/photos.test.ts
- * Purpose: UIX-14, UIX-17 and UIX-23: photos from outside, the consent each one needs, text from a scan and the memory limit.
+ * Purpose: UIX-14 and UIX-23: photos from outside, the consent each one needs and text from a scan.
  * Inputs: made-up answers and the demo bridge. Outputs: node:test results.
  * Security: an outside photo never goes without a consent, an unwritten consent is refused, and hostile answers read as empty.
  */
@@ -9,7 +9,6 @@ import { test } from "node:test";
 import { createStudioDemo } from "../src/bridge/mockStudio.ts";
 import { SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types.ts";
 import { NEW_PICTURE, pictureBody, pictureProblem } from "../src/lib/gallery.ts";
-import { limitChoices, limitProblem, readMemory } from "../src/lib/memoryLimit.ts";
 import { MAX_PHOTO_BYTES, PURPOSES, consentBody, consentProblem, fit, photoProblem, readConsents, readScan, refusal, scanProblem, today } from "../src/lib/photos.ts";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints.ts";
 
@@ -67,15 +66,4 @@ test("the text of a scan, and what went wrong in plain words", () => {
   assert.equal(readScan(null), null);
   assert.match(scanProblem("ocr-model-not-found"), /Studio/);
   assert.equal(scanProblem("other"), "other");
-});
-
-test("the memory limit is a whole number of GB, and none is said when there is none", () => {
-  for (const ok of ["1", " 16 ", "4095"]) assert.equal(limitProblem(ok), null, ok);
-  for (const bad of ["", "0", "-1", "1.5", "4096", "8GB", "1e3"]) assert.ok(limitProblem(bad), bad);
-  for (const total of [undefined, 2 * 1024 ** 3, 16 * 1024 ** 3, 700 * 1024 ** 3]) for (const c of limitChoices(total)) assert.equal(limitProblem(c.value), null, c.value);
-  const GIB = 1024 ** 3;
-  assert.deepEqual(readMemory({ budgets: [{ device: "gpu:0", ceiling_bytes: 5 }, { device: "cpu", ceiling_bytes: 8 * GIB }], reservations: [{ owner: "engine:a", device: "cpu", bytes: 7 }, { owner: "b", device: "gpu:0", bytes: 9 }] }), { limit: 8 * GIB, used: 7, models: ["engine:a"] });
-  assert.equal(readMemory({ budgets: [{ device: "cpu", ceiling_bytes: 4096 * GIB }] }).limit, null);
-  assert.deepEqual(readMemory("x"), { limit: null, used: 0, models: [] });
-  for (const bad of [undefined, 0, 4097, 1.5, "8"]) assert.throws(() => resolveEndpoint(RUNTIME_ENDPOINTS, "memoryLimitSet", { gib: bad }));
 });

@@ -1,7 +1,7 @@
 # NEXUS Desktop: chat projects, your own photos, text from pictures, memory for models
 
 *Added 2026-12-26 (rows `UIX-19`, `UIX-14`, `UIX-23` and `UIX-17` of the [plan](../roadmap/EASY-USE-INTERFACE-PLAN.md)). Code:
-`claude-ui/src/lib/{chatProjects,photos,memoryLimit}.ts`,
+`claude-ui/src/lib/{chatProjects,photos}.ts`,
 `claude-ui/src/components/{ChatProjects,OutsidePhoto,PictureText,MemoryLimit}.tsx`. Controls: NIST SP 800-53 AC-3, SI-10,
 OWASP ASVS 5.0 V2, CWE-862, CWE-400.*
 
@@ -12,7 +12,7 @@ OWASP ASVS 5.0 V2, CWE-862, CWE-400.*
 | Chat, above the list of chats | **Projects:** a name, instructions, reference texts, a model, a document store and a temperature that every chat of the project starts with. |
 | Studio › Create › Image | **A photo from this computer** can be changed, after you recorded who agreed to it. The consent can be taken back. |
 | Studio › Create › Text from a picture | Turns a photo or scan of a printed page into text to correct and copy. Chat › Answer from a document takes such a picture too. |
-| Runtime › Overview › Memory for models | A limit for all loaded models together. |
+| Runtime › Overview › Memory for models | A limit for all loaded models together: a number of GB, no limit, or the runtime decides. |
 
 ## 2. How it works
 
@@ -29,13 +29,13 @@ flowchart LR
 |---|---|
 | `mediaConsents`, `mediaConsentAdd`, `mediaConsentRevoke` | `GET` and `POST /v1/nexus/media/consent`, `POST /v1/nexus/media/consent/revoke` |
 | `ocrRead` | `POST /v1/nexus/ocr` |
-| `memoryState`, `memoryLimitSet` | `GET /v1/nexus/memory/state`, `POST /v1/nexus/memory/policy` |
 
 - **Projects** are stored in the encrypted vault of the app. A chat belongs to one project or none, and can be moved from its menu.
 - **Photos** are made at most 768 pixels wide or high and 150 KB before they are sent to the runtime on this computer.
 - **Text** needs the model `trocr-base-printed` (1.3 GB, MIT), which [Studio offers](../files/studio-models.md).
-- **Memory:** before a model is loaded, the runtime adds up the file sizes. It first unloads models that are not in use. If that is
-  not enough, it does not load the new one and says why.
+- **Memory:** the limit is one setting, [`extras.modelMemory`](../configuration/extra-features.md). The runtime gets it as
+  `NEXUS_RESIDENCY_BUDGET_MB` when it starts, and owns the limit ([how it works](model-residency-budget.md)): it first unloads models
+  that are not in use, and if that is not enough, it does not load the new one and says why.
 
 ## 3. How it is secure
 
@@ -47,7 +47,7 @@ flowchart LR
 | Huge or odd files (CWE-400, CWE-20) | PNG, JPEG and WebP up to 40 MB; limits on pixels and size before and after. Only `ocrRead` and the document sweep may send more than 256 KiB |
 | Text on a page tries to give orders (OWASP LLM01) | It is shown as plain text and used as data only |
 | One project's texts reach another (CWE-200) | Each message is built from the project of its own chat; a test checks two projects side by side |
-| Models use up the memory (CWE-400) | The limit; whole gigabytes from 1 to 4096 only, checked in the page, the shell and the runtime |
+| Models use up the memory (CWE-400) | The limit; whole gigabytes from 1 to 16384 or `off`, checked in the page and the shell, and the native dialog asks before it is saved (CM-5) |
 
 ## 4. How to use it
 
@@ -55,7 +55,7 @@ flowchart LR
 2. **Photo:** Studio › Create › Image, **Change a picture**, **A photo from this computer**. Choose the photo, **Record a consent**, then **Change picture**.
 3. **Take a consent back:** the same place, **Take it back**. Everything made with it is locked away.
 4. **Text:** Studio › Create, **Choose a picture**. Check the text and copy it.
-5. **Memory:** Runtime › Overview, pick a limit and **Set limit**.
+5. **Memory:** Runtime › Overview, pick a limit and **Set limit**. **Let the runtime decide** takes your number away again.
 
 ## 5. Dependencies
 
@@ -63,12 +63,13 @@ No program library was added, so there was nothing new to check for CVEs. One mo
 
 ## 6. Limitations and known risks
 
-- Consents and the memory limit are kept only until the runtime stops.
+- Consents are kept only until the runtime stops.
 - NEXUS cannot check that a consent is true. It also cannot tell whether a picture shows a person, so it always asks.
 - A project has no choice of tools, because the chat uses none. Reference texts go along with every message; use a document store for long ones.
 - The text model reads printed text and writes capital letters. It needs a few seconds for each line and reads at most 64 lines. The app
   waits two minutes, so cut a full page into parts.
-- The limit counts models that were loaded after it was set, by their file size. It is not a measurement.
+- The limit applies from the start of the runtime, so saving it starts a running runtime again and unloads its models. It counts an
+  estimate for each model, not a measurement. Ollama has its own rules and is not counted.
 - A changed photo was not made here with a real picture model; the check list for the owner's computer has it.
 
 ## 7. Troubleshooting

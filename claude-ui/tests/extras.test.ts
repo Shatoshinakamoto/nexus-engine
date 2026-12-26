@@ -9,8 +9,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultConfig, validateConfig } from "../src/shared/config.ts";
 import { configChanges } from "../src/shared/config-diff.ts";
-import { EXTRAS } from "../src/shared/extras.ts";
+import { EXTRAS, extraProblem } from "../src/shared/extras.ts";
 import { buildLaunchPlan, launchPreview } from "../src/shared/launch.ts";
+import { memoryChoices, memoryText } from "../src/components/MemoryLimit.tsx";
 import { launchChanged } from "../src/views/Setup.tsx";
 
 const paths = { dataDir: "/data" };
@@ -48,4 +49,21 @@ test("UIX-11: turning on or changing asks, turning off does not, and only the se
   const folder = config({ gatewaySetupDir: "/srv/gateway" });
   assert.equal(launchChanged(off, folder, "runtime"), true);
   assert.equal(launchChanged(off, folder, "proxy"), false);
+});
+
+test("UIX-17: the memory for models is one setting that only the runtime gets, in MiB", () => {
+  const sent = (v: string, service: "proxy" | "runtime") => {
+    const r = launchPreview(config({ modelMemory: v }), service, paths);
+    return r.ok ? r.plan.env.find((e) => e.name === "NEXUS_RESIDENCY_BUDGET_MB")?.value : "failed";
+  };
+  assert.equal(sent("8", "runtime"), "8192");
+  assert.equal(sent("off", "runtime"), "0");
+  assert.equal(sent("8", "proxy"), undefined);
+  for (const bad of ["0", "-1", "1.5", "16385", "8GB", "1e3", "OFF"]) assert.ok(extraProblem("gigabytes", bad), bad);
+  const GIB = 1024 ** 3;
+  for (const total of [undefined, 2 * GIB, 16 * GIB, 700 * GIB]) for (const c of memoryChoices(total)) assert.equal(extraProblem("gigabytes", c.value), null, c.value);
+  assert.deepEqual(["", "off", "8"].map(memoryText), ["The runtime decides", "No limit", "8 GB for all loaded models together"]);
+  // Setting a limit, or taking the limit away with "off", asks; going back to the runtime's own choice does not.
+  assert.ok(configChanges(defaultConfig(), config({ modelMemory: "off" })).every((c) => c.sensitive));
+  assert.ok(configChanges(config({ modelMemory: "8" }), defaultConfig()).every((c) => !c.sensitive));
 });
