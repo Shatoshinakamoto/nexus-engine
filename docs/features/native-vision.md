@@ -171,16 +171,20 @@ nexus-ollama compile gemma3:4b --policy q8_0 -o ~/models/gemma3-4b.nexus
 # 2. One-off question about a picture.
 nexus-runtime run ~/models/gemma3-4b.nexus --image photo.png --prompt "Describe this picture."
 
-# 3. Server: OpenAI shape.
+# 3. Server: OpenAI shape. The picture goes through standard input (-d @-): as a command argument, a file of 100 KB
+#    or more is too long.
 nexus-runtime serve --models-dir ~/models &
-curl -s localhost:11436/v1/chat/completions -H 'Content-Type: application/json' -d '{
-  "model": "gemma3-4b", "messages": [{"role": "user", "content": [
-    {"type": "image_url", "image_url": {"url": "data:image/png;base64,'"$(base64 -w0 photo.png)"'"}},
-    {"type": "text", "text": "What is in this picture?"}]}]}'
+curl -s localhost:11436/v1/chat/completions -H 'Content-Type: application/json' -d @- <<EOF
+{"model": "gemma3-4b", "messages": [{"role": "user", "content": [
+  {"type": "image_url", "image_url": {"url": "data:image/png;base64,$(base64 -w0 photo.png)"}},
+  {"type": "text", "text": "What is in this picture?"}]}]}
+EOF
 
 # 4. Server: Ollama shape.
-curl -s localhost:11436/api/chat -H 'Content-Type: application/json' -d '{"model": "gemma3-4b", "stream": false,
-  "messages": [{"role": "user", "content": "What is this?", "images": ["'"$(base64 -w0 photo.png)"'"]}]}'
+curl -s localhost:11436/api/chat -H 'Content-Type: application/json' -d @- <<EOF
+{"model": "gemma3-4b", "stream": false,
+ "messages": [{"role": "user", "content": "What is this?", "images": ["$(base64 -w0 photo.png)"]}]}
+EOF
 ```
 
 ## 5. Dependencies

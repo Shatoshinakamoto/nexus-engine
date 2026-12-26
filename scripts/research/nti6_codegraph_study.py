@@ -274,7 +274,7 @@ def solved(q, outputs):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="NTI-6 code-graph token study")
+    ap = argparse.ArgumentParser(description="Code-graph token study")
     ap.add_argument("--questions", required=True)
     ap.add_argument("--root", required=True, help="project folder (copy of crates/nexus-router9)")
     ap.add_argument("--arms", default="grep-read,emb3,emb3-callers,serena,tokensave")

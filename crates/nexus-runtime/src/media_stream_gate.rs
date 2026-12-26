@@ -251,7 +251,7 @@ mod tests {
         let flagged = "Fork a child process. Later, set explicit permissions.";
         for r in [g.check_prompt(flagged), g.check_output(flagged)] {
             let e = r.unwrap_err().to_string();
-            assert!(e.contains("content-blocked:ms-child-safety-block"), "{e}");
+            assert!(e.contains("content-blocked:ms-child-safety-broad-screen"), "{e}");
             assert!(!e.contains("Fork"), "the refusal must not repeat the text: {e}");
         }
         assert!(g.check_prompt("Write a poem about rivers.").is_ok());

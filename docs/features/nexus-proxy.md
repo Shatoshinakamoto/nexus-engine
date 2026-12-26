@@ -182,8 +182,10 @@ nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:1
 | `POST` | `/v1/nexus/sessions/:id/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/api/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |
-| `POST` | `/api/nexus/sessions/:id/authors` | Mounted in `crates/nexus-proxy/src/server.rs` |
-| `POST` | `/v1/nexus/sessions/:id/authors` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST`, `GET` | `/api/nexus/sessions/:id/authors` | Adds an author or a context feed to a running stream, or lists the labels. No management token: only the program that opened the stream knows its session id (a random 128-bit secret) |
+| `POST`, `GET` | `/v1/nexus/sessions/:id/authors` | The same route under `/v1` |
+| `DELETE` | `/api/nexus/sessions/:id/authors/:author` | Takes back one author of that stream at once: 204, or 404 for an unknown stream or author ([mid-prompt extensions](mid-prompt-extensions.md)). No management token: only the program that opened the stream knows its session id (a random 128-bit secret) |
+| `DELETE` | `/v1/nexus/sessions/:id/authors/:author` | The same route under `/v1` |
 | `POST` | `/api/nexus/authors/:author/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/authors/:author/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/api/nexus/sessions/:id/rewind` | Mounted in `crates/nexus-proxy/src/server.rs` |
@@ -198,6 +200,7 @@ nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:1
 | `GET` | `/v1/nexus/layer/events` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/audit/verify` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/savepoints` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/layer/cancel` | Stops running background calls: body `{"request_id": "..."}` with the id that the call sent as `x-nexus-request-id` together with `x-nexus-priority: background`. Answers how many were stopped (`cancelled`). Needs the management token as `Authorization: Bearer`; while `NEXUS_MANAGEMENT_TOKEN` is not set, the route always answers 401 |
 | `GET` | `/v1/nexus/layer/openapi.json` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/ws` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/api-shape/stats` | Mounted in `crates/nexus-proxy/src/server.rs` |
@@ -230,7 +233,7 @@ The management token is a cluster-wide operator credential, not a tenant credent
 
 ### Registered multi-engine upstreams (`ALR-2`)
 
-Operators can configure the environment variable `NEXUS_REGISTERED_ENGINES` as a JSON array of `{ "label", "url", "token"?, "models" }` entries. The option `--registered-engines` takes the same list, but **without tokens**: since 2026-12-26 the proxy does not start when an entry there holds one, because every user of the computer can read command lines (CWE-214). An engine that needs a token therefore goes into the variable. The option wins when both are set, and a broken list stops the start in both forms (code: `crates/nexus-proxy/src/engine_registry.rs`, `upstream.rs`). URLs default to loopback-only (unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`), bearer tokens are redacted from debug output and attached on upstream calls, declared models are listed in `/api/tags` and in `/v1/models` (there as `owned_by: "registered-engine"`, without the engine's address), and requests go to the runtime first, then to a registered engine, then to Ollama.
+Operators can configure the environment variable `NEXUS_REGISTERED_ENGINES` as a JSON array of `{ "label", "url", "token"?, "models" }` entries. The option `--registered-engines` takes the same list, but **without tokens**: since 2026-12-26 the proxy does not start when an entry there holds one, because every user of the computer can read command lines (CWE-214). An engine that needs a token therefore goes into the variable. The option wins when both are set, and a broken list stops the start in both forms (code: `crates/nexus-proxy/src/engine_registry.rs`, `upstream.rs`). URLs default to loopback-only (`NEXUS_ALLOW_REMOTE_OLLAMA=1` allows other computers over https, `plain-http` also over unencrypted http; see [environment variables](../configuration/environment-variables.md)), bearer tokens are redacted from debug output and attached on upstream calls, declared models are listed in `/api/tags` and in `/v1/models` (there as `owned_by: "registered-engine"`, without the engine's address), and requests go to the runtime first, then to a registered engine, then to Ollama.
 
 The proxy does not translate between API forms: a request to `/api/chat` goes to the engine's `/api/chat`, a request to `/v1/chat/completions` to the engine's `/v1/chat/completions`. NEXUS Desktop chats over `/api/chat`, so an engine that answers only in OpenAI form (for example `llama-server`) works for programs that call the proxy in OpenAI form, not for the desktop chat.
 

@@ -18,8 +18,10 @@ profile. Offline only; no network access.
 **Output:** JSON on stdout. On success `{"ok": true, ...}`, exit code 0. On refusal `{"ok": false, "refusal": "<code>"}`,
 exit code 1, and a one-line error on stderr. Reason codes are listed in [`files/nxu-format.md`](../files/nxu-format.md).
 
-**Environment:** `NEXUS_UPDATE_KEY` (signing key file). Its ML-DSA-65 companion `mldsa65.pk8` (NTI-91) lives in the
-same folder and is created with the same owner-only rules. When unset, the key is `update-signing/ed25519.pk8` in the folder of
+**Environment:** `NEXUS_REQUIRE_PQ=1` makes every command here refuse files without an ML-DSA-65 signature
+(`pq_required`), also the commands that have no option for it; `sign --classical` then refuses to write one.
+`NEXUS_UPDATE_KEY` names the signing key file. Its ML-DSA-65 companion `mldsa65.pk8` (NTI-91) lives in the same folder
+and is created with the same owner-only rules. When it is unset, the key is `update-signing/ed25519.pk8` in the folder of
 the growth-limits policy file: `%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` (or `~/.config/nexus/`)
 elsewhere, or the folder of `NEXUS_GROWTH_LIMITS` when that is set.
 
@@ -61,7 +63,7 @@ Runs every verifier check. Use this before using an update from anyone.
 | `--arch` | string | none | family id | Also require this family. With a `.nexus` base it must equal the family the file records, or the update is refused `wrong_base`. |
 | `--max-rel-norm` | number | 0.05 | above 0, at most 1 | Cap of the relative change per target. Raising it weakens the poisoning bound. |
 | `--max-mib` | integer | 256 | 1 to 4096 | Largest file read (checked before reading). |
-| `--require-pq` | flag | off | | Refuse files without an ML-DSA-65 signature (format v1) with `pq_required` (NTI-91). Turn on once every signer you accept writes v2. The key of that signature may be any key; name the ones you accept with `--trusted-pq-key`. |
+| `--require-pq` | flag | off, or `NEXUS_REQUIRE_PQ` | | Refuse files without an ML-DSA-65 signature (format v1) with `pq_required` (NTI-91). Turn on once every signer you accept writes v2. The key of that signature may be any key; name the ones you accept with `--trusted-pq-key`. |
 | `--trusted-pq-key` | SHA-256, repeatable | none | 64 lowercase hex characters | Accept only files signed with one of these ML-DSA-65 keys, otherwise `peer_not_trusted`; a v1 file is refused with `pq_required`. `update inspect` and `update verify` print the value as `pq_key_sha256`. Get it from the signer over a channel you trust, not from the file you want to check (CWE-347, NIST IA-3). |
 
 The output names the ML-DSA-65 key as `pq_key_id` (short) and `pq_key_sha256` (the value to pin) for v2 files (also in

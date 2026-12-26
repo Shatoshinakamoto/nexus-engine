@@ -14,7 +14,8 @@ model only as text, through the separate Whisper transcription route.
 
 ```mermaid
 flowchart LR
-  A[WAV from client<br/>input_audio part or --audio] --> B[bounded WAV decoder<br/>mono, 16 kHz]
+  A1[input_audio part<br/>WAV, FLAC, MP3,<br/>Ogg Vorbis, MP4/M4A AAC] --> B[bounded decoder<br/>mono, 16 kHz]
+  A2[--audio file<br/>WAV only] --> B
   B --> C["log-mel: 30 s windows,<br/>Hann STFT 400/160, 128 Slaney bins,<br/>log10, max-8 floor, (x+4)/4"]
   C --> D[2 x conv1d + GELU<br/>1500 frames per window]
   D --> E[32 pre-LN blocks<br/>1280 wide, 20 heads]
@@ -25,7 +26,7 @@ flowchart LR
 
 - **Loading** (`crates/nexus-ollama/src/compiler.rs`, `direct.rs`): a llama.cpp `clip` GGUF with
   `clip.has_audio_encoder` is read by `audio_spec_from_mmproj`. The projector type must be on the allow-list
-  `SUPPORTED_AUDIO_PROJECTORS` (`voxtral`), and every tensor name and shape is checked against
+  `SUPPORTED_AUDIO_PROJECTORS` (`voxtral`, `qwen2a`, `gemma3na`), and every tensor name and shape is checked against
   `expected_audio_tensors`. The geometry lands in the manifest as `architecture.variant.audio`. Quantised projector
   tensors (Voxtral's Q8_0) are widened to F16. A GGUF loads directly with the `mmproj-*.gguf` next to it.
 - **Encoder** (`crates/nexus-runtime/src/audio_voxtral.rs`): built on the first clip (about 2.7 GB of f32 weights for
@@ -38,9 +39,10 @@ flowchart LR
   placeholders per window, then the text, then `[/INST]`. The `tekken` pre-tokenizer (case runs, single digits) is
   native too. Audio spans reuse the picture span machinery (`ImageSpan`, fed causally).
 - **APIs** (`server.rs`, `embed_rerank.rs`, `vision_input.rs`, `main.rs`): OpenAI `/v1/chat/completions` content
-  parts `{"type": "input_audio", "input_audio": {"data": "<base64 WAV>", "format": "wav"}}`; the response carries
-  `nexus_vision: {"status": "grounded", "audio_parts": n, "encoder": "native voxtral whisper"}`. CLI:
-  `nexus-runtime run MODEL --audio clip.wav --prompt "..."`. Rust: `NexusEngine::generate_chat_audio`,
+  parts `{"type": "input_audio", "input_audio": {"data": "<base64 sound file>", "format": "wav"}}`. `format` is `wav`
+  (the default), `mp3`, `flac`, `ogg`, `m4a` or `mp4`; the bytes themselves decide which decoder runs. The response
+  carries `nexus_vision: {"status": "grounded", "audio_parts": n, "encoder": "native voxtral whisper"}`. CLI:
+  `nexus-runtime run MODEL --audio clip.wav --prompt "..."` (WAV files only). Rust: `NexusEngine::generate_chat_audio`,
   `generate_chat_media`, `encode_audio`, `audio_token_count`.
 
 ### 2.0 Gemma 3n (PRC-21b, 2026-12-12)
@@ -69,9 +71,10 @@ A Qwen2-Audio GGUF with its llama.cpp `qwen2a` mmproj also listens natively. It 
 
 | Threat | Control | Reference |
 |---|---|---|
-| Huge or endless audio | base64 capped at 32 MiB per part, at most 4 parts per request; WAV decoder caps length; at most 120 s per clip (4 windows) before any encoder work | CWE-400, CWE-409, NIST SC-5 |
+| Huge or endless audio | base64 capped at 32 MiB per part, at most 4 parts per request; both decoders stop at 600 s of sound; at most 120 s per clip (4 windows) before any encoder work | CWE-400, CWE-409, NIST SC-5 |
 | Malformed WAV | in-tree decoder with checked offsets; only PCM 8/16/24/32-bit and float 32-bit, 1 or 2 channels, 8 to 192 kHz; non-finite samples refused | CWE-20, CWE-125 |
-| Unsupported formats | only `wav` parts are accepted; others are refused by name | CWE-20 |
+| Malformed or bomb-like compressed file | FLAC, MP3, Ogg Vorbis and AAC go through `audio_decode.rs` (`symphonia`, pure Rust): only the recognised container is opened, decoding stops at the length cap, errors are fixed reason names | CWE-20, CWE-409 |
+| Unsupported formats | the `format` label must be on the list above, and the bytes are checked again; WebM/Opus and anything else is refused | CWE-20 |
 | Forged audio boundaries in text | `[BEGIN_AUDIO]`, `[AUDIO]`, `[INST]` are control ids inserted by code; message text is never parsed for control tokens | CWE-74, OWASP LLM01 |
 | Malformed model file | projector allow-list; every tensor shape checked; geometry bounds (64 to 256 mel bins, 1500-frame window, stack factor divides it, output width equals the text width); non-finite encoder output refused | CWE-20, CWE-754, NIST SI-10 |
 | Silent wrong answer | a model without an audio encoder refuses audio parts instead of answering from the text alone | CWE-754 |
@@ -88,16 +91,18 @@ does not pass a safety classifier (there is none for input audio); the text answ
 # 1. Fetch the pinned test model (Apache-2.0, about 3.1 GB) - or use your own Voxtral GGUF + mmproj.
 python3 -I scripts/real/fetch_models.py fetch voxtral-mini-3b-gguf
 
-# 2. One-off question about a clip (16 kHz mono WAV is best; other rates are resampled).
+# 2. One-off question about a clip (a WAV file; 16 kHz mono is best, other rates are resampled).
 nexus-runtime run ~/models/voxtral-mini-3b-gguf/Voxtral-Mini-3B-2507-Q4_K_M.gguf \
   --audio speech.wav --prompt "Transcribe this audio exactly." --temperature 0
 
 # 3. Server: OpenAI shape (put the GGUF and its mmproj in the models folder).
+#    The clip goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.
 nexus-runtime serve --models-dir ~/models &
-curl -s localhost:11436/v1/chat/completions -H 'Content-Type: application/json' -d '{
-  "model": "Voxtral-Mini-3B-2507-Q4_K_M", "temperature": 0, "messages": [{"role": "user", "content": [
-    {"type": "input_audio", "input_audio": {"data": "'"$(base64 -w0 speech.wav)"'", "format": "wav"}},
-    {"type": "text", "text": "What is the speaker asking for?"}]}]}'
+curl -s localhost:11436/v1/chat/completions -H 'Content-Type: application/json' -d @- <<EOF
+{"model": "Voxtral-Mini-3B-2507-Q4_K_M", "temperature": 0, "messages": [{"role": "user", "content": [
+  {"type": "input_audio", "input_audio": {"data": "$(base64 -w0 speech.wav)", "format": "wav"}},
+  {"type": "text", "text": "What is the speaker asking for?"}]}]}
+EOF
 ```
 
 ## 5. Dependencies
@@ -105,9 +110,10 @@ curl -s localhost:11436/v1/chat/completions -H 'Content-Type: application/json' 
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
 | candle-core, candle-nn | 0.11.1 (already pinned) | CPU matmul, conv1d, LayerNorm, softmax | no new crate added; see earlier security log entries |
+| symphonia | 0.6.1 | decodes FLAC, MP3, Ogg Vorbis and MP4/M4A AAC (added with the transcription route) | OSV.dev, 2026-12-08: no advisories |
 
-No new crates. The NumPy reference used for testing (`voxtral_ref.py`, archived with the run) needs numpy and scipy
-(for `erf` only); it is a test tool, not shipped.
+The model path added no new crates. The NumPy reference used for testing (`voxtral_ref.py`, archived with the run) needs
+numpy and scipy (for `erf` only); it is a test tool, not shipped.
 
 ## 6. Limitations and known risks
 
@@ -115,7 +121,8 @@ No new crates. The NumPy reference used for testing (`voxtral_ref.py`, archived 
   Ultravox (Llama licence, needs the owner's opt-in) is not supported yet.
 - Qwen2-Audio 7B on the 4 vCPU cloud box (Q8_0 text): about 15 s to encode an 11 s clip and 65 s for a
   one-sentence answer.
-- WAV only (no MP3, Ogg, FLAC decoders until a pinned decoder passes a CVE check).
+- The HTTP route takes WAV, FLAC, MP3, Ogg Vorbis and MP4/M4A AAC (since 2026-12-08). WebM/Opus is refused.
+  `--audio` on the command line takes WAV files only.
 - At most 120 s per clip and 4 clips per request; a request carries pictures or audio, not both.
 - CPU speed (4 vCPU cloud, Voxtral Mini 3B Q4_K_M): 60 to 70 s for a one-sentence answer or transcription of an
   11 s clip (one 30 s window: encoder, 375-token prefill and about 15 to 30 answer tokens).
@@ -129,7 +136,8 @@ No new crates. The NumPy reference used for testing (`voxtral_ref.py`, archived 
 |---|---|
 | `this model has no audio encoder; it cannot listen to audio` | The model was loaded without its `mmproj-*.gguf`. Put the mmproj next to the GGUF (exactly one). |
 | `note: the projector (vision or audio) is not used (...)` at load | The projector type or a tensor shape is not supported; the model runs text-only. |
-| `audio parts must be wav` | Convert the clip to WAV (for example `ffmpeg -i in.mp3 -ar 16000 -ac 1 out.wav`). |
+| `audio parts must be wav, mp3, flac, ogg or m4a` | The `format` label is another one. Convert the clip to WAV (for example `ffmpeg -i in.webm -ar 16000 -ac 1 out.wav`). |
+| `an audio part could not be decoded: ...` / `audio could not be decoded: ...` | The bytes are damaged or of another format. `--audio` reads WAV only: convert the file first, as above. |
 | `audio clips must be between 0 and 120 seconds` | Split long recordings into clips of at most 120 s. |
 | `a request may carry pictures or audio, not both` | Send pictures and audio in separate requests. |
 

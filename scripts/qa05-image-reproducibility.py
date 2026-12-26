@@ -60,7 +60,7 @@ def main():
         print(f"[{mark}] {label}{('  ' + detail) if detail else ''}")
         ok = ok and cond
 
-    print("== UNX-QA-05: image reproducibility tolerance (stated) ==")
+    print("== Image reproducibility tolerance (stated) ==")
     check("the tolerance is stated for a deterministic sampler (bit-identical)",
           TOLERANCE["deterministic_max_abs_diff"] == 0)
     check("the tolerance is stated for a non-deterministic backend (mean abs diff <= 2/255)",

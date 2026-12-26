@@ -221,6 +221,9 @@ pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, EmbError> {
             }
             crate::winacl::restrict_to_owner(&path).map_err(|_| EmbError("io"))?;
         }
+        // SECURITY: on Unix a key that other accounts could read may have been copied; it is refused (CWE-732).
+        #[cfg(unix)]
+        nexus_pq_sign::key_file::check_private(&path).map_err(|_| EmbError("key_not_private"))?;
         let bytes = std::fs::read(&path).map_err(|_| EmbError("io"))?;
         return Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| EmbError("bad_key"));
     }

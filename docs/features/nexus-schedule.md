@@ -39,14 +39,15 @@ Local only: there is no remote trigger and no network listener.
 ## 4. How to use it
 
 ```bash
-nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder \
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11434 --model qwen2.5-coder \
   --root ~/projects/site --mode auto-edit "list the TODO comments of this project in REPORT.md"
 crontab -e   # */10 * * * * nexus schedule run-due
 nexus schedule log 3f9a1c2b7d4e   # see refused questions, then: nexus --resume <session>
 ```
 
 Choose the mode for what the task has to do. `auto-edit` may change files in the project folder. `plan` changes no
-files, so it cannot write a report. No mode runs commands while you are away.
+files, so it cannot write a report. No mode runs a command that the model asks for while you are away. The command that
+you give with `--check` does run, in every mode, each time the model says that it is done.
 
 On Windows, make a task in Task Scheduler for your own account. It needs no administrator rights. As its action, start
 the program `conhost` with the arguments `--headless nexus schedule run-due`, so that no window opens. This way was

@@ -147,7 +147,7 @@ when configured.
 |---|---|---|---|
 | `@modelcontextprotocol/sdk` | `^1.32.2` | Official MCP TypeScript client SDK and transports | Full npm audit clean (2026-11-19) |
 | `zod` | `^4.6.7` | Declarative schema validation and type parsing | Full npm audit clean; patched release (2026-11-19) |
-| `node:sqlite` | Built-in (Node.js 22.5+) | Zero-dependency synchronous SQLite 3 and FTS5 engine | Node.js core module |
+| `node:sqlite` | Built-in (Node.js 22.13+, in the 23 line 23.4+; older ones need a flag) | Zero-dependency synchronous SQLite 3 and FTS5 engine | Node.js core module |
 
 ---
 

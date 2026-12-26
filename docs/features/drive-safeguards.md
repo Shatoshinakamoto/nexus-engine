@@ -97,6 +97,7 @@ Where it applies today:
   the model's files against the local ledger and re-hashes those not checked for 7 days. On the owner's NVMe the nine
   files of the 671B model took 923 s the first time and 507 s the second
   ([`2026-12-07_083000Z`](../../HistoryTest/runs/2026-12-07_083000Z_drive-safeguards_62eb706/RUN.md)).
+  That build read each file once. Now the first check of a file reads it twice, so expect about twice as long for it.
   A damaged file stops the run before the model is used; the Drive health card says which file and what to do (copy
   again, `chkdsk`, the maker's tool; for a one-off wrong read, a RAM test). From a terminal:
   `nexus-ollama integrity-check --ledger A:\nexus-tests\integrity-ledger.json A:\models\big\*.gguf`.
@@ -201,7 +202,8 @@ library; the runtime route uses crates it already had.
   so it can take up to about 30 s longer to take effect while the guard is pausing. Since the second DRV-15 step
   (2026-12-06) copies into the composite component store (ingest, file sets, unpack, compaction) and `.nxu` update
   files (sign, pack, unpack tasks) are guarded too, and since 2026-12-07 so are the `.nxu` files that LoRA and passive
-  training write. Still not covered: small JSON side files (sizes in MB).
+  training write. The updates that network training receives and combines are covered since 2026-12-26. Still not
+  covered: small JSON side files (sizes in MB).
 - On Windows the drive type reads as unknown for mount folders, network shares and volumes without a drive letter, and
   on macOS when `diskutil` gives no answer within 5 s. DRV-4 keeps the requested readers there. The macOS detection
   has not been run on a Mac yet.

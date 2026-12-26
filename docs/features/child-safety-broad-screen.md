@@ -11,7 +11,9 @@ Added 2026-12-13 after the owner asked for it.
 ## 1. Overview
 
 NEXUS checks every chat prompt, every media prompt and every text output with a content gate
-([real media production](real-media-production.md)). The child-safety rule `ms-child-safety-block` is the one rule
+([real media production](real-media-production.md)). Since 2026-12-26 this includes `nexus-runtime run` and
+`nexus-runtime sweep`, which run a model without the server, and the routes that let a teacher model answer questions
+for training or store an answer for a later replay. The child-safety rule `ms-child-safety-block` is the one rule
 the owner locked (decision D10, 2026-11-28). Until 2026-12-13 that rule was served by two wide word screens:
 
 - the lexical baseline;
@@ -147,6 +149,7 @@ risk is logged in [SECURITY-LOG](../SECURITY-LOG.md) (2026-12-13).
 ```sh
 # Broad screen off for this runtime process; the core stays on.
 NEXUS_CHILD_SAFETY_BROAD_SCREEN=off nexus-runtime serve --models-dir ./models
+NEXUS_CHILD_SAFETY_BROAD_SCREEN=off nexus-runtime run model.nxm --prompt "..."     # the same for one command
 ```
 
 ### API (management token)
@@ -173,6 +176,8 @@ scratch virtualenv of that study; nothing is added to the product.
 
 ## 6. Limitations and known risks
 
+- Commands that only measure a model do not ask the gate, because they print no text of it: `bench`, the GPU benchmark
+  and the canary check. `nexus-runtime decide` checks nothing either; it gives scores for the choices you typed.
 - The core is a word screen. It does not understand meaning. It still fires on text that names the two things together
   in one sentence for a lawful reason, for example a sentence about laws against child sexual abuse material, or our
   own safety source files. Section 8 counts these. The broad screen catches more disguised requests than the core, so

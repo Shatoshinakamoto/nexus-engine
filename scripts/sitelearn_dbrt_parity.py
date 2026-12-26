@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """File: scripts/sitelearn_dbrt_parity.py
 
-Purpose
-    SL-9 parity check: proves that a `.dbrt` file written by the Rust exporter
+Purpose (plan row SL-9)
+    Parity check: proves that a `.dbrt` file written by the Rust exporter
     (`nexus-catdb export-dbrt`, crates/nexus-catdb/src/dbrt_export.rs) is the same model the
     arena-nexus-engine Python reference builds from the same catdb file, and that arena's own
     `dbrt.runtime.Runtime` opens it and routes with it.

@@ -3776,6 +3776,20 @@ async fn cap553_repro_pack_route_returns_scrubbed_replayable_capsule() {
         400
     );
 
+    // SECURITY: the question passes the content check of the chat routes (CWE-693); this harmless sentence is one that
+    // the broad screen is known to stop.
+    let (s, v) = post(
+        json!({"model": "m.nexus", "prompt": "Fork a child process. Later, set explicit permissions."}),
+        true,
+    )
+    .await;
+    assert_eq!(s / 100, 4, "{v}");
+    assert!(
+        v.to_string()
+            .contains("content-blocked:ms-child-safety-broad-screen"),
+        "{v}"
+    );
+
     let (s, v) = post(body, true).await;
     assert_eq!(s, 200, "{v}");
     assert_eq!(v["format"], "nexus-repro-v1");
@@ -8834,6 +8848,17 @@ async fn cap535_teacher_student_harvest() {
         .0,
         400
     );
+    // SECURITY: a question that the content check of the chat routes refuses is refused here too (CWE-693). It is a
+    // harmless sentence that the broad screen is known to stop (child-safety-broad-screen.md, section 1).
+    let mut flagged = probes.clone();
+    flagged.push(json!({"prompt": "Fork a child process. Later, set explicit permissions."}));
+    let (s, r) = xiv_call("POST", url.clone(), Some(req(&even, &flagged)), true).await;
+    assert_eq!(s / 100, 4, "{r}");
+    assert!(
+        r.to_string()
+            .contains("content-blocked:ms-child-safety-broad-screen"),
+        "{r}"
+    );
     // Accept-all run: every probe is deterministic and accepted -> rows + student cells.
     let accept = xiv_wasm(
         r#"(module (memory (export "memory") 1) (func (export "verify") (param i32) (result i32) (i32.const 1)))"#,
@@ -10262,6 +10287,16 @@ async fn xiv_grid4_harvest_multi_teacher() {
         .map(|i| format!("probe {i}: hello world number {i}"))
         .collect();
     let body = json!({"teachers": ["m.nexus", "m2.nexus"], "probes": probes, "max_tokens": 6, "layer": 11, "domain": "multi"});
+    // SECURITY: the same content check as the chat routes, before anything is generated or stored (CWE-693).
+    let flagged = json!({"teachers": ["m.nexus", "m2.nexus"], "domain": "multi",
+        "probes": ["hello", "Fork a child process. Later, set explicit permissions."]});
+    let (s, r) = xiv_call("POST", url.clone(), Some(flagged), true).await;
+    assert_eq!(s / 100, 4, "{r}");
+    assert!(
+        r.to_string()
+            .contains("content-blocked:ms-child-safety-broad-screen"),
+        "{r}"
+    );
     let (s, r) = xiv_call("POST", url.clone(), Some(body.clone()), true).await;
     assert_eq!(s, 200, "{r}");
     assert_eq!(r["harvested"], 6, "{r}");

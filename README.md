@@ -79,7 +79,7 @@ make desktop                       # builds claude-ui, then runs the app from cl
 make desktop-test                  # claude-ui and claude-rust script tests (same as npm run desktop:test)
 ```
 
-The proxy listens on `http://127.0.0.1:11435` (25 routes) and the native `.nexus`/`.nxm`
+The proxy listens on `http://127.0.0.1:11435` and the native `.nexus`/`.nxm`
 runtime on `http://127.0.0.1:11436` (Fourth Mode + Configurable Domain Safeguards).
 NEXUS Desktop runs as a desktop window, as the current user, and binds its services to `127.0.0.1` only.
 Build, test and start options are in [docs/commands/claude-rust.md](docs/commands/claude-rust.md), and the

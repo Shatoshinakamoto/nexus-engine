@@ -1202,7 +1202,16 @@ async fn model_tick(
     }
     let inbox = Inbox::open(&state.models_dir, model).map_err(|_| "inbox_unavailable")?;
     let store = Store::for_models_dir(&state.models_dir);
+    // SECURITY: files that other computers sent are written under the drive safeguards of the Safeguards page (free
+    // space floor, slow-down pause), like the files of every other job (CWE-400). A config the guard refuses skips
+    // this pass (fail closed).
+    let write_cfg = state.safeguards.read().await.drive_write_config();
+    let guard = std::sync::Arc::new(
+        nexus_ollama::write_guard::WriteGuard::new(write_cfg)
+            .map_err(|_| "drive_safeguard_settings_refused")?,
+    );
     for b in blobs {
+        let guard = std::sync::Arc::clone(&guard);
         let (eng, pol, inb, st2, sh, from) = (
             std::sync::Arc::clone(&engine),
             policy.clone(),
@@ -1213,6 +1222,7 @@ async fn model_tick(
         );
         let m3 = model.to_string();
         let verdict = tokio::task::spawn_blocking(move || {
+            let _scope = nexus_ollama::write_guard::enter_scope(guard);
             let base = crate::lora_overlay::NexusBase::new(eng.file(), sh.clone());
             let arch = base.arch_id().to_string();
             // Round deltas may refer to an update this node stores as a generation (hash-pinned read).
@@ -1241,6 +1251,7 @@ async fn model_tick(
         sha_hex.clone(),
     );
     let round = tokio::task::spawn_blocking(move || -> Result<Option<RoundOutcome>, String> {
+        let _scope = nexus_ollama::write_guard::enter_scope(guard);
         let base = crate::lora_overlay::NexusBase::new(eng.file(), sh);
         let arch = base.arch_id().to_string();
         let key_path = nxu::default_key_path().ok_or("no update signing key location")?;

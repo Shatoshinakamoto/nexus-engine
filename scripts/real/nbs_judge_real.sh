@@ -64,4 +64,4 @@ print(f"judge graded {s['graded']}/{s['items']} (no grade {s['no_grade']}); cali
       f"pass={c['pass']}")
 assert c["n"] == s["graded"] and c["n"] >= 1
 PY
-echo "NBS-13 judge gate: PASS"
+echo "Judge gate: PASS"

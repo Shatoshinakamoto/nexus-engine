@@ -32,6 +32,11 @@ services:
       NEXUS_PROXY_HOST: "0.0.0.0"
       NEXUS_PROXY_PORT: "11435"
       NEXUS_OLLAMA_URL: "${NEXUS_OLLAMA_URL:-http://ollama:11434}"
+      # The proxy sends chats to another address than this computer only when it is told so, and over https. "ollama" is
+      # the container below: plain http between the two stays inside this computer's private container network.
+      # SECURITY: with NEXUS_OLLAMA_URL set to a real other computer, set this to 1 as well (https only), because
+      # chats would otherwise cross the network unencrypted (CWE-319).
+      NEXUS_ALLOW_REMOTE_OLLAMA: "${NEXUS_ALLOW_REMOTE_OLLAMA:-plain-http}"
       NEXUS_DB_PATH: "/data/nexus_state.db"
       NEXUS_PROFILE: "p2p-ai"
       NEXUS_P2P_TOKEN_FILE: "/run/secrets/nexus_p2p_token"

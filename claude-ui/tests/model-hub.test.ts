@@ -402,3 +402,21 @@ test("Discover texts match what the search does", async () => {
   assert.ok(civitai && /hidden unless you turn on 'Show mature \(18\+\) models'/.test(civitai.hint));
   assert.ok(civitai && !/cannot be turned on/.test(civitai.hint));
 });
+
+// CWE-359: the person decides about the catalog search on one sentence in Settings and in the first setup. It must name
+// every catalog that receives the search words, and both places must show the same sentence.
+test("the privacy text of the catalog search names every catalog that gets the words", async () => {
+  const { CATALOG_SEARCH_SENDS, DISCOVER_SOURCES } = await import("../src/lib/hubModels.ts");
+  const { readFileSync } = await import("node:fs");
+  for (const s of DISCOVER_SOURCES) {
+    const name = s.value === "cloud" ? "OpenRouter" : s.label.replace(/ \(.*\)$/, "").replace(/ gallery$/, "");
+    assert.ok(CATALOG_SEARCH_SENDS.includes(name), `${s.value} is missing in the privacy text`);
+  }
+  assert.match(CATALOG_SEARCH_SENDS, /internet address/);
+  for (const view of ["Settings", "Setup"]) {
+    const src = readFileSync(new URL(`../src/views/${view}.tsx`, import.meta.url), "utf8");
+    assert.match(src, /title="Search model catalogs" description=\{CATALOG_SEARCH_SENDS\}/, view);
+    assert.doesNotMatch(src, /Nothing else is sent/, view);
+    assert.doesNotMatch(src, /Once a day, asks github\.com/, `${view}: updates are only looked up on a press`);
+  }
+});

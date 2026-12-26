@@ -91,7 +91,7 @@ no paired gain on the 184-task held-out set.
   cost fell on the 64 problems whose first answer failed its public tests; on those alone it was about 3.1x the time
   and 4.5x the tokens. A problem whose first answer passes costs nothing extra.
 - 7B and bigger models were not measured in the cloud (too slow on 4 vCPU). The PC checks ACC-PC-1 (escalation) and
-  ACC-PC-2 (best-of-4) are still open.
+  ACC-PC-2 (repair and best-of-4) are still open.
 
 ## 8. Troubleshooting
 

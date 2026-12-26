@@ -229,6 +229,26 @@ enum Cmd {
         #[arg(long, default_value_t = 20)]
         max_per_day: u32,
     },
+    /// Give a stored field new rules without typing its value again; also makes a field usable that an older
+    /// version stored (`rules_not_sealed`). The rules are the ones you state here, not the ones in the file.
+    VaultRules {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+        /// Field name, as `vault-list` shows it.
+        #[arg(long)]
+        name: String,
+        /// Allowed target, repeatable: app:<id>, site:<host> or site:*.<domain>. Replaces the old list.
+        #[arg(long = "allow", required = true)]
+        allow: Vec<String>,
+        /// Every use needs the person's approval.
+        #[arg(long)]
+        ask_first: bool,
+        /// Most uses per 24 hours (1..=1000).
+        #[arg(long, default_value_t = 20)]
+        max_per_day: u32,
+    },
     /// List vault fields: names, policies and uses today; never values.
     VaultList {
         #[arg(long)]
@@ -678,6 +698,24 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 },
             )?;
             json!({"stored": name})
+        }
+        Cmd::VaultRules {
+            vault,
+            key_dir,
+            name,
+            allow,
+            ask_first,
+            max_per_day,
+        } => {
+            open_vault(&vault, &key_dir)?.set_policy(
+                &name,
+                &nexus_embodb::vault::Policy {
+                    allow,
+                    ask_first,
+                    max_per_day,
+                },
+            )?;
+            json!({"rules_set": name})
         }
         Cmd::VaultList { vault, key_dir } => {
             json!({"fields": open_vault(&vault, &key_dir)?.list()?})

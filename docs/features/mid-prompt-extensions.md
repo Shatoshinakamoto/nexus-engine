@@ -421,7 +421,8 @@ curl -N http://127.0.0.1:11436/v1/chat/completions -H 'Content-Type: application
 ```
 
 The same for a client that speaks Anthropic's Messages API and sends a fixed thinking budget. The route is off until it
-is enabled (`POST /v1/nexus/dialects`, see [nexus-runtime](nexus-runtime.md)):
+is enabled (`POST /v1/nexus/dialects`, with the management token when the runtime has one; see
+[nexus-runtime](nexus-runtime.md)):
 
 ```bash
 curl http://127.0.0.1:11436/v1/messages -H 'Content-Type: application/json' \

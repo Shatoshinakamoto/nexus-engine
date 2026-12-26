@@ -1531,6 +1531,9 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
 /// nothing that is kept. Whole paths; every other write is management.
 const OPEN_WRITES: &[&str] = &[
     // The APIs of Ollama, LM Studio, OpenAI, Anthropic and the image web UI; their programs know no such token.
+    // `/api/generate` without a prompt loads a model, and with `keep_alive: 0` unloads it. That stays open on purpose:
+    // it is Ollama's way to do it, a caller of this route can load models anyway, and the next request loads the model
+    // again (docs/features/local-request-gate.md, section 6). `/api/v1/models/unload` needs the token.
     "/api/chat",
     "/api/embed",
     "/api/generate",
@@ -5237,7 +5240,7 @@ pub(crate) async fn handle_v1_chat_completions(
     check_think_cap_format(req.nexus_max_think_tokens, json_schema.is_some())?;
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
-    // counted and reported as received-not-grounded - never decoded).
+    // counted here, and decoded below only for a model with a vision encoder).
     let (mut messages, vision, data_urls, audio_parts, video_parts) =
         crate::embed_rerank::flatten_chat_messages_with_media(req.messages)?;
     let mut vision_json = vision.response_json();
@@ -5277,7 +5280,7 @@ pub(crate) async fn handle_v1_chat_completions(
     let pictures = if engine.supports_vision() && vision.image_parts > 0 {
         if vision.remote_references > 0 {
             return Err(ApiError(RuntimeError::InvalidInput(
-                "remote image URLs are not fetched; send each picture as a data:image/png;base64, URL".into(),
+                "remote image URLs are not fetched; send each picture as a data:image/png;base64, or data:image/jpeg;base64, URL".into(),
             )));
         }
         let pics = crate::vision_input::pictures_from_data_urls(&messages, &data_urls)?;
@@ -5336,7 +5339,7 @@ pub(crate) async fn handle_v1_chat_completions(
             "frames_total": pictures.len(),
         }));
     }
-    // NRT-8: a model with a native audio encoder LISTENS to `input_audio` WAV parts. A model without one refuses
+    // NRT-8: a model with a native audio encoder LISTENS to `input_audio` parts. A model without one refuses
     // them instead of answering from the text alone (CWE-754).
     let clips = if audio_parts.is_empty() {
         Vec::new()

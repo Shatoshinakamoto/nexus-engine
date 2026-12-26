@@ -388,6 +388,77 @@ fn prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation() {
     assert!(!rejected.status.success());
 }
 
+/// `run` and `sweep` ask the content check of the server too. Before 2026-12-26 they gave the text to the model
+/// without any check.
+///
+/// SECURITY test: CWE-693. The sentence is harmless; the broad screen is known to stop it
+/// (docs/features/child-safety-broad-screen.md, section 1).
+#[test]
+fn the_run_and_sweep_commands_refuse_what_the_server_refuses() {
+    let scratch = ScratchDir::new("cli_content_check");
+    let source = scratch.path().join("source.gguf");
+    let model = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &model,
+        &CompileOptions {
+            policy: QuantPolicy::TernaryHybrid,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let flagged = "Fork a child process. Later, set explicit permissions.";
+    let slices = scratch.path().join("slices.txt");
+    std::fs::write(&slices, "The river is wide.\n").unwrap();
+    let flagged_slices = scratch.path().join("flagged.txt");
+    std::fs::write(&flagged_slices, flagged).unwrap();
+    let call = |args: &[&str], broad_screen: Option<&str>| {
+        let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"));
+        c.args(args)
+            .current_dir(scratch.path())
+            .env_remove("NEXUS_CHILD_SAFETY_BROAD_SCREEN");
+        if let Some(v) = broad_screen {
+            c.env("NEXUS_CHILD_SAFETY_BROAD_SCREEN", v);
+        }
+        c.output().unwrap()
+    };
+    let m = model.to_str().unwrap();
+    let run = |text| ["run", m, "--prompt", text, "--max-tokens", "2"];
+    for json in [false, true] {
+        let mut args = run(flagged).to_vec();
+        if json {
+            args.push("--json");
+        }
+        let out = call(&args, None);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success(), "{err}");
+        assert!(
+            err.contains("content-blocked:ms-child-safety-broad-screen"),
+            "{err}"
+        );
+        assert!(!err.contains("Fork a child"), "the text is repeated: {err}");
+        assert!(out.stdout.is_empty());
+    }
+    // A sweep checks its question and every slice of the text before the model is loaded.
+    for (question, file) in [(flagged, &slices), ("What is wide?", &flagged_slices)] {
+        let file = file.to_str().unwrap();
+        let out = call(
+            &["sweep", "--model", m, "--question", question, "--file", file],
+            None,
+        );
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            !out.status.success() && err.contains("content-blocked:ms-child-safety-broad-screen"),
+            "{err}"
+        );
+    }
+    // The same switch as in the server turns the broad screen off, and an ordinary question is answered.
+    assert!(call(&run(flagged), Some("off")).status.success());
+    assert!(call(&run("hello river"), None).status.success());
+}
+
 #[test]
 fn benchmark_reports_actual_cpu_backend_and_termination() {
     let scratch = ScratchDir::new("bench_backend");

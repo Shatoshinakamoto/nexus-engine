@@ -53,17 +53,19 @@ The model is a local, operator-installed folder; nothing is downloaded at run ti
 2. Read a picture:
 
 ```bash
-curl -s -H 'content-type: application/json' \
-  -d "{\"image\":\"$(base64 -w0 page.png)\"}" http://127.0.0.1:11436/v1/nexus/ocr
+# The picture goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.
+curl -s -H 'content-type: application/json' http://127.0.0.1:11436/v1/nexus/ocr -d @- <<EOF
+{"image": "$(base64 -w0 page.png)"}
+EOF
 # {"ok":true,"model":"trocr-base-printed","text":"INVOICE NUMBER 4821 ...","lines":[{"text":"...","bbox":[36,31,858,79]}],...}
 ```
 
 3. Ingest an image-only page into the document index (`text` may be empty; `image` carries the page):
 
 ```bash
-curl -s -H 'content-type: application/json' \
-  -d "{\"name\":\"scan-a.png\",\"text\":\"\",\"image\":\"$(base64 -w0 page.png)\"}" \
-  http://127.0.0.1:11436/v1/nexus/documents/ingest
+curl -s -H 'content-type: application/json' http://127.0.0.1:11436/v1/nexus/documents/ingest -d @- <<EOF
+{"name": "scan-a.png", "text": "", "image": "$(base64 -w0 page.png)"}
+EOF
 ```
 
 | Field (`/v1/nexus/ocr`) | Type | Required | Meaning |

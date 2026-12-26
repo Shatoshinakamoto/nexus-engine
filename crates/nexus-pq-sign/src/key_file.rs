@@ -229,7 +229,11 @@ mod tests {
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
         append_private(&p).unwrap().write_all(b"two\n").unwrap();
         assert_eq!(mode(&p), 0o600, "an open file is tightened");
-        assert_eq!(std::fs::read(&p).unwrap(), b"one\ntwo\n", "added at the end");
+        assert_eq!(
+            std::fs::read(&p).unwrap(),
+            b"one\ntwo\n",
+            "added at the end"
+        );
 
         // A place where nothing can be made is an error, and nothing is made elsewhere.
         assert_eq!(

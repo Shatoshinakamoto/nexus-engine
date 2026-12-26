@@ -113,9 +113,16 @@ The decoder-family path uses the engine's own kernels only.
 
 - Supported: decoder-family embedders (Gemma 3, Qwen 2/3, Llama) and, since `NRT-2b`, `bert` and `nomic-bert`.
   Since PRC-14 (2026-12-12) `jina-bert-v2` and `modern-bert` encoders and cross-encoder rerankers run natively too
-  ([native-rerank.md](native-rerank.md)). Still refused at convert: `nomic-bert-moe` (nomic-embed-text v2),
-  `jina-bert-v3`, `neo-bert`, `t5encoder`. `/v1/rerank` on an embedding model is cosine over embeddings; on a
-  reranker model it is the cross-encoder.
+  ([native-rerank.md](native-rerank.md)). Still refused, both when a file is converted and when it is loaded as it is:
+  `jina-bert-v3`, `neo-bert`, `t5encoder`, and the published nomic-embed-text v2 files (next point).
+  `/v1/rerank` on an embedding model is cosine over embeddings; on a reranker model it is the cross-encoder.
+- **nomic-embed-text v2 (`nomic-bert-moe`) does not load yet.** The encoder knows the family name and has a graph for
+  it (a mixture of experts on every n-th layer), but only a very small made-up model has run on that graph (a unit
+  test). The published files differ from it in three ways, and each one alone makes NEXUS refuse the file:
+  `token_types.weight` has one dimension and the reader wants two; there are no gate tensors (`ffn_gate`,
+  `ffn_gate_exps`), which the graph requires; and the tokenizer is `t5` (SentencePiece unigram), while an encoder needs
+  WordPiece or one of the two BPE kinds named in section 7. Checked on 2026-12-26 against the header of `nomic-embed-text-v2-moe.Q8_0.gguf` from
+  `nomic-ai/nomic-embed-text-v2-moe-GGUF` (revision `ffbcf4c`). Use nomic-embed-text v1.5 instead.
 - BERT-family limits: uncased tokenization only (lowercase + accent stripping, as nomic-embed, MiniLM and BGE were
   trained); a cased BERT would get lowercased input. Mean and CLS pooling only; sentence-transformers `Dense`
   projections on a BERT are refused. Segment 0 only (no sentence-pair input). Attention runs one head at a time on
@@ -136,6 +143,7 @@ The decoder-family path uses the engine's own kernels only.
 | `embedding projection 'dense.N.weight' does not chain from width W` | The projection tensors are damaged or of another layout; re-download the model. |
 | `embedding input exceeds safety limit` | Split the text; one input must stay under the prompt byte cap. |
 | `'<family>' encoder: tensor '...' is not part of the supported encoder graph` | The BERT-family file has tensors that this encoder does not run; that variant is not supported yet. |
+| `encoder 'token_types.weight' must be 2D` | A published nomic-embed-text v2 file (`nomic-bert-moe`); it does not load yet, see section 6. |
 | `encoder tensor '...' has shape ...` / `encoder geometry: ...` | The file does not match its own metadata; re-download it. |
 | `embedding encoder tokenizer 'X' is not supported` | Supported are WordPiece (`tokenizer.ggml.model = bert`) and the BPE tokenizers `jina-v1-en` and `modern-bert`. |
 

@@ -317,8 +317,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - **Do not change a model file while it is loaded.** As with any mapped model, the bytes are read on demand.
 - **Same architecture coverage as the converter.** Families the converter refuses are refused here too, with the same
   reason: Qwen3-Next, Gemma as safetensors (use the GGUF file), Ollama's first gpt-oss layout, and a few
-  embedding-only families (such as `jina-bert-v3`, `neo-bert`, T5 encoders). Gemma 4 E2B / E4B GGUF files and
-  nomic-bert-moe load since December 2026. IQ1-IQ3 GGUF types load since 2026-12-22 (`BML-1`).
+  embedding-only families (such as `jina-bert-v3`, `neo-bert`, T5 encoders). The published nomic-embed-text v2 files
+  (`nomic-bert-moe`) are refused too ([why](native-embeddings.md#6-limitations-and-known-risks)). Gemma 4 E2B / E4B GGUF
+  files load since December 2026. IQ1-IQ3 GGUF types load since 2026-12-22 (`BML-1`).
   GPTQ / AWQ / MLX / FP8 safetensors load since 2026-12-08 (`NFL-4`, see
   [`native-prequant-safetensors.md`](native-prequant-safetensors.md)); bitsandbytes and EXL2 stay refused.
 - **Adapters.** An adapter is bound to the SHA-256 of the model's files (`CSH-60`, section 2), so a changed or

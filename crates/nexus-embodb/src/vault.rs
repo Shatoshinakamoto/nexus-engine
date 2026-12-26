@@ -11,14 +11,21 @@
 //! Outputs: field lists without values (safe for models), filled text (executor only), a use log without values.
 //!
 //! Security controls:
-//! - Values are encrypted with AES-256-GCM (FIPS 197 / SP 800-38D, `ring`), a fresh 96-bit random nonce per write
-//!   and the field name as associated data, so a ciphertext cannot be moved to another field (CWE-311, CWE-312).
+//! - Values are encrypted with AES-256-GCM (FIPS 197 / SP 800-38D, `ring`) with a fresh 96-bit random nonce per
+//!   write (CWE-311, CWE-312). The field name AND the field's rules (targets, ask-first, daily cap) are the
+//!   associated data, so a ciphertext cannot be moved to another field, and rules changed in the file make the field
+//!   unusable instead of wider (CWE-345, CWE-353, NIST SI-7). The rules are checked before anything relies on them.
+//! - A field stored before the rules were sealed is refused (`rules_not_sealed`) until the person states its rules
+//!   again ([`Vault::set_policy`]); nothing upgrades it by itself, because its rules may have been changed.
 //! - The 256-bit key lives in its own owner-only file (0600 on Unix, owner-only ACL on Windows, foreign-owned keys
-//!   refused), separate from the database, so a copied database alone reveals nothing (NIST SC-12, SC-28).
+//!   refused), separate from the database, so a copied database alone reveals nothing (NIST SC-12, SC-28). On Unix a
+//!   key file that others can read is refused (`key_not_private`, CWE-732).
 //! - Deny by default: a field resolves only for targets on its allow-list; `ask_first` fields need the person's
 //!   approval for that use; a per-field daily cap limits a runaway agent (NIST AC-3, AC-6; CWE-862, CWE-770).
 //! - All-or-nothing filling: one refused handle refuses the whole template, so no half-filled form leaks a subset.
-//! - The use log records field name, target, time and outcome; never a value (CWE-532).
+//! - The use log records field name, target, time and outcome; never a value (CWE-532). It is not sealed: who can
+//!   write the database can delete uses (the daily cap starts again) or put an older copy of the whole file back.
+//!   Keep the file owner-only; the program creates it that way.
 //! - Errors are fixed codes (CWE-209). Model-supplied names and targets are allow-list validated (CWE-20).
 //! - TODO(security): values are plain `String`s in memory while in use; a zeroizing buffer and an OS keyring
 //!   (DPAPI, Keychain, Secret Service) for the key file are follow-ups.
@@ -45,8 +52,9 @@ pub const MAX_HANDLES: usize = 64;
 pub const MAX_ALLOW: usize = 32;
 const DAY_MS: i64 = 86_400_000;
 
-/// A stored field: nonce, ciphertext with tag, policy.
-type Sealed = (Vec<u8>, Vec<u8>, Policy);
+/// First bytes of the associated data. A name never holds a NUL byte, so this can never equal the associated data of
+/// a field from before the rules were sealed (the bare name).
+const AAD_LABEL: &[u8] = b"nexus-embodb-vault-v2\0";
 /// The raw `fields` row: nonce, ciphertext, allow JSON, ask_first, max_per_day.
 type FieldRow = (Vec<u8>, Vec<u8>, String, i64, i64);
 
@@ -81,13 +89,47 @@ pub struct Policy {
     pub max_per_day: u32,
 }
 
-/// A field as a model may see it: name and policy, never the value.
+impl Policy {
+    /// Whether these rules may be stored: 1..=32 valid targets and a daily cap of 1..=1000.
+    fn valid(&self) -> bool {
+        !self.allow.is_empty()
+            && self.allow.len() <= MAX_ALLOW
+            && self.allow.iter().all(|a| valid_target(a, true))
+            && (1..=1000).contains(&self.max_per_day)
+    }
+
+    /// The associated data that ties a value to its field and to these rules.
+    ///
+    /// SECURITY: every part has its length in front, so two different rule sets can never give the same bytes
+    /// (CWE-345). A changed, added or removed target, a cleared ask-first mark and a raised cap all change them.
+    fn sealed_with(&self, name: &str) -> Vec<u8> {
+        let mut a = AAD_LABEL.to_vec();
+        let mut part = |b: &[u8]| {
+            a.extend_from_slice(&(b.len() as u64).to_le_bytes());
+            a.extend_from_slice(b);
+        };
+        part(name.as_bytes());
+        part(&[u8::from(self.ask_first)]);
+        part(&self.max_per_day.to_le_bytes());
+        for t in &self.allow {
+            part(t.as_bytes());
+        }
+        a
+    }
+}
+
+/// A field as a model may see it: name and rules, never the value.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct FieldInfo {
     pub name: String,
-    pub policy: Policy,
+    /// The rules, or nothing when they cannot be trusted (see `problem`).
+    pub policy: Option<Policy>,
     /// Successful uses in the last 24 hours.
     pub uses_today: u32,
+    /// Why this field cannot be used: `rules_not_sealed` (stored by an older version) or `crypto` (the row was
+    /// changed, or the key is another one).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub problem: Option<&'static str>,
 }
 
 /// What a template needs before it can be filled for one target (safe to show a model).
@@ -97,7 +139,8 @@ pub struct TemplateCheck {
     pub ready: Vec<String>,
     /// Handles that need the person's approval first.
     pub needs_approval: Vec<String>,
-    /// Handles refused, with the reason code (`unknown_field`, `not_allowed`, `rate_limited`).
+    /// Handles refused, with the reason code (`unknown_field`, `not_allowed`, `rate_limited`, `rules_not_sealed`,
+    /// `crypto`).
     pub refused: Vec<(String, String)>,
 }
 
@@ -192,7 +235,8 @@ pub fn handles(template: &str) -> Result<Vec<String>, EmbError> {
 
 /// Loads the vault key from `dir`, creating the folder and a fresh 256-bit key on first use (owner-only).
 ///
-/// Errors: `io`, `bad_key` (wrong length, or on Windows owned by another account), `entropy`.
+/// Errors: `io`, `bad_key` (wrong length, or on Windows owned by another account), `key_not_private` (Unix: another
+/// account can read or owns the key file), `entropy`.
 pub fn load_or_create_key(dir: &Path) -> Result<[u8; 32], EmbError> {
     let path = dir.join(VAULT_KEY_FILE);
     if let Ok(m) = std::fs::symlink_metadata(&path) {
@@ -207,6 +251,10 @@ pub fn load_or_create_key(dir: &Path) -> Result<[u8; 32], EmbError> {
             }
             crate::winacl::restrict_to_owner(&path).map_err(|_| EmbError("io"))?;
         }
+        // SECURITY: a key that other accounts could read may have been copied, so it is refused instead of quietly
+        // tightened (CWE-732, NIST SC-12).
+        #[cfg(unix)]
+        nexus_pq_sign::key_file::check_private(&path).map_err(|_| EmbError("key_not_private"))?;
         let b = std::fs::read(&path).map_err(|_| EmbError("io"))?;
         return b.try_into().map_err(|_| EmbError("bad_key"));
     }
@@ -273,11 +321,7 @@ impl Vault {
         if value.is_empty() || value.len() > MAX_VALUE || value.contains('\0') {
             return Err(EmbError("bad_value"));
         }
-        if policy.allow.is_empty()
-            || policy.allow.len() > MAX_ALLOW
-            || !policy.allow.iter().all(|a| valid_target(a, true))
-            || !(1..=1000).contains(&policy.max_per_day)
-        {
+        if !policy.valid() {
             return Err(EmbError("bad_policy"));
         }
         let mut nonce = [0u8; NONCE_LEN];
@@ -289,8 +333,9 @@ impl Vault {
         self.key
             .seal_in_place_append_tag(
                 Nonce::assume_unique_for_key(nonce),
-                // SECURITY: the field name is authenticated, so a ciphertext copied to another row fails to open.
-                Aad::from(name.as_bytes()),
+                // SECURITY: name and rules are authenticated, so a ciphertext copied to another row and rules changed
+                // in the file both fail to open (CWE-345, CWE-353).
+                Aad::from(policy.sealed_with(name)),
                 &mut buf,
             )
             .map_err(|_| EmbError("crypto"))?;
@@ -315,29 +360,67 @@ impl Vault {
             > 0)
     }
 
-    fn policy_row(&self, name: &str) -> Result<Option<Sealed>, EmbError> {
-        let row: Option<FieldRow> = self
-            .con
+    /// Gives a stored field new rules without typing its value again. This is also how a field from before the rules
+    /// were sealed becomes usable: the person states its rules, the rules in the file are not taken over.
+    ///
+    /// For the person only (command line); no tool of the MCP server calls it.
+    ///
+    /// Errors: `bad_policy`, `unknown_field`, `crypto` (the row was changed or the key is another one: store the
+    /// field again with [`Vault::put`]), `entropy`, `store`.
+    pub fn set_policy(&self, name: &str, policy: &Policy) -> Result<(), EmbError> {
+        if !policy.valid() {
+            return Err(EmbError("bad_policy"));
+        }
+        let row = self.row(name)?.ok_or(EmbError("unknown_field"))?;
+        let value = match self.open_row(name, &row) {
+            Ok((value, _)) => value,
+            Err(EmbError("rules_not_sealed")) => self.open_value(name.as_bytes(), &row)?,
+            Err(e) => return Err(e),
+        };
+        self.put(name, &value, policy)
+    }
+
+    /// The raw row of a field. Nothing in it may be trusted before [`Vault::open_row`].
+    fn row(&self, name: &str) -> Result<Option<FieldRow>, EmbError> {
+        self.con
             .query_row(
                 "SELECT nonce, ct, allow, ask_first, max_per_day FROM fields WHERE name=?1",
                 [name],
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
             )
             .optional()
-            .map_err(sq)?;
-        let Some((nonce, ct, allow, ask, max)) = row else {
-            return Ok(None);
-        };
-        let allow: Vec<String> = serde_json::from_str(&allow).map_err(|_| EmbError("store"))?;
-        Ok(Some((
-            nonce,
-            ct,
-            Policy {
+            .map_err(sq)
+    }
+
+    /// Opens a row: the value and the rules it was sealed with.
+    ///
+    /// SECURITY: the only way to a field's rules. Who can write the database but does not have the key cannot widen
+    /// them: the tag no longer fits (CWE-345, CWE-353, NIST SI-7).
+    ///
+    /// Errors: `rules_not_sealed` (stored before the rules were part of the seal), `crypto` (value, name or rules
+    /// changed, or another key).
+    fn open_row(&self, name: &str, row: &FieldRow) -> Result<(String, Policy), EmbError> {
+        let (_, _, allow, ask, max) = row;
+        // Rules that cannot be read are changed rules, not a broken database: the other fields stay usable.
+        let policy = serde_json::from_str::<Vec<String>>(allow)
+            .ok()
+            .zip(u32::try_from(*max).ok())
+            .filter(|_| matches!(ask, 0 | 1))
+            .map(|(allow, max_per_day)| Policy {
                 allow,
-                ask_first: ask != 0,
-                max_per_day: max.clamp(0, 1000) as u32,
-            },
-        )))
+                ask_first: *ask == 1,
+                max_per_day,
+            });
+        if let Some(p) = policy {
+            if let Ok(value) = self.open_value(&p.sealed_with(name), row) {
+                return Ok((value, p));
+            }
+        }
+        // The bare name as associated data: a field from an older version. Its value is whole, its rules may not be.
+        if self.open_value(name.as_bytes(), row).is_ok() {
+            return Err(EmbError("rules_not_sealed"));
+        }
+        Err(EmbError("crypto"))
     }
 
     fn uses_since(&self, name: &str, since: i64) -> Result<u32, EmbError> {
@@ -370,25 +453,30 @@ impl Vault {
         names
             .into_iter()
             .map(|n| {
-                let (_, _, policy) = self.policy_row(&n)?.ok_or(EmbError("store"))?;
+                let row = self.row(&n)?.ok_or(EmbError("store"))?;
                 let uses_today = self.uses_since(&n, since)?;
+                // SECURITY: rules that were not proven are never shown as if they held (CWE-345).
+                let (policy, problem) = match self.open_row(&n, &row) {
+                    Ok((_, p)) => (Some(p), None),
+                    Err(e) => (None, Some(e.0)),
+                };
                 Ok(FieldInfo {
                     name: n,
                     policy,
                     uses_today,
+                    problem,
                 })
             })
             .collect()
     }
 
-    /// Decides one handle for `target` without decrypting: `Ok(true)` ready, `Ok(false)` needs approval.
-    fn decide(
-        &self,
-        name: &str,
-        target: &str,
-        now: i64,
-    ) -> Result<(bool, Vec<u8>, Vec<u8>), EmbError> {
-        let (nonce, ct, p) = self.policy_row(name)?.ok_or(EmbError("unknown_field"))?;
+    /// Decides one handle for `target`: `(true, value)` ready, `(false, value)` needs approval first.
+    ///
+    /// The value is opened here because opening it is what proves the rules; the caller drops it unless the fill
+    /// is allowed.
+    fn decide(&self, name: &str, target: &str, now: i64) -> Result<(bool, String), EmbError> {
+        let row = self.row(name)?.ok_or(EmbError("unknown_field"))?;
+        let (value, p) = self.open_row(name, &row)?;
         // SECURITY: deny by default; only listed targets (NIST AC-3).
         if !allowed(&p.allow, target) {
             return Err(EmbError("not_allowed"));
@@ -396,7 +484,7 @@ impl Vault {
         if self.uses_since(name, now - DAY_MS)? >= p.max_per_day {
             return Err(EmbError("rate_limited"));
         }
-        Ok((!p.ask_first, nonce, ct))
+        Ok((!p.ask_first, value))
     }
 
     /// Which handles of `template` can be filled for `target` now (no values, safe for models).
@@ -410,8 +498,8 @@ impl Vault {
         let now = now_ms();
         for h in handles(template)? {
             match self.decide(&h, target, now) {
-                Ok((true, _, _)) => c.ready.push(h),
-                Ok((false, _, _)) => c.needs_approval.push(h),
+                Ok((true, _)) => c.ready.push(h),
+                Ok((false, _)) => c.needs_approval.push(h),
                 Err(e) if e.0 == "store" => return Err(e),
                 Err(e) => c.refused.push((h, e.0.to_string())),
             }
@@ -425,7 +513,8 @@ impl Vault {
     /// * `approved` - the person confirmed this fill (needed for `ask_first` fields).
     ///
     /// Errors: `bad_template`, `too_many_handles`, `bad_target`, `unknown_field`, `not_allowed`, `rate_limited`,
-    /// `needs_approval`, `crypto` (tampered row or wrong key), `store`.
+    /// `needs_approval`, `rules_not_sealed` (stored by an older version), `crypto` (changed row or rules, or wrong
+    /// key), `store`.
     pub fn fill(&self, template: &str, target: &str, approved: bool) -> Result<String, EmbError> {
         if !valid_target(target, false) {
             return Err(EmbError("bad_target"));
@@ -434,11 +523,11 @@ impl Vault {
         let now = now_ms();
         let mut values = Vec::with_capacity(names.len());
         for n in &names {
-            let r = self.decide(n, target, now).and_then(|(ready, nonce, ct)| {
+            let r = self.decide(n, target, now).and_then(|(ready, value)| {
                 if !ready && !approved {
                     return Err(EmbError("needs_approval"));
                 }
-                self.open_value(n, nonce, ct)
+                Ok(value)
             });
             match r {
                 Ok(v) => values.push(v),
@@ -464,16 +553,18 @@ impl Vault {
         Ok(out)
     }
 
-    fn open_value(&self, name: &str, nonce: Vec<u8>, mut ct: Vec<u8>) -> Result<String, EmbError> {
-        let nonce: [u8; NONCE_LEN] = nonce.try_into().map_err(|_| EmbError("crypto"))?;
+    /// Opens the value of `row` with the associated data `aad`. Error: `crypto`.
+    fn open_value(&self, aad: &[u8], row: &FieldRow) -> Result<String, EmbError> {
+        let nonce: [u8; NONCE_LEN] = row
+            .0
+            .as_slice()
+            .try_into()
+            .map_err(|_| EmbError("crypto"))?;
+        let mut ct = row.1.clone();
         // SECURITY: GCM tag check; a tampered row, a moved row or a wrong key fails closed (CWE-353).
         let plain = self
             .key
-            .open_in_place(
-                Nonce::assume_unique_for_key(nonce),
-                Aad::from(name.as_bytes()),
-                &mut ct,
-            )
+            .open_in_place(Nonce::assume_unique_for_key(nonce), Aad::from(aad), &mut ct)
             .map_err(|_| EmbError("crypto"))?;
         String::from_utf8(plain.to_vec()).map_err(|_| EmbError("crypto"))
     }
@@ -493,21 +584,27 @@ impl Vault {
     /// transcripts, logs and packs before they leave the machine: a non-empty result is a leak.
     pub fn leak_scan(&self, text: &str) -> Result<Vec<String>, EmbError> {
         let hay = text.to_lowercase();
-        let rows: Vec<(String, Vec<u8>, Vec<u8>)> = {
+        let names: Vec<String> = {
             let mut st = self
                 .con
-                .prepare("SELECT name, nonce, ct FROM fields ORDER BY name")
+                .prepare("SELECT name FROM fields ORDER BY name")
                 .map_err(sq)?;
             let v = st
-                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .query_map([], |r| r.get(0))
                 .map_err(sq)?
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(sq)?;
             v
         };
         let mut hits = Vec::new();
-        for (name, nonce, ct) in rows {
-            let v = self.open_value(&name, nonce, ct)?;
+        for name in names {
+            let row = self.row(&name)?.ok_or(EmbError("store"))?;
+            // A field of an older version is still scanned for: here only the value matters, not its rules.
+            let v = match self.open_row(&name, &row) {
+                Ok((v, _)) => v,
+                Err(EmbError("rules_not_sealed")) => self.open_value(name.as_bytes(), &row)?,
+                Err(e) => return Err(e),
+            };
             if v.len() >= 4 && hay.contains(&v.to_lowercase()) {
                 hits.push(name);
             }

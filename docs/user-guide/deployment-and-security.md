@@ -52,6 +52,11 @@ curl --fail -H "Authorization: Bearer $(cat secrets/nexus_p2p_token)" http://127
 
 The model download can be several gigabytes. Check available disk space first.
 
+The proxy sends chats beyond its own container only when `NEXUS_ALLOW_REMOTE_OLLAMA` allows it. The Compose file sets it
+to `plain-http`, because the traffic to the `ollama` container stays inside the private container network of this
+computer. If you point `NEXUS_OLLAMA_URL` at another computer, use an https address and set
+`NEXUS_ALLOW_REMOTE_OLLAMA=1`; otherwise your chats cross the network unencrypted.
+
 On PowerShell:
 
 ```powershell

@@ -114,6 +114,10 @@ export NEXUS_REQUIRE_PQ=1
 `no`, `off` leave it off; any other value counts as on. With it on, a peer that still sends v1 files is ignored
 (`refused_by_local_policy` in the swarm logs), not struck: an old peer is not a hostile peer.
 
+`.nxu` updates have two signatures in a format of their own ([nxu-format](../files/nxu-format.md)). Until 2026-12-26
+they did not follow this switch. Now every check of such a file does: the `update` commands, the routes of the server,
+updates of the network and adapters that are loaded at a start.
+
 Program APIs: `lesson_bundle::verify_with`, `bundle::verify_with` (sitelearn), `pack::verify_head_with`,
 `archive::verify_and_attach_archive_with` and `catdb_snapshot_routes::verify_manifest_signatures` take an explicit
 `nexus_pq_sign::Policy`; the older names read the environment.

@@ -117,8 +117,10 @@ to get a `mask` per object.
 **HTTP API** (runtime server, loopback by default):
 
 ```bash
-curl -s http://127.0.0.1:11436/v1/nexus/vision/mirage -H 'content-type: application/json' \
-  -d "{\"image\":\"data:image/png;base64,$(base64 -w0 sign.png)\",\"masks\":\"polygons\"}"
+# The picture goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.
+curl -s http://127.0.0.1:11436/v1/nexus/vision/mirage -H 'content-type: application/json' -d @- <<EOF
+{"image": "data:image/png;base64,$(base64 -w0 sign.png)", "masks": "polygons"}
+EOF
 ```
 
 | Field | Type | Default | Allowed |

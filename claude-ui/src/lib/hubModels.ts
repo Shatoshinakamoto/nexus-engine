@@ -132,6 +132,14 @@ export const DISCOVER_SOURCES: { value: "huggingface" | "modelscope" | "dockerhu
 ];
 
 /**
+ * What the privacy switch "Search model catalogs" lets out of this computer, in the words of Settings and of the first
+ * setup. One text for both places, so that they cannot differ. A test keeps every catalog of [`DISCOVER_SOURCES`] in it.
+ * SECURITY: the person decides on this sentence, so it names every receiver of the search words (CWE-359, NIST PT-5).
+ */
+export const CATALOG_SEARCH_SENDS =
+  "Sends the words you type in Models › Get models and Discover to the catalogs you search there: Hugging Face (or your mirror of it), Docker Hub, ModelScope, Civitai, Kaggle and Ollama's registry. For cloud models it loads OpenRouter's whole list, without your words. The LocalAI gallery is searched on this computer. Each service you search also sees your internet address, as with any website. Nothing about your chats, files or settings is sent.";
+
+/**
  * NTI-118: merges result lists from several sources into one list. Rows keep their own `source` tag, so the same
  * `owner/name` on two sources stays two rows (their files can differ). With sort "downloads" or "likes" the merged
  * list is ordered by that count; otherwise the lists are interleaved so no source is pushed off the page.

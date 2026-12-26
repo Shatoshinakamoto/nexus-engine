@@ -72,7 +72,7 @@ flowchart LR
 | A skill clicking on the wrong screen | screen checked after every step; mismatch ends the run and replans | OWASP LLM08 (excessive agency) |
 | Voice cloning without consent | speaker-signed Ed25519 consent per voice, uses + expiry, re-verified on every use, key cannot change; only pitch numbers stored; revoke deletes | NIST AC-3, SI-7, CWE-347 |
 | Pixels or audio at rest | only 64-bit hashes and 32-bit band masks stored; tests scan the files | CWE-359, NIST SC-28 |
-| The model, its logs or packs see the person's private facts (EMB-17) | the model only gets field names and writes `{vault:<name>}` handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name as associated data, separate key file); MCP has no fill tool; `vault-fill` is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare `vault:` look-alikes refused; use log holds no values; `vault-scan` proves a text holds none | CWE-200, CWE-312, CWE-359, OWASP LLM02/LLM06, NIST SC-28, AC-3 |
+| The model, its logs or packs see the person's private facts (EMB-17) | the model only gets field names and writes `{vault:<name>}` handles; values are AES-256-GCM encrypted (random 96-bit nonce, field name and rules as associated data, separate key file), so rules changed in the file make the field unusable instead of wider; MCP has no fill tool; `vault-fill` is executor-only, all-or-nothing, per-field allow-list of apps/sites, ask-first, daily cap; bare `vault:` look-alikes refused; use log holds no values; `vault-scan` proves a text holds none | CWE-200, CWE-312, CWE-345, CWE-359, OWASP LLM02/LLM06, NIST SC-28, SI-7, AC-3 |
 | A model approves its own irreversible action (EMB-18/18b) | MCP `saga_record` refuses `approved_by_person` from the model; the file journal binds an approval to the saga and the SHA-256 of the exact intent, grants it only in the person's CLI and uses it once | OWASP LLM06, CWE-862, NIST AC-3 |
 | Undo destroys the person's later change | per-step SHA-256 precondition; undo stops at the first changed step; settings undo per key | CWE-367 |
 | SQL injection; crafted database files | every value bound; `trusted_schema=OFF`; `meta.kind` checked; files 0600; symlinked files refused | CWE-89, CWE-732, CWE-59 |
@@ -197,6 +197,17 @@ writing handles such as `{vault:address.home.street}`; the executor fills them j
 app or site. Each field lists where it may go, can need the person's approval every time, and has a daily cap. The
 fill is all or nothing, so a form never gets half the data.
 
+The rules of a field are sealed together with its value: a program that can write the vault file but does not have the
+key cannot add a site, remove the approval or raise the cap. A field whose rules were changed that way is refused.
+A field that a version before 2026-12-26 stored has no such seal and is refused until you state its rules yourself:
+
+```sh
+nexus-embodb vault-rules --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys \
+  --name address.home.street --allow site:shop.example --max-per-day 20
+```
+
+The value stays; you do not have to type it again.
+
 ```sh
 # Store a fact (value on stdin, not in the shell history):
 printf '%s\n' '12 Example Road' | nexus-embodb vault-put --vault ~/.nexus/vault.db --key-dir ~/.nexus/keys \
@@ -254,7 +265,8 @@ advisories for getrandom 0.2.17.
 - Vault (EMB-17): the key file sits next to the person's other keys; anyone who can read both the key and the vault
   file reads every value (no OS keychain yet). `vault-scan` finds values of 4+ characters as plain substrings only,
   not reformatted ones (a card number without spaces). The executor must pass the real target; a lying executor
-  defeats the allow-list.
+  defeats the allow-list. The use log is not sealed: a program that can write the vault file can delete uses, so that
+  the daily cap starts again, delete fields, or put an older copy of the file back with the rules it had then.
 - Spans do not include doc comments or attributes above a symbol.
 - The atlas is only as good as the trees an executor sends; screens that differ only in text map to one state
   (by design, for privacy). Picture hashes for apps with no tree exist in the library only (`Atlas::observe_pixels`):
@@ -273,6 +285,9 @@ advisories for getrandom 0.2.17.
 | `bad_lease` | wrong token, or the lease expired and was recovered; `task_next` and start again |
 | `cycle` / `ancestor_dependency` | the dependency would make steps wait on each other forever |
 | `not_allowed` / `needs_approval` / `rate_limited` | a vault field may not go to this target, needs `--approved`, or hit its daily cap; nothing was filled |
+| `rules_not_sealed` | the field was stored by a version before 2026-12-26, which did not protect its rules; state them again with `vault-rules` |
+| `crypto` (vault) | the value or the rules of the field were changed in the file, or the key is another one; nothing was filled. Store the field again with `vault-put` |
+| `key_not_private` | other accounts can read the key file or own it, so it may have been copied; if you are sure that nobody did, run `chmod 600` on it, otherwise delete it and store the facts again (packs: publish the new key) |
 | `unknown_field` / `malformed_handle` | a handle names no stored field, or the template has a bare `vault:` without braces |
 | `unknown_tool` | a write tool without `--allow-write`, or a misspelled tool |
 

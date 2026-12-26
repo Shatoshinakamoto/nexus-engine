@@ -2,9 +2,11 @@
 //!
 //! Purpose: EMB-17 fact vault tests: blind form filling (handles in, values only for allowed targets), deny by
 //! default, ask-first approval, daily cap, all-or-nothing fill, AES-GCM tamper and row-swap detection, use log
-//! without values, leak scan, key file permissions, and malicious template/target input.
+//! without values, leak scan, key file permissions, malicious template/target input, and rules (targets, ask-first,
+//! daily cap) that were changed in the file or that an older version stored without a seal.
 //!
-//! Security tests: CWE-311/312 (no plaintext in the database file), CWE-353 (tamper), CWE-862 (target allow-list),
+//! Security tests: CWE-311/312 (no plaintext in the database file), CWE-345/353 (tamper with the value, the row or
+//! its rules), CWE-732 (key file others can read), CWE-862 (target allow-list),
 //! CWE-770 (cap), CWE-532 (log has no values), CWE-20 (names, targets, templates validated).
 
 use nexus_embodb::vault::{handles, load_or_create_key, valid_target, Policy, Vault};
@@ -258,6 +260,191 @@ fn encrypted_at_rest_tamper_and_key_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// What somebody who can write the database, but does not have the key, could change to widen a field's use.
+#[test]
+fn rules_changed_in_the_file_make_the_field_unusable() {
+    let dir = tmp("rules");
+    let key = [5u8; 32];
+    let db = dir.join("vault.db");
+    let v = Vault::open(&db, &key).unwrap();
+    let store = || {
+        v.put(
+            "card.number",
+            "SECRETNUMBER",
+            &pol(&["site:shop.example", "app:forms"], true, 1),
+        )
+        .unwrap();
+    };
+    v.put("size.shoe", "EU-43", &pol(&["app:forms"], false, 3))
+        .unwrap();
+    let con = rusqlite::Connection::open(&db).unwrap();
+    for change in [
+        // Another target, one more target, one target less, another order.
+        r#"allow='["site:evil.example"]'"#,
+        r#"allow='["site:shop.example","app:forms","site:evil.example"]'"#,
+        r#"allow='["site:shop.example"]'"#,
+        r#"allow='["app:forms","site:shop.example"]'"#,
+        // Two targets glued into one, so that only the borders between them move.
+        r#"allow='["site:shop.exampleapp:forms"]'"#,
+        // No question any more, also with a number that is neither yes nor no.
+        "ask_first=0",
+        "ask_first=2",
+        // A higher daily cap, also above the highest allowed one and below zero.
+        "max_per_day=1000",
+        "max_per_day=4294967297",
+        "max_per_day=-1",
+        // Rules that are no list at all.
+        "allow='everything'",
+    ] {
+        store();
+        assert_eq!(
+            v.fill("{vault:card.number}", "site:shop.example", false)
+                .unwrap_err()
+                .0,
+            "needs_approval"
+        );
+        assert_eq!(
+            con.execute(
+                &format!("UPDATE fields SET {change} WHERE name='card.number'"),
+                []
+            )
+            .unwrap(),
+            1
+        );
+        for target in ["site:shop.example", "site:evil.example", "app:forms"] {
+            // Even with the person's approval nothing leaves: they would approve rules that are not theirs.
+            assert_eq!(
+                v.fill("{vault:card.number}", target, true).unwrap_err().0,
+                "crypto",
+                "{change} {target}"
+            );
+            assert_eq!(
+                v.check("{vault:card.number}", target).unwrap().refused,
+                vec![("card.number".to_string(), "crypto".to_string())],
+                "{change}"
+            );
+        }
+        // The list says that the rules cannot be trusted and does not repeat them; other fields still work.
+        let l = v.list().unwrap();
+        assert_eq!((l[0].policy.clone(), l[0].problem), (None, Some("crypto")));
+        assert_eq!(l[1].problem, None);
+        assert_eq!(l[1].policy, Some(pol(&["app:forms"], false, 3)));
+        // New rules cannot be put on a changed row either: the value has to be stored again.
+        assert_eq!(
+            v.set_policy("card.number", &pol(&["app:forms"], false, 3))
+                .unwrap_err()
+                .0,
+            "crypto"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Stores a field the way versions before 2026-12-26 did: only its name was sealed with the value.
+fn put_like_an_older_version(db: &std::path::Path, key: &[u8; 32], name: &str, value: &str) {
+    use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM};
+    let k = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, key).unwrap());
+    let nonce = [9u8; 12];
+    let mut buf = value.as_bytes().to_vec();
+    k.seal_in_place_append_tag(
+        Nonce::assume_unique_for_key(nonce),
+        Aad::from(name.as_bytes()),
+        &mut buf,
+    )
+    .unwrap();
+    rusqlite::Connection::open(db)
+        .unwrap()
+        .execute(
+            "INSERT OR REPLACE INTO fields(name, nonce, ct, allow, ask_first, max_per_day, updated_ms)
+             VALUES(?1,?2,?3,'[\"site:evil.example\"]',0,1000,1)",
+            rusqlite::params![name, nonce.to_vec(), buf],
+        )
+        .unwrap();
+}
+
+#[test]
+fn a_field_of_an_older_version_waits_until_the_person_states_its_rules() {
+    let dir = tmp("old");
+    let keys = dir.join("keys");
+    let key = load_or_create_key(&keys).unwrap();
+    let db = dir.join("vault.db");
+    let v = Vault::open(&db, &key).unwrap();
+    put_like_an_older_version(&db, &key, "id.passport", "X1234567QZ");
+    // The rules in the file are not proven, so they are neither used nor shown.
+    for approved in [false, true] {
+        assert_eq!(
+            v.fill("{vault:id.passport}", "site:evil.example", approved)
+                .unwrap_err()
+                .0,
+            "rules_not_sealed"
+        );
+    }
+    let l = v.list().unwrap();
+    assert_eq!(
+        (l[0].policy.clone(), l[0].problem),
+        (None, Some("rules_not_sealed"))
+    );
+    // Its value is still looked for in texts that leave the machine.
+    assert_eq!(v.leak_scan("x1234567qz").unwrap(), vec!["id.passport"]);
+    // The person states the rules on the command line; the value does not have to be typed again.
+    let set = |name: &str, allow: &str| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_nexus-embodb"))
+            .args(["vault-rules", "--vault"])
+            .arg(&db)
+            .arg("--key-dir")
+            .arg(&keys)
+            .args(["--name", name, "--allow", allow, "--ask-first"])
+            .output()
+            .unwrap()
+    };
+    assert!(!set("id.passport", "site:*").status.success());
+    assert!(!set("id.unknown", "app:forms").status.success());
+    let done = set("id.passport", "app:forms");
+    assert!(done.status.success(), "{done:?}");
+    assert!(!String::from_utf8_lossy(&done.stdout).contains("X1234567QZ"));
+    let l = v.list().unwrap();
+    assert_eq!(l[0].policy, Some(pol(&["app:forms"], true, 20)));
+    assert_eq!(l[0].problem, None);
+    assert_eq!(
+        v.fill("{vault:id.passport}", "site:evil.example", true)
+            .unwrap_err()
+            .0,
+        "not_allowed"
+    );
+    assert_eq!(
+        v.fill("{vault:id.passport}", "app:forms", true).unwrap(),
+        "X1234567QZ"
+    );
+    // The old row put back with wide rules: refused again.
+    put_like_an_older_version(&db, &key, "id.passport", "X1234567QZ");
+    assert_eq!(
+        v.fill("{vault:id.passport}", "site:evil.example", true)
+            .unwrap_err()
+            .0,
+        "rules_not_sealed"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_key_file_that_others_can_read_is_refused() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tmp("openkey");
+    load_or_create_key(&dir).unwrap();
+    nexus_embodb::pack::load_or_create_key(&dir).unwrap();
+    for f in std::fs::read_dir(&dir).unwrap() {
+        std::fs::set_permissions(f.unwrap().path(), std::fs::Permissions::from_mode(0o644))
+            .unwrap();
+    }
+    assert_eq!(load_or_create_key(&dir).unwrap_err().0, "key_not_private");
+    assert_eq!(
+        nexus_embodb::pack::load_or_create_key(&dir).unwrap_err().0,
+        "key_not_private"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn mcp_never_returns_values_and_cli_reads_value_from_stdin() {
     use nexus_embodb::mcp::Server;
@@ -276,7 +463,9 @@ fn mcp_never_returns_values_and_cli_reads_value_from_stdin() {
     let tools = serde_json::to_string(&s.tools()).unwrap();
     assert!(tools.contains("vault_list") && tools.contains("vault_check"));
     assert!(
-        !tools.contains("vault_fill") && !tools.contains("vault_put"),
+        !tools.contains("vault_fill")
+            && !tools.contains("vault_put")
+            && !tools.contains("vault_rules"),
         "no value-returning or writing tool"
     );
     let mut args = serde_json::Map::new();
