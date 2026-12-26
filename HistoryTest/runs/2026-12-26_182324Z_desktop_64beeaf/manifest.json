@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a20ec2b2106c8bb8814376b1f24b6c04361ab395019452e208a85b9ac931556",
+   "size": 1655
+  },
+  "command.txt": {
+   "sha256": "6b19e0111ce7d5b3147ac7ec06101a71b8c8fd04807718063a338d58032d2caf",
+   "size": 353
+  },
+  "environment.md": {
+   "sha256": "94c64c282ec887f4093b08a7842801887cf1d6da0c0bf1966d81f0cc5fce5baf",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "43ada8b871e3cafc08544ec4058862a392fbb3f845d3a5d4d8207af47ea53412",
+   "size": 259796
+  },
+  "results/summary.txt": {
+   "sha256": "04b4a8ec8b717a6f0258c4e7892411e75c6db81a947e9160073690e389345fc4",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa370bc5fb7e111a7c61371a426b492f6e6f0d57fefe66d57bbf5c6cded8f32a",
+  "run_id": "2026-12-26_181328Z_lora-service_64beeaf"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "64beeaf8327383be8421892536a6d1c4bfdcdc51",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:23:24Z",
+  "dirty": false,
+  "duration_s": 267.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_182324Z_desktop_64beeaf",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS Desktop: where to train a LoRA adapter (LTS-8)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

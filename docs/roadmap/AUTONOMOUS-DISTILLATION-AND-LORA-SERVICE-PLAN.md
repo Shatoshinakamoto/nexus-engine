@@ -1,6 +1,6 @@
 # Autonomous distillation and the LoRA training service (DST and LTS plan)
 
-Status: **In progress** (2026-12-22). Row ids `DST-*` (distillation) and `LTS-*` (LoRA training service); decisions
+Status: **In progress** (2026-12-26). Row ids `DST-*` (distillation) and `LTS-*` (LoRA training service); decisions
 `DST-D*`. Section 12 lists what is built; [how it works today](../features/autonomous-distillation.md).
 Covers nexus-engine and nexus-p2p-network, with small parts in nexus-p2p-private and nexus-p2p-ide. This page is the
 master; nexus-p2p-network has a pointer page with its own rows, the other two get one with their first row.
@@ -362,23 +362,24 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-4 | engine | Plan, result and check records; per-signer chains, fork proof, merge, confirmed status; `nexus-distil` command | 1, 2 | done |
 | DST-5 | engine | Real distil job for language models (`nexus-runtime distil`, modes `logits` and `answers`), held-out gate, signed `.nxu`, report | - | done |
 | DST-6 | engine | Overlap check of training prompts against benchmark items | 5 | done |
-| DST-7 | engine | Autonomy loop with levels, idle and power gate, growth caps, job route and desktop card | 3, 4, 5, 6 | partial: `nexus-runtime distil-auto` with levels `off`, `suggest`, `local`, power gate, daily budget and growth caps; open: idle gate inside the server, job route, desktop card |
-| DST-8 | engine | Benchmark the student before and after on the taught axis and one other; link the records to the result. The record after training names the adapter's content id and its base, so that it can never raise the score of the plain model | 5, NBS-4 | open |
+| DST-7 | engine | Autonomy loop with levels, idle and power gate, growth caps, job route and desktop card | 3, 4, 5, 6 | done 2026-12-26: `nexus-runtime distil-auto` with levels `off`, `suggest`, `local`, power gate, daily budget and growth caps; the same steps inside `nexus-runtime serve` while it is idle, route `/v1/nexus/training/lessons`, card in NEXUS Desktop |
+| DST-8 | engine | Benchmark the student before and after on the taught axis and one other; link the records to the result. The record after training names the adapter's content id and its base, so that it can never raise the score of the plain model | 5, NBS-4 | done 2026-12-26: `nexus-distil effect` signs `nexus-distil-effect-v1`, `audit --effect` recomputes it, and the README of a shared adapter shows it ([how](../commands/nexus-distil.md#before-and-after); gate [`dst_effect_real.sh`](../commands/dst-effect-real.md)). Run by hand; `distil-auto` does not start benchmarks yet |
 | DST-9 | engine | Gossip and block exchange of records (tell the CSH thread first) | 4, NBS-34 | open |
-| DST-10 | P2P | Go verifier with shared vectors; gateway as optional relay; demand per task class from `climb_best.go` | 4 | done 2026-12-26: the Go verifier `VerifyDistilRecord` reads the records of this crate (shared vectors, 2026-12-22); the training board of the gateway, off by default, passes signed ledger records on, and `GET /v1/training/demand` says which task classes lack a good model (nexus-p2p-network, `docs/features/training-board.md`). `distil-auto` does not read the demand yet |
+| DST-10 | P2P | Go verifier with shared vectors; gateway as optional relay; demand per task class from `climb_best.go` | 4 | done 2026-12-26: the Go verifier `VerifyDistilRecord` reads the records of this crate (shared vectors, 2026-12-22); the training board of the gateway, off by default, passes signed ledger records on, and `GET /v1/training/demand` says which task classes lack a good model (nexus-p2p-network, `docs/features/training-board.md`); `distil-auto` orders its lessons by it ([how](../commands/distil-auto.md#what-a-gateway-is-asked-for-most)) |
 | DST-11 | Private, IDE | Head witness; lineage view | 9 | open |
 | DST-12 | engine | Study: chunk-aligned on-policy distillation across tokenizers; build only with a measured gain | 5 | open |
 | DST-13 | all | Add `output-naming` to Llama 3.3 and 4 in every mirror of the licence table | 2 | done 2026-12-26: engine table (both licence texts read again) and the mirrors in nexus-p2p-network and nexus-p2p-private |
 | DST-14 | engine, P2P | Answer check that compares the same held-out answers row by row and drops only on a clear loss, as the choice of the teacher does (4.1) | 5 | done 2026-12-22: `answers.rs`, `wins` and `losses` in results and checks, verdict `better` / `worse` / `no_clear_difference`, `nexus-distil answer-rows`, the same whole-number rule in the Go reader. The long lesson that shows whether answers improve is a PC check (section 13) |
 | DST-15 | engine | Lessons that build on each other. Today every lesson starts from the plain student and a kept adapter stays switched off, so the 5 % size cap of one adapter is also the most a student can ever learn. A second lesson would start from the student with its kept adapters; the cap, the answer check and the lineage then have to count the whole chain, not the last step. Build only when a long lesson (DST-PC-1) shows a gain worth chaining | 5, 8, 14 | open |
+| DST-16 | engine | Lessons that make answers better. The first kept lesson that public benchmarks judged (DST-8, 2026-12-26) lost 13 points at the taught skill, although its loss fell by 14 %: it learned the short wording of the rows (`--text reference`). Measure the same lesson with the teacher's own checked answers, then settle the default text, the held-out loss (today against the rows' own answers) and how many answers a lesson has to be checked on before it is kept | 4.1, 8, 14 | open |
 | LTS-1 | engine | `nexus-lora-job-v1` record with the data class and placement rule | 4 | done |
 | LTS-2 | engine | Encrypted data hand-over to one provider key, deletion after the job | 1 | done 2026-12-22: `nexus-distil data-key`, `data-seal`, `data-open`, `data-wipe` ([feature page](../features/lora-data-handover.md)). Follow-ups, not blocking LTS-3: an outside review of the package format before the open network carries data that matters; a P-256 suite with the FIPS build of the library; the file and permission rules on Windows were checked on 2026-12-26 (LTS-PC-1, passed) |
 | LTS-3 | engine | Provider mode: switch, caps, claim, train, return `.nxu` and receipt | 1, 2 | done 2026-12-26: `nexus-runtime lora-provider`, off by default ([feature page](../features/lora-training-service.md)). It works on folders; the network transport is LTS-6. Not offered yet: graphics cards, jobs with a teacher |
 | LTS-4 | engine | Requester side: verify, own held-out check, accept or reject | 3 | done 2026-12-26: `nexus-distil claims` and `release` choose the provider by accepted earlier work and, when asked, by a proven benchmark score on its own hardware; `nexus-runtime lora-accept` measures and signs the verdict |
-| LTS-5 | engine | Publish an accepted adapter to the community hub with fit grades and lineage. Before an adapter that was trained on `private` or `trusted` data is shared, say in plain words that training text can sometimes be read back out of an adapter and ask again (asked by the community hub thread, 2026-12-22) | 4, CSH | open |
+| LTS-5 | engine | Publish an accepted adapter to the community hub with fit grades and lineage. Before an adapter that was trained on `private` or `trusted` data is shared, say in plain words that training text can sometimes be read back out of an adapter and ask again (asked by the community hub thread, 2026-12-22) | 4, CSH | partial: `nexus-distil share` prepares the folder for `nexus-share pack` with the second yes ([how](../commands/nexus-distil.md#sharing-an-adapter)); open: the hub reads the records of a LoRA job, one step in the desktop (CSH-29) |
 | LTS-6 | both | Provider advert, optional relay, credits on acceptance | 3 | done 2026-12-26: the engine writes the signed offer `nexus-lora-offer-v1` ([format](../files/distil-record-formats.md)); the board on the gateway (off by default), credits on acceptance and `p2pai train` are in nexus-p2p-network (`docs/features/training-board.md`) |
-| LTS-7 | engine | Second-provider replay for a drawn share of jobs | 3, NT-16 | open |
-| LTS-8 | engine | Desktop: "Train on my machine / on machines I trust / on the network", with the data table of 6.2 in plain words | 3 | open |
+| LTS-7 | engine | Second-provider replay for a drawn share of jobs | 3, NT-16 | done 2026-12-26: `nexus-distil repeat` draws and signs the second job, `nexus-runtime lora-compare` measures the distance and signs `nexus-lora-replay-v1`; a disputed result counts for nobody and cannot be shared ([how](../features/lora-training-service.md#repeating-a-job)). Open: the comparison of two really different machines (PC check LTS-PC-2) |
+| LTS-8 | engine | Desktop: "Train on my machine / on machines I trust / on the network", with the data table of 6.2 in plain words | 3 | done 2026-12-26: the choice *Where to train* in Model Workshop › Train LoRA, jobs with offers, release and check through `/v1/nexus/training/orders` ([how](../features/lora-training-service.md#from-nexus-desktop)); `p2pai train carry` moves the files over a gateway |
 | LTS-9 | engine | Study: confidential hardware with remote attestation for private data | 3 | open |
 
 ## 13. Tests
@@ -426,8 +427,17 @@ rows, 40 steps on 4 processor cores. The provider trained 5 minutes; the request
 took 8 minutes and showed the loss 29 % lower and the answers unchanged within chance (15 of 24 before, 13 after). The
 refusals held. An accuracy gain is not shown by this run either.
 
-Other PC checks later: the benchmark before and after (DST-8); 1.5B to 7B teachers on the owner's Windows PC; a two-machine
-LoRA job; GPU runs under the display rule.
+What benchmarks say about the kept pilot lesson (DST-8, 2026-12-26, [numbers](../features/autonomous-distillation.md#measured)):
+GSM8K 51 of 100 right before and 38 after (6 gained, 19 lost: `worse`), BIG-Bench Hard 26 and 26. The lesson had lowered the
+held-out loss by 14 %, and its own 20 answers had gone from 12 to 13. The long lesson DST-PC-1 uses the same kind of text and
+may end the same way; its 1,000 answers are the larger test of it. What follows from both is row DST-16.
+
+**LTS-PC-2, the same training on two different machines (LTS-7).** The 40-step training of the feature page
+([section "Repeating a job"](../features/lora-training-service.md#repeating-a-job)) runs on the owner's Windows PC as well, and
+the two adapters are compared. It passes when they are at most 2 % apart in every matrix; the number itself goes into the
+table there. About five minutes on the processor, no graphics card.
+
+Other PC checks later: 1.5B to 7B teachers on the owner's Windows PC; a two-machine LoRA job; GPU runs under the display rule.
 
 ## 14. Known limits
 

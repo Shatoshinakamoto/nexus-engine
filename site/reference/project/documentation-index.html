@@ -34,7 +34,7 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (143)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -736,7 +736,7 @@
 </tr>
 <tr>
 <td><a href="../features/lora-training-service.html"><code>docs/features/lora-training-service.md</code></a></td>
-<td>LoRA training on another machine (LTS-3, LTS-4, LTS-6): the provider's switch and limits, the choice of a provider, the requester's own check, threats and limits.</td>
+<td>LoRA training on another machine (LTS-3..LTS-8): the choice in NEXUS Desktop, the provider's switch and limits, the choice of a provider, the requester's own check, threats and limits.</td>
 </tr>
 <tr>
 <td><a href="../commands/lora-provider.html"><code>docs/commands/lora-provider.md</code></a></td>
@@ -751,8 +751,12 @@
 <td><code>nexus-runtime lora-accept</code>: measure a returned adapter on rows the provider never saw, sign the verdict, copy it only when it helps.</td>
 </tr>
 <tr>
+<td><a href="../commands/lora-compare.html"><code>docs/commands/lora-compare.md</code></a></td>
+<td><code>nexus-runtime lora-compare</code>: compare the adapters two machines trained for the same job and sign whether they agree.</td>
+</tr>
+<tr>
 <td><a href="../commands/nexus-distil.html"><code>docs/commands/nexus-distil.md</code></a></td>
-<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, claims, release, show, lineage, import, export, overlap, answer-rows, data-key, data-seal, data-open, data-wipe.</td>
+<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, effect, audit, job, claims, release, repeat, share, show, lineage, import, export, overlap, answer-rows, data-key, data-seal, data-open, data-wipe.</td>
 </tr>
 <tr>
 <td><a href="../commands/distil.html"><code>docs/commands/distil.md</code></a></td>
@@ -777,6 +781,10 @@
 <tr>
 <td><a href="../commands/lts-handover-real.html"><code>docs/commands/lts-handover-real.md</code></a></td>
 <td><code>scripts/real/lts_handover_real.sh</code>: gate for the data hand-over with the real program and a real training file, including attacks on the package.</td>
+</tr>
+<tr>
+<td><a href="../commands/dst-effect-real.html"><code>docs/commands/dst-effect-real.md</code></a></td>
+<td><code>scripts/real/dst_effect_real.sh</code>: gate for benchmark scores before and after a real lesson.</td>
 </tr>
 <tr>
 <td><a href="../commands/lts-service-real.html"><code>docs/commands/lts-service-real.md</code></a></td>
