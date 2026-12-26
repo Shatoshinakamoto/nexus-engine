@@ -9,6 +9,27 @@
 - **Residual risk:** the figure is taken before the write, so another program can still use the space in the meantime. The small sidecar files of `nxn` are not checked.
 - **Verification:** [`2026-12-26_213034Z_engine_a4af680`](../HistoryTest/runs/2026-12-26_213034Z_engine_a4af680/RUN.md). Windows: compiled only, not run there yet.
 
+## 2026-12-26 — Loaded models cannot fill the RAM any more, and an eject says what it did
+- **Type:** hardening (resource limits on by default)
+- **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (memory without a limit), CWE-1188 (a limit that was off by default and that a typing mistake switched off), CWE-362 (which model is unloaded), CWE-345 (list cache); NIST SP 800-53 SC-5, SC-6, SI-10.
+- **Severity:** not scored; local availability only. The owner saw the runtime use all the RAM of the PC.
+- **Affected:** `crates/nexus-runtime/src/{memory_release,listing_cache,residency,model_ttl,idle_suspend,direct_load,hardware,ogec_lazy,server}.rs`, `crates/nexus-ollama/src/{direct,native_weights}.rs`, `crates/nexus-proxy/src/{routes/tags,upstream}.rs`, `claude-rust/core/src/{loaded_models,hub_bridge}.rs`, `claude-ui/src`. No new dependency.
+- **What changed:** a shared memory budget, an idle unload and a low-memory rule are on by default; an invalid budget keeps the default instead of removing the limit. An eject finds the model under the name the lists show and reports whether something was unloaded. Requests that only read (`GET`, `HEAD`, `OPTIONS`) no longer keep idle weights in RAM.
+- **Why it is secure now:** memory use is bounded without a setting (SC-5, SC-6). The model to unload is chosen and removed under one lock, and a model that a request holds is never taken (CWE-362). The list cache serves lists only: every load still opens and verifies the file (CWE-345). The desktop shell caps the number of listed models and the length of their names, and sets the service of each row itself, so an answer cannot send an eject to the other service (CWE-20, CWE-400).
+- **Residual risk:** the default budget is soft, so a single model larger than the budget still loads. The figures are estimates. Windows is not measured yet.
+- **Verification:** see "Test evidence" in `docs/features/model-residency-budget.md`.
+
+## 2026-12-26 — Settings of the wrong kind are refused, and a program cannot write a formula into a sheet by accident (OMS-E2 to OMS-E10)
+- **Type:** hardening (new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-1284 (quantity in input), CWE-94 / CWE-116 (formulas and table cells from outside text), CWE-22 (report includes), CWE-354 / CWE-1328 (dated catalog copies), CWE-636 (missing golden program), CWE-862 / CWE-367 (saving a sheet), CWE-400 / CWE-674 / CWE-776 (caps, YAML aliases); NIST SP 800-53 SI-7, SI-10, AC-3, CM-3
+- **Severity:** not scored; no reported vulnerability is fixed.
+- **Affected:** `crates/nexus-sheet`, `nexus-bench`, `nexus-detect` (`dated.rs`, `nexus-catalog`), `nexus-runtime` and `nexus-proxy` (settings), `claude-rust/core` (`checkers.rs`, `sheets_bridge.rs`, `agent_cli.rs`), `claude-ui` (Sheets panel), `scripts/{cli_golden,history_test}.py`, `.github/workflows/ci.yml`
+- **What changed:** (1) seven settings are read as a number with a unit; a wrong kind falls back to the documented default with a warning, or stops the program where that was the rule before. (2) Text from records and command lines enters a sheet only through one escaping function. (3) The desktop core has one new method, `sheets.calc`, that takes and returns text and cannot reach a file; saving stays with `workspace.apply`. (4) The agent must repair structured files that it broke. (5) Updated catalog copies are used only with a matching SHA-256 and a newer, real, past day.
+- **Why it is secure now:** a mistyped unit cannot silently become a limit a thousand times too large (SI-10); the window still cannot write without the native dialog and the hash of the reviewed version (AC-3, CM-3); old or changed catalog data is not used unnoticed (SI-7).
+- **Accepted risks:** the text of a sheet is trusted to be what its author meant: a checker finds broken files, not false numbers. The updated catalog copy is protected against damage, not against someone who can already write in the person's home folder.
+- **Dependencies:** no new crate in the root workspace. `claude-rust` now also locks `num-bigint` 0.4.8, `num-rational` 0.4.2, `num-integer` 0.1.47 and `num-traits` 0.2.19 (through `nexus-sheet`). OSV.dev asked 2026-12-26: no advisories for all four.
+- **Verification:** `HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0`.
+
 ## 2026-12-26 — Lean checker: the verdict rests on what the kernel checked, and a statement keeps its meaning
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-345, CWE-697, CWE-502, CWE-427; NIST SP 800-53 SI-7

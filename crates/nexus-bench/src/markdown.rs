@@ -76,6 +76,23 @@ fn badge(p: Provenance) -> &'static str {
     p.badge()
 }
 
+/// The day an imported number was read, from its citation line (`ImportRecord::citation`).
+/// SECURITY: ten characters of the shape `0000-00-00` or nothing, so no other text can come through (CWE-116).
+fn as_of(citation: &str) -> Option<&str> {
+    let i = citation.rfind(", retrieved ")? + ", retrieved ".len();
+    let day = citation.get(i..i + 10)?;
+    day.bytes()
+        .enumerate()
+        .all(|(i, c)| {
+            if i == 4 || i == 7 {
+                c == b'-'
+            } else {
+                c.is_ascii_digit()
+            }
+        })
+        .then_some(day)
+}
+
 /// The block for one model. `nearest` are other models' reports to compare with (the caller picks them, for
 /// example by [`nearest`]).
 pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
@@ -126,6 +143,10 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
                 .unwrap_or((b.benchmark.as_str(), ""));
             let mut ev = badge(b.provenance).to_string();
             if !b.provenance.is_network() {
+                // OMS-E9: a published number always shows the day it was read, beside the number itself.
+                if let Some(day) = as_of(&b.source) {
+                    ev.push_str(&format!(", as of {day}"));
+                }
                 notes.push(b.source.clone());
                 ev.push_str(&format!(" \\[{}\\]", notes.len()));
             }
@@ -406,6 +427,23 @@ mod tests {
     }
 
     #[test]
+    fn as_of_is_a_date_or_nothing() {
+        assert_eq!(
+            as_of("A, \"T\", retrieved 2026-12-21, https://x.example (c)"),
+            Some("2026-12-21")
+        );
+        for bad in [
+            "",
+            "result:ab",
+            "x, retrieved <script>xx",
+            "x, retrieved 2026",
+            "x, retrieved é026-12-21",
+        ] {
+            assert_eq!(as_of(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
     fn hostile_names_and_citations_are_inert() {
         let reg = Registry::builtin();
         let evil = r#"Vendor <script>alert(1)</script> [x](javascript:alert(1)) ![i](https://t.example/p.png) | col, "Card", retrieved 2026-12-21, https://example.org/card (CC-BY-4.0; imported, self-reported)"#;
@@ -417,7 +455,7 @@ mod tests {
         assert!(!md.contains("](javascript"), "{md}");
         assert!(!md.contains("!["), "{md}");
         assert!(md.contains("<https://example.org/card>"));
-        assert!(md.contains("Imported, self-reported \\[1\\]"));
+        assert!(md.contains("Imported, self-reported, as of 2026-12-21 \\[1\\]"));
         assert!(md.contains("NEXUS Universal Score: "));
         assert!(md.contains("this model"));
         // Every table row keeps its column count (no injected pipes).

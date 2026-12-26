@@ -130,14 +130,10 @@ impl TierConfig {
     ) -> std::result::Result<Self, &'static str> {
         let budget_bytes = match mb {
             Some(v) => {
-                let n: u64 = v
-                    .trim()
-                    .parse()
-                    .map_err(|_| "NEXUS_EXPERT_TIER_MB must be a whole number")?;
-                if !(64..=16_777_216).contains(&n) {
-                    return Err("NEXUS_EXPERT_TIER_MB must be 64..=16777216");
-                }
-                n << 20
+                // A bare number is MiB; `24GiB` is read with its unit, other dimensions are refused (OMS-E4).
+                nexus_sheet::quantity::whole(v, "MiB", "MiB", 64, 16_777_216).map_err(|_| {
+                    "NEXUS_EXPERT_TIER_MB must be a size of 64..=16777216 MiB, such as 8192 or 8GiB"
+                })? << 20
             }
             // A quarter of RAM by default; 1 GiB when the machine's size is unknown.
             None if total_ram > 0 => total_ram / 4,

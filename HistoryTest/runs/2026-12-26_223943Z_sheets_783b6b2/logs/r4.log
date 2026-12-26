@@ -1,0 +1,94 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling syn v2.0.119
+   Compiling hashbrown v0.17.1
+   Compiling smallvec v1.16.6
+   Compiling chacha20 v0.10.2
+   Compiling icu_normalizer v2.4.0
+   Compiling rand v0.10.4
+   Compiling serde_json v1.0.157
+   Compiling ring v0.17.14
+   Compiling postgres-protocol v0.6.13
+   Compiling tokio v1.54.1
+   Compiling aws-lc-rs v1.20.0
+   Compiling idna_adapter v1.2.2
+   Compiling hashlink v0.12.2
+   Compiling parking_lot_core v0.9.12
+   Compiling futures-task v0.3.34
+   Compiling rustls v0.23.46
+   Compiling zerocopy-derive v0.8.66
+   Compiling thiserror-impl v1.0.69
+   Compiling strum_macros v0.27.2
+   Compiling thiserror v1.0.69
+   Compiling futures-util v0.3.34
+   Compiling zerocopy v0.8.66
+   Compiling tokio-util v0.7.20
+   Compiling parking_lot v0.12.5
+   Compiling rustls-webpki v0.103.17
+   Compiling rusqlite v0.43.0
+   Compiling idna v1.1.0
+   Compiling postgres-types v0.2.15
+   Compiling form_urlencoded v1.2.3
+   Compiling mysql_common v0.37.3
+   Compiling url v2.5.9
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling webpki v0.22.4
+   Compiling tokio-postgres v0.7.19
+   Compiling half v2.7.1
+   Compiling arrow-buffer v60.2.0
+   Compiling arrow-data v60.2.0
+   Compiling ahash v0.8.15
+   Compiling strum v0.27.2
+   Compiling rustls-pemfile v2.2.0
+   Compiling postgres v0.19.15
+   Compiling arrow-array v60.2.0
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling arrow-cmp v60.2.0
+   Compiling arrow-row v60.2.0
+   Compiling arrow-select v60.2.0
+   Compiling arrow-arith v60.2.0
+   Compiling mysql v28.0.4
+   Compiling arrow-ord v60.2.0
+   Compiling arrow-string v60.2.0
+   Compiling arrow-ipc v60.2.0
+   Compiling arrow-cast v60.2.0
+   Compiling arrow v60.2.0
+   Compiling duckdb v1.20001.0
+   Compiling nexus-federation v0.1.0 (/home/user/nexus-engine/crates/nexus-federation)
+    Finished `test` profile [unoptimized] target(s) in 37.18s
+     Running tests/fourth_mode_federation.rs (target/debug/build/nexus-federation/9d74a1c577457e66/out/fourth_mode_federation-9d74a1c577457e66)
+
+running 8 tests
+test duckdb_file_mount_is_read_only ... ok
+test duckdb_gate_refuses_write_file_and_unmounted_sql ... ok
+test federation_is_off_by_default_and_denies_unknown_or_escaping_mounts ... ok
+test artifact_arrow_and_nxdataset_analytics_are_exact ... ok
+test artifact_analytics_is_sandboxed_and_bounded ... ok
+test postgres_read_only_timeout_cap_and_credentials ... ok
+test federated_mounts_answer_through_the_airlock ... ok
+test mysql_read_only_cap_and_credentials ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.51s
+

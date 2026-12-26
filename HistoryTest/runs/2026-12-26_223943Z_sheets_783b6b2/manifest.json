@@ -1,0 +1,157 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a7a5567ce526409b4de6150d2aa3274b5a03cf8100af4c2f0e204945ed47df67",
+   "size": 2818
+  },
+  "command.txt": {
+   "sha256": "31d09ec7a9cdb4f1afd157469cbb712029e16e2c20f56fb9e85b8a5852b4de06",
+   "size": 53
+  },
+  "environment.md": {
+   "sha256": "2accbf1c4f485ac8fe6e4230b701cd4d2400a55d2389e777090e26137ed004a0",
+   "size": 125
+  },
+  "logs/a-br.log": {
+   "sha256": "674a20e5c5b45cfe36badd2cbc02d45bb1cfab28d71f6c904d3224ec325b9ad9",
+   "size": 1868
+  },
+  "logs/a-real.log": {
+   "sha256": "7b2cb1b4827ebfcea8e4ad6e06e4a2f308d909791062c9bb5c0c867f68db7416",
+   "size": 4844
+  },
+  "logs/a3-1.log": {
+   "sha256": "5e313d20c3077326fbbb53c967b16d6cd47c952efc7861d9eed3e82b3f699690",
+   "size": 14478
+  },
+  "logs/a3-2.log": {
+   "sha256": "4d7983686f16947c3d4f78f0e25a68de91608b973e0a093ad39a07a2cf080d33",
+   "size": 48231
+  },
+  "logs/a3-3.log": {
+   "sha256": "b97272cea8c173ece7a51c38ed4dbe418fe3cc1673ee52b0da7a666097422b59",
+   "size": 32126
+  },
+  "logs/a3-4.log": {
+   "sha256": "8d324897d7331e63368820c88569acbaac1dd10b76e6da683704aecc89b13be9",
+   "size": 18282
+  },
+  "logs/a3-5.log": {
+   "sha256": "2a2d9dc6c391a3971245a19b5869be17ce912467eb0b1b208a61a629e5a95046",
+   "size": 12447
+  },
+  "logs/a3-6.log": {
+   "sha256": "916d73cfc6b1cdf4cb52f20bbecbceafbd91a1f786aff9d4e3d6f61d72eaca3f",
+   "size": 13083
+  },
+  "logs/a3-7.log": {
+   "sha256": "8168f49110d0bbf27e898b8cfaaa4c4a778b752df5ac626654516462d2f22c76",
+   "size": 13683
+  },
+  "logs/a3-8.log": {
+   "sha256": "da2398d563f69629675394c494d195f1ad08d5d8e50172d51a3ebb5f257e1786",
+   "size": 5716
+  },
+  "logs/a5.log": {
+   "sha256": "8ff5aa24731d393e88c5d7ad17e2f87986f7e045356db039de26807e683f1924",
+   "size": 106087
+  },
+  "logs/all.log": {
+   "sha256": "4aaa47667a35b6d83a99cc45fafe5301ed726383af9e849f4f48952245d046a1",
+   "size": 2547
+  },
+  "logs/e2e1.log": {
+   "sha256": "79b21c4da8c992ed651ea1312e89d5d431cf4aa2b26082ae09b4f4d42f91baf5",
+   "size": 11759
+  },
+  "logs/e2e2.log": {
+   "sha256": "3006340131312727d6913e5b05e9e51bfa2569c9a9a57790e39d4a7fd15a35da",
+   "size": 11902
+  },
+  "logs/e2e3.log": {
+   "sha256": "d78a55fca2283e9c34e99da829e6c53c70e08f82bbaeb96610272299ab8cee91",
+   "size": 3115
+  },
+  "logs/e2e4.log": {
+   "sha256": "e25b654d2489f341ac2ce8aeb46c18acc73b459b8a3b5b8db8689b594edb1603",
+   "size": 1839
+  },
+  "logs/f-d.log": {
+   "sha256": "afb3589cc58528eeca38ab3bb20e59c5b9b220f5118a43d932c995d0f1008dee",
+   "size": 72682
+  },
+  "logs/f-u.log": {
+   "sha256": "a1c80a6e79675658632fc4f04e859a7d8273fcc98e9c21dae54f3efd3f7215b7",
+   "size": 178565
+  },
+  "logs/f1.log": {
+   "sha256": "f2268b85e905bee5f2c0023e34bca98e6ad86e77c0d7ad6cb5eaf1458776937c",
+   "size": 113640
+  },
+  "logs/f2.log": {
+   "sha256": "a1b525e66c181961bd3727ce15c8c06cfdd0e69e1e4b16a4aee519383034afbc",
+   "size": 159538
+  },
+  "logs/r1.log": {
+   "sha256": "24811384bbc487876b34044acfa53343d7c60af7be013140a18299d84c46544c",
+   "size": 6651
+  },
+  "logs/r2.log": {
+   "sha256": "48d2add94f007adacc9c5d248fc91f959078fbe786a1ef482d84faf2a5df5b81",
+   "size": 1353
+  },
+  "logs/r3.log": {
+   "sha256": "867c9962db8d22afc963b444f5d19efc17755289c14945a6e32499bbcdad06e5",
+   "size": 3356
+  },
+  "logs/r4.log": {
+   "sha256": "22a7a635cb7da87dbe9a75fce0103225a5b455f510f3de60c9fb478847147687",
+   "size": 3495
+  },
+  "results/summary.txt": {
+   "sha256": "92998580989212b15c87437dd72fde4c8a6061e6c44684f2e0c6c40a29cf5928",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7087b748901e341b17c5b8aaf4013e91fc34b21236e9dd8dd539cd77337d8ee",
+  "run_id": "2026-12-26_203320Z_engine_6808b3c"
+ },
+ "run": {
+  "area": "sheets",
+  "branch_or_pr": "601",
+  "collected_utc": "2026-12-26T22:39:44Z",
+  "commit": "783b6b20eff52231ea0e5548d5da6e9770ebb4c0",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:39:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_223943Z_sheets_783b6b2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 8180,
+  "record": "imported",
+  "redactions": {
+   "logs/f-d.log": {
+    "secret": 1
+   },
+   "logs/f2.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Finish the spreadsheet feature rows",
+  "shortened_logs": [],
+  "skipped": 175,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 601: the workflow's commands on the final tree with main through 612",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -307,6 +307,41 @@ pub fn format_num(n: &Num, exact: bool) -> String {
     }
 }
 
+/// Formats a number with its uncertainty in the last digits, `21.3(18) tok/s` for `21.3 ± 1.8 tok/s`. The text reads
+/// back as the same rounded number (`expr::number_prefix`). Numbers without an uncertainty print as usual.
+pub fn format_concise(n: &Num) -> String {
+    let factor = n.hint.as_ref().map(|u| u.factor.clone());
+    let one = || BigRational::from_integer(BigInt::from(1));
+    let f = factor.unwrap_or_else(one);
+    let u = match n.unc {
+        Some(u) if u > 0.0 => u / f.to_f64().unwrap_or(1.0),
+        _ => return format_num(n, false),
+    };
+    let places = (1 - u.log10().floor() as i32).clamp(0, 12) as u32;
+    let scale = BigRational::from_integer(BigInt::from(10).pow(places));
+    let digits = BigRational::from_float(u)
+        .map(|u| (u * &scale).round().to_integer())
+        .unwrap_or_default();
+    if digits.is_zero() {
+        // The uncertainty is below twelve decimals: `x(0)` would claim an exact value.
+        return format_num(n, false);
+    }
+    // Trailing zeros are kept: the digits in brackets line up with the last digits written.
+    let r = (&n.v / &f * &scale).round().to_integer();
+    let sign = if r.is_negative() { "-" } else { "" };
+    let mut body = format!("{:0>w$}", r.abs().to_string(), w = places as usize + 1);
+    if places > 0 {
+        body.insert(body.len() - places as usize, '.');
+    }
+    let unit = match &n.hint {
+        Some(u) if u.text == "%" => "%".to_string(),
+        Some(u) => format!(" {}", u.text),
+        None if n.dim != Dim::NONE => format!(" [{}]", n.dim.name()),
+        None => String::new(),
+    };
+    format!("{sign}{body}({digits}){unit}")
+}
+
 /// Formats any value for a table cell.
 pub fn format_value(v: &Value, exact: bool) -> String {
     match v {
@@ -351,6 +386,28 @@ mod tests {
         let mut a = q(100, 1, "ms");
         a.unc = Some(0.002);
         assert_eq!(format_num(&a, false), "100 ± 2 ms");
+    }
+
+    #[test]
+    fn concise_uncertainty_reads_back() {
+        let mut a = q(213, 10, "tok/s");
+        a.unc = Some(1.8);
+        assert_eq!(format_concise(&a), "21.3(18) tok/s");
+        a.unc = Some(0.04);
+        assert_eq!(format_concise(&a), "21.300(40) tok/s");
+        let (back, used) = crate::expr::number_prefix("21.300(40) tok/s", true)
+            .unwrap()
+            .unwrap();
+        assert_eq!(used, 16);
+        assert_eq!(back.v, a.v);
+        assert!((back.unc.unwrap() - 0.04).abs() < 1e-9);
+        let mut p = q(821, 10, "%");
+        p.unc = Some(0.004);
+        assert_eq!(format_concise(&p), "82.10(40)%");
+        p.v = -p.v;
+        assert_eq!(format_concise(&p), "-82.10(40)%");
+        // Without an uncertainty the usual text is kept.
+        assert_eq!(format_concise(&q(5, 1, "ms")), "5 ms");
     }
 
     #[test]

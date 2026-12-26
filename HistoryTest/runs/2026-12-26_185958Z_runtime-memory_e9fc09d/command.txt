@@ -1,0 +1,1 @@
+cargo test --locked --no-fail-fast (parts); run_e2e.py --tier 1..4; cargo test --release --test fourth_mode_ix_x_real

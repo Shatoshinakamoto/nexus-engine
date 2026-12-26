@@ -106,8 +106,8 @@ pub fn registry() -> &'static PinRegistry {
 pub fn max_pin_bytes() -> u64 {
     std::env::var("NEXUS_PIN_MAX_BYTES")
         .ok()
-        .and_then(|v| v.trim().parse::<u64>().ok())
-        .filter(|v| (CELL_BYTES..=16 << 30).contains(v))
+        // A bare number is bytes; `512MiB` works too (OMS-E4).
+        .and_then(|v| nexus_sheet::quantity::whole(&v, "B", "B", CELL_BYTES, 16 << 30).ok())
         .unwrap_or(DEFAULT_PIN_MAX_BYTES)
 }
 

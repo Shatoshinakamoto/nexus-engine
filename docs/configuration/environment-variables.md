@@ -117,8 +117,8 @@ variables in this version.
 | `NEXUS_RETRIEVAL_SETTINGS_FILE` | `nexus-runtime sweep`, `retrieval-settings`, runtime server at start | unset (per-user `retrieval-settings.json`) | retrieval settings file ([`retrieval-settings.md`](retrieval-settings.md)) | regular file only, 64 KiB max, unknown keys refused; a broken file blocks sweeps (fail closed) |
 | `NEXUS_GROWTH_LIMITS` | `nexus-runtime grow`, `growth-limits`, runtime server at start | unset (per-user `growth-limits.json`) | growth limits policy file ([`growth-limits.md`](growth-limits.md)). **Its folder also becomes the default place** of `swarm.json`, `network-training.json`, `passive-training.json`, the update signing keys, the privacy ledger and the LoRA profiles ([list](growth-limits.md#files-that-move-with-it)) | regular file only, 64 KiB max, unknown keys refused; a broken file blocks growth (fail closed). Pointing it at a new folder without moving the files makes new keys and an empty privacy ledger |
 | `NEXUS_GROWTH_MAX_PARAMS_B` | same | unset | parameter cap in billions; `none`/`0` clears | malformed values are errors (CWE-20) |
-| `NEXUS_GROWTH_MAX_STORAGE_GIB` | same | unset | storage cap in GiB; `none`/`0` clears | CWE-400 |
-| `NEXUS_GROWTH_MIN_FREE_GIB` | same | unset (10 GiB) | free space to keep on the output drive | `0` removes the disk-full guard |
+| `NEXUS_GROWTH_MAX_STORAGE_GIB` | same | unset | storage cap in GiB, or with a unit (`2TiB`); `none`/`0` clears | CWE-400 |
+| `NEXUS_GROWTH_MIN_FREE_GIB` | same | unset (10 GiB) | free space to keep on the output drive, in GiB or with a unit | `0` removes the disk-full guard |
 
 ## Added 2026-11-30 (passive training)
 
@@ -215,7 +215,9 @@ variables in this version.
 | `NEXUS_BANDWIDTH_PROBE` | nexus-runtime, every `HardwareProfile::probe()` | off | `1`/`true`/`on` = measure memory read bandwidth once per process (64 MiB, about a second) and store it in the profile; Tune for my device then uses it instead of the formula guess ([feature page](../features/cpu-topology-and-bandwidth.md)) | none; allow-list match; buffer and threads capped (CWE-400) |
 | `NEXUS_MATVEC_THREADS` | nexus-runtime, first matvec | min(CPUs, 8) | `1`..`64` = row-shard threads per matvec (`1` = no sharding); `topology` = physical cores, minus one on machines with more than 4 (MDC-2). Values outside the list fall back to the default. `serve --cpu-threads` wins over it; when neither is given and `NEXUS_ECO` is off, a thread count saved with `POST /v1/nexus/runtime/config` counts from the next start. Results are identical for every value; more threads than CPUs is much slower (cloud: 8 threads on 4 vCPUs ran at 0.41-0.45x) | none; allow-list; capped at 64 (CWE-400) |
 | `NEXUS_ECO` | nexus-runtime, first matvec | off | `1`/`true`/`on` = when `NEXUS_MATVEC_THREADS` is not set, use the measured bandwidth knee as the matvec thread count (fewest threads reaching 90 % of peak read bandwidth; one ~1 s sweep per process) (RTM-14) | none; allow-list |
-| `NEXUS_RESIDENCY_BUDGET_MB` | nexus-runtime server, every model load | unset (no budget) | 64..16777216. Total estimated resident memory of all loaded models. A load that would exceed it first unloads the least recently used idle, unpinned models; if that cannot make room the load is refused with a message naming this variable (RTM-9, [feature page](../features/model-residency-budget.md)) | out-of-range values turn the budget off with a log line; bounds memory (CWE-400) |
+| `NEXUS_RESIDENCY_BUDGET_MB` | nexus-runtime server, every model load | 60 % of the RAM (soft) | `0` or `off` = no budget; 64..16777216. Total estimated memory of all loaded models. Before a load that would exceed it, the least recently used idle, unpinned models are unloaded. If that is not enough, a budget that was set refuses the load with a message naming this variable; the default lets it load (RTM-9, [feature page](../features/model-residency-budget.md)) | other values keep the default with a log line (CWE-1188); bounds memory (CWE-400) |
+| `NEXUS_MODEL_IDLE_SECS` | nexus-runtime server, every model load | `1800` | `0` = off; 60..604800 (1..59 count as 60). A model that nobody used for this time is unloaded, unless it was loaded with its own `nexus_ttl_secs` ([feature page](../features/model-residency-budget.md)) | other values keep the default; bounds memory (CWE-400) |
+| `NEXUS_MODEL_FREE_FLOOR_MB` | nexus-runtime server | 1/16 of the RAM, from 1024 to 4096 | `0` = off; 1..1048576. With less free RAM than this, the least recently used model that was idle for 30 s is unloaded, one every 10 s ([feature page](../features/model-residency-budget.md)) | other values keep the default; bounds memory (CWE-400, NIST SC-6) |
 | `NEXUS_RESIDENCY_PIN` | nexus-runtime server | empty | Comma list of model names never unloaded by the budget (at most 64; names outside `[A-Za-z0-9._:-]` are dropped) | allow-list (CWE-20) |
 | `NEXUS_REALTIME_THALAMUS` | nexus-runtime server, first realtime socket | unset (off) | `1` gives each realtime voice socket one `ThalamusMux` session carrying its audio and barge-in signals (NNS-8, [feature page](../features/neuro-synaptic-thalamus.md)) | off by default; sessions capped at the realtime channel limit (CWE-400) |
 | `NEXUS_DIRECT_DIRS` | nexus-runtime direct loader | unset | Up to 8 extra model folders in path-list syntax, listed as `dir--<name>` (NFL-5, [feature page](../features/direct-model-loading.md)); `extra_dirs` in `direct-load.json` adds more, 8 in total | entries must resolve inside their folder (CWE-22, CWE-59) |
@@ -333,6 +335,24 @@ datasets it has a switch in Settings › Services › NEXUS Runtime (`--share-da
 |---|---|---|---|---|
 | `NEXUS_CHILD_SAFETY_BROAD_SCREEN` | nexus-runtime, once at start of `serve`, `run` and `sweep` (`MediaSafetyState::from_env`) | unset (broad screen **on**) | `off` (trimmed, any case) = the broad screen starts off; **anything else, including `0` or `false`, leaves it on** (fail safe) | Switches only the broad child-safety word screen (`ms-child-safety-broad-screen`), which still false-flags ordinary text. The always-on core (`ms-child-safety-block`: a clear minor word with a clear sexual word in one sentence) **cannot** be switched off by this or any other setting. Starting with it off writes one line with the disclaimer to the runtime log (NIST AU-2). The desktop card and `POST /v1/nexus/media/safeguards/toggle` change it while the runtime runs. Recommended: unset. [Feature page](../features/child-safety-broad-screen.md). |
 
+## Sizes and times with units
+
+Added 2026-12-26 (row OMS-E4). These settings take a bare number, as before, or a number with its unit. One table of
+units serves the runtime, the proxy and the sheets (`nexus_sheet::units`). A value of another kind (`8s` for a size,
+`5GiB` for a time), a rate, a negative number or a value outside the range is refused with a message that names the
+setting; it is never read as if it had the default unit (CWE-1284, NIST SI-10).
+
+| Variable | Bare number means | Example | A refused value |
+|---|---|---|---|
+| `NEXUS_RESIDENCY_BUDGET_MB` | MiB | `24GiB` | warning, no budget |
+| `NEXUS_DIRECT_MAX_RAM_MB` | MiB | `2GiB` | warning, setting ignored |
+| `NEXUS_EXPERT_TIER_MB` | MiB | `8GiB` | warning, tier off |
+| `NEXUS_PIN_MAX_BYTES` | bytes | `512MiB` | default (256 MiB) |
+| `NEXUS_GROWTH_MAX_STORAGE_GIB`, `NEXUS_GROWTH_MIN_FREE_GIB` | GiB | `2TiB`, `500MB` | error, growth stops |
+| `NEXUS_IDLE_SUSPEND_SECS` | seconds | `10min` | warning, default (60 s) |
+| `NEXUS_UPSTREAM_TIMEOUT_SECS` | seconds | `5min` | error, the proxy does not start |
+
+Units: `ns us ms s min h`, `B kB MB GB TB KiB MiB GiB TiB`. `MB` is 1,000,000 bytes and `MiB` is 1,048,576.
 ## Added 2026-12-26 (zero-retention ephemeral mode)
 
 | Variable | Read by | Default | Values | Security note |
