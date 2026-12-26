@@ -39,6 +39,8 @@ pub mod ablation_eval;
 pub mod adapter_library;
 pub mod adapter_lifecycle;
 pub mod adapters;
+/// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing.
+pub mod agent_prompt_guards;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
@@ -60,6 +62,8 @@ pub mod connector_native;
 pub mod direction_ablate;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
+/// ALR-3: fail-closed external engine launch-spec allow-list validator.
+pub mod engine_allowlist;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
 /// real, freshness-bounded, hash-verified evidence before it may be reported as done.
 pub mod evidence_gate;
