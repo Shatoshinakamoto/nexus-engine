@@ -808,6 +808,13 @@ pub fn distil_job(
             need >> 20
         ));
     }
+    // SECURITY: a drive without room for the adapter is refused now, not when hours of training are to be saved
+    // (CWE-400). BF16, two bytes per value, and room for names and signatures.
+    nexus_ollama::write_guard::check_scope_floor(
+        &crate::growth_limits::volume_probe_dir(job.out),
+        crate::distil_auto::adapter_bound(&student, s.rank) * 2 + (1 << 20),
+    )
+    .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
     // Everything a result depends on. Another program version may calculate differently, so it is part of the name.
     let name = serde_json::to_vec(&(
         (

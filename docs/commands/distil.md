@@ -140,3 +140,4 @@ nexus-runtime run small.gguf --chat --prompt "What is 17 * 23?" --adapter small-
 | `the held-out rows repeat benchmark items` | Pick other held-out rows; judging on the test would inflate the later score |
 | `the teacher prepared no usable row` | Raise `--max-new` or `--max-seq`, or the teacher is wrong on every row |
 | `training this student needs about N MiB` | Close programs, or use a smaller student |
+| `disk-floor: the output drive reached its free-space floor (…)` | The numbers say what is free and what is needed. Free space, or write to another drive. It is checked before the first lesson and again when the adapter is written; with `--checkpoint` a run that ends there goes on from its saved work |

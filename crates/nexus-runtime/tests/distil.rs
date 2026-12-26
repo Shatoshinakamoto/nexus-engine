@@ -228,6 +228,29 @@ fn a_teacher_improves_a_student_and_the_adapter_verifies() {
     assert!(!c.exists());
 }
 
+/// A drive without room for the adapter is refused before the teacher writes a word, not after the training (CWE-400).
+#[test]
+fn a_full_drive_is_refused_before_the_first_lesson() {
+    use nexus_ollama::write_guard::{enter_scope, WriteGuard, WriteGuardConfig};
+    let d = Dir::new("full_drive");
+    let guard = WriteGuard::new(WriteGuardConfig {
+        // More than any drive has free.
+        min_free_bytes: Some(64 << 40),
+        ..WriteGuardConfig::default()
+    });
+    let _scope = enter_scope(std::sync::Arc::new(guard.unwrap()));
+    let asked = std::cell::Cell::new(0);
+    let stop = || {
+        asked.set(asked.get() + 1);
+        None
+    };
+    let e = run(&d, &d.at("full.nxu"), &settings(), &stop).unwrap_err();
+    assert!(e.starts_with("disk-floor: "), "{e}");
+    // `stop` is asked before every lesson and step.
+    assert_eq!(asked.get(), 0);
+    assert!(!d.at("full.nxu").exists());
+}
+
 /// DST-17: a run that is cut off again and again ends with the same adapter, bit for bit, and the same numbers.
 #[test]
 fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {

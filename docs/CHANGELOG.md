@@ -14,6 +14,7 @@
 
 ### Fixed
 - `distil-auto`, `lora-provider` and `lora-accept` kept a fixed 16 GiB of the drive free, whatever the [growth limits](configuration/growth-limits.md) said, and checked it only when the adapter was written. Between 10 and 16 GiB a lesson was trained to the end and then lost. They now keep the growth limits' number and check it first. A LoRA job on a full drive waits (`not_enough_disk`) and does not end as `training_failed`, no empty folder stays behind, and the message has the numbers.
+- `nexus-runtime distil` looked for free space only when it wrote the adapter, so on a full drive the whole training was lost. It now also looks before the first lesson.
 - An output given as a plain file name (`--out n.nxu`) skipped the free-space check.
 - A LoRA job that was taken back, or went to another machine, counted as an open claim of the provider for up to 24 hours. It stops counting when its file leaves the inbox. Requesters whom the owner did not name get at most 48 claims a day.
 - `nexus-distil claims` with a folder that does not exist names the folder, and `run --adapter` with a missing file says so and not `malformed`.

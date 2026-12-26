@@ -237,13 +237,17 @@ pub(crate) fn folder_bytes(dir: &Path) -> Result<u64, String> {
 /// Upper bound of an adapter's parameters: every projection of every layer at the full rank.
 pub(crate) fn adapter_params(path: &Path, rank: usize) -> Result<(u64, u64), String> {
     let e = crate::NexusEngine::load(path, None).map_err(|e| e.to_string())?;
+    let base = crate::lora_overlay::NexusBase::new(e.file(), String::new()).param_count();
+    Ok((base, adapter_bound(&e, rank)))
+}
+
+/// The bound of [`adapter_params`] for a model that is already loaded.
+pub(crate) fn adapter_bound(e: &crate::NexusEngine, rank: usize) -> u64 {
     let a = &e.manifest().architecture;
     let (h, m) = (a.hidden_size as u64, a.intermediate_size as u64);
     // Four attention and three feed-forward projections.
     let per_layer = 4 * 2 * h + 3 * (h + m);
-    let adapter = per_layer * rank as u64 * e.manifest().layers.len() as u64;
-    let base = crate::lora_overlay::NexusBase::new(e.file(), String::new()).param_count();
-    Ok((base, adapter))
+    per_layer * rank as u64 * e.manifest().layers.len() as u64
 }
 
 /// Runs one step.
