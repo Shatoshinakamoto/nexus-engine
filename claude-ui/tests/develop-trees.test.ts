@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/tests/develop-trees.test.ts
- * Purpose: Tests of the Develop cards that work on a whole checkout: Checkpoints (SHP-2) and Agent worktrees
- *          (SHP-3). Pure parts, renderings with hostile text, and the browser preview's flows.
+ * Purpose: Tests of the Develop cards that work on a whole checkout: Checkpoints (SHP-2), Agent worktrees
+ *          (SHP-3) and Plans of agents (SHP-4). Pure parts, renderings with hostile text, and the browser preview's flows.
  * Security: labels and file names render as text (CWE-79); a model gets none of the actions (NIST AC-6); files whose
  *          names look like secrets are named, not saved, unless the person ticks them (CWE-538).
  * Dependencies: node:test, node:assert, react-dom/server.
@@ -11,9 +11,10 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { AgentWorktree, Checkpoint, CheckpointList, DevelopAction, WorktreeReport } from "../src/bridge/develop-types";
+import type { AgentWorktree, Checkpoint, CheckpointList, DevelopAction, OverlapHit, OverlapReport, WorktreeReport } from "../src/bridge/develop-types";
 import { mockDevelopAct } from "../src/bridge/mockDevelop";
 import { CheckpointRow, someNames } from "../src/components/develop/DevelopCheckpoints";
+import { Hits, oncePerPair } from "../src/components/develop/DevelopOverlap";
 import { ReportView } from "../src/components/develop/DevelopWorktrees";
 import { ownFirst } from "../src/lib/threadFolder";
 
@@ -92,5 +93,29 @@ describe("Agent worktrees card (SHP-3)", () => {
     const r = value<WorktreeReport>("worktreeReport", { workspaceId: ws, id: w.id });
     value("worktreeRemove", { workspaceId: ws, id: w.id, token: r.token });
     assert.deepEqual(value<{ worktrees: AgentWorktree[] }>("worktreeList", { workspaceId: ws }).worktrees, []);
+  });
+});
+
+describe("Plans of agents card (SHP-4)", () => {
+  const hit = (over: Partial<OverlapHit> = {}): OverlapHit => ({ path: "src", holder: "person", tree: "/a", other: "th_1", otherTree: "/b", otherPath: "src/x", symbol: "", ...over });
+
+  it("lists a pair once and shows names as text", () => {
+    assert.equal(oncePerPair([hit(), hit({ holder: "th_1", tree: "/b", other: "person", otherTree: "/a" })]).length, 1);
+    const html = renderToStaticMarkup(createElement(Hits, { hits: [hit({ path: EVIL, otherPath: EVIL, otherTree: "/x/<b>", symbol: EVIL }), hit({ holder: "", path: EVIL })], name: () => EVIL }));
+    assert.doesNotMatch(html, /<img|<b>/);
+  });
+
+  it("announces, meets and withdraws in the preview; a model gets nothing", () => {
+    for (const a of ["overlapReport", "overlapAnnounce", "overlapWithdraw", "overlapClear"] as const) {
+      assert.equal(mockDevelopAct(a, { workspaceId: ws, path: "src" }, "model").ok, false, a);
+    }
+    const report = () => value<OverlapReport>("overlapReport", { workspaceId: ws });
+    assert.equal(mockDevelopAct("overlapAnnounce", { workspaceId: ws, path: "../x" }).ok, false);
+    value("overlapAnnounce", { workspaceId: ws, path: "src/a.ts" });
+    assert.equal(oncePerPair(report().hits).length, 1);
+    value("overlapWithdraw", { workspaceId: ws });
+    assert.equal(report().hits.length, 0);
+    value("overlapClear", { workspaceId: ws, key: report().announcers[0]!.key });
+    assert.equal(report().announcers.length, 0);
   });
 });

@@ -110,9 +110,11 @@ pub mod explain_diff;
 pub mod git_run;
 pub mod merge_queue;
 pub mod merge_queue_cli;
-/// SHP-2, SHP-3: checkpoints of a checkout as hidden git refs, a checkout for each agent, and their commands.
+/// SHP-2, SHP-3, SHP-4: checkpoints of a checkout as hidden git refs, a checkout for each agent, who plans to change what,
+/// and their commands.
 pub mod agent_worktrees;
 pub mod checkpoints;
+pub mod overlap;
 pub mod trees_cli;
 // NTI-108: opt-in mutation check of an explain outline ("prove the marks").
 pub mod explain_prove;

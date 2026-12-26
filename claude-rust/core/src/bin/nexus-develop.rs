@@ -21,6 +21,7 @@
 //!                                                          project memory in the shared docs/project-memory layout
 //!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
 //!   nexus-develop locks show|claim|release|unlock|reset    path locks between agents (crate::path_locks, SHP-1)
+//!   nexus-develop overlap announce|withdraw|report|staged|clear    who plans to change what (crate::overlap, SHP-4)
 //!   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b]
 //!                      [--limit N] [--timeout S] [--json]    changes of the stores, without polling (crate::event_log)
 //!   nexus-develop queue offer|list|run|land|withdraw ...    local merge queue (crate::merge_queue, SHP-24); land
@@ -124,6 +125,7 @@ usage:
   nexus-develop coord export --project ID --to DIR [--privacy public|private]
   nexus-develop coord import --project ID --from DIR
   nexus-develop locks show|claim|release|unlock|reset [--folder DIR] ...   (nexus-develop locks --help)
+  nexus-develop overlap announce|withdraw|report|staged|clear [--folder DIR] ...   (nexus-develop overlap --help)
   nexus-develop budget create|show|pause|resume|extend|close ...   (nexus-develop budget --help)
   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]
   nexus-develop queue offer|list|run|land|withdraw ...   (nexus-develop queue prints its options)
@@ -145,7 +147,7 @@ options:
 mcp tools:
   develop_read {projectId?, full?, budgetTokens?}     coord_read {what?: context|inbox|memory|full, name?, budgetTokens?}
   develop_act {action, payload}                       coord_act {action, payload}   (coord_*: only with --thread)
-  path_locks, events_wait, merge_queue               only with --thread; docs/commands/nexus-develop.md
+  path_locks, overlap, events_wait, merge_queue      only with --thread; docs/commands/nexus-develop.md
   budgetTokens (32 to 32000) keeps the whole answer below that size: whole lines, and only a line that is too long
   by itself is cut, with [...]. Without it: 1500 tokens for each project of the summary, 3250 for the context.
   At most 60 changes a minute over MCP, 20 from one channel; the count is kept on disk.
@@ -169,6 +171,10 @@ fn main() -> ExitCode {
     }
     if args.first().map(String::as_str) == Some("locks") && args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", guards_cli::LOCKS_USAGE);
+        return ExitCode::SUCCESS;
+    }
+    if args.first().map(String::as_str) == Some("overlap") && args.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{}", claude_rust_core::trees_cli::OVERLAP_USAGE);
         return ExitCode::SUCCESS;
     }
     if args.first().map(String::as_str) == Some("budget") && args.iter().any(|a| a == "-h" || a == "--help") {
@@ -311,6 +317,7 @@ fn main() -> ExitCode {
             ExitCode::from(claude_rust_core::merge_queue_cli::cli(&more, &store, &mut io::stdout(), &mut io::stderr()))
         }
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
+        ["overlap", more @ ..] => ExitCode::from(claude_rust_core::trees_cli::overlap_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["locks", more @ ..] => ExitCode::from(guards_cli::locks_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["budget", more @ ..] => ExitCode::from(guards_cli::budget_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["work", more @ ..] => work_cmd(&store, &cstore, more),
@@ -545,6 +552,7 @@ fn tools(bound: bool, read_only: bool) -> Value {
                     }
                 }));
                 a.push(guards_cli::locks_tool());
+                a.push(claude_rust_core::trees_cli::overlap_tool());
             }
         }
     }
@@ -762,6 +770,17 @@ fn handle_inner(
                     }
                     let t = thread.unwrap_or_default();
                     match guards_cli::locks_call(store.dir(), &guards_cli::folders_of_thread(store, cstore, t), t, &args) {
+                        Ok(v) => reply(&id, tool_text(v.to_string(), false)),
+                        Err(e) => reply(&id, tool_text(e, true)),
+                    }
+                }
+                // SHP-4: a hint for agents in other worktrees; it has its own caps like the locks.
+                "overlap" if thread.is_some() => {
+                    if read_only && !claude_rust_core::trees_cli::overlap_reads(&args) {
+                        return Some(reply(&id, tool_text(READ_ONLY.into(), true)));
+                    }
+                    let t = thread.unwrap_or_default();
+                    match claude_rust_core::trees_cli::overlap_call(store.dir(), &guards_cli::folders_of_thread(store, cstore, t), t, &args) {
                         Ok(v) => reply(&id, tool_text(v.to_string(), false)),
                         Err(e) => reply(&id, tool_text(e, true)),
                     }

@@ -145,15 +145,20 @@ impl Fix {
         v["offer"]["id"].as_str().unwrap().to_string()
     }
 
-    /// One MCP call; returns the result object (or the error).
+    /// One MCP call of `merge_queue`; returns the result object (or the error).
     fn mcp(&self, args: &[&str], arguments: Value) -> Value {
+        self.call("merge_queue", args, arguments)
+    }
+
+    /// One MCP call of any tool.
+    fn call(&self, tool: &str, args: &[&str], arguments: Value) -> Value {
         let mut c = self
             .cmd(args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
             .unwrap();
-        let m = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "merge_queue", "arguments": arguments}});
+        let m = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}});
         writeln!(c.stdin.take().unwrap(), "{m}").unwrap();
         serde_json::from_slice::<Value>(&c.wait_with_output().unwrap().stdout).unwrap()
     }
@@ -299,6 +304,33 @@ fn a_thread_with_its_own_worktree_offers_and_locks_there() {
         A,
     );
     assert_eq!(folders, [wt[0].clone(), f.repo.to_string_lossy().into_owned()]);
+
+    // SHP-4: a claim there is announced; another thread in the main checkout hears it, without the person's folders,
+    // and cannot act for the first one.
+    let list = text(&f.call("path_locks", &[&bound, "mcp"], json!({"op": "list"})));
+    assert_eq!(list["folder"], wt[0].as_str());
+    f.call("path_locks", &[&bound, "mcp"], json!({"op": "claim", "paths": ["src"]}));
+    let b = "th_00000000000000bb";
+    f.act(&[
+        "coord",
+        "act",
+        "roleSet",
+        &json!({"projectId": f.pj, "threadId": b, "role": "worker"}).to_string(),
+    ]);
+    let bound = format!("--thread={b}");
+    let said = f.call(
+        "overlap",
+        &[&bound, "mcp"],
+        json!({"op": "announce", "paths": ["src/a.rs"], "holder": A}),
+    );
+    let v = text(&said);
+    assert_eq!((v["overlaps"][0]["other"].as_str(), v["overlaps"][0]["path"].as_str()), (Some(A), Some("src/a.rs")), "{said}");
+    assert!(!said.to_string().contains(&*f.d.to_string_lossy()), "{said}");
+    let claim = text(&f.call("path_locks", &[&bound, "mcp"], json!({"op": "claim", "paths": ["src/b.rs"]})));
+    assert_eq!(claim["overlaps"][0]["other"], A, "{claim}");
+    f.call("overlap", &[&bound, "mcp"], json!({"op": "withdraw"}));
+    let r = text(&f.call("overlap", &[&bound, "mcp"], json!({"op": "report"})));
+    assert!(r["announcers"].as_array().unwrap().iter().all(|a| a["holder"] == A), "{r}");
 }
 
 #[test]

@@ -253,6 +253,11 @@ export type DevelopAction =
   | "worktreeNew"
   | "worktreeReport"
   | "worktreeRemove"
+  // SHP-4: who plans to change what (same file); person only.
+  | "overlapReport"
+  | "overlapAnnounce"
+  | "overlapWithdraw"
+  | "overlapClear"
   // FQK-42: share a project as a folder (claude-rust core/src/handoff.rs); only the person, never a model.
   | "handoffPreview"
   | "handoffExport"
@@ -441,6 +446,28 @@ export interface WorktreeReport {
   /** Commits on no branch at all. */
   detached: SomeNames;
   token: string;
+}
+
+/** SHP-4: two plans, or a staged file and a plan, that touch the same (claude-rust core/src/overlap.rs). Untrusted text. */
+export interface OverlapHit {
+  path: string;
+  /** Who planned the first side; "" for a staged file. */
+  holder: string;
+  tree: string;
+  other: string;
+  otherTree: string;
+  otherPath: string;
+  /** The symbol both named, or "". */
+  symbol: string;
+}
+
+/** overlapReport value. `tree`: the checkout it was read from. */
+export interface OverlapReport {
+  tree: string;
+  announcers: { key: string; holder: string; tree: string; plans: { path: string; symbol: string; at: number }[] }[];
+  hits: OverlapHit[];
+  staged: OverlapHit[];
+  more: boolean;
 }
 
 /** How many records of each kind. */

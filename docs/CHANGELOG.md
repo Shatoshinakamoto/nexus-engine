@@ -1,4 +1,4 @@
-## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees
+## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports
 
 ### Added
 - **Turn checkpoints** (SHP-2): `nexus checkpoint list, take, show, diff, restore, auto` and the card Checkpoints in
@@ -7,6 +7,9 @@
 - **Agent worktrees** (SHP-3): `nexus worktree new, list, finish, remove`, `nexus --worktree ID` and the card Agent worktrees
   in Develop, Plan. An agent gets a checkout of its own on its own branch, and a Develop thread can own one. Page:
   [agent worktrees](features/agent-worktrees.md).
+- **Overlap reports** (SHP-4): `nexus-develop overlap announce, withdraw, report, staged, clear`, the MCP tool `overlap` and
+  the card Plans of agents. Agents in different worktrees see early where their work will meet. Page:
+  [overlap reports](features/overlap-reports.md).
 
 ### Changed
 - `path_locks` and `merge_queue` without `folder` use the worktree that the thread owns, if it has one.

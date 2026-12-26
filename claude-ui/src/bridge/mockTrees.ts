@@ -1,12 +1,12 @@
 /**
  * File: claude-ui/src/bridge/mockTrees.ts
  * Purpose: The browser preview's answers for features that work on whole checkouts (SHP-2 checkpoints, SHP-3 agent
- *          worktrees). Invented data in memory; no git runs. The real work is in claude-rust
- *          core/src/{checkpoints,agent_worktrees,trees_bridge}.rs.
+ *          worktrees, SHP-4 overlap reports). Invented data in memory; no git runs. The real work is in claude-rust
+ *          core/src/{checkpoints,agent_worktrees,overlap,trees_bridge}.rs.
  * Inputs: action, payload, whether a model asks. Outputs: a DevelopActResult, or null for an action of others.
  * Security: refuses a model like the shell does (NIST AC-6). No real folder names, no secrets.
  */
-import type { AgentWorktree, Checkpoint, DevelopActResult, WorktreeReport } from "./develop-types";
+import type { AgentWorktree, Checkpoint, DevelopActResult, OverlapHit, OverlapReport, WorktreeReport } from "./develop-types";
 
 const none = { count: 0, names: [] as string[] };
 const fail = (error: string): DevelopActResult => ({ ok: false, error, code: "E_BAD_REQUEST" }) as DevelopActResult;
@@ -44,12 +44,38 @@ function worktrees(action: string, p: Record<string, unknown>): DevelopActResult
   return done({ branchDeleted: p.deleteBranch === true, branch: w.branch });
 }
 
-/** Handles the checkpoint and worktree actions. */
+const MAIN = "/home/you/projects/demo-project";
+let plans: OverlapReport["announcers"] = [{ key: "a".repeat(32), holder: "nexus", tree: "/home/you/.local/share/nexus/develop/agent-worktrees/0123456789abcdef/builder-00000001", plans: [{ path: "src", symbol: "", at: Date.now() }] }];
+
+/** The overlap actions: a run in another worktree plans `src`. */
+function overlap(action: string, p: Record<string, unknown>): DevelopActResult {
+  const mine = plans.find((a) => a.holder === "person");
+  if (action === "overlapAnnounce") {
+    const path = String(p.path ?? "").trim();
+    if (!path || path.startsWith("/") || path.split("/").includes("..")) return fail(`${path}: not a safe relative path inside the project`);
+    const plan = { path: path === "." ? "" : path, symbol: String(p.symbol ?? ""), at: Date.now() };
+    if (mine) mine.plans.push(plan);
+    else plans.push({ key: "b".repeat(32), holder: "person", tree: MAIN, plans: [plan] });
+    return done({});
+  }
+  if (action === "overlapWithdraw") plans = plans.filter((a) => a !== mine);
+  if (action === "overlapClear") {
+    if (!plans.some((a) => a.key === p.key)) return fail("There is no such announcer (see: nexus-develop overlap report).");
+    plans = plans.filter((a) => a.key !== p.key);
+  }
+  if (action !== "overlapReport") return done({});
+  const under = (a: string, b: string) => !a || a === b || b.startsWith(`${a}/`);
+  const hits: OverlapHit[] = plans.flatMap((a) => plans.filter((b) => b !== a).flatMap((b) => a.plans.flatMap((x) => b.plans.filter((y) => under(x.path, y.path) || under(y.path, x.path)).map((y) => ({ path: x.path, holder: a.holder, tree: a.tree, other: b.holder, otherTree: b.tree, otherPath: y.path, symbol: "" })))));
+  return done({ tree: MAIN, announcers: plans, hits, staged: [], more: false });
+}
+
+/** Handles the checkpoint, worktree and overlap actions. */
 export function mockTreesAct(action: string, p: Record<string, unknown>, model: boolean): DevelopActResult | null {
-  if (!action.startsWith("checkpoint") && !action.startsWith("worktree")) return null;
+  if (!action.startsWith("checkpoint") && !action.startsWith("worktree") && !action.startsWith("overlap")) return null;
   if (model) return fail("Only the person can do that.");
   if (typeof p.workspaceId !== "string" || !p.workspaceId) return fail("That folder is not attached.");
   if (action.startsWith("worktree")) return worktrees(action, p);
+  if (action.startsWith("overlap")) return overlap(action, p);
   const one = state.list.find((c) => c.id === p.id);
   switch (action) {
     case "checkpointList":

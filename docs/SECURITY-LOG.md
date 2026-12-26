@@ -1,3 +1,13 @@
+## 2026-12-26 — Overlap reports are a hint that no permission depends on (SHP-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-345, CWE-362, CWE-639, CWE-200, CWE-400; NIST SP 800-53 AC-3, AC-6
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{overlap.rs,trees_cli.rs,path_locks.rs,guards_cli.rs}`, the MCP tool `overlap`
+- **What changed:** agents and the person write down which paths they plan to change, shared by the worktrees of a repository.
+- **Why it is secure now:** names follow allow-lists on writing and on reading, a file counts only for its own holder and checkout, a bound model acts only as its own thread, and read-only servers refuse changes.
+- **Residual risk:** any program of the same user can write or delete plans, so nothing may rely on them.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Agent worktrees are removed only after a report and a yes to that report (SHP-3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-367, CWE-22, CWE-59, CWE-862, CWE-639, CWE-829; NIST SP 800-53 AC-3, AC-6, AU-2, CP-9

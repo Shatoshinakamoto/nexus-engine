@@ -7,7 +7,11 @@
 //!   `checkpointAuto {workspaceId, on}` (crate::checkpoints).
 //! - SHP-3: `worktreeList {workspaceId}`, `worktreeNew {workspaceId, name, branch?, threadId?}`,
 //!   `worktreeReport {workspaceId, id}`, `worktreeRemove {workspaceId, id, token, deleteBranch?}`
-//!   (crate::agent_worktrees). The window attaches a worktree's folder with `workspace.attach`, which asks.
+//!   (crate::agent_worktrees).
+//! - SHP-4: `overlapReport {workspaceId}` (plans, where they meet, and the staged check), `overlapAnnounce {workspaceId,
+//!   path, symbol?}`, `overlapWithdraw {workspaceId}`, `overlapClear {workspaceId, key}` (crate::overlap).
+//!
+//! The window attaches a worktree's folder with `workspace.attach`, which asks.
 //!
 //! Security controls:
 //! - A model never gets here, not even inside a Bypass window (NIST AC-6, CWE-862).
@@ -15,15 +19,17 @@
 //! - A restore asks in a native dialog that names folder, branch and checkpoint, and so does taking a file in whose
 //!   name looks like a secret (CWE-451). Removing a worktree asks with the report as the shell reads it, and only when
 //!   the window showed the same report (its token; CWE-367).
-//! - Every change goes to the hash-chained activity log, with ids and counts only (NIST AU-2, CWE-532).
+//! - Every change but the plans, which are hints, goes to the hash-chained activity log, with ids and counts only
+//!   (NIST AU-2, CWE-532).
 //!
-//! Dependencies: crate::{checkpoints, agent_worktrees, describe, develop}.
+//! Dependencies: crate::{checkpoints, agent_worktrees, overlap, describe, develop}.
 
 use super::*;
 use crate::agent_worktrees::AgentWorktrees;
 use crate::checkpoints::{is_checkpoint_id, Checkpoints};
 use crate::describe::{quote, ApprovalRequest};
 use crate::develop::Actor;
+use crate::overlap::{Overlaps, PERSON};
 
 fn bad(msg: impl Into<String>) -> Value {
     json!({ "ok": false, "error": msg.into(), "code": "E_BAD_REQUEST" })
@@ -124,6 +130,37 @@ impl Bridge {
                 .await
             }
             "worktreeRemove" => self.worktree_remove(folder, p).await,
+            "overlapReport" => {
+                self.trees_run(move |dev| {
+                    let o = Overlaps::open(&dev, &folder)?;
+                    let mut v = json!(o.report()?);
+                    v["staged"] = json!(o.staged()?);
+                    v["tree"] = json!(o.tree());
+                    Ok(v)
+                })
+                .await
+            }
+            // Hints that anybody may change; nothing depends on them, so there is no question and no log line.
+            "overlapAnnounce" | "overlapWithdraw" | "overlapClear" => {
+                let (path, symbol, key) = (text(p, "path"), text(p, "symbol"), text(p, "key"));
+                let action = action.to_string();
+                self.trees_run(move |dev| {
+                    let o = Overlaps::open(&dev, &folder)?;
+                    match action.as_str() {
+                        "overlapAnnounce" if path.trim().is_empty() => {
+                            return Err("Name a file or folder; . is the whole checkout.".into())
+                        }
+                        "overlapAnnounce" => {
+                            let symbol = (!symbol.is_empty()).then_some(symbol.as_str());
+                            o.announce(PERSON, &[path], symbol)?;
+                        }
+                        "overlapWithdraw" => o.withdraw(PERSON, &[])?,
+                        _ => o.clear(&key)?,
+                    }
+                    Ok(json!({}))
+                })
+                .await
+            }
             _ => Ok(bad("Unknown action.")),
         }
     }

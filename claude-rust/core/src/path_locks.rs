@@ -75,7 +75,7 @@ const MINUTE_MS: f64 = 60_000.0;
 /// The person's holder id.
 pub const PERSON: &str = "person";
 /// Names compare without case where the usual file systems do.
-const FOLD_CASE: bool = cfg!(any(windows, target_os = "macos"));
+pub(crate) const FOLD_CASE: bool = cfg!(any(windows, target_os = "macos"));
 
 /// Who acts. The caller decides this from how it was reached, never from what a model wrote.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -259,7 +259,7 @@ fn key(path: &str, fold: bool) -> String {
 }
 
 /// True when one of the two paths is the other or a whole-component prefix of it.
-fn overlaps(a: &str, b: &str, fold: bool) -> bool {
+pub(crate) fn overlaps(a: &str, b: &str, fold: bool) -> bool {
     let (a, b) = (key(a, fold), key(b, fold));
     covers_key(&a, &b) || covers_key(&b, &a)
 }
@@ -735,6 +735,9 @@ pub(crate) fn audit_append<T: Serialize>(file: &Path, now: f64, lines: &[T]) -> 
 pub struct PathLocks {
     dir: PathBuf,
     stem: String,
+    /// The Develop data folder and the real project folder, for the plans of crate::overlap.
+    develop_dir: PathBuf,
+    folder: PathBuf,
 }
 
 impl PathLocks {
@@ -752,6 +755,8 @@ impl PathLocks {
         Ok(PathLocks {
             dir: develop_dir.join("path-locks"),
             stem: crate::audit::sha256_hex_bytes(name.as_bytes()),
+            develop_dir: develop_dir.to_path_buf(),
+            folder: real,
         })
     }
 
@@ -955,6 +960,8 @@ pub struct TurnLocks {
     note: String,
     used: bool,
     renewed: std::time::Instant,
+    /// Paths this run has announced already (SHP-4).
+    announced: Vec<String>,
 }
 
 impl TurnLocks {
@@ -968,6 +975,7 @@ impl TurnLocks {
             note: note.chars().take(120).collect(),
             used: false,
             renewed: std::time::Instant::now(),
+            announced: Vec::new(),
         })
     }
 
@@ -988,9 +996,33 @@ impl TurnLocks {
         // Set first: a claim that was saved but not reported must still be given back.
         self.used = true;
         match self.locks.claim(&self.who, &req)?.0 {
-            Claim::Granted { .. } => Ok(()),
+            Claim::Granted { .. } => {
+                self.announce(paths);
+                Ok(())
+            }
             Claim::Refused { why } | Claim::Waiting { why, .. } => Err(why),
         }
+    }
+
+    /// SHP-4: agents in other worktrees of the repository can see what this run changes. A hint, so a folder without
+    /// git or a failure is no error.
+    fn announce(&mut self, paths: &[String]) {
+        let new: Vec<String> = paths
+            .iter()
+            .filter(|p| !self.announced.contains(p))
+            .cloned()
+            .collect();
+        if new.is_empty() {
+            return;
+        }
+        let holder = match &self.who {
+            Who::Agent(id) if id.starts_with("th_") => id.as_str(),
+            Who::Agent(_) => crate::overlap::RUNS,
+            Who::Person => crate::overlap::PERSON,
+        };
+        let _ = crate::overlap::Overlaps::open(&self.locks.develop_dir, &self.locks.folder)
+            .and_then(|o| o.announce(holder, &new, None));
+        self.announced.extend(new);
     }
 
     /// Keeps the leases alive while the run works on something else; writes at most every two minutes.

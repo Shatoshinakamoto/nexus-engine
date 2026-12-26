@@ -311,6 +311,20 @@ pub fn locks_tool() -> Value {
     })
 }
 
+/// The folder a thread's call is about: its `folder`, or the first of `folders`.
+///
+/// Security: only a folder of the thread's own project (CWE-22, NIST AC-3).
+pub(crate) fn thread_folder<'a>(folders: &'a [String], args: &Value) -> Result<&'a String, String> {
+    match (args.get("folder"), folders) {
+        (_, []) => Err("Your thread's project has no folder yet; ask the person to add one.".into()),
+        (None | Some(Value::Null), [one, ..]) => Ok(one),
+        (Some(f), all) => all
+            .iter()
+            .find(|x| Some(x.as_str()) == f.as_str())
+            .ok_or_else(|| "That folder does not belong to your project.".into()),
+    }
+}
+
 /// One `path_locks` call as `thread`. `folders` are the folders of the thread's own project.
 ///
 /// Security: `thread` is the id the program was started with; nothing in `args` can change who acts (CWE-639).
@@ -321,19 +335,7 @@ pub fn locks_call(
     args: &Value,
 ) -> Result<Value, String> {
     let who = Who::Agent(thread.to_string());
-    let folder = match (args.get("folder"), folders) {
-        (_, []) => {
-            return Err(
-                "Your thread's project has no folder yet; ask the person to add one.".into(),
-            )
-        }
-        (None | Some(Value::Null), [one, ..]) => one,
-        // SECURITY: only a folder of the thread's own project (CWE-22, NIST AC-3).
-        (Some(f), all) => all
-            .iter()
-            .find(|x| Some(x.as_str()) == f.as_str())
-            .ok_or("That folder does not belong to your project.")?,
-    };
+    let folder = thread_folder(folders, args)?;
     let table = PathLocks::open(develop_dir, Path::new(folder))?;
     let paths: Vec<String> = match args.get("paths") {
         None | Some(Value::Null) => Vec::new(),
@@ -365,6 +367,7 @@ pub fn locks_call(
                     .filter(|m| (1..=MAX_MINUTES).contains(m))
                     .ok_or(format!("minutes is 1 to {MAX_MINUTES}."))?,
             };
+            let planned = paths.clone();
             let req = ClaimReq {
                 paths,
                 minutes,
@@ -372,7 +375,18 @@ pub fn locks_call(
                 ..Default::default()
             };
             Ok(match table.claim(&who, &req)?.0 {
-                Claim::Granted { until } => json!({ "ok": true, "state": "held", "until": until }),
+                Claim::Granted { until } => {
+                    let mut v = json!({ "ok": true, "state": "held", "until": until });
+                    // SHP-4: threads in other worktrees see it, and this one hears who plans the same there. A hint, so
+                    // a folder without git is no error.
+                    let hits = crate::overlap::Overlaps::open(develop_dir, Path::new(folder))
+                        .and_then(|o| o.announce(thread, &planned, None))
+                        .unwrap_or_default();
+                    if !hits.is_empty() {
+                        v["overlaps"] = json!(crate::trees_cli::hits_for_model(&hits));
+                    }
+                    v
+                }
                 Claim::Refused { why } => json!({ "ok": false, "state": "refused", "why": why }),
                 Claim::Waiting { position, why } => {
                     json!({ "ok": true, "state": "waiting", "position": position, "why": why })

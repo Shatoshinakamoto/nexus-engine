@@ -248,6 +248,23 @@ export const EN_STRINGS = {
   "worktrees.dropBranch": "Delete the branch {branch} too",
   "worktrees.remove": "Remove the worktree…",
   "worktrees.removed": "The worktree was removed.",
+  // SHP-4: overlap reports (components/develop/DevelopOverlap.tsx).
+  "overlap.title": "Plans of agents",
+  "overlap.subtitle": "Agents in different worktrees say here what they plan to change, so that you see early where their work will meet. A hint only: it never stops a change or a commit. Plans end after 4 hours.",
+  "overlap.whole": "the whole checkout",
+  "overlap.you": "you",
+  "overlap.run": "a nexus run",
+  "overlap.hit": "{a} plans {path}, and {b} plans {other} in {folder}",
+  "overlap.stagedHit": "{path}: {b} plans {other} in {folder}",
+  "overlap.staged": "Staged files that somebody else plans to change:",
+  "overlap.met": "Plans that meet:",
+  "overlap.path": "File or folder you plan to change",
+  "overlap.symbol": "Function or type (optional)",
+  "overlap.announce": "Announce",
+  "overlap.refresh": "Look again",
+  "overlap.none": "Nobody has announced a plan in this repository.",
+  "overlap.withdraw": "Withdraw",
+  "overlap.drop": "Drop plans",
 } as const;
 
 export type StringKey = keyof typeof EN_STRINGS;

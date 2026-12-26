@@ -2,7 +2,8 @@
 //!
 //! Purpose: the terminal face of the features that work on whole checkouts (docs/roadmap/SHEPRD-CONCEPTS-PLAN.md):
 //! `nexus checkpoint list|take|show|diff|restore|auto` (SHP-2, crate::checkpoints) and
-//! `nexus worktree new|list|finish|remove` (SHP-3, crate::agent_worktrees).
+//! `nexus worktree new|list|finish|remove` (SHP-3, crate::agent_worktrees), `nexus-develop overlap
+//! announce|withdraw|report|staged|clear` and the MCP tool `overlap` (SHP-4, crate::overlap).
 //!
 //! Inputs: arguments and answers the person typed; file names, labels and patches from git (untrusted text).
 //! Outputs: text or JSON; exit codes 0 done, 1 refused or failed, 2 usage.
@@ -11,18 +12,21 @@
 //! - Unknown options are refused (CWE-20); text that others wrote is cleaned before it reaches the terminal (CWE-150).
 //! - What replaces or deletes files needs a typed word in a terminal, or `--yes` in a script (NIST CP-10, CWE-862). A
 //!   program that an agent run started is refused, also with `--yes` (NIST AC-6).
+//! - The MCP tool acts as the thread the program was started with, in the folders of that thread's project only
+//!   (CWE-639), and cannot drop the plans of others (NIST AC-6).
 //!
-//! Dependencies: crate::{checkpoints, agent_worktrees, guards_cli (argument parser), agent_cli}; no new crates.
+//! Dependencies: crate::{checkpoints, agent_worktrees, overlap, guards_cli (argument parser), agent_cli}; no new crates.
 
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::agent_cli::terminal_safe;
 use crate::agent_worktrees::{AgentWorktrees, Report, State, Worktree};
 use crate::checkpoints::{Checkpoint, Checkpoints, Names};
-use crate::guards_cli::{usage_err, Args, Stop};
+use crate::guards_cli::{thread_folder, usage_err, Args, Stop};
+use crate::overlap::{Hit, Overlaps, MAX_PLANS, PERSON};
 
 /// Help text of `nexus checkpoint`.
 pub const CHECKPOINT_USAGE: &str = "nexus checkpoint: save and bring back the files of a git checkout (SHP-2)\n\
@@ -52,16 +56,30 @@ pub const WORKTREE_USAGE: &str = "nexus worktree: a checkout of its own for an a
     owns it: its path locks and merge queue offers use that folder. --folder DIR names another repository. The branch\n\
     stays unless you pass --delete-branch.\n";
 
-/// Runs one command of this file and prints its error. `name` is what the person typed, for messages.
+/// Help text of `nexus-develop overlap`.
+pub const OVERLAP_USAGE: &str = "nexus-develop overlap: who plans to change what in this repository (SHP-4)\n\
+    \n\
+    usage:\n\
+    \x20 nexus-develop overlap announce PATH.. [--symbol NAME]   say what you plan to change\n\
+    \x20 nexus-develop overlap withdraw [PATH..]                 end your plans here (no path: all)\n\
+    \x20 nexus-develop overlap report   [--json]                 all plans, and where two of them meet\n\
+    \x20 nexus-develop overlap staged   [--json]                 staged files that others plan to change; before a commit\n\
+    \x20 nexus-develop overlap clear KEY                         drop an announcer that is gone (KEY from report)\n\
+    \n\
+    All worktrees of a repository share the plans; they end after 4 hours. nexus runs and threads with path locks announce\n\
+    what they change by themselves. This is a hint: it never stops a write or a commit, and the exit code of report and\n\
+    staged is 0 also when plans meet. --folder DIR names another checkout.\n";
+
+/// Turns the end of a command into its exit code and prints its error. `name` is what the person typed.
 fn finish(name: &str, usage: &str, r: Result<(), Stop>, err: &mut dyn Write) -> u8 {
     match r {
         Ok(()) => 0,
         Err(Stop::Usage(e)) => {
-            let _ = writeln!(err, "nexus {name}: {e}\n\n{usage}");
+            let _ = writeln!(err, "{name}: {e}\n\n{usage}");
             2
         }
         Err(Stop::Refused(e)) => {
-            let _ = writeln!(err, "nexus {name}: {}", terminal_safe(&e));
+            let _ = writeln!(err, "{name}: {}", terminal_safe(&e));
             1
         }
     }
@@ -152,7 +170,7 @@ pub fn checkpoint_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, er
         return 0;
     }
     let r = checkpoint(more, develop_dir, out, err);
-    finish("checkpoint", CHECKPOINT_USAGE, r, err)
+    finish("nexus checkpoint", CHECKPOINT_USAGE, r, err)
 }
 
 fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), Stop> {
@@ -178,7 +196,7 @@ fn checkpoint(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut 
             .first()
             .ok_or_else(|| Stop::Usage("name a checkpoint (see: nexus checkpoint list)".into()))
     };
-    let pretty = |v: serde_json::Value| serde_json::to_string_pretty(&v).unwrap_or_default();
+    let pretty = |v: Value| serde_json::to_string_pretty(&v).unwrap_or_default();
     match *sub {
         "list" => {
             let branch = cp.branch().map_err(Stop::Refused)?;
@@ -299,7 +317,7 @@ pub fn worktree_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err:
         return 0;
     }
     let r = worktree(more, develop_dir, out, err);
-    finish("worktree", WORKTREE_USAGE, r, err)
+    finish("nexus worktree", WORKTREE_USAGE, r, err)
 }
 
 fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> Result<(), Stop> {
@@ -318,7 +336,7 @@ fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dy
         return Err(Stop::Usage(format!("{sub} takes {words} name(s)")));
     }
     let wt = AgentWorktrees::open(develop_dir, &folder_arg(&a)?).map_err(Stop::Refused)?;
-    let pretty = |v: serde_json::Value| serde_json::to_string_pretty(&v).unwrap_or_default();
+    let pretty = |v: Value| serde_json::to_string_pretty(&v).unwrap_or_default();
     let id = a.rest.first().map_or("", String::as_str);
     match *sub {
         "new" => {
@@ -380,4 +398,189 @@ fn worktree(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dy
         }
     }
     Ok(())
+}
+
+/// Runs of `nexus` in words, everybody else by id.
+fn who(holder: &str) -> &str {
+    match holder {
+        crate::overlap::RUNS => "a nexus run",
+        h => h,
+    }
+}
+
+fn hit_line(h: &Hit) -> String {
+    let first = if h.holder.is_empty() {
+        format!("{} is staged", at_path(&h.path))
+    } else {
+        format!("{} ({})", at_path(&h.path), who(&h.holder))
+    };
+    let same = if h.symbol.is_empty() {
+        String::new()
+    } else {
+        format!(", symbol {}", h.symbol)
+    };
+    format!("{first}: {} plans {}{same} in {}", who(&h.other), at_path(&h.other_path), h.other_tree)
+}
+
+fn at_path(p: &str) -> &str {
+    if p.is_empty() {
+        "the whole checkout"
+    } else {
+        p
+    }
+}
+
+/// `nexus-develop overlap ...` as the person. `develop_dir` is `<data>/develop`.
+pub fn overlap_run(more: &[&str], develop_dir: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+    if wants_help(more) {
+        let _ = write!(out, "{OVERLAP_USAGE}");
+        return 0;
+    }
+    let r = overlap(more, develop_dir, out);
+    finish("nexus-develop overlap", OVERLAP_USAGE, r, err)
+}
+
+fn overlap(more: &[&str], develop_dir: &Path, out: &mut dyn Write) -> Result<(), Stop> {
+    let Some((sub, more)) = more.split_first() else {
+        return Err(Stop::Usage("say what to do".into()));
+    };
+    let (valued, flags, words): (&[&str], &[&str], std::ops::RangeInclusive<usize>) = match *sub {
+        "announce" => (&["--folder", "--symbol"], &[], 1..=MAX_PLANS),
+        "withdraw" => (&["--folder"], &[], 0..=MAX_PLANS),
+        "report" | "staged" => (&["--folder"], &["--json"], 0..=0),
+        "clear" => (&["--folder"], &[], 1..=1),
+        _ => return Err(Stop::Usage("unknown command".into())),
+    };
+    let a = Args::parse(more, valued, flags).map_err(usage_err)?;
+    if !words.contains(&a.rest.len()) {
+        return Err(Stop::Usage("wrong number of names".into()));
+    }
+    let o = Overlaps::open(develop_dir, &folder_arg(&a)?).map_err(Stop::Refused)?;
+    let print = |out: &mut dyn Write, hits: &[Hit], none: &str| {
+        for h in hits {
+            say(out, &hit_line(h));
+        }
+        if hits.is_empty() {
+            say(out, none);
+        }
+    };
+    let pretty = |v: Value| serde_json::to_string_pretty(&v).unwrap_or_default();
+    match *sub {
+        "announce" => {
+            let hits = o.announce(PERSON, &a.rest, a.value("--symbol")).map_err(Stop::Refused)?;
+            print(out, &hits, "announced; nobody else plans the same");
+        }
+        "withdraw" => {
+            o.withdraw(PERSON, &a.rest).map_err(Stop::Refused)?;
+            say(out, "withdrawn");
+        }
+        "clear" => {
+            o.clear(&a.rest[0]).map_err(Stop::Refused)?;
+            say(out, "dropped");
+        }
+        "staged" => {
+            let hits = o.staged().map_err(Stop::Refused)?;
+            if a.has("--json") {
+                say(out, &pretty(json!({ "hits": hits })));
+            } else {
+                print(out, &hits, "nobody in another checkout plans to change the staged files");
+            }
+        }
+        _ => {
+            let r = o.report().map_err(Stop::Refused)?;
+            if a.has("--json") {
+                say(out, &pretty(json!(r)));
+                return Ok(());
+            }
+            for x in &r.announcers {
+                say(out, &format!("{}  {}  {}", x.key, who(&x.holder), x.tree));
+                for p in &x.plans {
+                    let s = if p.symbol.is_empty() { String::new() } else { format!("  {}", p.symbol) };
+                    say(out, &format!("    {}{s}", at_path(&p.path)));
+                }
+            }
+            say(out, "");
+            // From the store every pair comes twice; for a person once is enough.
+            let once: Vec<Hit> = r.hits.into_iter().filter(|h| (&h.holder, &h.tree) < (&h.other, &h.other_tree)).collect();
+            print(out, &once, "no plans meet");
+        }
+    }
+    Ok(())
+}
+
+/// The definition of the MCP tool `overlap` for `tools/list`.
+pub fn overlap_tool() -> Value {
+    json!({
+        "name": "overlap",
+        "description": "See early that an agent in another worktree plans to change the same code. A hint, never permission; use path_locks inside one folder. op=announce {paths, symbol?} when you know what you will change (the answer names others who plan the same); op=report; op=staged compares your staged files before you commit; op=withdraw {paths?} when you will not change it after all. Plans end after 4 hours.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "op": { "type": "string", "enum": ["announce", "report", "staged", "withdraw"] },
+                "paths": { "type": "array", "items": { "type": "string" }, "maxItems": MAX_PLANS },
+                "symbol": { "type": "string", "description": "one function or type name" },
+                "folder": { "type": "string", "description": "default: the worktree you own, else the project's first folder" }
+            },
+            "required": ["op"],
+            "additionalProperties": false
+        }
+    })
+}
+
+/// True for the calls of the tool that change nothing (allowed with `--read-only`).
+pub fn overlap_reads(args: &Value) -> bool {
+    args["op"] == "report" || args["op"] == "staged"
+}
+
+/// Overlaps for a model. Checkouts are named by their last folder only, so that the answer does not show the person's
+/// folders (CWE-200).
+pub(crate) fn hits_for_model(hits: &[Hit]) -> Vec<Value> {
+    hits.iter()
+        .map(|h| {
+            json!({ "path": h.path, "other": h.other, "otherCheckout": short(&h.other_tree),
+                "otherPath": h.other_path, "symbol": h.symbol })
+        })
+        .collect()
+}
+
+fn short(folder: &str) -> String {
+    Path::new(folder)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// One `overlap` call as `thread`; `folders` are those of the thread's own project.
+///
+/// Security: `thread` is the id the program was started with; nothing in `args` can change who acts (CWE-639).
+pub fn overlap_call(develop_dir: &Path, folders: &[String], thread: &str, args: &Value) -> Result<Value, String> {
+    let o = Overlaps::open(develop_dir, Path::new(thread_folder(folders, args)?))?;
+    let paths: Vec<String> = match args.get("paths") {
+        None | Some(Value::Null) => vec![],
+        Some(Value::Array(a)) if a.len() <= MAX_PLANS && a.iter().all(Value::is_string) => {
+            a.iter().filter_map(Value::as_str).map(str::to_string).collect()
+        }
+        Some(_) => return Err(format!("paths is a list of at most {MAX_PLANS} texts.")),
+    };
+    let symbol = match args.get("symbol") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) => Some(s.as_str()),
+        Some(_) => return Err("symbol must be text.".into()),
+    };
+    match args.get("op").and_then(Value::as_str) {
+        Some("announce") => Ok(json!({ "ok": true, "overlaps": hits_for_model(&o.announce(thread, &paths, symbol)?) })),
+        Some("withdraw") => o.withdraw(thread, &paths).map(|()| json!({ "ok": true })),
+        Some("staged") => Ok(json!({ "ok": true, "overlaps": hits_for_model(&o.staged()?) })),
+        Some("report") => {
+            let r = o.report()?;
+            let all: Vec<Value> = r
+                .announcers
+                .iter()
+                .map(|a| json!({ "holder": a.holder, "checkout": short(&a.tree), "plans": a.plans }))
+                .collect();
+            let mine: Vec<Hit> = r.hits.into_iter().filter(|h| h.holder == thread).collect();
+            Ok(json!({ "ok": true, "announcers": all, "overlaps": hits_for_model(&mine), "more": r.more }))
+        }
+        _ => Err("op must be announce, report, staged or withdraw.".into()),
+    }
 }

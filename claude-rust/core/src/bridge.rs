@@ -2216,7 +2216,7 @@ mod cli_worker_bridge;
 // SHP-13/SHP-24: the Develop "Merge queue" card and live refresh; remove with its match arm in develop_bridge.
 #[path = "queue_bridge.rs"]
 mod queue_bridge;
-// SHP-2, SHP-3: checkpoints and agent worktrees of an attached checkout; remove with its match arm in develop_bridge.
+// SHP-2, SHP-3, SHP-4: checkpoints, agent worktrees and overlap reports of an attached checkout; remove with its match arm in develop_bridge.
 #[path = "trees_bridge.rs"]
 mod trees_bridge;
 
@@ -4668,6 +4668,40 @@ mod tests {
         assert!(r["value"]["branchDeleted"] == true && !folder.exists(), "{r}");
         assert_eq!(s.ok("workspace.list", Value::Null).await["workspaces"].as_array().unwrap().len(), 1, "its folder is detached");
         assert_eq!(s.ok("develop.act", act("worktreeList", json!({}))).await["value"]["worktrees"], json!([]));
+    }
+
+    /// SHP-4: the Plans card: person only, attached folders only; it shows where plans meet and the staged check.
+    #[tokio::test]
+    async fn overlap_card_shows_plans_and_the_staged_check() {
+        let s = setup("bridge-overlap", vec![]);
+        let repo = crate::git_run::testing::TestRepo::new(s.dir.join("repo"));
+        let other = s.dir.join("other");
+        repo.git(&["worktree", "add", "-q", "-b", "other", &other.to_string_lossy()]);
+        s.answers(Some(true));
+        let ws = s.ok("workspace.attach", json!({"path": repo.dir.to_string_lossy()})).await["workspace"]["id"].as_str().unwrap().to_string();
+        let act = |a: &str, mut p: Value| {
+            p["workspaceId"] = json!(ws);
+            json!({"action": a, "payload": p})
+        };
+        for a in ["overlapReport", "overlapAnnounce", "overlapWithdraw", "overlapClear"] {
+            let r = s.ok("develop.act", json!({"action": a, "as": "model", "payload": {"workspaceId": ws, "path": "a.txt"}})).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{a}: {r}");
+        }
+        for p in [json!({"path": ""}), json!({"path": "../x"}), json!({"path": "a", "symbol": "a b"})] {
+            assert_eq!(code(&s.ok("develop.act", act("overlapAnnounce", p.clone())).await), "E_BAD_REQUEST", "{p}");
+        }
+        let theirs = crate::overlap::Overlaps::open(&s.dir.join("develop"), &std::fs::canonicalize(&other).unwrap()).unwrap();
+        theirs.announce("th_00000000000000aa", &["a.txt".into()], None).unwrap();
+        assert_eq!(s.ok("develop.act", act("overlapAnnounce", json!({"path": "."}))).await["ok"], true);
+        std::fs::write(repo.dir.join("a.txt"), "changed\n").unwrap();
+        repo.git(&["add", "a.txt"]);
+        let r = s.ok("develop.act", act("overlapReport", json!({}))).await["value"].clone();
+        assert_eq!((r["hits"].as_array().unwrap().len(), r["staged"][0]["other"].clone()), (2, json!("th_00000000000000aa")), "{r}");
+        s.ok("develop.act", act("overlapWithdraw", json!({}))).await;
+        let key = s.ok("develop.act", act("overlapReport", json!({}))).await["value"]["announcers"][0]["key"].clone();
+        s.ok("develop.act", act("overlapClear", json!({"key": key}))).await;
+        let r = s.ok("develop.act", act("overlapReport", json!({}))).await["value"].clone();
+        assert_eq!((r["announcers"].clone(), r["staged"].clone()), (json!([]), json!([])), "{r}");
     }
 
     /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a

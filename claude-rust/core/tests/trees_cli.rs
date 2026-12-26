@@ -2,7 +2,7 @@
 //!
 //! Purpose: the commands that work on whole checkouts, end to end with the real programs, real git repositories and a
 //! small OpenAI-compatible server in this test: `nexus checkpoint` and checkpoints around agent turns (SHP-2), agent
-//! worktrees (SHP-3).
+//! worktrees (SHP-3) and overlap reports (SHP-4).
 //! Security: several processes lose no checkpoint (CWE-362), nothing is restored without a typed word or `--yes`
 //! (CWE-862), files that look like secrets are left out (CWE-538), hostile ids and folders are refused (CWE-20, CWE-22).
 //! Everything lives in a private folder under the system temp folder and is removed at the end.
@@ -94,6 +94,7 @@ impl Drop for Fix {
 }
 
 const NEXUS: &str = env!("CARGO_BIN_EXE_nexus");
+const DEVELOP: &str = env!("CARGO_BIN_EXE_nexus-develop");
 
 fn finish(c: Child) -> (Option<i32>, String, String) {
     let o = c.wait_with_output().unwrap();
@@ -277,5 +278,47 @@ fn processes_that_make_worktrees_at_once_keep_the_rules() {
     assert_eq!(f.git(&["worktree", "list"]).lines().count(), 3);
     for w in l["worktrees"].as_array().unwrap() {
         assert_eq!(w["state"], "ready", "{w}");
+    }
+}
+
+#[test]
+fn overlap_reports_show_agents_in_other_checkouts_and_lose_no_plan() {
+    let f = Fix::new("overlap");
+    let develop = |args: &[&str]| {
+        let (c, out, err) = finish(f.spawn(DEVELOP, args));
+        assert_eq!(c, Some(0), "{args:?}: {out}{err}");
+        out
+    };
+    // Eight processes announce at once for the same person.
+    let all: Vec<Child> = (0..8)
+        .map(|i| f.spawn(DEVELOP, &["overlap", "announce", &format!("src/f{i}.rs"), "--symbol", "Parser::next"]))
+        .collect();
+    for c in all {
+        let (code, _, err) = finish(c);
+        assert_eq!(code, Some(0), "{err}");
+    }
+    let r: Value = serde_json::from_str(&develop(&["overlap", "report", "--json"])).unwrap();
+    assert_eq!(r["announcers"][0]["plans"].as_array().unwrap().len(), 8, "{r}");
+
+    // A run in another worktree announces what it changes by itself; the staged check here names it.
+    f.ok(&["worktree", "new", "builder"]);
+    let id = f.json(&["worktree", "list", "--json"])["worktrees"][0]["id"].as_str().unwrap().to_string();
+    let url = model(&[WRITE, DONE]);
+    let (c, _, err) = f.run_agent(&url, &["--worktree", &id], "change a.txt");
+    assert_eq!(c, Some(0), "{err}");
+    f.write("a.txt", "mine\n");
+    f.git(&["add", "a.txt"]);
+    let said = develop(&["overlap", "staged"]);
+    assert!(said.contains("a.txt is staged: a nexus run plans a.txt"), "{said}");
+    assert!(develop(&["overlap", "announce", "a.txt"]).contains("a nexus run"));
+    f.git(&["commit", "-q", "-m", "a hint stops nothing"]);
+
+    develop(&["overlap", "withdraw"]);
+    let r: Value = serde_json::from_str(&develop(&["overlap", "report", "--json"])).unwrap();
+    assert_eq!(r["announcers"].as_array().unwrap().len(), 1);
+    develop(&["overlap", "clear", r["announcers"][0]["key"].as_str().unwrap()]);
+    assert!(develop(&["overlap", "report"]).contains("no plans meet"));
+    for bad in [&["overlap", "announce", "../x"][..], &["overlap", "clear", "../../x"], &["overlap", "announce"], &["overlap"]] {
+        assert_ne!(finish(f.spawn(DEVELOP, bad)).0, Some(0), "{bad:?}");
     }
 }

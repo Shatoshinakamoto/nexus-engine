@@ -119,6 +119,29 @@ exists only on a server started with `--thread=ID` and acts only for that thread
 
 Exit codes: `0` done, `1` refused (the path is taken, a bad path, a damaged table), `2` wrong use.
 
+## `overlap`: who plans to change what (SHP-4)
+
+Shows early that agents in different worktrees plan to change the same code; see
+[overlap reports](../features/overlap-reports.md). A hint: it stops nothing. No special rights needed.
+
+| Command | What it does |
+|---|---|
+| `overlap announce PATH.. [--symbol NAME]` | Say what you plan to change (paths below the current folder; `.` is all of it). Prints who else plans the same |
+| `overlap withdraw [PATH..]` | End your plans in this checkout; without a path all of them |
+| `overlap report [--json]` | All plans of the repository, and where two of them meet |
+| `overlap staged [--json]` | Your staged files that somebody in another checkout plans to change |
+| `overlap clear KEY` | Drop an announcer that is gone; KEY is from `report` |
+
+`--folder DIR` names another checkout (default: the current folder). Exit codes: 0 done, also when plans meet; 1 refused; 2 wrong usage.
+`report` shows folder paths of your computer, so look at the text before you share it.
+
+MCP tool `overlap` (only with `--thread=ID`): `{op: announce | report | staged | withdraw, paths?, symbol?, folder?}`. With
+`--read-only` only `report` and `staged`. It acts as the bound thread and cannot drop the plans of others.
+
+```bash
+nexus-develop overlap staged --json | jq -r '.hits[].path'
+```
+
 ## `budget`: what agents may spend (SHP-14)
 
 See [task budgets](../features/task-budgets.md). These commands act as **you**. Inside a run that has a budget they are
