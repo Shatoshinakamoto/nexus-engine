@@ -217,7 +217,7 @@ r="$(post "$A$P/pack" "$(col "$CID Start here." 1.0.0)")"; want "A made a collec
 KIT="$(python3 -I -c 'import json,sys; print(json.loads(sys.argv[1].rsplit("\n",1)[0])["packed"]["manifest_cid"])' "$r")"
 want "the working folder is gone" '^0$' "$(find "$W/a" -name '.use-*' | wc -l)"
 python3 -I -c 'import json,sys; print(json.dumps({"manifest": open(sys.argv[1]).read()}))' "$(find "$W/a" -path '*packages/kit-1.0.0/manifest.json')" > "$W/kit.json"
-want "it is listed" '"added":"new"' "$(post "$A$P/list" "@$W/kit.json")"
+want "it is listed" '"result":"new"' "$(post "$A$P/list" "@$W/kit.json")"
 want "a collection holds no other one" 'collection_in_collection' "$(post "$A$P/pack" "$(col "$KIT" 2.0.0)")"
 want "its list is read only after it was fetched" 'not_here' "$(get "$A$P/collection?cid=$KIT")"
 want "a skill is no collection" 'not_a_collection' "$(get "$A$P/collection?cid=$CID")"

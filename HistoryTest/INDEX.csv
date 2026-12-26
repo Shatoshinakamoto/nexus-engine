@@ -2871,7 +2871,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
+2026-12-26_171135Z_runtime_487f893,2026-12-26T17:11:35Z,runtime,487f893,claude/project-thread-1v2ag8,cloud container,pass,1825,0,10,"Runtime, hub library and runtime HTTP tests: collections, works with, quant tag, reports"
 2026-12-26_171136Z_desktop_487f893,2026-12-26T17:11:36Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,pass,890,0,2,"Desktop window: parity fixtures, type check, build and unit tests"
 2026-12-26_171229Z_desktop_487f893,2026-12-26T17:12:29Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,pass,429,0,0,"The window in a real browser, light and dark: collections, works with, report form"
 2026-12-26_171229Z_desktop_487f893-2,2026-12-26T17:12:29Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,fail,874,1,20,Desktop core: all tests
 2026-12-26_171818Z_desktop_5c8de66,2026-12-26T17:18:18Z,desktop,5c8de66,claude/project-thread-1v2ag8,cloud container,fail,12,1,0,Desktop core: the parity test again after the order of one table was repaired
+2026-12-26_171848Z_desktop_a42bfc1,2026-12-26T17:18:48Z,desktop,a42bfc1,claude/project-thread-1v2ag8,cloud container,pass,13,0,0,"Desktop core: the parity test again, order repaired"
+2026-12-26_172255Z_share_a42bfc1,2026-12-26T17:22:55Z,share,a42bfc1,claude/project-thread-1v2ag8,cloud container,fail,83,1,0,"Two real runtimes and a real hub: collections, works with, reports, and all earlier checks"

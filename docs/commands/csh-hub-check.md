@@ -25,7 +25,7 @@ stand-in master's signing keys are random, made for the run and never printed.
 The script takes no flags and reads no environment variables of its own. It needs `bash`, `curl`, `python3`
 (standard library only) and `openssl` (used only to make the stand-in master's Ed25519 keys and signatures).
 
-## What it checks (92 `ok` lines in a full run)
+## What it checks (105 `ok` lines in a full run)
 
 1. **Settings and access**: saving a hub works while Offline Mode is on, and a sync is then refused; the routes need
    the management token and refuse another origin; a private-network address and the cloud metadata address are
