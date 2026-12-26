@@ -1,0 +1,81 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90cdf5609e69e8052a50b7f5025460d3e822a9e036a6afb1c157c1fb4c14288a",
+   "size": 2487
+  },
+  "command.txt": {
+   "sha256": "f1799dab89fed1da1c9335cb02e49836110938a02df7df0e1d9455c9eb856478",
+   "size": 257
+  },
+  "environment.md": {
+   "sha256": "2704f15cd8fcf6aaee49d0f045581948a5b653607b814d5ba388e8da221f55aa",
+   "size": 125
+  },
+  "logs/e2e-all.log": {
+   "sha256": "7b96644065a4bd6031998e01c4c67e63c87b072f8b2235266960063bde18fbfc",
+   "size": 28627
+  },
+  "logs/m-core.log": {
+   "sha256": "6f00decd303737a019ffc84661d00407eb6e9c2682b34f3987939f435309a053",
+   "size": 71190
+  },
+  "logs/m-engine.log": {
+   "sha256": "51903df48ba1320087e47597169d71e9abb5ba8ae1988b5d09d5f8db3ea06854",
+   "size": 79966
+  },
+  "logs/m-runtime.log": {
+   "sha256": "6a648569c347d7098279491dc5a70c4f2deb8aafd4b6ec39cd81f13887bf166c",
+   "size": 144758
+  },
+  "logs/ut.log": {
+   "sha256": "d412f544ccf4d38efb45948910aacfef94e61725e273435fe0fe0e1bfb5982c0",
+   "size": 926
+  },
+  "results/summary.txt": {
+   "sha256": "a28481af9788c1105ab27ca6a906bd575c03115b3da2563bfff992f8314e23c3",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "588",
+  "collected_utc": "2026-12-26T19:40:27Z",
+  "commit": "a1a16ab309974250a9151f4dd426a621eb4c3332",
+  "count_unit": "",
+  "date_utc": "2026-12-26T19:40:27Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_194027Z_engine_a1a16ab",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4595,
+  "record": "imported",
+  "redactions": {
+   "logs/m-core.log": {
+    "secret": 1
+   },
+   "logs/m-runtime.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Support security audits for any project",
+  "shortened_logs": [],
+  "skipped": 48,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 588 after the second merge of main: Rust, desktop, end-to-end and script tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

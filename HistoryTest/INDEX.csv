@@ -2866,3 +2866,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_182939Z_lint_64beeaf,2026-12-26T18:29:39Z,lint,64beeaf,,cloud container,pass,,,,Format and clippy for the whole workspace
 2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
+2026-12-26_194027Z_engine_a1a16ab,2026-12-26T19:40:27Z,engine,a1a16ab,588,cloud container,pass,4595,0,48,"PR 588 after the second merge of main: Rust, desktop, end-to-end and script tests"

@@ -1,0 +1,11 @@
+id: 2026-12-26_194027Z_engine_a1a16ab
+verdict: pass
+verdict_reason: not recorded
+passed: 4595
+failed: 0
+skipped: 48
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a1a16ab309974250a9151f4dd426a621eb4c3332
+machine: cloud
