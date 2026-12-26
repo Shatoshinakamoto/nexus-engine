@@ -22,8 +22,8 @@
 //!   access in the read-only jail. Where the writer jail cannot be built, the backend refuses (`jail_unavailable`,
 //!   fail closed, CWE-636); read-only on other platforms runs without an OS sandbox (same accepted risk as
 //!   NXDB-39 compose, SECURITY-LOG 2026-12-13).
-//! - Windows writer (2026-12-20, after NXDB-52b): the helper runs in its own capability-free AppContainer
-//!   `nexus.nxdb.body-writer` inside a job (sandbox_windows.rs `spawn_body_writer`): no network, full access to the
+//! - Windows writer (2026-12-20, after NXDB-52b): the helper runs in a capability-free AppContainer
+//!   that is made for this run only, inside a job (sandbox_windows.rs `spawn_body_writer`): no network, full access to the
 //!   body folder only, read access to the pack inbox, one process, 4 GiB, killed with the runtime (NIST SC-7, AC-6).
 //! - CWE-400: one request at a time (mutex), answers read line by line to at most 8 MiB, 30 s per call, then the
 //!   child is killed and restarted on the next call.
@@ -616,10 +616,10 @@ pub fn pack_import(
     use sha2::{Digest, Sha256};
     let inbox = inbox_dir(embodb_dir);
     make_private_dir(&inbox).map_err(str::to_string)?;
-    // SECURITY: make_private_dir resets the inbox to owner-only; give the Windows body writer its READ grant back,
-    // so it can read the pack written next (never write it, NIST AC-6).
+    // SECURITY: make_private_dir resets the inbox to owner-only; give the running Windows body writer of this inbox its
+    // READ grant back, so it can read the pack written next (never write it, NIST AC-6).
     #[cfg(windows)]
-    crate::sandbox_windows::grant_body_writer_read(&inbox)
+    crate::sandbox_windows::refresh_body_writer_read(&inbox)
         .map_err(|_| "jail_unavailable".to_string())?;
     let name = format!("{}.pack", hex::encode(Sha256::digest(bytes)));
     let path = inbox.join(&name);

@@ -500,6 +500,8 @@ pub mod remote_records;
 pub mod retrieval_settings;
 pub mod reuse_cache;
 pub mod sampler;
+#[cfg(any(windows, test))]
+pub mod sandbox_profile;
 #[cfg(windows)]
 pub mod sandbox_windows;
 pub mod sandboxed_converter;
