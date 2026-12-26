@@ -1,0 +1,215 @@
+---
+title: Training on other computers, from the order to the checked add-on
+description: How another computer trains an add-on for your model, or yours trains one for somebody else. Who can read the data, how the machine is chosen, how the result is checked, repeated and shared, and what credits do.
+group: Making and changing models
+order: 30
+status: partial
+status_note: The whole service ran with a real model on one Linux cloud computer that played both sides. Two different computers, Windows and macOS have not been tried, and no add-on made this way has yet given more right answers.
+ref: docs/features/lora-training-service.md, docs/features/lora-data-handover.md, docs/commands/lora-provider.md, docs/commands/lora-accept.md, docs/commands/lora-compare.md, docs/configuration/lora-provider-json.md, docs/commands/nexus-distil.md, docs/files/distil-record-formats.md
+tutorial: model-workshop-lora-and-fusion
+---
+# Training on other computers
+
+:::plain In plain English
+You want a model to learn from your own questions and answers, but your computer is too slow or too busy. Another computer can do the training and send back a small add-on file, called a LoRA adapter. You choose who may do it, and you measure the add-on yourself before you use it. One thing cannot be avoided: the computer that trains can read your training data. Encryption protects the way there, not the work itself. All of this is off until you use it.
+:::
+
+## What is on and what is off
+
+| Part | State |
+|---|---|
+| Ordering an add-on | Only when you do it: in NEXUS Desktop under **Model Workshop › Train LoRA**, or with `nexus-distil job` |
+| Training for others on your computer | Off. `nexus-runtime lora-provider --config FILE` with `level` set to `trusted` (people you list) or `open` (also strangers, with public data only) |
+| A repeat on a second machine | Only when you call `nexus-distil repeat`. The desktop has no button for it |
+| A finished add-on | Stored switched off. You switch it on |
+| Credits | 0 unless you name an amount |
+
+Everything here is experimental and on the main branch since 26 December 2026. The public download v0.1.0-alpha.4 (17 December) has none of it, so build the programs from source.
+
+## What a job is
+
+A job is a signed note. It names the model by its content id, the training file by its hash, the number of rows, who may have the data, the training settings, the memory it needs, the most hours and credits, and the last day to start. It does not contain your questions or your file name.
+
+You need two files with one JSON object per line, each with `prompt` and `answer`:
+
+- **The training rows.** They go to the other computer. The last `heldout_rows` of them are not trained on. The other computer measures on them.
+- **Your own check rows.** Other rows of the same kind. They never leave your computer, and they decide.
+
+A job is for a plain add-on. A [lesson with a teacher](distillation.html) always stays on your own computer.
+
+## Who can read the training data
+
+| Mark on the data | Who may train | Who can read it |
+|---|---|---|
+| `private` | Nobody else. The programs refuse to seal it for anybody | Only you |
+| `trusted` | Machines whose keys you list | The machine you choose can read all of it |
+| `public` | Also machines you do not know | A stranger, who may pass it on |
+
+The result says that the other computer deleted its copy. **That is its word, and nobody can check it.** Also remember that text can sometimes be read back out of an add-on that was trained on it.
+
+## How it works, step by step
+
+```mermaid alt="You sign a job, other computers claim it, you release the data to one of them, it trains, and you measure the result before you accept it"
+sequenceDiagram
+  participant Y as You
+  participant O as The other computer
+  Y->>O: Signed job
+  O->>Y: Signed claim with its data key
+  Y->>O: Data, sealed for this one computer
+  O->>O: Train, measure, delete its copy
+  O->>Y: Add-on file and signed result
+  Y->>Y: Measure again, accept or reject
+```
+
+### How the machine is chosen
+
+Not by chance, and not by who answers first. `nexus-distil claims` puts the claims that hold in this order:
+
+1. The share of earlier jobs that you accepted, or that people you believe accepted. A few good jobs count less than many.
+2. Fewer rejected and disputed jobs.
+3. A rank worked out from the job and the key, the same for every reader.
+
+A job can ask for a minimum benchmark score. Then a claim counts only with signed proof from that machine. A machine that already trained the same job is refused with `trained_it_before`, unless you add `--again`. For a job with the placement `open`, name the machines you want with `--providers`: anybody can make a new key.
+
+### How the add-on is checked
+
+`nexus-runtime lora-accept` does not use the numbers of the other side. It checks that the files are the signed ones, that the settings are the ordered ones, and that no weight table changes by more than 5 %. Then it measures on your own check rows. The error must fall by at least 1 %. With `--check-answers N` the model also answers `N` of them without and with the add-on, and a clear loss is refused. The desktop does this with 20 rows. The end is signed: `accepted` or `rejected`.
+
+### How a second machine repeats a job
+
+The check shows that the add-on helps on your rows. It does not show that it was trained on your data only. Doing the same training again on another machine can show that.
+
+1. `nexus-distil repeat` draws whether a result is repeated. The first job of a machine always is, later ones less often, but never fewer than 1 in 20. The draw is a signature that only you can make, so the machine cannot know it beforehand.
+2. The second job goes the usual way. The first machine is left out, so a job for machines you trust must name at least two.
+3. `nexus-runtime lora-compare` measures how far the two add-ons are apart. Up to 2 % in the worst table is `agrees`. Above that the job is **disputed**: it counts for neither machine, and the add-on cannot be shared, until a third machine agrees with one of them.
+
+Why 2 %? Honest computers round a little differently. In [the measurements behind this limit](doc:docs/features/lora-training-service.md) they were at most 0.31 % apart, and one changed answer of 40 gave 73 %. Other processors were only imitated on one machine, and no archived run holds these numbers.
+
+### What credits do
+
+A job names the most it may cost, and 0 means free. A provider can set a price, also 0 by default, and then refuses jobs that allow less. Credits belong to a gateway with a training board; the files alone move none. For a job with credits, check the add-on within seven days, because the gateway pays the machine after that.
+
+### How the files travel
+
+The programs on this page open no network connection. They read and write folders. You can move the files with a shared folder, a stick or `scp`. Or the program `p2pai train` of the NEXUS P2P network carries them over a gateway with a [training board](https://p2p-ai-docs.vercel.app/learn/training-board.html). `p2pai train provide` does the same for the side that trains. Every file is signed or named by a signed record, so the way does not have to be trusted.
+
+## Order an add-on in NEXUS Desktop
+
+1. Open **Model Workshop › Train LoRA** and choose **Where to train**: **Machines I trust** or **The network**. A table shows who can read the data.
+2. Give the two files. For machines you trust, paste their keys, and give their owners yours (**Show my key**). Set **Hours** to 2: the form says 4, and a provider with the usual limits refuses more than 2.
+3. Press **Sign the job**. Your data is still at home.
+4. Let the files travel. The card shows the folder `lora-orders/exchange`. `p2pai train carry --folder FOLDER` moves its files. By hand, copy `out/JOB.json` to the other person's inbox, and their folder `outbox/JOB` back into `in`.
+5. When the job shows **Offer**, press **Send the data**. This is your second yes, for the machine on the screen only. By hand, copy `out/JOB.nxl` to the inbox, and after the training `outbox/JOB` into `in` once more.
+6. When it shows **Adapter here**, press **Check the adapter**. An accepted add-on is a new version of the model. Switch it on in the tab **Passive training**.
+
+Signing, sending, checking and removing ask in a system dialog first. The buttons passed [the window tests on Linux](repo:HistoryTest/runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md); nobody has clicked through them in the real window yet.
+
+## Train for somebody else
+
+Show your key first. The field `signer` is what the other person needs:
+
+```bash
+cargo build --release -p nexus-distil -p nexus-runtime -p nexus-share
+export PATH="$PWD/target/release:$PATH"
+nexus-distil data-key --key-dir keys
+nexus-share cid base.gguf
+```
+
+Write `provider.json` with the content id of the model, its licence and the keys you work for:
+
+```json
+{
+  "level": "trusted",
+  "inbox": "inbox", "outbox": "outbox", "work": "work", "ledger": "ledger",
+  "keys": "keys", "adapter_key": "keys/adapter.pk8",
+  "models": [{"path": "base.gguf", "cid": "MODEL_CID", "licence": "apache-2.0"}],
+  "requesters": ["KEY_OF_THE_OTHER_PERSON"]
+}
+```
+
+```bash
+nexus-runtime lora-provider --config provider.json --every-minutes 5
+```
+
+It says `claimed` when it took a job, `waiting_for_data`, and `kept`, `dropped` or `failed` at the end. Answers are in `outbox`, one folder per job. It trains one job at a time. Unless you change the file, it gives each job 2 hours, works 240 minutes a day, takes 16 MB of data at most, and trains only on mains power. On macOS the power state is unknown, so nothing starts there until you set `require_ac_power` to `false`. A model whose licence is unknown is refused. To stop, set `level` to `off`: a running job ends within seconds to a few minutes.
+
+## Order an add-on at the command line
+
+The provider needs your key too: `nexus-distil data-key --key-dir keys` shows it as `signer`. Then write `job-spec.json`, here for 160 rows. `sha256sum` and `wc` give hash, size and rows. Several `providers` stand in sorted order. An `alpha_milli` of 16000 means 16, and an `lr_nano` of 200000 means a learning rate of 0.0002:
+
+```json
+{
+  "base_cid": "MODEL_CID",
+  "data": {"sha256": "HASH_OF_THE_FILE", "bytes": 91234, "rows": 160, "class": "trusted", "heldout_rows": 24},
+  "placement": "trusted", "providers": ["SIGNER_OF_THE_PROVIDER"],
+  "settings": {"steps": 40, "batch": 1, "rank": 8, "alpha_milli": 16000, "lr_nano": 200000, "max_seq": 512, "seed": 1, "top_k": 0},
+  "needs": {"ram_mb": 4096, "vram_mb": 0, "disk_mb": 256, "max_hours": 1},
+  "price_cap": 0, "expires_at": "2027-01-05T12:00:00Z"
+}
+```
+
+`job` prints the job's id as `job_cid`. Put it in the place of `JOB`:
+
+```bash
+nexus-distil job job-spec.json --ledger ledger --key-dir keys
+# copy ledger/JOB.json to the provider's inbox, and its folder outbox/JOB back as from-a
+nexus-distil claims ledger/JOB.json from-a --ledger ledger --key-dir keys
+nexus-distil release ledger/JOB.json from-a --data train.jsonl --out JOB.nxl --ledger ledger --key-dir keys --release-yes
+# copy JOB.nxl to the inbox, wait, and copy outbox/JOB back again
+nexus-runtime lora-accept --job ledger/JOB.json --from from-a --model base.gguf --data train.jsonl \
+  --heldout own-rows.jsonl --ledger ledger --key-dir keys --out accepted.nxu --check-answers 100
+nexus-runtime run base.gguf --chat --prompt "What is 17 times 6?" --adapter accepted.nxu
+```
+
+A claim waits 24 hours for its data. Without `--release-yes` the data stays where it is:
+
+```text
+error: release_needs_yes
+```
+
+A tiny test model gave this after 60 steps on 50 rows (ids and some fields left out):
+
+```text
+{"state":"accepted","reason":"accepted", ... "loss":{"before_micro":5530591,"after_micro":4052671}, ...
+ "largest_change":0.020632210526176874,"adapter":"accepted.nxu","standing":{"accepted":1,"rejected":0,"disputed":0}}
+```
+
+The next commands draw for a repeat, compare the two add-ons, and prepare one for the [community hub](community-hub.html). `RESULT_CID` is the `result_cid` that `lora-accept` printed. When the draw says yes, `repeat` prints a second job. Send it the same way; the `result_cid` of its check is `SECOND_CID`:
+
+```bash
+nexus-distil repeat RESULT_CID --ledger ledger --key-dir keys
+nexus-runtime lora-compare --first RESULT_CID --first-adapter accepted.nxu --second SECOND_CID \
+  --second-adapter second.nxu --ledger ledger --key-dir keys
+nexus-distil share RESULT_CID --adapter accepted.nxu --title "Unit conversions" --base-name my-base-model \
+  --base-licence apache-2.0 --licence-file LICENSE --out to-share --ledger ledger --key-dir keys --leak-yes
+```
+
+## What was measured
+
+In [the first run with a real model](repo:HistoryTest/runs/2026-12-26_134434Z_lora-service_b736f35/RUN.md), Qwen2.5 with 0.5 billion parameters learned from 136 questions in 40 steps. A Linux cloud machine with 4 processor cores needed 5.1 minutes and 10.7 GiB of memory. The check took 8.4 minutes. The error on unseen questions fell by 29 %, but the right answers went from 15 to 13 of 24, which is too few to tell. So the service works, and it has not made a model better yet. [A lesson with a teacher](distillation.html) even made one clearly worse, although its error had fallen.
+
+:::secure How it is kept safe
+- Off means off: a missing, broken or removed settings file stops the training for others (CWE-636, CWE-862, NIST `AC-3`).
+- The data is sealed for one machine with AES-256-GCM. The key comes from X25519 and ML-KEM-768 together (CWE-311, NIST `SC-8`).
+- Plain data exists on the other computer only while it trains, and is then overwritten and removed (CWE-459). Limits hold for hours, memory, data and free disk space (CWE-400).
+- Jobs, claims, results and verdicts are signed and chained. Two histories of one key end its say (CWE-345, NIST `AU-10`).
+- The runtime route `/v1/nexus/training/orders` needs the management token (CWE-306).
+:::
+
+:::honest What does not work yet
+- The other computer can keep your data, and its add-on could hide a trigger that no check here finds. Do not give a stranger's add-on tools or secrets.
+- A repeat costs a second training and is only a sample. Two machines of one person can agree on the same wrong add-on. A single skipped step of a thousand is not found.
+- Training uses the processor only. Plain add-ons only.
+- An add-on is valid for 720 hours. After that the programs refuse it.
+- `lora-provider` stops with `disk-floor` when less than 16 GiB of the drive are free. `lora-accept` does so only when `--out` names a folder too, such as `./accepted.nxu`, and only after it has measured.
+- Every computer that shares your record folder `ledger` needs programs of this version. Older ones stop at the new records.
+- The sealed package format had no outside review.
+:::
+
+:::code Where it lives in the code
+- Jobs, claims, choice, sealing: [claim.rs](repo:crates/nexus-distil/src/claim.rs), [offers.rs](repo:crates/nexus-distil/src/offers.rs), [handover.rs](repo:crates/nexus-distil/src/handover.rs)
+- Repeat and sharing: [replay.rs](repo:crates/nexus-distil/src/replay.rs), [publish.rs](repo:crates/nexus-distil/src/publish.rs), [lora_compare.rs](repo:crates/nexus-runtime/src/lora_compare.rs)
+- Both sides: [lora_provider.rs](repo:crates/nexus-runtime/src/lora_provider.rs), [lora_requester.rs](repo:crates/nexus-runtime/src/lora_requester.rs), [lora_orders.rs](repo:crates/nexus-runtime/src/lora_orders.rs)
+- Desktop: [LoraOrders.tsx](repo:claude-ui/src/components/LoraOrders.tsx)
+- More detail: [LoRA training on another machine](doc:docs/features/lora-training-service.md) and [the provider file](doc:docs/configuration/lora-provider-json.md)
+:::

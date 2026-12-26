@@ -102,7 +102,7 @@ files, exhaust memory, or install an adapter that changes answers without the pe
 
 | Control | Standard |
 |---|---|
-| The client names a model; only the two operator-configured upstreams, validated at start (HTTP(S), no credentials/query/fragment, loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`), can be chosen. `--runtime-url` is reserved in the desktop config. | CWE-918, OWASP API7, NIST SC-7 |
+| The client names a model; only the two operator-configured upstreams, validated at start (HTTP(S), no credentials/query/fragment, loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`, then https only), can be chosen. `--runtime-url` is reserved in the desktop config. | CWE-918, OWASP API7, NIST SC-7 |
 | Runtime catalog: streamed size cap, entry cap, printable bounded names, short timeout, offline switch honoured; a failing runtime falls back to Ollama. | CWE-20, CWE-400, CWE-770, NIST SC-5 |
 | Training and adapter install are sensitive actions: native confirmation bound to the exact request, audit entry; the runtime also needs `confirmed: true`. | NIST AC-3, AU-2, UNX-SR-24 |
 | Paths: models resolve inside the models folder (canonicalised) or as absolute regular `.nexus` files; data `.jsonl`, updates `.nxu`; no `..`, no links, size caps; the runner re-validates and re-hashes every input against its declared digest. | CWE-22, CWE-59, CWE-345 |

@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "05bbd9af6b5db97c973cbfb4266374c1b198594b363bad3929d4d3504869c8cf",
+   "size": 2387
+  },
+  "command.txt": {
+   "sha256": "e9e3e69482f4f8a6bd1d77cc94042aaa3b49da119ec5c30daa6c4b561aff572a",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "c2f138ef4d029f4e13c7a5bb25dad011bc9e207278ff7ea0f98a23cd6ad9ca37",
+   "size": 133
+  },
+  "logs/after-main-e6627d6aa.log": {
+   "sha256": "e02e22ed3d9bf226c9a26fa6232d7e01aa4941fb7da8cab0f73f1e2537d0a583",
+   "size": 2905
+  },
+  "logs/e2e1.log": {
+   "sha256": "7080f01b77951f608bf03889fd809c636cc9b41ccd486c890d0bd26b7ce8461e",
+   "size": 11757
+  },
+  "logs/e2e2.log": {
+   "sha256": "89bbe5f901324617f4c3945a3727dadb111ec6ce7364a4a14413c33e1bb14faf",
+   "size": 11892
+  },
+  "logs/e2e3.log": {
+   "sha256": "55cd5778a8bcbf3ba5cf8e7ccadffa808e5977c78cf2fcf9082e9109f8105ee0",
+   "size": 3111
+  },
+  "logs/e2e4.log": {
+   "sha256": "40c93a8fc964268a5b3ecbbeb94710a63240cb2fa8b9144de474739a3e62c27f",
+   "size": 1838
+  },
+  "logs/real.log": {
+   "sha256": "c64e847dcc891a3a5556c3306fa691ac279b877a176e8bcf031ea3575d6c0134",
+   "size": 1916
+  },
+  "logs/rust-tests-summary.log": {
+   "sha256": "1c93f1fc6e7f4d8b636a5f76632259ab5bf74a27712a143e25c58340ee679387",
+   "size": 101008
+  },
+  "results/summary.txt": {
+   "sha256": "1d1020f98a7286450d45b06c0b883b39027342b69754bda5991d231aee3169cb",
+   "size": 333
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "runtime-memory",
+  "branch_or_pr": "589",
+  "collected_utc": "2026-12-26T18:59:58Z",
+  "commit": "e9fc09d6862f9bd3c3573c7e1628073b97e21099",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:59:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_185958Z_runtime-memory_e9fc09d",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 6519,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix Desktop RAM spike and model eject",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 589 with main merged twice: Rust workspace, release build, E2E tiers, real models",
+  "verdict": "pass",
+  "verdict_reason": "Every test passed on the merged code; the failures of the first run were test setup."
+ },
+ "schema": 1
+}

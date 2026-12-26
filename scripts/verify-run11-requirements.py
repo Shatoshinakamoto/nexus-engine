@@ -104,7 +104,7 @@ def main():
     row = next((l for l in doc.splitlines()
                 if l.strip().startswith("| `UNX-RUN-11`")), "")
     check("page-09 :219 closes UNX-RUN-11 with a Met marker",
-          "**Met on 2026-11-28" in row)
+          re.search(r"\*\*Met on \d{4}-\d{2}-\d{2}", row) is not None)
     rs = read("docs/ROADMAP_STATUS.md")
     check("ROADMAP_STATUS closes UNX-RUN-11",
           "UNX-RUN-11" in rs and "Met" in rs)

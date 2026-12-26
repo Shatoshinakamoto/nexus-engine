@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-787 reachable local Markdown documents traced recursively from
+791 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -112,6 +112,7 @@ docs/commands/check-local-http.md | checkbox-only | total=0 | source-claimed com
 docs/commands/claude-rust-package.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/claude-rust.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/claude-ui.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/cli-golden.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/compare-escalation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/conformance-suite.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/csh-fit-check.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -329,6 +330,7 @@ docs/features/expert-tier.md | checkbox-only | total=0 | source-claimed complete
 docs/features/explain-outline.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fast-anything.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/federation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/file-checkers.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fit-predictor.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-backbones-growth-assimilation.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/fourth-mode-deep-grid-harness.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -507,6 +509,7 @@ docs/files/adapter-generations-store.md | checkbox-only | total=0 | source-claim
 docs/files/basalt-upstream-pin.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/bench-record-formats.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/bench-review-trust.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/files/checker-results.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-desktop-allowlists.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-desktop-data-folder.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/files/claude-desktop-entitlements.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -637,6 +640,7 @@ docs/reports/20261120-validation-audit.md | checkbox-only | total=0 | source-cla
 docs/reports/20261121-050658-validation-followup.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261201-rubiks-cube-benchmarks.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/reports/20261208-project-overview-remaining.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/reports/fit-predictor-measured.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/accuracy-retest-dropped-items.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/arena-ideas-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/research/arena-suggestions-audit.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -3238,7 +3242,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:81 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:83 | FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
     source=docs/qa/single-pc-pass-2026-12.md:83 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:84 | FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
+[ ] docs/qa/single-pc-pass-2026-12.md:84 | FM-PC-XI-10: power-budget scaling on Windows: the Windows reading is built (`power_budget::read_headroom`: RAM through GlobalMemoryStatusEx, battery through GetSystemPowerStatus; no temperature). Still to do on the PC: run the test `windows_live_headroom_measures_ram` and check that the factor drops to 0.50 on battery at 20 % or less.
     source=docs/qa/single-pc-pass-2026-12.md:84 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:85 | FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
     source=docs/qa/single-pc-pass-2026-12.md:85 | source-unchecked | independently-verified=no | section=Fourth mode checks (FM-V, added 2026-12-07)
@@ -3614,7 +3618,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:129 | source-checked | independently-verified=no | section=NRT-1
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:135 | PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; [run](../../HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md), [page](../features/native-rerank.md))
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:135 | source-checked | independently-verified=no | section=NRT-2
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:136 | PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — `nomic-bert-moe` GGUF spec (`expert_count`, `expert_used_count`, `moe_every_n_layers`, `expert_ff`) in `crates/nexus-ollama/src/encoder.rs` + MoE top-k SwiGLU `BlockFfn::Moe` in `crates/nexus-runtime/src/encoder_bert.rs`; `encoder::tests` (3/3) & `encoder_bert::tests` (3/3).
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:136 | PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — `nomic-bert-moe` GGUF spec (`expert_count`, `expert_used_count`, `moe_every_n_layers`, `expert_ff`) in `crates/nexus-ollama/src/encoder.rs` + MoE top-k SwiGLU `BlockFfn::Moe` in `crates/nexus-runtime/src/encoder_bert.rs`; `encoder::tests` (3/3) & `encoder_bert::tests` (3/3). Note of 2026-12-26: only a very small made-up model of this family runs; the published `nomic-embed-text` v2 files are refused ([why](../features/native-embeddings.md)).
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:136 | source-checked | independently-verified=no | section=NRT-2
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:148 | PRC-15 (BUILD) SIMD dequant on load — AVX2 `mod simd_x86` (`dequant_bf16_avx2`, `dequant_q8_0_avx2`, `dequant_q4_0_avx2`, `dequant_q4_k_avx2`) dispatched in `dequantize` in `crates/nexus-ollama/src/quant.rs`; `cargo test -p nexus-ollama --lib quant::tests` (13/13 passed).
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:148 | source-checked | independently-verified=no | section=NRT-4
@@ -4111,7 +4115,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=RELEASE_CHECKLIST.md:23 | source-checked | independently-verified=no | section=Pre-flight (scaffolding — complete)
 [x] RELEASE_CHECKLIST.md:24 | `HANDOFF.md` current
     source=RELEASE_CHECKLIST.md:24 | source-checked | independently-verified=no | section=Pre-flight (scaffolding — complete)
-[x] RELEASE_CHECKLIST.md:34 | Node reports ≥ 22.5 (sandbox: v24.22.2)
+[x] RELEASE_CHECKLIST.md:34 | Node reports ≥ 22.13, in the 23 line ≥ 23.4 (sandbox: v24.22.2)
     source=RELEASE_CHECKLIST.md:34 | source-checked | independently-verified=no | section=Gate 0 — Bootstrap
 [x] RELEASE_CHECKLIST.md:35 | `npm run build` produces all workspace `dist/` trees
     source=RELEASE_CHECKLIST.md:35 | source-checked | independently-verified=no | section=Gate 0 — Bootstrap
@@ -4225,7 +4229,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/RELEASE-VALIDATION.md:242 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
 [x] docs/RELEASE-VALIDATION.md:243 | `SECURITY.md` reporting path verified
     source=docs/RELEASE-VALIDATION.md:243 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:244 | `CONTRIBUTING.md` instructions match the actual toolchain versions (Rust >= 1.75, Node >= 22.5, Python >= 3.10)
+[x] docs/RELEASE-VALIDATION.md:244 | `CONTRIBUTING.md` instructions match the actual toolchain versions (Rust >= 1.95, Node >= 22.13, Python >= 3.10; compared again on 2026-12-26)
     source=docs/RELEASE-VALIDATION.md:244 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
 [ ] docs/RELEASE-VALIDATION.md:245 | `docs/CHANGELOG.md` has the final `0.1.0` release tag entry *(currently tracks `[Unreleased]` and `[0.1.0-m4]` prior to tagging `v0.1.0`)*
     source=docs/RELEASE-VALIDATION.md:245 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
@@ -4237,26 +4241,26 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/RELEASE-VALIDATION.md:248 | source-unchecked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
 [x] docs/RELEASE-VALIDATION.md:249 | `npm audit` and `npm audit --omit=dev` report zero findings (`found 0 vulnerabilities` verified on 2026-11-22); remediation and verification are in `docs/SECURITY-LOG.md`
     source=docs/RELEASE-VALIDATION.md:249 | source-checked | independently-verified=no | section=6. Gate F — documentation and legal hygiene
-[x] docs/RELEASE-VALIDATION.md:297 | MCP allow-list defaults (fail-closed empty list), empty/duplicate/case-confusable entries, and authorization bypass attempts (`mcp-gateway` `96/96` + `run_gateway_proxy_integration.mjs`).
-    source=docs/RELEASE-VALIDATION.md:297 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:298 | Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy (`tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution` + live bridge).
+[x] docs/RELEASE-VALIDATION.md:298 | MCP allow-list defaults (fail-closed empty list), empty/duplicate/case-confusable entries, and authorization bypass attempts (`mcp-gateway` `96/96` + `run_gateway_proxy_integration.mjs`).
     source=docs/RELEASE-VALIDATION.md:298 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:299 | stdio child-process environment leakage (platform essentials only; no cloud/API secrets or `NODE_OPTIONS`).
+[x] docs/RELEASE-VALIDATION.md:299 | Caller-controlled `side_effect_level`, `approved`, `allow_write`, and `allow_destructive` fields cannot grant permissions or downgrade registered tool risk; authorization comes from trusted server-side policy (`tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution` + live bridge).
     source=docs/RELEASE-VALIDATION.md:299 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:300 | Filesystem sandbox traversal, absolute paths, symlink escapes (`nexus-desktop` & proxy tests), and path normalization.
+[x] docs/RELEASE-VALIDATION.md:300 | stdio child-process environment leakage (platform essentials only; no cloud/API secrets or `NODE_OPTIONS`).
     source=docs/RELEASE-VALIDATION.md:300 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:301 | Mock-mode environment parsing and invalid configuration fail-closed behavior (`T2-F20-05`, `nexus-desktop` env/CLI validation).
+[x] docs/RELEASE-VALIDATION.md:301 | Filesystem sandbox traversal, absolute paths, symlink escapes (`nexus-desktop` & proxy tests), and path normalization.
     source=docs/RELEASE-VALIDATION.md:301 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:302 | Proxy exposure checks: loopback defaults (`127.0.0.1`), Studio CSP/CSRF/SSRF guards (`CWE-918`).
+[x] docs/RELEASE-VALIDATION.md:302 | Mock-mode environment parsing and invalid configuration fail-closed behavior (`T2-F20-05`, `nexus-desktop` env/CLI validation).
     source=docs/RELEASE-VALIDATION.md:302 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:303 | Oversized JSON/tool outputs, bounded RE2 regex, SSE event limits, and rate-limiter key cardinality (`mcp-gateway` `96/96`).
+[x] docs/RELEASE-VALIDATION.md:303 | Proxy exposure checks: loopback defaults (`127.0.0.1`), Studio CSP/CSRF/SSRF guards (`CWE-918`).
     source=docs/RELEASE-VALIDATION.md:303 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:304 | SQLite injection/FTS edge cases, WAL recovery, session-scoped `ToolCache` isolation (`T2-F13-04`, `T4-04`), idempotency rejection, and provenance/approval bypass attempts (`33/33` `nexus-proxy` + `17/17` `nexus-store` + `14/14` `nexus-airlock` contracts & `verifier.rs` local `#/` `$ref`/composition/RE2 `pattern`).
+[x] docs/RELEASE-VALIDATION.md:304 | Oversized JSON/tool outputs, bounded RE2 regex, SSE event limits, and rate-limiter key cardinality (`mcp-gateway` `96/96`).
     source=docs/RELEASE-VALIDATION.md:304 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[x] docs/RELEASE-VALIDATION.md:305 | GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions (`T2-F17-*`, `T2-F18-*`, `T2-F19-*`, `test_gguf_reader.py`).
+[x] docs/RELEASE-VALIDATION.md:305 | SQLite injection/FTS edge cases, WAL recovery, session-scoped `ToolCache` isolation (`T2-F13-04`, `T4-04`), idempotency rejection, and provenance/approval bypass attempts (`33/33` `nexus-proxy` + `17/17` `nexus-store` + `14/14` `nexus-airlock` contracts & `verifier.rs` local `#/` `$ref`/composition/RE2 `pattern`).
     source=docs/RELEASE-VALIDATION.md:305 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
-[ ] docs/RELEASE-VALIDATION.md:306 | Full container-based runtime isolation + `cargo-audit` CVE report recorded prior to final tagged `v0.1.0` public release *(open until `v0.1.0` tagging; interim dependency coverage is logged in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` across 795 packages with 0 new vulnerabilities and 0 secrets)*.
-    source=docs/RELEASE-VALIDATION.md:306 | source-unchecked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[x] docs/RELEASE-VALIDATION.md:306 | GGUF/SafeTensors malformed offsets, integer overflow, truncation, and adversarial dimensions (`T2-F17-*`, `T2-F18-*`, `T2-F19-*`, `test_gguf_reader.py`).
+    source=docs/RELEASE-VALIDATION.md:306 | source-checked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
+[ ] docs/RELEASE-VALIDATION.md:307 | Full container-based runtime isolation + `cargo-audit` CVE report recorded prior to final tagged `v0.1.0` public release *(open until `v0.1.0` tagging; interim dependency coverage is logged in `docs/SECURITY-LOG.md` via `osv-scanner` and `scripts/advisory-scan.py` across 795 packages with 0 new vulnerabilities and 0 secrets)*.
+    source=docs/RELEASE-VALIDATION.md:307 | source-unchecked | independently-verified=no | section=9. Gate H — adversarial hardening (PROJECT.md M5 Phase 2)
 
 ===== Historical/deprecated checkboxes | total=27 | source-claimed complete=27 | needs review=0 | independently verified=0 | not independently verified=27 =====
 [x] OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md:32 | Create Google Drive project workspace (`NEXUS-Engine-Project`) and core specification documents.

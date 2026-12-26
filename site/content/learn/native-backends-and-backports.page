@@ -64,7 +64,8 @@ nexus-proxy --registered-engines '[{"label":"my-program","url":"http://127.0.0.1
 - The gateway passes a chat on in the form in which it came. The desktop app writes in Ollama's form (`/api/chat`). A program
   that only understands the OpenAI form can be asked through the gateway's address `/v1/chat/completions`, not from the desktop chat.
 - Only programs on the same computer are accepted, unless you allow others with `NEXUS_ALLOW_REMOTE_OLLAMA=1`.
-- If a program needs a password, use the variable. Other users of the computer may be able to read a command line.
+- If a program needs a password (`token` in its entry), put the list into the variable `NEXUS_REGISTERED_ENGINES`. Other
+  users of the computer may be able to read a command line, so the gateway refuses to start with a password there (CWE-214).
 - We tried this with a second NEXUS runtime on Linux. We have no archived run with a program of another maker.
 
 ## How the runtime calculates
@@ -155,12 +156,13 @@ No archived run used an NVIDIA card.
 | Job | Program | Note |
 |---|---|---|
 | Chat with models the runtime does not list | Ollama or a compatible server | Through the gateway |
-| Speech from text, one of two ways | Piper, which you install | The runtime starts it without network access. It refuses on Windows and Mac, because it can set that lock only on Linux (x86-64) |
+| Speech from text, one of two ways | Piper, which you install | The runtime starts it without network access. It can set that lock only on Linux (x86-64), so Piper is not used on Windows and Mac. On the main branch since 26 December 2026 the built-in voice then answers, if you have one, with a note in the header `x-nexus-speech-note`. Before that the call failed |
 | Speaking in a given voice | A Python program, which you install | Same lock, same limit. By default it asks for a stored consent of the person whose voice it is |
 
 :::honest What does not work
-- **No chat on a graphics card.** Some screens show a "GPU offload" percentage or a placement plan. These are plans; no
-  work moves.
+- **No chat on a graphics card.** The desktop page **Runtime › GPU** shows a plan for the layers of a model. It is only for
+  information. Since NEXUS cannot tell which card draws your screen, the plan now keeps every layer on the processor. The
+  percentage `gpu_offload_pct` in the runtime's settings is saved and not used.
 - **Not every model.** BitNet as GGUF and Qwen3-Next are refused. ONNX files are recognised, not calculated.
 - **Few questions were asked.** Most family checks used one to three simple questions. They show that the
   calculation works, not that the model is good.

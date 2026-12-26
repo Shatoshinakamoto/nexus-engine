@@ -1,0 +1,36 @@
+exit ui 0
+exit js 0
+exit py 0
+OK   38 features, 588 routes (86 proxy + 502 runtime), 13 CLI commands covered.
+exit cov 0
+exit clippy 0
+exit distil 0
+exit rt 0
+     Running unittests src/lib.rs (target/debug/build/nexus-distil/5ca4f74a9289b5bb/out/nexus_distil-5ca4f74a9289b5bb)
+test result: ok. 96 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+     Running unittests src/bin/nexus-distil.rs (target/debug/build/nexus-distil/0b79804b58f5d55d/out/nexus_distil-0b79804b58f5d55d)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cli.rs (target/debug/build/nexus-distil/58de5a10eaaf6b5e/out/cli-58de5a10eaaf6b5e)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/3e3d7e9652e8dd0b/out/nexus_runtime-3e3d7e9652e8dd0b)
+test result: ok. 1795 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 26.49s
+     Running unittests src/bin/nexus-fit.rs (target/debug/build/nexus-runtime/d1c5dd12f1dc7969/out/nexus_fit-d1c5dd12f1dc7969)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/nexus-mirage.rs (target/debug/build/nexus-runtime/aae6d58b9e971414/out/nexus_mirage-aae6d58b9e971414)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/main.rs (target/debug/build/nexus-runtime/506c3a4cfa1dc25b/out/nexus_runtime-506c3a4cfa1dc25b)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running unittests src/bin/nexus_s2_converter.rs (target/debug/build/nexus-runtime/6d7709d99ed10ae5/out/nexus_s2_converter-6d7709d99ed10ae5)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/desktop_routes.rs (target/debug/build/nexus-runtime/26b49c7ea50c790c/out/desktop_routes-26b49c7ea50c790c)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+     Running tests/distil.rs (target/debug/build/nexus-runtime/82c47203e7c9dea5/out/distil-82c47203e7c9dea5)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.90s
+     Running tests/lora_service.rs (target/debug/build/nexus-runtime/2f686a42697fe6b7/out/lora_service-2f686a42697fe6b7)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.99s
+     Running tests/passive_server.rs (target/debug/build/nexus-runtime/970facb550b18215/out/passive_server-970facb550b18215)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.39s
+# pass 823
+# fail 0
+OK (skipped=4)

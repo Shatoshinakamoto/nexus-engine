@@ -258,7 +258,7 @@ pub fn make(base: &str, token: Option<&str>, kind: MediaKind, prompt: &str, o: &
     if !(url.scheme() == "https" || (url.scheme() == "http" && loopback)) {
         return Err("The endpoint must be https, or http on this computer (127.0.0.1 / localhost).".into());
     }
-    let base = url.as_str().trim_end_matches('/').to_string();
+    let base = crate::work_loop::server_base(url.as_str()).to_string();
     let (route, body) = request(kind, prompt, o)?;
     // Refuse before the (possibly long) generation when the chosen file has the wrong ending or is already there (it is
     // never overwritten).

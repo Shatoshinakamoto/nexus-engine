@@ -39,8 +39,8 @@ use crate::share_updates::{changes_text, newer_versions, updates_text};
 const MAX_MANIFEST: u64 = 256 * 1024;
 /// Largest runtime answer read.
 const MAX_ANSWER: usize = 1 << 20;
-/// Default local runtime address.
-pub(crate) const DEFAULT_RUNTIME: &str = "http://127.0.0.1:11435";
+/// Default local runtime address: the runtime's own port. The proxy on 11435 has no `/swarm/share/` route.
+pub(crate) const DEFAULT_RUNTIME: &str = "http://127.0.0.1:11436";
 /// Longest `--model` text (a model file name or a served model name).
 const MAX_MODEL: usize = 255;
 /// How often `use` asks whether the runtime has finished. The first questions come sooner (a quarter of a second, then
@@ -95,7 +95,7 @@ pub fn usage() -> &'static str {
      \x20                                what would be sent\n\
      \n\
      For every command above:\n\
-     \x20   --runtime URL                runtime address on this computer (default http://127.0.0.1:11435)\n\
+     \x20   --runtime URL                runtime address on this computer (default http://127.0.0.1:11436)\n\
      \x20   environment: NEXUS_API_KEY   the runtime's management key (never stored or printed)\n\
      \n\
      Local (handed to the nexus-share tool): pack, verify, install, inspect-lora, profile, fit, cid, index-add,\n\
@@ -747,14 +747,14 @@ mod tests {
 
     #[test]
     fn runtime_url_rules() {
-        assert!(runtime_url("http://127.0.0.1:11435").is_ok());
-        assert!(runtime_url("http://localhost:11435").is_ok());
-        assert!(runtime_url("http://[::1]:11435").is_ok());
-        assert!(runtime_url("https://127.0.0.1:11435").is_ok());
+        assert!(runtime_url("http://127.0.0.1:11436").is_ok());
+        assert!(runtime_url("http://localhost:11436").is_ok());
+        assert!(runtime_url("http://[::1]:11436").is_ok());
+        assert!(runtime_url("https://127.0.0.1:11436").is_ok());
         // SECURITY: the key stays on this computer, whatever the scheme (CWE-522, CWE-918).
         assert!(runtime_url("https://node.example:443").is_err());
-        assert!(runtime_url("http://localhost.node.example:11435").is_err());
-        assert!(runtime_url("http://192.168.1.5:11435").is_err());
+        assert!(runtime_url("http://localhost.node.example:11436").is_err());
+        assert!(runtime_url("http://192.168.1.5:11436").is_err());
         assert!(runtime_url("http://user:pw@127.0.0.1:1").is_err());
         assert!(runtime_url("ftp://127.0.0.1").is_err());
     }
@@ -766,7 +766,7 @@ mod tests {
         assert_eq!(
             (u.as_str(), b, m.as_str()),
             (
-                "http://127.0.0.1:11435/v1/nexus/swarm/share/status",
+                "http://127.0.0.1:11436/v1/nexus/swarm/share/status",
                 None,
                 "GET"
             )
@@ -809,7 +809,7 @@ mod tests {
     #[test]
     fn installed_items_plans_and_refusals() {
         let plan = |cmd: &str, rest: &[&str]| super::plan(cmd, &strings(rest));
-        let share = "http://127.0.0.1:11435/v1/nexus/swarm/share";
+        let share = "http://127.0.0.1:11436/v1/nexus/swarm/share";
         assert_eq!(
             plan("installed", &[]).unwrap(),
             (format!("{share}/installed"), None, "GET".to_string())
@@ -881,7 +881,7 @@ mod tests {
 
     #[test]
     fn use_takes_an_address_or_a_manifest_file() {
-        let base = "http://127.0.0.1:11435".to_string();
+        let base = "http://127.0.0.1:11436".to_string();
         assert_eq!(
             plan_item("use", &strings(&[CID, "--model", "a.gguf"])).unwrap(),
             (
@@ -965,7 +965,7 @@ mod tests {
     #[test]
     fn updates_and_changes_plans_and_refusals() {
         const NEWER: &str = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
-        let base = "http://127.0.0.1:11435".to_string();
+        let base = DEFAULT_RUNTIME.to_string();
         let of = |cmd: &str, rest: &[&str]| plan_changes(cmd, &strings(rest));
         let want = |item, json| Compare {
             base: base.clone(),

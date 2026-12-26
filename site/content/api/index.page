@@ -28,8 +28,9 @@ answer.
 |---|---|
 | Base URL | `http://127.0.0.1:11436` (runtime), `http://127.0.0.1:11435` (proxy) |
 | Body | JSON, `Content-Type: application/json`. Many NEXUS bodies reject unknown fields (`deny_unknown_fields`), so a typo is an error, not silently ignored |
-| Model names | As listed by `GET /v1/models` or `GET /api/tags`; names are matched against the listing and never used as file paths |
-| Errors | Non-2xx with `{"error": {"type": "...", "message": "..."}}`; management refusals use `{"error": "...", "code": "..."}` |
+| Model names | As listed by `GET /v1/models` or `GET /api/tags`. A GGUF, safetensors or `.nxdb` model of the list may also be named by its full path. A name is only compared with the list, so a path that is not listed gets the answer 400 `no listed model has this name` |
+| Errors of the runtime | Non-2xx with `{"error": {"type": "...", "message": "..."}}`; management refusals use `{"error": "...", "code": "..."}`. A body that is no valid JSON (400), has a missing or wrong field (422) or comes without `Content-Type: application/json` (415) gets one line of plain text |
+| Errors of the proxy | `{"error": "...", "status": 502}` with the same number as the HTTP status. Refusals of a foreign page or host name, and the plain text for a body that cannot be read, as above |
 | Streaming (OpenAI shape) | `"stream": true` → `text/event-stream`: `data: {chunk}` lines, ending with `data: [DONE]` |
 | Streaming (Ollama shape) | `"stream": true` (the Ollama default) → `application/x-ndjson`: one JSON object per line, last has `"done": true` |
 | Stream release | Streamed text passes the content gate in windows (checked every 160 bytes, 96 held back), so it arrives in pieces, not always token by token |
@@ -53,14 +54,22 @@ flowchart TD
 - **Every route** refuses a request whose `Host` is not a name of this computer, and a request of a web page from another
   site, unless it is a plain `GET` or `HEAD`. A plain read is answered, but without the line that would let the browser
   show the answer to that page. For a name of your own, for example with a reverse proxy, set `NEXUS_ALLOWED_HOSTS`.
-- **Runtime:** with `NEXUS_MANAGEMENT_TOKEN` set, every route that changes something needs that token, and so do the reads
-  that show stored data. Model calls, and calculations that store nothing, never ask for it. Each route page marks the
-  management routes.
+- **Runtime:** with `NEXUS_MANAGEMENT_TOKEN` set, the management routes need that token: those that change settings or
+  stored data, and the reads that show stored data. Model calls, and calculations that store nothing, never ask for it. Each
+  route page marks the management routes.
 - **Proxy:** with the token set, every route needs it, reads too. Open stay `/health`, the model calls of the Ollama and
   OpenAI APIs, and routes that check a secret of their own.
 - **Send the token** as `Authorization: Bearer <token>` or `X-Nexus-Management-Token: <token>`. Without a token set, every
   program on your computer may call. The details are on the page [who may call the local
   services](doc:docs/features/local-request-gate.md).
+- **Folder paths need the token too.** With a token set, `GET /v1/nexus/direct-load` asks for it, because the answer holds full
+  folder paths.
+- **Held calls.** A proxy started with `NEXUS_MCP_NX_EXEC=1` (off at first) and a token for the person who approves answers
+  a tool call that writes something with 202 and `approval_required`. The call runs only after that person says yes. Without
+  that token the proxy refuses such calls with 403 ([the approval gate](doc:docs/features/mcp-nx.md)).
+- **Workflow records.** The routes under `/v1/nexus/workflows` always need a token: the one from
+  `NEXUS_MANAGEMENT_TOKEN`, or the token of a caller that you list in `NEXUS_WORKFLOW_PRINCIPALS`
+  ([who may do what](doc:docs/features/workflow-v1-runtime.md)).
 - **The P2P-AI node profile** (`--profile p2p-ai`) requires a bearer token on every route and may listen beyond
   loopback.
 

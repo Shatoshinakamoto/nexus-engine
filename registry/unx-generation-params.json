@@ -71,14 +71,14 @@
       "mapped_params": ["max_tokens", "temperature", "top_k", "top_p", "repetition_penalty", "seed", "stop_sequences", "min_p", "typical", "mirostat"],
       "samplers": ["greedy", "top_k", "top_p", "min_p", "typical", "mirostat"],
       "schedulers": [],
-      "notes": "declared, not bundled (UNX-D6): the mapping is recorded so the form can offer it once the connection is reviewed and approved"
+      "notes": "declared, not bundled: the mapping is recorded so the form can offer it once the connection is reviewed and approved"
     },
     {
       "backend_id": "sd-cpp-isolated",
       "mapped_params": ["steps", "guidance_scale", "scheduler", "seed", "width", "height", "negative_prompt"],
       "samplers": [],
       "schedulers": ["ddim", "ddpm", "dpm++_2m", "dpm++_2m_karras", "dpm++_sde", "euler", "euler-ancestral", "heun", "lcm"],
-      "notes": "declared, not bundled (UNX-D6); stable-diffusion.cpp exposes the schedulers above under these neutral ids"
+      "notes": "declared, not bundled; stable-diffusion.cpp exposes the schedulers above under these neutral ids"
     }
   ],
   "openai_dialect": {

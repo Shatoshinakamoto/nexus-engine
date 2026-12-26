@@ -1,30 +1,37 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/media_provenance.rs
 // Purpose: The EU AI Act Article 50 machine-readable "AI-generated" mark that
-//          every produced output carries (rule `ms-synthetic-provenance-mark`,
-//          `UNX-SEC-08` record format). One mark per output, written INTO the
-//          file where the format allows it and into a sidecar JSON for every
-//          format.
-// Inputs:  The produced bytes (WAV, PNG, UTF-8 text), the generator facts.
+//          every produced output carries while the rule
+//          `ms-synthetic-provenance-mark` is on (`UNX-SEC-08` record format).
+//          One mark per output, written INTO the file for WAV, PNG and GIF and
+//          into a sidecar JSON for every format. Plain text has no place for a
+//          mark, so its mark is in the sidecar only.
+// Inputs:  The produced bytes (WAV, PNG, GIF, UTF-8 text), the generator facts,
+//          and this installation's signing key (`media_signing.rs`).
 // Outputs: The marked bytes and the sidecar record; `read_mark` and
-//          `verify_sidecar` read them back.
+//          `verify_sidecar` read them back, `SyntheticMark::signature_status`
+//          checks the signature.
 // Trust boundary: `read_mark` parses files that may have been edited by anyone
 //          (bounded, no allocation from untrusted lengths beyond the file size).
 // Security controls:
 //   - EU AI Act Art. 50(2) (machine-readable marking), UNX-SEC-08, NIST AU-10.
 //   - Integrity: the mark carries the SHA-256 of the unmarked payload, and the
 //     sidecar carries the SHA-256 of the marked file, so a swapped or altered
-//     payload is detected (NIST SI-7, CWE-345).
+//     payload is detected (NIST SI-7, CWE-345). The mark is signed with the
+//     installation's Ed25519 key, so an edited mark is reported as invalid. If
+//     that key cannot be loaded, the mark is written without a signature.
 //   - CWE-20 / CWE-125: chunk walkers are bounds-checked and refuse a length
 //     that runs past the buffer.
 //   - SECURITY-WARNING: the mark is metadata. Anyone who re-encodes the file
-//     can strip it, and it is not signed; it labels honest use and lets this
-//     installation recognise its own output. A signed C2PA manifest is the
-//     follow-up, TODO(security): sign the sidecar with the installation key.
+//     can strip it. It labels honest use and lets this installation recognise
+//     its own output. The sidecar file around the mark is not signed: only the
+//     mark inside it is. A signed C2PA manifest is a separate layer that
+//     `c2pa_manifest.rs` adds after this mark when the runtime is built with the
+//     `c2pa` feature (off in the default build).
 //   - No personal data: the record names the model and the tool, never the
 //     prompt, the user, a path or a host (CWE-200).
 // Dependencies: `serde_json`, `sha2`, `hex` (workspace). No new crates; the PNG
-//          CRC is a 20-line table implementation.
+//          CRC is a short bitwise loop in this file (`crc32`).
 // =============================================================================
 
 use serde::{Deserialize, Serialize};
@@ -45,7 +52,7 @@ pub struct SyntheticMark {
     pub schema: String,
     /// Always true: the output is AI generated or AI transformed.
     pub ai_generated: bool,
-    /// `text`, `speech`, `transcript`, `image`.
+    /// For example `text`, `speech`, `transcript`, `image` or `video`.
     pub media: String,
     /// The generator, for example `nexus-engine 2.9.0`.
     pub generator: String,
@@ -435,7 +442,7 @@ fn read_text_unmarked() -> Result<SyntheticMark, &'static str> {
 /// The result of marking one output.
 #[derive(Debug, Clone)]
 pub struct MarkedOutput {
-    /// The bytes to write (PNG and WAV: with the embedded mark; text: unchanged).
+    /// The bytes to write (PNG, WAV and GIF: with the embedded mark; text: unchanged).
     pub bytes: Vec<u8>,
     /// The sidecar JSON text (`<file>.provenance.json`).
     pub sidecar: String,
@@ -446,7 +453,7 @@ pub struct MarkedOutput {
     pub output_sha256: String,
 }
 
-/// Marks one output without a signature. `payload` must already be a valid WAV, PNG or UTF-8 text.
+/// Marks one output without a signature. `payload` must already be a valid WAV, PNG, GIF or UTF-8 text.
 pub fn mark_output(
     payload: &[u8],
     media: &str,

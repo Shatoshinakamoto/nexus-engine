@@ -296,7 +296,7 @@ mod tests {
     use super::*;
 
     const CID: &str = "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku";
-    const SHARE: &str = "http://127.0.0.1:11435/v1/nexus/swarm/share";
+    const SHARE: &str = "http://127.0.0.1:11436/v1/nexus/swarm/share";
 
     fn run(line: &[&str]) -> Result<Request, CliErr> {
         let rest: Vec<String> = line[1..].iter().map(|s| s.to_string()).collect();

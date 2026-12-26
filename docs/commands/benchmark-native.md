@@ -46,6 +46,9 @@ resource contention or other carryover effects. A model with an error or timeout
 stops receiving trials; other models continue. An interrupted run saves a partial
 report. Only a complete set of full-length measured trials is eligible for the
 target-rate summary. Failed or truncated runs do not become synthetic results.
+`nexus-runtime bench` passes the prompt and the answer through the
+[content check](../features/child-safety-broad-screen.md); a refused text is an
+error of that model.
 
 The reported runtime tokens/second includes prefill and generation but excludes
 model loading; separate subprocess wall time includes loading. These values are

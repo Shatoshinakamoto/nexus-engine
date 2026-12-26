@@ -104,7 +104,9 @@ jinja2 3.1.6 and tokenizers 0.23.3, both checked on OSV 2026-12-12 with no advis
 * Unit tests in `guard_model.rs`: `render_matches_jinja_template`, `validation_caps_and_targets`,
   `categories_parse_known_names_only`, `digest_is_stable`.
 * Tokenizer parity, F1 measurement and latency: `HistoryTest/runs/2026-12-12_214936Z_guard-model_81e6453` (4,158
-  prompts from four public sets; F1 within 1.0 point of the technical report on every set it covers; 4,158 / 4,158
-  prompts token-identical to the reference tokenizer; pass) and nexus-database
-  `docs/research/nxdb9c-guard-model.md`. For a general switchable guard use `qwen3guard/unsafe-loose` (XSTest
-  look-alike safe prompts blocked 5.6 % vs 20.8 % for strict `qwen3guard/unsafe`).
+  prompts from four public sets; F1 within 1.04 points of the technical report on the three sets the report covers;
+  4,158 / 4,158 prompts token-identical to the reference tokenizer; pass) and nexus-database
+  `docs/research/nxdb9c-guard-model.md`. The largest gap is SimpleSafetyTests with the strict rule, 97.96 against 99.0
+  in the report; the other five values differ by at most 0.61. XSTest is not in the report. For a
+  general switchable guard use `qwen3guard/unsafe-loose` (XSTest look-alike safe prompts blocked 5.6 % vs 20.8 % for
+  strict `qwen3guard/unsafe`).

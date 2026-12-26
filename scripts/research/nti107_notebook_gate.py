@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-107 gate: the notebook view (`nexus-catdb notebook`) on the NTI-65 question set with a 7B-class local model.
+"""Gate: the notebook view (`nexus-catdb notebook`) on a question set with a 7B-class local model.
 
 Purpose
     Plan row NTI-107 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). Gate:
@@ -60,7 +60,7 @@ def main() -> int:
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
     p.add_argument("--set", choices=["65", "114", "146", "148"], default="65",
-                   help="65 = NTI-65 questions (NTI-107 gate); 114 = NEW NTI-114 question set (24 questions)")
+                   help="which question set: 65 = the first one (default); 114, 146 and 148 = later sets over other pages")
     p.add_argument("--resume", action="store_true", help="reuse an existing --work dir and its rows.jsonl")
     p.add_argument("--work", required=True)
     p.add_argument("--out", required=True)
