@@ -2,7 +2,7 @@
 # File: crates/nexus-gpu-backends/Cargo.toml
 # Purpose: Manifest for the selectable GPU backend layer (roadmap MDC-19, owner request 2026-12-02: "keep and support
 #          rust WGPU just give capability to choose others [...] include support for the others"). The existing
-#          wgpu 0.20 WGSL kernels stay the default; CubeCL backends (wgpu 30, CUDA, ROCm HIP) are optional features.
+#          wgpu WGSL kernels stay the default; CubeCL backends (wgpu 30, CUDA, ROCm HIP) are optional features.
 # Inputs/Outputs: Compiles the `nexus_gpu_backends` library and the `nexus-gpu-bench` command.
 # Security Controls:
 #   - NIST SP 800-218 (SSDF) PW.4 / SP 800-161: exact pins; every CubeCL crate is optional and off by default, so the
@@ -22,7 +22,7 @@ edition.workspace = true
 license.workspace = true
 
 [features]
-# Default: only the existing wgpu 0.20 WGSL backend (no new dependency is compiled).
+# Default: only the existing wgpu WGSL backend (no new dependency is compiled).
 default = []
 # CubeCL kernels over wgpu 30 (Vulkan, Direct3D 12, Metal; never OpenGL).
 cubecl-wgpu = ["dep:cubecl", "cubecl/wgpu", "dep:pollster"]

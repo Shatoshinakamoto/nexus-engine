@@ -528,6 +528,14 @@ impl SiteLearner {
             render_js: req.render_javascript,
         };
         let id = self.ledger.insert_site(&new, &seed_key, now)?;
+        // The pause this host asked for, when its robots.txt was read before (for another part of the same host).
+        // A new host's robots.txt is read later by the background worker, so there the estimate can be too short.
+        let known_delay = self
+            .ledger
+            .host(&host_key(&scope.scheme, &scope.host, scope.port))?
+            .crawl_delay_ms
+            .unwrap_or(0)
+            .max(0) as u64;
         Ok(RequestOutcome::Accepted {
             site_id: id,
             scope: site_key,
@@ -535,7 +543,7 @@ impl SiteLearner {
             category,
             refresh_days,
             max_pages,
-            estimated_minutes: self.estimate_minutes(max_pages),
+            estimated_minutes: self.estimate_minutes(max_pages, known_delay),
         })
     }
 
@@ -613,11 +621,12 @@ impl SiteLearner {
         }
     }
 
-    /// Rough minutes to learn `pages` at the configured pace (one site, one host).
-    pub fn estimate_minutes(&self, pages: u32) -> u64 {
+    /// Rough minutes to learn `pages` (one site, one host) at the configured pace, or at the pause `crawl_delay_ms`
+    /// that the host asks for in its robots.txt when that is longer (0: none known).
+    pub fn estimate_minutes(&self, pages: u32, crawl_delay_ms: u64) -> u64 {
         let c = &self.cfg;
         let per_hour_tick = c.pages_per_tick as u64 * 3600 / c.tick_secs.max(1);
-        let per_hour_host = 3_600_000 / c.min_host_delay_ms.max(1);
+        let per_hour_host = 3_600_000 / c.min_host_delay_ms.max(crawl_delay_ms).max(1);
         let per_hour = per_hour_tick
             .min(per_hour_host)
             .min(c.max_pages_per_hour as u64)

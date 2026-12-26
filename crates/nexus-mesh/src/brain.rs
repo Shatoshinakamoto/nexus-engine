@@ -20,7 +20,7 @@
 //! SP 800-63B 3.1.1.2 sets 8 as the floor; 12 is stricter), random salt and nonce from the OS
 //! CSPRNG, iteration count bounded on read (100 000..=10 000 000) so a crafted file cannot
 //! lower security or burn CPU forever (CWE-916, CWE-400), restore refuses to overwrite existing
-//! files (CWE-73), files written 0600.
+//! files (CWE-73), store and keys written owner-only (CWE-732).
 //!
 //! Dependencies: ring, rusqlite (VACUUM INTO for a consistent snapshot).
 
@@ -199,11 +199,12 @@ pub fn restore(bytes: &[u8], pass: &str, dir: &Path) -> Result<()> {
     // Validate before writing anything.
     crate::identity::MeshIdentity::from_pkcs8(&c.identity)?;
     crate::config::MeshConfig::parse(&c.config)?;
-    crate::write_atomic(&dir.join("mesh.db"), &c.db)?;
+    // SECURITY: the store and both keys are owner-only from their first byte, on Windows too (CWE-732).
+    crate::write_private(&dir.join("mesh.db"), &c.db)?;
     if !c.master_key.is_empty() {
-        crate::write_atomic(&dir.join("master.key"), &c.master_key)?;
+        crate::write_private(&dir.join("master.key"), &c.master_key)?;
     }
-    crate::write_atomic(&dir.join("identity.pk8"), &c.identity)?;
+    crate::write_private(&dir.join("identity.pk8"), &c.identity)?;
     crate::write_atomic(&dir.join("nexus-mesh.toml"), c.config.as_bytes())?;
     Ok(())
 }

@@ -15,12 +15,12 @@ and a kept adapter becomes a signed `.nxu` generation next to the base.
 limit), one-run training under the growth limits, the keep-or-drop rule, signed and verified generations,
 `nexus-runtime passive status / enable / disable / run-once` (NT-03a), and the background loop inside
 `nexus-runtime serve` with its routes `GET/POST /v1/nexus/training/passive` and `GET /v1/nexus/training/runs`, where a
-real request stops a running job (NT-03b).
+real request stops a running job (NT-03b). NEXUS Desktop shows the same state in Models › Model Workshop › Passive
+training: the scheduler, the policy, each listed model, and why a model that is on does not start.
 
-**Not yet:** the desktop Training card
-(NT-09), LLM training (NT-07: today only the native small-MLP LoRA job exists, `kind: mlp_lora`), serving with a kept
-generation applied. Differential privacy (NT-06) is available per model: see
-[`differential-privacy.md`](differential-privacy.md).
+**Not yet:** passive training of language models (today only the native small-MLP LoRA job exists, `kind: mlp_lora`;
+`train-lora` trains language models, but only when you start it), and serving with a kept generation applied.
+Differential privacy (NT-06) is available per model: see [`differential-privacy.md`](differential-privacy.md).
 
 ## 2. How it works
 
@@ -66,7 +66,7 @@ Code: `crates/nexus-runtime/src/passive_scheduler.rs`, wired in `server.rs`.
 
 | Route | Auth | Returns / does |
 |---|---|---|
-| `GET /v1/nexus/training/passive` | none (loopback server) | Scheduler state (loop on/off, tick, running, idle seconds, requests in flight, mains power), the policy limits and, per listed model, `id`, `enabled`, `kind`, runs, generations and minutes used today. **No base or dataset paths.** |
+| `GET /v1/nexus/training/passive` | none (loopback server) | Scheduler state (loop on/off, tick, running, idle seconds, requests in flight, mains power), the policy limits and, per listed model, `id`, `enabled`, `kind`, runs, generations and minutes used today. `waiting_for` says why the loop does not start the model now (see section 6); `null` means it may start. **No base or dataset paths.** |
 | `POST /v1/nexus/training/passive` | management token | Body `{"id": "...", "enabled": true/false}` only (unknown keys refused). Turns a **listed** model on or off; an unlisted id is 404, so paths can only be set from the CLI. |
 | `GET /v1/nexus/training/runs` | none (loopback server) | The last 32 outcomes, newest last. Refusal texts are fixed and hold no paths. |
 
@@ -129,8 +129,12 @@ No new crate: `serde`, `serde_json` (pinned in the workspace) and the crate's ow
   not stop a run (the daily minutes and the trainer's compute cap still bound it).
 - Preemption is checked every 16 training batches, so a request can wait for those batches to finish (well under a
   second on the small MLP job).
-- Mains power is only read on Linux; elsewhere it is unknown, so scheduled runs need `require_ac_power: false` there.
-  `TODO(security)`: Windows `GetSystemPowerStatus`, macOS IOKit.
+- Mains power is read on Linux (`/sys/class/power_supply`; batteries of a mouse or headset do not count) and on Windows
+  (`GetSystemPowerStatus`; a desktop computer without a battery reports mains power). The Windows reading was added on
+  2026-12-26 and has not been checked on a real Windows computer yet. Other systems, such as macOS, are not read:
+  the power state is unknown there, nothing is guessed, and with the default settings no scheduled run starts. The
+  status then says `power_unknown`. Set `require_ac_power` to `false` to allow runs there; that also allows runs on
+  battery.
 - Kept generations are stored, not yet applied when serving.
 
 ## 7. Troubleshooting
@@ -145,7 +149,12 @@ No new crate: `serde`, `serde_json` (pinned in the workspace) and the crate's ow
 | `kept: false`, `delta_too_large` | Lower `--lr`, `--epochs` or `--alpha`. |
 | `kept: false`, `no_heldout_gain` | More or better data, or more epochs. |
 | `the base is not a native MLP checkpoint` | Only `fc1` / `fc2` MLP bases are supported for now. |
-| Runs view shows nothing for a long time | Check `loop_enabled`, `idle_seconds` against `idle_minutes`, `requests_in_flight` and `on_ac_power` in `GET /v1/nexus/training/passive`. |
+| Runs view shows nothing for a long time | Look at `loop_enabled` and at the model's `waiting_for` in `GET /v1/nexus/training/passive`. The codes are in the next rows. |
+| `waiting_for: model_disabled` | The model is listed but off: `passive enable` or the switch in the desktop. |
+| `waiting_for: busy` / `not_idle` | Normal: a request is running, or the runtime was used less than `idle_minutes` ago. |
+| `waiting_for: on_battery` | Plug the computer in, or set `require_ac_power` to `false`. |
+| `waiting_for: power_unknown` | This system does not report its power state (section 6). Set `require_ac_power` to `false` to train anyway. |
+| `waiting_for: daily_budget_spent` / `generation_limit` | See the two rows above about the budget and the generation limit. |
 | `skipped`, `growth_limits_invalid` | Fix `growth-limits.json` (`nexus-runtime growth-limits`); the loop restarts on the next tick. |
 | `skipped`, `key_unavailable` / `no_key_location` | Set `NEXUS_UPDATE_KEY` to a writable path. |
 | `preempted` | Normal: a request arrived. It runs again after the next idle period. |

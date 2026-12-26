@@ -166,7 +166,7 @@ const REFUSED: [RegExp, string][] = [
   [/licence_pointer_only/, "This licence does not allow copies. Share it as a link only."],
   [/pickle_refused|executable_refused/, "The folder holds a program or a pickle file, which can run code. Remove it."],
   [/symlink_refused/, "The folder holds a link. Replace it with the real file."],
-  [/kind_not_enabled/, "This kind of package is turned off on this computer."],
+  [/kind_not_enabled/, "This kind of package is turned off on this computer. Datasets are allowed in Settings › Services › NEXUS Runtime › Datasets in community sharing; restart the runtime after the change."],
 ];
 
 /** A refusal in plain words; the runtime's own text when it has no entry here. */

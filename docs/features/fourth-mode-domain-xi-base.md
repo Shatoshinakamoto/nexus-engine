@@ -129,6 +129,8 @@ depends on the workspace crate `nexus-store`).
 - **What/how:** `task_complexity` (paths, synthesis verbs, code fences, numbered asks, length) maps linearly to a
   Working Memory budget of 250..2,000 words; `ContextPacker::retune_budget(query)` applies it. Sections 1-4 and
   `prefix_hash` do not depend on the budget, so the KV prefix stays stable.
+- **Status:** a library function. The proxy does not call it; it packs with the fixed size of the setting
+  `working_memory_max_words`.
 - **Security:** clamped budget (CWE-400); deterministic, no I/O.
 
 ## CAP-431 Compositional slice piping (`slice_pipe.rs`)

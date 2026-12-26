@@ -1,13 +1,13 @@
 /**
  * File: claude-ui/src/lib/runtimeLoad.ts
  * Purpose: The runtime service's load options in Settings (owner request 2026-11-30: "all the model loading
- *          methods ... possible in the desktop"). `nexus-runtime serve --ram-budget-mb N` keeps at most N MiB of
- *          model layers in memory and pages the rest per request (hardware-adaptive layer tiering). The desktop stores
- *          it as an ordinary extra argument of the runtime service, so the launch code and the settings file stay as
- *          they are; these helpers read and rewrite that one flag.
+ *          methods ... possible in the desktop"). `nexus-runtime serve --ram-budget-mb N` plans the layers of
+ *          a model with N MiB and reports the plan; it does not limit memory. The desktop stores it as an ordinary
+ *          extra argument of the runtime service, so the launch code and the settings file stay as they are; these
+ *          helpers read and rewrite that one flag.
  * Inputs: the runtime service's `args` (from the validated settings file) and a typed number (untrusted).
- * Outputs: a new args list.
- * Security: only `--ram-budget-mb` and its value are touched; other arguments are kept in order. The value must be a
+ * Outputs: a new args list. The same helpers exist for the other options of `nexus-runtime serve` that Settings offers.
+ * Security: each helper touches only its own option and value; other arguments are kept in order. The value must be a
  *           whole number from 256 to 16,777,216 MiB (CWE-20). The flag is not a reserved flag: it cannot change where
  *           the service listens. Every args change still asks for confirmation in the shell.
  * Dependencies: none.
@@ -194,125 +194,101 @@ export function withRuntimeFlag(args: readonly string[], flag: string, enabled: 
   return enabled ? [...filtered, flag] : filtered;
 }
 
-/* ------------------------------------------------------------ NED-10 resource caps & live meter */
+/* ------------------------------------------------------------ NED-10 CPU threads */
 
-export const CPU_THREADS_RANGE = { min: 1, max: 256 } as const;
-export const GPU_SHARE_RANGE = { min: 0, max: 100 } as const;
-export const MAX_CONCURRENT_MODELS_RANGE = { min: 1, max: 16 } as const;
+/** Range `nexus-runtime serve --cpu-threads` really uses (it accepts up to 256 and counts more than 64 as 64). */
+export const CPU_THREADS_RANGE = { min: 1, max: 64 } as const;
 
 const CPU_THREADS_FLAG = "--cpu-threads";
-const GPU_SHARE_FLAG = "--gpu-share-pct";
-const CONCURRENT_MODELS_FLAG = "--max-concurrent-models";
 
-function intFlagFromArgs(args: readonly string[], flag: string, min: number, max: number): number | null {
+/** The thread count set in `args` (`--cpu-threads N` or `--cpu-threads=N`), or null when absent or not in range. */
+export function cpuThreadsFromArgs(args: readonly string[]): number | null {
   for (let i = 0; i < args.length; i++) {
     const a = args[i] ?? "";
     let v: string | undefined;
-    if (a === flag) v = args[i + 1];
-    else if (a.startsWith(`${flag}=`)) v = a.slice(flag.length + 1);
+    if (a === CPU_THREADS_FLAG) v = args[i + 1];
+    else if (a.startsWith(`${CPU_THREADS_FLAG}=`)) v = a.slice(CPU_THREADS_FLAG.length + 1);
     else continue;
-    if (v === undefined || !/^\d{1,4}$/.test(v)) return null;
+    if (v === undefined || !/^\d{1,3}$/.test(v)) return null;
     const n = Number(v);
-    return n >= min && n <= max ? n : null;
+    return n >= CPU_THREADS_RANGE.min && n <= CPU_THREADS_RANGE.max ? n : null;
   }
   return null;
 }
 
-function parseIntCap(
-  text: string,
-  min: number,
-  max: number,
-  label: string,
-): { ok: true; value: number | null } | { ok: false; error: string } {
+/**
+ * Parses a typed thread count. Empty means "the runtime decides" (option removed).
+ * Security: plain digits only, 1 to 64 (CWE-20); the runtime checks its range again.
+ */
+export function parseCpuThreads(text: string): { ok: true; value: number | null } | { ok: false; error: string } {
   const t = text.trim();
   if (!t) return { ok: true, value: null };
-  if (!/^\d{1,4}$/.test(t)) return { ok: false, error: `Use a whole number from ${min} to ${max}, or leave empty.` };
-  const n = Number(t);
-  if (n < min || n > max) return { ok: false, error: `${label} must be ${min} to ${max}.` };
+  const n = /^\d{1,3}$/.test(t) ? Number(t) : 0;
+  if (n < CPU_THREADS_RANGE.min || n > CPU_THREADS_RANGE.max) {
+    return { ok: false, error: `Use a whole number from ${CPU_THREADS_RANGE.min} to ${CPU_THREADS_RANGE.max}, or leave it empty.` };
+  }
   return { ok: true, value: n };
 }
 
-function withIntFlag(args: readonly string[], flag: string, value: number | null): string[] {
+/** Returns `args` without any `--cpu-threads` (both spellings, with its value), plus the new value when given. */
+export function withCpuThreads(args: readonly string[], n: number | null): string[] {
   const out: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i] ?? "";
-    if (a === flag) {
-      i += 1;
-      continue;
-    }
-    if (a.startsWith(`${flag}=`)) continue;
-    out.push(a);
+    if (a === CPU_THREADS_FLAG) i += 1;
+    else if (!a.startsWith(`${CPU_THREADS_FLAG}=`)) out.push(a);
   }
-  if (value !== null) out.push(flag, String(value));
+  if (n !== null) out.push(CPU_THREADS_FLAG, String(n));
   return out;
 }
 
-export const cpuThreadsFromArgs = (args: readonly string[]): number | null =>
-  intFlagFromArgs(args, CPU_THREADS_FLAG, CPU_THREADS_RANGE.min, CPU_THREADS_RANGE.max);
-export const parseCpuThreads = (text: string) =>
-  parseIntCap(text, CPU_THREADS_RANGE.min, CPU_THREADS_RANGE.max, "CPU threads");
-export const withCpuThreads = (args: readonly string[], n: number | null): string[] =>
-  withIntFlag(args, CPU_THREADS_FLAG, n);
+/* ------------------------------------------------------------ sharing datasets, scoring on this computer */
 
-export const gpuShareFromArgs = (args: readonly string[]): number | null =>
-  intFlagFromArgs(args, GPU_SHARE_FLAG, GPU_SHARE_RANGE.min, GPU_SHARE_RANGE.max);
-export const parseGpuShare = (text: string) =>
-  parseIntCap(text, GPU_SHARE_RANGE.min, GPU_SHARE_RANGE.max, "GPU share %");
-export const withGpuShare = (args: readonly string[], pct: number | null): string[] =>
-  withIntFlag(args, GPU_SHARE_FLAG, pct);
+/** Allows packages with training or test data in community sharing; off by default (NIST CM-7). */
+export const SHARE_DATASETS_FLAG = "--share-datasets";
+/** The public key that signed this computer's benchmark results. */
+export const BENCH_KEY_FLAG = "--bench-pick-key";
+/** The folder that holds this computer's signed benchmark results. */
+export const BENCH_RESULTS_FLAG = "--bench-pick-results";
 
-export const maxConcurrentModelsFromArgs = (args: readonly string[]): number | null =>
-  intFlagFromArgs(args, CONCURRENT_MODELS_FLAG, MAX_CONCURRENT_MODELS_RANGE.min, MAX_CONCURRENT_MODELS_RANGE.max);
-export const parseMaxConcurrentModels = (text: string) =>
-  parseIntCap(text, MAX_CONCURRENT_MODELS_RANGE.min, MAX_CONCURRENT_MODELS_RANGE.max, "Concurrent models");
-export const withMaxConcurrentModels = (args: readonly string[], n: number | null): string[] =>
-  withIntFlag(args, CONCURRENT_MODELS_FLAG, n);
-
-export interface ResourceMeterInput {
-  ramUsedMb: number;
-  ramBudgetMb: number | null;
-  ramTotalMb: number;
-  vramUsedMb: number;
-  vramTotalMb: number;
-  gpuSharePct: number | null;
-  cpuThreadsCap: number | null;
-  loadedModels: number;
-  maxConcurrentModels: number | null;
+/** The text value of `flag` in `args` (`--flag VALUE` or `--flag=VALUE`), or "" when it is not there. */
+export function textOptionFromArgs(args: readonly string[], flag: string): string {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    if (a === flag) return args[i + 1] ?? "";
+    if (a.startsWith(`${flag}=`)) return a.slice(flag.length + 1);
+  }
+  return "";
 }
 
-export interface ResourceMeterState {
-  ramPercent: number;
-  gpuPercent: number;
-  modelsRatioLabel: string;
-  threadsLabel: string;
-  status: "idle" | "within_budget" | "near_cap" | "over_cap";
+/** Returns `args` without any `flag` (both spellings, with its value), plus the new value unless it is empty. */
+export function withTextOption(args: readonly string[], flag: string, value: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] ?? "";
+    if (a === flag) i += 1;
+    else if (!a.startsWith(`${flag}=`)) out.push(a);
+  }
+  // One item with "=": a value can never be read as an option of its own (CWE-88).
+  if (value !== "") out.push(`${flag}=${value}`);
+  return out;
+}
+
+/** Checks a typed benchmark key: empty (not set) or 64 hex characters, as the runtime does (CWE-20). */
+export function parseBenchKey(text: string): { ok: true; value: string } | { ok: false; error: string } {
+  const t = text.trim();
+  if (t === "" || /^[0-9a-f]{64}$/i.test(t)) return { ok: true, value: t.toLowerCase() };
+  return { ok: false, error: "A public benchmark key has 64 characters, 0 to 9 and a to f." };
 }
 
 /**
- * `NED-10`: Computes a live resource meter summary from current hardware usage and configured caps.
+ * Checks the typed results folder: empty (not set) or a full path. A relative path would depend on where the runtime
+ * starts, so the runtime refuses it (CWE-73). The length leaves room for the option name in one argument (512).
  */
-export function computeResourceMeter(input: ResourceMeterInput): ResourceMeterState {
-  const ramDenom = Math.max(1, input.ramBudgetMb ?? input.ramTotalMb);
-  const ramPercent = Math.min(200, Math.round((Math.max(0, input.ramUsedMb) / ramDenom) * 100));
-  const effectiveGpuTotal =
-    input.gpuSharePct !== null && input.gpuSharePct > 0
-      ? Math.max(1, Math.round((input.vramTotalMb * input.gpuSharePct) / 100))
-      : Math.max(1, input.vramTotalMb);
-  const gpuPercent =
-    input.vramTotalMb <= 0 ? 0 : Math.min(200, Math.round((Math.max(0, input.vramUsedMb) / effectiveGpuTotal) * 100));
-  const modelCap = input.maxConcurrentModels ?? 1;
-  const modelsRatioLabel = `${input.loadedModels} / ${modelCap} models`;
-  const threadsLabel = input.cpuThreadsCap !== null ? `${input.cpuThreadsCap} threads cap` : "auto threads";
-
-  let status: ResourceMeterState["status"] = "within_budget";
-  if (input.loadedModels === 0 && input.ramUsedMb <= 0 && input.vramUsedMb <= 0) {
-    status = "idle";
-  } else if (ramPercent > 100 || gpuPercent > 100 || input.loadedModels > modelCap) {
-    status = "over_cap";
-  } else if (ramPercent >= 85 || gpuPercent >= 85 || input.loadedModels === modelCap) {
-    status = "near_cap";
-  }
-  return { ramPercent, gpuPercent, modelsRatioLabel, threadsLabel, status };
+export function parseBenchResults(text: string): { ok: true; value: string } | { ok: false; error: string } {
+  const t = text.trim();
+  if (t === "") return { ok: true, value: "" };
+  if (!/^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(t)) return { ok: false, error: "Use the full path of the folder, for example /data/results or C:\\results." };
+  if (t.length > 480 || /[\u0000-\u001f\u007f]/.test(t)) return { ok: false, error: "This path is too long or has characters that no folder name has." };
+  return { ok: true, value: t };
 }
-
-

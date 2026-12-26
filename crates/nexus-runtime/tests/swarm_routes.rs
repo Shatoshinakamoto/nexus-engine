@@ -114,6 +114,7 @@ fn swarm_routes_are_off_by_default_need_consent_and_token_and_kill() {
             get.contains("\"enabled\":false") && get.contains("\"consent\""),
             "{get}"
         );
+        assert!(get.contains("\"seed\":false"), "upload starts off: {get}");
         // SECURITY: the view never names a local path (CWE-200).
         assert!(!get.contains(d.to_str().unwrap()), "no paths: {get}");
 
@@ -320,6 +321,7 @@ fn swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill() {
         enabled: true,
         consent_version: nexus_swarm::settings::CONSENT_VERSION,
         lan_listen: false,
+        seed: true,
         stun_servers: Vec::new(),
         ..Default::default()
     };
@@ -359,6 +361,22 @@ fn swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill() {
         });
         assert!(st.contains("\"state\":\"on\""), "{st}");
         assert!(!st.contains(d.to_str().unwrap()), "no paths: {st}");
+        // SECURITY: turning the upload off leaves the model's swarm at once, without a restart of the server. Shared
+        // compute alone also needs the swarm, so it joins again, and so does turning the upload on again.
+        let post = |body: &str| {
+            let r = http(port, "POST", "/v1/nexus/swarm/settings", Some(TOKEN), body).unwrap();
+            assert_eq!(status_code(&r), 200, "{r}");
+        };
+        let left =
+            |st: &str| st.contains("\"networking\":\"running\"") && st.contains("\"swarms\":[]");
+        post("{\"seed\":false}");
+        wait_status(port, "leaving after seed off", left);
+        post("{\"inference_enabled\":true}");
+        wait_status(port, "joining to compute", |st| st.contains(&swarm));
+        post("{\"inference_enabled\":false}");
+        wait_status(port, "leaving after compute off", left);
+        post("{\"seed\":true}");
+        wait_status(port, "joining after seed on", |st| st.contains(&swarm));
         // Fetch requests: token required, bad shapes refused.
         let body = format!(
             "{{\"swarm\":\"{}\",\"names\":[\"copy.gguf\"]}}",

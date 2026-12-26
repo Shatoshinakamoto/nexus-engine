@@ -555,7 +555,7 @@ pub fn verify_event(
             accepted,
         } => {
             if ec05_accepts(status, provenance_id.as_deref(), known_ids) != *accepted {
-                return Err("EC-05 decision contradicts the provenance rule".into());
+                return Err("completion decision contradicts the provenance rule".into());
             }
         }
         TypedEvent::Unlearn {

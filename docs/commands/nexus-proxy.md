@@ -29,6 +29,7 @@ High-performance Rust Axum reverse proxy connecting frontends and client tools t
 - `--profile p2p-ai`: P2P-AI node backend profile (token required, node routes only, fresh session per request, limits); see [`features/p2p-ai-profile.md`](../features/p2p-ai-profile.md). Off by default.
 - `--p2p-token-file <path>`: file with the profile's bearer token (at least 32 bytes; a regular file, not a link). Required with `--profile p2p-ai`. **Never pass the token itself on the command line.**
 - `--p2p-max-body-bytes <u64>` (default 4194304, 1024 to 67108864), `--p2p-max-tokens <u64>` (default 4096, 1 to 131072), `--p2p-max-concurrent <u64>` (default 8, 1 to 256): the profile's limits.
+- `--router9`: serve the experimental 9router endpoint under `/r9` ([page](../features/router9.md)). Off by default. It reads `~/.nexus/router9.json`, or the file in `NEXUS_ROUTER9_CONFIG`; a bad file keeps the endpoint off. NEXUS Desktop adds it when **Settings › Services › NEXUS Proxy › 9router endpoint** is on. **Security:** every program on this computer can use the endpoint, and through it the providers set up there, unless `NEXUS_ROUTER9_KEY` is set.
 
 **Changed 2026-11-24:** `--host` must be a loopback address (`127.0.0.1`, `::1`, `localhost`) unless `--profile p2p-ai` is on with a token file; anything else stops the proxy at start (NIST SC-7). Before, any address was accepted without authentication.
 
@@ -50,6 +51,8 @@ Each option maps to an environment variable (flags win):
 | `--p2p-max-body-bytes` | `NEXUS_P2P_MAX_BODY_BYTES` |
 | `--p2p-max-tokens` | `NEXUS_P2P_MAX_TOKENS` |
 | `--p2p-max-concurrent` | `NEXUS_P2P_MAX_CONCURRENT` |
+| `--registered-engines` (JSON list of other engines, [description](../features/nexus-proxy.md#registered-multi-engine-upstreams-alr-2)) | `NEXUS_REGISTERED_ENGINES`. **Security:** an entry with a `token` is accepted only in the variable; on the command line it stops the start, because every user of the computer can read command lines (CWE-214) |
+| `--router9` | `NEXUS_ROUTER9` (`1` = on; the option or the variable is enough) |
 
 Also read: `NEXUS_UPSTREAM_TIMEOUT_SECS` (whole-request timeout towards the upstream in seconds, 1 to 3600, default 30; raise it for a slow CPU runtime, because the proxy packs several hundred tokens around each prompt; an invalid value stops the start. Since 2026-12-07 (LC-59) it applies to non-streamed requests only: a streamed chat has a 4 h cap, its first response bytes must arrive within 300 s, and then each chunk within 300 s), `NEXUS_FS_ROOT` (process-wide folder of the built-in file tools), `NEXUS_FS_ALLOWED_PARENTS` (folders under which `POST /nexus/sessions/fs-root` may set a per-session folder; unset means the route refuses).
 

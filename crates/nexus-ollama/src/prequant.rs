@@ -146,7 +146,7 @@ pub fn normalize(st: &mut SafetensorsModel) -> Result<HashMap<String, DequantPla
             .keys()
             .any(|n| n.ends_with(".q_perm") || n.ends_with(".q_groups"))
     {
-        return unsupported("EXL2 / EXL3 checkpoints are not supported (NFL-8)");
+        return unsupported("EXL2 / EXL3 checkpoints are not supported");
     }
     let info = |n: &str| names.get(n).map(|&i| st.tensors[i].clone());
     let mut plans: HashMap<String, DequantPlan> = HashMap::new();

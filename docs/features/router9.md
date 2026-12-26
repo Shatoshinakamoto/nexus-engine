@@ -1,7 +1,8 @@
 # 9router routing in NEXUS (`nexus-router9`, Experimental)
 
-Status: **Experimental, opt-in** (2026-12-06). Off unless `NEXUS_ROUTER9=1` is set for `nexus-proxy`, or the
-stand-alone `nexus-router9` binary is started. The existing desktop **Router** tab is unchanged; the new
+Status: **Experimental, opt-in** (2026-12-06). Off unless `nexus-proxy` runs with `--router9` (or `NEXUS_ROUTER9=1`), or
+the stand-alone `nexus-router9` binary is started. In NEXUS Desktop the switch is **Settings › Services › NEXUS Proxy ›
+9router endpoint**. The existing desktop **Router** tab is unchanged; the new
 **9router** tab (Engine group) drives this router.
 
 ## 1. Overview
@@ -163,7 +164,7 @@ output is untrusted text; status text is shown in the UI.
 
 | Control | Detail | Standard |
 |---|---|---|
-| Off by default | `/r9` returns 404 `router9_off` unless `NEXUS_ROUTER9=1`; a bad config keeps it off (fail closed). | NIST CM-7, SSDF PW.9 |
+| Off by default | `/r9` returns 404 `router9_off` unless the proxy runs with `--router9` or `NEXUS_ROUTER9=1`. The desktop's switch adds the option to the proxy's start options, which asks for a yes in the system dialog; a bad config keeps it off (fail closed). | NIST CM-7, SSDF PW.9 |
 | Loopback bind | The binary binds `127.0.0.1`; any other address needs `NEXUS_ROUTER9_KEY` and, since 2026-12-26, `NEXUS_MANAGEMENT_TOKEN`, each of at least 16 characters: the key guards the model calls, the token the settings, status and pool. | NIST SC-7, AC-3 |
 | Web pages | Every route refuses a foreign `Host`, and a foreign `Origin` on anything but plain reads ([who may call the local services](local-request-gate.md)). | CWE-350, CWE-352 |
 | Client key | Optional `NEXUS_ROUTER9_KEY` (Bearer, `x-api-key` or, for Gemini clients, `x-goog-api-key`), constant-time compare. A key in the URL (`?key=`) is never accepted, so it cannot end up in logs. | ASVS V2, CWE-208, CWE-598 |
@@ -193,8 +194,9 @@ dialog says they are real requests to the network.
 
 ## 4. How to use it
 
-Inside NEXUS Desktop: open **9router** (Engine group). Turn the endpoint on by starting the proxy with
-`NEXUS_ROUTER9=1`; the tab shows Live (requests, phases, loaded models, test prompt), Combos, Providers
+Inside NEXUS Desktop: turn on **Settings › Services › NEXUS Proxy › 9router endpoint**, save, and restart the proxy. The
+desktop never passes on `NEXUS_ROUTER9` from its own environment, so the variable works only for a proxy that you start by
+hand. Then open **9router** (Engine group); the tab shows Live (requests, phases, loaded models, test prompt), Combos, Providers
 (catalogue of 69, plus a scan for local servers), Clients & aliases (setup snippets) and Settings. Saving asks for approval.
 
 Stand-alone:
@@ -306,7 +308,7 @@ curl -s http://127.0.0.1:20129/api/bench
 
 | Symptom | Fix |
 |---|---|
-| `/r9/...` returns 404 `router9_off` | Start `nexus-proxy` with `NEXUS_ROUTER9=1`; the body shows a config error if the file is bad. |
+| `/r9/...` returns 404 `router9_off` | Turn on **Settings › Services › NEXUS Proxy › 9router endpoint** and restart the proxy, or start `nexus-proxy` by hand with `--router9`. The body shows a config error if the file is bad. |
 | 401 `missing or wrong router key` | Send `Authorization: Bearer $NEXUS_ROUTER9_KEY` or `x-api-key` (Gemini clients: `GEMINI_API_KEY` set to the router key, sent as `x-goog-api-key`; `?key=` in the URL is refused). |
 | Gemini CLI: "not running in a trusted directory" | Headless runs need a trusted folder: trust it once in interactive mode, or set `GEMINI_CLI_TRUST_WORKSPACE=true` for a folder you trust. |
 | Gemini CLI: 503 `no model could answer ... content-blocked:ms-child-safety-block:child-safety-prompt` | The runtime's locked child-safety check refused the CLI's own system prompt: for Gemini model names it contains "explicit" and "kind" (German for child). Run the CLI with the local model's own name (`-m provider/model`) instead of an alias from a `gemini-*` name. The rule is locked (owner decision D10). |

@@ -24,7 +24,7 @@
 //! - Canonical, length-prefixed signed bytes (no JSON ambiguity, CWE-345).
 //! - Fresh nonces from both sides prevent handshake replay (CWE-294); the transcript binds both
 //!   certificates (no unknown-key-share).
-//! - Key file 0600, atomic create, never silently replaced (CWE-732); key bytes never printed.
+//! - Key file owner-only, atomic create, never silently replaced (CWE-732); key bytes never printed.
 //!
 //! Dependencies: ring, hex, serde.
 
@@ -148,7 +148,7 @@ impl MeshIdentity {
         })
     }
 
-    /// Loads the key at `path`, creating it (0600, atomic) when the file does not exist.
+    /// Loads the key at `path`, creating it (owner-only, atomic) when the file does not exist.
     ///
     /// Security: an existing unreadable or malformed key is an error and is never replaced,
     /// because replacing it would silently change this node's identity (CWE-754).
@@ -157,20 +157,20 @@ impl MeshIdentity {
             Ok(b) => Self::from_pkcs8(&b),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let id = Self::generate()?;
-                crate::write_atomic(path, &id.pkcs8)?;
+                crate::write_private(path, &id.pkcs8)?;
                 Ok(id)
             }
             Err(_) => Err(MeshError("key_unreadable")),
         }
     }
 
-    /// Writes the key to `path` (0600, atomic). Used by `nexus-mesh keygen`.
+    /// Writes the key to `path` (owner-only, atomic). Used by `nexus-mesh keygen`.
     pub fn save(&self, path: &Path) -> Result<()> {
         if path.exists() {
             // SECURITY: never overwrite an identity (CWE-754).
             return Err(MeshError("key_exists"));
         }
-        crate::write_atomic(path, &self.pkcs8)
+        crate::write_private(path, &self.pkcs8)
     }
 
     /// The PKCS#8 key bytes. SECURITY: secret; only for the encrypted `.nxbrain` backup.

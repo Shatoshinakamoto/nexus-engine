@@ -112,9 +112,10 @@ because `runtime.call` bodies stop at 256 KiB); the native side checks database,
 again, then calls the runtime's `teach` with `document` + `name`. Activity records the database and file name, never
 the content. Larger files: `nexus-catdb teach FILE`. Markdown (`.md`, and `.markdown`/`.txt` through the runtime)
 is taught as it is, with no converter, on every platform (converter id `nexus-text-1`); HTML and JSON are converted
-in the runtime; office files, PDFs and e-books need the `nexus-docconv` helper, which is Linux-only for now
-(`NTI-70`). Refusals are shown in plain words, for example "office files, PDFs and e-books need the NEXUS document
-converter, which runs on Linux only for now" instead of `docconv_unavailable` (PC check `NTI-PC-7`, 2026-12-13: a
+in the runtime; office files, PDFs and e-books need the `nexus-docconv` helper, which runs on Linux x86_64 and Windows
+and which no NEXUS installer contains yet ([document-conversion.md](document-conversion.md) section 6). Refusals are
+shown in plain words, for example "office files, PDFs and e-books need the NEXUS document converter, which is not
+available on this computer" instead of `docconv_unavailable` (PC check `NTI-PC-7`, 2026-12-13: a
 Markdown file was refused as `unsupported_format` on Windows). Model Workshop › **Convert** now writes `.dbrt` and repacks `.nexus` / `.nxm` / `.dbrt` into
 each other (see [`dbrt-container.md`](dbrt-container.md) section 4).
 
@@ -215,8 +216,8 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 - `auto_bound` gives every chat of a bound model the context, also in the desktop's Chat view; a database built from untrusted pages can carry
   injection text. Keep it off for databases filled from the open web, or review them first.
 - Documents (`NTI-71`): the route body cap is 4 MiB, so about 3 MiB of document fits through HTTP; use
-  `nexus-catdb teach FILE` for bigger files (32 MiB). The helper runs on Linux x86_64 only for now (Windows/macOS
-  path `NTI-70`); elsewhere a document teach answers `503 docconv_unavailable`. The desktop has no file picker yet
+  `nexus-catdb teach FILE` for bigger files (32 MiB). The helper runs on Linux x86_64 and on Windows; elsewhere, and
+  where it is not installed, a document teach answers `503 docconv_unavailable`. The desktop has no file picker yet
   (`NTI-75`). Image-only PDF pages are refused as `document_needs_ocr` (run native OCR first). Tables in PDFs may lose
   structure (`NTI-72`).
 - Multi-million-passage cold-NVMe benchmarks (`DBA-13..16`) and full 10k-category hardware stress tests remain PC-open;
@@ -235,7 +236,7 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 | `url_credentials` / `bad_url` | only `http`/`https` links without `user:pass@` |
 | `not_catdb` | the file is a SQLite database of another kind; pick another name |
 | context empty | nothing taught shares a word with the prompt; teach more or check the category with `classify` |
-| `503 docconv_unavailable` | the `nexus-docconv` helper is not installed next to the runtime and `NEXUS_DOCCONV_BIN` is not an absolute path to it, or this is not Linux x86_64 (`NTI-70`) |
+| `503 docconv_unavailable` | the `nexus-docconv` helper is not installed next to the runtime and `NEXUS_DOCCONV_BIN` is not an absolute path to it, or this is neither Linux x86_64 nor Windows |
 | `unsupported_format` | the `name` extension is not one of pdf, docx, docm, pptx, xlsx, odt, ods, odp, doc, ppt, xls, rtf, epub, csv |
 | `bad_document` | `document` is not valid base64 (or is over 32 MiB decoded) |
 | `document_not_converted` | the helper refused the file (damaged, encrypted, or not what its extension says) |

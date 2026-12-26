@@ -28,10 +28,12 @@ import type { ConnectionInfo, ServiceStatus, WorkspaceInfo } from "../bridge/typ
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, KeyValues, Select, Skeleton, Tabs } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { newThreadKind, type DevSection } from "../lib/develop";
+import { localProxyAddress } from "../lib/localProxy";
 import { navigate, toast, useApp } from "../lib/store";
 import DevelopRail from "../components/develop/DevelopRail";
 import { SubPanelHub } from "../components/SubPanelHub";
 import { ensureConversation } from "./developConversation";
+import { onBoardChanged } from "./developReplies";
 
 const DevelopThreads = lazy(() => import("../components/develop/DevelopThreads"));
 const DevelopNotes = lazy(() => import("../components/develop/DevelopNotes"));
@@ -125,6 +127,9 @@ export function DevelopView() {
     void refreshWorkspaces();
     void bridge.connections.list().then((r) => setGateway(r.ok && r.enabled && r.items.some((c) => c.kind === "p2p-ai")));
   }, [bridge, refresh, refreshWorkspaces]);
+
+  // An answer that ended may have changed the board, also one of a chat that is not open (developReplies.ts).
+  useEffect(() => onBoardChanged(() => void refresh()), [refresh]);
 
   const act = useCallback<DevPanelProps["act"]>(
     async (action, payload, as) => {
@@ -362,10 +367,15 @@ const SHORTCUTS: [string, string][] = [
   ["/", "Slash commands: /context /compact /clear /mode /model /style /think /panels /export /rename /help"],
 ];
 
-/** The connection panel of the IDE page (`DEV-9` / `HX-20` Way A, shown below "Choose your IDE"): connects an IDE to NEXUS workspaces, gateway/local connections, workflows and runtime. */
+/**
+ * The connection panel of the IDE page (`DEV-9` / `HX-20` Way A, shown below "Choose your IDE"). It shows the attached
+ * folders and the local addresses, and builds the command that starts the `nexus` command-line tool with them. It does
+ * not start, connect or control an editor; opening an IDE is the job of the cards above it.
+ */
 export function IdeCompanion() {
   const bridge = useBridge();
   const services = useApp((s) => s.services);
+  const savedProxyPort = useApp((s) => s.config?.services.proxy.port);
   const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
   const [connections, setConnections] = useState<ConnectionInfo[]>([]);
   const [selectedWs, setSelectedWs] = useState("");
@@ -404,7 +414,7 @@ export function IdeCompanion() {
   const runtimeSvc: ServiceStatus | undefined = services.find((s) => s.id === "runtime");
   const activeWs = workspaces.find((w) => w.id === selectedWs) ?? workspaces[0];
   const activeConn = connections.find((c) => c.id === selectedConn);
-  const localProxyUrl = proxySvc?.url || "http://127.0.0.1:4000";
+  const localProxyUrl = localProxyAddress(proxySvc?.url, savedProxyPort);
   const endpointUrl = activeConn?.baseUrl || localProxyUrl;
   const companionCmd = activeWs
     ? `nexus --endpoint "${endpointUrl}" --model <model> --root "${activeWs.path}" --mode ask`
@@ -421,7 +431,7 @@ export function IdeCompanion() {
   return (
     <div className="stack">
       <Callout tone="info">
-        An IDE stays a program of its own: pick a workspace and an endpoint below, then use the command to connect it to the NEXUS proxy, workflows and the Develop board.
+        This part shows the folders and addresses that NEXUS knows. Copy the command to work in a terminal, or enter the address in an IDE that can use a local model server.
       </Callout>
 
       {loading ? (
@@ -429,8 +439,8 @@ export function IdeCompanion() {
       ) : (
         <div className="grid cols-2">
           <Card
-            title="Companion target picker"
-            subtitle="Pick a workspace and inference/gateway endpoint before connecting an IDE session"
+            title="Folder and address"
+            subtitle="Your choice changes only the command on the right"
             actions={
               <>
                 <Badge tone={proxySvc?.state === "running" || proxySvc?.state === "external" ? "ok" : "warn"}>{proxySvc?.state ?? "stopped"}</Badge>
@@ -446,7 +456,7 @@ export function IdeCompanion() {
                 options={workspaceOptions}
               />
             </Field>
-            <Field label="IDE / model gateway endpoint" htmlFor="ide-endpoint-select" hint={activeConn ? activeConn.kind : "loopback"}>
+            <Field label="Model address" htmlFor="ide-endpoint-select" hint={activeConn ? activeConn.kind : "loopback"}>
               <Select
                 id="ide-endpoint-select"
                 value={selectedConn}
@@ -470,7 +480,7 @@ export function IdeCompanion() {
             </div>
           </Card>
 
-          <Card title="Bridge status & attach command" subtitle="Shared desktop services exposed to external IDEs">
+          <Card title="Status and command" subtitle="The local NEXUS programs and the command for a terminal">
             <KeyValues
               items={[
                 ["NEXUS Proxy", proxySvc ? `${proxySvc.state} (${proxySvc.url})` : "not loaded"],
@@ -479,7 +489,7 @@ export function IdeCompanion() {
                 ["Selected Endpoint", endpointUrl],
               ]}
             />
-            <CodeBlock label="Companion CLI / IDE bridge command" code={companionCmd} />
+            <CodeBlock label="Command for the nexus command-line tool" code={companionCmd} />
           </Card>
         </div>
       )}

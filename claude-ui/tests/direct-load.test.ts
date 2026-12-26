@@ -2,8 +2,9 @@
  * File: claude-ui/tests/direct-load.test.ts
  * Purpose: Unit tests for the direct model loading controls (NFL-1, owner 2026-11-30): the settings body builder,
  *          the endpoint allow-list, the sensitive-action list and the "direct" format check used by the model picker.
- * Security: checks that unknown keys are dropped (CWE-915), out-of-range values are refused before sending (CWE-20)
- *           and saving the setting needs native confirmation (NIST AC-3).
+ * Security: checks that unknown keys are dropped (CWE-915), out-of-range values are refused before sending (CWE-20),
+ *           that a folder on another computer is refused (CWE-918), and that saving the setting needs native
+ *           confirmation (NIST AC-3).
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -29,6 +30,16 @@ test("settings body refuses bad values", () => {
   assert.ok("body" in v && v.body.identity === "verify");
   assert.ok("error" in directLoadBody({ ...DIRECT_DEFAULTS, extra_dirs: ["relative/dir"] }, ""));
   assert.ok("error" in directLoadBody({ ...DIRECT_DEFAULTS, extra_dirs: ["C:\\models\\..\\escape"] }, ""));
+});
+
+test("a network folder is refused as a model folder, a local one is kept", () => {
+  for (const dir of ["\\\\host\\share", "//host/share", " \\/host/share", "\\\\?\\UNC\\host\\share"]) {
+    const r = directLoadBody({ ...DIRECT_DEFAULTS, extra_dirs: ["/data/models", dir] }, "");
+    assert.ok("error" in r && r.error.includes("network folder"), dir);
+  }
+  const ok = directLoadBody({ ...DIRECT_DEFAULTS, extra_dirs: ["/data/models", "D:\\Models", "E:/more"] }, "");
+  assert.ok("body" in ok);
+  assert.deepEqual(ok.body.extra_dirs, ["/data/models", "D:\\Models", "E:/more"]);
 });
 
 test("endpoints forward only documented keys; saving is sensitive", () => {

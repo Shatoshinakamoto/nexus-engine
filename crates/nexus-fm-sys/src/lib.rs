@@ -1,9 +1,10 @@
 // =============================================================================
 // File: crates/nexus-fm-sys/src/lib.rs
 // @security NIST SP 800-53 SC-39 / SI-10 / SI-16, NIST SSDF PW.5 / PW.8, CWE-119 / CWE-400 / CWE-787 / CWE-822
-// Purpose: Fourth mode operating-system primitives (opt-in, built 2026-12-08 for CAP-005..036 and the grid
-//          columns of CAP-561..860). Nothing in the default runtime calls this crate; nexus-runtime's
-//          `fourth_mode_hw` module wires it to the capability contracts.
+// Purpose: Fourth mode operating-system primitives (built 2026-12-08 for CAP-005..036 and the grid columns of
+//          CAP-561..860). Callers: nexus-runtime's `fourth_mode_*` modules, and the local request rings
+//          ([`ipc_ring`]), which are off until a folder is named: the runtime answers on them only with
+//          `NEXUS_IPC_RING_DIR`, the proxy sends over them only with `NEXUS_RUNTIME_RING_DIR`.
 //   - [`AlignedBuf`]: 4096-byte aligned, zeroed heap buffer (O_DIRECT and DMA need page alignment).
 //   - [`direct`]: O_DIRECT / FILE_FLAG_NO_BUFFERING opens and preadv2 vectored reads of 4 KB cells.
 //   - [`arena`]: the double-buffered ring arena (io_uring on Linux, IoRing on Windows, a reader thread

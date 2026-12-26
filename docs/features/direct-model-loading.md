@@ -77,7 +77,7 @@ sequenceDiagram
 | Threat | Control | Reference |
 |---|---|---|
 | Hostile file makes the reader read out of bounds | Bounds-checked GGUF / safetensors readers; every borrowed range is checked when recorded, again when the `NexusFile` is built, and on every read | CWE-125, CWE-190 |
-| HTTP model name used to open an arbitrary file | Names are matched against the listing only and never joined into a path; models-folder entries must canonicalise inside the folder (links that point outside are neither listed nor loaded) | CWE-22, CWE-59, CWE-73 |
+| HTTP model name used to open an arbitrary file, or to find out which files exist | Names are compared as text with the listing only: no file is looked up, opened or resolved for a name that is not listed. A name of a file outside, of a missing file and a malformed name get the same answer; models-folder entries must canonicalise inside the folder (links that point outside are neither listed nor loaded) | CWE-22, CWE-59, CWE-73, CWE-203, CWE-918 |
 | A model that needs more RAM than the machine has | A GGUF whose copies would not fit runs on its stored blocks; an optional cap on transcoded bytes is checked before each allocation, and what still has to be copied over it is refused with a message | CWE-400 |
 | File changes between parse and map | The mapped length must equal the parsed length (every shard of a split set) | CWE-367 |
 | Split set incomplete or mixed with another set | Every shard must exist, carry `split.no` = its position and the same `split.count`; no tensor name twice; tensor total equal to `split.tensors.count`; at most 4096 shards; a shard linked from outside the models folder hides the set | CWE-754, CWE-345, CWE-59, CWE-400 |
@@ -86,7 +86,7 @@ sequenceDiagram
 | Hostile ONNX or whisper.cpp file | Own bounds-checked readers without recursion; counts, ranks and sizes are capped; a tensor's bytes must match its shape; repeated or unknown names and quantised graphs are refused; external data must be a plain file name in the model's folder, and a link is followed only in a folder whose `.onnx` file is a link too (the Hugging Face cache) | CWE-22, CWE-59, CWE-125, CWE-190, CWE-400, CWE-674 |
 | Unknown architecture runs as garbage | The converter's refusals apply unchanged | CWE-754 |
 | Anyone on the machine changes what files the server opens | `POST /v1/nexus/direct-load` is a management route (token + local origin), body `deny_unknown_fields`, security event recorded; the desktop asks for native confirmation | CWE-306, CWE-20, CWE-915, NIST AC-3, AU-2 |
-| Paths leak through listings or logs | Listings carry names, labels and sizes; messages name files, not directories | CWE-200, CWE-532 |
+| Paths leak through listings or error answers | Listings carry names, labels and sizes; an error answer to a request names the file without its folder. The setting itself holds full folder paths, so reading it needs the management token when one is set. The program's own start and command-line messages do show paths | CWE-200, CWE-209 |
 | Ollama blob swapped on disk | Optional sha256 check of the blob against its content address before loading | NIST SI-7 |
 
 A direct model has no compiled payload digest, so `NEXUS_VERIFY_WEIGHTS` does not apply to it (see Limitations).
@@ -116,11 +116,15 @@ curl -s localhost:11436/api/generate -d '{"model":"ollama--qwen2.5--0.5b"}'     
 curl -s localhost:11436/api/generate -d '{"model":"ollama--qwen2.5--0.5b","keep_alive":0}'  # unload
 curl -s localhost:11436/api/chat -d '{"model":"ollama--qwen2.5--0.5b","stream":false,
   "messages":[{"role":"user","content":"What is the capital of Japan?"}]}'
-curl -s localhost:11436/v1/nexus/direct-load                     # the setting
+curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" localhost:11436/v1/nexus/direct-load          # the setting
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" localhost:11436/v1/nexus/direct-load/models
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
   localhost:11436/v1/nexus/direct-load -d '{"enabled":true,"transcode":"q4_0","max_transcoded_mb":8192}'
 ```
+
+A request can name a model in these ways: by its name in the listing (`/api/tags`, `/v1/models`), by the label that the
+listing shows (such as `qwen2.5:0.5b`), or, for a GGUF, safetensors or `.nxdb` model, by the full path of the listed file
+or folder. A path of anything that is not listed is answered with "no listed model has this name".
 
 Desktop: the Chat footer has **Model files: Converted | Direct** beside the mode picker (Standard, Native, Mamba,
 Fourth). The model picker marks direct models with "(direct)". **Runtime › Model formats** has the full setting and
@@ -131,11 +135,13 @@ Settings: [direct-load.json](../configuration/direct-load-json.md) and the `NEXU
 
 **More places models live (`NFL-5`, 2026-12-12, opt-in).** `NEXUS_DIRECT_DIRS` takes up to 8 extra folders in the
 platform's path-list syntax (`:` on Linux/macOS, `;` on Windows); their models are listed as `dir--<name>` so they
-cannot shadow a models-folder name. `NEXUS_DIRECT_HF_CACHE=1` lists the Hugging Face hub cache (`HF_HUB_CACHE`, else
+cannot shadow a models-folder name. The setting `extra_dirs` in [direct-load.json](../configuration/direct-load-json.md)
+names such folders too, and they are listed the same way; both together count to 8. `NEXUS_DIRECT_HF_CACHE=1` lists the Hugging Face hub cache (`HF_HUB_CACHE`, else
 `HF_HOME/hub`, else `~/.cache/huggingface/hub`): each `models--<org>--<name>/snapshots/<rev>` is listed as
 `hf--<org>__<name>__<rev8>` (safetensors folder) or `hf--<org>__<name>__<rev8>--<file>` (GGUF). Snapshot files are
 symlinks into the cache's `blobs/`; they are followed only when they resolve inside the cache root (CWE-59, CWE-22).
-Example: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_HF_CACHE=1 NEXUS_DIRECT_DIRS=/data/models:/mnt/more nexus-runtime ...`.
+Example: `NEXUS_DIRECT_HF_CACHE=1 NEXUS_DIRECT_DIRS=/data/models:/mnt/more nexus-runtime ...` (direct loading itself is
+on by default).
 **NEXUS library (`NTI-128`, 2026-12-13, on by default).** The folder NEXUS Desktop downloads and imports into,
 `~/.cache/nexus/models`, is listed too: each `<area>/<owner>/<name>/` folder (areas `imported`, `hf`, `modelscope`,
 `docker`, `ollama`, `civitai`) is listed as `<area>--<owner>--<name>` (one GGUF in the folder) or
@@ -154,7 +160,7 @@ stored `.gguf` member. `nexus_ollama::llamafile::find_gguf_member` reads only th
 directory and one local header (absolute or archive-relative offsets, ZIP64 for files over 4 GiB), and the GGUF is
 then mapped in place at its member offset (`GgufFile::open_member`) and loaded like any GGUF. The program part is
 never run. Loading a llamafile by path works whenever direct loading is on; listing llamafiles in the models folder is
-opt-in: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_LLAMAFILE=1 nexus-runtime ...` lists `name.llamafile` as `name`. Vision
+opt-in: `NEXUS_DIRECT_LLAMAFILE=1 nexus-runtime ...` lists `name.llamafile` as `name`. Vision
 projectors inside a llamafile are not used (text only).
 
 ### 2a. NXDB-60 model folders (`model.nxdbp` + per-block partitions)
@@ -322,17 +328,20 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
   the operator's own. A split GGUF set or sharded checkpoint (and a picked-up `mmproj` projector) gets one id over
   its files' digests in load order; a single file's id is its plain `sha256sum`.
 - **Do not change a model file while it is loaded.** As with any mapped model, the bytes are read on demand.
-- **Same architecture coverage as the converter.** Families the converter refuses (Gemma 4 E-series, Qwen3-Next, nomic-bert-moe,
-  Gemma safetensors) are refused here too, with the same reason. IQ1-IQ3 GGUF types load since 2026-12-22 (`BML-1`).
+- **Same architecture coverage as the converter.** Families the converter refuses are refused here too, with the same
+  reason: Qwen3-Next, Gemma as safetensors (use the GGUF file), Ollama's first gpt-oss layout, and a few
+  embedding-only families (such as `jina-bert-v3`, `neo-bert`, T5 encoders). Gemma 4 E2B / E4B GGUF files and
+  nomic-bert-moe load since December 2026. IQ1-IQ3 GGUF types load since 2026-12-22 (`BML-1`).
   GPTQ / AWQ / MLX / FP8 safetensors load since 2026-12-08 (`NFL-4`, see
   [`native-prequant-safetensors.md`](native-prequant-safetensors.md)); bitsandbytes and EXL2 stay refused.
-- **Adapters.** A `.nxu` adapter is bound to its base model's digest; for direct models a stable id is `NFL-6`.
+- **Adapters.** An adapter is bound to the SHA-256 of the model's files (`CSH-60`, section 2), so a changed or
+  re-downloaded file with other bytes refuses it. NXDB model folders take no adapters.
 
 ## 7. Troubleshooting
 
 | Message | Cause and fix |
 |---|---|
-| `this is a GGUF / safetensors model and direct loading is turned off` | Turn it on (desktop switch, `POST /v1/nexus/direct-load`, or `NEXUS_DIRECT_LOAD=1`), or convert the model. |
+| `this is a GGUF / safetensors model and direct loading is turned off` | Direct loading is on by default, so somebody switched it off. Turn it on with the desktop switch or `POST /v1/nexus/direct-load`; if the server or the command was started with `NEXUS_DIRECT_LOAD=0`, remove that. Or convert the model. |
 | `... is a vision projector (mmproj), not a language model` | Load the model file; its projector is picked up from the Ollama manifest or a single `mmproj*.gguf` next to it. |
 | `loading this model directly needs more than N MiB of RAM ...` | The cap was reached by tensors that have to be copied (a type without a kernel, or a switch set to `0`): raise `max_transcoded_mb`, choose `q4_0`, or convert. |
 | `note: a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so every tensor that can run as it is stored stays in the file` | Not an error: the copy would not fit (`BML-12`). To make it anyway, set `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0`; if `max_transcoded_mb` is the limit, raise it. |
@@ -341,7 +350,7 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 | `shard missing: ...` or `shard ... declares split.no=...` | A split set is incomplete or its files were renamed: all `-0000i-of-0000N` files must sit side by side with their original names. |
 | `split set declares N tensors but its shards hold M` | A shard is from another download of the model; download the set again. |
 | A split model is not listed | One of its shards is missing, not a regular file, or a link to a file outside the models folder. |
-| `dequantization of IQ2_XXS is not implemented` | IQ1-IQ3 types: use another quantisation of the model (`NFL-2b`). |
+| `dequantization of I64 is not implemented` | The file stores weights as 64-bit integers, which is no weight type; it is damaged or no language model. IQ1-IQ3 files load since 2026-12-22. |
 
 ## 8. Test evidence
 

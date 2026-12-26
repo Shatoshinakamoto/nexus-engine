@@ -3,8 +3,11 @@
 // Purpose: ALR-2 — N registered model engines (loopback-only URLs by default,
 //          label, optional bearer token, and model-name routing while keeping
 //          legacy Ollama and native runtime routing intact).
-// Security references: NIST SP 800-53 SC-7 / AC-3, OWASP ASVS V5/V13,
-//                      CWE-20, CWE-532, CWE-918.
+// Inputs:  the JSON list from `--registered-engines` (no tokens allowed there) or
+//          from the environment variable NEXUS_REGISTERED_ENGINES.
+// Security references: NIST SP 800-53 SC-7 / AC-3 / IA-5, OWASP ASVS V5/V13,
+//                      CWE-20, CWE-214 (no token on a command line), CWE-532,
+//                      CWE-918.
 // =============================================================================
 
 use serde::{Deserialize, Serialize};
@@ -124,6 +127,32 @@ impl EngineRegistry {
         Self::new(engines, allow_remote).map(Some)
     }
 
+    /// Parses the value of the `--registered-engines` option: like [`Self::from_raw`], but an entry with a `token` is
+    /// refused.
+    ///
+    /// # Errors
+    /// Those of [`Self::from_raw`], or a fixed text that names the environment variable to use instead. The token is
+    /// never repeated in it (CWE-532).
+    ///
+    /// # Security
+    /// Every user of the computer can read the command line of a running program, so a secret does not belong there
+    /// (CWE-214, NIST IA-5).
+    pub fn from_command_line(raw: &str, allow_remote: bool) -> Result<Option<Self>, String> {
+        let registry = Self::from_raw(raw, allow_remote)?;
+        let has_token = registry
+            .as_ref()
+            .is_some_and(|r| r.summaries().iter().any(|e| e.has_token));
+        if has_token {
+            return Err(
+                "an entry holds a token, and other users of this computer can read command lines; \
+                 put the list into the environment variable NEXUS_REGISTERED_ENGINES instead and \
+                 replace the token, because it was already visible"
+                    .into(),
+            );
+        }
+        Ok(registry)
+    }
+
     /// Loads and validates `--registered-engines` CLI override or `NEXUS_REGISTERED_ENGINES` env JSON array.
     /// Returns `Ok(None)` when unset or blank; fails closed on invalid JSON, duplicate labels, or SSRF URLs.
     pub fn from_env() -> Result<Option<Self>, String> {
@@ -208,5 +237,34 @@ mod tests {
         assert!(!summaries[1].has_token);
         let json_out = serde_json::to_string(&summaries).unwrap();
         assert!(!json_out.contains("secret-tok-1"));
+    }
+
+    /// CWE-214: a token is accepted from the environment form of the list and refused on the command line.
+    #[test]
+    fn a_token_is_refused_on_the_command_line_only() {
+        let with_token = r#"[{"label":"a","url":"http://127.0.0.1:8000","token":"secret-tok-2"}]"#;
+        let env = EngineRegistry::from_raw(with_token, false)
+            .unwrap()
+            .unwrap();
+        assert!(env.summaries()[0].has_token);
+        let refused = EngineRegistry::from_command_line(with_token, false).unwrap_err();
+        assert!(refused.contains("NEXUS_REGISTERED_ENGINES"));
+        assert!(!refused.contains("secret-tok-2"));
+        // The same list without a token, or with an empty one, stays fine; other refusals stay the same.
+        for ok in [
+            r#"[{"label":"a","url":"http://127.0.0.1:8000","models":["m"]}]"#,
+            r#"[{"label":"a","url":"http://127.0.0.1:8000","token":"","models":["m"]}]"#,
+        ] {
+            let list = EngineRegistry::from_command_line(ok, false)
+                .unwrap()
+                .unwrap();
+            assert_eq!(list.engines().len(), 1);
+        }
+        assert_eq!(EngineRegistry::from_command_line("  ", false), Ok(None));
+        assert!(EngineRegistry::from_command_line(
+            r#"[{"label":"a","url":"http://169.254.169.254/x","models":[]}]"#,
+            false
+        )
+        .is_err());
     }
 }

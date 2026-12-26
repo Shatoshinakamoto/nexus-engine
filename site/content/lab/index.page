@@ -71,9 +71,10 @@ The database, the peer network and the IDE each have their own visual lab.
 ```gen ecosystem-labs
 ```
 
-:::honest What the numbers are
-The numbers are worked out in your browser from a formula. They are examples, not measurements of your computer or of ours.
-Each lab in the newer form names the functions in the code that it follows. Older labs are being moved to this form, and
-until then their numbers have not been compared with the code. Measured results are in [Benchmarks](../benchmarks/index.html)
-and [TestHistory](../test-history/index.html), with a link to each run.
+:::honest What a lab shows, and what it does not
+No lab shows a measurement. Every number is worked out in your browser from a rule taken from the functions and constants that
+the page of the lab names, and the check of this site fails when one of them is missing. Each lab says whether its part is on by
+default, off until you switch it on, or an experiment. Example values, such as the size of a model, are marked as examples.
+Measured results are in [Benchmarks](../benchmarks/index.html) and [TestHistory](../test-history/index.html), with a link to
+each run.
 :::

@@ -43,8 +43,8 @@ enum Cmd {
     AddCategory { path: String },
     /// Teach a passage to a category (text from --file, `-` = stdin). Office files, PDFs and e-books
     /// (by extension, or --format) are converted to Markdown first by the isolated `nexus-docconv`
-    /// helper and taught as one passage per section, each citing the file (NTI-71). Markdown files
-    /// (.md, .markdown, --format md) are taught the same way without conversion (NTI-107).
+    /// helper and taught as one passage per section, each citing the file. Markdown files
+    /// (.md, .markdown, --format md) are taught the same way without conversion.
     Teach {
         #[arg(long)]
         category: String,
@@ -112,34 +112,34 @@ enum Cmd {
         #[arg(long)]
         f32: bool,
     },
-    /// Experience memory: lessons learned from failures (LRN-1).
+    /// Experience memory: lessons learned from failures.
     #[command(subcommand)]
     Lessons(LessonCmd),
-    /// Other agents' local transcripts (NTI-84 / NTI-46): opt-in per source, read-only, redacted.
+    /// Other agents' local transcripts: opt-in per source, read-only, redacted.
     #[command(subcommand)]
     Transcripts(TranscriptsCmd),
-    /// Agent memories (NTI-58): list, show the history of a key, forget a key (person only).
+    /// Agent memories: list, show the history of a key, forget a key (person only).
     #[command(subcommand)]
     Memory(MemoryCmd),
-    /// Specialist roles (NTI-12): import an agent roster (agency-agents shape), pick a specialist for a task.
+    /// Specialist roles: import an agent roster (agency-agents shape), pick a specialist for a task.
     #[command(subcommand)]
     Roles(RolesCmd),
-    /// Instruction skills (NTI-26): import a skill collection (folders with SKILL.md), suggest skills for a task.
+    /// Instruction skills: import a skill collection (folders with SKILL.md), suggest skills for a task.
     #[command(subcommand)]
     Skills(SkillsCmd),
-    /// Notebook (NTI-107): answers from picked documents/categories only, citations attached by the system.
+    /// Notebook: answers from picked documents/categories only, citations attached by the system.
     #[command(subcommand)]
     Notebook(NotebookCmd),
-    /// Explain a routing decision: chosen vs runner-up per level and the tokens that decided it (LRN-11).
+    /// Explain a routing decision: chosen vs runner-up per level and the tokens that decided it.
     Explain { prompt: String },
-    /// Time travel: categories and their sizes at a past moment, from the operation log (LRN-11).
+    /// Time travel: categories and their sizes at a past moment, from the operation log.
     At {
         /// `YYYY-MM-DDTHH:MM:SSZ` or unix seconds.
         when: String,
     },
-    /// Create read-only inspection views (v_categories, v_lessons_by_tool, v_regressions, ...) (LRN-11).
+    /// Create read-only inspection views (v_categories, v_lessons_by_tool, v_regressions, ...).
     Views,
-    /// A person's vote on a routed answer: good reinforces the route, --category moves it (LRN-8).
+    /// A person's vote on a routed answer: good reinforces the route, --category moves it.
     /// Person-only: not offered over MCP.
     Feedback {
         /// The question that was routed (from a file, `-` for stdin).
@@ -155,18 +155,18 @@ enum Cmd {
         #[arg(long)]
         category: Option<String>,
     },
-    /// Undo one feedback vote by its id (forgets the passage it taught) (LRN-8).
+    /// Undo one feedback vote by its id (forgets the passage it taught).
     FeedbackUndo { id: i64 },
-    /// Print this node's lesson-bundle public key (hex), creating the key pair on first use (LRN-9).
+    /// Print this node's lesson-bundle public key (hex), creating the key pair on first use.
     LessonsKey,
-    /// Export verified lessons as a signed bundle (JSON to stdout) (LRN-9).
+    /// Export verified lessons as a signed bundle (JSON to stdout).
     LessonsExport {
         #[arg(long)]
         tool: Option<String>,
         #[arg(long, default_value_t = 500)]
         limit: usize,
     },
-    /// Import a peer's signed lesson bundle; only from keys given with --trust (LRN-9).
+    /// Import a peer's signed lesson bundle; only from keys given with --trust.
     LessonsImport {
         /// Bundle file (`-` for stdin).
         #[arg(long)]
@@ -180,7 +180,7 @@ enum Cmd {
         /// Let agents record failures, fixes and verifications, and remember / roll back memories.
         #[arg(long)]
         allow_write: bool,
-        /// Include similar-lesson hints in lesson_lookup (off: measured precision 0.06 on real errors, LRN-PC-2).
+        /// Include similar-lesson hints in lesson_lookup (off: measured precision 0.06 on real errors).
         #[arg(long)]
         similar_hints: bool,
     },
@@ -192,7 +192,7 @@ enum Cmd {
     },
 }
 
-/// The sources and local model of a notebook call (NTI-107).
+/// The sources and local model of a notebook call.
 #[derive(clap::Args)]
 struct NotebookPick {
     /// A document to use, by the name it was taught under (its `#part-N` passages included); repeat for several.
@@ -334,7 +334,7 @@ enum SkillsCmd {
         #[arg(long)]
         out: Option<PathBuf>,
     },
-    /// NTI-48: write what was learned under --category (a learned site, documents) as an Agent Skills folder
+    /// Write what was learned under --category (a learned site, documents) as an Agent Skills folder
     /// `<out>/<name>` (SKILL.md + references/), checked by the same rules as `skills import`.
     Export {
         /// The category to export, e.g. `sites/docs-example-org`.
@@ -404,7 +404,7 @@ enum LessonCmd {
     },
     /// Delete one lesson with its samples and taught passage.
     Delete { signature: String },
-    /// Learn from a HistoryTest archive: failed runs become lessons, later passes verify them (LRN-4).
+    /// Learn from a HistoryTest archive: failed runs become lessons, later passes verify them.
     ImportHistory {
         /// The `HistoryTest/runs` folder.
         #[arg(long)]
@@ -412,9 +412,9 @@ enum LessonCmd {
     },
     /// Counts and stored bytes.
     Stats,
-    /// Merge lessons of one tool that share a fix into one family (LRN-6).
+    /// Merge lessons of one tool that share a fix into one family.
     Merge,
-    /// What happened in the last N days: top lessons, regressions, verifications (LRN-6).
+    /// What happened in the last N days: top lessons, regressions, verifications.
     Digest {
         #[arg(long, default_value_t = 30)]
         days: i64,
@@ -422,7 +422,7 @@ enum LessonCmd {
         top: usize,
     },
     /// Ask a LOCAL model (OpenAI-compatible, loopback only) to rewrite verified lessons' summaries in plain words;
-    /// answers that add commands, versions or paths the lesson does not have are refused (LRN-7).
+    /// answers that add commands, versions or paths the lesson does not have are refused.
     Summarize {
         /// e.g. http://127.0.0.1:11436 (NEXUS runtime), http://127.0.0.1:8080 (llama.cpp server).
         #[arg(long)]
@@ -436,9 +436,9 @@ enum LessonCmd {
         #[arg(long, default_value_t = 120)]
         timeout: u64,
     },
-    /// Candidate fixes of a lesson with their success/failure record, best first (LRN-5).
+    /// Candidate fixes of a lesson with their success/failure record, best first.
     Fixes { signature: String },
-    /// Lessons of a tool whose error shape is close to this one (from --file), as weaker hints (LRN-10).
+    /// Lessons of a tool whose error shape is close to this one (from --file), as weaker hints.
     Similar {
         #[arg(long)]
         tool: String,

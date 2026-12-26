@@ -89,7 +89,7 @@ impl fmt::Display for QuantPolicy {
 /// Compilation options for `.nexus` v1 generation.
 #[derive(Debug, Clone)]
 pub struct CompileOptions {
-    /// Target quantization policy.
+    /// Target quantization policy (default `q8_0`).
     pub policy: QuantPolicy,
     /// Column group size for `Ternary2BitGrouped` scales (default `128`).
     pub group_size: usize,
@@ -98,9 +98,11 @@ pub struct CompileOptions {
 }
 
 impl Default for CompileOptions {
+    /// `q8_0` is the default because it keeps an ordinary model usable. The ternary policies fit only
+    /// models that were trained for ternary weights, so they must be chosen by name.
     fn default() -> Self {
         Self {
-            policy: QuantPolicy::TernaryHybrid,
+            policy: QuantPolicy::Q8_0,
             group_size: 128,
             verify_digest: false,
         }
@@ -2105,6 +2107,15 @@ mod encoding_tests {
             assert!(ty.byte_size(block_elements - 1).is_err());
             assert!(ty.byte_size(block_elements).is_ok());
         }
+    }
+
+    #[test]
+    fn default_policy_is_q8_0_and_ternary_must_be_named() {
+        assert_eq!(CompileOptions::default().policy, QuantPolicy::Q8_0);
+        assert_eq!(
+            "ternary-hybrid".parse::<QuantPolicy>().unwrap(),
+            QuantPolicy::TernaryHybrid
+        );
     }
 
     #[test]

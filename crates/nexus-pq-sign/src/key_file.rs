@@ -56,9 +56,16 @@ pub fn lock_new_dir(dir: &Path, existed: bool) -> Result<(), String> {
 /// # Errors
 /// `key-write-failed` (exists, cannot create) or `key-permissions` (cannot restrict; the file is removed).
 pub fn create_private(path: &Path) -> Result<File, String> {
-    let f = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        // SECURITY: owner-only from its first moment, so nobody can open the empty file before the mode is set below
+        // and read the key through that handle later (CWE-732, CWE-362).
+        options.mode(0o600);
+    }
+    let f = options
         .open(path)
         .map_err(|_| "key-write-failed".to_string())?;
     let locked: std::io::Result<()> = {
