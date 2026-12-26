@@ -296,6 +296,11 @@ async function run(theme) {
     `[${theme}] community: "More filters" shows the fit switch, the sort list and the size cap`,
     (await shows(page.getByRole("switch", { name: "Only adapters that fit my models" }))) && (await shows(page.getByLabel("Sort", { exact: true }))) && (await shows(page.getByLabel("Largest size", { exact: true }))),
   );
+  // CSH-36: packs by what their skills do.
+  await page.getByLabel("What a pack can do", { exact: true }).selectOption({ label: "Print" });
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] community: "What a pack can do" leaves the pack, with its skills in words`, (await hides(page.getByRole("heading", { name: "SQL adapter", exact: true }))) && (await shows(page.getByText("Create a file, Print", { exact: true }))));
+  await page.getByLabel("What a pack can do", { exact: true }).selectOption({ label: "Anything" });
   await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();
   check(`[${theme}] community: "fits my models" leaves only the adapter and counts as one set filter`, (await hides(page.getByText("Invoice app screen atlas"))) && (await shows(page.getByRole("heading", { name: "SQL adapter", exact: true }))));

@@ -1065,11 +1065,11 @@ export function createMockBridge(): Bridge {
         return ok({ ok: true, started: true });
       // Demo listing (made up), so the preview card and its buttons can be looked at without a runtime.
       case "shareSearch": {
-        const f = (body ?? {}) as { kind?: string; fits?: string; with_proof?: boolean; trusted?: boolean };
+        const f = (body ?? {}) as { kind?: string; fits?: string; tag?: string; with_proof?: boolean; trusted?: boolean };
         // The demo honours the kind, "fits my models", "only with signed test records" and "only publishers I trust", so they can be tried
         // without a runtime.
         const wanted = f.fits === "mine" ? "lora" : f.kind;
-        return ok({ ok: true, running: false, listings: wanted === "collection" ? [DEMO_KIT] : DEMO_LISTINGS.filter((l) => (!wanted || l.kind === wanted) && (f.with_proof !== true || (l.proofs ?? 0) > 0) && (f.trusted !== true || community.trusts(l.publisher))) });
+        return ok({ ok: true, running: false, listings: wanted === "collection" ? [DEMO_KIT] : DEMO_LISTINGS.filter((l) => (!wanted || l.kind === wanted) && (!f.tag || l.tags.includes(f.tag)) && (f.with_proof !== true || (l.proofs ?? 0) > 0) && (f.trusted !== true || community.trusts(l.publisher))) });
       }
       // CSH-44 demo: one adapter graded against three made-up models; "exact match" turns the first one into Exact.
       case "shareFit":

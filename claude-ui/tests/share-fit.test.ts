@@ -50,6 +50,10 @@ describe("search filters", () => {
     }
     // "Fits my models" with no kind is fine: the runtime sets the kind to lora.
     assert.equal(searchArgs(f({ fitsMine: true })).ok, true);
+    // CSH-36: a skill of the menu, for packs only.
+    assert.deepEqual(searchArgs(f({ skill: "can-print", kind: "nxdb-pack" })), { ok: true, args: { q: "", kind: "nxdb-pack", tag: "can-print" } });
+    assert.equal(activeFilterCount(f({ skill: "can-print" })), 1);
+    for (const bad of [f({ skill: "can-pay" }), f({ skill: "can-print", kind: "lora" })]) assert.equal(searchArgs(bad).ok, false);
     // Words are capped, never refused.
     const long = searchArgs(f({ words: "w".repeat(500) }));
     assert.equal(long.ok && String(long.args.q).length, 200);

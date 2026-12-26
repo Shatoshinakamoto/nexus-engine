@@ -143,7 +143,7 @@ export const DEMO_LISTINGS = [
     cid: DEMO_ATLAS_CID, publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
     title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", licence: "MIT", bytes: 512000,
     family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-21T09:00:00Z",
-    categories: ["packs"], tags: ["embodied"],
+    categories: ["packs"], tags: ["embodied", "can-create-file", "can-print"],
     commons: { score: 596, ok_votes: 9, fail_votes: 1, warning: false },
   },
   {

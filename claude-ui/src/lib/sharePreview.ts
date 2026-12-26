@@ -78,6 +78,26 @@ export function quantOf(l: { kind: string; tags: string[] }): string | null {
   return tag ? tag.slice(6).toUpperCase().replaceAll("-", "_") : null;
 }
 
+/**
+ * What a skill of an embodied or NXDB pack can do: the menu of nexus-embodb `skills.rs` `SKILL_INTENTS` as search tags,
+ * each with its label (CSH-36).
+ */
+export const PACK_SKILLS = [
+  { tag: "can-navigate", label: "Find the way in an app" }, { tag: "can-read", label: "Read from the screen" },
+  { tag: "can-click", label: "Press buttons" }, { tag: "can-type-handle", label: "Fill in fields" },
+  { tag: "can-select", label: "Choose from lists" }, { tag: "can-scroll", label: "Scroll" },
+  { tag: "can-edit-document", label: "Edit a document" }, { tag: "can-create-file", label: "Create a file" },
+  { tag: "can-move-file", label: "Move a file" }, { tag: "can-rename-file", label: "Rename a file" },
+  { tag: "can-print", label: "Print" }, { tag: "can-capture", label: "Take a picture of the screen" },
+  { tag: "can-move-robot", label: "Move a robot" }, { tag: "can-wait", label: "Wait for something" },
+] as const;
+
+/** What the skills of a listed pack do, in words; empty for another kind or without such tags. */
+export function packSkills(l: { kind: string; tags: string[] }): string[] {
+  // SECURITY: only words of the menu, so a publisher's own tag such as `can-pay` is not told as a checked skill (CWE-345).
+  return l.kind === "embodied-pack" || l.kind === "nxdb-pack" ? PACK_SKILLS.filter((s) => l.tags.includes(s.tag)).map((s) => s.label) : [];
+}
+
 /** Most signed test records one package can hold (crates/nexus-share/src/proof.rs `MAX_RECORDS`). */
 export const MAX_PROOFS = 32;
 

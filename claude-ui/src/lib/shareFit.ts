@@ -16,7 +16,7 @@
  *          CWE-74 (the request holds only the keys listed here; the bridge table encodes them), ASVS V5.1.
  * Dependencies: lib/sharePreview (cleanText, grade labels, formatBytes); no third-party package.
  */
-import { GRADES, cleanText, formatBytes, gradeLabel, type Grade } from "./sharePreview";
+import { GRADES, PACK_SKILLS, cleanText, formatBytes, gradeLabel, type Grade } from "./sharePreview";
 
 /** Most model rows shown for one adapter (the runtime sends at most 200). */
 export const MAX_FIT_ROWS = 200;
@@ -56,6 +56,8 @@ export interface SearchFilters {
   withProof: boolean;
   /** Only items signed with a key the person trusts (CSH-54). */
   trustedOnly: boolean;
+  /** Only packs with a skill that does this: a tag of `PACK_SKILLS`, or empty (CSH-36). */
+  skill: string;
   /** Also show older versions of an item. */
   olderVersions: boolean;
 }
@@ -72,6 +74,7 @@ export const NO_FILTERS: SearchFilters = {
   pqOnly: false,
   withProof: false,
   trustedOnly: false,
+  skill: "",
   olderVersions: false,
 };
 
@@ -108,6 +111,12 @@ export function searchArgs(f: SearchFilters): { ok: true; args: Record<string, u
   if (f.pqOnly) args.pq = true;
   if (f.withProof) args.with_proof = true;
   if (f.trustedOnly) args.trusted = true;
+  if (f.skill) {
+    // SECURITY: a tag of the menu only (CWE-20).
+    if (!PACK_SKILLS.some((s) => s.tag === f.skill)) return { ok: false, problem: "Choose a skill from the list." };
+    if (f.kind && f.kind !== "embodied-pack" && f.kind !== "nxdb-pack") return { ok: false, problem: "\"What a pack can do\" works for packs. Choose a kind of pack or All kinds." };
+    args.tag = f.skill;
+  }
   if (f.olderVersions) args.latest = false;
   return { ok: true, args };
 }
@@ -116,7 +125,7 @@ export function searchArgs(f: SearchFilters): { ok: true; args: Record<string, u
 export function activeFilterCount(f: SearchFilters): number {
   return (
     Number(f.fitsMine) + Number(f.licence.trim() !== "") + Number(f.maxBytes > 0) + Number(f.minScore.trim() !== "") +
-    Number(f.sort !== "newest") + Number(f.pqOnly) + Number(f.withProof) + Number(f.trustedOnly) + Number(f.olderVersions)
+    Number(f.sort !== "newest") + Number(f.pqOnly) + Number(f.withProof) + Number(f.trustedOnly) + Number(f.skill !== "") + Number(f.olderVersions)
   );
 }
 

@@ -103,6 +103,8 @@ pub struct KindReport {
     pub compat: Option<Value>,
     /// The search tag that says how the weights of a `model` are stored (CSH-34).
     pub quant_tag: Option<String>,
+    /// The search tags that say what the skills of a pack do (CSH-36).
+    pub can_tags: Vec<String>,
     /// The signed proof records of the folder (CSH-28). Whether they are about this package is checked against the
     /// file list of the manifest (`proof::check_links`), which knows the content id of every file.
     pub proofs: Vec<crate::proof::Record>,
@@ -470,6 +472,7 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
             } else {
                 crate::packs::check_nxdb(&packs[0].1)?
             });
+            rep.can_tags = crate::packs::can_tags(&packs[0].1)?;
         }
         Kind::Dataset => {
             // CSH-26: data files + datasheet only, every line screened for personal data.

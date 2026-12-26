@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createMockBridge } from "../src/bridge/mock";
 import { DEMO_LISTINGS, DEMO_LORA_CID, DEMO_SHARE_CID } from "../src/bridge/mockCommunity";
-import { quantOf } from "../src/lib/sharePreview";
+import { packSkills, quantOf } from "../src/lib/sharePreview";
 import { adaptersText, parseAdapters, parseMyModels, parseRelated, relatedRefusal, relationText, RELATIONS } from "../src/lib/shareRelated";
 import { RUNTIME_ENDPOINTS } from "../src/shared/endpoints";
 
@@ -79,6 +79,14 @@ describe("what goes with an item", () => {
     assert.equal(parseAdapters(await data({ model: mine[0].file }), mine[0].file)!.rows.length, 1);
     assert.equal(parseAdapters(await data({ model: mine[1].file }), mine[1].file)!.otherSize, 1);
     assert.match(String(await data({ model: "x" })), /^no_such_model/);
+  });
+});
+
+describe("what a listed pack can do (CSH-36)", () => {
+  it("comes from the words of the menu, for packs only", () => {
+    const tags = ["embodied", "can-print", "can-pay", "can-create-file"];
+    assert.deepEqual(packSkills({ kind: "nxdb-pack", tags }), ["Create a file", "Print"]);
+    assert.deepEqual([packSkills({ kind: "lora", tags }), packSkills({ kind: "embodied-pack", tags: [] })], [[], []]);
   });
 });
 

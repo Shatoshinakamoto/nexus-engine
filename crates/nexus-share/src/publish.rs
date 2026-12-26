@@ -33,7 +33,7 @@ use sha2::{Digest, Sha256};
 
 use crate::car::{read_car, CarWriter, ReadLimits};
 use crate::cid::Cid;
-use crate::kinds::{check_content, list_files, Kind};
+use crate::kinds::{check_content, list_files, Kind, KindReport};
 use crate::manifest::{
     rel_path_ok, verify_bytes, FileEntry, Labels, Manifest, Publisher, RedactionInfo, Verified,
     FORMAT,
@@ -169,26 +169,35 @@ fn text_of(rel: &str, p: &Path) -> Result<Option<String>, String> {
     }
 }
 
-/// The tags of a package with the tag that says how a model's weights are stored (CSH-34), so that a search for
-/// `Q4_K_M` finds it before anything is downloaded.
+/// The tags of a package with the ones that its files give, so that a search finds them before anything is downloaded:
+/// how a model's weights are stored (CSH-34) and what the skills of a pack do (CSH-36).
 ///
 /// # Errors
-/// `wrong_quant_tag` when a tag of the publisher states something else than the file. A package with the largest number
-/// of tags is left as it is.
-fn with_quant_tag(kind: Kind, tags: &[String], real: Option<&str>) -> Result<Vec<String>, String> {
+/// `wrong_quant_tag` or `wrong_can_tag` when a tag of the publisher states something else than the files. There is room
+/// for 16 tags; the ones of the files go in as far as they fit after the publisher's own.
+fn with_file_tags(kind: Kind, tags: &[String], found: &KindReport) -> Result<Vec<String>, String> {
+    // SECURITY: a word that the files do not carry is a false label (CWE-345). Other kinds use the words as they like.
+    type IsTag = fn(&str) -> bool;
+    let (own, is_tag, code): (Vec<&String>, IsTag, &str) = match kind {
+        Kind::Model => (
+            found.quant_tag.iter().collect(),
+            crate::tensors::is_quant_tag,
+            "wrong_quant_tag",
+        ),
+        Kind::EmbodiedPack | Kind::NxdbPack => (
+            found.can_tags.iter().collect(),
+            crate::packs::is_can_tag,
+            "wrong_can_tag",
+        ),
+        _ => return Ok(tags.to_vec()),
+    };
+    if tags.iter().any(|t| is_tag(t) && !own.contains(&t)) {
+        return Err(code.into());
+    }
     let mut out = tags.to_vec();
-    if kind != Kind::Model {
-        return Ok(out);
-    }
-    if out
-        .iter()
-        .any(|t| crate::tensors::is_quant_tag(t) && Some(t.as_str()) != real)
-    {
-        return Err("wrong_quant_tag".into());
-    }
-    if let Some(r) = real {
-        if out.len() < 16 && !out.iter().any(|t| t == r) {
-            out.push(r.to_string());
+    for t in own {
+        if out.len() < 16 && !out.contains(t) {
+            out.push(t.clone());
         }
     }
     Ok(out)
@@ -307,7 +316,7 @@ fn stage_new(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         return Err(format!("secrets_found:{removed}:{}", names.join(",")));
     }
     let kr = check_content(o.kind, staging)?;
-    let tags = with_quant_tag(o.kind, &o.tags, kr.quant_tag.as_deref())?;
+    let tags = with_file_tags(o.kind, &o.tags, &kr)?;
     if !o.pointer_only {
         // SECURITY / licence (CSH-22): full model copies only when the licence allows redistribution (fail closed).
         let rels: Vec<String> = list_files(staging)?.into_iter().map(|(r, _)| r).collect();
@@ -699,9 +708,9 @@ fn install_store(
     if signed != kr.compat {
         return Err("compat_mismatch".into());
     }
-    // SECURITY: a tag that states another way of storing the weights than the file has is a false label (CWE-345). A
-    // package from before CSH-34 has no such tag, which is fine.
-    with_quant_tag(m.kind, &m.tags, kr.quant_tag.as_deref())?;
+    // SECURITY: a tag that states another way of storing the weights, or a skill the pack does not have, is a false label
+    // (CWE-345). A package from before CSH-34 or CSH-36 has no such tag, which is fine.
+    with_file_tags(m.kind, &m.tags, &kr)?;
     // SECURITY: the publisher's signature covers the folder, not the truth of it: every proof record has to be about a
     // file of this package (CWE-345).
     crate::proof::check_links(m.kind, &m.files, &kr.proofs)
@@ -807,7 +816,8 @@ mod tests {
         assert_eq!(pack("c", &["quant-q4-k-m"]).unwrap_err(), "wrong_quant_tag");
         // Another kind keeps its tags: the words mean nothing there.
         let t = ["quant-q4-k-m".to_string()];
-        assert_eq!(with_quant_tag(Kind::Prompt, &t, None).unwrap(), t);
+        let none = KindReport::default();
+        assert_eq!(with_file_tags(Kind::Prompt, &t, &none).unwrap(), t);
         // A signed false label does not install.
         let car = work.join("a.car");
         export_car(&work.join("a"), &s.root, &car).unwrap();
@@ -822,6 +832,36 @@ mod tests {
         let bad = install_as("quant-q4-k-m", "x");
         assert_eq!(bad, Err("wrong_quant_tag".into()));
         assert_eq!(install_as("old-package", "y"), Ok(()));
+    }
+
+    /// CSH-36: a pack package gets a tag for every word of its signed skills; a tag for another skill is refused.
+    #[test]
+    fn a_pack_is_tagged_with_what_its_skills_do() {
+        let v: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../nexus-database/crates/nxdb/tests/data/enw29-intent-pack-vectors.json"
+        ))
+        .unwrap();
+        let src = tmp("can");
+        std::fs::write(src.join("ed.nxemb"), v["pack"].to_string()).unwrap();
+        let work = tmp("canw");
+        for kind in [Kind::EmbodiedPack, Kind::NxdbPack] {
+            let pack = |n: &str, tags: &[&str]| {
+                let mut o = opts(kind);
+                o.tags = tags.iter().map(|t| t.to_string()).collect();
+                stage(&src, &work.join(format!("{}-{n}", kind.as_str())), &o)
+            };
+            let s = pack("a", &["demo", "can-opener"]).unwrap();
+            assert_eq!(s.manifest.tags, ["demo", "can-opener", "can-create-file"]);
+            assert_eq!(pack("b", &["can-print"]).unwrap_err(), "wrong_can_tag");
+        }
+        // Full: the publisher's own tags stay.
+        let found = KindReport {
+            can_tags: vec!["can-print".into(), "can-read".into()],
+            ..Default::default()
+        };
+        let many: Vec<String> = (0..15).map(|i| format!("t{i}")).collect();
+        let out = with_file_tags(Kind::NxdbPack, &many, &found).unwrap();
+        assert_eq!((out.len(), out[15].as_str()), (16, "can-print"));
     }
 
     #[test]

@@ -172,6 +172,7 @@ const REFUSED: [RegExp, string][] = [
   [/collection_in_collection/, "A collection cannot hold another collection. Add its items instead."],
   [/bad_collection/, "The list of items is not valid. Use one item address per line, each only once, and short plain notes."],
   [/^not_listed/, "One of these addresses is not listed on this computer. Ask your hub for news, or check the address."],
+  [/wrong_can_tag/, "A tag that starts with can- names a skill that this pack does not have. Remove it; NEXUS adds the right ones."],
   [/wrong_quant_tag/, "A tag names another way of storing the weights than the model file has. Remove the tag that starts with quant-; NEXUS adds the right one."],
   [/source_too_wide/, "This is your home folder, or contains it. Pick the folder that holds only what you want to share."],
   [/source_is_link/, "This folder is a link. Enter the real folder."],

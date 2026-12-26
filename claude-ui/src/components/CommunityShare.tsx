@@ -27,7 +27,7 @@ import { useBridge, asLoad } from "../lib/bridge-context";
 import { manifestSummary, parseDetail, parseSearch, parseShareStatus, seedProblem, MAX_MANIFEST_CHARS } from "../lib/communityShare";
 import { hubReady, hubRefusal, parseHubStatus } from "../lib/communityHub";
 import { parseIpfs, publishRefusal } from "../lib/communityPublish";
-import { formatBytes, SHARE_KINDS, type Listing } from "../lib/sharePreview";
+import { formatBytes, PACK_SKILLS, SHARE_KINDS, type Listing } from "../lib/sharePreview";
 import { activeFilterCount, NO_FILTERS, searchArgs, SIZE_CAPS, SORTS, type SearchFilters, type SortChoice } from "../lib/shareFit";
 import { CommunityHub } from "./CommunityHub";
 import { CommunityItems } from "./CommunityItems";
@@ -258,6 +258,14 @@ export function CommunityShare() {
                   value={String(filters.maxBytes)}
                   onChange={(e) => setFilter("maxBytes", Number(e.target.value))}
                   options={SIZE_CAPS.map((o) => ({ value: String(o.value), label: o.label }))}
+                />
+              </Field>
+              <Field label="What a pack can do" hint="Embodied and NXDB packs whose publisher named the skill. NEXUS checks it against the pack.">
+                <Select
+                  aria-label="What a pack can do"
+                  value={filters.skill}
+                  onChange={(e) => setFilter("skill", e.target.value)}
+                  options={[{ value: "", label: "Anything" }, ...PACK_SKILLS.map((s) => ({ value: s.tag, label: s.label }))]}
                 />
               </Field>
               <Field label="Licence" hint="An SPDX name such as MIT or Apache-2.0. Empty means any.">

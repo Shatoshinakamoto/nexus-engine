@@ -118,6 +118,72 @@ fn parse_skill_body(body: &serde_json::Value) -> Result<SkillExportBody, EmbErro
     serde_json::from_value(body.clone()).map_err(|_| EmbError("bad_export"))
 }
 
+/// Reads an exported skill and checks everything that needs no atlas: digest, kind, name, intent word and sizes.
+///
+/// Errors: `bad_export`, `digest_mismatch`, `bad_name`, `bad_intent`, `too_long`.
+fn checked_body(v: &serde_json::Value) -> Result<SkillExportBody, EmbError> {
+    let body = v.get("skill").ok_or(EmbError("bad_export"))?;
+    let want = v
+        .get("sha256")
+        .and_then(|d| d.as_str())
+        .ok_or(EmbError("bad_export"))?;
+    // Re-serialise through a typed struct so key order and fields are canonical before hashing.
+    let b = parse_skill_body(body)?;
+    let mut canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
+        "goal_state": b.goal_state, "steps": b.steps, "params": b.params});
+    // SECURITY: the tag is covered by the digest when present (CWE-345).
+    if let Some(i) = &b.intent {
+        canon["intent"] = serde_json::Value::from(i.as_str());
+    }
+    if sha256_hex(canon.to_string().as_bytes()) != want {
+        return Err(EmbError("digest_mismatch"));
+    }
+    if b.kind != EXPORT_KIND || b.steps.is_empty() {
+        return Err(EmbError("bad_export"));
+    }
+    check_name(&b.name)?;
+    check_intent(b.intent.as_deref())?;
+    if b.steps.len() > MAX_STEPS || b.params.len() > MAX_PARAMS {
+        return Err(EmbError("too_long"));
+    }
+    Ok(b)
+}
+
+/// The words of [`SKILL_INTENTS`] that the skills of a pack's `skills` segment carry, in the order of the menu.
+///
+/// `segment` is the text of the segment, already checked against the signed head; `apps` are the apps the head names.
+/// A skill without a word, with a wrong digest, with a broken chain of steps, or for another app does not count: an
+/// importer would refuse or skip it too. A segment that is not readable gives no words.
+pub fn segment_intents(segment: &str, apps: &[String]) -> Vec<&'static str> {
+    #[derive(Deserialize)]
+    struct Segment {
+        skills: Vec<serde_json::Value>,
+    }
+    let Ok(s) = serde_json::from_str::<Segment>(segment) else {
+        return Vec::new();
+    };
+    let mut found = std::collections::BTreeSet::new();
+    // SECURITY: the count is capped like an import (CWE-400).
+    for v in s.skills.iter().take(crate::pack::MAX_PACK_SKILLS) {
+        let Ok(b) = checked_body(v) else { continue };
+        let linked = b
+            .steps
+            .windows(2)
+            .all(|w| w[0].expect_to == w[1].expect_from)
+            && b.steps.first().map(|s| &s.expect_from) == Some(&b.start_state)
+            && b.steps.last().map(|s| &s.expect_to) == Some(&b.goal_state)
+            && b.steps.iter().all(|s| s.action.key().is_ok());
+        if let (true, true, Some(i)) = (linked, apps.contains(&b.app), b.intent) {
+            found.insert(i);
+        }
+    }
+    SKILL_INTENTS
+        .iter()
+        .copied()
+        .filter(|w| found.contains(*w))
+        .collect()
+}
+
 /// A compiled skill.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Skill {
@@ -607,30 +673,7 @@ impl SkillLibrary {
     ///
     /// Errors: `bad_export`, `digest_mismatch`, `unknown_state`, `skill_exists`, `bad_name`, `too_long`.
     pub fn import(&self, atlas: &Atlas, v: &serde_json::Value) -> Result<String, EmbError> {
-        let body = v.get("skill").ok_or(EmbError("bad_export"))?;
-        let want = v
-            .get("sha256")
-            .and_then(|d| d.as_str())
-            .ok_or(EmbError("bad_export"))?;
-        // Re-serialise through a typed struct so key order and fields are canonical before hashing.
-        let b = parse_skill_body(body)?;
-        let mut canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
-            "goal_state": b.goal_state, "steps": b.steps, "params": b.params});
-        // SECURITY: the tag is covered by the digest when present (CWE-345).
-        if let Some(i) = &b.intent {
-            canon["intent"] = serde_json::Value::from(i.as_str());
-        }
-        if sha256_hex(canon.to_string().as_bytes()) != want {
-            return Err(EmbError("digest_mismatch"));
-        }
-        if b.kind != EXPORT_KIND || b.steps.is_empty() {
-            return Err(EmbError("bad_export"));
-        }
-        check_name(&b.name)?;
-        check_intent(b.intent.as_deref())?;
-        if b.steps.len() > MAX_STEPS || b.params.len() > MAX_PARAMS {
-            return Err(EmbError("too_long"));
-        }
+        let b = checked_body(v)?;
         if self.get(&b.name)?.is_some() {
             return Err(EmbError("skill_exists"));
         }
