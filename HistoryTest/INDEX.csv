@@ -2956,3 +2956,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_225301Z_claude-ui_a568cb7,2026-12-26T22:53:01Z,claude-ui,a568cb7,,cloud container,fail,911,2,2,Interface tests
 2026-12-26_225335Z_claude-ui_a568cb7,2026-12-26T22:53:35Z,claude-ui,a568cb7,,cloud container,pass,,,,"Browser test, four parts"
 2026-12-26_225446Z_claude-ui_a568cb7,2026-12-26T22:54:46Z,claude-ui,a568cb7,,cloud container,pass,,,,Keyboard walk
+2026-12-26_225640Z_claude-ui_46fad5e,2026-12-26T22:56:40Z,claude-ui,46fad5e,,cloud container,pass,913,0,2,Interface tests after the merge
+2026-12-26_225712Z_e2e_46fad5e,2026-12-26T22:57:12Z,e2e,46fad5e,,cloud container,fail,,,,End-to-end tiers 1 and 2 after the merge
+2026-12-26_225756Z_runtime_46fad5e,2026-12-26T22:57:56Z,runtime,46fad5e,,cloud container,pass,2238,0,13,"Format, lint and runtime tests after the merge"
+2026-12-26_231136Z_e2e_46fad5e,2026-12-26T23:11:36Z,e2e,46fad5e,,cloud container,fail,,,,End-to-end tiers 1 and 2 with built programs
+2026-12-26_231730Z_e2e_46fad5e,2026-12-26T23:17:30Z,e2e,46fad5e,,cloud container,pass,,,,End-to-end tiers 1 and 2 with the Python libraries
