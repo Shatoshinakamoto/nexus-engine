@@ -2845,3 +2845,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_170159Z_desktop_2421b5a,2026-12-26T17:01:59Z,desktop,2421b5a,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
 2026-12-26_170159Z_distil_2421b5a,2026-12-26T17:01:59Z,distil,2421b5a,,cloud container,pass,103,0,0,"Distillation and LoRA records: repeat, effect, share"
 2026-12-26_170654Z_e2e_2421b5a,2026-12-26T17:06:54Z,e2e,2421b5a,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
+2026-12-26_171343Z_distil_e98924c,2026-12-26T17:13:43Z,distil,e98924c,,cloud container,pass,103,0,0,"Distillation and LoRA records: repeat, effect, share"
+2026-12-26_171345Z_e2e_e98924c,2026-12-26T17:13:45Z,e2e,e98924c,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
+2026-12-26_171409Z_lora-service_e98924c,2026-12-26T17:14:09Z,lora-service,e98924c,,cloud container,invalid,,,,"INVALID (The system stopped the compiler (signal 9, out of memory: two compilers of about 5 GB each beside a running benchmark). No test ran. Repeated with one compiler at a time: 2026-12-26_172244Z_l"
+2026-12-26_171615Z_desktop_e98924c,2026-12-26T17:16:15Z,desktop,e98924c,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
+2026-12-26_171842Z_lint_e98924c,2026-12-26T17:18:42Z,lint,e98924c,,cloud container,pass,,,,Format and clippy for the whole workspace
+2026-12-26_172244Z_lora-service_e98924c,2026-12-26T17:22:44Z,lora-service,e98924c,,cloud container,pass,1878,0,13,"nexus-runtime: lessons inside the server, second provider, compared adapters"

@@ -7,7 +7,10 @@
 - **Why it is secure now:** the draw is the requester's own signature over the result's content id, so a provider cannot know whether it is checked. The machine that trained first never gets the second job. `agrees`, `better` and `improved` have to follow from the signed numbers, or the record is not valid. A disagreement blames nobody, stops sharing and takes the job out of both standings. Runs with an adapter carry the adapter's own id, so they never raise the plain model's score. The files in a shared folder are hashed while they are copied. Lessons are off without a configuration file; a missing or broken file counts as off, also during a lesson. The route needs the management token to change anything, accepts only a level or one step now, and answers without any path; in NEXUS Desktop a system dialog asks first (NIST AC-3, AC-6, CWE-862, CWE-915). One training runs at a time, a lesson waits while requests run, and an error ends the tries of that day (CWE-400). A level change is a security event (NIST AU-2).
 - **Accepted risks:** the repeat is a sample. Two machines of one person can agree on a wrong adapter. A hidden trigger that is in the ordered data itself is not found. The warning about training text is a warning: no test can show that an adapter gives nothing away.
 - **Dependencies:** none added or raised.
-- **Verification:** @@RUNS@@
+- **Verification:** 1,878 `nexus-runtime` tests ([`2026-12-26_172244Z_lora-service_e98924c`](../HistoryTest/runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md)), 103 `nexus-distil` tests
+  ([`2026-12-26_171343Z_distil_e98924c`](../HistoryTest/runs/2026-12-26_171343Z_distil_e98924c/RUN.md)), the desktop core and pages ([`2026-12-26_171615Z_desktop_e98924c`](../HistoryTest/runs/2026-12-26_171615Z_desktop_e98924c/RUN.md)), the
+  end-to-end and documentation checks ([`2026-12-26_171345Z_e2e_e98924c`](../HistoryTest/runs/2026-12-26_171345Z_e2e_e98924c/RUN.md)), format and lint
+  ([`2026-12-26_171842Z_lint_e98924c`](../HistoryTest/runs/2026-12-26_171842Z_lint_e98924c/RUN.md)): all passed.
 
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
 - **Type:** patch

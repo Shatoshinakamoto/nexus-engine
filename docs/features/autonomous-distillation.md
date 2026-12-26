@@ -249,3 +249,6 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | [2026-12-22_102700Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102700Z_distil_b815739/RUN.md) | 9 unit tests in the runtime on the merge of main |
 | [2026-12-22_164448Z_runtime_2b99292](../../HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) | The minutes of a day: an unfinished lesson counts, the file survives a killed program, a damaged file stops the step |
 | [2026-12-22_184833Z_runtime_9126202](../../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md) | The minutes again: counted while a model loads, kept for eight days, a damaged file uses up one day only |
+| [2026-12-26_172244Z_lora-service_e98924c](../../HistoryTest/runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) | 1,878 runtime tests with lessons inside the server (DST-7) and `distil-effect` (DST-8), on merged main |
+| [2026-12-26_171343Z_distil_e98924c](../../HistoryTest/runs/2026-12-26_171343Z_distil_e98924c/RUN.md) | 103 crate tests with the effect records and the one rule for "clearly better" |
+| [2026-12-26_171615Z_desktop_e98924c](../../HistoryTest/runs/2026-12-26_171615Z_desktop_e98924c/RUN.md) | The desktop card for lessons: core, page and parity tests |

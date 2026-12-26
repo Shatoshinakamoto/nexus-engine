@@ -242,5 +242,8 @@ far more questions ([sample sizes](../commands/nexus-distil.md)) and a longer tr
 | [`2026-12-26_145318Z_runtime_6bc547f`](../../HistoryTest/runs/2026-12-26_145318Z_runtime_6bc547f/RUN.md) | The 5 real-model tests again, with their models | 5 passed, 0 failed |
 | [`2026-12-26_142415Z_distil_e692ed2`](../../HistoryTest/runs/2026-12-26_142415Z_distil_e692ed2/RUN.md) | The `nexus-distil` package: claims, choice, offers, hand-over, records | 86 passed, 0 failed |
 | [`2026-12-26_134000Z_distil_fcc3447`](../../HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447/RUN.md) | The `nexus-distil` package on the owner's Windows PC, one state earlier (before the offer for a training board) | 74 passed, 0 failed |
+| [`2026-12-26_172244Z_lora-service_e98924c`](../../HistoryTest/runs/2026-12-26_172244Z_lora-service_e98924c/RUN.md) | `nexus-runtime` with `lora-compare` and the repeat of a job (LTS-7) | 1,878 passed, 0 failed, 13 need a real model or a PC |
+| [`2026-12-26_171343Z_distil_e98924c`](../../HistoryTest/runs/2026-12-26_171343Z_distil_e98924c/RUN.md) | `nexus-distil` with `repeat` and `share` (LTS-5, LTS-7) | 103 passed, 0 failed |
 
-Marked invalid: [`2026-12-26_135908Z_runtime_b736f35`](../../HistoryTest/runs/2026-12-26_135908Z_runtime_b736f35/RUN.md). The disk was full while the tests were built; no test ran.
+Marked invalid: [`2026-12-26_135908Z_runtime_b736f35`](../../HistoryTest/runs/2026-12-26_135908Z_runtime_b736f35/RUN.md). The disk was full while the tests were built; no test ran. And [`2026-12-26_171409Z_lora-service_e98924c`](../../HistoryTest/runs/2026-12-26_171409Z_lora-service_e98924c/RUN.md): the
+compiler ran out of memory; no test ran.
