@@ -76,6 +76,8 @@ answers. NEXUS Desktop shows what it does ([inside the server](../commands/disti
 **Ledger.** Every signer keeps one chain of records. Machines exchange records in any order and end with the same state,
 [by themselves](training-record-swarm.md) when you turn that on.
 Two records at the same place in a chain prove that a signer rewrote history; that signer stops counting.
+A machine that joined later sees only one version. For that case `p2pwitness` of nexus-p2p-network can put the newest records of
+all chains into a public log that only grows (their SHA-256 only); a chain written anew afterwards no longer fits the proof.
 
 ## How it is secure
 
