@@ -1,0 +1,11 @@
+id: 2026-12-26_173715Z_runtime_b398c9f
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 1854
+failed: 6
+skipped: 13
+count_unit: tests
+exit_code: 1
+duration_s: 618.2
+commit: b398c9f5902bbb177d467ef0d7e0d6b61c11c70d
+machine: cloud

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e84ecd62d658687a989190ac987d5fe1758eae71f6b2283cf2b5b1a4c2ea627",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "c06ad11e8fd79b344ea9acd51385c857afb66d143224da7f76175bc2b52581b1",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "0a56ec84662d991eb0ac005bde106a66ea38d7be98a1283a3e0cc77e39d96644",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "b6935e792b7931a335173be2b0b3d4ca549244c713f7ce8722b84d1666b0b484",
+   "size": 1813
+  },
+  "results/summary.txt": {
+   "sha256": "3411e25859723de036fe65bb9031d9e4c2ad0945f384488b6a5d65177a12a110",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb70aa968db57b0fdac82aecef0e470a7af2f29f58de4b1f505a604cdc1edc99",
+  "run_id": "2026-12-26_175747Z_e2e_a6430bb"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a6430bb76db4a9d813401f492e1becf0f66c94db",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T17:59:14Z",
+  "dirty": false,
+  "duration_s": 148.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_175914Z_runtime_a6430bb",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The two runtime test files that stopped for lack of disk, again",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

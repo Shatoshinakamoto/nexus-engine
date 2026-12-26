@@ -2864,3 +2864,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_164825Z_e2e_fdc75c2,2026-12-26T16:48:25Z,e2e,fdc75c2,,cloud container,pass,,,,End-to-end tiers 1 and 2 after merging main
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
+2026-12-26_173334Z_claude-ui_b398c9f,2026-12-26T17:33:34Z,claude-ui,b398c9f,,cloud container,pass,864,0,2,Interface: unit tests
+2026-12-26_173406Z_claude-ui_b398c9f,2026-12-26T17:34:06Z,claude-ui,b398c9f,,cloud container,pass,,,,"NEXUS Desktop in the browser: projects, photos, memory"
+2026-12-26_173511Z_claude-rust_b398c9f,2026-12-26T17:35:11Z,claude-rust,b398c9f,,cloud container,pass,51,0,0,NEXUS Desktop CI job
+2026-12-26_173715Z_runtime_b398c9f,2026-12-26T17:37:15Z,runtime,b398c9f,,cloud container,fail,1854,6,13,Runtime and proxy after merging main
+2026-12-26_175500Z_claude-ui_a6430bb,2026-12-26T17:55:00Z,claude-ui,a6430bb,,cloud container,pass,868,0,2,Interface unit tests
+2026-12-26_175540Z_claude-ui_a6430bb,2026-12-26T17:55:40Z,claude-ui,a6430bb,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_175658Z_claude-rust_a6430bb,2026-12-26T17:56:58Z,claude-rust,a6430bb,,cloud container,pass,51,0,0,NEXUS Desktop CI job
+2026-12-26_175747Z_e2e_a6430bb,2026-12-26T17:57:47Z,e2e,a6430bb,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_175914Z_runtime_a6430bb,2026-12-26T17:59:14Z,runtime,a6430bb,,cloud container,pass,5,0,0,"The two runtime test files that stopped for lack of disk, again"
+2026-12-26_180152Z_runtime_a6430bb,2026-12-26T18:01:52Z,runtime,a6430bb,,cloud container,pass,66,0,3,runtime_integration again with enough free disk

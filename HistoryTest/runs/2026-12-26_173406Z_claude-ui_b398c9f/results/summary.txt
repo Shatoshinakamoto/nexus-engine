@@ -1,0 +1,11 @@
+id: 2026-12-26_173406Z_claude-ui_b398c9f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 54.8
+commit: b398c9f5902bbb177d467ef0d7e0d6b61c11c70d
+machine: cloud

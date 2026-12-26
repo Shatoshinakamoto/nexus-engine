@@ -93,4 +93,4 @@ None added, so there was nothing new to check for CVEs.
 
 `own-agents`, `views-bridge` and `text-box-gate` in `claude-ui/tests`; `own_agents`, `schedule`, `schedule_bridge` and `bridge` in
 `claude-rust/core`. `claude-rust/parity/schedule-example.json` holds the shell, the demo and the screen to the same names.
-RUNS
+Runs: [interface tests](../../HistoryTest/runs/2026-12-26_175500Z_claude-ui_a6430bb/RUN.md), [browser test, four parts](../../HistoryTest/runs/2026-12-26_175540Z_claude-ui_a6430bb/RUN.md), [desktop CI job](../../HistoryTest/runs/2026-12-26_175658Z_claude-rust_a6430bb/RUN.md), [runtime and proxy (six tests stopped for lack of disk)](../../HistoryTest/runs/2026-12-26_173715Z_runtime_b398c9f/RUN.md), [those three files again, all passed (1)](../../HistoryTest/runs/2026-12-26_175914Z_runtime_a6430bb/RUN.md), [(2)](../../HistoryTest/runs/2026-12-26_180152Z_runtime_a6430bb/RUN.md), [end-to-end tiers](../../HistoryTest/runs/2026-12-26_175747Z_e2e_a6430bb/RUN.md).

@@ -82,4 +82,4 @@ No program library was added, so there was nothing new to check for CVEs. One mo
 ## 8. Test evidence
 
 Unit tests: `chat-projects`, `photos`, `gallery`, `endpoints` in `claude-ui/tests`; `claude-rust/core` with the fixtures that compare both
-languages. Browser: `npm run ui-smoke`. RUNS
+languages. Browser: `npm run ui-smoke`. Runs: [interface tests](../../HistoryTest/runs/2026-12-26_175500Z_claude-ui_a6430bb/RUN.md), [browser test, four parts](../../HistoryTest/runs/2026-12-26_175540Z_claude-ui_a6430bb/RUN.md), [desktop CI job](../../HistoryTest/runs/2026-12-26_175658Z_claude-rust_a6430bb/RUN.md), [runtime and proxy (six tests stopped for lack of disk)](../../HistoryTest/runs/2026-12-26_173715Z_runtime_b398c9f/RUN.md), [those three files again, all passed (1)](../../HistoryTest/runs/2026-12-26_175914Z_runtime_a6430bb/RUN.md), [(2)](../../HistoryTest/runs/2026-12-26_180152Z_runtime_a6430bb/RUN.md), [end-to-end tiers](../../HistoryTest/runs/2026-12-26_175747Z_e2e_a6430bb/RUN.md).
