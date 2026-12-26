@@ -437,6 +437,7 @@ impl Scratch {
             SEQ.fetch_add(1, Ordering::Relaxed)
         );
         let dir = std::env::temp_dir().join(name);
+        #[cfg_attr(not(unix), allow(unused_mut))] // only Unix sets a mode below
         let mut b = fs::DirBuilder::new();
         // SECURITY: `create` fails when the name exists, so a folder prepared by someone else is never used (CWE-377);
         // other accounts cannot read the scanner's output (CWE-732).
