@@ -6,7 +6,7 @@
 - **What changed:** agents claim paths before they write; a file is read again right before the write; each model call of a budgeted run is reserved first; child processes inherit the budget.
 - **Why it is secure now:** claims and reservations are checked and saved in one step under an operating-system lock; the holder of a lock comes from how the program was started and never from model text; only the person unlocks, extends and resumes, in the window through a native dialog; a table or ledger that cannot be read stops writes or model calls. This describes controls. It is not a claim of compliance, which needs a formal assessment.
 - **Accepted risks:** path locks are advisory: commands, editors and other programs do not ask. A budget limits NEXUS programs, not a command that the person approves. Tokens can end a little over the limit. After a holder of the shared store lock hangs for more than 30 seconds another program takes the lock over (as in all Develop stores).
-- **Verification:** EVIDENCE_PLACEHOLDER. Windows is not checked yet (SHP-PC-E1, SHP-PC-E14).
+- **Verification:** `HistoryTest/runs/2026-12-26_142219Z_claude-rust_cd9490f` (pass, Linux): 771 Rust tests, 740 UI tests and 16 checks of the work loop script, among them real processes that claim and spend at the same time. Windows is not checked yet (SHP-PC-E1, SHP-PC-E14).
 
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)

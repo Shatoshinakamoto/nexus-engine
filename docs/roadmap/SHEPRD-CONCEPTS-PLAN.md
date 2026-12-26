@@ -248,6 +248,7 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-26: SHP-1 and SHP-14 engine halves built in nexus-engine (`claude-rust/core/src/path_locks.rs`,
   `task_budget.rs`), written new, and used by the command line and the desktop; see `docs/features/agent-path-locks.md`
   and `docs/features/task-budgets.md`. Tested on Linux with real processes and a fake model server; Windows not yet.
+  Run `2026-12-26_142219Z_claude-rust_cd9490f` (pass).
 
 ## 7. PC checks
 

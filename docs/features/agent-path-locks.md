@@ -114,4 +114,7 @@ No new ones. `serde_json` and `sha2` were in the crate already.
 
 ## 8. Test evidence
 
-EVIDENCE_PLACEHOLDER
+Run [`2026-12-26_142219Z_claude-rust_cd9490f`](../../HistoryTest/runs/2026-12-26_142219Z_claude-rust_cd9490f/RUN.md) (Linux, pass): the unit tests of
+`path_locks`, `guards_cli`, `agent_cli`, `work_loop` and the bridge, and `core/tests/guard_rails_cli.rs`, which starts
+the real programs: six processes that claim one path at the same time, a forged holder, path escapes, a deadlock
+attempt, a run that is killed while it holds a lock, and a damaged table.

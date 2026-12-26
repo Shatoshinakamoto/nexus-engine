@@ -118,4 +118,7 @@ No new ones. `serde`, `serde_json` and `getrandom` (ids) were in the crate alrea
 
 ## 8. Test evidence
 
-EVIDENCE_PLACEHOLDER
+Run [`2026-12-26_142219Z_claude-rust_cd9490f`](../../HistoryTest/runs/2026-12-26_142219Z_claude-rust_cd9490f/RUN.md) (Linux, pass): the unit tests of
+`task_budget`, `guards_cli`, `agent_cli` and the bridge, and `core/tests/guard_rails_cli.rs`, which starts the real
+programs against a fake model server: stop, extend and resume; a nested run that asks for its own budget; four
+processes on one budget of seven turns; refused, broken and killed calls; a time limit; `work` and `runner`.

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a6fb193e309c61632bbbd9d0665479fdd0805c56d0a7ce14c59827de2fc14109",
+   "size": 1998
+  },
+  "artifacts/guards-check.sh": {
+   "sha256": "d96d574cd5bfe26c116a477fa74208c753ee9be32ed9c861fdbfb513a22321fb",
+   "size": 691
+  },
+  "command.txt": {
+   "sha256": "dc26d93b8888c5347e17557c320b36a1f4e61ef9fc0d35622e80152e15291744",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "a314115df8b3a9c809f34de2ee2dde5f2c55b30407e66a7f38007cc8ca03f9a6",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "a9499e3b2be50e75b9603a64a5c31a93db12d36d6272a9f954633dc0c6c65f8f",
+   "size": 277812
+  },
+  "results/summary.txt": {
+   "sha256": "c19e245732a35c3133d202a2ddd6412117dbf1849d3d752e5827a23d224a5674",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/shp-eng-guards",
+  "collected_utc": "",
+  "commit": "cd9490f9bbc8af317634d11b7b58e193e913d078",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:22:19Z",
+  "dirty": false,
+  "duration_s": 157.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142219Z_claude-rust_cd9490f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1527,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "SHP-1 and SHP-14 engine half",
+  "shortened_logs": [],
+  "skipped": 23,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Agent path locks and task budgets (SHP-1, SHP-14)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

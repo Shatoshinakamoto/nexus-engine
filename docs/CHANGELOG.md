@@ -15,7 +15,7 @@
 - `nexus` reads a file again after you said yes to a change. If someone changed it meanwhile, nothing is written.
 - A save in the window of a file that an agent has locked is refused with the holder's name (`E_PATH_LOCKED`).
 
-EVIDENCE_PLACEHOLDER
+Run: [`2026-12-26_142219Z_claude-rust_cd9490f`](../HistoryTest/runs/2026-12-26_142219Z_claude-rust_cd9490f/RUN.md) (pass, Linux).
 
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
