@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; npm --prefix claude-ui run typecheck; npm --prefix claude-ui test; npm --prefix claude-ui run check:i18n; claude-ui/node_modules/.bin/tsx claude-rust/parity/generate-fixtures.ts --check; npm --prefix claude-rust test; cd claude-rust; cargo test --locked -p claude-rust-core

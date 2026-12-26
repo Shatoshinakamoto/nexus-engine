@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; python3 tests/e2e/run_e2e.py --tier 1; python3 tests/e2e/run_e2e.py --tier 2; python3 -m unittest discover -s tests -p 'test_*.py'; python3 scripts/coverage-audit.py --check; python3 scripts/verify-fourth-mode-checklist.py; python3 -I scripts/master-roadmap-inventory.py --check; python3 -I scripts/master-roadmap-check.py; python3 -I scripts/check_local_http.py; python3 -I scripts/mend_conflicts.py --check
