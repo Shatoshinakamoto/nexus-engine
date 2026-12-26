@@ -234,6 +234,97 @@ pub fn read_gguf(path: &Path) -> Result<Header, String> {
     Ok(out)
 }
 
+/// Adds the number of weights per stored type in `h` to `out`. Only matrices count: norms and biases stay unquantised
+/// in every file.
+pub fn count_types(h: &Header, out: &mut BTreeMap<String, u64>) {
+    for t in h.tensors.values().filter(|t| t.shape.len() > 1) {
+        // SECURITY: sizes in an untrusted header can be huge, so nothing here may overflow (CWE-190).
+        let n = t.shape.iter().fold(1u64, |a, b| a.saturating_mul(*b));
+        let e = out.entry(t.dtype.clone()).or_default();
+        *e = e.saturating_add(n);
+    }
+}
+
+/// The GGML tensor types that a model's weights can have, with their names (`ggml.h`; the same table as
+/// `nexus_detect::gguf::ggml_type_name`).
+const GGML_TYPES: [(u32, &str); 24] = [
+    (0, "F32"),
+    (1, "F16"),
+    (2, "Q4_0"),
+    (3, "Q4_1"),
+    (6, "Q5_0"),
+    (7, "Q5_1"),
+    (8, "Q8_0"),
+    (10, "Q2_K"),
+    (11, "Q3_K"),
+    (12, "Q4_K"),
+    (13, "Q5_K"),
+    (14, "Q6_K"),
+    (16, "IQ2_XXS"),
+    (17, "IQ2_XS"),
+    (18, "IQ3_XXS"),
+    (19, "IQ1_S"),
+    (20, "IQ4_NL"),
+    (21, "IQ3_S"),
+    (22, "IQ2_S"),
+    (23, "IQ4_XS"),
+    (29, "IQ1_M"),
+    (30, "BF16"),
+    (34, "TQ1_0"),
+    (35, "TQ2_0"),
+];
+
+/// The mixes whose name says more than the type of most weights: `general.file_type` (`llama_ftype` in `llama.h`), the
+/// name people know, and the type that most weights must then have.
+const GGUF_MIXES: [(u32, &str, &str); 11] = [
+    (11, "Q3_K_S", "Q3_K"),
+    (12, "Q3_K_M", "Q3_K"),
+    (13, "Q3_K_L", "Q3_K"),
+    (14, "Q4_K_S", "Q4_K"),
+    (15, "Q4_K_M", "Q4_K"),
+    (16, "Q5_K_S", "Q5_K"),
+    (17, "Q5_K_M", "Q5_K"),
+    (21, "Q2_K_S", "Q2_K"),
+    (22, "IQ3_XS", "IQ3_S"),
+    (27, "IQ3_M", "IQ3_S"),
+    (29, "IQ2_M", "IQ2_S"),
+];
+
+/// The name of the way most weights are stored, from the counts of [`count_types`] and GGUF's `general.file_type`.
+/// `None` for no weights and for types without a common name.
+///
+/// # Security
+/// The file type is only a label in the file; it counts only when most weights really have the type it stands for
+/// (CWE-345).
+pub fn quant_name(types: &BTreeMap<String, u64>, file_type: Option<u32>) -> Option<String> {
+    let (most, _) = types.iter().max_by_key(|(_, n)| **n)?;
+    let Some(id) = most.strip_prefix("ggml:") else {
+        // Safetensors names its types itself; other ones (`U8` of a packed model) say nothing useful.
+        return matches!(most.as_str(), "F32" | "F16" | "BF16").then(|| most.clone());
+    };
+    let id: u32 = id.parse().ok()?;
+    let name = GGML_TYPES.iter().find(|t| t.0 == id)?.1;
+    let mix = GGUF_MIXES
+        .iter()
+        .find(|m| Some(m.0) == file_type && m.2 == name);
+    Some(mix.map_or(name, |m| m.1).to_string())
+}
+
+/// The search tag of a stored type: `quant-q4-k-m` for `Q4_K_M` (CSH-34).
+pub fn quant_tag(name: &str) -> String {
+    format!("quant-{}", name.to_ascii_lowercase().replace('_', "-"))
+}
+
+/// True for a tag that says how a model is stored, right or wrong. Another tag that begins with `quant-` is the
+/// publisher's own word.
+pub fn is_quant_tag(tag: &str) -> bool {
+    GGML_TYPES
+        .iter()
+        .map(|t| t.1)
+        .chain(GGUF_MIXES.iter().map(|m| m.1))
+        .any(|n| quant_tag(n) == tag)
+}
+
 /// Maps a layer weight name (without `.weight`) to one common naming, so HF and GGUF names compare.
 ///
 /// HF `...layers.N.self_attn.q_proj` -> `blk.N.attn_q`; GGUF names stay as they are. Names that match neither
@@ -417,5 +508,54 @@ mod tests {
         std::fs::write(&p, b).unwrap();
         assert!(read_safetensors(&p).is_err());
         std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// CSH-34: the name comes from the weights; the file's own label only refines it.
+    #[test]
+    fn a_quant_is_named_after_most_of_the_weights() {
+        let t = |v: &[(&str, u64)]| -> BTreeMap<String, u64> {
+            v.iter().map(|(k, n)| (k.to_string(), *n)).collect()
+        };
+        let q4 = t(&[("ggml:12", 900), ("ggml:14", 100), ("ggml:0", 5)]);
+        let name = |ty: &BTreeMap<String, u64>, f| quant_name(ty, f).unwrap_or_default();
+        assert_eq!(name(&q4, Some(15)), "Q4_K_M");
+        assert_eq!(name(&q4, None), "Q4_K");
+        // A file that calls itself Q8_0 or Q5_K_M is still named after its weights.
+        assert_eq!(name(&q4, Some(7)), "Q4_K");
+        assert_eq!(name(&q4, Some(17)), "Q4_K");
+        assert_eq!(name(&t(&[("ggml:8", 9)]), Some(7)), "Q8_0");
+        assert_eq!(name(&t(&[("BF16", 9), ("F32", 1)]), None), "BF16");
+        for none in [
+            t(&[]),
+            t(&[("U8", 1)]),
+            t(&[("ggml:99", 1)]),
+            t(&[("ggml:x", 1)]),
+        ] {
+            assert_eq!(quant_name(&none, Some(15)), None);
+        }
+        assert_eq!(quant_tag("Q4_K_M"), "quant-q4-k-m");
+        assert!(is_quant_tag("quant-q4-k-m") && is_quant_tag("quant-bf16"));
+        assert!(!is_quant_tag("quant-aware") && !is_quant_tag("q4-k-m"));
+        // Every tag is one the manifest takes.
+        assert!(GGML_TYPES
+            .iter()
+            .all(|t| crate::manifest::slug_ok(&quant_tag(t.1), 32)));
+        let mut h = Header::default();
+        let huge = TensorInfo {
+            dtype: "F16".into(),
+            shape: vec![u64::MAX, u64::MAX],
+        };
+        h.tensors.insert("a".into(), huge.clone());
+        h.tensors.insert("b".into(), huge);
+        h.tensors.insert(
+            "norm".into(),
+            TensorInfo {
+                dtype: "F32".into(),
+                shape: vec![7],
+            },
+        );
+        let mut out = BTreeMap::new();
+        count_types(&h, &mut out);
+        assert_eq!(out, t(&[("F16", u64::MAX)]));
     }
 }

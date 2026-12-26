@@ -1,0 +1,73 @@
+ok listed sums-1.0.0-a
+ok listed council-1.0.0-a
+nexus share: working; an adapter for a large model can take some minutes
+nexus share: working; an adapter for a large model can take some minutes
+ok nothing newer is listed
+ok listed sums-9.0.0-b
+ok a higher number by another key is no newer version
+ok listed sums-1.1.0-a
+ok listed council-1.1.0-a
+sums 1.0.0 -> 1.1.0  (The sums, skill)
+  what it changes:  nexus share changes bafkreihek5r4byabz2e4rcax55a2hvbv6llg3rygetmczhxykjigdrcfwy
+  get it:           nexus share fetch bafkreifgm4zm4ln4nf4xjkaqymq7jtgbsyqwkazdbfmj6lggh2vnlpcqoa
+council 1.0.0 -> 1.1.0  (The council, quorum)
+  what it changes:  nexus share changes bafkreihg56bz7mzw3trvzuowro74dw76mjrpwjtqdro5voa5fpobv76nqm
+  get it:           nexus share fetch bafkreid5odimiovvsvab2d5lxhp6vredvtraonbcpdcif6iawpmw4rkvcy
+Nothing changes until you choose it.
+ok the skill has a newer version
+ok the quorum has a newer version
+ok the command to get it has its address
+ok scripts read the same as JSON
+ok before the download only names and sizes are known
+ok nothing was fetched by itself
+ok the skill in use is the one that the person chose
+sums: from version 1.0.0 to 1.1.0, signed with the same key.
+! The newer version contains scripts. The version you have does not.
+! The licence changes from MIT to Apache-2.0.
+
+LICENSE has changed: 1 line added, 1 taken out.
+  line 1
+  - MIT License
+  + Apache License 2.0
+
+SKILL.md has changed: 2 lines added, 1 taken out.
+! It has characters that you normally cannot see. They are written here as [U+200B] and the like. A model reads them.
+  line 5
+    # Sums
+    Add the numbers.
+  - Be short.
+  + Show each step.[U+200B]
+    Say the result.
+  + Thank the person.
+
+scripts/add.sh (script) is new: 1 line added, 0 taken out.
+  line 1
+  + echo "$(($1 + $2))"
+
+0 files stay the same.
+Use it instead with: nexus share use bafkreifgm4zm4ln4nf4xjkaqymq7jtgbsyqwkazdbfmj6lggh2vnlpcqoa
+ok the new script is named
+ok the licence is named
+ok characters that nobody can see are named
+ok a line that was taken out
+ok the shown lines turn the old file into the new one
+ok the person changes the quorum they use
+nexus share: working; an adapter for a large model can take some minutes
+nexus share: working; an adapter for a large model can take some minutes
+ok the answer names the kept copy
+ok the newer skill is in the place of the older one
+ok the newer quorum too, and the person's own version is kept
+ok the older version can go
+ok nothing newer is left
+ok the newer skill stays when the older one is removed
+ok the way back
+ok the way back, with its code
+ok another key's package
+ok another key's package, with its code
+ok an item that is not here
+ok an item that is not here, with its code
+ok a path
+ok a path, with its code
+ok no token, no answer
+nexus-share 0.1.0
+PASS

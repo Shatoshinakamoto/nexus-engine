@@ -2824,21 +2824,66 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_134434Z_lora-service_b736f35,2026-12-26T13:44:34Z,lora-service,b736f35,,cloud container,pass,,,,LTS-3/LTS-4 gate: a LoRA job from request to accepted adapter with a real model
 2026-12-26_135903Z_distil_b736f35,2026-12-26T13:59:03Z,distil,b736f35,,cloud container,pass,83,0,0,"nexus-distil: unit and program tests with claims, results, verdicts and the choice of a provider"
 2026-12-26_135908Z_runtime_b736f35,2026-12-26T13:59:08Z,runtime,b736f35,,cloud container,invalid,,,,"INVALID (The container's disk was full while the test programs were linked (No space left on device), so the build ended before any test ran. The run says nothing about the code. The package is tested"
+2026-12-26_141910Z_desktop_5231bc4,2026-12-26T14:19:10Z,desktop,5231bc4,main,cloud container,pass,789,0,2,"Desktop page with My community items: types, build, texts, unit tests (CSH-46, CSH-48)"
+2026-12-26_141940Z_desktop_5231bc4,2026-12-26T14:19:40Z,desktop,5231bc4,main,cloud container,pass,389,0,0,"Desktop page in a real browser, with My community items (CSH-46, CSH-48)"
 2026-12-26_142415Z_distil_e692ed2,2026-12-26T14:24:15Z,distil,e692ed2,,cloud container,pass,86,0,0,nexus-distil: unit and program tests with the provider's offer for a training board
 2026-12-26_142417Z_runtime_e692ed2,2026-12-26T14:24:17Z,runtime,e692ed2,,cloud container,fail,3642,19,122,"nexus-runtime: the whole package with the LoRA provider, requester and offers"
+2026-12-26_142608Z_runtime_5231bc4,2026-12-26T14:26:08Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,1773,0,10,"Runtime library, share routes over HTTP and outgoing-connection audit (CSH-28, 47, 50, 54, 57)"
+2026-12-26_142641Z_share_5231bc4,2026-12-26T14:26:41Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,333,0,0,"Share, bench and distillation record readers (CSH-28, 47, 50, 54, 57)"
+2026-12-26_142722Z_desktop_5231bc4,2026-12-26T14:27:22Z,desktop,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,741,0,20,"Desktop core and terminal program (CSH-28, 47, 50, 54, 57)"
+2026-12-26_143353Z_share_5231bc4,2026-12-26T14:33:53Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,34,0,0,"Signed test records on real programs, with two real lessons and a real benchmark (CSH-28)"
+2026-12-26_143405Z_share_5231bc4,2026-12-26T14:34:05Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,68,0,0,"Hub client against a real hub, with packs, publishers and votes (CSH-10, 18, 37, 43, 50, 54, 57)"
+2026-12-26_143421Z_share_5231bc4,2026-12-26T14:34:21Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,35,0,0,A newer version of an installed item on a real runtime (CSH-47)
+2026-12-26_143426Z_share_5231bc4,2026-12-26T14:34:26Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,198,0,0,"Items in use on a real runtime with three real public adapters, on the merged code (CSH-46, 48, 60)"
+2026-12-26_143748Z_ci_5231bc4,2026-12-26T14:37:48Z,ci,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,335,0,6,"Quick checks of the Actions workflow, run locally (CSH-28, 47, 50, 54, 57)"
+2026-12-26_143913Z_runtime_5231bc4,2026-12-26T14:39:13Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,fail,253,5,5,Server and lab tests around the community routes
 2026-12-26_144923Z_runtime_1f7120b,2026-12-26T14:49:23Z,runtime,1f7120b,,cloud container,pass,102,0,3,"nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space"
+2026-12-26_144942Z_runtime_5231bc4,2026-12-26T14:49:42Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,68,0,3,"The two test programs that failed for lack of disk space, with more free space"
 2026-12-26_145318Z_runtime_6bc547f,2026-12-26T14:53:18Z,runtime,6bc547f,,cloud container,pass,5,0,0,"nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it"
 2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
+2026-12-26_145748Z_ci_0afaa7d,2026-12-26T14:57:48Z,ci,0afaa7d,claude/project-thread-1v2ag8,cloud container,pass,,,,"End-to-end tiers 1 and 2 of the Actions workflow, run locally"
 2026-12-26_150133Z_claude-rust_2ccec09,2026-12-26T15:01:33Z,claude-rust,2ccec09,,user PC (Windows),pass,24,0,0,Choose your IDE on Windows: 24 tests and a real start of a stand-in program
+2026-12-26_150806Z_runtime_12526c4,2026-12-26T15:08:06Z,runtime,12526c4,claude/project-thread-1v2ag8,cloud container,pass,1846,0,13,Runtime after the merge with the new check in front of every route (#594)
 2026-12-26_150906Z_claude-rust_dd4477c,2026-12-26T15:09:06Z,claude-rust,dd4477c,,user PC (Windows),partial,726,17,4,"Sharing folder, waiting notes and secret check on Windows: core library"
 2026-12-26_150906Z_claude-rust_dd4477c-2,2026-12-26T15:09:06Z,claude-rust,dd4477c,,user PC (Windows),pass,219,0,,"Command line for outside agents, secret list, share packages and category database on Windows"
+2026-12-26_150917Z_desktop_12526c4,2026-12-26T15:09:17Z,desktop,12526c4,claude/project-thread-1v2ag8,cloud container,pass,742,0,20,Desktop core after the merge with #594
 2026-12-26_152115Z_claude-rust_28b1a30,2026-12-26T15:21:15Z,claude-rust,28b1a30,,cloud container,pass,826,0,20,"Core library with the chooser, the hand-off folder and the secret check"
 2026-12-26_152115Z_claude-ui_28b1a30,2026-12-26T15:21:15Z,claude-ui,28b1a30,,cloud container,pass,1085,0,2,"Window: type check, unit tests, build and the browser test"
+2026-12-26_152505Z_share_12526c4,2026-12-26T15:25:05Z,share,12526c4,claude/project-thread-1v2ag8,cloud container,pass,68,0,0,"Hub client against a real hub, after the merge with #594"
 2026-12-26_152648Z_distil_51adf66,2026-12-26T15:26:48Z,distil,51adf66,,cloud container,pass,2381,0,23,"After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs"
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
+2026-12-26_160119Z_desktop_a516882,2026-12-26T16:01:19Z,desktop,a516882,,cloud container,pass,743,0,20,"Desktop core with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_160304Z_desktop_a516882,2026-12-26T16:03:04Z,desktop,a516882,,cloud container,pass,797,0,2,"Desktop window with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_160340Z_desktop_a516882,2026-12-26T16:03:40Z,desktop,a516882,,cloud container,pass,401,0,0,"Browser check with keeping items (CSH-51, CSH-52)"
+2026-12-26_161013Z_share_576df40,2026-12-26T16:10:13Z,share,576df40,,cloud container,pass,347,0,0,"nexus-share, nexus-distil and nexus-bench with the store limit (CSH-52), after merging main"
+2026-12-26_161440Z_runtime_576df40,2026-12-26T16:14:40Z,runtime,576df40,,cloud container,fail,1855,2,13,"Runtime with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_161528Z_share_576df40,2026-12-26T16:15:28Z,share,576df40,,cloud container,pass,92,0,0,"Hub gate with keeping items (CSH-51, CSH-52)"
+2026-12-26_161547Z_runtime_576df40,2026-12-26T16:15:47Z,runtime,576df40,,cloud container,pass,65,0,3,"The two programs that met too little free disk space, again"
+2026-12-26_161909Z_desktop_f607789,2026-12-26T16:19:09Z,desktop,f607789,,cloud container,pass,813,0,2,Desktop window after merging #599
+2026-12-26_161943Z_desktop_f607789,2026-12-26T16:19:43Z,desktop,f607789,,cloud container,pass,403,0,0,Browser check after merging #599
+2026-12-26_162242Z_desktop_f607789,2026-12-26T16:22:42Z,desktop,f607789,,cloud container,pass,838,0,20,Desktop core after merging #599
+2026-12-26_162242Z_runtime_f607789,2026-12-26T16:22:42Z,runtime,f607789,,cloud container,fail,1889,1,10,"Runtime library, nexus-share and nexus-redact after merging #599"
 2026-12-26_162312Z_site_188fe3e,2026-12-26T16:23:12Z,site,188fe3e,,cloud container,pass,,,,Example programs of the public site against a fresh runtime
 2026-12-26_162337Z_site_188fe3e,2026-12-26T16:23:37Z,site,188fe3e,,cloud container,pass,68,0,0,"Every page and lab of the engine site, desktop and phone"
+2026-12-26_162643Z_share_661ff43,2026-12-26T16:26:43Z,share,661ff43,,cloud container,pass,112,0,0,nexus-share after the test folder fix
+2026-12-26_163138Z_ci_661ff43,2026-12-26T16:31:38Z,ci,661ff43,,cloud container,pass,,,,"End-to-end tiers 1 and 2 with keeping items, on the merge with #599"
 2026-12-26_163921Z_e2e_1b4a4da,2026-12-26T16:39:21Z,e2e,1b4a4da,,cloud container,pass,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
 2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
+2026-12-26_171135Z_runtime_487f893,2026-12-26T17:11:35Z,runtime,487f893,claude/project-thread-1v2ag8,cloud container,pass,1825,0,10,"Runtime, hub library and runtime HTTP tests: collections, works with, quant tag, reports"
+2026-12-26_171136Z_desktop_487f893,2026-12-26T17:11:36Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,pass,890,0,2,"Desktop window: parity fixtures, type check, build and unit tests"
+2026-12-26_171229Z_desktop_487f893,2026-12-26T17:12:29Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,pass,429,0,0,"The window in a real browser, light and dark: collections, works with, report form"
+2026-12-26_171229Z_desktop_487f893-2,2026-12-26T17:12:29Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,fail,874,1,20,Desktop core: all tests
+2026-12-26_171818Z_desktop_5c8de66,2026-12-26T17:18:18Z,desktop,5c8de66,claude/project-thread-1v2ag8,cloud container,fail,12,1,0,Desktop core: the parity test again after the order of one table was repaired
+2026-12-26_171848Z_desktop_a42bfc1,2026-12-26T17:18:48Z,desktop,a42bfc1,claude/project-thread-1v2ag8,cloud container,pass,13,0,0,"Desktop core: the parity test again, order repaired"
+2026-12-26_172255Z_share_a42bfc1,2026-12-26T17:22:55Z,share,a42bfc1,claude/project-thread-1v2ag8,cloud container,fail,83,1,0,"Two real runtimes and a real hub: collections, works with, reports, and all earlier checks"
+2026-12-26_172514Z_share_acf54d7,2026-12-26T17:25:14Z,share,acf54d7,claude/project-thread-1v2ag8,cloud container,fail,,,,Hub library: all tests
+2026-12-26_172524Z_share_acf54d7,2026-12-26T17:25:24Z,share,acf54d7,claude/project-thread-1v2ag8,cloud container,pass,105,0,0,"Two real runtimes and a real hub: collections, works with, reports, and all earlier checks"
+2026-12-26_172534Z_ci_acf54d7,2026-12-26T17:25:34Z,ci,acf54d7,claude/project-thread-1v2ag8,cloud container,pass,,,,"End-to-end tiers 1 and 2 of the Actions workflow, run locally"
+2026-12-26_172743Z_share_0941190,2026-12-26T17:27:43Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,119,0,0,Hub library and its command: all tests
+2026-12-26_172948Z_ci_0941190,2026-12-26T17:29:48Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,fail,,,,"Quick checks of the Actions workflow, run locally"
+2026-12-26_173041Z_ci_0941190,2026-12-26T17:30:41Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,pass,338,0,4,"Quick checks of the Actions workflow, run locally"
+2026-12-26_173316Z_ci_0941190,2026-12-26T17:33:16Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,pass,,,,"Clippy over the whole workspace, warnings are errors"
+2026-12-26_173325Z_share_0941190,2026-12-26T17:33:25Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,238,0,0,Users of the hub library: distillation and benchmark crates
+2026-12-26_173534Z_share_0941190,2026-12-26T17:35:34Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,112,0,0,"Real runtime gates: newer versions, keys, publishing"

@@ -480,9 +480,10 @@ const BODY_SAMPLES: unknown[] = [
   // CSH-44/45: every community search filter and the fit calls, well-formed and hostile.
   {
     q: "sql", fits: "mine", licence: "MIT OR Apache-2.0", max_bytes: 4294967296, min_score: 700, min_type_score: "5000", sort: "smallest",
-    pq: true, bench_verified: true, latest: false, publisher: "ab".repeat(32), score_type: "t2t", cid: "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy", model: "a.gguf",
+    pq: true, bench_verified: true, with_proof: true, latest: false, publisher: "ab".repeat(32), score_type: "t2t", cid: "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy", model: "a.gguf",
+    from: "bafkreiaya54vyvocu4f6fmz75vtimubcpvoqeuyhxx2cbpo7gqzdyrmdoa", to: "bafkreiep4m5nib5unoks3ccazkjaib2dy47uz4xlquaijc7iudszm52vsq",
   },
-  { max_bytes: -5, min_score: "abc", min_type_score: 1e9, pq: "true", bench_verified: 1, latest: 0, sort: "a&b=c#", licence: " x/../y ", fits: 7, publisher: null, cid: "a&model=../x", model: ["../x"] },
+  { max_bytes: -5, min_score: "abc", min_type_score: 1e9, pq: "true", bench_verified: 1, with_proof: "true", latest: 0, sort: "a&b=c#", licence: " x/../y ", fits: 7, publisher: null, cid: "a&model=../x", model: ["../x"], from: "a&to=../x#", to: { cid: 1 } },
 ];
 const endpointCases: unknown[] = [];
 /** Proxy & runtime actions added after frozen-electron.json was recorded (2026-11-24); their approval wording exists only in the Rust core. */
@@ -600,10 +601,30 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  // CSH-28: the signed test records of an item.
+  "shareProof",
+  // CSH-47: what a newer version changes.
+  "shareChanges",
   "shareInstalled",
   "shareUse",
   "shareStopUse",
   "shareRemove",
+  // CSH-54/57/50: trusted publishers, one publisher's page, votes.
+  "sharePublishers",
+  "sharePublisherSet",
+  "sharePublisher",
+  "shareVotes",
+  "shareVotesAsk",
+  "shareVote",
+  // CSH-51/52: keeping items available and the space for them.
+  "shareKeeps",
+  "shareKeep",
+  "shareKeepStop",
+  "shareKeepers",
+  "shareSpace",
+  "shareReport",
+  "shareRelated",
+  "shareCollection",
   "shareList",
   "benchPick",
   "sharePack",

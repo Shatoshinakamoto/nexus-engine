@@ -142,6 +142,36 @@ impl HubSettings {
         format!("{}/v1/hub/listings", self.url)
     }
 
+    /// Where a signed vote is posted (CSH-50).
+    pub fn votes_url(&self) -> String {
+        format!("{}/v1/hub/votes", self.url)
+    }
+
+    /// The votes for one listing.
+    ///
+    /// # Errors
+    /// `bad_cid`.
+    pub fn listing_votes_url(&self, manifest_cid: &str) -> Result<String, String> {
+        // SECURITY: only a re-parsed CID goes into the path (CWE-22, CWE-918).
+        let c = crate::cid::Cid::parse(manifest_cid).map_err(|_| "bad_cid")?;
+        Ok(format!("{}/v1/hub/listings/{c}/votes", self.url))
+    }
+
+    /// Where a signed provider lease is posted (CSH-51).
+    pub fn leases_url(&self) -> String {
+        format!("{}/v1/hub/leases", self.url)
+    }
+
+    /// The leases for one listing.
+    ///
+    /// # Errors
+    /// `bad_cid`.
+    pub fn listing_leases_url(&self, manifest_cid: &str) -> Result<String, String> {
+        // SECURITY: only a re-parsed CID goes into the path (CWE-22, CWE-918).
+        let c = crate::cid::Cid::parse(manifest_cid).map_err(|_| "bad_cid")?;
+        Ok(format!("{}/v1/hub/listings/{c}/leases", self.url))
+    }
+
     /// The mirrored CAR of one listing.
     ///
     /// # Errors
@@ -155,6 +185,11 @@ impl HubSettings {
     /// The authority's revocation list.
     pub fn revocations_list_url(&self) -> String {
         format!("{}/v1/hub/revocations", self.revocations_url)
+    }
+
+    /// Where the authority takes reports about items (CSH-55); only meaningful with [`HubSettings::has_authority`].
+    pub fn report_url(&self) -> String {
+        format!("{}/v1/hub/reports", self.revocations_url)
     }
 
     /// The hub's embodied commons scores for its pack listings (gateway route of ENW-21).
@@ -240,6 +275,139 @@ pub fn parse_commons(body: &[u8]) -> Result<Vec<CommonsScore>, String> {
         });
     }
     Ok(out)
+}
+
+/// Most vote texts read from one answer (the gateway sends at most 500).
+pub const MAX_VOTES: usize = 500;
+/// Largest votes answer read: every text may be 16 KiB, and its quotes are escaped inside the answer.
+pub const MAX_VOTES_BYTES: usize = 12 << 20;
+
+/// Reads the answer of `GET /v1/hub/listings/{cid}/votes` and counts the votes again (CSH-50).
+///
+/// The hub's own tally is not used: every text is verified here, votes for another item, votes of the publisher and
+/// second votes of one key do not count ([`crate::vote::tally`]).
+///
+/// # Errors
+/// `bad_votes` when the answer is not the expected list.
+///
+/// # Security
+/// The body is UNTRUSTED (CWE-345): a hub can leave votes out, but it cannot make one up or change one. Count and size
+/// are capped (CWE-400).
+pub fn parse_votes(
+    body: &[u8],
+    manifest_cid: &str,
+    publisher_key: &str,
+    policy: nexus_pq_sign::hybrid::Policy,
+    now: u64,
+) -> Result<Vec<crate::vote::Tally>, String> {
+    if body.len() > MAX_VOTES_BYTES {
+        return Err("bad_votes".into());
+    }
+    let v: serde_json::Value = serde_json::from_slice(body).map_err(|_| "bad_votes")?;
+    let data = v["data"].as_array().ok_or("bad_votes")?;
+    let votes: Vec<crate::vote::VerifiedVote> = data
+        .iter()
+        .take(MAX_VOTES)
+        .filter_map(|t| t.as_str())
+        .filter_map(|t| crate::vote::verify(t.as_bytes(), policy, now).ok())
+        .collect();
+    Ok(crate::vote::tally(&votes, manifest_cid, publisher_key))
+}
+
+/// Largest leases answer read: 64 providers with up to 16 KiB each, with escaped quotes.
+pub const MAX_LEASES_BYTES: usize = 3 << 20;
+
+/// Reads the answer of `GET /v1/hub/listings/{cid}/leases` and counts the providers again (CSH-51).
+///
+/// # Errors
+/// `bad_leases` when the answer is not the expected list.
+///
+/// # Security
+/// The body is UNTRUSTED (CWE-345): every lease is verified here and must name exactly this listing and content; the
+/// hub's own count is not used. Count and size are capped (CWE-400).
+pub fn parse_leases(
+    body: &[u8],
+    manifest_cid: &str,
+    root_cid: &str,
+    publisher_key: &str,
+    policy: nexus_pq_sign::hybrid::Policy,
+    now: u64,
+) -> Result<crate::lease::Availability, String> {
+    if body.len() > MAX_LEASES_BYTES {
+        return Err("bad_leases".into());
+    }
+    let v: serde_json::Value = serde_json::from_slice(body).map_err(|_| "bad_leases")?;
+    let leases: Vec<crate::lease::VerifiedLease> = v["data"]
+        .as_array()
+        .ok_or("bad_leases")?
+        .iter()
+        .take(64)
+        .filter_map(|t| t.as_str())
+        .filter_map(|t| crate::lease::verify(t.as_bytes(), policy, now).ok())
+        .filter(|l| l.lease.manifest_cid == manifest_cid && l.lease.root_cid == root_cid)
+        .collect();
+    Ok(crate::lease::availability(&leases, publisher_key, now))
+}
+
+/// The reasons the authority accepts (nexus-p2p-private `hub_moderation.ts`, `REPORT_REASONS`).
+pub const REPORT_REASONS: [&str; 8] = [
+    "malware",
+    "secret_leak",
+    "illegal",
+    "child_safety",
+    "spam",
+    "licence",
+    "impersonation",
+    "other",
+];
+/// Longest note, in UTF-16 units: the authority counts like JavaScript does.
+pub const MAX_REPORT_NOTE: usize = 500;
+/// Largest report body the authority reads.
+const MAX_REPORT_BYTES: usize = 1024;
+
+/// Builds the body of `POST /v1/hub/reports` about `cid`, an address the caller has checked (CSH-55).
+///
+/// # Errors
+/// `bad_reason` for a reason outside [`REPORT_REASONS`]; `bad_note` for a note that is too long (also when its letters
+/// need more than the authority reads) or holds control characters.
+///
+/// # Security
+/// Exactly the three fields the authority allows, as JSON written by serde (CWE-116); no key and no address of the
+/// person is added (CWE-359).
+pub fn report_body(cid: &str, reason: &str, note: &str) -> Result<Vec<u8>, String> {
+    if !REPORT_REASONS.contains(&reason) {
+        return Err("bad_reason".into());
+    }
+    let note = note.trim();
+    // SECURITY: one line of plain text; a line break could forge a line in a moderator's log (CWE-117).
+    if note.encode_utf16().count() > MAX_REPORT_NOTE
+        || note
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+    {
+        return Err("bad_note".into());
+    }
+    let body = serde_json::to_vec(&serde_json::json!({"cid": cid, "reason": reason, "note": note}))
+        .map_err(|_| "bad_note")?;
+    if body.len() > MAX_REPORT_BYTES {
+        return Err("bad_note".into());
+    }
+    Ok(body)
+}
+
+/// Reads the authority's answer to a report: whether it was counted, and the state of the item there.
+///
+/// # Errors
+/// `bad_report_answer` for anything but the expected fields. The body is UNTRUSTED (CWE-20).
+pub fn parse_report_answer(body: &[u8]) -> Result<(bool, &'static str), String> {
+    let v: Value = serde_json::from_slice(body).map_err(|_| "bad_report_answer")?;
+    let counted = v["counted"].as_bool().ok_or("bad_report_answer")?;
+    // SECURITY: a fixed word is returned, never the server's own text (CWE-117).
+    let status = ["open", "revoked", "dismissed"]
+        .into_iter()
+        .find(|w| v["status"].as_str() == Some(w))
+        .ok_or("bad_report_answer")?;
+    Ok((counted, status))
 }
 
 /// One page of listings: signed manifest texts (NOT yet verified) and where the next page starts.
@@ -368,6 +536,46 @@ impl Revocations {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn votes_of_a_hub_are_counted_again_here() {
+        use crate::manifest::tests::key;
+        use crate::vote::Vote;
+        const NOW: u64 = 1_800_000_000;
+        let p = nexus_pq_sign::hybrid::Policy::default();
+        let (item, other) = (
+            crate::cid::Cid::of(0x55, b"item"),
+            crate::cid::Cid::of(0x55, b"other"),
+        );
+        let text = |k: &ring::signature::Ed25519KeyPair, c: &crate::cid::Cid, works: bool| {
+            let b = Vote::new(c, works, None, None, NOW)
+                .sign(k, None, NOW)
+                .unwrap();
+            String::from_utf8(b).unwrap()
+        };
+        let (a, b, publisher) = (key(), key(), key());
+        use ring::signature::KeyPair;
+        let publisher_key = hex::encode(publisher.public_key().as_ref());
+        let good = text(&a, &item, true);
+        let body = json!({"total": 9999, "tally": [{"with": null, "works": 9999, "broken": 0, "score": 1.0}], "data": [
+            good, good,                                    // the same key twice
+            text(&b, &item, false),
+            text(&b, &other, true),                        // another item
+            text(&publisher, &item, true),                 // the publisher itself
+            good.replace("\"works\"", "\"broken\""),       // changed by the hub
+            7, "{}", ""
+        ]});
+        let bytes = serde_json::to_vec(&body).unwrap();
+        let t = parse_votes(&bytes, &item.to_string(), &publisher_key, p, NOW).unwrap();
+        assert_eq!(t.len(), 1);
+        assert_eq!((t[0].works, t[0].broken), (1, 1));
+        for bad in [&b"{"[..], b"[]", br#"{"data": 1}"#] {
+            assert_eq!(
+                parse_votes(bad, &item.to_string(), &publisher_key, p, NOW).unwrap_err(),
+                "bad_votes"
+            );
+        }
+    }
 
     #[test]
     fn commons_scores_are_checked_field_by_field() {
@@ -530,5 +738,83 @@ mod tests {
         assert_eq!(e(&other, key, now), "revocations_signature");
         assert_eq!(e(&raw, key, now - FUTURE_MS - 1), "revocations_from_future");
         assert_eq!(e(b"{}", key, now), "bad_revocations");
+    }
+
+    /// CSH-51: only genuine leases for exactly this item count, whatever the hub says.
+    #[test]
+    fn leases_of_a_hub_are_checked_and_counted_here() {
+        use crate::cid::{Cid, CODEC_RAW};
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let now = 1_800_000_000;
+        let key = || {
+            let p = Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new()).unwrap();
+            Ed25519KeyPair::from_pkcs8(p.as_ref()).unwrap()
+        };
+        let c = |n: u8| Cid::of(CODEC_RAW, &[n]);
+        let lease = |k: &Ed25519KeyPair, item: u8, root: u8| {
+            let b = crate::lease::Lease::new(&c(item), &c(root), None, now, 14)
+                .sign(k, None, now)
+                .unwrap();
+            String::from_utf8(b).unwrap()
+        };
+        let (publisher, other) = (key(), key());
+        let me = hex::encode(publisher.public_key().as_ref());
+        let forged = lease(&other, 1, 2).replace("1800000000", "1800000001");
+        let body = serde_json::json!({"availability": {"providers": 50}, "data": [
+            lease(&other, 1, 2), lease(&other, 1, 2), lease(&publisher, 1, 2), lease(&key(), 3, 2),
+            lease(&key(), 1, 4), forged, 7]});
+        let read = |b: &[u8]| {
+            let p = nexus_pq_sign::hybrid::Policy::default();
+            parse_leases(b, &c(1).to_string(), &c(2).to_string(), &me, p, now)
+        };
+        let a = read(body.to_string().as_bytes()).unwrap();
+        assert_eq!((a.providers, a.publisher_online), (2, true));
+        assert_eq!(a.covered_until, now + 14 * 86_400);
+        assert_eq!(read(b"{}").unwrap_err(), "bad_leases");
+    }
+
+    /// CSH-55: what the authority would refuse is refused here, and its answer gives fixed words only.
+    #[test]
+    fn a_report_holds_three_checked_fields() {
+        let cid = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+        let b = report_body(cid, "malware", "  Says \"hi\" and deletes files.  ").unwrap();
+        let v: Value = serde_json::from_slice(&b).unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({"cid": cid, "reason": "malware", "note": "Says \"hi\" and deletes files."})
+        );
+        for r in ["", "Malware", "other ", "rude"] {
+            assert_eq!(report_body(cid, r, ""), Err("bad_reason".into()));
+        }
+        assert!(report_body(cid, "other", &"x".repeat(500)).is_ok());
+        for n in [
+            "x".repeat(501),
+            "a\nb".into(),
+            "a\u{2028}b".into(),
+            "a\u{7f}".into(),
+            // 400 letters, but 1,200 bytes: more than the authority reads.
+            "\u{4e2d}".repeat(400),
+        ] {
+            assert_eq!(report_body(cid, "other", &n), Err("bad_note".into()));
+        }
+        let read = |s: &str| parse_report_answer(s.as_bytes());
+        assert_eq!(
+            read(r#"{"counted":true,"status":"open"}"#),
+            Ok((true, "open"))
+        );
+        for bad in [
+            "",
+            "[]",
+            r#"{"counted":1,"status":"open"}"#,
+            r#"{"counted":true,"status":"x"}"#,
+        ] {
+            assert_eq!(read(bad), Err("bad_report_answer".into()), "{bad}");
+        }
+        let mut s = HubSettings {
+            url: "https://hub.example.org".into(),
+            ..Default::default()
+        };
+        s.revocations_url = "https://master.example.org".into();
+        assert_eq!(s.report_url(), "https://master.example.org/v1/hub/reports");
     }
 }

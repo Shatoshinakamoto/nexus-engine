@@ -3,7 +3,8 @@
  *
  * Purpose: pure logic for two parts of the Community card on the Swarm page (community sharing hub plan rows
  *          CSH-44 and CSH-45): "how does this shared adapter fit the models on my computer?" and the wider search
- *          filters (licence, size, score floor, sort, "only what fits my models"). The runtime grades and searches;
+ *          filters (licence, size, score floor, sort, "only what fits my models", CSH-28: "only items with signed
+ *          test records"). The runtime grades and searches;
  *          this file builds the two requests from what the person set and reads the answers for display.
  * Inputs:  the person's filter choices; untyped JSON answers of `GET /v1/nexus/swarm/share/fit` and
  *          `POST /v1/nexus/swarm/share/fit` (crates/nexus-runtime/src/share_fit.rs).
@@ -51,6 +52,10 @@ export interface SearchFilters {
   minScore: string;
   sort: SortChoice;
   pqOnly: boolean;
+  /** Only items whose signed file list names test records (CSH-28). */
+  withProof: boolean;
+  /** Only items signed with a key the person trusts (CSH-54). */
+  trustedOnly: boolean;
   /** Also show older versions of an item. */
   olderVersions: boolean;
 }
@@ -65,6 +70,8 @@ export const NO_FILTERS: SearchFilters = {
   minScore: "",
   sort: "newest",
   pqOnly: false,
+  withProof: false,
+  trustedOnly: false,
   olderVersions: false,
 };
 
@@ -99,6 +106,8 @@ export function searchArgs(f: SearchFilters): { ok: true; args: Record<string, u
   }
   if (f.sort !== "newest") args.sort = f.sort;
   if (f.pqOnly) args.pq = true;
+  if (f.withProof) args.with_proof = true;
+  if (f.trustedOnly) args.trusted = true;
   if (f.olderVersions) args.latest = false;
   return { ok: true, args };
 }
@@ -107,7 +116,7 @@ export function searchArgs(f: SearchFilters): { ok: true; args: Record<string, u
 export function activeFilterCount(f: SearchFilters): number {
   return (
     Number(f.fitsMine) + Number(f.licence.trim() !== "") + Number(f.maxBytes > 0) + Number(f.minScore.trim() !== "") +
-    Number(f.sort !== "newest") + Number(f.pqOnly) + Number(f.olderVersions)
+    Number(f.sort !== "newest") + Number(f.pqOnly) + Number(f.withProof) + Number(f.trustedOnly) + Number(f.olderVersions)
   );
 }
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "885674554dff9a48cb5c881ed7afba6a0e885563fbec23270dd91d859e20c5af",
+   "size": 1385
+  },
+  "command.txt": {
+   "sha256": "fb102b6a7c0c0cfee401a83a28ee7fd7e696b5eca9969c5113b3f14b8d96312f",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "0f57ffc58ff05b07bbcd456df499f9380510a8c0cb4c1f67f5142ee07bafc953",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "23bcb2b73159d70e97de61d1fae6ca298489a0f596a3d3311051bc398240ae18",
+   "size": 6299
+  },
+  "results/summary.txt": {
+   "sha256": "536dfaa59c50541e3648db5cbd078a9fa0b7a6e8a3ec210dc32d7d751e4b76fd",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "542ba10f46ede1ae6255126a6b99a0d0451e966cfec50c9d9371fe638bff2e53",
+  "run_id": "2026-12-26_173325Z_share_0941190"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "0941190ea603585ff61b6ce1072e065b52ef4500",
+  "count_unit": "packages",
+  "date_utc": "2026-12-26T17:35:34Z",
+  "dirty": true,
+  "duration_s": 11.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_173534Z_share_0941190",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 112,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real runtime gates: newer versions, keys, publishing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

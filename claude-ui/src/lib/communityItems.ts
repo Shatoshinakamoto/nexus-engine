@@ -1,8 +1,9 @@
 /**
  * File: claude-ui/src/lib/communityItems.ts
- * Purpose: pure logic of the "My community items" card on the Swarm page (community sharing hub plan rows CSH-46 and
- *          CSH-48, docs/features/community-sharing-hub.md): what is installed from the community, what uses each item,
- *          and what the running or last request to use one did, in plain sentences.
+ * Purpose: pure logic of the "My community items" card on the Swarm page (community sharing hub plan rows CSH-46, CSH-47
+ *          and CSH-48, docs/features/community-sharing-hub.md): what is installed from the community, what uses each
+ *          item, whether a newer version is listed, and what the running or last request to use one did, in plain
+ *          sentences.
  * Security: CWE-20 / NIST SP 800-53 SI-10 (every field is type-checked against an allow-list), CWE-345 (which button an
  *          item gets is decided by the kind table here, never by the answer alone), CWE-150 / CWE-117 (control and
  *          direction-override characters are removed), CWE-400 (rows, lists and texts are capped), CWE-79 (the text is
@@ -12,9 +13,11 @@
  * Outputs: typed rows, sentences and badge texts. No DOM, no network.
  * Trust boundary: the runtime is local, but titles, names and layer names in its answers come from a stranger's signed
  *          manifest or adapter file, so nothing in them is trusted.
- * Dependencies: lib/sharePreview (cleanText, gradeLabel, SHARE_KINDS); no third-party package.
+ * Dependencies: lib/sharePreview (cleanText, gradeLabel, parseProofCount, SHARE_KINDS), lib/shareUpdate (parseUpdate); no
+ *               third-party package.
  */
-import { cleanText, gradeLabel, SHARE_KINDS, type ShareKind } from "./sharePreview";
+import { cleanText, gradeLabel, parseProofCount, SHARE_KINDS, type ShareKind } from "./sharePreview";
+import { parseUpdate, type ItemUpdate } from "./shareUpdate";
 
 /** Most items read from one answer; a longer list is cut and the card says so. */
 export const MAX_ITEMS = 200;
@@ -38,7 +41,7 @@ const WAY_OF_KIND: Partial<Record<ShareKind, UseWay>> = { lora: "adapter", quoru
 export const KIND_TEXT: Record<ShareKind, string> = {
   quorum: "Quorum", lora: "LoRA adapter", skill: "Skill", router: "Router setup", settings: "Settings", mcp: "MCP server",
   prompt: "Prompt", runtime: "Runtime setup", "embodied-pack": "Embodied pack", "nxdb-pack": "NXDB pack", model: "Model",
-  workflow: "Workflow", dataset: "Dataset",
+  workflow: "Workflow", dataset: "Dataset", collection: "Collection",
 };
 
 const USE_STATES = ["applied", "next_load", "refused", "off", "ready"] as const;
@@ -75,6 +78,10 @@ export interface CommunityItem {
   withdrawn: boolean;
   containsScripts: boolean;
   mature: boolean;
+  /** Signed test records that came with the item (CSH-28); 0 when it has none. */
+  proofs: number;
+  /** A higher version that the same key has signed and that is listed on this computer (CSH-47), or null. */
+  update: ItemUpdate | null;
   way: UseWay;
   uses: ItemUse[];
   /** The folder with the item's files, or an empty text when it is not an absolute path. */
@@ -84,7 +91,7 @@ export interface CommunityItem {
 /** What a finished request to use an item made. */
 export type UseResult =
   | { kind: "lora"; model: string; label: string; layers: number; rank: number; strongestPercent: number | null; state: "applied" | "next_load" }
-  | { kind: "quorum"; quorum: string; name: string }
+  | { kind: "quorum"; quorum: string; name: string; kept: string[] }
   | { kind: "skill"; name: string; folder: string; kept: string[] }
   | { kind: "model"; models: string[] };
 
@@ -169,10 +176,21 @@ export function parseItem(v: unknown): CommunityItem | null {
     withdrawn: o.withdrawn === true,
     containsScripts: o.contains_scripts === true,
     mature: o.mature === true,
+    proofs: parseProofCount(o.proofs, o.kind),
+    update: parseUpdate(o.update),
     way: way !== undefined && o.use === way ? way : "none",
     uses: (Array.isArray(o.uses) ? o.uses : []).slice(0, MAX_USES).map(parseUse).filter((u): u is ItemUse => u !== null),
     folder: folderPath(o.folder),
   };
+}
+
+/**
+ * The item in use that `i` is a newer version of. Using `i` takes its place, so the card says so first.
+ *
+ * @param items every installed item
+ */
+export function olderInUse(items: readonly CommunityItem[], i: CommunityItem): CommunityItem | undefined {
+  return items.find((o) => o.update?.cid === i.cid && o.uses.some(canStop));
 }
 
 /** Reads a `kept` list: what the person had changed since, so it was not taken away. */
@@ -207,7 +225,7 @@ function parseResult(v: unknown): UseResult | null {
     }
     case "quorum": {
       const quorum = text(o.quorum, 128);
-      return quorum ? { kind: "quorum", quorum, name: text(o.name, 200) ?? quorum } : null;
+      return quorum ? { kind: "quorum", quorum, name: text(o.name, 200) ?? quorum, kept: parseKept(o.kept) } : null;
     }
     case "skill": {
       const name = text(o.name, 128);
@@ -287,6 +305,31 @@ const SENTENCES: Record<string, (detail: string) => string> = {
     `This adapter would change one layer of the model by ${/^\d{1,6}(\.\d{1,3})?$/.test(d) ? `${d} percent` : "too much"}. The limit is 50 percent, because a stronger change usually comes from a damaged or wrongly scaled adapter.`,
   no_room: () => "There is no room for it. Free some disk space, or remove items that you no longer use.",
   use_failed: () => "NEXUS could not finish this. The log of the runtime on Home says more.",
+  // Reading the signed test records of an item (crates/nexus-runtime/src/share_proof.rs).
+  not_listed: () => "This item is not in the list of this computer any more. Search again.",
+  listing_unavailable: () => "The list of community items on this computer could not be read.",
+  // Publishers (crates/nexus-runtime/src/share_publishers.rs).
+  bad_key: () => "This is not a publisher key.",
+  bad_name: () => "A label has at most 60 characters, without line breaks.",
+  not_trusted: () => "This publisher is not on your list any more.",
+  too_many_publishers: () => "You trust 256 publishers already. Take one off your list first.",
+  publishers_unreadable: () =>
+    "NEXUS cannot read your list of trusted publishers, so it changes nothing. To start with an empty list, move the file publishers.json out of the swarm/share folder.",
+  publishers_unavailable: () => "The publishers could not be read.",
+  // Votes (crates/nexus-runtime/src/share_vote.rs).
+  scored_by_replays: () => "Packs take no votes. Their score comes from people who replayed them.",
+  own_item: () => "You published this item, so you cannot vote for it.",
+  not_used_here: () => "You can vote after you have used this item on this computer.",
+  bad_with: () => "You have not used the item with this model on this computer.",
+  bad_note: () => "A note has at most 280 characters, without line breaks.",
+  votes_unreadable: () =>
+    "NEXUS cannot read its own list of votes, so it changes nothing. To start with an empty list, move the file votes.json out of the swarm/share folder.",
+  bad_votes: () => "The hub sent votes that NEXUS could not read, so none are shown.",
+  votes_unavailable: () => "The votes could not be read.",
+  // Comparing two versions of an item (crates/nexus-runtime/src/share_update.rs).
+  not_an_update: () => "This is not a newer version of the item you have.",
+  too_many_proofs: () => "This item names more signed test records than one item may hold, so they are not read.",
+  proofs_too_big: () => "The signed test records of this item are larger than one item may hold, so they are not read.",
   // The adapter converter (crates/nexus-runtime/src/adapter_bind.rs). It uses an adapter exactly or not at all.
   update_refused: (d) => `The adapter file did not pass the check of NEXUS updates${named(d)}.`,
   bad_adapter_config: (d) => `The settings file of the adapter is damaged or not complete${named(d)}.`,
@@ -414,7 +457,11 @@ export function doneText(r: UseResult | null): { title: string; detail: string }
         ? { title: `${r.model} now uses the adapter`, detail: `${r.layers} layers are changed.${strongest}` }
         : { title: "The adapter is ready", detail: `${r.model} uses it as soon as the model is loaded again.${strongest}` };
     }
-    case "quorum": return { title: "Added to your quorums", detail: `${r.name} is in Runtime › Quorums.` };
+    case "quorum": {
+      // An older version that the person had changed is not written over: it moves to a place of its own.
+      const own = r.kept.length ? ` You had changed the version before, so your copy stays there as ${r.kept.join(", ")}.` : "";
+      return { title: "Added to your quorums", detail: `${r.name} is in Runtime › Quorums.${own}` };
+    }
     case "skill": return { title: "Added to your skills", detail: `${r.name} is in your skills folder. Choose "Attach in Develop" to use it in a chat. ${keptText("skill", r.kept)}`.trimEnd() };
     case "model": return { title: "Added to My Models", detail: r.models.join(", ") };
     default: return { title: "Done", detail: "" };

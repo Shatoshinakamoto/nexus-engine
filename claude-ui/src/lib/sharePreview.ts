@@ -25,7 +25,7 @@ const MAX_LIST = 16;
 /** Item kinds of `nexus-share-v1` (crates/nexus-share/src/kinds.rs). */
 export const SHARE_KINDS = [
   "quorum", "lora", "skill", "router", "settings", "mcp", "prompt", "runtime",
-  "embodied-pack", "nxdb-pack", "model", "workflow", "dataset",
+  "embodied-pack", "nxdb-pack", "model", "workflow", "dataset", "collection",
 ] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
 
@@ -63,6 +63,35 @@ export interface Listing {
   scores: ListingScores | null;
   /** Replay votes from the hub's embodied commons, for embodied and NXDB packs only (ENW-21), or null. */
   commons: CommonsScore | null;
+  /** Signed test records that the package's file list names (CSH-28); 0 when it has none. */
+  proofs: number;
+}
+
+/**
+ * How the weights of a listed model are stored, for example `Q4_K_M`, from the tag that nexus-share gives a model
+ * package after reading its file (CSH-34); null for another kind or without the tag.
+ */
+export function quantOf(l: { kind: string; tags: string[] }): string | null {
+  // SECURITY: the names of nexus-share `tensors.rs` only, so a publisher's own word such as `quant-best` is no quant
+  // (CWE-345). Installing checks the tag against the file.
+  const tag = l.kind === "model" ? l.tags.find((t) => /^quant-(b?f16|f32|i?q[1-8]-(0|1|k|k-[sml]|xxs|xs|s|m|nl)|tq[12]-0)$/.test(t)) : undefined;
+  return tag ? tag.slice(6).toUpperCase().replaceAll("-", "_") : null;
+}
+
+/** Most signed test records one package can hold (crates/nexus-share/src/proof.rs `MAX_RECORDS`). */
+export const MAX_PROOFS = 32;
+
+/**
+ * Reads the number of signed test records of a listing or an installed item; 0 for anything out of shape.
+ *
+ * @param v    the `proofs` field of the answer
+ * @param kind the item's kind
+ */
+export function parseProofCount(v: unknown, kind: unknown): number {
+  // SECURITY: only these two kinds can hold records, whatever the answer says (CWE-345); a whole number in range or
+  // nothing (CWE-20).
+  if (kind !== "lora" && kind !== "model") return 0;
+  return typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? Math.min(v, MAX_PROOFS) : 0;
 }
 
 /** What the hub's embodied commons says about a pack: people who replayed it and whether it worked. */
@@ -204,6 +233,7 @@ export function parseListing(v: unknown): Listing | null {
     tags,
     scores: parseScores(o.scores),
     commons: parseCommons(o.commons, o.kind),
+    proofs: parseProofCount(o.proofs, o.kind),
   };
 }
 

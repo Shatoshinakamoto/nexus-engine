@@ -169,6 +169,31 @@ fn text_of(rel: &str, p: &Path) -> Result<Option<String>, String> {
     }
 }
 
+/// The tags of a package with the tag that says how a model's weights are stored (CSH-34), so that a search for
+/// `Q4_K_M` finds it before anything is downloaded.
+///
+/// # Errors
+/// `wrong_quant_tag` when a tag of the publisher states something else than the file. A package with the largest number
+/// of tags is left as it is.
+fn with_quant_tag(kind: Kind, tags: &[String], real: Option<&str>) -> Result<Vec<String>, String> {
+    let mut out = tags.to_vec();
+    if kind != Kind::Model {
+        return Ok(out);
+    }
+    if out
+        .iter()
+        .any(|t| crate::tensors::is_quant_tag(t) && Some(t.as_str()) != real)
+    {
+        return Err("wrong_quant_tag".into());
+    }
+    if let Some(r) = real {
+        if out.len() < 16 && !out.iter().any(|t| t == r) {
+            out.push(r.to_string());
+        }
+    }
+    Ok(out)
+}
+
 /// Refuses secrets and personal details in the text a listing shows: title, summary, tags.
 ///
 /// # Errors
@@ -188,16 +213,27 @@ fn check_listing_text(o: &PackOptions) -> Result<(), String> {
     Ok(())
 }
 
-/// Copies `src` into the new folder `staging`, redacts, checks and describes it.
+/// Copies `src` into the new folder `staging`, redacts, checks and describes it. `staging` is removed when anything
+/// fails.
 ///
 /// # Errors
 /// `secrets_in:<field>` (title, summary, tags), `secrets_in:file_name`,
 /// `staging_exists`, `bad_path:<p>`, `secrets_found:<n>:<files>` (when `apply_redaction` is off), `not_utf8:<p>`,
-/// kind errors, manifest check errors.
+/// `proof_has_private_text:<p>`, `proof_of_another_file:<p>`, kind errors, manifest check errors.
 pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, String> {
     if staging.exists() {
         return Err("staging_exists".into());
     }
+    let r = stage_new(src, staging, o);
+    if r.is_err() {
+        // SECURITY: one place for every way to fail, so a refused copy of the person's files never stays (CWE-459).
+        let _ = std::fs::remove_dir_all(staging);
+    }
+    r
+}
+
+/// The work of [`stage`]; the caller made sure that `staging` is new and removes it after an error.
+fn stage_new(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, String> {
     check_listing_text(o)?;
     let files = list_files(src)?;
     for (rel, _) in &files {
@@ -225,6 +261,14 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         if let Some(text) = text_of(rel, p)? {
             // SECURITY: the shared NEXUS redaction rules (keys, tokens, emails, home paths, private IPs) (CWE-532).
             let (clean, n) = nexus_redact::redact_counted(&text);
+            if n > 0 && crate::proof::allowed(o.kind) && crate::proof::in_folder(rel) {
+                // SECURITY: a proof record can't be cleaned, a changed word breaks its signature. It is not shared at
+                // all then; the person can leave it out (CWE-200).
+                return Err(format!(
+                    "proof_has_private_text:{}",
+                    crate::unixfs::sanitize(rel)
+                ));
+            }
             if n > 0 {
                 red.push(FileRedaction {
                     path: rel.clone(),
@@ -253,8 +297,7 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         not_scanned,
     };
     if removed > 0 && !o.apply_redaction {
-        // SECURITY: fail closed; the staging copy (already cleaned) is removed so nothing half-done is left.
-        let _ = std::fs::remove_dir_all(staging);
+        // SECURITY: fail closed, also when the staging copy is already clean: the person decides (CWE-200).
         let names: Vec<String> = report
             .files
             .iter()
@@ -264,15 +307,11 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         return Err(format!("secrets_found:{removed}:{}", names.join(",")));
     }
     let kr = check_content(o.kind, staging)?;
+    let tags = with_quant_tag(o.kind, &o.tags, kr.quant_tag.as_deref())?;
     if !o.pointer_only {
         // SECURITY / licence (CSH-22): full model copies only when the licence allows redistribution (fail closed).
         let rels: Vec<String> = list_files(staging)?.into_iter().map(|(r, _)| r).collect();
-        if let Err(e) =
-            crate::licence::check_full_copy(o.kind, &o.licence, rels.iter().map(String::as_str))
-        {
-            let _ = std::fs::remove_dir_all(staging);
-            return Err(e);
-        }
+        crate::licence::check_full_copy(o.kind, &o.licence, rels.iter().map(String::as_str))?;
     }
     let mut entries = Vec::new();
     for (rel, p) in list_files(staging)? {
@@ -291,6 +330,8 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
     }
     // Manifest paths are sorted by byte order, which is how list_files sorts them.
     entries.sort_by(|a, b| a.path.cmp(&b.path));
+    // SECURITY: a record about another file is refused here, before anything is signed (CWE-345).
+    crate::proof::check_links(o.kind, &entries, &kr.proofs)?;
     let root = add_dir(staging, &mut NullSink)?.cid;
     let report_json = serde_json::to_vec(&report).map_err(|_| "encode_failed")?;
     let mut categories = o.categories.clone();
@@ -312,7 +353,7 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         summary: o.summary.clone(),
         readme,
         categories,
-        tags: o.tags.clone(),
+        tags,
         licence: o.licence.clone(),
         publisher: o.publisher.clone(),
         files: entries,
@@ -370,7 +411,8 @@ pub fn private_temp_dir() -> Result<PathBuf, String> {
 }
 
 /// What publishing `src` would do, for the person to look at first: files and sizes, what would be removed (rule and
-/// line, never the text), what was not searched, labels. Nothing is signed; the working copy is removed.
+/// line, never the text), what was not searched, labels, the number of signed proof records (CSH-28). Nothing is
+/// signed; the working copy is removed.
 ///
 /// # Errors
 /// The [`stage`] codes and `temp_failed`.
@@ -393,6 +435,7 @@ pub fn review(src: &Path, o: &PackOptions) -> Result<serde_json::Value, String> 
         "bytes": m.files.iter().map(|f| f.bytes).sum::<u64>(),
         "redaction": s.report,
         "contains_scripts": m.labels.contains_scripts,
+        "proofs": crate::proof::count(m.kind, &m.files),
         "root_cid": m.root_cid,
     }))
 }
@@ -545,7 +588,7 @@ impl Default for InstallLimits {
 ///
 /// # Errors
 /// Manifest codes, CAR codes, `root_mismatch`, `file_mismatch:<p>`, `extra_file:<p>`, `missing_file:<p>`,
-/// `compat_mismatch`, kind codes.
+/// `compat_mismatch`, `proof_of_another_file:<p>`, kind codes.
 pub fn install<R: std::io::Read>(
     manifest_bytes: &[u8],
     car: R,
@@ -656,7 +699,12 @@ fn install_store(
     if signed != kr.compat {
         return Err("compat_mismatch".into());
     }
-    Ok(())
+    // SECURITY: a tag that states another way of storing the weights than the file has is a false label (CWE-345). A
+    // package from before CSH-34 has no such tag, which is fine.
+    with_quant_tag(m.kind, &m.tags, kr.quant_tag.as_deref())?;
+    // SECURITY: the publisher's signature covers the folder, not the truth of it: every proof record has to be about a
+    // file of this package (CWE-345).
+    crate::proof::check_links(m.kind, &m.files, &kr.proofs)
 }
 
 #[cfg(test)]
@@ -732,6 +780,48 @@ mod tests {
             "licence_pointer_only:licence_no_host"
         );
         run(&mk("lic-e", true), "NOASSERTION", true).unwrap();
+    }
+
+    /// CSH-34: a model package gets the tag of its quant; a tag that says something else is refused when packing and
+    /// when installing.
+    #[test]
+    fn a_model_is_tagged_with_how_it_is_stored() {
+        let src = tmp("quant");
+        let gguf = crate::tensors::testgguf::gguf(
+            &[("general.architecture", "qwen2")],
+            &[],
+            &[("blk.0.attn_q.weight", vec![64, 64])],
+        );
+        std::fs::write(src.join("model.gguf"), &gguf).unwrap();
+        std::fs::write(src.join("LICENSE"), "MIT licence text").unwrap();
+        let work = tmp("quantw");
+        let pack = |n: &str, tags: &[&str]| {
+            let mut o = opts(Kind::Model);
+            o.tags = tags.iter().map(|t| t.to_string()).collect();
+            stage(&src, &work.join(n), &o)
+        };
+        let s = pack("a", &["demo", "quant-aware"]).unwrap();
+        assert_eq!(s.manifest.tags, ["demo", "quant-aware", "quant-f16"]);
+        let own = pack("b", &["quant-f16"]).unwrap();
+        assert_eq!(own.manifest.tags, ["quant-f16"]);
+        assert_eq!(pack("c", &["quant-q4-k-m"]).unwrap_err(), "wrong_quant_tag");
+        // Another kind keeps its tags: the words mean nothing there.
+        let t = ["quant-q4-k-m".to_string()];
+        assert_eq!(with_quant_tag(Kind::Prompt, &t, None).unwrap(), t);
+        // A signed false label does not install.
+        let car = work.join("a.car");
+        export_car(&work.join("a"), &s.root, &car).unwrap();
+        let mut m = s.manifest;
+        let mut install_as = |tag: &str, out: &str| {
+            m.tags = vec![tag.into()];
+            let b = m.sign(&crate::manifest::tests::key(), None).unwrap();
+            let f = std::fs::File::open(&car).unwrap();
+            let (p, l) = (Policy::from_env(), InstallLimits::default());
+            install(&b, f, &work.join(out), p, l).map(|_| ())
+        };
+        let bad = install_as("quant-q4-k-m", "x");
+        assert_eq!(bad, Err("wrong_quant_tag".into()));
+        assert_eq!(install_as("old-package", "y"), Ok(()));
     }
 
     #[test]
@@ -924,5 +1014,204 @@ mod tests {
         .unwrap_err();
         assert_eq!(e, "root_mismatch");
         assert!(!work.join("in2").exists());
+    }
+
+    /// Bytes of an adapter file with real shapes that is longer than one block, so its two content ids differ.
+    fn adapter_file(dir: &Path) -> Vec<u8> {
+        let file = dir.join("adapter_model.safetensors");
+        let name = |half: &str| format!("model.layers.0.self_attn.q_proj.lora_{half}.weight");
+        crate::lora::tests::write_st(
+            &file,
+            &[(&name("A"), vec![8, 64]), (&name("B"), vec![64, 8])],
+            None,
+        );
+        let mut bytes = std::fs::read(&file).unwrap();
+        bytes.resize(crate::unixfs::CHUNK + 1000, 7);
+        std::fs::write(&file, &bytes).unwrap();
+        std::fs::write(
+            dir.join("adapter_config.json"),
+            r#"{"peft_type":"LORA","lora_alpha":16,"r":8}"#,
+        )
+        .unwrap();
+        bytes
+    }
+
+    fn raw_id(b: &[u8]) -> String {
+        Cid::of(crate::cid::CODEC_RAW, b).to_string()
+    }
+
+    fn unixfs_id(b: &[u8]) -> String {
+        add_file(b, &mut NullSink).unwrap().cid.to_string()
+    }
+
+    /// CSH-28: signed records of a benchmark and of a training run are packed beside the adapter they are about, and
+    /// every install checks them again. A publisher who builds a package by hand gets no further than a stranger's
+    /// record, an unsigned text or a note that looks like a measurement (CWE-345).
+    #[test]
+    fn proof_records_travel_with_the_adapter_they_are_about() {
+        use crate::proof::tests as rec;
+        let key = crate::manifest::tests::key();
+        let src = tmp("proof");
+        let adapter = adapter_file(&src);
+        let (raw, unixfs) = (raw_id(&adapter), unixfs_id(&adapter));
+        assert_ne!(raw, unixfs);
+        std::fs::create_dir(src.join("evidence")).unwrap();
+        let put =
+            |name: &str, b: &[u8]| std::fs::write(src.join("evidence").join(name), b).unwrap();
+        let plan = rec::signed(rec::plan(0), &key);
+        let run = rec::signed(rec::training(&raw_id(&plan), &raw), &key);
+        put("plan.json", &plan);
+        put("run.json", &run);
+        put("check.json", &rec::signed(rec::check(&raw_id(&run)), &key));
+        put("score.json", &rec::signed(rec::benchmark(&unixfs), &key));
+
+        let work = tmp("proofw");
+        let st = work.join("stage");
+        let mut s = stage(&src, &st, &opts(Kind::Lora)).unwrap();
+        let listed: Vec<&str> = s.manifest.files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(
+            listed,
+            [
+                "adapter_config.json",
+                "adapter_model.safetensors",
+                "evidence/check.json",
+                "evidence/plan.json",
+                "evidence/run.json",
+                "evidence/score.json"
+            ]
+        );
+        let car = work.join("content.car");
+        // Signs the staged folder as it is now, with the file list that fits it, and installs the result.
+        let mut give = |n: &str| {
+            s.manifest.files = list_files(&st)
+                .unwrap()
+                .into_iter()
+                .map(|(path, p)| {
+                    let b = std::fs::read(p).unwrap();
+                    FileEntry {
+                        path,
+                        bytes: b.len() as u64,
+                        sha256: hex::encode(Sha256::digest(&b)),
+                        cid: unixfs_id(&b),
+                    }
+                })
+                .collect();
+            let root = add_dir(&st, &mut NullSink).unwrap().cid;
+            s.manifest.root_cid = root.to_string();
+            let signed = s.manifest.sign(&key, None).unwrap();
+            std::fs::remove_file(&car).ok();
+            export_car(&st, &root, &car).unwrap();
+            let r = install(
+                &signed,
+                std::fs::File::open(&car).unwrap(),
+                &work.join(n),
+                Policy::default(),
+                InstallLimits::default(),
+            )
+            .map(|_| ());
+            // SECURITY: nothing of a refused package stays (CWE-459).
+            assert_eq!(work.join(n).exists(), r.is_ok());
+            r
+        };
+        give("good").unwrap();
+        assert_eq!(
+            std::fs::read(work.join("good/evidence/run.json")).unwrap(),
+            run
+        );
+        // Hostile packages, each signed correctly by its publisher.
+        let score = st.join("evidence/score.json");
+        let good = std::fs::read(&score).unwrap();
+        let other = rec::signed(rec::benchmark(&raw_id(b"a better model")), &key);
+        std::fs::write(&score, other).unwrap();
+        assert_eq!(
+            give("another-model").unwrap_err(),
+            "proof_of_another_file:evidence/score.json"
+        );
+        let better = String::from_utf8(good.clone()).unwrap();
+        std::fs::write(&score, better.replace("480000", "990000")).unwrap();
+        assert_eq!(
+            give("changed").unwrap_err(),
+            "bad_proof:evidence/score.json:bad_signature"
+        );
+        std::fs::write(&score, &good).unwrap();
+        std::fs::write(st.join("evidence/README.md"), "Beats every model.").unwrap();
+        assert_eq!(
+            give("a-note").unwrap_err(),
+            "file_not_allowed:evidence/README.md"
+        );
+        std::fs::remove_file(st.join("evidence/README.md")).unwrap();
+        std::fs::remove_file(st.join("evidence/run.json")).unwrap();
+        assert_eq!(
+            give("a-check-of-nothing").unwrap_err(),
+            "proof_of_another_file:evidence/check.json"
+        );
+    }
+
+    /// A record with personal data is refused, also when the person allowed cleaning: a cleaned record has no valid
+    /// signature any more, so it could only be shared as it is (CWE-200).
+    #[test]
+    fn a_proof_record_with_private_text_is_not_shared() {
+        use crate::proof::tests as rec;
+        let key = crate::manifest::tests::key();
+        let src = tmp("proof-private");
+        let adapter = adapter_file(&src);
+        std::fs::create_dir(src.join("evidence")).unwrap();
+        let mut v = rec::benchmark(&unixfs_id(&adapter));
+        v["hardware"] = serde_json::json!("lab machine of a.b@example.org");
+        std::fs::write(src.join("evidence/score.json"), rec::signed(v, &key)).unwrap();
+        let st = tmp("proof-privatew").join("s");
+        for clean in [false, true] {
+            let mut o = opts(Kind::Lora);
+            o.apply_redaction = clean;
+            assert_eq!(
+                stage(&src, &st, &o).unwrap_err(),
+                "proof_has_private_text:evidence/score.json"
+            );
+            assert!(!st.exists());
+        }
+        // Without the record the adapter can be shared.
+        std::fs::remove_dir_all(src.join("evidence")).unwrap();
+        stage(&src, &st, &opts(Kind::Lora)).unwrap();
+    }
+
+    /// A model package holds benchmark results of its own weights file; a kind without records knows no such folder.
+    #[test]
+    fn proof_records_of_other_kinds() {
+        use crate::proof::tests as rec;
+        let key = crate::manifest::tests::key();
+        let src = tmp("proof-model");
+        let gguf = crate::tensors::testgguf::gguf(
+            &[("general.architecture", "qwen2")],
+            &[],
+            &[("blk.0.attn_q.weight", vec![64, 64])],
+        );
+        std::fs::write(src.join("model.gguf"), &gguf).unwrap();
+        std::fs::write(src.join("LICENSE"), "MIT licence text").unwrap();
+        std::fs::create_dir(src.join("evidence")).unwrap();
+        let score = rec::signed(rec::benchmark(&unixfs_id(&gguf)), &key);
+        std::fs::write(src.join("evidence/score.json"), &score).unwrap();
+        let work = tmp("proof-modelw");
+        let s = stage(&src, &work.join("m"), &opts(Kind::Model)).unwrap();
+        assert_eq!(s.manifest.files.len(), 3);
+        // A score of another file, and a training record, which only an adapter can have.
+        for v in [
+            rec::benchmark(&raw_id(b"other")),
+            rec::training(&raw_id(b"plan"), &raw_id(&gguf)),
+        ] {
+            std::fs::write(src.join("evidence/score.json"), rec::signed(v, &key)).unwrap();
+            assert_eq!(
+                stage(&src, &work.join("n"), &opts(Kind::Model)).unwrap_err(),
+                "proof_of_another_file:evidence/score.json"
+            );
+        }
+        let skill = tmp("proof-skill");
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: demo\ndescription: A demo skill.\n---\nBe kind.\n",
+        )
+        .unwrap();
+        std::fs::create_dir(skill.join("evidence")).unwrap();
+        std::fs::write(skill.join("evidence/notes.md"), "Field notes.").unwrap();
+        stage(&skill, &work.join("k"), &opts(Kind::Skill)).unwrap();
     }
 }

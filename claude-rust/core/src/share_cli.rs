@@ -2,13 +2,15 @@
 // File: claude-rust/core/src/share_cli.rs
 // Purpose: `nexus share ...`, the community sharing hub's front door in the main NEXUS CLI (community sharing hub
 //          plan row CSH-11, docs/commands/nexus-share-cli.md). Network actions go to the local runtime's routes
-//          (`/v1/nexus/swarm/share/{status,seed,fetch}`, CSH-11, and `{installed,use,stop,remove}`, CSH-46/48); every
-//          packaging, signing, search and fit action is handed to the `nexus-share` tool (crate nexus-share in the
-//          engine workspace), found next to this program or on PATH, with the arguments passed as a list (no shell).
+//          (`/v1/nexus/swarm/share/{status,seed,fetch}`, CSH-11, `{installed,use,stop,remove}`, CSH-46/48,
+//          `proof`, CSH-28, and `changes`, CSH-47); every packaging, signing, search and fit action is handed to the
+//          `nexus-share` tool (crate nexus-share in the engine workspace), found next to this program or on PATH, with
+//          the arguments passed as a list (no shell).
 // Inputs / trust boundaries: command-line arguments (local user); the runtime's answers (local process, bounded);
 //          a manifest file the user names (sent as text; the runtime verifies it).
 // Outputs: the runtime's JSON answers or the nexus-share tool's output; exit codes 0 ok, 1 refused/failed, 2 usage.
-//          `use` waits until the runtime has finished and prints only the result.
+//          `use` waits until the runtime has finished and prints only the result. `updates` and `changes` print text for
+//          a person (share_updates.rs), and JSON with `--json`.
 // Security controls:
 //   - CWE-78 / OWASP A03: the helper tool is started with an argument list, never through a shell.
 //   - CWE-319 / CWE-522 / CWE-918: the bearer key (NEXUS_API_KEY, never a flag, never printed) is sent only to a
@@ -29,6 +31,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::describe::quote;
+use crate::share_updates::{changes_text, newer_versions, updates_text};
 
 /// Largest manifest file sent (nexus-share `MAX_MANIFEST`).
 const MAX_MANIFEST: u64 = 256 * 1024;
@@ -58,10 +61,15 @@ pub fn usage() -> &'static str {
      Network (through the local NEXUS runtime; needs share_community on in swarm.json):\n\
      \x20 status                         seeding store use, packages ready to seed, installed packages, last fetch\n\
      \x20 seed NAME                      seed the package folder swarm/share/packages/NAME\n\
-     \x20 fetch MANIFEST.json            fetch a package from community seeders by its signed manifest\n\
+     \x20 fetch MANIFEST.json|CID        fetch a package from community seeders by its signed manifest, or by the\n\
+     \x20                                address of an item that is listed on this computer\n\
      \n\
      Installed items (also through the runtime):\n\
      \x20 installed                      installed items, what uses them, and the last use request\n\
+     \x20 proof CID                      what the signed test records of an item say: scores, training, who checked\n\
+     \x20 updates                        installed items whose publisher has listed a newer version\n\
+     \x20 changes CID [NEWER_CID]        what the newer version of an item changes, file by file and line by line\n\
+     \x20   --json                       for updates and changes: JSON instead of text\n\
      \x20 use MANIFEST.json|CID          use an installed item: an adapter with a model, a quorum, a skill or a model\n\
      \x20   --model ID                   for an adapter: the file name of your model (qwen2.5-0.5b-q4.gguf)\n\
      \x20 stop CID                       stop using an item; its files stay installed\n\
@@ -88,18 +96,17 @@ pub fn cli_main(args: &[String]) -> u8 {
             print!("{}", usage());
             0
         }
-        "status" | "seed" | "fetch" | "installed" | "use" | "stop" | "remove" => {
-            match network(cmd, &args[1..]) {
-                Ok(text) => {
-                    println!("{text}");
-                    0
-                }
-                Err((code, e)) => {
-                    eprintln!("nexus share: {e}");
-                    code
-                }
+        "status" | "seed" | "fetch" | "installed" | "proof" | "updates" | "changes" | "use"
+        | "stop" | "remove" => match network(cmd, &args[1..]) {
+            Ok(text) => {
+                println!("{text}");
+                0
             }
-        }
+            Err((code, e)) => {
+                eprintln!("nexus share: {e}");
+                code
+            }
+        },
         "help-tool" => run_tool(&["--help".to_string()]),
         _ if TOOL_COMMANDS.contains(&cmd) => run_tool(args),
         _ => {
@@ -222,6 +229,8 @@ struct Args<'a> {
     base: String,
     /// `--model`, for `use` and `stop` only.
     model: Option<String>,
+    /// `--json`, for `updates` and `changes` only.
+    json: bool,
     /// Everything that is not an option, in order.
     pos: Vec<&'a str>,
 }
@@ -234,6 +243,7 @@ struct Args<'a> {
 fn read_args<'a>(cmd: &str, rest: &'a [String]) -> Result<Args<'a>, CliErr> {
     let mut runtime = DEFAULT_RUNTIME.to_string();
     let mut model = None;
+    let mut json = false;
     let mut pos: Vec<&str> = Vec::new();
     let mut it = rest.iter();
     while let Some(a) = it.next() {
@@ -245,6 +255,7 @@ fn read_args<'a>(cmd: &str, rest: &'a [String]) -> Result<Args<'a>, CliErr> {
         match a.as_str() {
             "--runtime" => runtime = value()?,
             "--model" if matches!(cmd, "use" | "stop") => model = Some(value()?),
+            "--json" if matches!(cmd, "updates" | "changes") => json = true,
             s if s.starts_with("--") => return Err((2, format!("unknown option {s}"))),
             s => pos.push(s),
         }
@@ -262,6 +273,7 @@ fn read_args<'a>(cmd: &str, rest: &'a [String]) -> Result<Args<'a>, CliErr> {
     Ok(Args {
         base: runtime.trim_end_matches('/').to_string(),
         model,
+        json,
         pos,
     })
 }
@@ -273,20 +285,29 @@ fn address(s: &str) -> Result<&str, CliErr> {
     }
     Err((
         2,
-        "CID must be the address of an installed item (bafkrei...); `nexus share installed` lists them".into(),
+        "CID must be the address of an item (bafkrei...); `nexus share installed` and `nexus share search` show it".into(),
     ))
 }
 
-/// Builds the request (URL, body, method) for a network command of one request. `use` takes several:
-/// see [`plan_use`].
+/// Builds the request (URL, body, method) for a network command of one request. `use`, `fetch`, `updates` and `changes`
+/// have plans of their own: [`plan_item`] and [`plan_changes`].
 pub fn plan(
     cmd: &str,
     rest: &[String],
 ) -> Result<(String, Option<serde_json::Value>, String), CliErr> {
-    let Args { base, model, pos } = read_args(cmd, rest)?;
+    let Args {
+        base, model, pos, ..
+    } = read_args(cmd, rest)?;
     match (cmd, pos.as_slice()) {
         ("installed", []) => Ok((
             format!("{base}/v1/nexus/swarm/share/installed"),
+            None,
+            "GET".into(),
+        )),
+        // CSH-28: also for an item that is only listed. SECURITY: the address has a fixed form, so it can stand in the
+        // URL as it is (CWE-74).
+        ("proof", [cid]) => Ok((
+            format!("{base}/v1/nexus/swarm/share/proof?cid={}", address(cid)?),
             None,
             "GET".into(),
         )),
@@ -324,14 +345,6 @@ pub fn plan(
                 "POST".into(),
             ))
         }
-        ("fetch", [file]) => {
-            let m = read_manifest(Path::new(file)).map_err(|e| (1, e))?;
-            Ok((
-                format!("{base}/v1/nexus/swarm/share/fetch"),
-                Some(serde_json::json!({"manifest": m})),
-                "POST".into(),
-            ))
-        }
         _ => Err((
             2,
             format!("wrong arguments for {cmd}; see `nexus share --help`"),
@@ -339,25 +352,27 @@ pub fn plan(
     }
 }
 
-/// The item that `use` was given.
+/// The item that `use` or `fetch` was given.
 #[derive(Debug, PartialEq)]
 pub enum Item {
     /// The text of a manifest file.
     Listing(String),
-    /// The address of an installed item; the runtime gives its manifest.
+    /// The address of a listed or installed item; the runtime gives its manifest.
     Address(String),
 }
 
-/// Reads the arguments of `use`: the runtime address, the item and the model.
+/// Reads the arguments of `use` and `fetch`: the runtime address, the item and (for `use`) the model.
 ///
 /// # Errors
 /// Exit code 2 for wrong arguments, 1 for a manifest file that cannot be read.
-pub fn plan_use(rest: &[String]) -> Result<(String, Item, Option<String>), CliErr> {
-    let Args { base, model, pos } = read_args("use", rest)?;
+pub fn plan_item(cmd: &str, rest: &[String]) -> Result<(String, Item, Option<String>), CliErr> {
+    let Args {
+        base, model, pos, ..
+    } = read_args(cmd, rest)?;
     let [item] = pos.as_slice() else {
         return Err((
             2,
-            "wrong arguments for use; see `nexus share --help`".into(),
+            format!("wrong arguments for {cmd}; see `nexus share --help`"),
         ));
     };
     let item = if is_address(item) {
@@ -366,6 +381,40 @@ pub fn plan_use(rest: &[String]) -> Result<(String, Item, Option<String>), CliEr
         Item::Listing(read_manifest(Path::new(item)).map_err(|e| (1, e))?)
     };
     Ok((base, item, model))
+}
+
+/// What `updates` and `changes` were asked.
+#[derive(Debug, PartialEq)]
+pub struct Compare {
+    /// Runtime address without a slash at the end.
+    pub base: String,
+    /// `changes`: the item, and its newer version when the person named one. `None` for `updates`.
+    pub item: Option<(String, Option<String>)>,
+    pub json: bool,
+}
+
+/// Reads the arguments of `updates` and `changes`.
+///
+/// # Errors
+/// Exit code 2 for wrong arguments.
+pub fn plan_changes(cmd: &str, rest: &[String]) -> Result<Compare, CliErr> {
+    let Args {
+        base, json, pos, ..
+    } = read_args(cmd, rest)?;
+    let item = match (cmd, pos.as_slice()) {
+        ("updates", []) => None,
+        ("changes", [old]) => Some((address(old)?.to_string(), None)),
+        ("changes", [old, new]) => {
+            Some((address(old)?.to_string(), Some(address(new)?.to_string())))
+        }
+        _ => {
+            return Err((
+                2,
+                format!("wrong arguments for {cmd}; see `nexus share --help`"),
+            ))
+        }
+    };
+    Ok(Compare { base, item, json })
 }
 
 /// The connection to the local runtime.
@@ -482,6 +531,83 @@ fn outcome(answer: &str, cid: &str) -> Option<Result<String, CliErr>> {
     }
 }
 
+/// The signed manifest of the item: the text of the file, or what the runtime has for the address.
+///
+/// # Errors
+/// Exit code 1 when the runtime does not know the address.
+async fn manifest_of(runtime: &Runtime, routes: &str, item: Item) -> Result<String, CliErr> {
+    match item {
+        Item::Listing(text) => Ok(text),
+        // SECURITY: the address form was checked by `plan_item`, so it needs no encoding (CWE-74).
+        Item::Address(cid) => {
+            let answer = runtime
+                .call("GET", &format!("{routes}/manifest?cid={cid}"), None)
+                .await?;
+            answer_text(&answer, "manifest")
+        }
+    }
+}
+
+/// Fetches a package from community seeders. The runtime checks the manifest and answers at once; `status` shows the
+/// result.
+async fn fetch_item(runtime: &Runtime, base: &str, item: Item) -> Result<String, CliErr> {
+    let routes = format!("{base}/v1/nexus/swarm/share");
+    let manifest = manifest_of(runtime, &routes, item).await?;
+    let body = serde_json::json!({"manifest": manifest});
+    runtime
+        .call("POST", &format!("{routes}/fetch"), Some(&body))
+        .await
+}
+
+/// Asks for newer versions (`updates`), or for what one of them changes (`changes`), and gives the text to print.
+///
+/// # Errors
+/// Exit code 1 with a sentence when the item has no newer version, or with the runtime's reason.
+async fn compare(runtime: &Runtime, c: Compare) -> Result<String, CliErr> {
+    let routes = format!("{}/v1/nexus/swarm/share", c.base);
+    let unread = || (1, "the runtime's answer could not be read".to_string());
+    let read = |t: String| serde_json::from_str::<serde_json::Value>(&t).map_err(|_| unread());
+    let newer = async || {
+        let answer = runtime
+            .call("GET", &format!("{routes}/installed"), None)
+            .await?;
+        Ok::<_, CliErr>(newer_versions(&read(answer)?))
+    };
+    let Some((old, new)) = c.item else {
+        let items = newer().await?;
+        return Ok(if c.json {
+            serde_json::Value::Array(items).to_string()
+        } else {
+            updates_text(&items)
+        });
+    };
+    let new = match new {
+        Some(n) => n,
+        // `newer_versions` keeps addresses of the exact form only (CWE-74).
+        None => newer()
+            .await?
+            .iter()
+            .find(|i| i["cid"].as_str() == Some(old.as_str()))
+            .and_then(|i| i["update"]["cid"].as_str().map(str::to_string))
+            .ok_or((
+                1,
+                "no newer version of this item is listed, or the item is not installed; `nexus share updates` shows all"
+                    .to_string(),
+            ))?,
+    };
+    let answer = runtime
+        .call(
+            "GET",
+            &format!("{routes}/changes?from={old}&to={new}"),
+            None,
+        )
+        .await?;
+    if c.json {
+        return Ok(answer);
+    }
+    changes_text(&read(answer)?).ok_or_else(unread)
+}
+
 /// Uses an installed item: gets its manifest when an address was given, asks the runtime, and waits for the end.
 ///
 /// `poll` and `limit` are [`POLL`] and [`MAX_WAIT`] outside of tests.
@@ -497,16 +623,7 @@ async fn use_item(
     limit: Duration,
 ) -> Result<String, CliErr> {
     let routes = format!("{base}/v1/nexus/swarm/share");
-    let manifest = match item {
-        Item::Listing(text) => text,
-        // SECURITY: the address form was checked by `plan_use`, so it needs no encoding (CWE-74).
-        Item::Address(cid) => {
-            let answer = runtime
-                .call("GET", &format!("{routes}/manifest?cid={cid}"), None)
-                .await?;
-            answer_text(&answer, "manifest")?
-        }
-    };
+    let manifest = manifest_of(runtime, &routes, item).await?;
     let mut body = serde_json::json!({"manifest": manifest});
     if let Some(m) = model {
         body["model"] = m.into();
@@ -560,19 +677,31 @@ fn network(cmd: &str, rest: &[String]) -> Result<String, CliErr> {
         .enable_all()
         .build()
         .map_err(|_| (1, "could not start".to_string()))?;
-    if cmd == "use" {
-        let (base, item, model) = plan_use(rest)?;
-        return rt.block_on(use_item(
-            &Runtime::new(key)?,
-            &base,
-            item,
-            model,
-            POLL,
-            MAX_WAIT,
-        ));
+    match cmd {
+        "use" => {
+            let (base, item, model) = plan_item(cmd, rest)?;
+            rt.block_on(use_item(
+                &Runtime::new(key)?,
+                &base,
+                item,
+                model,
+                POLL,
+                MAX_WAIT,
+            ))
+        }
+        "fetch" => {
+            let (base, item, _) = plan_item(cmd, rest)?;
+            rt.block_on(fetch_item(&Runtime::new(key)?, &base, item))
+        }
+        "updates" | "changes" => {
+            let c = plan_changes(cmd, rest)?;
+            rt.block_on(compare(&Runtime::new(key)?, c))
+        }
+        _ => {
+            let (url, body, method) = plan(cmd, rest)?;
+            rt.block_on(Runtime::new(key)?.call(&method, &url, body.as_ref()))
+        }
     }
-    let (url, body, method) = plan(cmd, rest)?;
-    rt.block_on(Runtime::new(key)?.call(&method, &url, body.as_ref()))
 }
 
 #[cfg(test)]
@@ -616,7 +745,7 @@ mod tests {
             2
         );
         assert_eq!(
-            plan("fetch", &s(&["/no/such/manifest.json"]))
+            plan_item("fetch", &s(&["/no/such/manifest.json"]))
                 .unwrap_err()
                 .0,
             1
@@ -625,8 +754,8 @@ mod tests {
         let d = std::env::temp_dir().join(format!("nexus_share_cli_{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(d.join("m.json"), "{\"a\":1}").unwrap();
-        let (_, b, _) = plan("fetch", &s(&[d.join("m.json").to_str().unwrap()])).unwrap();
-        assert_eq!(b.unwrap()["manifest"], "{\"a\":1}");
+        let (_, item, _) = plan_item("fetch", &s(&[d.join("m.json").to_str().unwrap()])).unwrap();
+        assert_eq!(item, Item::Listing("{\"a\":1}".to_string()));
         std::fs::write(d.join("big.json"), vec![b'x'; 300 * 1024]).unwrap();
         assert!(read_manifest(&d.join("big.json")).is_err());
         let _ = std::fs::remove_dir_all(&d);
@@ -656,6 +785,11 @@ mod tests {
                 "POST".to_string()
             )
         );
+        // CSH-28: reading the records of an item asks and changes nothing.
+        assert_eq!(
+            plan("proof", &[CID]).unwrap(),
+            (format!("{share}/proof?cid={CID}"), None, "GET".to_string())
+        );
         assert_eq!(
             plan("stop", &["--model", "qwen2.5-0.5b", CID]).unwrap().1,
             Some(serde_json::json!({"cid": CID, "model": "qwen2.5-0.5b"}))
@@ -684,6 +818,7 @@ mod tests {
         ] {
             assert_eq!(plan("stop", &[bad]).unwrap_err().0, 2, "{bad}");
             assert_eq!(plan("remove", &[bad]).unwrap_err().0, 2, "{bad}");
+            assert_eq!(plan("proof", &[bad]).unwrap_err().0, 2, "{bad}");
         }
         for (cmd, rest) in [
             ("installed", vec!["x"]),
@@ -695,6 +830,9 @@ mod tests {
             ("remove", vec![]),
             ("remove", vec![CID, "--model", "m"]),
             ("remove", vec![CID, "--force"]),
+            ("proof", vec![]),
+            ("proof", vec![CID, CID]),
+            ("proof", vec![CID, "--model", "m"]),
             ("remove", vec![CID, "--runtime", "http://10.0.0.1:1"]),
             ("status", vec!["--model", "m"]),
         ] {
@@ -708,7 +846,7 @@ mod tests {
     fn use_takes_an_address_or_a_manifest_file() {
         let base = "http://127.0.0.1:11435".to_string();
         assert_eq!(
-            plan_use(&strings(&[CID, "--model", "a.gguf"])).unwrap(),
+            plan_item("use", &strings(&[CID, "--model", "a.gguf"])).unwrap(),
             (
                 base.clone(),
                 Item::Address(CID.to_string()),
@@ -720,12 +858,14 @@ mod tests {
         let file = d.join("manifest.json");
         std::fs::write(&file, "{\"a\":1}").unwrap();
         assert_eq!(
-            plan_use(&strings(&[file.to_str().unwrap()])).unwrap(),
+            plan_item("use", &strings(&[file.to_str().unwrap()])).unwrap(),
             (base, Item::Listing("{\"a\":1}".to_string()), None)
         );
         std::fs::write(&file, vec![b'x'; 300 * 1024]).unwrap();
         assert_eq!(
-            plan_use(&strings(&[file.to_str().unwrap()])).unwrap_err().0,
+            plan_item("use", &strings(&[file.to_str().unwrap()]))
+                .unwrap_err()
+                .0,
             1
         );
         let _ = std::fs::remove_dir_all(&d);
@@ -736,7 +876,11 @@ mod tests {
             (vec![CID, "--yes"], 2),
             (vec!["/no/such/manifest.json"], 1),
         ] {
-            assert_eq!(plan_use(&strings(&rest)).unwrap_err().0, code, "{rest:?}");
+            assert_eq!(
+                plan_item("use", &strings(&rest)).unwrap_err().0,
+                code,
+                "{rest:?}"
+            );
         }
     }
 
@@ -778,6 +922,119 @@ mod tests {
         ] {
             assert!(matches!(outcome(&other, CID), Some(Err((1, _)))), "{other}");
         }
+    }
+
+    /// CSH-47: `updates` takes no item, `changes` one or two addresses, and only these two know `--json`.
+    #[test]
+    fn updates_and_changes_plans_and_refusals() {
+        const NEWER: &str = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+        let base = "http://127.0.0.1:11435".to_string();
+        let of = |cmd: &str, rest: &[&str]| plan_changes(cmd, &strings(rest));
+        let want = |item, json| Compare {
+            base: base.clone(),
+            item,
+            json,
+        };
+        let (old, new) = (CID.to_string(), NEWER.to_string());
+        assert_eq!(of("updates", &[]).unwrap(), want(None, false));
+        assert_eq!(of("updates", &["--json"]).unwrap(), want(None, true));
+        assert_eq!(
+            of("changes", &[CID]).unwrap(),
+            want(Some((old.clone(), None)), false)
+        );
+        assert_eq!(
+            of("changes", &["--json", CID, NEWER]).unwrap(),
+            want(Some((old, Some(new))), true)
+        );
+        for (cmd, rest) in [
+            ("updates", vec![CID]),
+            ("changes", vec![]),
+            ("changes", vec!["sql-helper"]),
+            ("changes", vec![CID, "../x"]),
+            ("changes", vec![CID, NEWER, CID]),
+            ("changes", vec![CID, "--model", "m"]),
+            ("changes", vec![CID, "--runtime", "http://10.0.0.1:1"]),
+        ] {
+            assert_eq!(of(cmd, &rest).unwrap_err().0, 2, "{cmd} {rest:?}");
+        }
+        for cmd in ["installed", "status", "proof", "stop", "remove"] {
+            assert_eq!(
+                plan(cmd, &strings(&["--json"])).unwrap_err().1,
+                "unknown option --json"
+            );
+        }
+    }
+
+    /// CSH-47 against a local socket: the newer version is found by itself, and `fetch` takes its address.
+    #[tokio::test]
+    async fn a_newer_version_is_found_compared_and_fetched_by_address() {
+        const NEWER: &str = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+        let installed = || {
+            let row = serde_json::json!({"cid": CID, "kind": "skill", "name": "a", "title": "A", "version": "1.0.0",
+                "update": {"cid": NEWER, "version": "1.1.0", "installed": false}});
+            (
+                200,
+                serde_json::json!({"ok": true, "items": [row]}).to_string(),
+            )
+        };
+        let changes = serde_json::json!({"ok": true, "name": "a", "from": {"cid": CID, "version": "1.0.0"},
+            "to": {"cid": NEWER, "version": "1.1.0", "installed": false}, "notes": [], "files": [], "same": 1});
+        let (base, served) = canned(vec![
+            installed(),
+            installed(),
+            (200, changes.to_string()),
+            (200, changes.to_string()),
+            installed(),
+            (200, "{\"manifest\":\"{}\"}".to_string()),
+            (202, "{\"ok\":true}".to_string()),
+        ]);
+        let runtime = Runtime::new(Some("test-key".to_string())).unwrap();
+        let ask = |item: Option<(&str, Option<&str>)>, json| Compare {
+            base: base.clone(),
+            item: item.map(|(o, n)| (o.to_string(), n.map(str::to_string))),
+            json,
+        };
+        let text = compare(&runtime, ask(None, false)).await.unwrap();
+        assert!(text.starts_with("a 1.0.0 -> 1.1.0  (A, skill)\n"), "{text}");
+        let text = compare(&runtime, ask(Some((CID, None)), false))
+            .await
+            .unwrap();
+        assert!(
+            text.starts_with("a: from version 1.0.0 to 1.1.0") && text.contains("No file changes."),
+            "{text}"
+        );
+        // With both addresses the list is not needed, and `--json` gives the runtime's own answer.
+        let raw = compare(&runtime, ask(Some((CID, Some(NEWER))), true))
+            .await
+            .unwrap();
+        assert_eq!(raw, changes.to_string());
+        // The newest version has no newer one.
+        let none = compare(&runtime, ask(Some((NEWER, None)), false)).await;
+        assert!(none
+            .unwrap_err()
+            .1
+            .starts_with("no newer version of this item is listed"));
+        let got = fetch_item(&runtime, &base, Item::Address(NEWER.to_string())).await;
+        assert_eq!(got, Ok("{\"ok\":true}".to_string()));
+        let asked = served.join().unwrap();
+        let share = "/v1/nexus/swarm/share";
+        let want = [
+            format!("GET {share}/installed "),
+            format!("GET {share}/installed "),
+            format!("GET {share}/changes?from={CID}&to={NEWER} "),
+            format!("GET {share}/changes?from={CID}&to={NEWER} "),
+            format!("GET {share}/installed "),
+            format!("GET {share}/manifest?cid={NEWER} "),
+            format!("POST {share}/fetch "),
+        ];
+        for (a, w) in asked.iter().zip(&want) {
+            assert!(a.starts_with(w), "{a} is not {w}");
+        }
+        assert!(
+            asked[6].ends_with(" | {\"manifest\":\"{}\"}"),
+            "{}",
+            asked[6]
+        );
     }
 
     /// Answers one canned text per connection, in order, and gives back what it was asked.

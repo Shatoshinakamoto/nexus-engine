@@ -1,0 +1,11 @@
+id: 2026-12-26_142722Z_desktop_5231bc4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 741
+failed: 0
+skipped: 20
+count_unit: tests
+exit_code: 0
+duration_s: 83.9
+commit: 5231bc4f6e2bd2c4554a82cc3466526f9d3eea45
+machine: cloud

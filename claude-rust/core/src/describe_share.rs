@@ -298,9 +298,19 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             let review = f.flag("dry_run");
             let source = f.text("source");
             let (kind, name, version) = (f.text("kind"), f.text("name"), f.text("version"));
+            // CSH-53: a collection is made from addresses, not from a folder.
+            let items = f.list("items");
+            let of_items = items.is_some();
             let mut detail = vec![
-                format!("Folder: {source}"),
-                if review {
+                match items {
+                    Some(i) => format!("Items: {i}"),
+                    None => format!("Folder: {source}"),
+                },
+                if of_items && review {
+                    "NEXUS checks the addresses and lists secrets and personal details it would remove. Nothing is kept or sent.".to_string()
+                } else if of_items {
+                    "NEXUS makes a signed list of these items on this computer. The items are not in it, and nothing is sent until you choose Seed.".to_string()
+                } else if review {
                     "NEXUS reads its files and lists secrets and personal details it would remove. Nothing is written or sent.".to_string()
                 } else {
                     "NEXUS makes a cleaned, signed copy on this computer. Your folder is not changed and nothing is sent until you choose Seed.".to_string()
@@ -344,9 +354,12 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             }
             let target = if name.is_empty() { "package".to_string() } else { quote(&name, 80) };
             if review {
-                ask(act, body, target, "Check this folder for publishing?", f.finish(detail), "Check folder")
+                let (title, yes) =
+                    if of_items { ("Check this collection for publishing?", "Check collection") } else { ("Check this folder for publishing?", "Check folder") };
+                ask(act, body, target, title, f.finish(detail), yes)
             } else {
-                ask(act, body, target, "Sign this folder as a community package?", f.finish(detail), "Sign package")
+                let title = if of_items { "Sign this collection for the community?" } else { "Sign this folder as a community package?" };
+                ask(act, body, target, title, f.finish(detail), "Sign package")
             }
         }
         "shareSeed" => {
@@ -411,6 +424,60 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
                 format!("Listing address: {cid}"),
             ];
             ask(act, body, target, "Remove this community item from this computer?", f.finish(detail), "Remove")
+        }
+        "shareVote" => {
+            // SECURITY: a vote is public and stays public, so the person sees every part of what is signed (CWE-359).
+            let (cid, with, note) = (f.text("cid"), f.text("with"), f.text("note"));
+            let works = f.flag("works");
+            // A vote without a real yes or no is refused by the runtime; it is then shown as text too.
+            f.odd |= !b.get("works").is_some_and(Value::is_boolean);
+            let mut detail = vec![
+                "Your hub shows this vote to everyone who uses it, with your publisher key. You can change it later, but not take it back.".to_string(),
+                format!("Your vote: {}", if works { "it works" } else { "it does not work" }),
+                format!("Listing address: {cid}"),
+            ];
+            if !with.is_empty() {
+                detail.push(format!("Used with the model file: {with}"));
+            }
+            if !note.is_empty() {
+                detail.push(format!("Your note: {note}"));
+            }
+            let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
+            ask(act, body, target, "Send this vote to your community hub?", f.finish(detail), "Send vote")
+        }
+        "shareKeep" => {
+            // SECURITY: the period and whether the promise becomes public are always said (CWE-359, CWE-451).
+            let cid = f.text("cid");
+            f.seen.push("days");
+            let days = b.get("days").and_then(Value::as_u64);
+            f.odd |= days.is_none() || !b.get("announce").is_some_and(Value::is_boolean);
+            let mut detail = vec![
+                "Other people can get this item from this computer while your community swarm is on. You can stop at any time.".to_string(),
+                format!("Listing address: {cid}"),
+                days.map_or("Period: not stated".to_string(), |d| format!("Period: {d} days")),
+            ];
+            detail.push(if f.flag("announce") {
+                "Your hub shows this promise to everyone who uses it, with your publisher key, until the period ends.".to_string()
+            } else {
+                "Your hub is not told.".to_string()
+            });
+            let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
+            ask(act, body, target, "Keep this item available for others?", f.finish(detail), "Keep available")
+        }
+        "shareReport" => {
+            // SECURITY: a report can take an item away from everyone, so the person sees every part of it, and who gets
+            // it (CWE-359, CWE-451).
+            let (cid, reason, note) = (f.text("cid"), f.text("reason"), f.text("note"));
+            let mut detail = vec![
+                "This is sent to the authority of your hub. Its moderators can withdraw the item for everyone. They see your internet address, but not your publisher key.".to_string(),
+                format!("Reason: {reason}"),
+                format!("Listing address: {cid}"),
+            ];
+            if !note.is_empty() {
+                detail.push(format!("Your note: {note}"));
+            }
+            let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
+            ask(act, body, target, "Report this item?", f.finish(detail), "Send report")
         }
         "shareHubPublish" => {
             let files = f.flag("files");
@@ -527,6 +594,64 @@ mod tests {
         }
         assert!(ask("shareHubPublish", json!({"package": "p", "files": true})).detail[0].contains("package files are sent"));
         assert!(ask("shareHubPublish", json!({"package": "p"})).detail[0].contains("The files are not sent"));
+    }
+
+    /// CSH-50: every part of a public vote is shown, and an odd request is shown as text.
+    #[test]
+    fn a_vote_is_shown_in_full_before_it_is_public() {
+        let cid = listing_id("{}");
+        let with = format!("sha256:{}", "a".repeat(64));
+        let r = ask("shareVote", json!({"cid": cid, "works": false, "with": with, "note": "Answers in French."}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Send this vote to your community hub?", Some("Send vote")));
+        assert_eq!(
+            r.detail[1..],
+            [
+                "Your vote: it does not work".to_string(),
+                format!("Listing address: {cid}"),
+                format!("Used with the model file: {with}"),
+                "Your note: Answers in French.".to_string(),
+            ]
+        );
+        assert!(r.detail[0].contains("everyone") && r.detail[0].contains("publisher key"));
+        assert_eq!(ask("shareVote", json!({"cid": cid, "works": true})).detail[1], "Your vote: it works");
+        for odd in [json!({"cid": cid}), json!({"cid": cid, "works": "yes"}), json!({"cid": cid, "works": true, "note": 1})] {
+            assert!(shown(&ask("shareVote", odd.clone())).contains("Request:"), "{odd}");
+        }
+        // A note cannot add a line that looks like one of the dialog's own.
+        let r = ask("shareVote", json!({"cid": cid, "works": true, "note": "x\nYour vote: it does not work"}));
+        assert_eq!(r.detail.iter().filter(|l| l.starts_with("Your vote:")).count(), 1);
+    }
+
+    /// CSH-51: the dialog says for how long the item is served and whether the promise is public.
+    #[test]
+    fn keeping_an_item_says_how_long_and_who_is_told() {
+        let cid = listing_id("{}");
+        let r = ask("shareKeep", json!({"cid": cid, "days": 14, "announce": true}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Keep this item available for others?", Some("Keep available")));
+        assert_eq!(r.detail[1..3], [format!("Listing address: {cid}"), "Period: 14 days".to_string()]);
+        assert!(r.detail[3].contains("everyone") && r.detail[3].contains("publisher key"));
+        assert!(!shown(&r).contains("Request:"));
+        assert_eq!(ask("shareKeep", json!({"cid": cid, "days": 7, "announce": false})).detail[3], "Your hub is not told.");
+        for odd in [
+            json!({"cid": cid, "days": 7}),
+            json!({"cid": cid, "days": "7", "announce": true}),
+            json!({"cid": cid, "days": -1, "announce": "yes"}),
+        ] {
+            assert!(shown(&ask("shareKeep", odd.clone())).contains("Request:"), "{odd}");
+        }
+    }
+
+    /// CSH-55: the dialog of a report shows the reason, the item and the note, and says who gets them.
+    #[test]
+    fn a_report_is_shown_in_full() {
+        let cid = listing_id("{}");
+        let r = ask("shareReport", json!({"cid": cid, "reason": "malware", "note": "Asks for my password.\nReason: spam"}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Report this item?", Some("Send report")));
+        assert_eq!(r.detail[1..3], ["Reason: malware".to_string(), format!("Listing address: {cid}")]);
+        assert!(r.detail[0].contains("internet address") && r.detail[0].contains("authority"));
+        // A note cannot add a line that looks like one of the dialog's own.
+        assert_eq!(r.detail.iter().filter(|l| l.starts_with("Reason:")).count(), 1);
+        assert!(shown(&ask("shareReport", json!({"cid": cid, "reason": 1}))).contains("Request:"));
     }
 
     /// CSH-46/48: using an item says what changes on this computer for its kind, names the model whose answers
@@ -654,6 +779,14 @@ mod tests {
         let r = ask("sharePack", review);
         assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Check this folder for publishing?", Some("Check folder")));
         assert!(r.detail[1].contains("Nothing is written or sent"));
+        // CSH-53: a collection names its items instead of a folder.
+        let mut kit = json!({"items": ["bafkreia Start here.", "bafkreib"], "kind": "collection", "name": "kit", "version": "1.0.0", "title": "Kit", "summary": "S", "licence": "MIT"});
+        let c = ask("sharePack", kit.clone());
+        assert_eq!(c.title, "Sign this collection for the community?");
+        assert_eq!(c.detail[0], "Items: bafkreia Start here., bafkreib");
+        assert!(!c.detail.iter().any(|l| l.starts_with("Folder:") || l.starts_with("Request:")));
+        kit["dry_run"] = json!(true);
+        assert_eq!(ask("sharePack", kit).allow_label.as_deref(), Some("Check collection"));
         assert!(!r.detail.iter().any(|l| l.starts_with("Signed with") || l.starts_with("Request:")));
     }
 

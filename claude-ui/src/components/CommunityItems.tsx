@@ -3,7 +3,8 @@
  * Purpose: The card "My community items" on the Swarm page (community sharing hub plan rows CSH-46 and CSH-48,
  *          docs/features/community-sharing-hub.md): every package installed from the community, what uses it, and the
  *          one button that puts it to use: an adapter with a model it was shown to fit, a quorum in Runtime › Quorums,
- *          a skill in the skills folder, a model in My Models. Every use can be stopped, every item removed.
+ *          a skill in the skills folder, a model in My Models. Every use can be stopped, every item removed. When the
+ *          publisher has listed a newer version, it shows what that one changes (ShareUpdate, CSH-47).
  * Inputs: `shareInstalled`, `shareManifest` and (through ShareFit) `shareFit` answers through the bridge. Titles and
  *         names in them come from strangers (UNTRUSTED); lib/communityItems.ts checks and cleans them.
  * Outputs: the runtime calls `shareUse`, `shareRemove` (both SENSITIVE_RUNTIME_ACTIONS: the shell shows what will change
@@ -14,21 +15,31 @@
  *    signature, files, withdrawal list and fit again before it uses anything (CWE-602).
  *  - A withdrawn item has no use button. "Contains scripts" and "Mature" are always shown; no file is ever run here.
  *  - All runtime text renders as React text (CWE-79). Refusals become plain sentences without internals (CWE-209).
- * Dependencies: React, the shared component kit, lib/communityItems.ts, lib/communityShare.ts (parseDetail), ShareFit.
+ * Dependencies: React, the shared component kit, lib/communityItems.ts, lib/communityShare.ts (parseDetail), ShareFit,
+ *         ShareProof (what was measured, CSH-28), ShareUpdate (newer versions, CSH-47), ShareVotes (CSH-50),
+ *         ShareKeep (keeping an item available and the space for it, CSH-51 and CSH-52).
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import {
-  bodyRefusal, canStop, doneText, isStrong, itemFacts, itemRefusal, keptText, parseInstalled, parseKept, stateBadge, stateText, WAY_TEXT, workingText,
+  bodyRefusal, canStop, doneText, isStrong, itemFacts, itemRefusal, keptText, olderInUse, parseInstalled, parseKept, stateBadge, stateText, WAY_TEXT, workingText,
   type CommunityItem, type ItemUse, type UseJob, type UseWay,
 } from "../lib/communityItems";
 import { parseDetail } from "../lib/communityShare";
 import type { FitRow } from "../lib/shareFit";
 import { formatBytes } from "../lib/sharePreview";
+import { proofBadge } from "../lib/shareProof";
 import { navigate, toast, useAsync } from "../lib/store";
 import type { CallResult } from "../bridge/types";
+import { ShareCollection } from "./ShareCollection";
 import { ShareFit } from "./ShareFit";
+import { ShareKeep, ShareSpace } from "./ShareKeep";
+import { ShareRelated } from "./ShareRelated";
+import { ShareReport } from "./ShareReport";
+import { ShareProof } from "./ShareProof";
+import { ShareUpdate } from "./ShareUpdate";
+import { ShareVotes } from "./ShareVotes";
 import { Badge, Button, Callout, Card, Spinner } from "./ui";
 
 /** How often the list is read: while something is being done, and otherwise. */
@@ -48,8 +59,9 @@ const USE_LABEL: Record<Exclude<UseWay, "none">, string> = {
  * above it says so then).
  *
  * @param installed the installed packages the Community card knows, as one text; a change reads the list again at once
+ * @param onGet      puts the listing of an item into "Fetch a package" of the Community card
  */
-export function CommunityItems({ installed }: { installed: string }) {
+export function CommunityItems({ installed, onGet }: { installed: string; onGet: (cid: string) => void }) {
   const bridge = useBridge();
   const [fast, setFast] = useState(false);
   /** Counts the reads, so that an answer from before a click is never taken for the result of that click. */
@@ -84,6 +96,9 @@ export function CommunityItems({ installed }: { installed: string }) {
   }, [load.data, last, started]);
 
   if (!load.data) return null;
+
+  /** What a sentence or a button calls an item. Two versions of one item have the same title, so then with the version. */
+  const called = (i: CommunityItem) => (got?.items.some((o) => o.cid !== i.cid && o.title === i.title) ? `${i.title} ${i.version}` : i.title);
 
   /**
    * Sends one request; gives the answer when the runtime accepted it, else null. A "no" in the shell's dialog is not
@@ -120,14 +135,14 @@ export function CommunityItems({ installed }: { installed: string }) {
   const stop = async (i: CommunityItem, u: ItemUse) => {
     const done = await send(`stop ${i.cid} ${u.target}`, () => bridge.runtime.call("shareStopUse", i.way === "adapter" ? { cid: i.cid, model: u.target } : { cid: i.cid }));
     if (!done) return;
-    toast("ok", "Stopped", i.way === "adapter" ? `${u.label} answers without ${i.title} again.` : `${i.title} is not in use any more. ${keptText(i.way, done.kept)}`.trimEnd());
+    toast("ok", "Stopped", i.way === "adapter" ? `${u.label} answers without ${called(i)} again.` : `${called(i)} is not in use any more. ${keptText(i.way, done.kept)}`.trimEnd());
     load.refresh();
   };
 
   const remove = async (i: CommunityItem) => {
     const done = await send(`remove ${i.cid}`, () => bridge.runtime.call("shareRemove", { cid: i.cid }));
     if (!done) return;
-    toast("ok", "Removed", `${i.title} is not on this computer any more. ${keptText(i.way, done.kept)}`.trimEnd());
+    toast("ok", "Removed", `${called(i)} is not on this computer any more. ${keptText(i.way, done.kept)}`.trimEnd());
     load.refresh();
   };
 
@@ -154,6 +169,8 @@ export function CommunityItems({ installed }: { installed: string }) {
             const inUse = i.uses.length > 0;
             // An adapter can serve several models; everything else is used once.
             const offer = i.way !== "none" && !i.withdrawn && (i.way === "adapter" || !inUse) ? i.way : null;
+            // Using this one takes the place of the older version, so that is said beside the button.
+            const older = offer && !inUse ? olderInUse(got.items, i) : undefined;
             return (
               // A folder path or a stranger's title can be one long word, so every text here may break anywhere.
               <li key={i.cid} style={{ padding: "12px 0", borderBottom: "1px solid var(--border)", overflowWrap: "anywhere" }}>
@@ -163,6 +180,7 @@ export function CommunityItems({ installed }: { installed: string }) {
                   {i.withdrawn ? <Badge tone="danger">Withdrawn</Badge> : null}
                   {i.containsScripts ? <Badge tone="warn">Contains scripts</Badge> : null}
                   {i.mature ? <Badge tone="warn">Mature (18+)</Badge> : null}
+                  {i.proofs ? <Badge tone="neutral">{proofBadge(i.proofs)}</Badge> : null}
                 </div>
                 <p className="muted small">{itemFacts(i, formatBytes(i.bytes))}</p>
                 {i.withdrawn ? (
@@ -176,12 +194,12 @@ export function CommunityItems({ installed }: { installed: string }) {
                         <span>{u.label}</span>
                         <Badge tone={b.tone}>{b.text}</Badge>
                         {canStop(u) ? (
-                          <Button size="sm" onClick={() => void stop(i, u)} busy={busy === `stop ${i.cid} ${u.target}`} disabled={locked} aria-label={`Stop using ${i.title} (${u.label})`}>
+                          <Button size="sm" onClick={() => void stop(i, u)} busy={busy === `stop ${i.cid} ${u.target}`} disabled={locked} aria-label={`Stop using ${called(i)} (${u.label})`}>
                             Stop using
                           </Button>
                         ) : null}
                         {i.way === "skill" && !i.withdrawn ? (
-                          <Button size="sm" onClick={() => void attach(i, u.target)} busy={busy === `attach ${i.cid}`} disabled={locked} aria-label={`Attach in Develop: ${i.title}`}>
+                          <Button size="sm" onClick={() => void attach(i, u.target)} busy={busy === `attach ${i.cid}`} disabled={locked} aria-label={`Attach in Develop: ${called(i)}`}>
                             Attach in Develop
                           </Button>
                         ) : null}
@@ -196,6 +214,21 @@ export function CommunityItems({ installed }: { installed: string }) {
                     </div>
                   );
                 })}
+                {i.update ? (
+                  <ShareUpdate
+                    item={i}
+                    title={called(i)}
+                    newer={got.items.find((n) => n.cid === i.update?.cid)}
+                    locked={locked}
+                    onGet={onGet}
+                    onUse={(n) => (n.way === "adapter" ? setChoosing(n.cid) : void use(n))}
+                  />
+                ) : null}
+                {older ? (
+                  <p className="small">
+                    {`This is a newer version of ${older.title} v${older.version}, which is in use. When you use this one${i.way === "adapter" ? " with the same model" : ""}, it takes its place.`}
+                  </p>
+                ) : null}
                 {offer || i.way === "none" ? <p className="muted small">{WAY_TEXT[i.way]}</p> : null}
                 {i.way === "none" && i.folder ? <p className="small"><code>{i.folder}</code></p> : null}
                 {job ? (
@@ -206,19 +239,26 @@ export function CommunityItems({ installed }: { installed: string }) {
                 {!working && last?.state === "failed" && last.cid === i.cid ? (
                   <Callout tone="danger" title="The last try did not work.">{itemRefusal(last.error)}</Callout>
                 ) : null}
+                {i.proofs ? <ShareProof cid={i.cid} title={called(i)} /> : null}
+                {/* CSH-50: read again after a use, because a vote is only taken for an item that was used here. */}
+                {i.withdrawn ? null : <ShareVotes key={i.uses.map((u) => u.target).join("\n")} cid={i.cid} title={called(i)} />}
+                {i.withdrawn ? null : <ShareKeep cid={i.cid} title={called(i)} />}
+                {i.kind === "collection" && !i.withdrawn ? <ShareCollection cid={i.cid} title={called(i)} onGet={onGet} /> : null}
+                {!i.withdrawn && (i.kind === "lora" || i.kind === "model") ? <ShareRelated cid={i.cid} kind={i.kind} title={called(i)} mature={i.mature} onGet={onGet} /> : null}
+                {i.withdrawn ? null : <ShareReport cid={i.cid} title={called(i)} />}
                 {/* SECURITY: only models with a proven fit get a button in this list, and the runtime checks again. */}
                 {offer === "adapter" && choosing === i.cid ? <ShareFit cid={i.cid} onUse={(row) => void use(i, row)} useOff={locked} /> : null}
                 <div className="row" style={{ marginTop: 8 }}>
                   {offer === "adapter" ? (
-                    <Button size="sm" onClick={() => setChoosing(choosing === i.cid ? null : i.cid)} aria-expanded={choosing === i.cid} disabled={locked} aria-label={`${choosing === i.cid ? "Hide the models" : USE_LABEL.adapter}: ${i.title}`}>
+                    <Button size="sm" onClick={() => setChoosing(choosing === i.cid ? null : i.cid)} aria-expanded={choosing === i.cid} disabled={locked} aria-label={`${choosing === i.cid ? "Hide the models" : USE_LABEL.adapter}: ${called(i)}`}>
                       {choosing === i.cid ? "Hide the models" : USE_LABEL.adapter}
                     </Button>
                   ) : offer ? (
-                    <Button size="sm" onClick={() => void use(i)} busy={busy === `use ${i.cid}`} disabled={locked} aria-label={`${USE_LABEL[offer]}: ${i.title}`}>
+                    <Button size="sm" onClick={() => void use(i)} busy={busy === `use ${i.cid}`} disabled={locked} aria-label={`${USE_LABEL[offer]}: ${called(i)}`}>
                       {USE_LABEL[offer]}
                     </Button>
                   ) : null}
-                  <Button size="sm" variant="ghost" onClick={() => void remove(i)} busy={busy === `remove ${i.cid}`} disabled={locked} aria-label={`Remove from this computer: ${i.title}`}>
+                  <Button size="sm" variant="ghost" onClick={() => void remove(i)} busy={busy === `remove ${i.cid}`} disabled={locked} aria-label={`Remove from this computer: ${called(i)}`}>
                     Remove from this computer
                   </Button>
                 </div>
@@ -227,6 +267,7 @@ export function CommunityItems({ installed }: { installed: string }) {
           })}
         </ul>
       ) : null}
+      {got ? <ShareSpace /> : null}
       {got?.more ? <p className="muted small">You have more items than are listed here.</p> : null}
     </Card>
   );

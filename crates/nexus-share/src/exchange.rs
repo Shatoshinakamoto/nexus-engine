@@ -118,6 +118,15 @@ pub enum Access {
     Busy,
 }
 
+/// The block that a GET request asks for, or `None` for another or a damaged request (CSH-52).
+pub fn asked_block(req: &[u8]) -> Option<Cid> {
+    if req.len() < 3 || req[0] != VERSION || req[1] != TYPE_GET {
+        return None;
+    }
+    let mut pos = 2;
+    read_cid(req, &mut pos).filter(|_| pos == req.len())
+}
+
 /// Answers one request from a store. `access` is the caller's decision for this peer and request.
 pub fn serve(store: &dyn Blocks, req: &[u8], access: Access) -> Vec<u8> {
     let err = |s: Status| vec![s as u8];

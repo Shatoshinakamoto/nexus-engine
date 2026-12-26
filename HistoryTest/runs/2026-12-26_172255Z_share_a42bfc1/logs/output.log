@@ -1,0 +1,85 @@
+ok the hub made a reader key
+ok saving a hub works offline
+ok offline mode blocks a sync
+ok no token refused
+ok status needs the token
+ok cross-origin refused
+ok private-network hub refused
+ok cloud metadata address refused
+ok unknown field refused
+ok status shows the hub
+ok status holds no key
+ok hub.json is owner-only
+ok A signed the package
+ok A starts the publish
+ok A listed it and the hub holds the files
+ok the hub lists it as mirrored
+ok the commons checked and took the pack
+ok a second person reports replays
+ok A signed the pack's package
+ok A listed the pack
+ok A lists the own item too
+ok A's publisher key
+ok a wrong key fails cleanly
+ok B saves the hub and the master
+ok B has nothing listed yet
+ok a wrong key is no publisher
+ok B trusts A's key
+ok B got the listings
+ok B says the master has no list yet
+ok B finds it in its own search, swarm off
+ok B starts the download
+ok B installed the hub's copy
+ok the installed skill is the signed one
+ok the secret did not travel
+ok B is told about two new items
+ok only trusted publishers finds them
+ok both filters together are refused
+ok the page of the key counts its items
+ok the page shows B's label
+ok the key is not withdrawn
+ok seen items are not new
+ok the list is owner-only
+ok B's search shows the commons' votes for the pack
+ok a pack takes no vote
+ok no vote before the item was used
+ok B uses the skill
+ok the skill is in use
+ok a model that was not used is refused
+ok a vote needs the token
+ok a vote from another origin is refused
+ok B's vote is counted
+ok a new vote replaces it
+ok A sees B's vote
+ok A cannot vote for the own item
+ok the hub holds the signed vote
+ok the public vote holds no path
+ok votes.json is owner-only
+ok nothing is kept by itself
+ok no promise while the swarm is off
+ok nobody keeps it yet
+ok the community swarm is switched on
+ok the community swarm is switched on
+ok keeping needs the token
+ok the list needs the token
+ok keeping from another origin is refused
+ok 31 days are refused
+ok a changed copy is not shared
+ok and is not promised
+ok B keeps the skill and the hub knows
+ok A sees that one key keeps it, not its publisher
+ok A keeps its own item too
+ok B counts both, with the publisher
+ok the hub holds the signed promises
+ok a promise holds no address and no path
+ok keep.json is owner-only
+ok no space of 0 GB
+ok the space is saved
+ok the store uses it
+ok B stops keeping it
+ok it cannot be stopped twice
+ok an unknown item cannot be collected
+ok A made a collection
+ok the working folder is gone
+FAIL it is listed: {"added":{"cid":"bafkreiaw57zpm5lykhaezhzsijk3vjduefvhi4lkptfo5nhnxl4cwkdauy","result":"new"},"ok":true}
+200

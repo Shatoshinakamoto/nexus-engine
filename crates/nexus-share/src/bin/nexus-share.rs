@@ -79,7 +79,7 @@ const USAGE: &str = "usage:
                       [--free-bytes N] [--max-item-bytes N] [--max-items N]
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
-         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
+         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified] [--with-proof]
          [--sort newest|score|type|value|smallest] [--limit N] [--offset N]";
 
 fn fail(code: &str) -> ! {
@@ -109,6 +109,7 @@ const SWITCHES: &[&str] = &[
     "--keep-staged",
     "--dry-run",
     "--bench-verified",
+    "--with-proof",
     "--works",
     "--broken",
 ];
@@ -189,6 +190,9 @@ fn query(a: &Args, text: Option<String>) -> Query {
         licence: a.one("--licence"),
         families: a.many("--family"),
         base_sha256: a.many("--base"),
+        // Only "works with" in the runtime asks for these (CSH-49).
+        model_sha256: Vec::new(),
+        model_layers: Vec::new(),
         max_bytes: a
             .one("--max-bytes")
             .map(|v| v.parse().unwrap_or_else(|_| usage())),
@@ -201,6 +205,9 @@ fn query(a: &Args, text: Option<String>) -> Query {
         score_type: a.one("--type"),
         min_type_score: num("--min-type-score"),
         bench_verified: a.has("--bench-verified"),
+        with_proof: a.has("--with-proof"),
+        // Only the desktop's publisher page asks for "new since my last visit" (CSH-54).
+        seen_after: None,
         sort: match a.one("--sort").as_deref() {
             None | Some("newest") => SortBy::Newest,
             Some("score") => SortBy::Universal,
@@ -370,6 +377,8 @@ fn main() {
                 "publisher_key": v.publisher_key,
                 "hybrid": v.pq_key_id.is_some(),
                 "manifest_cid": v.manifest_cid.to_string(),
+                // Signed proof records that were checked: signature, format, and that they are about this package.
+                "proofs": nexus_share::proof::count(v.manifest.kind, &v.manifest.files),
                 "installed_to": if keep { Some(to.display().to_string()) } else { None },
             }));
         }

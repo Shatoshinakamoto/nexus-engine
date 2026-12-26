@@ -1,0 +1,70 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling typenum v1.20.1
+   Compiling syn v3.0.10
+   Compiling serde_core v1.0.230
+   Compiling memchr v2.8.3
+   Compiling generic-array v0.14.7
+   Compiling zeroize v1.9.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling getrandom v0.2.17
+   Compiling serde v1.0.230
+   Compiling ring v0.17.14
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling serde_json v1.0.157
+   Compiling hashbrown v0.17.1
+   Compiling serde_derive v1.0.230
+   Compiling aws-lc-rs v1.20.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling aho-corasick v1.1.5
+   Compiling rustls v0.23.46
+   Compiling clap_derive v4.6.8
+   Compiling regex-automata v0.4.19
+   Compiling rustls-webpki v0.103.17
+   Compiling hashlink v0.12.2
+   Compiling once_cell v1.21.4
+   Compiling subtle v2.6.1
+   Compiling bitflags v2.13.2
+   Compiling smallvec v1.16.6
+   Compiling rusqlite v0.43.0
+   Compiling regex v1.13.2
+   Compiling nexus-pq-sign v0.1.0 (/home/user/wt-csh-desk/crates/nexus-pq-sign)
+   Compiling clap v4.6.8
+   Compiling nexus-codescan v0.1.0 (/home/user/wt-csh-desk/crates/nexus-codescan)
+   Compiling nexus-redact v0.1.0 (/home/user/wt-csh-desk/crates/nexus-redact)
+   Compiling nexus-embodb v0.1.0 (/home/user/wt-csh-desk/crates/nexus-embodb)
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling nexus-share v0.1.0 (/home/user/wt-csh-desk/crates/nexus-share)
+error[E0063]: missing fields `model_layers` and `model_sha256` in initializer of `Query`
+   --> crates/nexus-share/src/bin/nexus-share.rs:183:17
+    |
+183 |     let mut q = Query {
+    |                 ^^^^^ missing `model_layers` and `model_sha256`
+
+For more information about this error, try `rustc --explain E0063`.
+error: could not compile `nexus-share` (bin "nexus-share") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

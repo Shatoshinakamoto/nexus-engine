@@ -269,11 +269,33 @@ export const RUNTIME_ACTIONS = [
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  // CSH-28: read the signed test records of an item (read only).
+  "shareProof",
+  // CSH-47: what a newer version of an installed item changes (read only).
+  "shareChanges",
   // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
   "shareInstalled",
   "shareUse",
   "shareStopUse",
   "shareRemove",
+  // CSH-54/57: the publisher keys the person trusts, and what this computer knows about one key.
+  "sharePublishers",
+  "sharePublisherSet",
+  "sharePublisher",
+  // CSH-50: "it works here" votes: what is known here, asking the hub, and sending one.
+  "shareVotes",
+  "shareVotesAsk",
+  "shareVote",
+  // CSH-51/52: items this computer keeps available, who else does, and the space for shared items.
+  "shareKeeps",
+  "shareKeep",
+  "shareKeepStop",
+  "shareKeepers",
+  "shareSpace",
+  "shareReport",
+  "shareRelated",
+  // CSH-53: the items of a collection (read only).
+  "shareCollection",
   "shareList",
   "benchPick",
   "openKnowledgeSources",
@@ -483,6 +505,14 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
   "shareUse",
   "shareRemove",
+  // CSH-50: a vote is signed with this computer's publisher key and is public. `sharePublisherSet` is not here: a
+  // trusted key only filters the search and gives notices, and every check stays the same.
+  "shareVote",
+  // CSH-51: keeping an item serves it to others, and the announced promise is public. Stopping only ends that, and
+  // `shareSpace` only limits copies that can be fetched again.
+  "shareKeep",
+  // CSH-55: sends the person's words to the moderators of their hub.
+  "shareReport",
   // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
   "shareHubSettings",
   "shareHubSync",

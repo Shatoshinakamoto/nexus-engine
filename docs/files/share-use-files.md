@@ -76,7 +76,8 @@ CSH-46 and CSH-48.
 ## Risks of a wrong value
 
 - A forged record in `used.json` could make "Stop using" take away a quorum, a skill folder or a `hub--` file that was
-  not made from the item. The names are limited to the community's own forms, a changed quorum or folder is kept, and
+  not made from the item. The names are limited to the community's own forms, a changed quorum or folder is kept (a
+  quorum that a newer version replaces moves to `mine-<package>-<number>` in the quorum list), and
   the file can only be written by your account.
 - Without `manifests/<address>.json`, an item that is no longer in the local search is not listed any more, because
   nothing about it could be shown as true. Its files are still there; `nexus share remove <address>` deletes them.

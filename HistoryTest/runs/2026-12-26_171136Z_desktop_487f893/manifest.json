@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "965e40f45d5aef00d9f48bd653afcbe18fd7daf4d9b4228aaed111391592b42c",
+   "size": 1397
+  },
+  "command.txt": {
+   "sha256": "1e48f1deaa037f97140f0e4b899d90ef541ade11778b57e46590f612fa5618df",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "3ce3deaca7303668ddf4579d28b6366c705a2af82c5ca613539e9b237e35f7e6",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "fe5e0fc6db70ea7cfa92012e4653d9e10ee53591b079c1d48436baf2be4d7d96",
+   "size": 200055
+  },
+  "results/summary.txt": {
+   "sha256": "de07407ce8fc6d73534e14d9456e4f7e8c9e059cb41a41d30845027f6d068cab",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f4c93cb435c75626cb8f87a006b5460b70596f4ff58dce70b7fcc7393db34c4",
+  "run_id": "2026-12-26_170050Z_claude-desktop_1b55740"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "487f8938889ae749edd837a621849a17f5fe2e22",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T17:11:36Z",
+  "dirty": false,
+  "duration_s": 45.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_171136Z_desktop_487f893",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 890,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop window: parity fixtures, type check, build and unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

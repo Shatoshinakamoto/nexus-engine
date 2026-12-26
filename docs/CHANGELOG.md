@@ -1,3 +1,103 @@
+## 2026-12-26 - Community hub: collections, what goes with what, the quant of a model, and reports (CSH-34, 49, 53, 55)
+
+### Added
+- **Collections**: a signed list of up to 50 community items with notes. Make one in "Publish to the community", and open it with
+  "What is in it".
+- **"Models for it"**, **"Adapters and other versions"** and **"Adapters for one of my models"**: listed items that go together.
+- **"Stored as"** on listed models: the quant (for example Q4_K_M), read from the file when the package is made.
+- **"Report"**: tell the authority of your hub about a harmful item.
+- Routes `share/collection`, `share/related`, `share/report`; the package kind `collection`; field `items` of `share/pack`.
+
+### Changed
+- The local list of the hub has a new table for models and is built again once from the signed listings it holds.
+- A model package whose `quant-` tag does not match its file is refused (`wrong_quant_tag`).
+
+Feature page: [sections 4m to 4o](features/community-sharing-hub.md#4m-report-an-item-csh-55). Format:
+[share-package-format](files/share-package-format.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: keep an item available, and a space for shared items that clears itself (CSH-51, CSH-52)
+
+### Added
+- **"Keep available"** on "My community items": share an item for 7, 14 or 30 days, and tell your hub with a signed promise if you
+  want. "Who else keeps it?" counts the promises of others, checked on your computer.
+- **"Space for sharing"**: the most that shared data may take (20 GB unless changed). When it is full, items that nobody asked for
+  lately make room. Items you promised to keep, a running download and everything you installed stay.
+- Routes `share/keep`, `share/keep/stop`, `share/keepers`, `share/space`, and the file `share/keep.json`.
+
+### Changed
+- A download or an offer that does not fit any more clears old shared data first, instead of ending with `store_full`.
+
+Feature page: [section 4l](features/community-sharing-hub.md#4l-keep-an-item-available-and-the-space-for-it-csh-51-csh-52).
+File: [share-people-files](files/share-people-files.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: publishers you trust, a page per publisher, and "It works here" votes (CSH-43, 50, 54, 57)
+
+### Added
+- **"Publishers you trust"**: put a publisher key on your own list, see what is new from it, and search only its items.
+  Trusting never fetches or uses anything.
+- **Publisher page**: every listed item of one key, when it was first seen here, withdrawals, and versions signed twice.
+- **"It works here" / "It does not work here"** after you used an item: one signed, public vote on your hub, shown in full before it
+  is sent. "Does it work?" shows counts that your computer checked itself.
+- Fit grade "Reported working" now uses real reports for the pair of adapter and model file.
+- Routes `share/publishers`, `share/publisher`, `share/votes`, `share/vote` and the search filter `trusted=true`.
+- The gate `scripts/real/csh_hub_check.sh` also checks pack scores, publishers and votes
+  ([page](commands/csh-hub-check.md)).
+
+Feature page: [sections 4j and 4k](features/community-sharing-hub.md#4j-publishers-you-trust-and-the-page-of-a-publisher-csh-54-csh-57).
+Files: [share-people-files](files/share-people-files.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: a newer version of an installed item is announced, and you see what it changes first (CSH-47)
+
+### Added
+- **"Version X is out"** on "My community items" when the publisher of an installed item has listed a higher version with
+  the same key. Nothing is fetched or replaced by itself.
+- **"What changes"**: new scripts, another licence or base model, a weaker signature, changed files, and the changed lines
+  once the newer version is on this computer. Characters that nobody can see are written out.
+- "Get version X" and "Use version X instead".
+- Route `GET /v1/nexus/swarm/share/changes?from=&to=`, field `update` in `GET /v1/nexus/swarm/share/installed`.
+- Terminal: `nexus share updates`, `nexus share changes CID`, both with `--json`, and `nexus share fetch` with an address
+  ([command page](commands/nexus-share-cli.md)).
+- Gate `scripts/real/csh_update_check.sh` ([page](commands/csh-update-check.md)).
+
+### Fixed
+- Using a newer version of a community quorum wrote over the changes you had made to it. Your version is kept now as
+  `mine-<package>-1`, and the answer says so.
+
+Feature page: [community sharing hub, section 4i](features/community-sharing-hub.md#4i-newer-versions-of-what-you-installed-csh-47).
+Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: signed test records travel with an adapter or a model, and NEXUS says which ones count (CSH-28)
+
+### Added
+- **"What was measured"** on the Community card and on "My community items". An adapter or a model can carry the signed
+  records of its training, of a second measurement by somebody else, and of benchmark runs. The view shows the numbers,
+  how they were measured, whose key signed them and how many other keys agree. The publisher's own words are not used.
+- Records that do not count are listed with the reason, for example a check that the trainer signed about their own work.
+- Search switch **"Only items with signed test records"** (`with_proof=true`; `nexus-share search --with-proof`), and the
+  number of records on every listing.
+- Folder `evidence/` in `lora` and `model` packages
+  ([format, section 4d](files/share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28)). A
+  package with a changed, unsigned or foreign record can neither be packed nor installed.
+- Route `GET /v1/nexus/swarm/share/proof?cid=` and the terminal command `nexus share proof CID`
+  ([command page](commands/nexus-share-cli.md)).
+- `verify`, `install` and the review before publishing say how many records a package holds.
+- Gate `scripts/real/csh_proof_check.sh` ([page](commands/csh-proof-check.md)): a real 1.5B model teaches a real 0.5B
+  model, the lesson is repeated, the adapter is benchmarked, four keys sign, and another computer has to show the same
+  numbers.
+
+### Changed
+- `bench_known_keys` in [`swarm.json`](configuration/swarm-json.md) also marks the keys you know in "What was measured".
+- When packing fails, the working copy of your files is removed in every case. Before, a few kinds of error left it.
+- The benchmark score of a one-model package is also found when the package holds test records.
+
+### Known limits
+- A signature says who reported a number, not that the number is true, and one person can have several keys.
+- NEXUS builds before this version refuse an adapter package that holds test records.
+- A model package that used a folder `evidence/` for other files is refused now.
+
+Feature page: [community sharing hub, section 4h](features/community-sharing-hub.md#4h-what-was-measured-signed-test-records-csh-28).
+Security log: [2026-12-22](SECURITY-LOG.md).
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or

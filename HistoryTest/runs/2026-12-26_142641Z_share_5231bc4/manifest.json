@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c45f33156839e1a5f2451726300be3b0cb2cbb80ff887128c7e940e38424922e",
+   "size": 1589
+  },
+  "command.txt": {
+   "sha256": "d2d84e4a131fd722f8c0b70e2d4e5a5573c31cc8f26b5c01e0156c461792f1aa",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "a7e91c47fabbbea345daee97645080d7c573c9bc94559b2996ebd41b706d5f51",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "ec3b206b4838e8a1f0d6c6485618437ccf37f2cb0782fecd8d78db18170036de",
+   "size": 26237
+  },
+  "results/summary.txt": {
+   "sha256": "14af01f12a777ecb74f6f5adf045f135a78d7fee877939021d432afd665373cc",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07bf65532acdc7e3b57496b7897081cb9a41471e75d49b384b93ffe64ee84754",
+  "run_id": "2026-12-26_142608Z_runtime_5231bc4"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "5231bc4f6e2bd2c4554a82cc3466526f9d3eea45",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:26:41Z",
+  "dirty": false,
+  "duration_s": 34.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142641Z_share_5231bc4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 333,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Share, bench and distillation record readers (CSH-28, 47, 50, 54, 57)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

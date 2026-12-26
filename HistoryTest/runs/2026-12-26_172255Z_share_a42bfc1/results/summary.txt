@@ -1,0 +1,11 @@
+id: 2026-12-26_172255Z_share_a42bfc1
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 83
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 7.6
+commit: a42bfc1ee9ad2e771bbb9d1da707fef1b4d394e1
+machine: cloud

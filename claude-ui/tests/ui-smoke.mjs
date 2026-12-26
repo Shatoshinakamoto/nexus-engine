@@ -6,8 +6,8 @@
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
  *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
  *          "Explain the changes" card (NTI-108), Develop › Teams with an answer that ends while its chat is closed, the
- *          installed community items (CSH-46/48: use, stop, remove, attach a skill in Develop), and fails on console
- *          errors, page errors,
+ *          installed community items (CSH-46/48: use, stop, remove, attach a skill in Develop; CSH-28: the signed test
+ *          records of an item), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -309,11 +309,76 @@ async function run(theme) {
   await page.getByRole("button", { name: /^Check for an exact match/ }).first().click();
   check(`[${theme}] community: reading the model file once turns the grade into "Made for this model"`, await shows(page.getByText("Made for this model", { exact: true })));
   if (shots) await page.screenshot({ path: join(out, `${theme}-community-fit.png`), fullPage: true });
+  // CSH-49: the listed model for this adapter, and the adapters for one of the person's models.
+  await page.getByRole("button", { name: "Models for it: SQL adapter", exact: true }).first().click();
+  check(
+    `[${theme}] community: an adapter names the listed model it was made for, with its quant (CSH-34)`,
+    (await shows(page.getByText("The adapter names this file as the one it was made for.").first())) && (await shows(page.getByText("v1.0.0 · model · Q4_K_M", { exact: false }).first())),
+  );
+  await page.getByRole("button", { name: "Adapters for one of my models", exact: true }).click();
+  await page.getByRole("button", { name: "Find adapters", exact: true }).click();
+  check(`[${theme}] community: one of my models finds its adapter`, await shows(page.getByText("1 listed adapter goes with this model, the best fit first.")));
+  // CSH-55: the report form; nothing is sent before the reason is chosen.
+  await page.getByRole("button", { name: "Report: SQL adapter", exact: true }).first().click();
+  check(`[${theme}] community: the report form says who gets the report`, await shows(page.getByRole("combobox", { name: /reason/i }).first()));
+  await axe(page, `[${theme}] Swarm › Works with, and the report form`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-related.png`), fullPage: true });
   // Back to every listing for the steps below.
   await page.getByRole("button", { name: "More filters (1 set)", exact: true }).click();
   await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
+  // CSH-53: a collection shows its items and what of them is here.
+  await page.getByLabel("Kind", { exact: true }).first().selectOption("collection");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "What is in it: SQL starter kit", exact: true }).click();
+  check(
+    `[${theme}] community: a collection shows its items, what is here and what is not listed`,
+    (await shows(page.getByText("4 items, 2 of them on this computer.", { exact: false }))) &&
+      (await shows(page.getByRole("button", { name: "Get this: Demo small 0.5B", exact: true }))) &&
+      (await shows(page.getByText("Not listed on this computer. Ask your hub for news."))),
+  );
+  await axe(page, `[${theme}] Swarm › What is in a collection`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-collection.png`), fullPage: true });
+  await page.getByLabel("Kind", { exact: true }).first().selectOption("");
+  // CSH-28: the filter for signed test records, and what they say. Every number names the key that signed it.
+  await page.getByRole("switch", { name: "Only items with signed test records" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] community: "only items with signed test records" leaves only the adapter, with their number`, (await hides(page.getByText("Invoice app screen atlas"))) && (await shows(page.getByText("Has 5 signed test records").first())));
+  await page.getByRole("button", { name: "What was measured: SQL adapter", exact: true }).first().click();
+  check(
+    `[${theme}] community: a listing shows what was measured and whose key signed it`,
+    (await shows(page.getByText("41.2 percent (range 38.6 to 43.9) on 1,319 questions", { exact: false }).first())) &&
+      (await shows(page.getByText("Signed with key 3434343434343434…, which is not on your list.").first())) &&
+      (await shows(page.getByText("NEXUS checked the signature, not the measurement.", { exact: false }).first())),
+  );
+  await axe(page, `[${theme}] Swarm › What was measured`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-proof.png`), fullPage: true });
+  await page.getByRole("button", { name: "Hide what was measured: SQL adapter", exact: true }).first().click();
+  check(`[${theme}] community: the records close again`, await hides(page.getByText("41.2 percent", { exact: false })));
+  await page.getByRole("switch", { name: "Only items with signed test records" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await shows(page.getByText("Invoice app screen atlas"));
+  // CSH-54/57: who signed an item, trusting that key, and the notice about what is new from a trusted key.
+  const trusted = page.locator("section.card").filter({ has: page.getByRole("heading", { name: "Publishers you trust" }) });
+  check(`[${theme}] publishers: a new item of a trusted publisher is announced`, (await shows(trusted.getByText("Release tools team"))) && (await shows(trusted.getByText("1 new", { exact: true }))) && (await shows(trusted.getByText("Release review quorum v2.1.0"))));
+  await page.getByRole("button", { name: "About the publisher: Invoice app screen atlas", exact: true }).click();
+  check(
+    `[${theme}] publishers: the page of a key shows the whole key and what was signed twice`,
+    (await shows(page.getByText("cd".repeat(32), { exact: true }))) && (await shows(page.getByText("Signed twice with different contents"))) && (await shows(page.getByText("The key is what identifies a publisher.", { exact: false }))),
+  );
+  await axe(page, `[${theme}] Swarm › About the publisher`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-publisher.png`), fullPage: true });
+  await page.getByLabel("Your label for the publisher of Invoice app screen atlas").fill("Atlas makers");
+  await page.getByRole("button", { name: "Trust this publisher", exact: true }).click();
+  check(`[${theme}] publishers: a trusted key shows in the card under the person's own label`, await shows(trusted.getByText("Atlas makers", { exact: true })));
+  await page.getByRole("switch", { name: "Only publishers I trust" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] publishers: "only publishers I trust" leaves out the others`, (await hides(page.getByRole("heading", { name: "SQL adapter", exact: true }))) && (await shows(page.getByRole("heading", { name: "Invoice app screen atlas", exact: true }))));
+  await page.getByRole("switch", { name: "Only publishers I trust" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await shows(page.getByRole("heading", { name: "SQL adapter", exact: true }));
+  await trusted.getByRole("button", { name: "Mark as seen: Release tools team" }).click();
+  check(`[${theme}] publishers: a seen item is not new any more`, await hides(trusted.getByText("1 new", { exact: true })));
+  await axe(page, `[${theme}] Swarm › Publishers you trust`);
   await page.getByRole("button", { name: "Get this" }).first().click();
   await shows(page.getByLabel("Signed manifest"));
   // No button on the page is an empty box, and each one's text stands out from its background (WCAG 1.4.3, 4.5:1).
@@ -704,6 +769,19 @@ async function communityItems(browser, theme) {
   await axe(page, `[${theme}] Swarm › My community items`);
   if (shots) await card.screenshot({ path: join(out, `${theme}-items.png`) });
 
+  // CSH-28: the records of an installed adapter: the training, a second measurement, and one that does not count.
+  await button("What was measured: SQL adapter").click();
+  const adapter = item("SQL adapter");
+  check(
+    `[${theme}] items: the training of an adapter shows with who measured it again`,
+    (await shows(adapter.getByText("Right answers: 71 of 200 before, 118 of 200 after (clearly better).", { exact: false }))) &&
+      (await shows(adapter.getByText("Measured again with 1 other key: 1 agrees (1 of them on your list)."))),
+  );
+  check(`[${theme}] items: a record that does not count is shown with the reason`, (await shows(adapter.getByText("evidence/own-check.json"))) && (await shows(adapter.getByText("so it is no second opinion.", { exact: false }))));
+  await axe(page, `[${theme}] Swarm › My community items, what was measured`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-proof.png`) });
+  await button("Hide what was measured: SQL adapter").click();
+
   // An adapter: stop it, then use it again with the only model that was shown to fit.
   await button("Stop using SQL adapter (demo-small-0.5b-q4.gguf)").click();
   check(`[${theme}] items: a stopped adapter is not in use any more`, await hides(item("SQL adapter").getByText("In use", { exact: true })));
@@ -729,6 +807,58 @@ async function communityItems(browser, theme) {
   check(`[${theme}] items: a removed item is gone`, await hides(old));
   await axe(page, `[${theme}] Swarm › My community items, in use`);
   if (shots) await card.screenshot({ path: join(out, `${theme}-items-used.png`) });
+
+  // CSH-47: a newer version is announced, got, compared and used, each only on a click.
+  const council = item("Release review quorum");
+  check(`[${theme}] update: the item says that a newer version is out and that nothing changes by itself`, (await shows(council.getByText("Version 2.1.0 is out", { exact: true }))) && (await shows(council.getByText("Nothing changes until you choose it.", { exact: false }))));
+  await button("What changes: Release review quorum").click();
+  check(`[${theme}] update: before the download the lines are not known, and the page says so`, await shows(council.getByText("Getting it replaces nothing.", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, a newer version that is only listed`);
+  await page.getByRole("button", { name: "Set up a hub" }).click();
+  await page.locator("#hub-url").fill("https://hub.example.org");
+  await page.getByRole("button", { name: "Save hub" }).click();
+  await button("Get version 2.1.0: Release review quorum").click();
+  await page.getByRole("button", { name: "Get from the hub", exact: true }).click();
+  // Both versions are here now, so their names carry the version.
+  const useNewer = button(/^Use version 2\.1\.0 instead: Release review quorum/);
+  check(`[${theme}] update: once it is here, the changed lines are shown and the older one is still in use`, (await shows(useNewer, 12000)) && (await council.count()) === 2 && (await shows(card.getByRole("group", { name: /^From line / }).first())) && (await council.getByText("In your quorums", { exact: true }).count()) === 1);
+  check(`[${theme}] update: characters that nobody can see are named`, await shows(card.getByText("This file has characters that you normally cannot see.")));
+  await axe(page, `[${theme}] Swarm › My community items, what a newer version changes`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-update.png`) });
+  await useNewer.click();
+  check(`[${theme}] update: the newer version takes the place of the older one`, (await shows(card.getByText("You use version 2.1.0 now. You can remove this older one.", { exact: false }), 9000)) && (await council.getByText("In your quorums", { exact: true }).count()) === 1);
+
+  // CSH-50: what others voted, and the person's own vote after a use. A hub is set by now.
+  await button("Does it work? SQL adapter").click();
+  check(`[${theme}] votes: nothing is asked before a click`, await shows(adapter.getByText("You have not asked your hub for votes about this item yet.")));
+  await button("Ask my hub for votes: SQL adapter").click();
+  check(
+    `[${theme}] votes: the counts name the model of this computer and call votes a hint`,
+    (await shows(adapter.getByText("demo-small-0.5b-q4.gguf: 11 of 12 keys say it works."))) && (await shows(adapter.getByText("a vote is a hint, not a proof", { exact: false }))),
+  );
+  check(`[${theme}] votes: what becomes public is said beside the buttons`, await shows(adapter.getByText("the fingerprint of the model file (not its name)", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, votes`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-votes.png`) });
+  await button("It works here: SQL adapter").click();
+  check(`[${theme}] votes: the own vote is counted and shown`, (await shows(adapter.getByText("12 of 13 keys say it works.", { exact: false }))) && (await shows(adapter.getByText("You voted: it works", { exact: false }))));
+  await button("Does it work? Careful reviewer").click();
+  check(`[${theme}] votes: an item that was not used here takes no vote`, await shows(item("Careful reviewer").getByText("You can vote after you have used this item on this computer.")));
+
+  // CSH-51/52: keeping an item available, who else does, and the space for shared items.
+  await button("Keep available: SQL adapter").click();
+  check(`[${theme}] keep: nothing is promised by itself`, await shows(adapter.getByText("This computer has not promised to keep this item.")));
+  await button("Who else keeps it? SQL adapter").click();
+  check(`[${theme}] keep: the others are counted`, await shows(adapter.getByText("2 keys have promised to keep this item", { exact: false })));
+  await button("Keep it available: SQL adapter").click();
+  check(`[${theme}] keep: the promise is shown with its end`, await shows(adapter.getByText(/Others can get this item from this computer until \d{4}-\d\d-\d\d\. Your hub knows it\./)));
+  await card.getByRole("button", { name: "Space for sharing", exact: true }).click();
+  await card.getByRole("textbox", { name: "Most space for shared items, 1 to 2000 GB" }).fill("5");
+  await button("Save the space for sharing").click();
+  check(`[${theme}] keep: the space is saved`, await shows(card.getByText("of 5 GB. You keep 1 item available.", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, keeping an item`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-keep.png`) });
+  await button("Stop keeping: SQL adapter").click();
+  check(`[${theme}] keep: it can be stopped`, await shows(adapter.getByText("This computer has not promised to keep this item.")));
 
   await openView(page, "Runtime");
   await page.getByRole("tab", { name: "Quorums", exact: true }).click();

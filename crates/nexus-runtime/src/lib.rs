@@ -582,6 +582,8 @@ pub mod merge_probe;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
+/// The items of a collection, and what of them is here (CSH-53).
+pub mod share_collection;
 /// Fit grades of a listed adapter against the models installed here, and "fits my models" search (CSH-44).
 pub mod share_fit;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
@@ -590,12 +592,24 @@ pub mod share_hub;
 pub mod share_installed;
 /// Optional public IPFS for community packages (CSH-20/21).
 pub mod share_ipfs;
+/// "Keep this available": promised community items, who else keeps them, and the space for them (CSH-51, CSH-52).
+pub mod share_keep;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
+/// What the signed proof records inside a community package say: benchmark results, training runs, checks (CSH-28).
+pub mod share_proof;
+/// The publishers of community items: the keys a person trusts, notices and one page per key (CSH-54, CSH-57).
+pub mod share_publishers;
+/// A report about a community item to the authority of the person's hub (CSH-55).
+pub mod share_report;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
+/// Newer versions of installed community items, and what they change (CSH-47).
+pub mod share_update;
 /// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).
 pub mod share_use;
+/// "It worked here" and "it did not": signed votes for community items, and what others voted (CSH-50).
+pub mod share_vote;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;

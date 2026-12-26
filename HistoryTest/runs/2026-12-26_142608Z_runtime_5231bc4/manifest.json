@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "77baab472287b0220aaaf57c6f41a502222fd42d500f7aadcf356c51219a5518",
+   "size": 1893
+  },
+  "command.txt": {
+   "sha256": "9707140237aad89e9c5a4411dbe0ac3619bd2a7c5663f6f088416c410711ee79",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "6e3e7d0b6166043c726f16e06a402327ccbe69f617e67ccd9c2083597eeefbde",
+   "size": 287
+  },
+  "logs/output.log": {
+   "sha256": "93951248c2b76193558146dc1b04a95cdfd2f945758ccaaef86c7dfd315da286",
+   "size": 139318
+  },
+  "results/summary.txt": {
+   "sha256": "06ef9d19c06a86d497e61b2a4b5ab7921c1ce9e6cdb1ae2c327a71c9c43130f6",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4438f4b2ec4b1dd7db59dd35afb9eb112a4bc6171d1fd043ea86ddb7b8c642ed",
+  "run_id": "2026-12-26_141940Z_desktop_5231bc4"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "5231bc4f6e2bd2c4554a82cc3466526f9d3eea45",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:26:08Z",
+  "dirty": false,
+  "duration_s": 27.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142608Z_runtime_5231bc4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1773,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime library, share routes over HTTP and outgoing-connection audit (CSH-28, 47, 50, 54, 57)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

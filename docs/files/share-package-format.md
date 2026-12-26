@@ -17,7 +17,7 @@ Peers will depend on these exact bytes: a change needs a new `format` id.
 | Field | Type | Required | Rule |
 |---|---|---|---|
 | `format` | string | yes | `nexus-share-v1` |
-| `kind` | string | yes | `quorum`, `lora`, `skill`, `router`, `settings`, `mcp`, `prompt`, `runtime`, `embodied-pack`, `nxdb-pack`, `model`, `workflow`, `dataset` |
+| `kind` | string | yes | `quorum`, `lora`, `skill`, `router`, `settings`, `mcp`, `prompt`, `runtime`, `embodied-pack`, `nxdb-pack`, `model`, `workflow`, `dataset`, `collection` |
 | `name` | string | yes | `[a-z0-9]` words joined by single `-`, at most 64 |
 | `version` | string | yes | `MAJOR.MINOR.PATCH`, digits, no leading zeros, each at most 6 digits |
 | `title` | string | yes | 1-120 characters, no control characters, no outer spaces |
@@ -134,6 +134,79 @@ numbers (valid ranges), payment card numbers (Luhn valid) and e-mail addresses; 
 | `files` | number of data files, 1 to 100,000 |
 | `rows` | non-empty data lines (CSV/TSV header included) |
 | `pii_scan` | `nexus-share-pii-v1` (the screen's rule-set id) |
+
+## 4d. Signed test records (`evidence/`, kinds `lora` and `model`, CSH-28)
+
+A `lora` or `model` package may hold records of what was measured about its file. They are ordinary content files: each
+one has its line in `files`, so the publisher's signature says which records belong to the package. Each record also
+carries its own signature, made by the person who did the measurement. No field was added to the manifest.
+
+| Rule | Value |
+|---|---|
+| Place and name | `evidence/<name>.json`, one level. `<name>` is 1 to 120 characters `a-z 0-9 . _ -` and starts with a letter or digit |
+| Formats | `nexus-bench-result-v1` ([bench-record-formats](bench-record-formats.md)); `nexus-distil-plan-v1`, `nexus-distil-result-v1`, `nexus-distil-check-v1` ([distil-record-formats](distil-record-formats.md)) |
+| Size | at most 32 records, 512 KiB each, 4 MiB together |
+| Text | canonical JSON (section 2) with a valid `sig`. The format id is part of the signed text and is the domain of a hybrid signature |
+| Benchmark result | `model_cid` names a weights file of this package |
+| Training result | only in a `lora` package; `body.run.adapter_cid` names the adapter. The result of a dropped lesson names no adapter and is refused |
+| Check (measured again) | `body.result_cid` is the id of a training result in this folder |
+| Plan (why this teacher) | a training result in this folder names it in `body.plan_cid` |
+
+**How a record names a file.** By the file's `cid` from the manifest, or by the CIDv1 with the raw codec (0x55) over the
+file's SHA-256. Benchmark records use the first form, distillation records the second. Both follow from the signed file
+list, and for a file of at most 262,144 bytes they are the same text. The id of a record is the raw CIDv1 of its bytes.
+
+**When the rules are checked.** `pack` checks them before anything is signed, and `verify` and `install` check them
+again on what arrived. One record that breaks a rule makes the whole package invalid; nothing is left out quietly.
+
+| Code | Meaning |
+|---|---|
+| `file_not_allowed:<path>` | another file, another name or a deeper folder below `evidence/` |
+| `too_many_proofs`, `proofs_too_big` | more than 32 records, or more than 4 MiB together |
+| `bad_proof:<path>:<why>` | `too_big`, `bad_json`, `not_canonical`, `unknown_format`, `unsigned`, `names_no_file`, or a signature code (`malformed_signature`, `bad_signature`, `pq_required`) |
+| `proof_twice:<path>` | the same record under two names |
+| `proof_of_another_file:<path>` | the record is about a file that is not in this package |
+| `proof_has_private_text:<path>` (`pack`) | the secret search found something in a record. It cannot be cleaned, because the signature would break. Leave the record out |
+
+These rules say that a record is genuine and about this file. Whether it **counts** is decided by the reader, with the
+verifiers of the benchmark and the distillation part (feature page,
+[section 4h](../features/community-sharing-hub.md#4h-what-was-measured-signed-test-records-csh-28)).
+
+Builds older than this rule refuse a `lora` package with this folder (`file_not_allowed`) and install a `model` package
+with it without looking at the records. A `model` package that used a folder `evidence/` for something else is refused
+now; name the folder differently.
+
+## 4e. Collections (`collection`, CSH-53)
+
+One file `collection.json` (at most 64 KiB) and, if wanted, documents (`.md`, `.txt`, `LICENSE`, `NOTICE`). No `compat` block.
+Read and written by `crates/nexus-share/src/collection.rs`.
+
+```json
+{
+  "format": "nexus-collection-v1",
+  "items": [
+    { "cid": "<manifest CID>", "note": "Start with this model." },
+    { "cid": "<manifest CID>" }
+  ]
+}
+```
+
+| Field | Type | Required | Rule |
+|---|---|---|---|
+| `format` | string | yes | `nexus-collection-v1` |
+| `items` | array | yes | 1 to 50 objects; other fields are refused |
+| `items[].cid` | string | yes | manifest CID (CIDv1, raw, sha2-256, small base32), each only once |
+| `items[].note` | string | no | up to 200 characters, no control or direction characters |
+
+Security: a CID names one signed manifest, so an item cannot be exchanged (CWE-345). The list is checked when it is packed,
+installed and shown (CWE-20). A wrong list is refused as a whole (`bad_collection`). NEXUS makes no collection that holds another
+one, and opens none inside another (CWE-674).
+
+## 4f. Quant tag of models (CSH-34)
+
+A `model` package with one GGUF model gets the tag `quant-<name>`: the weight type that holds the most
+weights, made exact with the file type of the GGUF header where both agree (`Q4_K` becomes `Q4_K_M`), in small letters with `-` (`Q4_K_M` becomes `quant-q4-k-m`). The names are in `crates/nexus-share/src/tensors.rs`. A tag of this
+form that does not match the file is refused (`wrong_quant_tag`) when packing and installing.
 
 ## 5. Index snapshot pages (`nexus-share-index-v1`)
 

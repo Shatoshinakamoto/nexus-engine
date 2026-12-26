@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b687953f7afa6008e5b83387ee4f3e48ab8fef8830c412ff1e13248e9d84347",
+   "size": 1483
+  },
+  "command.txt": {
+   "sha256": "2d1c177fc5ad326b0672ce2fd21de824d91b0b03789060c93ad3e1e16b9aa16a",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "9933c4a11fd005fb0a217895ffbe28d9ae344b27421e101cfde3ff8b59adc109",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "77aa53bfa7043105ec506d2cc839b3781a1e7e35e357cefbfc1c577ec6bc642a",
+   "size": 3352
+  },
+  "results/summary.txt": {
+   "sha256": "5d266af0057cff8be4f2dffe8cb8e1e980b8dbd68ec549748620749d702d26ad",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fd67cf585120e03f24fff0efed778acaeb6c11652c6811ed7dbefb2baaaf8",
+  "run_id": "2026-12-26_172255Z_share_a42bfc1"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "acf54d76ff893257d4a69b0559a55fddac168bac",
+  "count_unit": "packages",
+  "date_utc": "2026-12-26T17:25:24Z",
+  "dirty": false,
+  "duration_s": 9.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_172524Z_share_acf54d7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 105,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Two real runtimes and a real hub: collections, works with, reports, and all earlier checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

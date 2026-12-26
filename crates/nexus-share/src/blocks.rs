@@ -13,8 +13,9 @@
 //   - CWE-367 / CWE-377: writes go to a unique temp file in the same folder, then rename; the folder is created
 //     owner-only (0700 on Unix) and must not be a symlink (CWE-59).
 //   - CWE-400 / CWE-770: per-block cap (`MAX_BLOCK`) and a total byte cap set by the caller (the seeding cap of
-//     plan decision CSH-D3, 20 GB by default in the app).
-// Dependencies: crate::cid, crate::car (MemStore), crate::unixfs (BlockSource).
+//     plan decision CSH-D3, 20 GB by default in the app). When it is reached, whole items that nobody asked for
+//     lately make room; pledged items stay (CSH-52).
+// Dependencies: crate::cid, crate::car (MemStore), crate::unixfs (BlockSource), sha2, hex.
 // =============================================================================
 
 //! Verified block stores (memory and disk) for fetch, resume and seeding.
@@ -136,7 +137,7 @@ impl Blocks for MemBlocks {
 #[derive(Debug)]
 pub struct DiskBlocks {
     dir: PathBuf,
-    max_bytes: u64,
+    max_bytes: AtomicU64,
     used: AtomicU64,
     seq: AtomicU64,
 }
@@ -175,7 +176,7 @@ impl DiskBlocks {
         }
         Ok(Self {
             dir: dir.to_path_buf(),
-            max_bytes,
+            max_bytes: AtomicU64::new(max_bytes),
             used: AtomicU64::new(used),
             seq: AtomicU64::new(0),
         })
@@ -189,6 +190,122 @@ impl DiskBlocks {
     /// Bytes held.
     pub fn used_bytes(&self) -> u64 {
         self.used.load(Ordering::Relaxed)
+    }
+
+    /// The byte cap.
+    pub fn max_bytes(&self) -> u64 {
+        self.max_bytes.load(Ordering::Relaxed)
+    }
+
+    /// Changes the byte cap. Nothing is removed by this alone; [`DiskBlocks::make_room`] does that.
+    pub fn set_max_bytes(&self, max: u64) {
+        self.max_bytes.store(max, Ordering::Relaxed);
+    }
+
+    /// Notes that the item under `root` was asked for now (CSH-52). The time is the change time of the block's file, so
+    /// it survives a restart. Best effort: without it the item only counts as older than it is.
+    pub fn touch(&self, root: &Cid) {
+        if let Ok(f) = std::fs::OpenOptions::new()
+            .append(true)
+            .open(self.path(root))
+        {
+            let _ = f.set_modified(std::time::SystemTime::now());
+        }
+    }
+
+    /// Makes room for `need` more bytes below the cap by removing whole items (CSH-52): first what was asked for least
+    /// recently, never a block that an item in `keep` needs. Returns how many items went.
+    ///
+    /// An item is a held block that no other held block links to, with everything below it. So leftovers of a broken
+    /// download count as items too.
+    ///
+    /// # Errors
+    /// `store_full` when removing everything that may go would not be enough; then nothing is removed.
+    ///
+    /// # Security
+    /// Decides first and removes then, so a request that cannot be met costs nobody an item (CWE-400). The root goes
+    /// first, so a half removed item is not offered any more.
+    pub fn make_room(&self, need: u64, keep: &[Cid]) -> Result<usize, String> {
+        use std::collections::HashSet;
+        let max = self.max_bytes();
+        let fits = |used: u64| used.saturating_add(need) <= max;
+        if fits(self.used_bytes()) {
+            return Ok(0);
+        }
+        // SECURITY: only names that are CIDs count; anything else in the folder is not touched.
+        let mut held: HashMap<Cid, (u64, std::time::SystemTime)> = HashMap::new();
+        for e in std::fs::read_dir(&self.dir)
+            .map_err(|_| "store_open_failed")?
+            .flatten()
+        {
+            let name = e.file_name();
+            let Some(c) = name.to_str().and_then(|n| Cid::parse(n).ok()) else {
+                continue;
+            };
+            if let Ok(m) = std::fs::symlink_metadata(e.path()) {
+                if m.is_file() {
+                    let at = m.modified().unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+                    held.insert(c, (m.len(), at));
+                }
+            }
+        }
+        let mut links: HashMap<Cid, Vec<Cid>> = HashMap::new();
+        for c in held.keys().filter(|c| c.codec == crate::cid::CODEC_DAG_PB) {
+            let below = self
+                .read(c)
+                .and_then(|b| crate::unixfs::decode_node(&b).ok())
+                .map(|n| n.links.iter().map(|(c, _, _)| *c).collect())
+                .unwrap_or_default();
+            links.insert(*c, below);
+        }
+        let below = |root: &Cid| {
+            let (mut seen, mut order, mut stack) = (HashSet::new(), Vec::new(), vec![*root]);
+            while let Some(c) = stack.pop() {
+                if held.contains_key(&c) && seen.insert(c) {
+                    order.push(c);
+                    stack.extend(links.get(&c).into_iter().flatten().copied());
+                }
+            }
+            order
+        };
+        let linked: HashSet<Cid> = links.values().flatten().copied().collect();
+        let kept: HashSet<Cid> = keep.iter().flat_map(&below).collect();
+        let mut items: Vec<(std::time::SystemTime, Cid, Vec<Cid>)> = held
+            .iter()
+            .filter(|(c, _)| !linked.contains(c) && !kept.contains(c))
+            .map(|(c, (_, at))| (*at, *c, below(c)))
+            .collect();
+        items.sort_by(|a, b| {
+            a.0.cmp(&b.0)
+                .then_with(|| a.1.to_string().cmp(&b.1.to_string()))
+        });
+        // How many items still need a block: blocks can be shared.
+        let mut users: HashMap<Cid, usize> = HashMap::new();
+        for c in items.iter().flat_map(|(_, _, blocks)| blocks) {
+            *users.entry(*c).or_default() += 1;
+        }
+        let (mut used, mut gone, mut n) = (self.used_bytes(), Vec::new(), 0);
+        for (_, _, blocks) in &items {
+            if fits(used) {
+                break;
+            }
+            n += 1;
+            for c in blocks {
+                let left = users.entry(*c).or_default();
+                *left = left.saturating_sub(1);
+                if *left == 0 && !kept.contains(c) {
+                    used = used.saturating_sub(held[c].0);
+                    gone.push(*c);
+                }
+            }
+        }
+        if !fits(used) {
+            return Err("store_full".into());
+        }
+        for c in &gone {
+            self.remove(c);
+        }
+        Ok(n)
     }
 
     /// Removes one block. True when it was held.
@@ -235,7 +352,9 @@ impl Blocks for DiskBlocks {
         }
         let n = block.len() as u64;
         // SECURITY: storage cap (CSH-D3) checked before writing (CWE-770).
-        if self.used.load(Ordering::Relaxed) + n > self.max_bytes {
+        if self.used.load(Ordering::Relaxed).saturating_add(n)
+            > self.max_bytes.load(Ordering::Relaxed)
+        {
             return Err("store_full".into());
         }
         let tmp = self.dir.join(format!(
@@ -326,6 +445,29 @@ pub fn load_dag(
     Ok(m)
 }
 
+/// The bytes of one file of a signed file list, read from the blocks held here; `None` when a block is missing, the
+/// file is larger than `max`, or the bytes are not the signed ones.
+///
+/// # Security
+/// The file is found by the CID in the signed manifest, every block is hashed again by the store, the size is checked
+/// before anything is read (CWE-400), and the SHA-256 in the manifest must match (CWE-345).
+pub fn read_listed(
+    store: &dyn Blocks,
+    f: &crate::manifest::FileEntry,
+    max: u64,
+) -> Option<Vec<u8>> {
+    use sha2::Digest;
+    if f.bytes > max {
+        return None;
+    }
+    let cid = Cid::parse(&f.cid).ok()?;
+    // Room for leaves of 128 KiB (packages are built with 256 KiB) and for the tree nodes above them.
+    let nodes = usize::try_from(f.bytes >> 17).ok()?.saturating_add(64);
+    let dag = load_dag(store, &cid, f.bytes + (64 << 10), nodes).ok()?;
+    let buf = crate::unixfs::read_file(&dag, &cid, f.bytes).ok()?;
+    (hex::encode(sha2::Sha256::digest(&buf)) == f.sha256).then_some(buf)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -367,5 +509,57 @@ mod tests {
             std::fs::remove_file(&l).unwrap();
         }
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// CSH-52: whole items go, the least recently asked for first; kept and shared blocks stay; a request that cannot
+    /// be met removes nothing.
+    #[test]
+    fn room_is_made_by_removing_the_items_nobody_asked_for() {
+        let base = std::env::temp_dir().join(format!("nxshare-room-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let s = DiskBlocks::open(&base.join("store"), 1 << 20).unwrap();
+        struct Into<'a>(&'a DiskBlocks);
+        impl crate::unixfs::BlockSink for Into<'_> {
+            fn put(&mut self, c: &Cid, b: &[u8]) -> Result<(), String> {
+                self.0.write(c, b)
+            }
+        }
+        let item = |name: &str, own: u8| {
+            let d = base.join(name);
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("own.txt"), vec![own; 1000]).unwrap();
+            std::fs::write(d.join("LICENSE"), vec![b'L'; 1000]).unwrap();
+            crate::unixfs::add_dir(&d, &mut Into(&s)).unwrap().cid
+        };
+        let (a, b, c) = (item("a", b'a'), item("b", b'b'), item("c", b'c'));
+        let old = |x: &Cid, secs| {
+            let f = std::fs::File::options()
+                .append(true)
+                .open(s.path(x))
+                .unwrap();
+            f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs))
+                .unwrap();
+        };
+        old(&a, 10);
+        old(&b, 20);
+        old(&c, 30);
+        s.touch(&a);
+        let whole = |x: &Cid| missing(&s, x, 100).unwrap().is_empty();
+        s.set_max_bytes(s.used_bytes());
+        assert_eq!(s.make_room(0, &[]).unwrap(), 0);
+        // b is the oldest now, but it is kept: c goes. The licence text is shared and stays.
+        assert_eq!(s.make_room(500, &[b]).unwrap(), 1);
+        assert!(whole(&a) && whole(&b) && !s.has(&c));
+        // Too much: nothing goes.
+        let before = s.used_bytes();
+        assert_eq!(s.make_room(1 << 30, &[b]).unwrap_err(), "store_full");
+        assert_eq!(s.used_bytes(), before);
+        assert!(whole(&a) && whole(&b));
+        // Without a kept item everything may go.
+        s.set_max_bytes(10);
+        assert_eq!(s.make_room(0, &[]).unwrap(), 2);
+        assert_eq!(s.used_bytes(), 0);
+        assert_eq!(std::fs::read_dir(base.join("store")).unwrap().count(), 0);
+        std::fs::remove_dir_all(&base).unwrap();
     }
 }

@@ -158,6 +158,8 @@ pub mod service_logs;
 pub mod setup_host;
 /// CSH-11: `nexus share` (community packages from the main CLI).
 pub mod share_cli;
+/// CSH-47: the two texts of `nexus share updates` and `nexus share changes`.
+pub mod share_updates;
 pub mod source_civitai;
 pub mod source_docker;
 pub mod source_kaggle;

@@ -101,6 +101,15 @@ CREATE TABLE IF NOT EXISTS scores_meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS item_single_file(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
   file_cid TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS item_single_file_cid ON item_single_file(file_cid);
+CREATE TABLE IF NOT EXISTS item_proofs(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
+  n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS item_model(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
+  sha256 TEXT, layers TEXT);
+CREATE INDEX IF NOT EXISTS item_model_sha ON item_model(sha256);
+CREATE INDEX IF NOT EXISTS item_model_layers ON item_model(layers);
+CREATE TABLE IF NOT EXISTS item_conflicts(publisher TEXT NOT NULL, name TEXT NOT NULL, version TEXT NOT NULL,
+  cid TEXT NOT NULL, seen_at TEXT NOT NULL, PRIMARY KEY(publisher, name, version));
+CREATE INDEX IF NOT EXISTS items_publisher ON items(publisher, seen_at);
 ";
 
 /// Benchmark score export format the index reads (written by `nexus-bench export`, plan row NBS-26).
@@ -113,24 +122,53 @@ const SCORE_KEY: &str = "COALESCE((SELECT x.model FROM item_scores x WHERE x.mod
      items.root_cid)";
 
 /// Schema version kept in `PRAGMA user_version`; 1 = `item_single_file` filled for every one-file listing, 2 = also
-/// for a listing whose other files are only documents.
-const SCHEMA_VERSION: i64 = 2;
+/// for a listing whose other files are only documents, 3 = or proof records, and `item_proofs` is filled (CSH-28), 4 =
+/// `item_model` is filled (CSH-49).
+const SCHEMA_VERSION: i64 = 4;
 
-/// The content id of the one file that a package is about: its only file, or its only file that is not a document. A
-/// full copy of an Apache-2.0 or MIT model must carry its licence text (CSH-22), so a one-model package normally has
-/// two files.
+/// The content id of the one file that a package is about: its only file, or its only file that is neither a document
+/// nor a proof record. A full copy of an Apache-2.0 or MIT model must carry its licence text (CSH-22), so a one-model
+/// package normally has two files.
 ///
 /// Security: a second weights file, a config or a tokenizer in the package gives `None`, because a score of one file
 /// would then not be about everything the listing holds (CWE-345).
 fn scored_file(m: &Manifest) -> Option<&str> {
+    let proof = |p: &str| crate::proof::allowed(m.kind) && crate::proof::path_ok(p);
     let mut content = m
         .files
         .iter()
-        .filter(|f| m.files.len() == 1 || !is_doc(&f.path));
+        .filter(|f| m.files.len() == 1 || !(is_doc(&f.path) || proof(&f.path)));
     match (content.next(), content.next()) {
         (Some(f), None) => Some(&f.cid),
         _ => None,
     }
+}
+
+/// What names the weights of a `model` listing: the SHA-256 of its weights when they are one file, and the fingerprint
+/// of its layer sizes when the publisher's program could read them (CSH-49). `None` for another kind.
+pub(crate) fn model_facts(m: &Manifest) -> Option<(Option<String>, Option<String>)> {
+    if m.kind != Kind::Model {
+        return None;
+    }
+    let weights = |p: &str| {
+        let p = p.to_ascii_lowercase();
+        [".gguf", ".safetensors", ".nxm", ".nexus", ".nxdbp"]
+            .iter()
+            .any(|e| p.ends_with(e))
+    };
+    let mut w = m.files.iter().filter(|f| weights(&f.path));
+    let sha = match (w.next(), w.next()) {
+        (Some(f), None) => Some(f.sha256.clone()),
+        _ => None,
+    };
+    // SECURITY: a model without readable layers has the fingerprint of an empty list; that is no likeness (CWE-345).
+    let layers = m
+        .compat
+        .as_ref()
+        .filter(|c| c["layer_count"].as_u64().is_some_and(|n| n > 0))
+        .and_then(|c| c["layer_fingerprint"].as_str())
+        .map(String::from);
+    Some((sha, layers))
 }
 
 /// Most models one scores file may carry (same cap as listings).
@@ -220,6 +258,12 @@ struct ScoresFileIn {
     models: Vec<ScoreModel>,
 }
 
+/// The shape of the times this index stores: `YYYY-MM-DDTHH:MM:SSZ`.
+fn time_ok(t: &str) -> bool {
+    let b = t.as_bytes();
+    b.len() == 20 && b[4] == b'-' && b[10] == b'T' && b[19] == b'Z'
+}
+
 fn plain_text(s: &str, max: usize) -> bool {
     !s.is_empty() && s.chars().count() <= max && !s.chars().any(char::is_control)
 }
@@ -259,9 +303,15 @@ pub struct Query {
     /// "Fits my models": listings whose base family OR base digest is in these lists.
     pub families: Vec<String>,
     pub base_sha256: Vec<String>,
+    /// With the two lists above: `model` listings whose one weights file has one of these SHA-256 values, or whose layer
+    /// sizes have one of these fingerprints (CSH-49).
+    pub model_sha256: Vec<String>,
+    pub model_layers: Vec<String>,
     pub max_bytes: Option<u64>,
     /// Only these publisher keys (for example the ones the person trusts).
     pub publishers: Vec<String>,
+    /// Only listings this computer first saw after this time (`YYYY-MM-DDTHH:MM:SSZ`, CSH-54).
+    pub seen_after: Option<String>,
     pub pq_only: bool,
     /// Mature listings are hidden unless the person's mature switch is on.
     pub include_mature: bool,
@@ -275,6 +325,8 @@ pub struct Query {
     pub min_type_score: Option<u32>,
     /// Only models with a Universal Score from network-verified results alone (not the publisher MFA badge).
     pub bench_verified: bool,
+    /// Only listings that carry signed proof records (CSH-28).
+    pub with_proof: bool,
     pub sort: SortBy,
     pub limit: u32,
     pub offset: u32,
@@ -302,9 +354,68 @@ pub struct Listing {
     pub created_at: String,
     pub categories: Vec<String>,
     pub tags: Vec<String>,
+    /// Signed proof records in the package (CSH-28): how many the signed file list names, not what they say.
+    pub proofs: u32,
     /// Benchmark scores, when a scores file covering this listing was loaded (NBS-26).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scores: Option<ListingScores>,
+}
+
+/// A listed higher version of a package (CSH-47).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NewerVersion {
+    pub cid: String,
+    pub version: String,
+    pub created_at: String,
+}
+
+/// What this index knows about one publisher key (CSH-57). Nothing here comes from a statement of the publisher about
+/// itself except the item names: the rest is counted from listings whose signature was checked.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct PublisherFacts {
+    /// Every listed version, mature ones too.
+    pub versions: u32,
+    /// Different item names.
+    pub items: u32,
+    /// How many of the items are marked mature, so that a hidden one is said and not kept quiet.
+    pub mature: u32,
+    /// When this computer first saw a listing of the key; not when the key was made.
+    pub first_seen: Option<String>,
+    pub last_seen: Option<String>,
+    /// Two different manifests signed for one name and version: the newest [`MAX_CONFLICTS`].
+    pub conflicts: Vec<VersionConflict>,
+}
+
+/// A publisher signed two different contents under one name and version. Both signatures were valid; the index keeps
+/// the first one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct VersionConflict {
+    pub name: String,
+    pub version: String,
+    /// The refused second manifest.
+    pub cid: String,
+    pub seen_at: String,
+}
+
+/// Most conflicts [`Index::publisher`] gives.
+pub const MAX_CONFLICTS: u32 = 20;
+
+/// Most higher versions [`Index::newer_versions`] gives.
+const MAX_NEWER: u32 = 16;
+
+/// True when `new` can take the place of `old` as a later version of the same package.
+///
+/// # Security
+/// The same publisher key, the same name and the same kind, and a higher version number: another key cannot pose as the
+/// next version of somebody's package, a prompt cannot turn into a package with scripts, and nobody is led back to an
+/// older version (CWE-345). It says nothing about the content: a person decides after seeing what changes.
+#[must_use]
+pub fn is_update(old: &Verified, new: &Verified) -> bool {
+    let (a, b) = (&old.manifest, &new.manifest);
+    old.publisher_key == new.publisher_key
+        && a.name == b.name
+        && a.kind == b.kind
+        && semver(&b.version) > semver(&a.version)
 }
 
 /// The local index.
@@ -383,6 +494,36 @@ fn hex64(s: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+/// Stores what is worked out from a listing's file list: its one content file and the number of its proof records.
+fn add_derived(tx: &rusqlite::Transaction<'_>, cid: &str, m: &Manifest) -> Result<(), String> {
+    if let Some(fc) = scored_file(m) {
+        // Scores keyed by that file's CID are this listing's scores (NBS-26).
+        tx.execute(
+            "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
+            params![cid, fc],
+        )
+        .map_err(sql_err)?;
+    }
+    if let Some((sha, layers)) = model_facts(m) {
+        // SECURITY: parameterized (CWE-89).
+        tx.execute(
+            "INSERT OR REPLACE INTO item_model(cid,sha256,layers) VALUES(?1,?2,?3)",
+            params![cid, sha, layers],
+        )
+        .map_err(sql_err)?;
+    }
+    let n = crate::proof::count(m.kind, &m.files);
+    if n > 0 {
+        // SECURITY: parameterized (CWE-89); a count, never text from a record.
+        tx.execute(
+            "INSERT OR REPLACE INTO item_proofs(cid,n) VALUES(?1,?2)",
+            params![cid, i64::try_from(n).unwrap_or(i64::MAX)],
+        )
+        .map_err(sql_err)?;
+    }
+    Ok(())
+}
+
 impl Index {
     /// Opens (or creates) the index file.
     ///
@@ -406,8 +547,8 @@ impl Index {
         Ok(ix)
     }
 
-    /// Brings an index written by an older build up to `SCHEMA_VERSION`: fills `item_single_file` from the stored
-    /// (already verified) manifests. Runs once per file.
+    /// Brings an index written by an older build up to `SCHEMA_VERSION`: fills `item_single_file` and `item_proofs` from
+    /// the stored (already verified) manifests. Runs once per file.
     fn upgrade(&mut self) -> Result<(), String> {
         let v: i64 = self
             .db
@@ -431,13 +572,7 @@ impl Index {
                 let Ok(m) = serde_json::from_slice::<Manifest>(&bytes) else {
                     continue;
                 };
-                if let Some(fc) = scored_file(&m) {
-                    tx.execute(
-                        "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
-                        params![cid, fc],
-                    )
-                    .map_err(sql_err)?;
-                }
+                add_derived(&tx, &cid, &m)?;
             }
         }
         // SECURITY: fixed constant, not input; PRAGMA cannot take a bound parameter (CWE-89).
@@ -498,11 +633,18 @@ impl Index {
             .optional()
             .map_err(sql_err)?;
         if let Some(existing) = same {
-            return Ok(if existing == cid {
-                Added::Duplicate { cid }
-            } else {
-                Added::Conflict { cid, existing }
-            });
+            if existing == cid {
+                return Ok(Added::Duplicate { cid });
+            }
+            // CSH-57: remembered for the publisher page. Both signatures are good, so this is a fact about the key.
+            // SECURITY: one row per listed version, so the table cannot outgrow the capped item table (CWE-400).
+            tx.execute(
+                "INSERT OR IGNORE INTO item_conflicts(publisher,name,version,cid,seen_at) VALUES(?1,?2,?3,?4,?5)",
+                params![v.publisher_key, m.name, m.version, cid, seen_at],
+            )
+            .map_err(sql_err)?;
+            tx.commit().map_err(sql_err)?;
+            return Ok(Added::Conflict { cid, existing });
         }
         let n: i64 = tx
             .query_row("SELECT count(*) FROM items", [], |r| r.get(0))
@@ -546,14 +688,7 @@ impl Index {
             ],
         )
         .map_err(sql_err)?;
-        if let Some(fc) = scored_file(m) {
-            // Scores keyed by that file's CID are this listing's scores (NBS-26).
-            tx.execute(
-                "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
-                params![cid, fc],
-            )
-            .map_err(sql_err)?;
-        }
+        add_derived(&tx, &cid, m)?;
         for c in &m.categories {
             tx.execute(
                 "INSERT OR IGNORE INTO item_cats(cid,cat) VALUES(?1,?2)",
@@ -637,6 +772,46 @@ impl Index {
             .map_err(sql_err)
     }
 
+    /// The listed versions that can take the place of the package `of`, the highest first (the rule of [`is_update`]).
+    ///
+    /// # Errors
+    /// `index_error`.
+    ///
+    /// # Security
+    /// Every value is a bound parameter (CWE-89), and the number of rows is capped (CWE-400).
+    pub fn newer_versions(&self, of: &Verified) -> Result<Vec<NewerVersion>, String> {
+        let m = &of.manifest;
+        let (major, minor, patch) = semver(&m.version);
+        let mut st = self
+            .db
+            .prepare(
+                "SELECT cid, version, created_at FROM items WHERE publisher=?1 AND name=?2 AND kind=?3 \
+                 AND (major, minor, patch) > (?4, ?5, ?6) ORDER BY major DESC, minor DESC, patch DESC LIMIT ?7",
+            )
+            .map_err(sql_err)?;
+        let rows = st
+            .query_map(
+                params![
+                    of.publisher_key,
+                    m.name,
+                    m.kind.as_str(),
+                    major,
+                    minor,
+                    patch,
+                    MAX_NEWER
+                ],
+                |r| {
+                    Ok(NewerVersion {
+                        cid: r.get(0)?,
+                        version: r.get(1)?,
+                        created_at: r.get(2)?,
+                    })
+                },
+            )
+            .map_err(sql_err)?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(sql_err)
+    }
+
     /// Removes one listing (for example after a revocation).
     ///
     /// # Errors
@@ -650,6 +825,55 @@ impl Index {
             .map_err(sql_err)?;
         tx.commit().map_err(sql_err)?;
         Ok(n > 0)
+    }
+
+    /// What the index knows about one publisher key (CSH-57); all zero for a key it has never seen.
+    ///
+    /// # Errors
+    /// `bad_publisher`, `index_error`.
+    pub fn publisher(&self, key: &str) -> Result<PublisherFacts, String> {
+        if !hex64(key) {
+            return Err("bad_publisher".into());
+        }
+        // SECURITY: every value is bound (CWE-89).
+        let mut out = self
+            .db
+            .query_row(
+                "SELECT count(*), count(DISTINCT name), count(DISTINCT CASE WHEN mature THEN name END), \
+                 min(seen_at), max(seen_at) FROM items WHERE publisher=?1",
+                params![key],
+                |r| {
+                    Ok(PublisherFacts {
+                        versions: r.get(0)?,
+                        items: r.get(1)?,
+                        mature: r.get(2)?,
+                        first_seen: r.get(3)?,
+                        last_seen: r.get(4)?,
+                        conflicts: Vec::new(),
+                    })
+                },
+            )
+            .map_err(sql_err)?;
+        let mut q = self
+            .db
+            .prepare(
+                "SELECT name, version, cid, seen_at FROM item_conflicts WHERE publisher=?1 \
+                 ORDER BY seen_at DESC, name, version LIMIT ?2",
+            )
+            .map_err(sql_err)?;
+        out.conflicts = q
+            .query_map(params![key, MAX_CONFLICTS], |r| {
+                Ok(VersionConflict {
+                    name: r.get(0)?,
+                    version: r.get(1)?,
+                    cid: r.get(2)?,
+                    seen_at: r.get(3)?,
+                })
+            })
+            .map_err(sql_err)?
+            .collect::<Result<_, _>>()
+            .map_err(sql_err)?;
+        Ok(out)
     }
 
     /// Removes every listing of one publisher key (local block list).
@@ -666,6 +890,11 @@ impl Index {
         let n = tx
             .execute("DELETE FROM items WHERE publisher=?1", params![key])
             .map_err(sql_err)?;
+        tx.execute(
+            "DELETE FROM item_conflicts WHERE publisher=?1",
+            params![key],
+        )
+        .map_err(sql_err)?;
         tx.commit().map_err(sql_err)?;
         Ok(n)
     }
@@ -702,10 +931,6 @@ impl Index {
     /// range-checked (CWE-20) and bound as a parameter (CWE-89); unknown fields are refused.
     pub fn set_scores(&mut self, bytes: &[u8]) -> Result<ScoresLoaded, String> {
         let f: ScoresFileIn = serde_json::from_slice(bytes).map_err(|_| "bad_scores_file")?;
-        let time_ok = |t: &str| {
-            let b = t.as_bytes();
-            b.len() == 20 && b[4] == b'-' && b[10] == b'T' && b[19] == b'Z'
-        };
         if f.format != SCORES_FORMAT
             || !plain_text(&f.scoring_version, 32)
             || !time_ok(&f.created_at)
@@ -812,6 +1037,25 @@ impl Index {
         })
     }
 
+    /// The weights hash and the layer fingerprint of the listed models that match one of the two (CSH-49), at most 200.
+    ///
+    /// # Errors
+    /// `index_error`.
+    pub(crate) fn models_like(
+        &self,
+        sha256: Option<&str>,
+        layers: Option<&str>,
+    ) -> Result<Vec<(Option<String>, Option<String>)>, String> {
+        let mut st = self
+            .db
+            .prepare("SELECT DISTINCT sha256, layers FROM item_model WHERE sha256 = ?1 OR layers = ?2 LIMIT 200")
+            .map_err(sql_err)?;
+        let rows = st
+            .query_map(params![sha256, layers], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(sql_err)?;
+        rows.collect::<Result<_, _>>().map_err(sql_err)
+    }
+
     pub fn search(&self, q: &Query) -> Result<Vec<Listing>, String> {
         let (sql, args) = build(q, false)?;
         let mut st = self.db.prepare(&sql).map_err(sql_err)?;
@@ -837,6 +1081,7 @@ impl Index {
                     created_at: r.get(16)?,
                     categories: Vec::new(),
                     tags: Vec::new(),
+                    proofs: u32::try_from(r.get::<_, i64>(23)?).unwrap_or(0),
                     scores: match r.get::<_, Option<i64>>(21)? {
                         None => None,
                         Some(imported) => Some(ListingScores {
@@ -884,7 +1129,8 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
         "SELECT items.cid,items.publisher,items.pq,items.name,items.version,items.kind,items.title,items.summary,\
          items.licence,items.bytes,items.family,items.base_sha256,items.mature,items.scripts,items.pointer_only,\
          items.root_cid,items.created_at,s.universal,s.universal_network,s.best_type,s.best_type_score,\
-         s.imported,s.score_per_gib FROM items"
+         s.imported,s.score_per_gib,\
+         COALESCE((SELECT p.n FROM item_proofs p WHERE p.cid = items.cid), 0) FROM items"
     });
     let mut args: Vec<SqlValue> = Vec::new();
     let fts = q.text.as_deref().and_then(fts_query);
@@ -939,8 +1185,16 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
         sql.push_str(" AND items.licence = ?");
         args.push(SqlValue::Text(l.clone()));
     }
-    if !q.families.is_empty() || !q.base_sha256.is_empty() {
-        if q.families.len() > 64 || q.base_sha256.len() > 256 {
+    if !(q.families.is_empty()
+        && q.base_sha256.is_empty()
+        && q.model_sha256.is_empty()
+        && q.model_layers.is_empty())
+    {
+        if q.families.len() > 64
+            || q.base_sha256.len() > 256
+            || q.model_sha256.len() > 256
+            || q.model_layers.len() > 64
+        {
             return Err("too_many_models".into());
         }
         if q.families
@@ -949,7 +1203,13 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
         {
             return Err("bad_family".into());
         }
-        if q.base_sha256.iter().any(|d| !hex64(d)) {
+        let fingerprint = |d: &String| d.strip_prefix("sha256:").is_some_and(hex64);
+        if q.base_sha256
+            .iter()
+            .chain(&q.model_sha256)
+            .any(|d| !hex64(d))
+            || !q.model_layers.iter().all(fingerprint)
+        {
             return Err("bad_digest".into());
         }
         sql.push_str(" AND (0");
@@ -959,6 +1219,18 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
         }
         for d in &q.base_sha256 {
             sql.push_str(" OR items.base_sha256 = ?");
+            args.push(SqlValue::Text(d.clone()));
+        }
+        for d in &q.model_sha256 {
+            sql.push_str(
+                " OR EXISTS (SELECT 1 FROM item_model m WHERE m.cid = items.cid AND m.sha256 = ?)",
+            );
+            args.push(SqlValue::Text(d.clone()));
+        }
+        for d in &q.model_layers {
+            sql.push_str(
+                " OR EXISTS (SELECT 1 FROM item_model m WHERE m.cid = items.cid AND m.layers = ?)",
+            );
             args.push(SqlValue::Text(d.clone()));
         }
         sql.push(')');
@@ -977,6 +1249,14 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
             args.push(SqlValue::Text(k.clone()));
         }
         sql.push(')');
+    }
+    if let Some(t) = &q.seen_after {
+        if !time_ok(t) {
+            return Err("bad_time".into());
+        }
+        // Every stored time has this one shape, so the order of the text is the order of the times.
+        sql.push_str(" AND items.seen_at > ?");
+        args.push(SqlValue::Text(t.clone()));
     }
     if q.pq_only {
         sql.push_str(" AND items.pq = 1");
@@ -1001,6 +1281,9 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
     }
     if q.bench_verified {
         sql.push_str(" AND s.universal_network IS NOT NULL");
+    }
+    if q.with_proof {
+        sql.push_str(" AND EXISTS (SELECT 1 FROM item_proofs p WHERE p.cid = items.cid)");
     }
     if let Some(t) = &q.score_type {
         if !slug_ok(t, 16) {
@@ -1136,6 +1419,46 @@ mod tests {
             r.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(),
             ["small", "middle"]
         );
+    }
+
+    #[test]
+    fn only_a_higher_version_of_the_same_package_by_the_same_key_is_an_update() {
+        // CSH-47. The order is by number, not by text: 1.10.0 is newer than 1.9.0.
+        let (k, other) = (key(), key());
+        let mut ix = Index::in_memory().unwrap();
+        let signed = |k: &ring::signature::Ed25519KeyPair, name: &str, version: &str, kind| {
+            let mut m = sample();
+            (m.name, m.version, m.kind) = (name.into(), version.into(), kind);
+            m.sign(k, None).unwrap()
+        };
+        let kind = sample().kind;
+        for (k, name, version, kind) in [
+            (&k, "mine", "1.8.0", kind),
+            (&k, "mine", "1.9.0", kind),
+            (&k, "mine", "1.9.1", kind),
+            (&k, "mine", "1.10.0", kind),
+            // None of these: another key, another name, another kind.
+            (&other, "mine", "3.0.0", kind),
+            (&k, "mine-too", "3.0.0", kind),
+            (&k, "mine", "4.0.0", Kind::Skill),
+        ] {
+            ix.add(&signed(k, name, version, kind), Policy::default(), T)
+                .unwrap();
+        }
+        let have = |v: &str| verify_bytes(&signed(&k, "mine", v, kind), Policy::default()).unwrap();
+        let newer = |v: &str| -> Vec<String> {
+            let r = ix.newer_versions(&have(v)).unwrap();
+            r.into_iter().map(|n| n.version).collect()
+        };
+        assert_eq!(newer("1.9.0"), ["1.10.0", "1.9.1"]);
+        assert_eq!(newer("1.10.0"), [] as [&str; 0]);
+        // A version that is not listed here (any more) still has its newer ones.
+        assert_eq!(newer("1.9.7"), ["1.10.0"]);
+        assert!(is_update(&have("1.9.0"), &have("1.10.0")));
+        assert!(!is_update(&have("1.10.0"), &have("1.10.0")));
+        assert!(!is_update(&have("1.10.0"), &have("1.9.0")));
+        let posing = verify_bytes(&signed(&other, "mine", "3.0.0", kind), Policy::default());
+        assert!(!is_update(&have("1.9.0"), &posing.unwrap()));
     }
 
     #[test]
@@ -1453,7 +1776,7 @@ mod tests {
         let cid = |n: u8| crate::cid::Cid::of(crate::cid::CODEC_RAW, &[n]).to_string();
         let mut list = |name: &str, files: &[(&str, u8)]| {
             let mut m = sample();
-            (m.name, m.readme) = (name.into(), None);
+            (m.kind, m.name, m.readme) = (Kind::Model, name.into(), None);
             m.files = files
                 .iter()
                 .map(|(path, n)| crate::manifest::FileEntry {
@@ -1478,6 +1801,13 @@ mod tests {
             &[("LICENSE", 1), ("config.json", 4), ("m.gguf", 9)],
         );
         list("texts-only", &[("LICENSE", 1), ("README.md", 2)]);
+        // Proof records are about the model, so they don't hide its score (CSH-28); in another folder a JSON file is a
+        // part of the model.
+        list(
+            "with-proof",
+            &[("LICENSE", 1), ("evidence/run.json", 5), ("m.gguf", 9)],
+        );
+        list("with-data", &[("data/run.json", 5), ("m.gguf", 9)]);
         let scores = serde_json::json!({"format": SCORES_FORMAT, "scoring_version": "x",
             "created_at": "2026-12-22T00:00:00Z", "models": [{"model": cid(9), "names": [], "universal": 400,
             "quality_milli": 400, "breadth_milli": 400, "imported_milli": 0, "benchmarks": 1, "types": []}]});
@@ -1493,7 +1823,68 @@ mod tests {
             .map(|l| l.name)
             .collect();
         found.sort();
-        assert_eq!(found, ["alone", "with-licence"]);
+        assert_eq!(found, ["alone", "with-licence", "with-proof"]);
+    }
+
+    #[test]
+    fn listings_with_proof_records_are_counted_and_found() {
+        let k = key();
+        let mut ix = Index::in_memory().unwrap();
+        let mut list = |name: &str, kind: Kind, extra: &[&str]| {
+            let mut m: Manifest =
+                serde_json::from_slice(&lora(&k, name, "1.0.0", "qwen2.5")).unwrap();
+            m.readme = None;
+            m.kind = kind;
+            if kind != Kind::Lora {
+                m.compat = None;
+            }
+            let one = m.files[0].clone();
+            m.files = extra
+                .iter()
+                .chain(&["weights.gguf"])
+                .map(|p| crate::manifest::FileEntry {
+                    path: (*p).into(),
+                    ..one.clone()
+                })
+                .collect();
+            ix.add(&m.sign(&k, None).unwrap(), Policy::default(), T)
+                .unwrap();
+        };
+        list("none", Kind::Lora, &[]);
+        list("two", Kind::Lora, &["evidence/a.json", "evidence/b.json"]);
+        list("one", Kind::Model, &["evidence/a.json"]);
+        // Not a record's place or name, and a kind that has no records.
+        list("elsewhere", Kind::Model, &["config/evidence/a.json"]);
+        list("skill", Kind::Prompt, &["evidence/a.json"]);
+        let counts = |ix: &Index, with_proof: bool| {
+            let mut v: Vec<(String, u32)> = ix
+                .search(&Query {
+                    with_proof,
+                    ..Query::default()
+                })
+                .unwrap()
+                .into_iter()
+                .map(|l| (l.name, l.proofs))
+                .collect();
+            v.sort();
+            v
+        };
+        let only: Vec<(String, u32)> = vec![("one".into(), 1), ("two".into(), 2)];
+        assert_eq!(counts(&ix, true), only);
+        assert_eq!(counts(&ix, false).len(), 5);
+        assert_eq!(counts(&ix, false).iter().map(|c| c.1).sum::<u32>(), 3);
+        // The count goes away with its listing.
+        let cid = ix
+            .search(&Query {
+                with_proof: true,
+                text: Some("two".into()),
+                ..Query::default()
+            })
+            .unwrap()[0]
+            .cid
+            .clone();
+        ix.remove(&cid).unwrap();
+        assert_eq!(counts(&ix, true), only[..1]);
     }
 
     #[test]
@@ -1683,6 +2074,66 @@ mod tests {
     }
 
     #[test]
+    fn a_publisher_is_described_by_what_was_checked() {
+        let mut ix = Index::in_memory().unwrap();
+        let one = key();
+        let sign = |version: &str, title: &str, mature: bool, name: &str| {
+            let mut m = sample();
+            m.name = name.into();
+            m.version = version.into();
+            m.title = title.into();
+            m.labels.mature = mature;
+            m.sign(&one, None).unwrap()
+        };
+        let p = Policy::default();
+        let early = "2026-12-20T10:00:00Z";
+        let late = "2026-12-21T10:00:00Z";
+        ix.add(&sign("1.0.0", "One", false, "a"), p, early).unwrap();
+        ix.add(&sign("1.1.0", "Two", false, "a"), p, late).unwrap();
+        ix.add(&sign("1.0.0", "Adult", true, "b"), p, early)
+            .unwrap();
+        let k = verify_bytes(&sign("1.0.0", "One", false, "a"), p)
+            .unwrap()
+            .publisher_key;
+        let f = ix.publisher(&k).unwrap();
+        assert_eq!((f.versions, f.items, f.mature), (3, 2, 1));
+        assert_eq!(f.first_seen.as_deref(), Some(early));
+        assert_eq!(f.last_seen.as_deref(), Some(late));
+        assert!(f.conflicts.is_empty());
+        // The same content again is no conflict; another content under the same version is, and it is kept once.
+        ix.add(&sign("1.0.0", "One", false, "a"), p, late).unwrap();
+        assert!(ix.publisher(&k).unwrap().conflicts.is_empty());
+        for title in ["Changed", "Changed again"] {
+            let r = ix.add(&sign("1.0.0", title, false, "a"), p, late).unwrap();
+            assert!(matches!(r, Added::Conflict { .. }));
+        }
+        let c = ix.publisher(&k).unwrap().conflicts;
+        assert_eq!(c.len(), 1);
+        assert_eq!((c[0].name.as_str(), c[0].version.as_str()), ("a", "1.0.0"));
+        // Only what came after a time, and only of the named keys.
+        let after = |t: &str, keys: Vec<String>| {
+            ix.search(&Query {
+                publishers: keys,
+                seen_after: Some(t.into()),
+                ..Query::default()
+            })
+        };
+        let l = after(early, vec![k.clone()]).unwrap();
+        assert_eq!(l.len(), 1);
+        assert_eq!(l[0].version, "1.1.0");
+        assert!(after(late, vec![k.clone()]).unwrap().is_empty());
+        assert_eq!(after("yesterday", vec![k.clone()]).unwrap_err(), "bad_time");
+        // An unknown key is all zero, and only a key is taken.
+        assert_eq!(
+            ix.publisher(&"0".repeat(64)).unwrap(),
+            PublisherFacts::default()
+        );
+        assert_eq!(ix.publisher("' OR 1=1 --").unwrap_err(), "bad_publisher");
+        ix.remove_publisher(&k).unwrap();
+        assert_eq!(ix.publisher(&k).unwrap(), PublisherFacts::default());
+    }
+
+    #[test]
     fn file_index_is_owner_only() {
         let dir =
             std::env::temp_dir().join(format!("nxshare-ix-{}-{}", std::process::id(), line!()));
@@ -1690,24 +2141,37 @@ mod tests {
         let p = dir.join("index.sqlite");
         {
             let mut ix = Index::open(&p).unwrap();
-            ix.add(&lora(&key(), "sql-a", "1.0.0", "q"), Policy::default(), T)
+            let mut m: Manifest =
+                serde_json::from_slice(&lora(&key(), "sql-a", "1.0.0", "q")).unwrap();
+            m.readme = None;
+            let record = crate::manifest::FileEntry {
+                path: "evidence/a.json".into(),
+                ..m.files[0].clone()
+            };
+            m.files.truncate(1);
+            m.files[0].path = "weights.gguf".into();
+            m.files.insert(0, record);
+            ix.add(&m.sign(&key(), None).unwrap(), Policy::default(), T)
                 .unwrap();
         }
         assert_eq!(Index::open(&p).unwrap().len().unwrap(), 1);
-        // An index from a build before NBS-26 (no one-file rows, user_version 0), or from before the licence text of a
-        // model was left out of the count (1), is upgraded once on open.
-        for before in [0, 1] {
+        // An index from a build before NBS-26 (no one-file rows, user_version 0), from before the licence text of a
+        // model was left out of the count (1), or from before proof records (2) is upgraded once on open.
+        for before in [0, 1, 2] {
             {
                 let db = Connection::open(&p).unwrap();
-                db.execute_batch("DELETE FROM item_single_file;").unwrap();
+                db.execute_batch("DELETE FROM item_single_file; DROP TABLE item_proofs;")
+                    .unwrap();
                 db.pragma_update(None, "user_version", before).unwrap();
             }
             let ix = Index::open(&p).unwrap();
-            let n: i64 = ix
-                .db
-                .query_row("SELECT count(*) FROM item_single_file", [], |r| r.get(0))
-                .unwrap();
-            assert_eq!(n, 1);
+            for count in [
+                "SELECT count(*) FROM item_single_file",
+                "SELECT count(*) FROM item_proofs",
+            ] {
+                let n: i64 = ix.db.query_row(count, [], |r| r.get(0)).unwrap();
+                assert_eq!(n, 1, "{count} after version {before}");
+            }
         }
         #[cfg(unix)]
         {

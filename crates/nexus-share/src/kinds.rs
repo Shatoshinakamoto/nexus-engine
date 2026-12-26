@@ -13,9 +13,11 @@
 //   - CWE-20 / CWE-400: per-kind file allow-lists, sizes and JSON depth caps; quorum rules mirror the runtime's
 //     own `validate_custom_quorum` so a package that passes here is one the runtime accepts.
 //   - CWE-200 / CWE-798: settings packages must be the redacted profile with `secrets: null`.
+//   - CWE-345 / CWE-347: a file in `evidence/` of a `lora` or `model` package must be a signed proof record (proof.rs,
+//     CSH-28); nothing else may lie in that folder.
 //   - Fail closed: the dataset kind is refused with `kind_not_enabled` unless NEXUS_SHARE_DATASETS=on (CSH-26) rather
 //     than accepted unchecked. embodied-pack and nxdb-pack go through the existing pack verifiers (packs.rs, CSH-24).
-// Dependencies: serde/serde_json, crate::lora, crate::tensors.
+// Dependencies: serde/serde_json, crate::lora, crate::tensors, crate::proof.
 // =============================================================================
 
 //! Item kinds and their content checks.
@@ -42,6 +44,8 @@ pub enum Kind {
     Model,
     Workflow,
     Dataset,
+    /// A signed list of items (CSH-53).
+    Collection,
 }
 
 impl Kind {
@@ -61,6 +65,7 @@ impl Kind {
             Kind::Model => "model",
             Kind::Workflow => "workflow",
             Kind::Dataset => "dataset",
+            Kind::Collection => "collection",
         }
     }
 
@@ -85,6 +90,7 @@ impl Kind {
             Kind::Model => "models",
             Kind::Workflow => "workflows",
             Kind::Dataset => "datasets",
+            Kind::Collection => "setups",
         }
     }
 }
@@ -95,6 +101,11 @@ pub struct KindReport {
     pub contains_scripts: bool,
     /// The `compat` block derived from the content (LoRA, model), when the kind has one.
     pub compat: Option<Value>,
+    /// The search tag that says how the weights of a `model` are stored (CSH-34).
+    pub quant_tag: Option<String>,
+    /// The signed proof records of the folder (CSH-28). Whether they are about this package is checked against the
+    /// file list of the manifest (`proof::check_links`), which knows the content id of every file.
+    pub proofs: Vec<crate::proof::Record>,
 }
 
 /// Checks the manifest `compat` block for a kind.
@@ -188,6 +199,12 @@ fn ext(p: &str) -> String {
 const SCRIPT_EXT: &[&str] = &[
     "py", "sh", "bash", "ps1", "bat", "cmd", "js", "mjs", "cjs", "ts", "rb", "pl", "lua",
 ];
+/// True for a file that counts as a script or command (the label `contains_scripts`).
+#[must_use]
+pub fn is_script(rel: &str) -> bool {
+    SCRIPT_EXT.contains(&ext(rel).as_str())
+}
+
 /// Code-bearing weight or pickle formats: refused everywhere (CSH-D5).
 const PICKLE_EXT: &[&str] = &[
     "bin", "pt", "pth", "ckpt", "pkl", "pickle", "joblib", "npy", "npz",
@@ -256,8 +273,8 @@ pub(crate) fn is_doc(rel: &str) -> bool {
 /// Checks a content folder for `kind`.
 ///
 /// # Errors
-/// `kind_not_enabled`, `empty_package`, `file_not_allowed:<path>`, `executable_refused`, `pickle_refused`, and
-/// kind-specific codes (`bad_quorum`, `settings_not_redacted`, `bad_skill`, ...).
+/// `kind_not_enabled`, `empty_package`, `file_not_allowed:<path>`, `executable_refused`, `pickle_refused`, the codes of
+/// [`crate::proof::read_folder`], and kind-specific codes (`bad_quorum`, `settings_not_redacted`, `bad_skill`, ...).
 pub fn check_content(kind: Kind, dir: &Path) -> Result<KindReport, String> {
     check_content_with(kind, dir, crate::dataset::enabled())
 }
@@ -289,6 +306,11 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
             rep.contains_scripts = true;
         }
     }
+    if crate::proof::allowed(kind) {
+        // SECURITY: `evidence/` holds signed records and nothing else, so nobody can pass off a text of their own as a
+        // measurement (CWE-345).
+        rep.proofs = crate::proof::read_folder(&files)?;
+    }
     let not_allowed = |rel: &str| Err(format!("file_not_allowed:{}", crate::unixfs::sanitize(rel)));
     match kind {
         Kind::Quorum => {
@@ -305,6 +327,26 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
                 }
             }
             check_quorum(read_json(&q[0].1, 256 * 1024)?)?;
+        }
+        Kind::Collection => {
+            let mut n = 0;
+            for (rel, p) in &files {
+                if rel == crate::collection::FILE {
+                    // SECURITY: size before reading (CWE-400); only checked addresses and plain notes (CWE-20).
+                    if std::fs::metadata(p).map_err(|_| "read_failed")?.len()
+                        > crate::collection::MAX_BYTES
+                    {
+                        return Err("bad_collection".into());
+                    }
+                    crate::collection::read(&std::fs::read(p).map_err(|_| "read_failed")?)?;
+                    n += 1;
+                } else if !is_doc(rel) {
+                    return not_allowed(rel);
+                }
+            }
+            if n != 1 {
+                return Err("bad_collection".into());
+            }
         }
         Kind::Settings => {
             let mut n = 0;
@@ -376,8 +418,10 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
                 return Err("bad_lora_package".into());
             }
             for (rel, _) in &files {
-                let ok =
-                    is_doc(rel) || rel.ends_with("adapter_config.json") || rel == &adapters[0].0;
+                let ok = is_doc(rel)
+                    || rel.ends_with("adapter_config.json")
+                    || rel == &adapters[0].0
+                    || crate::proof::in_folder(rel);
                 if !ok {
                     return not_allowed(rel);
                 }
@@ -405,6 +449,7 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
             }
             let p = crate::fit::profile_model(dir, false)?;
             rep.compat = Some(serde_json::to_value(p.to_compat()).map_err(|_| "encode_failed")?);
+            rep.quant_tag = p.quant.as_deref().map(crate::tensors::quant_tag);
         }
         Kind::EmbodiedPack | Kind::NxdbPack => {
             // CSH-24: exactly one signed pack file plus docs; checked by the existing verifier for the kind.

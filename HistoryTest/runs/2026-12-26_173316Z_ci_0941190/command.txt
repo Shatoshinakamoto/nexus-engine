@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c bash /tmp/csh47/clippy.sh | tee /dev/stderr | grep -q "exit 0"

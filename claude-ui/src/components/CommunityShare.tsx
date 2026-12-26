@@ -6,8 +6,9 @@
  *          community by its signed manifest, after a summary of what it is (kind, licence, files, size, labels).
  * Inputs: `shareStatus`, `shareSearch` and `shareManifest` (local listing index and README preview) through the bridge; the person's chosen folder name and pasted manifest text (UNTRUSTED).
  *         Search filters (CSH-45: licence, size, score floor, sort, post-quantum only, older versions, "only what
- *         fits my models") are checked by lib/shareFit.ts before the call; adapter listings get the fit list of
- *         ShareFit.tsx (CSH-44).
+ *         fits my models", CSH-28: only items with signed test records) are checked by lib/shareFit.ts before the
+ *         call; adapter listings get the fit list of ShareFit.tsx (CSH-44), listings with signed test records the
+ *         view of ShareProof.tsx (CSH-28), and every listing says who signed it (SharePublisher.tsx, CSH-54/57).
  * Outputs: `shareSeed`, `shareFetch` and `shareList` runtime calls (both SENSITIVE_RUNTIME_ACTIONS: the shell asks with a native
  *          confirmation first, NIST AC-3 / AU-2); `shareIpfsFetch` and `shareIpfsPin` when public IPFS is on. The publish
  *          wizard is CommunityPublish.tsx, the hub settings are CommunityHub.tsx; `shareHubFetch` and `shareHubPublish`
@@ -21,7 +22,7 @@
  * Dependencies: React, the shared component kit, lib/communityShare.ts, lib/sharePreview.ts (formatBytes).
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { manifestSummary, parseDetail, parseSearch, parseShareStatus, seedProblem, MAX_MANIFEST_CHARS } from "../lib/communityShare";
 import { hubReady, hubRefusal, parseHubStatus } from "../lib/communityHub";
@@ -33,6 +34,11 @@ import { CommunityItems } from "./CommunityItems";
 import { CommunityPublish } from "./CommunityPublish";
 import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
+import { ShareProof } from "./ShareProof";
+import { SharePublisher, TrustedPublishers } from "./SharePublisher";
+import { ShareCollection } from "./ShareCollection";
+import { AdaptersForModel, ShareRelated } from "./ShareRelated";
+import { ShareReport } from "./ShareReport";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
 
@@ -47,6 +53,12 @@ export function CommunityShare() {
   // CSH-10 / CSH-18: the hub this computer reads, if any; polled faster while a hub request runs.
   const hubLoad = useAsync(() => asLoad(bridge.runtime.call<unknown>("shareHubStatus")), [], 5000);
   const hub = useMemo(() => parseHubStatus(hubLoad.data), [hubLoad.data]);
+  // What a hub download has just installed shows on this page at once, not with the next read of the status.
+  const downloaded = hub !== null && !hub.busy && hub.last?.job === "fetch" && hub.last.state === "done";
+  const { refresh: readStatus } = status;
+  useEffect(() => {
+    if (downloaded) readStatus();
+  }, [downloaded, readStatus]);
   const [hubFiles, setHubFiles] = useState(false);
   const [pkg, setPkg] = useState("");
   const [manifest, setManifest] = useState("");
@@ -60,6 +72,8 @@ export function CommunityShare() {
   const [moreFilters, setMoreFilters] = useState(false);
   const setFilter = <K extends keyof SearchFilters>(k: K, v: SearchFilters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const [results, setResults] = useState<Listing[] | null>(null);
+  /** CSH-54: counts the changes of the trusted publishers, so that their card reads its list again. */
+  const [trustChanges, setTrustChanges] = useState(0);
   const [readmes, setReadmes] = useState<Record<string, ReturnType<typeof parseDetail>>>({});
 
   const search = async () => {
@@ -87,6 +101,17 @@ export function CommunityShare() {
   const pick = async (cid: string) => {
     const d = await detail(cid);
     if (d) setManifest(d.manifest);
+  };
+
+  /** The place of "Fetch a package", to lead a person there from a card further down the page. */
+  const fetchField = useRef<HTMLDivElement>(null);
+
+  /** The same as "Get this" for a row further down: a newer version (CSH-47), a related item (CSH-49). */
+  const getNewer = async (cid: string) => {
+    await pick(cid);
+    // Focus moves with the view, so a keyboard or a screen reader goes on at the same place.
+    fetchField.current?.querySelector("textarea")?.focus();
+    fetchField.current?.scrollIntoView?.({ block: "center" });
   };
 
   const addListing = async () => {
@@ -245,12 +270,21 @@ export function CommunityShare() {
                 <Switch label="Post-quantum signed only" checked={filters.pqOnly} onChange={(v) => setFilter("pqOnly", v)} />
                 <span className="small">Post-quantum signed only</span>
               </span>{" "}
+              <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 12px 6px 0" }}>
+                <Switch label="Only items with signed test records" checked={filters.withProof} onChange={(v) => setFilter("withProof", v)} />
+                <span className="small">Only items with signed test records</span>
+              </span>{" "}
+              <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 12px 6px 0" }}>
+                <Switch label="Only publishers I trust" checked={filters.trustedOnly} onChange={(v) => setFilter("trustedOnly", v)} />
+                <span className="small">Only publishers I trust</span>
+              </span>{" "}
               <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 0" }}>
                 <Switch label="Also show older versions" checked={filters.olderVersions} onChange={(v) => setFilter("olderVersions", v)} />
                 <span className="small">Also show older versions</span>
               </span>
             </div>
           ) : null}
+          <AdaptersForModel onGet={(cid) => void getNewer(cid)} />
           {results && results.length === 0 ? (
             <p className="muted small">
               {filters.fitsMine ? "No listed adapter names a base that is among the models on this computer." : "Nothing listed matches."}
@@ -265,6 +299,14 @@ export function CommunityShare() {
               />
               {/* CSH-44: which of the person's models an adapter is for. */}
               {l.kind === "lora" ? <ShareFit cid={l.cid} /> : null}
+              {/* CSH-28: what was measured, by whose key, and who measured it again. */}
+              {l.proofs ? <ShareProof cid={l.cid} title={l.title} /> : null}
+              <SharePublisher publisher={l.publisher} title={l.title} onChange={() => setTrustChanges((n) => n + 1)} />
+              {/* CSH-55: tell the hub's moderators about a harmful item. */}
+              <ShareReport cid={l.cid} title={l.title} />
+              {/* CSH-49: listed models for an adapter; listed adapters and other files for a model. */}
+              {l.kind === "lora" || l.kind === "model" ? <ShareRelated cid={l.cid} kind={l.kind} title={l.title} mature={l.mature} onGet={(cid) => void getNewer(cid)} /> : null}
+              {l.kind === "collection" ? <ShareCollection cid={l.cid} title={l.title} onGet={(cid) => void getNewer(cid)} /> : null}
               <Button size="sm" onClick={() => void pick(l.cid)}>
                 Get this
               </Button>
@@ -297,15 +339,17 @@ export function CommunityShare() {
               Publish on IPFS
             </Button>
           ) : null}
-          <Field label="Fetch a package" hint="Paste the signed manifest.json exactly as published.">
-            <TextArea
-              aria-label="Signed manifest"
-              rows={5}
-              maxLength={MAX_MANIFEST_CHARS}
-              value={manifest}
-              onChange={(e) => setManifest(e.target.value)}
-            />
-          </Field>
+          <div ref={fetchField}>
+            <Field label="Fetch a package" hint="Paste the signed manifest.json exactly as published.">
+              <TextArea
+                aria-label="Signed manifest"
+                rows={5}
+                maxLength={MAX_MANIFEST_CHARS}
+                value={manifest}
+                onChange={(e) => setManifest(e.target.value)}
+              />
+            </Field>
+          </div>
           {summary && !summary.ok ? <Callout tone="warn">{summary.error}</Callout> : null}
           {summary && summary.ok ? (
             <>
@@ -351,7 +395,8 @@ export function CommunityShare() {
       {status.error && !s ? <Callout tone="danger">{status.error}</Callout> : null}
     </Card>
     {/* CSH-46/48: read again as soon as the status above shows another installed package. */}
-    <CommunityItems installed={s?.installed.join(" ") ?? ""} />
+    <CommunityItems installed={s?.installed.join(" ") ?? ""} onGet={(cid) => void getNewer(cid)} />
+    <TrustedPublishers changes={trustChanges} onGet={(cid) => void getNewer(cid)} />
     <CommunityHub status={hub} refresh={hubLoad.refresh} />
     <CommunityPublish seedReady={s?.running === true} onDone={status.refresh} />
     </>

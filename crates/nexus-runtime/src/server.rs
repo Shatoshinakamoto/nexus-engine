@@ -1691,6 +1691,21 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/fit",
     // SECURITY: CSH-46 the installed items, where their files are and which models use them (CWE-200).
     "/v1/nexus/swarm/share/installed",
+    // SECURITY: CSH-28 the proof records of an item show what is listed and installed here (CWE-200).
+    "/v1/nexus/swarm/share/proof",
+    // SECURITY: CSH-47 what a newer version changes shows the files of an installed item (CWE-200).
+    "/v1/nexus/swarm/share/changes",
+    // SECURITY: CSH-49 names the models that are installed here (CWE-200).
+    "/v1/nexus/swarm/share/related",
+    // SECURITY: CSH-53 shows which items of a collection are installed here (CWE-200).
+    "/v1/nexus/swarm/share/collection",
+    // SECURITY: CSH-54/57 whom the person trusts and what of a publisher is listed here (CWE-200).
+    "/v1/nexus/swarm/share/publishers",
+    "/v1/nexus/swarm/share/publisher",
+    // SECURITY: CSH-50 the votes answer says what was tried on this computer (CWE-200).
+    "/v1/nexus/swarm/share/votes",
+    // SECURITY: CSH-51 which items this computer serves, and until when (CWE-200).
+    "/v1/nexus/swarm/share/keep",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
@@ -3917,6 +3932,66 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/fit",
             get(crate::share_fit::handle_fit_get).post(crate::share_fit::handle_fit_post),
+        )
+        // CSH-28: what the signed proof records inside a package say (read only).
+        .route(
+            "/v1/nexus/swarm/share/proof",
+            get(crate::share_proof::handle_proof),
+        )
+        // CSH-47: what a newer version of an installed item changes (read only).
+        .route(
+            "/v1/nexus/swarm/share/changes",
+            get(crate::share_update::handle_changes),
+        )
+        // CSH-54, CSH-57: the publishers the person trusts, and one page per publisher key (this computer only).
+        .route(
+            "/v1/nexus/swarm/share/publishers",
+            get(crate::share_publishers::handle_list).post(crate::share_publishers::handle_change),
+        )
+        .route(
+            "/v1/nexus/swarm/share/publisher",
+            get(crate::share_publishers::handle_page),
+        )
+        // CSH-50: what others and this person voted on an item (GET: this computer only; POST: asks the hub), and a vote.
+        .route(
+            "/v1/nexus/swarm/share/votes",
+            get(crate::share_vote::handle_votes).post(crate::share_vote::handle_refresh),
+        )
+        .route(
+            "/v1/nexus/swarm/share/vote",
+            post(crate::share_vote::handle_vote),
+        )
+        // CSH-51, CSH-52: items this computer promised to keep available, who else does, and the space for them.
+        .route(
+            "/v1/nexus/swarm/share/keep",
+            get(crate::share_keep::handle_list).post(crate::share_keep::handle_keep),
+        )
+        .route(
+            "/v1/nexus/swarm/share/keep/stop",
+            post(crate::share_keep::handle_stop),
+        )
+        .route(
+            "/v1/nexus/swarm/share/keepers",
+            post(crate::share_keep::handle_keepers),
+        )
+        .route(
+            "/v1/nexus/swarm/share/space",
+            post(crate::share_keep::handle_space),
+        )
+        // CSH-49: what goes with a listed item or with an installed model. Names installed models, so it needs the token.
+        .route(
+            "/v1/nexus/swarm/share/related",
+            get(crate::share_fit::handle_related),
+        )
+        // CSH-53: the items of a collection (read only).
+        .route(
+            "/v1/nexus/swarm/share/collection",
+            get(crate::share_collection::handle_collection),
+        )
+        // CSH-55: a report about an item, to the authority of the person's hub.
+        .route(
+            "/v1/nexus/swarm/share/report",
+            post(crate::share_report::handle_report),
         )
         // CSH-46, CSH-48: the installed items; put one to use, stop using it, remove it from this computer.
         .route(
@@ -15186,9 +15261,19 @@ mod tests {
             // The direct-load setting holds full folder paths, its listing names installed models.
             "/v1/nexus/direct-load",
             "/v1/nexus/direct-load/models",
-            // The fit grades and the installed items show what is on this computer (CSH-44, CSH-46).
+            // The fit grades, the installed items, their proof records and what a newer version changes show what is on
+            // this computer (CSH-44, CSH-46, CSH-28, CSH-47); so does whom the person trusts (CSH-54, CSH-57).
             "/v1/nexus/swarm/share/fit",
             "/v1/nexus/swarm/share/installed",
+            "/v1/nexus/swarm/share/proof",
+            "/v1/nexus/swarm/share/changes",
+            "/v1/nexus/swarm/share/publishers",
+            "/v1/nexus/swarm/share/publisher",
+            "/v1/nexus/swarm/share/votes",
+            "/v1/nexus/swarm/share/keep",
+            // CSH-49, CSH-53: name installed models and items.
+            "/v1/nexus/swarm/share/related",
+            "/v1/nexus/swarm/share/collection",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }

@@ -36,7 +36,7 @@ nexus-share recruit --manifest FILE... [--lease FILE]... [--away FILE]... [--see
                     [--free-bytes N] [--max-item-bytes N] [--max-items N]
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
-         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
+         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified] [--with-proof]
          [--sort newest|score|type|value|smallest] [--limit N] [--offset N]
 ```
 
@@ -50,7 +50,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--dry-run` | - | off | With `pack`: checks everything and prints the review (files, findings by line and kind, unscanned files) without writing the package or making a key | **run this first**; the secret itself is never printed |
 | `--keep-staged` | - | off | Keep `DIR/content`, the unsigned staged copy, to review what was redacted. `verify`/`install` never read it | **unsigned working data, not the package** |
 | `--out` | new folder | required | Output folder; must not exist | no overwrite |
-| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset` (`dataset` only with `NEXUS_SHARE_DATASETS=on`) | per-kind file allow-list |
+| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset collection` (`dataset` only with `NEXUS_SHARE_DATASETS=on`) | per-kind file allow-list |
 | `--name` / `--version` / `--title` / `--summary` / `--licence` | text | required | Manifest fields ([format](../files/share-package-format.md)) | validated |
 | `--key-dir` | folder | required | Holds `share-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` | keep private; refused if readable by others |
 | `--pq` | - | off | Also sign with ML-DSA-65 (hybrid, both required) | post-quantum ready |
@@ -60,7 +60,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--mature` | - | off | Label as adult content | follows the reader's mature switch |
 | `--parent` | CID | none | Manifest this version updates or forks | |
 | `--pointer-only` + `--source-url` | https URL | off | List only, content comes from the original source | https, no credentials or ports |
-| `verify` | package folder | - | Checks signature, CAR blocks, root, every file, kind and compat; unpacks to a temp folder and removes it | fails closed |
+| `verify` | package folder | - | Checks signature, CAR blocks, root, every file, kind and compat, and every signed test record in `evidence/` (its own signature, and that it is about a file of this package); unpacks to a temp folder and removes it. `proofs` in the answer is the number of records that passed | fails closed |
 | `install` + `--to` | new folder | required | Same checks, keeps the files | folder removed on any failure |
 | `--require-pq` | - | from `NEXUS_REQUIRE_PQ` | Refuse Ed25519-only signatures | |
 | `--max-bytes` | integer | signed size + 2 % + 64 MiB (max 4 TiB) | Install size cap; the default comes from the verified manifest's file sizes (CSH-22) | zip-bomb guard |
@@ -85,6 +85,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--min-score` | integer 0..1000 | none | Only listings whose Universal Score is at least N | range-checked, bound |
 | `--type` / `--min-type-score` | signature (`t2t`, `t2i`, ...) / integer 0..1000 | none / 0 | Only listings with a score for this model type, at least N; `--min-type-score` needs `--type` | slug allow-list, bound |
 | `--bench-verified` | - | off | Only listings with a Universal Score from network-verified results alone (not the publisher MFA badge) | |
+| `--with-proof` | - | off | Only listings that carry signed test records (files `evidence/*.json` of a `lora` or `model`, CSH-28). Every listing also has `proofs`, the number of these files. The number comes from the signed file list; what the records say is checked when the package is installed | a count, not a judgement: read the records with `nexus share proof` |
 | `--sort` | `newest`, `score`, `type`, `value`, `smallest` | `newest` (best text match first with search text) | Order by Universal Score, by the `--type` score, or by score per GiB of peak memory; unscored listings last. `smallest` orders by the signed package size, smallest first (CSH-32) | `type` needs `--type` |
 | `--limit` / `--offset` | integers | 50 / 0 | Paging; limit capped at 200 | |
 | `show` | manifest CID | - | Prints the stored manifest | |
@@ -120,6 +121,13 @@ and may start with a byte order mark (accepted since 2026-12-22; before that a C
 `bad_skill`). The bytes are signed as they are, so the same skill with other line endings is another package with
 another address. JSON kinds accept CRLF; a byte order mark in a JSON file is refused (`bad_json`).
 
+Signed test records (CSH-28): put them into a folder `evidence/` of the source folder, one file per record, for example
+`evidence/gsm8k.json`. Only `lora` and `model` take them. They come from `nexus-bench sign-result` and from the folder
+that `nexus-distil export` writes. `pack` refuses a record that is unsigned, changed, about another file, or that holds
+something the secret search finds; the codes are listed in
+[share-package-format, section 4d](../files/share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28).
+The review of `--dry-run` shows their number as `proofs`.
+
 Model folders: `pack --kind model`, `verify` and `install` take one GGUF model per folder. Since 2026-12-22 that model
 may be split into several files and its picture or sound encoder may lie beside it. Two different models in one folder
 are refused as `several_gguf`, and a split model with a missing file as `split_incomplete`.
@@ -140,6 +148,14 @@ nexus-share index-scores scores.json --index ~/.nexus/share/index.sqlite
 nexus-share search --index ~/.nexus/share/index.sqlite --kind model --type t2t --min-type-score 600 --sort type
 # Common: the smallest listed adapters first (CSH-32).
 nexus-share search --index ~/.nexus/share/index.sqlite --kind lora --sort smallest
+# Common: share an adapter together with the signed records of its training and of a benchmark run (CSH-28).
+mkdir my-adapter/evidence
+nexus-distil export --ledger ledger --out-dir records       # plan, result and checks, one file each
+cp records/*.json my-adapter/evidence/
+nexus-bench sign-result result.unsigned.json --key-dir ~/.nexus/bench-keys --out my-adapter/evidence/gsm8k.json
+nexus-share pack ./my-adapter --out ./my-adapter-pkg --kind lora --name my-adapter --version 1.0.0 \
+  --title "My adapter" --summary "Better at sums." --licence Apache-2.0 --key-dir ~/.nexus/share-keys
+nexus-share search --index idx.sqlite --kind lora --with-proof
 # Advanced: publish a quorum with a hybrid signature, then install it on another machine.
 nexus-share pack ./council --out ./council-pkg --kind quorum --name review-council --version 1.0.0 \
   --title "Review council" --summary "Four seats that review code changes." --licence MIT \

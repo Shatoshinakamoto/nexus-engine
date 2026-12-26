@@ -1,0 +1,162 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-share v0.1.0 (/home/user/wt-csh-desk/crates/nexus-share)
+    Finished `test` profile [unoptimized] target(s) in 6.47s
+     Running unittests src/lib.rs (/home/user/wt-target/debug/build/nexus-share/324127d948d2bbf5/out/nexus_share-324127d948d2bbf5)
+
+running 111 tests
+test blocks::tests::disk_store_verifies_caps_and_drops_tampered ... ok
+test canonical::tests::sorts_and_escapes ... ok
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test cid::tests::refuses_other_forms ... ok
+test cid::tests::hello_matches_kubo ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::verify_block_detects_change ... ok
+test blocks::tests::room_is_made_by_removing_the_items_nobody_asked_for ... ok
+test dataset::tests::pii_screen ... ok
+test dataset::tests::dataset_files ... ok
+test exchange::tests::fetch_from_two_peers_bans_the_liar_and_matches ... ok
+test exchange::tests::a_wrong_block_bans_the_peer_and_requeues ... ok
+test car::tests::round_trip_and_tamper ... ok
+test exchange::tests::limits_and_no_peers ... ok
+test fit::tests::a_complete_split_model_is_one_model_from_any_of_its_files ... ok
+test fit::tests::a_folder_holds_one_model_and_maybe_its_encoder ... ok
+test fit::tests::a_part_without_the_others_is_unknown_not_a_smaller_model ... ok
+test fit::tests::an_encoder_and_an_adapter_file_are_named_as_what_they_are ... ok
+test exchange::tests::resume_only_fetches_what_is_missing ... ok
+test exchange::tests::wire_round_trip_and_bounds ... ok
+test fit::tests::fused_layers_are_the_same_layer_under_every_name ... ok
+test fit::tests::a_single_file_is_gguf_by_its_magic ... ok
+test fit::tests::grade_table ... ok
+test fit::tests::missing_layer_reasons_name_the_case ... ok
+test fit::tests::split_file_names_are_parsed_strictly ... ok
+test fit::tests::wilson_needs_volume ... ok
+test hub::tests::commons_scores_are_checked_field_by_field ... ok
+test hub::tests::debug_hides_the_access_key_and_urls_reparse_cids ... ok
+test fit::tests::safetensors_shards_are_one_model ... ok
+test hub::tests::revocation_vector_verifies_and_tampering_fails ... ok
+test hub::tests::settings_accept_only_safe_addresses_and_keys ... ok
+test hub::tests::votes_of_a_hub_are_counted_again_here ... ok
+test fit::tests::files_that_do_not_belong_together_are_not_read_as_one_model ... ok
+test hub::tests::leases_of_a_hub_are_checked_and_counted_here ... ok
+test hub::tests::pages_move_forward_and_are_bounded ... ok
+test index::tests::a_model_with_its_licence_text_shows_its_score ... ok
+test index::tests::a_publisher_is_described_by_what_was_checked ... ok
+test index::tests::benchmark_scores_filter_and_sort ... ok
+test index::tests::equivocation_and_bad_manifests ... ok
+test index::tests::add_search_filters ... ok
+test index::tests::hostile_search_text_is_inert ... ok
+test index::tests::listings_with_proof_records_are_counted_and_found ... ok
+test index::tests::remove_and_block_publisher ... ok
+test index::tests::only_a_higher_version_of_the_same_package_by_the_same_key_is_an_update ... ok
+test ipfs::tests::multipart_wraps_car ... ok
+test ipfs::tests::routing_answer_keeps_only_tls_dns_gateways ... ok
+test ipfs::tests::settings_default_off_and_validated ... ok
+test ipfs::tests::urls_reparse_cids ... ok
+test kinds::tests::a_skill_names_its_own_folder_only_with_a_plain_name ... ok
+test index::tests::file_index_is_owner_only ... ok
+test kinds::tests::json_kinds_accept_windows_line_endings_but_no_byte_order_mark ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test index::tests::smallest_first_sort_orders_by_signed_size ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test kinds::tests::skill_front_matter_rules_hold_with_windows_line_endings ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test kinds::tests::skill_with_windows_line_endings_or_a_byte_order_mark_is_accepted ... ok
+test kinds::tests::quorum_package ... ok
+test lease::tests::sign_verify_and_refusals ... ok
+test lease::tests::availability_counts_distinct_keys ... ok
+test licence::tests::full_copy_checks ... ok
+test licence::tests::registry_rules ... ok
+test lineage::tests::cycles_terminate ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::reads_model_card_with_windows_line_endings ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test manifest::tests::field_checks ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test index::tests::snapshot_merge_reverifies_entries ... ok
+test packs::tests::tampered_pack_refused ... ok
+test preview::tests::generated_when_missing_and_escaped ... ok
+test preview::tests::publisher_cannot_fill_the_results_section ... ok
+test preview::tests::readme_comes_from_held_blocks_and_must_match_the_signed_hash ... ok
+test packs::tests::real_vectors_verify_with_both_verifiers ... ok
+test preview::tests::symlinked_readme_refused ... ok
+test preview::tests::readme_is_read_cleaned_and_capped ... ok
+test proof::tests::a_record_has_to_be_about_a_file_of_the_package ... ok
+test proof::tests::names_of_records_are_an_allow_list ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test lease::tests::hybrid_lease_verifies ... ok
+test proof::tests::only_a_signed_canonical_record_of_a_known_format_counts ... ok
+test publish::tests::model_licence_gate_csh22 ... ok
+test publish::tests::now_utc_shape ... ok
+test publish::tests::proof_records_of_other_kinds ... ok
+test publish::tests::listing_text_file_names_and_unusual_files_are_checked ... ok
+test publish::tests::a_proof_record_with_private_text_is_not_shared ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test recruit::tests::away_round_trip_and_checks ... ok
+test publish::tests::skill_with_windows_line_endings_is_signed_and_installed_byte_for_byte ... ok
+test snapshot::tests::export_verify_round_trip_and_tamper ... ok
+test recruit::tests::picks_follow_rules_and_budget ... ok
+test snapshot::tests::shape_refusals ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test unixfs::tests::files_match_kubo ... ok
+test unixfs::tests::names ... ok
+test publish::tests::proof_records_travel_with_the_adapter_they_are_about ... ok
+test vote::tests::hybrid_vote_verifies ... ok
+test vote::tests::sign_verify_and_refusals ... ok
+test vote::tests::tally_one_per_key_target_newest_wins_publisher_left_out ... ok
+test vote::tests::wilson_bound ... ok
+test proof::tests::a_folder_of_records_is_capped_and_holds_nothing_else ... ok
+test snapshot::tests::pages_split_by_budget ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+
+     Running unittests src/bin/nexus-share.rs (/home/user/wt-target/debug/build/nexus-share/9cf9ccae845d8868/out/nexus_share-9cf9ccae845d8868)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kubo_vectors.rs (/home/user/wt-target/debug/build/nexus-share/771e632639bc8cf2/out/kubo_vectors-771e632639bc8cf2)
+
+running 1 test
+test package_folder_and_car_match_kubo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests nexus_share
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

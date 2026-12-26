@@ -1,0 +1,11 @@
+id: 2026-12-26_172743Z_share_0941190
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 119
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.6
+commit: 0941190ea603585ff61b6ce1072e065b52ef4500
+machine: cloud

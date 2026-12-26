@@ -20,7 +20,10 @@ Also 2026-12-22 (plan part 2): fit grades in the desktop (CSH-44: "Check against
 listing, runtime route `/v1/nexus/swarm/share/fit`) and the full search filters in the desktop (CSH-45: licence,
 size, score, sort, post-quantum only, older versions and "only adapters that fit my models"); see section 4c. And the
 card "My community items": use, stop and remove what you installed, with adapters on every model you can load (CSH-46,
-CSH-48, CSH-60); see section 4g.
+CSH-48, CSH-60); see section 4g. And "What was measured": an adapter or a model can carry the signed records of its
+training and of benchmark runs, and NEXUS says which of them count (CSH-28); see section 4h.
+2026-12-26: report an item (CSH-55, section 4m), what goes with what and the quant of a model before the download (CSH-34,
+CSH-49, section 4n), and collections (CSH-53, section 4o).
 
 ## 1. Overview
 
@@ -35,6 +38,8 @@ This core makes those packages and checks them:
   and NEXUS checks every block itself.
 - **Kind checks** for each item kind, so a package that installs is one NEXUS can actually use.
 - **Publish step** that removes secrets and personal details, and by default stops and lists them.
+- **Signed test records**: an adapter or a model can carry what was measured about it, signed by the person who measured
+  it, so that a claim such as "better at sums" can be checked instead of believed.
 - **LoRA details and fit grades**: what base model an adapter states, which layers it changes with which sizes,
   and how well it fits each of the person's models (Exact, Same weights, Compatible variant, Reported working,
   Same family untested, Unknown, Incompatible).
@@ -57,7 +62,7 @@ flowchart LR
 Modules: `canonical.rs` (signed JSON text), `manifest.rs` (fields, checks, sign/verify), `cid.rs` + `unixfs.rs` +
 `car.rs` (content ids, DAGs, CAR), `kinds.rs` (per-kind checks), `publish.rs` (stage/redact, export, install),
 `tensors.rs` (header readers, HF<->GGUF layer names), `lora.rs` (adapter compat), `lineage.rs` (family/variant
-graph), `fit.rs` (model profiles, grades).
+graph), `fit.rs` (model profiles, grades), `proof.rs` (which signed test records a package may hold).
 
 **Fit grades.** Shapes decide first: every layer the adapter changes must exist in the model with the same input
 and output size (HF names such as `model.layers.0.self_attn.q_proj` and GGUF names such as `blk.0.attn_q` are mapped
@@ -175,8 +180,18 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | An item that takes the place of something of yours, or a name that leads elsewhere (T) | quorum ids, skill folders and model names are built from allow-listed words with a prefix of their own; only another version of the same package by the same key may replace what was made before; links are never followed | CWE-22, CWE-59, CWE-73 |
 | A shared quorum whose texts show something else than they say (S) | control and direction characters are taken out of its name, author, description, tags and every seat before it is saved, so what you read is what the model gets; the publisher's key stands behind the claimed author | CWE-451, CWE-150, CWE-290 |
 | A refused request that ends the running one (D) | the guard that gives the lock back exists only for the request that took it | CWE-362, CWE-667 |
+| Good numbers of another model beside this file (S, T) | a test record is accepted only when it names a file of the package by content id; a training result must also name the base model that the adapter states; the rule runs before packing, at every install, and again when the records are shown | CWE-345, NIST SI-7 |
+| Made-up or changed measurements (S, T) | every record carries its own signature over one canonical text, and the format is part of it; the readers of nexus-bench and nexus-distil recompute what follows from the numbers; unsigned text cannot lie in that folder at all | CWE-345, CWE-347, NIST AU-10 |
+| One person who confirms their own work with several keys (S) | checks by the trainer's and the publisher's key never count, one key has one vote, a disagreement stands, and the card says that keys are free and how many are on the person's own list; a key is never called a person | CWE-345, CWE-451, OWASP LLM09 |
+| Private details inside a test record (I) | the search of the publish step covers the records too; a hit refuses the package, because a cleaned record would have a broken signature | CWE-200, CWE-532 |
+| Too many or too large records (D) | 32 records, 512 KiB each, 4 MiB together, checked from the signed list before anything is read | CWE-400, CWE-770 |
 | Scripts in a shared skill (E) | copied without the executable bit, never started; Develop reads the folder only after you attach it | CWE-829, CWE-732 |
-| Losing your own changes when an item is stopped (D) | a quorum or skill folder that changed since is kept, and the answer names it | NIST SI-7, CP-9 |
+| Losing your own changes when an item is stopped or updated (D) | a quorum or skill folder that changed since is kept, and the answer names it | NIST SI-7, CP-9 |
+| A later version that brings something you never agreed to (T, E) | nothing is fetched, used or replaced by itself; new scripts, another licence, another base model and a weaker signature are named first; the changed lines are shown before you choose | CWE-829, CWE-494, NIST CM-3, CM-11 |
+| Somebody poses as the publisher with a higher version (S) | only the same key with the same name and kind counts, and a withdrawn version is not offered | CWE-345 |
+| Hidden instructions in a changed line (S, T) | characters that nobody can see, or that turn the direction of a text, are written out as `[U+200B]`; whatever is cut, left out or not compared is stated | CWE-451, CWE-150 |
+| Two huge texts that keep the runtime busy (D) | files up to 256 KiB, 2,000 changed lines a file, 16 million line pairs and 256 KiB of shown text for one answer; the cost is known before the work starts | CWE-400 |
+| Somebody learns what you have installed (I) | the notice comes from the list on this computer; no question is sent to anybody | CWE-200 |
 | A damaged record of what is in use (T) | an unknown field or a wrong form makes the whole record count as damaged; then nothing is replaced or deleted until you moved it away | CWE-636, CWE-20 |
 
 ## 4. How to use it
@@ -538,8 +553,9 @@ dialog of the operating system first (section 4f). An item that the hub's author
 "Withdrawn" and can only be stopped and removed; a use that exists goes on until you stop it.
 
 **Your own changes are kept.** A community quorum that you edited stays in your list when you stop it, and a skill
-folder in which you changed or added a file is moved to `skills-kept` instead of being deleted. The answer names
-what was kept.
+folder in which you changed or added a file is moved to `skills-kept` instead of being deleted. The same holds when a
+newer version takes the place of the one you changed: your quorum moves to `mine-<package>-1` and gets "(your changes)"
+behind its name. The answer names what was kept.
 
 **What happens to an adapter.** Community adapters come in three file formats (PEFT, GGUF and `.nxu`) and are made for
 a base model, not for your exact file. When you choose a model, the runtime
@@ -607,13 +623,342 @@ bash scripts/real/csh_use_check.sh target/release/nexus-runtime target/release/n
   MODEL.gguf ADAPTER_DIR MERGED_DIR
 ```
 
+### 4h. What was measured: signed test records (CSH-28)
+
+The summary of an item is written by its publisher. A signed test record is another kind of statement: numbers that a
+program measured on exactly this file, signed with the key of the person who ran it. An adapter or a model can carry
+such records in its folder `evidence/`. They travel with the item, and NEXUS checks them on your computer.
+
+**On the Community card and on "My community items"**, an item with records has the badge "Has 3 signed test records".
+"What was measured" opens them:
+
+| Part | What it says |
+|---|---|
+| Scores | the benchmark, the result with its range, how many questions, how they were asked (worked examples in the prompt, thinking, tools, program), the hardware, the date, and the key that signed it |
+| Training | which model taught, on how many examples, and what was measured before and after on examples that were not part of the training: right answers, and the loss (how surprised the model is by the correct text; lower is better) |
+| Measured again | how many other keys repeated the same training run, how many of them agree, and how many of these keys are on your own list |
+| Records that do not count | each one with the reason; nothing is left out quietly |
+
+"More filters" has the switch "Only items with signed test records". When you publish an adapter or a model, the review
+shows how many signed test records go with it.
+
+**What counts.** Every record must have a valid signature and must be about a file of this package; a package that breaks
+one of these rules does not install at all. The runtime then reads each record with the program part that owns its
+format and counts it only when:
+
+| Record | It counts when |
+|---|---|
+| Benchmark result | the score lies inside its own range (lowest to highest) and is possible for this benchmark; for example, never more than all answers right |
+| Training result | the run passed its own test (the numbers are recomputed), and it used the base model that the adapter says it is for |
+| Measured again | it was signed with another key than the trainer's and the publisher's, on the same examples, about a training result that counts. One key has one vote, and a disagreement stands |
+| Plan (which model teaches which) | its training result counts. The names and licences in it are what the trainer stated |
+
+With `NEXUS_REQUIRE_PQ` set, a record without a post-quantum signature does not count either.
+
+**What a record cannot tell.** The signature says which key reported a number, not that the number is right. Everybody
+can make as many keys as they like, so several keys can belong to one person. Put the keys of people you know into
+`bench_known_keys` in [`swarm.json`](../configuration/swarm-json.md); the card then says how many of the agreeing keys
+are on your list. And a good score is about this benchmark, not about your own questions.
+
+```mermaid
+flowchart LR
+  B["nexus-bench sign-result"] --> E["evidence/*.json"]
+  D["nexus-distil export: plan, result, checks"] --> E
+  E -->|"pack: signed? about this file? nothing private?"| P[("signed package")]
+  P -->|"install: the same rules again"| I[("share/installed/&lt;address&gt;")]
+  I -->|"which ones count?"| R["runtime: share_proof"]
+  R --> C["What was measured"]
+```
+
+**Share your own records.** Put them into the folder `evidence/` of the adapter, then pack it as always (desktop, or
+`nexus-share pack`):
+
+```bash
+# The records of the lesson that made the adapter: the plan, the result, and checks by others.
+nexus-distil export --ledger ledger --out-dir records && mkdir -p my-adapter/evidence && cp records/*.json my-adapter/evidence/
+# A benchmark score of the adapter. Its model id is the id of the ADAPTER file, and the runtime that answers the questions
+# has to use this adapter with the model it is for.
+nexus-share cid my-adapter/my-adapter.nxu
+nexus-bench sign-result result.unsigned.json --key-dir ~/.nexus/bench-keys --out my-adapter/evidence/gsm8k.json
+```
+
+A record cannot be cleaned, because its signature would break. If the search for private details finds something in one,
+the package is refused and you leave that record out.
+
+**From the terminal and the API** (management token; reads only):
+
+```bash
+nexus share proof bafkrei...
+curl -s -H "Authorization: Bearer $NEXUS_API_KEY" "http://127.0.0.1:11434/v1/nexus/swarm/share/proof?cid=bafkrei..."
+curl -s -H "Authorization: Bearer $NEXUS_API_KEY" "http://127.0.0.1:11434/v1/nexus/swarm/share/search?with_proof=true"
+```
+
+| Field of the answer | Meaning |
+|---|---|
+| `listed` | how many records the signed file list names |
+| `read` | `false` when the files are not on this computer yet; then only `listed` is known |
+| `scores[]` | `file`, `about` (the measured file), `benchmark`, `title`, `unit`, `lower_is_better`, `value_micro`, `low_micro`, `high_micro` (millionths), `items`, `shots`, `thinking`, `tools`, `harness`, `hardware`, `created_at`, `signer` |
+| `trainings[]` | `file`, `about`, `mode`, `teacher`, `student` (`name`, `licence`), `train_rows`, `heldout_rows`, `loss_before_micro`, `loss_after_micro`, `answers` (`n`, `before`, `after`, `verdict`), `overlap_checked` (the training text was searched for benchmark questions), `base_checked`, `hardware`, `created_at`, `signer`, `agree`, `agree_known`, `disagree`, `checks[]` |
+| `signer` | `key`, `publisher` (the same key signed the package), `known` (the key is on your list) |
+| `not_counted[]` | `file` and `code`; the codes are in section 7 |
+
+Errors: 422 `bad_cid`, `too_many_proofs`, `proofs_too_big`; 404 `not_listed`; 409 `files_changed`, `no settings folder`;
+500 `listing_unavailable`.
+
+The rules of the folder and the records are in
+[share-package-format, section 4d](../files/share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28).
+The gate [csh-proof-check](../commands/csh-proof-check.md) checks this section with a real lesson between two real models.
+
+### 4i. Newer versions of what you installed (CSH-47)
+
+When the publisher of an installed item lists a higher version, the item on "My community items" gets the badge
+"Version 2.1.0 is out". Nothing is fetched, used or replaced until you choose it.
+
+1. **"What changes"** compares the two signed listings: new scripts, another licence, another base model, a missing
+   post-quantum signature, a new title or summary, and which files are new, changed or gone.
+2. **"Get version 2.1.0"** puts the listing into "Fetch a package"; you choose there where the files come from. Both
+   versions are on your computer then, and the older one stays in use.
+3. **The changed lines** are shown now, file by file: a plus for a new line, a minus for one that was taken out. Agents
+   read skills, prompts and quorums as instructions, so read them. Characters that nobody can see are written out as
+   `[U+200B]`, with a warning.
+4. **"Use version 2.1.0 instead"** lets it take the place of the older one. For an adapter you choose the model again,
+   because an adapter is fitted to one exact model. The older version can be removed afterwards.
+
+**Whose version.** "Newer" means: signed with the same key, the same name, the same kind and a higher version number. A
+package of another key is never offered, whatever its number is. A withdrawn version is passed over.
+
+**Where the notice comes from.** From the listings on this computer: those of your hub, of peers, and those you added.
+NEXUS does not ask anybody, so a version that nobody has told your computer about is not announced.
+
+```mermaid
+flowchart LR
+  L[("listings on this computer")] -->|"same key, name and kind, higher number, not withdrawn"| N["Version X is out"]
+  N --> W["What changes: names, sizes, licence, scripts"]
+  W -->|"you: Get it"| I[("both versions installed")]
+  I --> D["changed lines"]
+  D -->|"you: Use it instead"| U["in use; your own changes are kept"]
+```
+
+**From the terminal and the API** (management token; reads only):
+
+```bash
+nexus share updates                        # which installed items have a newer version, with the commands to copy
+nexus share changes bafkrei...             # what the newest listed version changes
+curl -s -H "Authorization: Bearer $NEXUS_API_KEY" "http://127.0.0.1:11434/v1/nexus/swarm/share/changes?from=bafkrei...&to=bafkrei..."
+```
+
+| Field of the answer | Meaning |
+|---|---|
+| `from`, `to` | `cid`, `version`, `created_at`, `bytes`, `installed` of the two versions |
+| `follows` | the publisher names exactly the version you have as the one before |
+| `pointer_only` | only the listing is shared; the files are on the publisher's own page |
+| `notes[]` | `code` (`scripts_added`, `mature_added`, `licence`, `base`, `signature_weaker`, `title`, `summary`), `from`, `to` |
+| `files[]` | `path`, `state` (`added`, `removed`, `changed`), `bytes_before`, `bytes_after`, `script`, and `text` or `why` |
+| `files[].text` | `added`, `removed` (lines), `hunks[]` (`old_line`, `new_line`, `lines[]` with `op`, `text`, `more`), `left_out`, `unseen` |
+| `files[].why` | `not_here`, `changed_here`, `not_text`, `too_large`, `too_much`, `record` |
+| `same`, `read` | how many files are the same; `false` when the newer files are not on this computer yet |
+
+`GET .../share/installed` has the notice itself: `update` is `null` or `{"cid", "version", "created_at", "installed"}`.
+
+Errors: 400 for an unknown or missing parameter; 422 `bad_cid`, `not_an_update`; 404 `not_listed`; 409 `withdrawn`,
+`hub_settings_unreadable`, `revocations_unreadable`, `no settings folder`; 500 `listing_unavailable`.
+
+The gate [csh-update-check](../commands/csh-update-check.md) checks this section with a real runtime.
+
+### 4j. Publishers you trust, and the page of a publisher (CSH-54, CSH-57)
+
+Every listing is signed, so a publisher is a key. Names in listings are only words that the publisher typed.
+
+- **"About the publisher"** under a listing shows what your computer knows about that key: its listed items, how many
+  versions, when the first one was seen here, whether the master withdrew the key, and versions that the key signed
+  twice with different content (a warning sign).
+- **"Trust this publisher"** puts the key on your own list, with a name that you choose. The card "Publishers you trust"
+  then says what is new from each of them since you last looked.
+- The search switch **"Only publishers I trust"** shows only their items.
+
+**What trusting changes, and what it does not.** You find the items of the key more easily. Nothing is fetched, installed
+or used by itself, and every check stays the same: signature, withdrawal, files, fit and your own confirmation. The list
+stays on your computer; no hub and no peer learns whom you trust.
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/publishers` | `trusted[]`: `key`, `name`, `since`, `items`, `new[]` (at most 5), `new_total`, `withdrawn` (`null` when the list of withdrawals cannot be read) |
+| `POST /v1/nexus/swarm/share/publishers` | `{"key", "action": "trust", "forget" or "seen", "name"}`; `name` only with `trust`, at most 60 characters |
+| `GET /v1/nexus/swarm/share/publisher?key=` | the page of one key: `facts` (first seen, items, versions, `conflicts[]`), `listings[]` (at most 100), `trusted`, `name`, `withdrawn` |
+| `GET /v1/nexus/swarm/share/search?trusted=true` | the search filter; it cannot be combined with `publisher` |
+
+Errors: 422 `bad_key`, `bad_name`; 404 `not_trusted`; 409 `too_many_publishers` (256), `publishers_unreadable`.
+The file: [share-people-files](../files/share-people-files.md).
+
+### 4k. "It works here": votes for community items (CSH-50)
+
+**"Does it work?"** at an item on "My community items" shows what others reported ("Ask my hub for votes"). After you used
+the item, **"It works here"** or **"It does not work here"** sends one signed vote of your own to your hub.
+
+1. You can vote only for an item that was used on this computer. For an adapter you choose the model you used it
+   with, because a vote for an adapter is about that pair.
+2. Before it is sent, a confirmation shows the whole vote. **A vote is public.** It holds the address of the item, worked
+   or not, for an adapter the SHA-256 of the model file, your optional note (280 characters), the time and your publisher
+   key. It holds no file name, no model name and no path.
+3. A second vote replaces your first one. You cannot vote for your own item.
+4. Packs take no votes. Their one score comes from replays that a program measured (CSH-37); the hub refuses such votes
+   too.
+
+The hub is not believed: your computer checks the signature of every vote and counts again, one vote per key. For an
+adapter the counts for exactly your model file also feed the fit grade **"Reported working"**: at least three reports,
+and the lower end of the 95 percent range at 50 percent or more. This grade only sorts and informs. It never makes "Use"
+possible for an adapter whose layers do not fit.
+
+```mermaid
+flowchart LR
+  U["item used here"] --> V["you: It works here / It does not"]
+  V --> C["confirmation shows the whole vote"]
+  C -->|signed with your publisher key| H[("hub")]
+  H -->|"signed votes"| N["checked and counted on your computer"]
+  N --> S["Does it work?"]
+  N -->|"adapter + your exact model file"| G["fit grade: Reported working"]
+```
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/votes?cid=` | what is known here, no network: `tried[]` (`with`, `label`), `given[]` (`works`, `with`, `at`), `counts[]` (`with`, `works`, `broken`), `asked`, `why_not` |
+| `POST /v1/nexus/swarm/share/votes` `{"cid"}` | asks the hub, counts here, answers like the GET |
+| `POST /v1/nexus/swarm/share/vote` `{"cid", "works", "with", "note"}` | signs one vote and sends it |
+
+`why_not` and the errors use the same codes: `not_used_here`, `own_item`, `scored_by_replays`, `withdrawn`, `bad_with`,
+`bad_note`, `no_identity`, `not_listed`, `votes_unreadable`, and the hub codes of section 4b.
+
+The gate [csh-hub-check](../commands/csh-hub-check.md) checks sections 4j and 4k with two real runtimes and a real hub.
+
+### 4l. Keep an item available, and the space for it (CSH-51, CSH-52)
+
+An item stays in the community as long as some computers share it. **"Keep available"** at an item on "My community items"
+makes yours one of them.
+
+1. Switch on your community swarm (Swarm page). While it is off, nobody can get anything from you, so no promise is taken.
+2. Choose 7, 14 or 30 days and "Keep it available". NEXUS checks the installed files against the publisher's signature and
+   puts them into its store of shared data. If a file was changed, nothing is shared (`files_changed`).
+3. With **"Tell my hub"** a signed promise (a lease) goes to your hub, after a confirmation that shows all of it.
+   **The promise is public**: the address of the item, the period and your publisher key. Your computer's address is not
+   in it. A hub that does not answer changes nothing on your computer; you are told that it does not know.
+4. "Stop keeping" ends it here at once. A hub cannot take a promise back, so it shows it until the period ends.
+   Removing an item ends its promise too.
+
+**"Who else keeps it?"** asks your hub for the promises about this item. Your computer checks every signature and counts,
+one per key. A promise is not a measurement: nobody checks that the other computer is running.
+
+**"Space for sharing"** (at the end of the card) is the most that shared data may take: 20 GB unless you change it, 1 to
+2,000 GB. When it is full, the items that nobody asked for lately make room. These always stay: items you promised to keep,
+the download that is running, and everything you installed, which is a separate copy. When the promised items alone need the
+space, the new item is refused (`store_full`). The free space that your growth limits ask for stays free (`disk_floor`).
+
+```mermaid
+flowchart LR
+  I["installed item"] -->|"files give exactly the signed root"| S[("store of shared data")]
+  S -->|"community swarm on"| P["other computers"]
+  I --> C["confirmation"] -->|"signed promise, optional"| H[("your hub")]
+  H -->|"signed promises, counted here"| W["Who else keeps it?"]
+  S -->|"full: least recently asked first, never promised ones"| X["removed"]
+```
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/keep` | no network: `running`, `items[]` (`cid`, `title`, `since`, `until`, `announced`, `held`), `used_bytes`, `cap_gb` |
+| `POST /v1/nexus/swarm/share/keep` `{"cid", "days", "announce"}` | keeps the item for 1 to 30 days; answers like the GET, with `not_told` (why the hub does not know, or `null`) |
+| `POST /v1/nexus/swarm/share/keep/stop` `{"cid"}` | ends the promise on this computer |
+| `POST /v1/nexus/swarm/share/keepers` `{"cid"}` | asks the hub, counts here: `providers`, `publisher_online`, `covered_until`, `state` |
+| `POST /v1/nexus/swarm/share/space` `{"cap_gb"}` | saves the space and clears what no longer fits |
+
+Errors: 422 `bad_cid`, `bad_days`, `bad_cap`; 404 `not_listed`, `not_here`, `not_kept`; 409 `sharing_off`, `withdrawn`,
+`files_changed`, `pointer_only`, `licence_pointer_only`, `too_many_kept` (500), `keep_unreadable`; 507 `store_full`,
+`disk_floor`; 502 the hub codes of section 4b. The file: [share-people-files](../files/share-people-files.md). The gate:
+[csh-hub-check](../commands/csh-hub-check.md).
+
+### 4m. Report an item (CSH-55)
+
+**"Report"** under a listing or an installed item tells the authority of your hub that something is wrong with it. The
+authority can withdraw an item for everyone (section 4b).
+
+1. Choose the reason: harmful code, leaked secrets or private data, illegal content, harm to children, spam, shared without
+   permission, a false claim about who made it, or something else. A note of up to 500 characters is optional.
+2. The confirmation shows the item, the reason, the note and who gets it. Nothing is sent before you agree.
+3. The answer says whether the report was counted (one per computer and item) and whether the item is being looked at, was
+   withdrawn or stays.
+
+The report holds the address of the item, the reason and the note. Your publisher key and the access key of the hub are not
+sent. The authority sees your internet address, like every website does. You need a hub with an authority address
+(`no_authority` otherwise), and an item that is listed on your computer.
+
+| Request (management token) | What it does |
+|---|---|
+| `POST /v1/nexus/swarm/share/report` `{"cid", "reason", "note"}` | sends one report; answers `counted` and `status` (`open`, `revoked`, `dismissed`) |
+
+Errors: 422 `bad_cid`, `bad_reason`, `bad_note`; 404 `not_listed`; 409 `no_authority`; 502 `bad_report_answer`, `hub_*`.
+
+### 4n. What goes with what, and the quant of a model (CSH-34, CSH-49)
+
+- **"Models for it"** under an adapter shows the listed models it was made for. **"Adapters and other versions"** under a
+  model shows the listed adapters for it and the same model in another format or quant.
+- **"Adapters for one of my models"** in the search card: choose a model of yours, and the listed adapters that fit it are
+  shown with their fit grade and the reason, the best fit first. It also says how many need another size of the family.
+- **"Stored as"** on a listed model names the quant, for example `Q4_K_M` or `F16`, before anything is downloaded. The search
+  finds it as a word too: write `q4-k-m`.
+
+Everything is looked up on this computer. Nobody learns which models you have.
+
+| Relation | Meaning |
+|---|---|
+| `exact_file` | the adapter names this file as its base, or both listings hold the same weights file |
+| `same_weights` | the same weights in another format or quant, by a source this computer trusts |
+| `same_layers` | every layer has the same name and size; it may be another fine-tune |
+| `same_family` | only the family is the same; at most 10 are shown |
+
+The quant is a tag, `quant-` and the name in small letters with `-`. NEXUS reads the model file when the package is made and
+adds the tag. A package whose tag names another quant than its file is refused when it is made and when it is installed
+(`wrong_quant_tag`). It is a tag and not a new field, so older versions of NEXUS, the hub and the IDE read these packages.
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/related?cid=` | `listings[]`: listings with their `relation`; `mature=true` shows mature items too |
+| `GET /v1/nexus/swarm/share/related?model=` | `listings[]`: adapters with `grade` and `reason` for that installed model, and `other_size` |
+| `GET /v1/nexus/swarm/share/related` | `models[]`: the installed models to choose from (`file`, `shown`) |
+
+### 4o. Collections (CSH-53)
+
+A collection is a signed list of community items, for example "SQL on an 8 GB laptop": a model, its adapter and a skill, each
+with a note. The items are not inside; the list has a few kilobytes.
+
+- **Look at one:** search with the kind `collection` and get it like every item. **"What is in it"** then shows each item with
+  its kind, size, licence and note, and marks what is on this computer, what was withdrawn and what is not listed here.
+  "Get this" at an item shows its own summary first. There is no button that gets all of them at once.
+- **Make one:** choose the kind `collection` in "Publish to the community". Write one item address per line, with a note after
+  it, or press "Fill in my community items" and take out what does not belong. Then check and sign it like every package.
+
+A collection vouches for nothing. Every item keeps its own publisher, licence, checks and confirmation. Its address is the hash
+of its signed description, so nobody can put another item in its place later. A collection holds 1 to 50 items and no other
+collection. Format: [share-package-format, section 4e](../files/share-package-format.md#4e-collections-collection-csh-53).
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/collection?cid=` | `items[]`: `cid`, `note`, `installed`, `withdrawn` (`null`: unknown), `item` (facts of the listing, or `null`) |
+| `POST /v1/nexus/swarm/share/pack` with `"kind": "collection"` and `"items": ["<address> <note>", ...]` instead of `source` | makes the package |
+
+Errors: 422 `bad_cid`, `not_a_collection`, `bad_collection`, `not_listed` and `collection_in_collection` (while making one); 404
+`not_listed`; 409 `not_here` (get it first), `files_changed`.
+
+How sections 4m to 4o are secure: reports and collections only name items with a valid signature on this computer (CWE-20);
+nothing is sent, fetched or used without the person's confirmation (CWE-862, NIST AC-3); all reads need the management token
+because they show what is installed (CWE-200); answers use fixed error codes (CWE-209); lists are bounded (CWE-400).
+
 ## 5. Dependencies
 
 The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
 FTS5; added to this crate for CSH-8, already pinned for nexus-catdb), and the workspace crates
 nexus-pq-sign and nexus-redact (all already pinned in Cargo.lock). Kubo 0.39.0 is used only as a test oracle
 (release tarball, SHA-512 checked) and is not a dependency. CVE status: no change to the dependency set; the
-workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) adds no dependency either.
+workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) adds no dependency either, and neither do
+sections 4m to 4o, nor do
+the signed test records (section 4h): the runtime already contained the readers of nexus-bench and nexus-distil.
 
 ## 6. Limitations and known risks
 
@@ -694,6 +1039,35 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
 - NEXUS builds before this version do not know the mark of a community adapter. They refuse the whole adapter list of
   such a model and answer with the plain model.
 - Router setups, settings, MCP toolkits, prompts and packs have no button yet; the card shows their folder.
+- Signed test records (section 4h) say who reported a number, not whether it is true. NEXUS does not repeat the
+  measurement. The count in a listing ("Has 3 signed test records") is what the signed file list names; what the records
+  say is checked when the package is packed, verified, installed or opened.
+- A record names one file. A model saved in several files has no single id, so a benchmark result of such a model names
+  one of its files, or it does not fit the package. A single GGUF file and every adapter are fine.
+- A benchmark result about an adapter carries the adapter's id, and nothing in it says which model answered. It is
+  understood as "this adapter on the model it is for". The program that asks the questions does not look whether an
+  adapter is in use, so the person who measures has to give the right id.
+- Older NEXUS builds refuse an adapter package that holds test records (`file_not_allowed`). A model package that used a
+  folder `evidence/` for other files is refused by this version; name the folder differently.
+- A trusted publisher (section 4j) is a key, not a person. A key that was stolen stays on your list until you remove it or
+  the master withdraws it. The "verified" badge that a hub can show for a publisher is not part of the publisher page.
+- Votes (section 4k) are opinions of keys. Keys are free, so one person can vote with several of them; the counts are a
+  hint, not a measurement. A vote also links your publisher key to an item you used. Do not vote if that is too much.
+- Trusting publishers, voting and keeping items have no terminal commands yet; use the desktop or the routes.
+- A promise to keep an item (section 4l) holds only while your computer is on, NEXUS runs and the community swarm is on.
+  A promise on the hub links your publisher key to the item until its period ends.
+- NEXUS does not yet look by itself for new keepers when a publisher goes away; the hub has no request for that.
+- When an item is withdrawn later, it cannot be promised again, but data that is already in the store stays until its space
+  is needed. Other computers with the same list of withdrawals refuse to install it.
+- Keeping a very large item reads and checks all of its files, which can take longer than the window waits. The promise is
+  still made; open "Keep available" again to see it. The hub may then not have been told.
+- A relation (section 4n) is what publishers signed. The fit of an adapter is checked against the real model file before it is
+  used. An adapter that names no base file and no family is not found.
+- The layers of the same model can have other names in a GGUF file than in a safetensors file. Such listings are related only
+  by family, unless this computer knows that they hold the same weights.
+- Model packages made before 2026-12-26 have no quant tag. NEXUS does not say yet whether a quant runs natively here.
+- NEXUS, hubs and the IDE from before 2026-12-26 do not know the kind `collection` and refuse such a package.
+- A hub without an authority cannot take reports. A report is a hint for people; it withdraws nothing by itself.
 - The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
   still be described as a model without the layer.
 
@@ -762,6 +1136,24 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
   `nexus share remove <address>`.
 - An adapter says "Not used" with "The file of the model has changed since the adapter was fitted to it": the model file
   was replaced or converted again. Stop using the adapter, then use it with this model again.
+- "What was measured" lists a record under "Records that do not count". The codes of the API and the terminal:
+  `own_check` (signed with the trainer's or the publisher's key), `other_rows` (measured on other examples than the
+  training result), `other_base` (the training used another base model than the adapter states), `run_not_counted` (the
+  training result it belongs to is missing or does not count), `bad_value` (outside the range of the benchmark),
+  `pq_required` (this computer asks for post-quantum signatures), `gate_not_passed` and the other codes of
+  [nexus-distil](../commands/nexus-distil.md) and [nexus-bench](../commands/nexus-bench.md) (the numbers do not fit
+  together).
+- "You can read them when the item is on this computer": the records are inside the package. Get the item first.
+- No vote buttons: use the item first (`not_used_here`). Items that were used and stopped before this version have to be
+  used once more. For an adapter, only models it was really used with are offered (`bad_with`).
+- `no_identity` when voting: this computer has no publisher key yet. It is made when you publish for the first time.
+- `hub_refused:429` right after another vote or listing: the hub limits how fast one key may write. Wait a few seconds.
+- `publishers_unreadable` or `votes_unreadable`: the file was changed by hand or is damaged. See
+  [share-people-files](../files/share-people-files.md#repair).
+- `bad_proof:<file>:<why>` or `proof_of_another_file:<file>` when you pack: this record is changed, unsigned, or about
+  another file. An adapter that was converted or signed again is another file with another id: measure that one.
+- `proof_of_another_base:<file>` when you publish from the desktop: the training result is about another base model than
+  the one the adapter states.
 - An adapter says "Starts at the next load": the model is not loaded right now. Chat with it once.
 - "This model is loaded straight from its own file, and that is switched off": switch on "Direct loading" under
   Runtime › Model formats.
@@ -783,13 +1175,95 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
 | `incompatible` with "fuses q, k and v" / "latent attention" / "hybrid or recurrent block" | the model's attention is built differently from the adapter's base | use an adapter trained for that model family |
 | `no_peers` | no community seeder could be reached (none advertised, all banned, or the kill switch is on) | turn `share_community` on, check the rendezvous list, wait for seeders |
 | `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
-| `store_full` | the block store reached its cap | raise `--store-max-bytes` or remove packages you no longer seed |
+| `store_full` | the block store reached its cap, and what is in it was promised | raise the space ("Space for sharing", or `--store-max-bytes` of the tool), or stop keeping an item |
+| `disk_floor` | the drive would have less free space than your growth limits ask for | free some space |
+| `keep_unreadable` | `share/keep.json` is damaged; nothing is cleared, because a promise could be in it | see [share-people-files](../files/share-people-files.md#repair) |
+| `no_authority` | your hub settings name no authority, so nobody can take a report | add the authority address and key in the hub settings |
+| `wrong_quant_tag` | a `quant-` tag names another quant than the model file has | remove the tag; NEXUS adds the right one |
+| `not_here` at a collection | its list was not fetched yet | get the collection first |
+| `bad_collection` | a line is no item address, an item is there twice, a note is too long, or there are more than 50 | correct the list |
 | `store_is_link` | the block folder is a symbolic link | use a real folder |
 | `untrusted_issuer` | the snapshot was signed by a key not in `--issuer` | add the curator's key or drop `--issuer` |
 | `index_full` | 200,000 listings stored | remove publishers you do not need (`Index::remove_publisher`) |
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-34, CSH-49, CSH-53 and CSH-55, on the code after the merge with #602 (2026-12-26):
+  - runtime library and three test programs: 1,825 passed:
+    [2026-12-26_171135Z_runtime_487f893](../../HistoryTest/runs/2026-12-26_171135Z_runtime_487f893/RUN.md)
+  - desktop window: 890 passed:
+    [2026-12-26_171136Z_desktop_487f893](../../HistoryTest/runs/2026-12-26_171136Z_desktop_487f893/RUN.md)
+  - the window in a real browser: 429 of 429 checks:
+    [2026-12-26_171229Z_desktop_487f893](../../HistoryTest/runs/2026-12-26_171229Z_desktop_487f893/RUN.md)
+  - desktop core: 874 passed, 1 failed (two new actions stood in another order in one list):
+    [2026-12-26_171229Z_desktop_487f893-2](../../HistoryTest/runs/2026-12-26_171229Z_desktop_487f893-2/RUN.md)
+  - the program with that test again, after the repair: 13 passed:
+    [2026-12-26_171848Z_desktop_a42bfc1](../../HistoryTest/runs/2026-12-26_171848Z_desktop_a42bfc1/RUN.md)
+  - two real runtimes and a real hub: 105 checks:
+    [2026-12-26_172524Z_share_acf54d7](../../HistoryTest/runs/2026-12-26_172524Z_share_acf54d7/RUN.md)
+  - newer versions, keys and publishing on a real runtime: 112 checks:
+    [2026-12-26_173534Z_share_0941190](../../HistoryTest/runs/2026-12-26_173534Z_share_0941190/RUN.md)
+  - nexus-share and its command: 119 passed:
+    [2026-12-26_172743Z_share_0941190](../../HistoryTest/runs/2026-12-26_172743Z_share_0941190/RUN.md)
+  - nexus-distil and nexus-bench: 238 passed:
+    [2026-12-26_173325Z_share_0941190](../../HistoryTest/runs/2026-12-26_173325Z_share_0941190/RUN.md)
+  - end-to-end tiers 1 and 2: 200 passed:
+    [2026-12-26_172534Z_ci_acf54d7](../../HistoryTest/runs/2026-12-26_172534Z_ci_acf54d7/RUN.md)
+  - the quick checks of the Actions run: pass:
+    [2026-12-26_173041Z_ci_0941190](../../HistoryTest/runs/2026-12-26_173041Z_ci_0941190/RUN.md)
+  - clippy over the whole workspace, no warnings:
+    [2026-12-26_173316Z_ci_0941190](../../HistoryTest/runs/2026-12-26_173316Z_ci_0941190/RUN.md)
+- The same code after the merge with #599 (2026-12-26):
+  - runtime library, nexus-share and nexus-redact: 1,889 passed, 1 failed once (a test folder name was used twice; the helper
+    is repaired): [2026-12-26_162242Z_runtime_f607789](../../HistoryTest/runs/2026-12-26_162242Z_runtime_f607789/RUN.md)
+  - nexus-share again after that repair: 112 passed: [2026-12-26_162643Z_share_661ff43](../../HistoryTest/runs/2026-12-26_162643Z_share_661ff43/RUN.md)
+  - desktop core: 838 passed: [2026-12-26_162242Z_desktop_f607789](../../HistoryTest/runs/2026-12-26_162242Z_desktop_f607789/RUN.md); desktop window: 813 passed:
+    [2026-12-26_161909Z_desktop_f607789](../../HistoryTest/runs/2026-12-26_161909Z_desktop_f607789/RUN.md)
+  - the window in a real browser: 403 of 403 checks: [2026-12-26_161943Z_desktop_f607789](../../HistoryTest/runs/2026-12-26_161943Z_desktop_f607789/RUN.md)
+  - end-to-end tiers 1 and 2: 200 passed: [2026-12-26_163138Z_ci_661ff43](../../HistoryTest/runs/2026-12-26_163138Z_ci_661ff43/RUN.md)
+- CSH-51 and CSH-52, on the code after the merge with #598 (2026-12-26):
+  - the runtime library and seven test programs: 1,855 passed, 2 failed because less than 16 GiB of disk space was free:
+    [2026-12-26_161440Z_runtime_576df40](../../HistoryTest/runs/2026-12-26_161440Z_runtime_576df40/RUN.md)
+  - the program with those 2 tests again, with more free space: 65 passed: [2026-12-26_161547Z_runtime_576df40](../../HistoryTest/runs/2026-12-26_161547Z_runtime_576df40/RUN.md)
+  - nexus-share, nexus-distil and nexus-bench: 347 passed: [2026-12-26_161013Z_share_576df40](../../HistoryTest/runs/2026-12-26_161013Z_share_576df40/RUN.md)
+  - two real runtimes and a real hub: 92 checks: [2026-12-26_161528Z_share_576df40](../../HistoryTest/runs/2026-12-26_161528Z_share_576df40/RUN.md)
+  - desktop core: 743 passed: [2026-12-26_160119Z_desktop_a516882](../../HistoryTest/runs/2026-12-26_160119Z_desktop_a516882/RUN.md)
+  - desktop window: 797 passed: [2026-12-26_160304Z_desktop_a516882](../../HistoryTest/runs/2026-12-26_160304Z_desktop_a516882/RUN.md)
+  - the window in a real browser: 401 of 401 checks: [2026-12-26_160340Z_desktop_a516882](../../HistoryTest/runs/2026-12-26_160340Z_desktop_a516882/RUN.md)
+- CSH-28, CSH-37, CSH-43, CSH-47, CSH-50, CSH-54 and CSH-57 (commit `5231bc4`, 2026-12-26):
+  - after the merge with the new access check of the server (#594), runtime tests: 1,846 passed:
+    [2026-12-26_150806Z_runtime_12526c4](../../HistoryTest/runs/2026-12-26_150806Z_runtime_12526c4/RUN.md)
+  - the desktop core on the same code: 742 passed:
+    [2026-12-26_150917Z_desktop_12526c4](../../HistoryTest/runs/2026-12-26_150917Z_desktop_12526c4/RUN.md)
+  - the real hub test on the same code: 68 checks:
+    [2026-12-26_152505Z_share_12526c4](../../HistoryTest/runs/2026-12-26_152505Z_share_12526c4/RUN.md)
+  - end-to-end tiers 1 and 2 of the Actions workflow, run locally: 200 passed:
+    [2026-12-26_145748Z_ci_0afaa7d](../../HistoryTest/runs/2026-12-26_145748Z_ci_0afaa7d/RUN.md)
+  - the whole runtime library, the use routes over HTTP and the audit of outgoing connections: 1,773 passed:
+    [2026-12-26_142608Z_runtime_5231bc4](../../HistoryTest/runs/2026-12-26_142608Z_runtime_5231bc4/RUN.md)
+  - twenty server and lab test programs: 253 passed, 5 failed because less than 16 GiB of disk space was free:
+    [2026-12-26_143913Z_runtime_5231bc4](../../HistoryTest/runs/2026-12-26_143913Z_runtime_5231bc4/RUN.md)
+  - the two programs with those 5 tests again, with more free space: 68 passed:
+    [2026-12-26_144942Z_runtime_5231bc4](../../HistoryTest/runs/2026-12-26_144942Z_runtime_5231bc4/RUN.md)
+  - nexus-share, nexus-bench and nexus-distil: 333 passed:
+    [2026-12-26_142641Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_142641Z_share_5231bc4/RUN.md)
+  - the desktop core and the terminal program: 741 passed:
+    [2026-12-26_142722Z_desktop_5231bc4](../../HistoryTest/runs/2026-12-26_142722Z_desktop_5231bc4/RUN.md)
+  - the desktop page, parity, types, build and texts: 789 passed:
+    [2026-12-26_141910Z_desktop_5231bc4](../../HistoryTest/runs/2026-12-26_141910Z_desktop_5231bc4/RUN.md)
+  - the desktop page in a real browser, light and dark: 389 passed:
+    [2026-12-26_141940Z_desktop_5231bc4](../../HistoryTest/runs/2026-12-26_141940Z_desktop_5231bc4/RUN.md)
+  - signed test records with two real lessons and a real benchmark (CSH-28): 34 checks:
+    [2026-12-26_143353Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_143353Z_share_5231bc4/RUN.md)
+  - two computers and a real hub, with packs, publishers and votes (CSH-37, 43, 50, 54, 57): 68 checks:
+    [2026-12-26_143405Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_143405Z_share_5231bc4/RUN.md)
+  - a newer version of an installed item (CSH-47): 35 checks:
+    [2026-12-26_143421Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_143421Z_share_5231bc4/RUN.md)
+  - items in use with three real public adapters, on the merged code: 198 checks:
+    [2026-12-26_143426Z_share_5231bc4](../../HistoryTest/runs/2026-12-26_143426Z_share_5231bc4/RUN.md)
+  - the quick checks of the Actions workflow, run locally:
+    [2026-12-26_143748Z_ci_5231bc4](../../HistoryTest/runs/2026-12-26_143748Z_ci_5231bc4/RUN.md)
 
 - CSH-46, CSH-48 and CSH-60, items in use and adapters on every served model (commit `45dc2be5`, 2026-12-22):
   - A real runtime with the final program and three real public adapters, one after another: the model with the adapter
