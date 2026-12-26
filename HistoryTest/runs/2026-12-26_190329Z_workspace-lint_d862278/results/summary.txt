@@ -1,0 +1,11 @@
+id: 2026-12-26_190329Z_workspace-lint_d862278
+verdict: pass
+verdict_reason: not recorded
+passed: 1646
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d862278a4197378eb7185c0a56ec88992bfa5792
+machine: cloud

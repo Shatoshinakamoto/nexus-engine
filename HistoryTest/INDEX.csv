@@ -2866,3 +2866,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_183424Z_claude-desktop_61e999a,2026-12-26T18:34:24Z,claude-desktop,61e999a,,cloud container,pass,1686,0,,"An agent asks for a browser run through the real programs; desktop core, window and runtime profile suites (NTI-110, NTI"
 2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
+2026-12-26_190329Z_workspace-lint_d862278,2026-12-26T19:03:29Z,workspace-lint,d862278,,cloud container,pass,1646,0,,"Lint of every crate, desktop core and window suites on the merged tree before the pull request"
