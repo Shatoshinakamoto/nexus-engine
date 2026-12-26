@@ -95,4 +95,4 @@ None added, so there was nothing new to check for CVEs. Pictures use the install
 
 Unit tests: `gallery`, `desktop-tasks`, `places`, `endpoints` in `claude-ui/tests`; `schedule`, `schedule_bridge` and `bridge` in
 `claude-rust/core`; `desktop_task_routes` and `media_output_registry` in `crates/nexus-runtime`. Browser: `npm run ui-smoke`.
-Runs: @RUNS@.
+Runs: [interface tests](../../HistoryTest/runs/2026-12-26_140459Z_claude-ui_909f86b/RUN.md), [browser test](../../HistoryTest/runs/2026-12-26_140531Z_claude-ui_909f86b/RUN.md), [desktop job](../../HistoryTest/runs/2026-12-26_140628Z_claude-rust_909f86b/RUN.md), [runtime and proxy (14 tests stopped for lack of disk)](../../HistoryTest/runs/2026-12-26_141411Z_runtime_909f86b/RUN.md), [those seven files again, all passed](../../HistoryTest/runs/2026-12-26_151123Z_runtime_909f86b/RUN.md), [end-to-end tiers](../../HistoryTest/runs/2026-12-26_141425Z_e2e_909f86b/RUN.md).

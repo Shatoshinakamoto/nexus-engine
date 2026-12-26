@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6bfdb163df5a2d3171899a6dcc28c2ca30dac90e4747ef078ed446d5ecbb634",
+   "size": 1555
+  },
+  "command.txt": {
+   "sha256": "4e56321fd3a7e6edc0d724f227c01d900d26c6301252a881f80bc2e0351df43e",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "bf102981eff209d9e0efbe1cb4a74809ef27fb83241eb31ca5e519501c80f518",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "40a50a77d5f7c87ae618ac8155f1334323ad1673b6107f22eea04fdcb27da803",
+   "size": 9915
+  },
+  "results/summary.txt": {
+   "sha256": "c2af2bf8093b27021ad67c10ebd1e7d2ab1e27918b34e62802ef59be6fd832b0",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "043217976c462fbe145b500d9fdbfa8dc6ae1f5580065cdf37682d385bc0bfa5",
+  "run_id": "2026-12-26_141425Z_e2e_909f86b"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "909f86b0a1ec19173f836ed5a5f5a83099d53373",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T15:11:23Z",
+  "dirty": false,
+  "duration_s": 247.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_151123Z_runtime_909f86b",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 102,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime tests that need free disk, run again",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
