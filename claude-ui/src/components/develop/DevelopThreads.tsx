@@ -544,8 +544,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     // SHP-9: with automatic checkpoints on (Plan, Checkpoints) this message remembers the files as they are now.
     const at = fromPerson && workspaces[0] ? await bridge.develop.act("rewindTurn", { workspaceId: workspaces[0].id }).catch(() => null) : null;
     const checkpoint = at?.ok ? (at.value as { checkpoint: string }).checkpoint : "";
+    // SHP-5: the notes of the repository, when the person switched them on for it (Plan, Repository notes).
+    const nr = fromPerson && workspaces[0] ? await bridge.develop.act("notesForTurn", { workspaceId: workspaces[0].id, message: message.slice(0, 20_000) }).catch(() => null) : null;
+    const notes = nr?.ok ? (nr.value as { text: string }).text : "";
     if (remote) {
-      const p = sendRemote(bridge, convId, full, remote, { systemPrompt: sys.prompt, temperature: temp, checkpoint });
+      const p = sendRemote(bridge, convId, full, remote, { systemPrompt: sys.prompt, temperature: temp, checkpoint, notes });
       follow();
       await p;
       persist(bridge);
@@ -555,6 +558,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       systemPrompt: sys.prompt,
       temperature: temp,
       checkpoint,
+      notes,
       // DEV-18: Think on a NEXUS runtime model also sets the runtime's thinking budget (MPX-7), so the model cannot
       // close its thinking early; other models get the Think prompt only.
       ...(thinking && runtimeModels.has(currentModel) ? { thinkTokens: THINK_BUDGET_TOKENS } : {}),

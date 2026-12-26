@@ -154,6 +154,7 @@ const WINDOW_READ: &str = "A chat's model may read this in the window; it is not
 const DIALOG: &str =
     "It needs the native dialog of the desktop, which shows the exact command first.";
 const ONLY_WINDOW: &str = "It answers a question of the window and does nothing by itself.";
+const NOTE_BLOCK: &str = "The model of a chat proposes a note with a NOTE block in its answer; the person accepts it.";
 const NOT_ALONE: &str = "It is a step of its panel and needs what the panel shows.";
 const TERMINAL: &str = "It runs in a terminal, beside the project folder.";
 const FOR_PROGRAMS: &str = "It is for programs, not for a person who picks a command.";
@@ -375,6 +376,17 @@ pub const COMMANDS: &[Command] = &[
     window("rewindRun", "Go back in a saved run", "workspaceId*:text id*:text before*:int words:text", At("nexus sessions rewind"), At("plan")),
     window("rewindUndo", "Undo going back in a run", "workspaceId*:text id*:text", At("nexus sessions rewind --undo"), At("plan")),
     window("rewindFork", "Fork a saved run", "workspaceId*:text id*:text name*:text excerpt*:long before:int", At("nexus sessions fork"), At("plan")),
+    window("notesList", "Show the notes of the repository", "workspaceId*:text", At("nexus memory list"), At("plan")),
+    window("notesRead", "Read a repository note", "workspaceId*:text name*:text", At("nexus memory show"), At("plan")),
+    window("notesSave", "Write a repository note", "workspaceId*:text name*:text text*:long base:text", At("nexus memory save"), At("plan")),
+    window("notesDelete", "Delete a repository note", "workspaceId*:text name*:text base*:text", At("nexus memory delete"), At("plan")),
+    window("notesSearch", "Search the repository notes", "workspaceId*:text query*:text", At("nexus memory search"), At("plan")),
+    window("notesSettings", "Repository notes for agents on or off", "workspaceId*:text on*:flag indexChars:int recallChars:int", At("nexus memory use"), At("plan")),
+    window("notesPreview", "What a message would take along of the notes", "workspaceId*:text message*:long", At("nexus memory preview"), At("plan")),
+    window("notesForTurn", "Add the notes to a message", "workspaceId*:text message*:long", No(ONLY_WINDOW), No(NOT_ALONE)),
+    chat_model(window("notesPropose", "Propose a repository note", "workspaceId*:text threadId:id answer*:long", At("nexus memory propose"), No(NOT_ALONE)), NOTE_BLOCK),
+    window("notesAccept", "Accept a proposed note", "workspaceId*:text id*:text", At("nexus memory accept"), At("plan")),
+    window("notesReject", "Decline a proposed note", "workspaceId*:text id*:text", At("nexus memory reject"), At("plan")),
     window("uiModsList", "Show the UI mods", "", At("nexus-develop mods list"), At("settings")),
     window("uiModsSet", "Switch a UI mod on or off", "name*:text on:flag sha256:text", At("nexus-develop mods on"), At("settings")),
     window("handoffPreview", "Share the project: preview", "projectId*:project", No(ONLY_WINDOW), At("settings")),

@@ -122,6 +122,10 @@ pub mod checkpoints;
 pub mod overlap;
 pub mod rewind_fork;
 pub mod trees_cli;
+/// SHP-5: repository notes, Markdown files that every worktree of a repository shares.
+pub mod repo_notes;
+/// SHP-5: `nexus memory`.
+pub mod mind_cli;
 // NTI-108: opt-in mutation check of an explain outline ("prove the marks").
 pub mod explain_prove;
 pub mod explain_summary;

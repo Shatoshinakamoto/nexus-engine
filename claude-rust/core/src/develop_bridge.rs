@@ -203,6 +203,9 @@ impl Bridge {
             | "rewindDraft" | "rewindFork" => {
                 self.develop_trees(&action, actor, &payload).await
             }
+            // SHP-5: repository notes; a model may only propose one (rule inside develop_mind).
+            "notesList" | "notesRead" | "notesSave" | "notesDelete" | "notesSearch" | "notesSettings" | "notesPreview"
+            | "notesForTurn" | "notesPropose" | "notesAccept" | "notesReject" => self.develop_mind(&action, actor, &payload).await,
             // The hand-off folder (plan row FQK-6), for the person only (rule inside develop_handoff).
             "handoffPreview" | "handoffExport" | "handoffOpen" | "handoffApply" => {
                 self.develop_handoff(&action, actor, &payload).await

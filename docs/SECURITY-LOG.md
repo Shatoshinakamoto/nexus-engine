@@ -1,3 +1,13 @@
+## 2026-12-26 — Agents propose repository notes, the person saves them (SHP-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-312, CWE-362, CWE-367, CWE-400, CWE-639, CWE-862; OWASP LLM01, LLM06; NIST SP 800-53 AC-6, AU-2
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{repo_notes.rs,mind_cli.rs,mind_bridge.rs,agent_cli.rs}`, `claude-ui/src/lib/chat.ts`
+- **What changed:** notes about a repository can go into prompts. They are kept in the data folder, or in the notes folder of P2P-AI-IDE when that exists.
+- **Why it is secure now:** off by default; a model's note waits until the person has read and accepted that very text; `MEMORY.md` cannot be proposed; text with a secret is refused when saved and masked when sent; notes are fenced and named as data.
+- **Residual risk:** an accepted note influences later models. Over a Connection the notes leave the computer with the message. The redactor knows common shapes of secrets only.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Rewind asks before files go back, and a fork runs nothing again (SHP-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862, CWE-362, CWE-694, CWE-116, CWE-312, CWE-639, CWE-770; OWASP LLM01, LLM06; NIST SP 800-53 AC-6, CP-9, CP-10

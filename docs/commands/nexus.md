@@ -33,6 +33,7 @@ nexus rail list | show [ID] [--json]
 nexus checkpoint list | take [LABEL] | show ID | diff ID [ID] | restore ID | auto [on|off]   # SHP-2: save and bring back files
 nexus worktree new NAME | list | finish ID | remove ID       # SHP-3: a checkout of its own for an agent
 nexus [options] --worktree ID "TASK"                         # SHP-3: work in that checkout
+nexus memory list | show | save | delete | search | use | preview | proposals | accept | reject | propose   # SHP-5: notes
 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
 nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
 nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
@@ -509,6 +510,31 @@ always refuse.
 nexus worktree new builder --thread th_0123456789abcdef
 token=$(nexus worktree finish builder-0a1b2c3d --json | jq -r .token)
 nexus worktree remove builder-0a1b2c3d --yes --token "$token"
+```
+
+## `nexus memory` (SHP-5)
+
+Notes about this repository, shared by its worktrees. Details: [features/repository-notes.md](../features/repository-notes.md).
+Every form takes `--folder DIR` (default: the current folder) and `--nexus-data-dir=PATH`.
+
+| Command | What it does | Security |
+|---|---|---|
+| `nexus memory list [--json]` | The notes, their folder and the switch | Read only |
+| `nexus memory show NAME [--json]` | One note | Read only |
+| `nexus memory save NAME [FILE \| -] [--replace]` | Saves a note from a file or standard input. `--replace`: write over an existing one | Person only; refuses text with a secret, and more than 32 KiB |
+| `nexus memory delete NAME [--yes]` | Deletes a note | Person only; asks for the word `delete`; `--yes` is for scripts |
+| `nexus memory search WORDS [--json]` | Notes with these words, best first | Read only, this repository only |
+| `nexus memory use on \| off [--index-chars N] [--recall-chars N]` | Notes in agent prompts (default off). `N`: 0..20000; defaults 4000 for `MEMORY.md` and 6000 for notes that fit | Person only. A connected model service then gets them too |
+| `nexus memory preview MESSAGE [--json]` | What a prompt with this message would get | Read only |
+| `nexus memory proposals [--json]` | Notes that agents proposed, with their text | Read only. The text is a model's: read it before you accept |
+| `nexus memory accept ID` / `reject ID` | Makes a proposal a note, or drops it | Person only |
+| `nexus memory propose NAME [FILE \| -]` | Puts a note on the list | For agents too; not for `MEMORY.md`; only while the switch is on |
+
+Exit codes: 0 done, 1 refused or failed, 2 wrong usage. "Person only" means that a command of an agent run is refused.
+
+```bash
+nexus memory save build-steps.md notes.txt
+nexus memory use on --index-chars 2000
 ```
 
 ## Go back in a session, or fork it (SHP-9)

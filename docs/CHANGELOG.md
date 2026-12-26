@@ -1,3 +1,11 @@
+## 2026-12-26 - What NEXUS remembers about work
+
+### Added
+- **Repository notes** (SHP-5): `nexus memory` and the card Repository notes in Develop, Plan. Markdown notes that all worktrees
+  of a repository share. Agents and Develop chats get them only when you switch it on, with one limit for `MEMORY.md` and
+  another for notes that fit the message, and they can only propose a note. Page:
+  [repository notes](features/repository-notes.md).
+
 ## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports, rewind and fork
 
 ### Added

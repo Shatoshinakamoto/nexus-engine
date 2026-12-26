@@ -185,6 +185,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Turn checkpoints: save and put back the files of a checkout (SHP-2)](../features/turn-checkpoints.md)
 - [Agent worktrees: a checkout of its own for an agent (SHP-3)](../features/agent-worktrees.md)
 - [Overlap reports: where the plans of agents meet (SHP-4)](../features/overlap-reports.md)
+- [Repository notes: what every agent here should know (SHP-5)](../features/repository-notes.md)
 - [Rewind and fork of a session or chat (SHP-9)](../features/rewind-and-fork.md)
 - [Test rail: live test results beside the work (SHP-8)](../features/test-rail.md)
 - [Command catalog: one table for the terminal, MCP and the palette (SHP-22)](../features/command-catalog.md)

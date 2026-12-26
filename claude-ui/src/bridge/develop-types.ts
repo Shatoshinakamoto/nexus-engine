@@ -276,6 +276,18 @@ export type DevelopAction =
   | "rewindUndo"
   | "rewindDraft"
   | "rewindFork"
+  // SHP-5: notes of a repository (claude-rust core/src/mind_bridge.rs); person only, but a model may propose one.
+  | "notesList"
+  | "notesRead"
+  | "notesSave"
+  | "notesDelete"
+  | "notesSearch"
+  | "notesSettings"
+  | "notesPreview"
+  | "notesForTurn"
+  | "notesPropose"
+  | "notesAccept"
+  | "notesReject"
   // SHP-20: approved automations with limits (claude-rust core/src/automations_bridge.rs); person only.
   | "automationList"
   | "automationSave"
@@ -453,6 +465,42 @@ export interface QueueLanded {
 export interface SomeNames {
   count: number;
   names: string[];
+}
+
+/** SHP-5: one note of a repository (claude-rust core/src/repo_notes.rs). `title` is untrusted text. */
+export interface RepoNoteInfo {
+  name: string;
+  title: string;
+  bytes: number;
+  /** Pass it back as `base` to change or delete the text that was shown. */
+  version: string;
+}
+
+/** SHP-5: a note an agent proposed; `text` is a model's (untrusted). `base` is "" for a new note. */
+export interface RepoNoteProposal {
+  id: string;
+  name: string;
+  text: string;
+  base: string;
+  by: string;
+  at: number;
+}
+
+/** notesList value. */
+export interface RepoNotes {
+  /** Where the Markdown files are. */
+  folder: string;
+  notes: RepoNoteInfo[];
+  settings: { on: boolean; indexChars: number; recallChars: number };
+  proposals: RepoNoteProposal[];
+}
+
+/** notesPreview value: the block a message would take along, or "". */
+export interface RepoNotesBlock {
+  text: string;
+  indexChars: number;
+  recallChars: number;
+  recalled: string[];
 }
 
 /** SHP-2: one checkpoint (claude-rust core/src/checkpoints.rs). `label`, `branch` and the names are untrusted text. */
