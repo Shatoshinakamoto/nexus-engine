@@ -102,6 +102,6 @@ No new packages. The window uses the browser's own Web Audio for sound.
 of `crates/nexus-runtime/tests/ltx_media_studio.rs`. Click-through on 2026-12-26: the real
 window code in a browser against the real runtime with SD-Turbo and Sana-Sprint. "Quick picture" gave its 512-pixel picture on
 the page; "Large picture" asked first because memory was tight, the runtime dropped the idle SD-Turbo engine and the
-1,024-pixel picture was there after 66 s. No console errors, and no findings of the axe accessibility rules (WCAG 2.1 A and
+1,024-pixel picture was there after 70 s. No console errors, and no findings of the axe accessibility rules (WCAG 2.1 A and
 AA) on the gallery, the form and the result. The shell around the window was a stand-in; the installed app and Windows
 were not part of it. Run: @@RUN@@.
