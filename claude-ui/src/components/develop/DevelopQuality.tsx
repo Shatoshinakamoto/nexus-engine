@@ -306,6 +306,17 @@ export default function DevelopQuality(props: DevPanelProps & { initial?: Qualit
             <Input aria-label="Folder path" value={attachPath} maxLength={4096} onChange={(e) => setAttachPath(e.target.value)} placeholder="Full path of the project folder" />
             <Button
               size="sm"
+              variant="ghost"
+              icon="folder"
+              onClick={async () => {
+                const r = await bridge.dialog.pickFolder();
+                if (!r.cancelled && r.paths[0]) setAttachPath(r.paths[0]);
+              }}
+            >
+              Browse…
+            </Button>
+            <Button
+              size="sm"
               disabled={!attachPath.trim()}
               onClick={async () => {
                 // SECURITY: the app asks in a native dialog before the folder is attached (workspace.attach, CWE-862).

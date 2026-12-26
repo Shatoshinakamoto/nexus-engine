@@ -522,6 +522,7 @@ function EngineState({ config, update }: SectionProps) {
 /* ------------------------------------------------------------------ Models */
 
 function Models({ config, update }: SectionProps) {
+  const bridge = useBridge();
   const [next, setNext] = useState("");
   // PC finding 2026-12-13: model downloads (Discover), imports and the runtime's library can live on another drive.
   // Security: the typed path goes into the draft as typed, so Save refuses it until it is a valid absolute folder
@@ -573,6 +574,16 @@ function Models({ config, update }: SectionProps) {
           </ul>
           <div className="row">
             <Input aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} spellCheck={false} onChange={(e) => setNext(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
+            <Button
+              variant="ghost"
+              icon="folder"
+              onClick={async () => {
+                const r = await bridge.dialog.pickFolder();
+                if (!r.cancelled && r.paths[0]) setNext(r.paths[0]);
+              }}
+            >
+              Browse…
+            </Button>
             <Button icon="plus" onClick={add}>
               Add folder
             </Button>
@@ -584,6 +595,16 @@ function Models({ config, update }: SectionProps) {
           >
             <div className="row">
               <Input id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} spellCheck={false} onChange={(e) => setLibraryDir(e.target.value)} style={{ flex: 1 }} />
+              <Button
+                variant="ghost"
+                icon="folder"
+                onClick={async () => {
+                  const r = await bridge.dialog.pickFolder();
+                  if (!r.cancelled && r.paths[0]) setLibraryDir(r.paths[0]);
+                }}
+              >
+                Browse…
+              </Button>
               <Button variant="ghost" icon="x" disabled={library === "" && !config.modelLibraryDir} onClick={() => setLibraryDir("")}>
                 Use the default folder
               </Button>
