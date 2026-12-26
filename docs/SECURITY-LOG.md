@@ -1,3 +1,12 @@
+## 2026-12-26 — Capability claims need a caller in the product
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-1059 (documentation that does not match the product)
+- **Severity:** not scored.
+- **Affected:** fourth-mode catalogue, `scripts/{fourth_mode_cap_evidence,verify-fourth-mode-checklist,master-roadmap-inventory}.py`, `GET /v1/nexus/capabilities/checklist`.
+- **What changed:** 14,383 capabilities, security features among them, were marked done although no shipped program calls them. They are partial now, and CI refuses a done mark without an entry in the reach file.
+- **Why it is secure now:** a reader no longer relies on a protection that the product does not apply (NIST SP 800-53 SA-11, SSDF PW.8). A malformed reach file lowers the number and never raises it.
+- **Verification:** `tests/test_fourth_mode_marks.py`, `scripts/verify-fourth-mode-checklist.py`, the runtime test `capabilities_in_use_follow_the_reach_file`.
+
 ## 2026-12-26 — Savepoints and canary gate cover streamed answers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-636 (fail open), CWE-345, CWE-400, CWE-918

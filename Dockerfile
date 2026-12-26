@@ -40,6 +40,7 @@ COPY registry ./registry
 COPY deploy/volunteer/options.json ./deploy/volunteer/options.json
 COPY deploy/nexus/parity-pass-list.json ./deploy/nexus/parity-pass-list.json
 COPY docs/track2/fourth-mode-cap-evidence.json ./docs/track2/fourth-mode-cap-evidence.json
+COPY docs/track2/fourth-mode-cap-reach.json ./docs/track2/fourth-mode-cap-reach.json
 RUN cargo build --release --workspace
 
 FROM node:22-bookworm-slim AS runtime

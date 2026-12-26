@@ -149,6 +149,12 @@ class InventoryTests(unittest.TestCase):
         # The full form lists every row.
         self.assertEqual(len(rows), len(inventory.section_rows(rows, full=True)))
 
+    def test_partial_rows_are_folded_only_in_the_cap_catalogue(self):
+        many = inventory.FOLD_OVER + 1
+        for kind, listed in ((inventory.CAP_KIND, 1), ('Other linked document checkboxes', many)):
+            rows = [inventory.Item(kind, 'long.md', n, f'long.md:{n}', f'row {n}', 'source-partial') for n in range(many)]
+            self.assertEqual(listed, len(inventory.section_rows(rows, full=False)), kind)
+
     def test_committed_checklist_stays_small(self):
         # GitHub warns at 50 MB and refuses a file of 100 MB; the short form needs far less than 5 MB.
         self.assertLess((ROOT / inventory.CHECKLIST).stat().st_size, 5_000_000)

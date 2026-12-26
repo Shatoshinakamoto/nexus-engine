@@ -33,6 +33,9 @@ CAP_TEXT = CAP.with_suffix('.txt')
 PRUNE = {'HistoryTest', '.git', 'node_modules', 'target', 'build', 'dist', '.venv', '__pycache__'}
 LINK = re.compile(r'\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)')
 CHECK = re.compile(r'^\s*(?:[-*+]\s+|\d+[.)]\s+)\[([ xX])\]\s+(.+)$')
+# The CAP catalogue also has `[~]`: verified by tests, but not (fully) reached by a shipped program (2026-12-26).
+CAP_CHECK = re.compile(r'^\s*\d+[.)]\s+\[([ xX~])\]\s+(.+)$')
+CAP_STATE = {'x': 'source-checked', '~': 'source-partial', ' ': 'source-unchecked'}
 BULLET = re.compile(r'^\s*(?:[-*+]\s+|\d+[.)]\s+)(?!\[([ xX])\]\s)(.+)$')
 UNX_ROW = re.compile(r'^\|\s*`(UNX-[A-Z]+-\d+)`\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*)\|\s*$')
 PAR_ROW = re.compile(r'^\|\s*`((?:PAR-[A-Z]\d+|BR-\d+|DR-\d+))`\s*\|\s*(.*?)\s*\|')
@@ -59,10 +62,13 @@ REVIEWED_ROWS = {
 # committed checklist: how many there are, and a SHA-256 over their full text. Until
 # 2026-12-26 the file listed all of them: 63 MB, over the 50 MB at which GitHub warns
 # and on the way to the 100 MB at which it refuses a push. Rows that are not checked are
-# never folded, so open work stays visible whatever the size of its document.
+# never folded, so open work stays visible whatever the size of its document. One
+# exception since 2026-12-26: the 14,000 partial rows of the CAP catalogue get a line of
+# their own, because they all wait for the same thing (a shipped program that uses them).
 # SECURITY: the digest keeps --check exact (NIST SI-7): any change of a folded row,
 # its line number included, makes the committed file stale.
 FOLD_OVER = 1000
+CAP_KIND = 'Fourth Mode CAP catalog'
 
 # Other non-checkbox plans need explicit section boundaries; prose is not a
 # reliable task language. Headings are included in the output for context.
@@ -232,7 +238,7 @@ def source_kind(path: Path) -> str:
     if name in {'RELEASE_CHECKLIST.md', 'docs/RELEASE-VALIDATION.md'}:
         return 'Release checkboxes'
     if path == CAP:
-        return 'Fourth Mode CAP catalog'
+        return CAP_KIND
     return 'Other linked document checkboxes'
 
 
@@ -319,7 +325,7 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
                                       title, state, False,
                                       'status=' + (re.sub(r'\s+', ' ', status)[:160] or 'none')))
                     continue
-            m = CHECK.match(line)
+            m = (CAP_CHECK if p == CAP else CHECK).match(line)
             if m:
                 mark, title = m.groups()
                 match = CAP_ID.search(title) if p == CAP else None
@@ -327,7 +333,7 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
                 if p == CAP and not match:
                     raise ValueError(f'CAP checkbox missing identifier: {p}:{number}')
                 items.append(Item(source_kind(p), p.as_posix(), number, key, title,
-                                  'source-checked' if mark.lower() == 'x' else 'source-unchecked',
+                                  CAP_STATE[mark.lower()],
                                   note=f'section={heading}'))
                 continue
             if not cfg or not in_section:
@@ -377,21 +383,21 @@ def validate(items: list[Item], root: Path) -> None:
     if len(feature) != len(set(feature)):
         dup = sorted({k for k in feature if feature.count(k) > 1})
         raise ValueError(f'Feature-plan task id listed twice in one plan: {dup}')
-    caps = [x for x in items if x.kind == 'Fourth Mode CAP catalog']
+    caps = [x for x in items if x.kind == CAP_KIND]
     if len(caps) != len({x.key for x in caps}) or not caps:
         raise ValueError('CAP entries missing or duplicated')
     # The plain text encyclopedia is a mirror, not another set of work.
     mirror = {}
     for _, line in visible_lines((root / CAP_TEXT).read_text(encoding='utf-8')):
-        m = CHECK.match(line)
+        m = CAP_CHECK.match(line)
         if m:
             cap_id = CAP_ID.search(m.group(2))
             if cap_id:
                 key = f'CAP-{int(cap_id.group(1)):03}'
                 if key in mirror:
                     raise ValueError(f'duplicate CAP mirror entry: {key}')
-                mirror[key] = m.group(1).lower() == 'x'
-    if mirror != {x.key: x.state == 'source-checked' for x in caps}:
+                mirror[key] = CAP_STATE[m.group(1).lower()]
+    if mirror != {x.key: x.state for x in caps}:
         raise ValueError('CAP Markdown and text mirror IDs/statuses disagree')
 
 
@@ -421,24 +427,26 @@ def section_rows(rows: list[Item], full: bool) -> list[str]:
 
     rows: the section's items. full: list every row. Otherwise the checked rows of a
     document with more than FOLD_OVER rows in this section become one "[folded]" line at
-    the place of the first of them. Rows in any other state, and independently verified
-    rows, are always listed.
+    the place of the first of them, and so do the partial rows of the CAP catalogue. Rows
+    in any other state, and independently verified rows, are always listed.
     """
     size = Counter(x.source for x in rows)
     folded = defaultdict(list)
     out = []
     for x in rows:
-        if full or size[x.source] <= FOLD_OVER or x.audit or x.state != 'source-checked':
+        foldable = x.state == 'source-checked' or (x.kind == CAP_KIND and x.state == 'source-partial')
+        if full or size[x.source] <= FOLD_OVER or x.audit or not foldable:
             out.append(checklist_row(x))
             continue
-        if x.source not in folded:
-            out.append(x.source)   # placeholder, replaced below when the count is known
-        folded[x.source].append(checklist_row(x))
+        key = (x.source, x.state)
+        if key not in folded:
+            out.append(key)   # placeholder, replaced below when the count is known
+        folded[key].append(checklist_row(x))
     for i, line in enumerate(out):
         if line in folded:
             text = folded[line]
             digest = hashlib.sha256(''.join(text).encode('utf-8')).hexdigest()
-            out[i] = f'[folded] {line} | {len(text)} source-checked rows not listed here | sha256={digest}\n'
+            out[i] = f'[folded] {line[0]} | {len(text)} {line[1]} rows not listed here | sha256={digest}\n'
     return out
 
 
@@ -492,8 +500,8 @@ count of proven unfinished work. The source-claimed complete count is not an
 independent completion count. Section entries can overlap across plans. Do not
 interpret CAP receipt checks as 16,860 independent feature validations.
 A line "[folded]" stands for the checked rows of one long document (more than
-{FOLD_OVER} rows): their number and a SHA-256 over their text. All other rows are
-listed. The list with every row is made on demand:
+{FOLD_OVER} rows), or for the partial rows of the CAP catalogue: their number and a
+SHA-256 over their text. All other rows are listed. The list with every row is made on demand:
 python3 -I scripts/master-roadmap-inventory.py --full FILE
 Run with --check to detect source/checklist drift; change the source or the
 explicit extraction rules, then regenerate. Moving lines changes line IDs.
@@ -518,7 +526,7 @@ explicit extraction rules, then regenerate. Moving lines changes line IDs.
     order = ['UNX task backlog', FEATURE_PLAN_KIND, 'Unmarked plan actions and milestones',
              'UNX parity/backend/desktop requirements', 'Other linked document checkboxes',
              'Release checkboxes', 'Historical/deprecated checkboxes',
-             'Contributor template checkboxes', 'Fourth Mode CAP catalog']
+             'Contributor template checkboxes', CAP_KIND]
     for kind in [name for name in order if name in groups] + sorted(set(groups) - set(order)):
         rows = groups[kind]
         total, completed, needs_review, independently_verified = entry_counts(rows)

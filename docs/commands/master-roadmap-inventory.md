@@ -34,6 +34,9 @@ one line:
 - The numbers in the section heads and in the totals file count every row, as before.
 - The digest covers the text and the line number of every folded row, so `--check` still fails for each change.
 
+The partial rows of the fourth-mode catalogue (`[~]`, about 14,000) are folded into a line of their own: they all wait for a
+shipped program that uses them. Partial rows of other documents are always listed.
+
 `FOLD_OVER` in the script is the limit. `--full` gives the old form, for example to search it:
 
 ```

@@ -13208,6 +13208,13 @@ async fn handle_v1_nexus_capabilities_checklist() -> impl IntoResponse {
         "individually_verified": crate::fourth_mode_domains::contract_verified_capabilities().len(),
         "individually_verified_scope": "contract (unit-scale behaviour vs an independent reference)",
         "individually_verified_ids": crate::fourth_mode_domains::contract_verified_capabilities().keys().collect::<Vec<_>>(),
+        // Owner decision 2026-12-26: a capability is done when a person can use it, not when a test passes.
+        "done": crate::fourth_mode_domains::capabilities_in_use().len(),
+        "done_scope": "verified and reached by a shipped program (route, command, page or background job)",
+        "done_ids": crate::fourth_mode_domains::capabilities_in_use(),
+        "partial": crate::fourth_mode_domains::contract_verified_capabilities().len()
+            - crate::fourth_mode_domains::capabilities_in_use().len(),
+        "partial_scope": "verified, but only tests run it or only a part of it is reached",
         "api_endpoints_count": crate::fourth_mode_domains::V1_NEXUS_API_ENDPOINTS.len(),
         "status": "CATALOGED_SOME_CONTRACT_VERIFIED",
     }))
