@@ -31,7 +31,7 @@ noted where it differs.
 | Item | Why dropped | Speed | Accuracy | Usage | Verdict |
 |---|---|---|---|---|---|
 | LAT-9 MoE grouped expert dispatch (LC-12) | 3.61 vs 3.55 tok/s, noise | none | same tokens | same | stays dropped |
-| LAT-10 GQA group sharing (LC-18) | no gain on the PC | none | bit-identical | same | stays dropped |
+| LAT-10 GQA group sharing (LC-18) | no gain on the PC | none | bit-identical | same | dropped then; the portable paths have it since 2026-12-25 (#580) |
 | LC-57 proxy hop rework (LAT-14) | ~3.7 us per token | none | same | same | stays dropped |
 | LC-71 x86-64-v3 build, LC-72 PGO, LC-73 mimalloc | inside noise | none | same tokens | mimalloc = new dependency | stays dropped |
 | Sampler parallel softmax (LAT-C) | ~1 % | none | exact | same | stays dropped |
