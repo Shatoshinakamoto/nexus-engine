@@ -2900,3 +2900,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_183715Z_runtime_0f35106,2026-12-26T18:37:15Z,runtime,0f35106,,cloud container,pass,2078,0,13,Runtime and proxy after merging main
 2026-12-26_185256Z_e2e_0f35106,2026-12-26T18:52:56Z,e2e,0f35106,,cloud container,pass,,,,End-to-end tiers 1 and 2
 2026-12-26_185351Z_e2e_0f35106,2026-12-26T18:53:51Z,e2e,0f35106,,cloud container,pass,34,0,0,"End-to-end tiers 3 and 4, root npm tests"
+2026-12-26_185629Z_claude-ui_53fbead,2026-12-26T18:56:29Z,claude-ui,53fbead,,cloud container,fail,883,1,2,Interface tests after merging main
+2026-12-26_185702Z_claude-ui_53fbead,2026-12-26T18:57:02Z,claude-ui,53fbead,,cloud container,pass,,,,Browser test after merging main
+2026-12-26_185807Z_claude-ui_53fbead,2026-12-26T18:58:07Z,claude-ui,53fbead,,cloud container,pass,,,,Keyboard walk after merging main

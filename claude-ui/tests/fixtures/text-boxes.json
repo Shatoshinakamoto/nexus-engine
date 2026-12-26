@@ -30,7 +30,7 @@
   "components/LocalConnectors.tsx local-var-${i}": "id",
   "components/LoopEnginePanel.tsx loop-branch": "name",
   "components/LoopEnginePanel.tsx loop-goal": "words",
-  "components/LoraOrders.tsx Job name": "?",
+  "components/LoraOrders.tsx Job name": "name",
   "components/McpStudioCard.tsx mcp-build-args": "command",
   "components/McpStudioCard.tsx mcp-build-env": "id",
   "components/McpStudioCard.tsx mcp-build-id": "id",
