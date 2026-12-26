@@ -2861,3 +2861,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_164338Z_claude-ui_938731b,2026-12-26T16:43:38Z,claude-ui,938731b,,cloud container,pass,,,,"Interface: browser test, all four parts"
 2026-12-26_164434Z_claude-rust_938731b,2026-12-26T16:44:34Z,claude-rust,938731b,,cloud container,pass,51,0,0,Desktop CI job
 2026-12-26_164436Z_e2e_938731b,2026-12-26T16:44:36Z,e2e,938731b,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_164825Z_e2e_fdc75c2,2026-12-26T16:48:25Z,e2e,fdc75c2,,cloud container,pass,,,,End-to-end tiers 1 and 2 after merging main
