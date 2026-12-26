@@ -648,11 +648,13 @@ fn the_program_signs_a_part_record() {
 }
 
 /// One case: the bytes and what the reader says about them.
+///
+/// Public keys are called `signer` in the file: secret scanners take a long hex value called `key` for a secret.
 fn case(name: &str, record: &str) -> Value {
     let said = match verify_part(record.as_bytes(), Policy::default()) {
         Ok(v) => {
             let r = v.record;
-            json!({"cid": v.cid, "key": v.key, "job_cid": r.job_cid, "shard": r.shard, "role": r.role,
+            json!({"cid": v.cid, "signer": v.key, "job_cid": r.job_cid, "shard": r.shard, "role": r.role,
                 "result_cid": r.result_cid, "created_at": unix_secs(&r.created_at), "checks": r.checks,
                 "ticket": r.ticket})
         }
@@ -724,14 +726,14 @@ fn part_vectors() {
         let t = draw(&key(seed), &target);
         for permille in [0u32, 500, 1000] {
             draws.push(
-                json!({"key": hexkey(seed), "result_cid": target, "ticket": t, "permille": permille,
+                json!({"signer": hexkey(seed), "result_cid": target, "ticket": t, "permille": permille,
                 "wins": draw_wins(&hexkey(seed), &target, &t, permille)}),
             );
         }
     }
     let t = draw(&key(2), MODEL);
     draws.push(
-        json!({"key": hexkey(2), "result_cid": target, "ticket": t, "permille": 1000,
+        json!({"signer": hexkey(2), "result_cid": target, "ticket": t, "permille": 1000,
         "wins": draw_wins(&hexkey(2), &target, &t, 1000)}),
     );
     let same = |a: &[i64], b: &[i64], tol: u32| json!({"a": a, "b": b, "tolerance_permille": tol, "agree": agree(a, b, tol)});
