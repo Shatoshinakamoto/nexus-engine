@@ -88,7 +88,9 @@ as untrusted input and apply resource limits.
 
 Use `nexus-ollama inspect <model>` to inspect a cached model, `.nexus` v1, or
 `.nxm` v2 container, and `nexus-ollama compile <source> --output <path.nxm> --format nxm-v2`
-(or `--help`) for supported conversion arguments. The Windows
+(or `--help`) for supported conversion arguments. Without `--policy` the weights
+are stored as `q8_0`. The ternary policies must be named, because they suit only
+models that were trained for ternary weights. The Windows
 validation guide explains the default live-model plan, its large-model resource
 requirements, and how to select additional exact cached tags or run Llama only.
 

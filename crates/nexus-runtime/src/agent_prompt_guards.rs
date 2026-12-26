@@ -1,11 +1,13 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/agent_prompt_guards.rs
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
 // Purpose: NTI-111 & NTI-144 — small-model agent prompt guards:
 //          1. `ANSWER_ONLY_NO_PLACEHOLDER_LINE` + `detect_placeholder_echo` to
 //             catch `"# YOUR CODE HERE"` / `"TODO: implement"` echoes on small
-//             local coding models (NTI-111; LCB harness default stays verbatim).
+//             local coding models (NTI-111; the LCB harness does not use it).
 //          2. `build_turn_framing` emitting resume-aware framing after Compact
-//             instead of `"Give your first step."` (NTI-144).
+//             instead of `"Give your first step."` (NTI-144). The agent the desktop runs has its own
+//             code for this: `turns` in claude-rust/core/src/agent_cli.rs.
 // Security Controls (CWE-117, CWE-400):
 //   - Strips ASCII control characters from caller summaries and bounds length.
 // Dependencies: Rust standard library only.

@@ -1,0 +1,1 @@
+npm --prefix claude-ui run typecheck; npm --prefix claude-ui test; npm --prefix claude-ui run check:i18n; npm --prefix claude-rust test; cargo test --locked -p claude-rust-core --no-fail-fast; node claude-ui/tests/ui-smoke.mjs; python3 scripts/work_loop_e2e.py nexus-develop

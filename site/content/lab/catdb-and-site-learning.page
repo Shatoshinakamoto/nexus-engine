@@ -1,19 +1,11 @@
 ---
-title: Category DB & Background Site Learning
-description: Interactive 3D & Structural visualizer for nexus-catdb hierarchical tree routing, exact additive/subtractive teach and forget overlays, URL research caching, and polite background Site Learning (share.sites).
+title: How the category database picks a topic for your question
+description: A category database keeps your texts sorted by topic. For a question it gives each topic a share, based on how often the words of the question occur there. It searches the best topic first and adds a few matching texts to the question.
 group: Database architectures
 order: 24
 scene: catdb-and-site-learning
-status: implemented
-status_note: Implemented in crates/nexus-catdb and crates/nexus-sitelearn with Swarm TopicKind::Sites sharing, SSRF protections, and opt-in management routes.
-ref: docs/features/catdb-context.md, docs/features/site-learning.md
-lab: dbrt-architecture, experience-memory
 ---
-# Category DB & Background Site Learning
+# How the category database picks a topic for your question
 
-```lab catdb-and-site-learning
+```gen lab-spec catdb-and-site-learning
 ```
-
-:::plain In plain English
-`nexus-catdb` organises knowledge into a multi-level category tree (`science/space/launches`) so prompts are routed by token probability down to the relevant branch before running FTS5 retrieval. Teaching updates counts in milliseconds and forgetting subtracts those exact counts bit-for-bit. When enabled, `nexus-sitelearn` crawls owner-chosen public documentation sites politely with robots, rate windows, SSRF private-CIDR refusal, and optional signed bundle sharing over the swarm (`share.sites`).
-:::

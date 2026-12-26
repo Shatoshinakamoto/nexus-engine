@@ -44,12 +44,12 @@ export const EN_STRINGS = {
 
   "settings.privacy.offlineTitle": "Runtime Offline Mode",
   "settings.privacy.offlineDescription":
-    "One switch for the whole runtime: catalog search, pulls, update checks and connections are refused while it is on, and the status bar shows Offline. The shell enforces this, not just this page.",
+    "While it is on, the runtime looks nothing up online and transfers nothing for the community hub, IPFS, lesson sharing or site learning. This app then asks you once more before a model download or a browser agent run on public sites, and it contacts no outside agents. Catalog search, update checks and connections are not covered: they have their own switches. Strict Offline Mode under Runtime › Safeguards keeps this switch on.",
 
   "models.assisted.title": "Assisted generation",
   "models.assisted.draftHeadBadge": "Draft head",
   "models.assisted.draftHeadExplainer":
-    "This file looks like a Medusa-style draft head: extra decoding heads that propose several tokens at once, verified by the runtime's lossless speculative path (N3). Pair it with the base model it was trained for when serving.",
+    "This file looks like a Medusa-style draft head: extra decoding heads that propose several tokens at once, verified by the runtime's lossless speculative path. Pair it with the base model it was trained for when serving.",
   "models.assisted.ready":
     "Prompt-lookup drafting needs no companion at all: the runtime can propose tokens from repeated n-grams in the context (zero extra memory, offline, lossless). Preview it with POST /v1/nexus/speculative/preview.",
   "research.title": "Research",

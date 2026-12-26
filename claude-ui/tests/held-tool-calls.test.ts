@@ -4,8 +4,8 @@
  *          is left out when empty; turning it off for a tool that stays allowed needs the native confirmation; the
  *          launch preview gives the gateway the hold list and a separate approver token and the proxy a destructive
  *          grant only for held tools; catalog tools marked requires_approval start with it on, and so do those of a
- *          tested .nxmcp.json; a tool that did not run or failed is not shown or recorded as finished; and the
- *          preview bridge lists and declines held calls.
+ *          tested .nxmcp.json; a tool that did not run or failed is not shown or recorded as finished; the preview
+ *          bridge lists and declines held calls; and a list that could be read only in part is not called empty.
  * Security: malicious and edge inputs: names in another case, unknown names, non-text entries, an approver token
  *           equal to the gateway token (CWE-20, CWE-269, NIST AC-5).
  * Dependencies: node:test.
@@ -17,6 +17,7 @@ import { configChanges, needsConfirmation } from "../src/shared/config-diff.ts";
 import { buildLaunchPlan, launchPreview } from "../src/shared/launch.ts";
 import { createMockBridge } from "../src/bridge/mock.ts";
 import { toolkitToServer } from "../src/views/Tools.tsx";
+import { heldSubtitle } from "../src/views/Activity.tsx";
 import registry from "../../registry/mcp-toolkits.json";
 import { normalizeNxmcpToolkit } from "../src/components/McpStudioCard.tsx";
 import { executeOutcome } from "../src/shared/tool-cards.ts";
@@ -115,6 +116,15 @@ describe("an imported .nxmcp.json", () => {
   });
 });
 
+describe("the line under Held tool calls", () => {
+  it("says that nothing is waiting only when every list was read", () => {
+    assert.equal(heldSubtitle(0, null), "Nothing is waiting");
+    assert.equal(heldSubtitle(2, null), "2 waiting, oldest first");
+    assert.ok(!heldSubtitle(0, "The proxy did not answer.").includes("Nothing"));
+    assert.ok(heldSubtitle(2, "The proxy did not answer.").includes("not every held call"));
+  });
+});
+
 describe("the outcome of a tool run", () => {
   it("is not a success when the proxy says that nothing ran or that the tool failed", () => {
     assert.deepEqual(executeOutcome({ success: true, summary: "x", error: null }), { ok: true });
@@ -122,6 +132,13 @@ describe("the outcome of a tool run", () => {
     assert.ok(!held.ok && held.error.includes("did not run"));
     assert.deepEqual(executeOutcome({ success: false, error: "no such file", summary: "s" }), { ok: false, error: "no such file" });
     assert.deepEqual(executeOutcome({ success: false, error: null, summary: "from the summary" }), { ok: false, error: "from the summary" });
+    // A call held by the proxy's own gate: today's answer, and the one of a proxy from before 2026-12-26.
+    for (const answer of [{ success: false, error: "approval_required", status: "approval_required" }, { status: "approval_required", card: {} }]) {
+      const gate = executeOutcome(answer);
+      assert.ok(!gate.ok && gate.error.includes("proxy's approval gate") && gate.error.includes("did not run"));
+    }
+    assert.deepEqual(executeOutcome({ started: false, error: "not started" }), { ok: false, error: "not started" });
+    assert.deepEqual(executeOutcome({ summary: "an answer without success" }), { ok: true });
     const silent = executeOutcome({ success: false, error: " ", summary: 5 });
     assert.ok(!silent.ok && silent.error.length > 10);
     const long = executeOutcome({ success: false, error: "e".repeat(5000) });

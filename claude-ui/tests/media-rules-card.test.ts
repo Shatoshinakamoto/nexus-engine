@@ -7,6 +7,7 @@
  *           one; the toggle is a sensitive action (approval prompt, activity log); the locked core is refused.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BROAD_SCREEN_HINT, BROAD_SCREEN_ID, CHILD_CORE_ID, CORE_HINT, SWITCHABLE_HINT, mediaRuleHint, mediaRuleRows, mediaRuleTitle, parseMediaSafeguards } from "../src/lib/mediaRules";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
@@ -123,4 +124,17 @@ test("browser preview: the broad screen switches with its disclaimer; the core i
   await fresh.services.start("runtime");
   const again = mediaRuleRows(parseMediaSafeguards((await fresh.runtime.call<unknown>("mediaSafeguardsGet")).data)!);
   assert.equal(again.find((r) => r.rule.id === BROAD_SCREEN_ID)!.enabled, true);
+});
+
+test("the preview's rule texts are the runtime's own, and none of them shows a plan number", async () => {
+  const b = createMockBridge();
+  await b.services.start("runtime");
+  const answer = (await b.runtime.call<{ rules: { id: string; summary: string; source: string; switch_off_warning: string }[] }>("mediaSafeguardsGet")).data!;
+  const rust = readFileSync(new URL("../../crates/nexus-runtime/src/media_safeguards.rs", import.meta.url), "utf8");
+  for (const r of answer.rules) {
+    for (const text of [r.summary, r.source, r.switch_off_warning]) {
+      assert.ok(rust.includes(JSON.stringify(text)), `${r.id}: the runtime does not have "${text}"`);
+      assert.doesNotMatch(text, /\b(?:UNX|RRB|NTI)-|page-0/, r.id);
+    }
+  }
 });

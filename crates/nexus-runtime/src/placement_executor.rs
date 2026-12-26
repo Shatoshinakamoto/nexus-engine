@@ -59,13 +59,10 @@ impl ExecutionGate {
             r.push("owner GPU consent not granted (AC-3)".to_string());
         }
         if !self.parity_proven {
-            r.push("parity probe not proven for target device/kernels (MDC-SR-5)".to_string());
+            r.push("parity probe not proven for target device/kernels".to_string());
         }
         if !self.per_device_safety_approved {
-            r.push(
-                "per-device GPU safety not approved/active (MDC-D5 pending owner approval)"
-                    .to_string(),
-            );
+            r.push("per-device GPU safety is not approved yet".to_string());
         }
         r
     }

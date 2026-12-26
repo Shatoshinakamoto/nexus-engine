@@ -1,0 +1,150 @@
+---
+title: Seeing and hearing
+description: Pictures, short clips, sound and speech as input to models on your own computer. Which model families really work in NEXUS, how to send a picture or a sound, how long archived runs took, and what is missing.
+group: The model runtime
+order: 100
+status: partial
+status_note: Ten model files answered questions about pictures or sound in archived runs, all on a Linux cloud computer without a graphics card. On Windows only the Mirage picture model has archived runs.
+ref: docs/features/native-vision.md, docs/features/native-audio-input.md, docs/features/native-clip-vision.md, docs/features/native-gemma3n.md, docs/features/video-input.md, docs/features/realtime-voice.md, docs/features/mirage-vision.md
+---
+# Seeing and hearing
+
+:::plain In plain English
+A normal language model only reads text. Some models come with a second file that works like a pair of glasses or a
+hearing aid: it turns a picture or a sound into something the model can read. NEXUS can use both files together on your own
+computer, and the picture or sound goes to no other computer for that. Small models are quick but make mistakes. Without a
+graphics card, a bigger model can need minutes for one picture.
+:::
+
+## What you can do with it
+
+- Ask a question about a photo or a screenshot.
+- Ask about a short clip. NEXUS picks single pictures out of it.
+- Play a recording to a model and ask what was said.
+- Talk with a model and interrupt it, through a route for programs.
+- Find objects and text in a picture, or see which of your own labels fits it best.
+
+Making pictures, speech and music is on [another page](generative-cortex.html). It also covers writing down speech with
+Whisper.
+
+## Which models work
+
+The second file is called a **projector**. Its name normally starts with `mmproj`. All times below are for one question on a
+cloud computer with four processor cores and no graphics card.
+
+| Model | Input | What the archived run showed |
+|---|---|---|
+| SmolVLM 256M | Pictures | [Cats, a pink flower and "an insect" in 5 to 9 s](repo:HistoryTest/runs/2026-12-02_005540Z_runtime-vision_cc71047/RUN.md) |
+| Qwen2-VL 2B | Pictures | [Three right answers, 33 to 36 s each](repo:HistoryTest/runs/2026-12-02_012431Z_runtime-vision_213cbdb/RUN.md). Asked in other words, it [called the bee a beetle](repo:HistoryTest/runs/2026-12-02_011955Z_runtime-vision_213cbdb/RUN.md) |
+| Qwen3-VL 2B | Pictures | [Same answer as the Hugging Face program; 9 and 27 s](repo:HistoryTest/runs/2026-12-12_163419Z_runtime-vision_c592568/RUN.md) |
+| Ministral 3 3B | Pictures | [Three shapes and colours right in 13 s](repo:HistoryTest/runs/2026-12-12_175042Z_runtime-vision_7cfac75/RUN.md) |
+| Gemma 3 4B | Pictures | ["A bumblebee." for a large camera photo, 61 s](repo:HistoryTest/runs/2026-12-07_214024Z_runtime-vision_d5f8010/RUN.md) |
+| Qwen2.5-VL 7B | Pictures | [Shapes and colours right](repo:HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40-2/RUN.md) |
+| Pixtral 12B | Pictures | [160 s; it named the colours but not the shapes](repo:HistoryTest/runs/2026-12-12_171427Z_runtime-vision_67724af/RUN.md) |
+| Voxtral Mini 3B | Sound | [An 11 s speech written down correctly in 119 s, a question about it in 66 s](repo:HistoryTest/runs/2026-12-02_021136Z_runtime-audio_b02f455/RUN.md) |
+| Qwen2-Audio 7B | Sound | [The same speech, correct, 68 s](repo:HistoryTest/runs/2026-12-12_161227Z_runtime-audio_437b3ed/RUN.md) |
+| Gemma 3n E2B | Sound | [The same speech, correct, 104 s](repo:HistoryTest/runs/2026-12-12_192628Z_runtime-gemma3n-audio_1a6f9e2/RUN.md). It also needs the original model folder from Hugging Face |
+
+Gemma 3n does not see pictures in NEXUS, and Gemma 4 works with text only. LLaVA projectors are refused.
+
+## What is on and what is off
+
+| Part | State | How to use it |
+|---|---|---|
+| Pictures, clips and sound in a question | On, if the model has a projector | `POST /v1/chat/completions` on `127.0.0.1:11436` |
+| Pictures in the Ollama style | On | `POST /api/chat` with `images` |
+| Pictures in the desktop app | On | The button **Image** under the message in **Chat**, at most four. The app makes large ones smaller first |
+| Cutting a wide picture into pieces (Gemma 3) | Off | `NEXUS_GEMMA3_PAN_AND_SCAN=1`. [No better answers in our test](repo:HistoryTest/runs/2026-12-12_153506Z_runtime-vision_a29bc40/RUN.md) |
+| Voice channel | On when its models are there | `GET /v1/nexus/realtime/ws`. The desktop app does not use it |
+| Mirage | On when its folder is there | `POST /v1/nexus/vision/mirage`. No button in the app |
+| Labels with a CLIP model | On when its folder is there | `POST /v1/nexus/vision/zero-shot` |
+
+## How a question about a picture works
+
+1. The runtime finds the projector in the folder of the model file. In a converted model it is already inside.
+2. It unpacks the picture and scales it to the size the model expects.
+3. The projector turns the picture into a row of number lists, called **soft tokens**.
+4. They go into the question at the place of the picture. The language model then writes its answer as usual.
+
+A program sends each item as one part of a message. The data is written as text (Base64):
+
+| Input | Part | Limits |
+|---|---|---|
+| Picture | `image_url` with `data:image/jpeg;base64,...` | PNG or JPEG, eight per request |
+| Clip | `input_video` with `data`, `format` and `frames` or `fps` | GIF, or AVI with Motion-JPEG; two per request, eight pictures in total |
+| Sound | `input_audio` with `data` and `format` | WAV, MP3, FLAC, Ogg Vorbis or M4A; four per request; 120 s each, 30 s for Gemma 3n |
+
+One request can hold pictures or sound, not both. MP4 clips are refused: convert them first. The archived runs with sound
+models used WAV files only. In [one test with SmolVLM](repo:HistoryTest/runs/2026-12-08_054200Z_unx-run17-video_44d34dc/RUN.md) a lighthouse clip was
+recognised. For a clip that was only red and blue, the model also named green, which was not there.
+
+## Mirage and CLIP
+
+**Mirage** is a small picture model by Cactus Compute. It gives boxes around objects and reads text. NEXUS runs it with its
+own code. That code does not say *what* an object is; only the maker's own program does.
+
+- On one street photo, [5 of 9 results passed a strict comparison](repo:HistoryTest/runs/2026-12-12_130531Z_runtime-mirage_079de45/RUN.md)
+  with the results of the maker's program.
+- On five screenshots, NEXUS drew
+  [many more boxes on three of them](repo:HistoryTest/runs/2026-12-21_193944Z_runtime-mirage_961fb4a/RUN.md), for example 40
+  instead of 9. Only 14 of 70 results passed the strict comparison.
+- On a Windows PC it needed [164 to 186 thousandths of a second](repo:HistoryTest/runs/2026-12-12_134431Z_runtime-mirage_b8e8264/RUN.md)
+  to look at a picture (three pictures, one try each).
+- `NEXUS_MIRAGE_OFFICIAL=1` lets the route call the maker's program too. You install that yourself.
+
+**CLIP** scores how well a picture fits up to 64 labels. For four pictures the scores were
+[the same as from the reference program](repo:HistoryTest/runs/2026-12-08_045600Z_vision-clip_dbe3544/RUN.md).
+
+## The voice channel
+
+A program streams microphone sound to the runtime. The runtime notices when you stop, writes your words down with Whisper,
+asks a chat model and speaks the answer. If you talk over it, it stops. In the
+[archived test](repo:HistoryTest/runs/2026-12-08_061758Z_unx-run11-realtime-live_c1fa30b/RUN.md) with a 0.5B model all 18
+checks passed. The first sound came about 2.5 s after the question. After an interruption no more sound was sent.
+
+You need a Whisper folder, a voice such as `vits-ljs` and a chat model. Without them the channel answers "503".
+
+:::secure How it is kept safe
+- **No downloads.** The runtime never opens a web address that stands in a picture part (CWE-918).
+- **Limits before the work.** The size of a picture is checked before it is unpacked (CWE-409). Too many parts, too long
+  sounds and unknown formats are refused.
+- **Voice channel.** At most eight channels can be open. If the runtime was started with a management token, the channel asks
+  for it. Every sentence passes a content check before it is spoken.
+:::
+
+:::honest What does not work yet
+- **A text model does not always refuse a picture.** `/v1/chat/completions` answers from the text alone and reports
+  `received-not-grounded`. `/api/chat` refuses.
+- **The app only guesses.** Its badge "Vision ready" looks at the name of the model. Pictures in the app have automatic tests,
+  but no archived run with a real model.
+- **No archived Windows run** with a picture or sound question, a clip or the voice channel.
+- **No proof on a graphics card.** All answers above were computed on the processor.
+- **Loud rooms confuse the voice channel.** It listens for loudness. Without echo cancelling, the answer from your speakers
+  can interrupt itself.
+- **Small models invent things.** Check what matters.
+:::
+
+## Try it
+
+You need `nexus-runtime`, for example from the public download, and two files (365 MB together). `photo.jpg` is a picture of
+yours.
+
+```bash
+mkdir -p ~/models/smolvlm && cd ~/models/smolvlm
+curl -LO https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/SmolVLM-256M-Instruct-Q8_0.gguf
+curl -LO https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-256M-Instruct-f16.gguf
+# keep the "./": without it the program does not find the second file
+nexus-runtime run ./SmolVLM-256M-Instruct-Q8_0.gguf --image ~/photo.jpg --prompt "What do you see?" --max-tokens 60
+```
+
+We drew a red circle and got: "The image contains a red circle." Use `--audio` and a WAV file with a model that hears.
+
+:::code Where it lives in the code
+- Pictures: [`vision_input.rs`](repo:crates/nexus-runtime/src/vision_input.rs), [`image_codec.rs`](repo:crates/nexus-runtime/src/image_codec.rs); clips: [`video_frames.rs`](repo:crates/nexus-runtime/src/video_frames.rs)
+- Sound: [`audio_voxtral.rs`](repo:crates/nexus-runtime/src/audio_voxtral.rs), [`audio_gemma3n.rs`](repo:crates/nexus-runtime/src/audio_gemma3n.rs)
+- Accepted projectors: [`arch.rs`](repo:crates/nexus-ollama/src/arch.rs)
+- Voice channel: [`realtime_ws.rs`](repo:crates/nexus-runtime/src/realtime_ws.rs); Mirage: [`vision_mirage_route.rs`](repo:crates/nexus-runtime/src/vision_mirage_route.rs)
+:::
+
+A picture can also go [into an answer that is still being written](mid-prompt-injection.html). What else the runtime computes
+itself is on [its own page](native-backends-and-backports.html).

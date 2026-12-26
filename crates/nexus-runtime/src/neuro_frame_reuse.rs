@@ -63,8 +63,12 @@ pub fn parse_tolerance(text: &str) -> Result<Option<f32>, String> {
     }
 }
 
-/// Reads [`ENV_FRAME_REUSE`]; an invalid value leaves reuse off with one warning (fail safe, NNS-SR-2).
+/// Reads [`ENV_FRAME_REUSE`]; an invalid value leaves reuse off with one warning (fail safe, NNS-SR-2). Always off in
+/// ephemeral mode, which keeps no picture data between requests (CWE-524).
 pub fn tolerance_from_env() -> Option<f32> {
+    if crate::fourth_mode_assurance::ephemeral_mode_enabled() {
+        return None;
+    }
     match std::env::var(ENV_FRAME_REUSE) {
         Ok(v) => parse_tolerance(&v).unwrap_or_else(|e| {
             eprintln!("[nexus-runtime] {ENV_FRAME_REUSE} ignored, frame reuse stays off: {e}");

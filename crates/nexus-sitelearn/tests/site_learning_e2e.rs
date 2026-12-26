@@ -355,6 +355,23 @@ async fn learns_a_site_politely_once_per_window() {
             .is_empty(),
         "forgotten site left empty categories"
     );
+
+    // 6. The time shown for another part of a known host counts with the pause that host asks for.
+    set_sql(&dir, "UPDATE host SET crawl_delay_ms = 60000");
+    let mut blog = req(port, "pheonix");
+    blog.url = format!("http://site.test:{port}/blog/");
+    let out = sl.request(&blog).await.unwrap();
+    let RequestOutcome::Accepted {
+        max_pages,
+        estimated_minutes,
+        ..
+    } = out
+    else {
+        panic!("{out:?}")
+    };
+    // One page a minute, so as many minutes as pages. Without the pause it would be a quarter of that.
+    assert_eq!(estimated_minutes, max_pages as u64);
+    assert!(sl.estimate_minutes(max_pages, 0) < estimated_minutes);
 }
 
 /// SL-PC-6: a site that reached its page cap on its first crawl must still be

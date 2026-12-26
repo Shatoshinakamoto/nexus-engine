@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Experience Memory &amp; Swarm Lessons · NEXUS Engine</title>
-<meta name="description" content="Interactive 3D &amp; Structural visualizer for Self-Learning Experience Memory (LRN-1..10, LRN-9b): normalization into SHA-256 signatures, secret scrubbing, verification-triggered sample clearing, regression detection, and share.lessons swarm exchange.">
+<title>How a remembered fix gains and loses trust · NEXUS Engine</title>
+<meta name="description" content="When a tool fails, the program can remember the error and what fixed it. Such a pair is called a lesson. Each lesson has a trust number between 0 and 1. It goes up each time the fix works. When the error comes back after that, it is cut in half once.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Experience Memory &amp; Swarm Lessons">
-<meta property="og:description" content="Interactive 3D &amp; Structural visualizer for Self-Learning Experience Memory (LRN-1..10, LRN-9b): normalization into SHA-256 signatures, secret scrubbing, verification-triggered sample clearing, regression detection, and share.lessons swarm exchange.">
+<meta property="og:title" content="How a remembered fix gains and loses trust">
+<meta property="og:description" content="When a tool fails, the program can remember the error and what fixed it. Such a pair is called a lesson. Each lesson has a trust number between 0 and 1. It goes up each time the fix works. When the error comes back after that, it is cut in half once.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -34,19 +34,28 @@
 
 <main id="main" class="main">
 
-<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>Experience Memory &amp; Swarm Lessons</span></p>
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>How a remembered fix gains and loses trust</span></p>
 <article class="content prose">
-<h1 id="experience-memory--swarm-lessons">Experience Memory &amp; Swarm Lessons</h1>
-<div class="page-meta"><p class="meta-status"> <span class="meta-note">Implemented in crates/nexus-catdb/src/{lessons.rs, lesson_bundle.rs} and crates/nexus-runtime/src/lessons_share.rs (<code>share.lessons</code> swarm topic with EgressPath::LessonBundle guard).</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/catdb-and-site-learning.html">See it move: Category DB &amp; Background Site Learning</a><a class="pill pill-lab" href="../lab/embodied-databases.html">See it move: Embodied Intelligence Databases</a><a class="pill" href="../reference/roadmap/db-self-learning-plan.html">Full reference: Self-learning database</a><a class="pill" href="../reference/features/experience-memory.html">Full reference: Experience memory: the database learns from failures</a></p></div>
-
-<div class="lab-embed" data-lab-scene="experience-memory"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
-<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Instead of letting stack traces bloat SQLite forever, experience memory normalizes paths, ports, hex IDs, and line numbers into one canonical SHA-256 error signature and scrubs API tokens at intake. Once a recorded fix succeeds and is verified, the consolidated lesson is taught to <code>catdb</code> (<code>lessons/&lt;tool&gt;</code>) and all raw error dumps are cleared. With <code>share.lessons</code> enabled in swarm settings, trusted nodes exchange Ed25519-signed fix bundles (<code>peer</code> confidence <code>0.2</code>, guarded by <code>EgressPath::LessonBundle</code>) without leaking raw error text or re-sharing unverified peer candidates.</p>
+<h1 id="how-a-remembered-fix-gains-and-loses-trust">How a remembered fix gains and loses trust</h1>
+<p class="lead">When a tool fails, the program can remember the error and what fixed it. Such a pair is called a lesson. Each lesson has a trust number between 0 and 1. It goes up each time the fix works. When the error comes back after that, it is cut in half once.</p>
+<p><span class="chip chip-warn">Off by default. You switch it on</span> Off by default. Set NEXUS_PROXY_LESSONS_DB to a database file and the proxy records failed tool calls. You can also do it by hand with nexus-catdb: lessons fail, lessons fix, lessons verify and lessons compact.</p>
+<div class="lab-embed" data-lab-scene="experience-memory"><noscript><p class="muted">This interactive lab needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">How to read this lab</p><div class="callout-body">
+<p>The <strong>Claude view</strong> walks through the steps one at a time. The <strong>Gemini view</strong> charts the main number across the whole range of the first slider and marks your setting. Move a slider or pick another case and both views work the result out again. Numbers are worked out in your browser from the formula. They are not measurements.</p>
 </div></aside>
+<h2 id="formula">Formula</h2>
+<div class="code" data-lang="text" data-title="Formula"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">start = 0.6 person, 0.3 agent, 0.2 other computer;  each time it works: trust + (1 − trust) × 0.5;  first failure after that: trust × 0.5</code></pre></div>
+<h2 id="where-this-is-in-the-code">Where this is in the code</h2>
+<p>The model in this lab follows these files. The names after each file are the functions, types or constants it uses.</p>
+<ul>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/lessons.rs"><code>crates/nexus-catdb/src/lessons.rs</code></a>: <code>lesson_record_failure</code>, <code>lesson_record_fix</code>, <code>lesson_verify</code>, <code>lessons_compact</code>, <code>lessons_evict_for_room</code>, <code>LessonLimits</code>, <code>samples_per_lesson</code>, <code>settle_after_days</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/failure_memory.rs"><code>crates/nexus-proxy/src/failure_memory.rs</code></a>: <code>FailureMemory</code>, <code>record_failure</code>, <code>record_success</code>, <code>blocked_message</code>, <code>fix_confidence</code>, <code>NEXUS_PROXY_LESSONS_DB</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/mcp.rs"><code>crates/nexus-catdb/src/mcp.rs</code></a>: <code>lesson_lookup</code>, <code>lesson_verify</code></li>
+</ul>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/catdb-and-site-learning.html"><span>Previous</span>Category DB &amp; Background Site Learning</a><a class="pager-next" href="../lab/embodied-databases.html"><span>Next</span>Embodied Intelligence Databases</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/catdb-and-site-learning.html"><span>Previous</span>How the category database picks a topic for your question</a><a class="pager-next" href="../lab/site-learning.html"><span>Next</span>Reading a website slowly and with permission</a></nav>
 </main>
 
 </div>

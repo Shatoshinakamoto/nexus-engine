@@ -56,7 +56,7 @@ def main():
 
     # 2. The v2.1 refusal in open_composite.
     check("open_composite refuses a non-zero mask in v2.1",
-          "UNX-CON-12: encrypted_segments_mask != 0 is forbidden in .nxm v2.1" in v21_rs)
+          "encrypted_segments_mask != 0 is forbidden in .nxm v2.1" in v21_rs)
     check("the v2.1 refusal checks page0[8] (the mask byte)",
           "if page0[8] != 0" in v21_rs)
 
@@ -66,7 +66,7 @@ def main():
 
     # 4. The integration test pins the v2.1 refusal.
     check("integration test flips byte 8 to 0x21 and expects the refusal",
-          "bytes[8] = 0x21" in test and '"UNX-CON-12"' in test)
+          "bytes[8] = 0x21" in test and "is forbidden in .nxm v2.1" in test)
 
 
     # 6. Docs: row closed as Met.

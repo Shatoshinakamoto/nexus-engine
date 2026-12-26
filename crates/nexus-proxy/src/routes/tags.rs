@@ -118,7 +118,8 @@ async fn fetch_ollama_tags(state: &AppState) -> Result<Value, ProxyError> {
     Ok(val)
 }
 
-/// `GET /v1/models` handler providing OpenAI model listing parity over live Ollama/OpenAI upstreams or labeled mock fixtures.
+/// `GET /v1/models`: the models of the runtime, of the registered engines and of Ollama in OpenAI shape, or labeled
+/// mock fixtures.
 pub async fn openai_models_handler(
     State(state): State<AppState>,
 ) -> Result<impl IntoResponse, ProxyError> {
@@ -143,40 +144,64 @@ pub async fn openai_models_handler(
         })));
     }
 
+    // The operator's registered engines are part of the catalog here too, as in `/api/tags`; a broken engine list
+    // fails closed with the same error.
+    let registered = crate::upstream::registered_models()?;
     let ollama = ollama_openai_models(&state).await;
     // NXDB-PC-26: with a runtime configured its models are listed too (as `/api/tags` already does), so
-    // `/v1/models` keeps working while Ollama is off. Without a runtime the answer is exactly Ollama's, as before.
+    // `/v1/models` keeps working while Ollama is off. With Ollama alone the answer is exactly Ollama's, as before.
     let runtime = crate::upstream::runtime_models(&state).await;
-    if runtime.is_empty() {
+    if runtime.is_empty() && registered.is_empty() {
         return ollama.map(Json);
     }
-    let mut data: Vec<Value> = runtime
-        .iter()
-        .filter_map(|m| m.get("name").and_then(Value::as_str))
-        .map(|id| json!({ "id": id, "object": "model", "created": 1763424000u64, "owned_by": "nexus-runtime" }))
-        .collect();
-    // SECURITY: when only Ollama is down, its error is not passed on (CWE-209); the runtime's models still serve
-    // (availability, NIST SC-5). Names the runtime lists win, as in `/api/tags`.
-    if let Ok(val) = ollama {
-        let taken: std::collections::HashSet<String> = data
+    // SECURITY: when only Ollama is down, its error is not passed on (CWE-209); the other upstreams' models still
+    // serve (availability, NIST SC-5).
+    let merged = merge_openai_models(&runtime, &registered, ollama.ok().as_ref());
+    Ok(Json(merged))
+}
+
+/// The model list in OpenAI shape over all upstreams, in the order in which requests are routed
+/// (`crate::upstream::for_model_checked`): the runtime, then the registered engines, then Ollama.
+///
+/// `runtime` and `registered` hold catalog entries with a checked `name`; `ollama` is Ollama's own list, or `None`
+/// when it did not answer. A name that is listed already is not listed again.
+/// SECURITY: a registered engine shows up only as `owned_by: "registered-engine"`; its address and its token are not
+/// part of the answer (CWE-200).
+fn merge_openai_models(runtime: &[Value], registered: &[Value], ollama: Option<&Value>) -> Value {
+    let mut taken = std::collections::HashSet::new();
+    let mut data: Vec<Value> = Vec::new();
+    for (entries, owner) in [
+        (runtime, "nexus-runtime"),
+        (registered, "registered-engine"),
+    ] {
+        for id in entries
             .iter()
-            .filter_map(|m| m["id"].as_str().map(str::to_string))
-            .collect();
-        for m in val
-            .get("data")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
+            .filter_map(|m| m.get("name").and_then(Value::as_str))
         {
-            if m.get("id")
-                .and_then(Value::as_str)
-                .is_some_and(|id| !taken.contains(id))
-            {
-                data.push(m.clone());
+            if taken.insert(id.to_string()) {
+                data.push(json!({
+                    "id": id,
+                    "object": "model",
+                    "created": 1763424000u64,
+                    "owned_by": owner
+                }));
             }
         }
     }
-    Ok(Json(json!({ "object": "list", "data": data })))
+    for m in ollama
+        .and_then(|v| v.get("data"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if m.get("id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| taken.insert(id.to_string()))
+        {
+            data.push(m.clone());
+        }
+    }
+    json!({ "object": "list", "data": data })
 }
 
 /// Ollama's model list in OpenAI shape: its own `/v1/models`, else built from `/api/tags` (fails closed with a
@@ -444,6 +469,43 @@ mod tests {
         let (code, response) = invoke(test_state(false, url)).await;
         assert_eq!(code, StatusCode::BAD_GATEWAY);
         assert!(response.get("models").is_none());
+    }
+
+    /// `/v1/models` lists the registered engines' models too, in routing order, each name once and without the
+    /// engine's label, address or token.
+    #[test]
+    fn openai_list_holds_runtime_then_registered_then_ollama() {
+        let runtime = [json!({"name": "native-qwen"})];
+        let registered = [
+            json!({"name": "native-qwen", "nexus_upstream": "local-vllm"}),
+            json!({"name": "custom-coder-7b", "nexus_upstream": "local-vllm"}),
+        ];
+        let ollama = json!({"object": "list", "data": [
+            {"id": "custom-coder-7b", "object": "model", "owned_by": "library"},
+            {"id": "llama3.2:latest", "object": "model", "owned_by": "library"},
+            {"object": "model"}
+        ]});
+        let got = merge_openai_models(&runtime, &registered, Some(&ollama));
+        assert_eq!(got["object"], "list");
+        let rows: Vec<(&str, &str)> = got["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| (m["id"].as_str().unwrap(), m["owned_by"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("native-qwen", "nexus-runtime"),
+                ("custom-coder-7b", "registered-engine"),
+                ("llama3.2:latest", "library")
+            ]
+        );
+        assert!(!got.to_string().contains("local-vllm"));
+
+        // Ollama does not answer: the engines' models are still listed.
+        let without = merge_openai_models(&[], &registered, None);
+        assert_eq!(without["data"].as_array().unwrap().len(), 2);
     }
 
     #[tokio::test]

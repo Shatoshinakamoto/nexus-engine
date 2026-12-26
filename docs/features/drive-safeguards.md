@@ -99,8 +99,8 @@ Where it applies today:
 - **CLI, automatic throttle on reads:** `nexus-ollama slice-run ... --auto-throttle [--throttle-high-pct 80] [--throttle-low-pct 50]`.
 - **CLI:** `nexus-ollama slice-run --read-rate-mib N --slowdown-cooldown --read-volume-warn-gib N --hdd-single-reader`
   (all off unless given), see [commands/nexus-ollama-big-model.md](../commands/nexus-ollama-big-model.md).
-- **Profiles:** "Enterprise Air-Gapped Strict" turns every safeguard on, including the rate cap; "Standard Safe"
-  and the others use the defaults above.
+- **Profiles:** "Strict Offline (Everything On)" turns every safeguard on, including the rate cap and Strict Offline
+  Mode; "Standard (Default)" and the others use the defaults above.
 
 Not covered yet (planned, see the plan's DRV rows): the native runtime's memory-mapped per-token reads of models
 larger than RAM (the operating system pages them in, so there is no read call to pace; DRV-5 and DRV-6 add a RAM

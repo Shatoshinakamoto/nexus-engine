@@ -126,7 +126,7 @@ export function nxdbErrorText(code: string): string {
     case "store_missing":
       return "The folder is gone or is not an NXDB store (it needs a router.nxdbp file that is not a link).";
     case "nxdb_unavailable":
-      return "The nxdb program was not found. Put nxdb next to nexus-runtime, or set NEXUS_NXDB_BIN to its full path.";
+      return "The nxdb program was not found. Put nxdb next to nexus-runtime. A runtime that you start by hand also takes its full path from NEXUS_NXDB_BIN.";
     case "nxdb_disabled":
       return "NXDB stores are off. Turn them on first.";
     case "nxdb_timeout":

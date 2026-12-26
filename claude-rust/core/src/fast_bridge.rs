@@ -142,7 +142,8 @@ impl Bridge {
         let _flag = FastFlag;
         let mut cmd = tokio::process::Command::new(&bin);
         cmd.args(args)
-            .current_dir(root)
+            // The plain `C:\...` form on Windows; a batch file refuses the `\\?\` form that `canonicalize` gives.
+            .current_dir(crate::fsutil::plain_path(root))
             .env_clear()
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::piped())

@@ -2,8 +2,11 @@
 //
 // Security references: CWE-295, CWE-322, CWE-345, CWE-400; NIST SP 800-53 IA-3 and SC-23 (details below).
 //
+// Status: library with tests. Only `crate::mdns_discovery` uses it, which no NEXUS program calls yet, so the running
+// swarm keeps no pins.
+//
 // Purpose: a trust-on-first-use (TOFU) pin store for LAN peers, in the SSH `known_hosts` style. This
-// closes the engine audit's item #8 "LAN-TLS-Ed25519-TOFU (P02): MISSING". When a NEXUS node first
+// is the store for the engine audit's item #8 "LAN-TLS-Ed25519-TOFU (P02)". When a node that uses it first
 // meets a peer on the local network - discovered by mDNS/DNS-SD (`mdns.rs`) or by the proprietary
 // NXSWLAN1 multicast (`discovery.rs`) - it pins that peer's raw Ed25519 public key against the
 // stable network identity the peer presented (its mDNS instance name, its LAN address, or an

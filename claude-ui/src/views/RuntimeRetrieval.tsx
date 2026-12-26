@@ -380,6 +380,7 @@ function ReportView({ report, sources }: { report: SweepReport; sources: Record<
         <Badge tone={report.status === "answered" ? "ok" : report.status === "in_progress" ? "info" : "warn"}>{statusLabel(report.status)}</Badge>
         {report.answer?.confirmed ? <Badge tone="ok">Confirmed</Badge> : null}
       </div>
+      {report.stopped_early ? <Callout tone="warn" title="Not every slice was read.">{report.stopped_early}</Callout> : null}
       {report.answer ? (
         <KeyValues
           items={[

@@ -1,8 +1,13 @@
 /**
  * File: claude-ui/src/lib/mcpRouting.ts
- * Purpose: Visual MCP tool routing (Peer Sandbox vs Local Host vs Hybrid), containment backend
- *          selection (Bubblewrap / Podman / Docker / VM / opt-in Direct), and dynamic sandbox
- *          template types (MCP-ROUTE-01..04, SBX-CLOUD-01; CCR-2, CCR-3, CCR-6).
+ * Purpose: Rules for where an MCP tool may run (peer sandbox, this computer, or both) and what must confine it
+ *          (MCP-ROUTE-01..05, SBX-CLOUD-01; CCR-2, CCR-3, CCR-6).
+ * Status: NOT CONNECTED. No page, tool call or service uses these rules, so nothing in the app may show their result
+ *         as if it were in force. Today an MCP gateway server runs on this computer without a sandbox, and a local
+ *         connector is confined as core/src/mcp_stdio.rs `Isolation::detect` finds.
+ * Security: the checks deny by default (CWE-862, NIST AC-3), but a check that nobody calls protects nothing (CWE-693).
+ *           Connect them where the call is made (the shell and the gateway), not only in this window.
+ * Dependencies: none.
  */
 
 export type McpRouteMode = "peer-sandbox" | "local-host" | "hybrid";

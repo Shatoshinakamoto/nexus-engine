@@ -5,6 +5,8 @@
 //          4096-byte page-aligned F32 or Q8_0 extents inside a `.dbrt` format-2 file.
 //          On inference, `forward_topk` touches and verifies ONLY the `k` routed experts out of `E`,
 //          leaving the untouched `(E - k) / E` expert pages unpaged on cold runs.
+// Status:  a container and one layer's executor with tests. `nexus-runtime` does not open files of this kind and no
+//          command writes them, so no whole model runs from it yet.
 // Layout: `.dbrt` format 2 (`DBRT\0\x01\0\0`) with `meta.kind = "dbrt-moe-v1"` and tensors
 //          `e/L<layer>/E<expert>/{gate,up,down}` aligned to 4096 bytes.
 // Inputs:  untrusted `.dbrt` MoE file, hidden state vector, top-k expert ids + weights.

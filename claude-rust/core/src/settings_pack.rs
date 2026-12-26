@@ -63,18 +63,56 @@ pub const PBKDF2_MAX_ROUNDS: u32 = 10_000_000;
 /// Prefix of an offline code.
 pub const CODE_PREFIX: &str = "NXS:";
 
+/// True when the byte at `i` is the carriage return of a CRLF line end.
+const fn is_crlf(raw: &[u8], i: usize) -> bool {
+    raw[i] == b'\r' && i + 1 < raw.len() && raw[i + 1] == b'\n'
+}
+
+/// How many bytes [`to_lf`] keeps of `raw`.
+const fn lf_len(raw: &[u8]) -> usize {
+    let (mut i, mut n) = (0, 0);
+    while i < raw.len() {
+        if !is_crlf(raw, i) {
+            n += 1;
+        }
+        i += 1;
+    }
+    n
+}
+
+/// `raw` with LF line ends; `N` is [`lf_len`] of it. Runs while the program is compiled.
+/// Why: Git for Windows may check a text file out with CRLF and `include_bytes!` keeps that. The dictionary would
+/// then differ from everyone else's, and codes made on one computer would not open on another. `.gitattributes`
+/// prevents it; this makes sure of it whatever the checkout looks like.
+const fn to_lf<const N: usize>(raw: &[u8]) -> [u8; N] {
+    let mut out = [0u8; N];
+    let (mut i, mut n) = (0, 0);
+    while i < raw.len() {
+        if !is_crlf(raw, i) {
+            out[n] = raw[i];
+            n += 1;
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The dictionary files as they lie in the checkout (LF or CRLF); only the LF forms below are used.
+const V1_FILE: &[u8] = include_bytes!("settings_dict/v1.txt");
+const V2_FILE: &[u8] = include_bytes!("settings_dict/v2.txt");
+
 /// The frozen settings dictionary, version 1: the standard project instructions template, the settings key
 /// vocabulary and the default desktop settings. It ships inside the app, so both ends always have it (a shared
 /// reference, not hidden per-file data). NEVER EDIT: old codes need the exact bytes; add `v2.txt` instead.
 /// A test pins its SHA-256.
-pub const DICT_V1: &[u8] = include_bytes!("settings_dict/v1.txt");
+pub const DICT_V1: &[u8] = &to_lf::<{ lf_len(V1_FILE) }>(V1_FILE);
 /// SHA-256 of [`DICT_V1`] (checked by a unit test so an accidental edit is caught).
 pub const DICT_V1_SHA256: &str = "4f4b673731dbf232fe4ca9d4175d495bf48cd58b320ebec266906e684855e18e";
 /// The frozen settings dictionary, version 2 (2026-12-07): v1 with the HistoryTest instructions section and
 /// project-memory layout words put in front (so v1's settings vocabulary stays nearest the data). Measured: held-out
 /// project instructions -19%, small bundles within 2 bytes of v1. Both versions are tried and the smaller kept, so
 /// v2 never makes a code longer. NEVER EDIT; pinned like v1.
-pub const DICT_V2: &[u8] = include_bytes!("settings_dict/v2.txt");
+pub const DICT_V2: &[u8] = &to_lf::<{ lf_len(V2_FILE) }>(V2_FILE);
 /// SHA-256 of [`DICT_V2`].
 pub const DICT_V2_SHA256: &str = "3aa4ecbef209628489c97b2c61c70ee8a2f2c86e367c3fc532f0089008cb2cdb";
 
@@ -747,6 +785,25 @@ mod tests {
             DICT_V1.len() <= 32 * 1024,
             "DEFLATE can only reach back 32 KiB"
         );
+    }
+
+    /// The compile-time conversion gives the frozen bytes back from a CRLF checkout, and changes nothing else.
+    #[test]
+    fn a_crlf_checkout_gives_the_same_dictionary() {
+        let mut crlf = Vec::new();
+        for b in DICT_V1 {
+            if *b == b'\n' {
+                crlf.push(b'\r');
+            }
+            crlf.push(*b);
+        }
+        assert!(crlf.len() > DICT_V1.len());
+        assert_eq!(lf_len(&crlf), DICT_V1.len());
+        let back: [u8; DICT_V1.len()] = to_lf(&crlf);
+        assert!(back.as_slice() == DICT_V1);
+        // A carriage return that ends no line stays, also as the last byte.
+        assert_eq!(lf_len(b"a\rb\r"), 4);
+        assert_eq!(to_lf::<4>(b"a\rb\r"), *b"a\rb\r");
     }
 
     #[test]

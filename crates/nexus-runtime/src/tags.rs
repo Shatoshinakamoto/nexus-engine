@@ -173,13 +173,13 @@ pub struct TagSummary {
     /// Effective safety class (`S0`, `S1` or `S2`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub safety_class: Option<String>,
-    /// Sniffed byte format (`gguf`, `safetensors`, `onnx`, `nxm-v2`, ...).
+    /// Sniffed byte format (`gguf`, `safetensors`, `onnx`, `nxm-v2`, `nxm-v2.1` for a composite, ...).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sniffed_format: Option<String>,
     /// Store group label (`Ollama store`, `Hugging Face cache`, `Local files`, ...).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub store_group: Option<String>,
-    /// Fit badge label (`Fits in memory`, `Needs offload`, `Too large`).
+    /// Fit badge label (`Fits in memory`, `Needs offload`, `Too large`, `Fit unknown`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fit_badge: Option<String>,
 }
@@ -301,7 +301,7 @@ impl TagCache {
                 tasks: e.record.tasks.iter().map(|t| t.id.clone()).collect(),
                 arch: Some(e.record.architecture.arch.clone()),
                 safety_class: Some(format!("{:?}", e.record.format.safety_class)),
-                sniffed_format: e.sniff.format.clone(),
+                sniffed_format: e.sniff.format_label(),
                 store_group: Some(e.store.kind.display_label().to_string()),
                 fit_badge: Some(e.fit.badge_label.clone()),
             },
@@ -492,7 +492,7 @@ pub fn explain_with_budget(
                         report.safety_class = Some(SafetyClass::S2);
                         report.default_action = Some("refuse-with-guidance".into());
                         report.guidance = Some(
-                            "Refused: ONNX initializer external_data attempts to reference a path outside the model folder (UNX-SR-04).".into(),
+                            "Refused: ONNX initializer external_data attempts to reference a path outside the model folder.".into(),
                         );
                     } else {
                         // Check optional confined Piper `<model>.onnx.json` sidecar (`UNX-FMT-14`).
@@ -604,8 +604,10 @@ pub fn explain_with_budget(
         .unwrap_or_default();
 
     let fit = estimate_model_fit(&record, host_ram_bytes, host_vram_bytes, None);
+    // An unknown fit has no total; 0 bytes would read as "needs no memory".
     if let Some(ref mut res) = record.resources {
-        res.estimated_ram_bytes = Some(fit.total_estimated_bytes);
+        res.estimated_ram_bytes =
+            (fit.total_estimated_bytes > 0).then_some(fit.total_estimated_bytes);
     }
     let refusal_guidance = build_refusal_guidance(&report);
     let image_hints = extract_image_usage_hints(st.as_ref(), None);

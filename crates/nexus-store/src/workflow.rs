@@ -1,11 +1,31 @@
 // =============================================================================
-// Durable workflow ledger: atomic job/task creation, CAS transitions, leases,
-// and append-only event replay.
-// Security references: NIST SP 800-53 AU-9 / AC-3, OWASP ASVS V4, CWE-20, CWE-362.
+// File: crates/nexus-store/src/workflow.rs
+// Purpose: Durable workflow-v1 ledger: atomic job/task creation, CAS transitions,
+//          leases, approvals, verdicts and append-only event replay.
+// What the ledger itself enforces (every rule inside one IMMEDIATE transaction):
+//   - A lease belongs to the AUTHENTICATED caller that claimed the task
+//     (`principal`). Knowing a worker id and a lease id is not enough to renew or
+//     finish somebody else's attempt, and an expired lease finishes nothing.
+//   - A task that is not declared `read_only` needs an approval for exactly this
+//     task (kind, SHA-256 of the stored task, task id). The approval is used up by
+//     the claim, and the approver may not be the worker (NIST AC-5).
+//   - A task becomes `ready` only when everything it depends on is completed, and a
+//     run becomes `succeeded` only through a "passed" verdict of somebody who did
+//     not work on it, with evidence that is stored in this job.
+// What it does NOT enforce: `budget`, `requested_egress`, `required_capabilities`,
+//   `timeout_ms` and `retry_policy` are stored and shown, nothing more. NEXUS does not
+//   run the tasks: a worker does, and `side_effect_class` is what the submitter
+//   declared, not something that NEXUS can check.
+// Trust boundary: all ids, texts and digests come from HTTP callers; `principal` and
+//   the operator flag come only from the proxy's authentication, never from a body.
+// Security references: NIST SP 800-53 AU-9 / AC-3 / AC-5, OWASP ASVS V4, CWE-20,
+//   CWE-362 (races), CWE-639 (access by a key the caller chooses), CWE-862.
+// Dependencies: rusqlite (bound parameters only, CWE-89), sha2 for digests.
 // =============================================================================
 
-use rusqlite::{params, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 use crate::{NexusStore, StoreError};
 
@@ -18,6 +38,13 @@ pub const MAX_TOTAL_TASK_JSON_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_WORKFLOW_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_TENANT_ARTIFACT_BYTES: usize = 128 * 1024 * 1024;
 pub const MAX_ACTIVE_RUNS_PER_TENANT: i64 = 128;
+/// Longest error code that a worker may report for a failed attempt.
+pub const MAX_ATTEMPT_ERROR_CODE_BYTES: usize = 128;
+/// Ids of events that the ledger writes on its own start with this. Callers may not use it, so nobody can
+/// take such an id first and make a transaction of somebody else fail (event ids are unique across all jobs).
+const SERVER_EVENT_PREFIX: &str = "srv:";
+/// Actor of events that no caller asked for (an expired lease, a task whose dependencies are done).
+const LEDGER_ACTOR: &str = "system:workflow-ledger";
 
 fn invalid(message: impl Into<String>) -> StoreError {
     StoreError::Validation(message.into())
@@ -128,7 +155,204 @@ fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
         );
         ",
     )?;
+    // `principal` came later (2026-12-26). An attempt from before has '' there, which equals no authenticated
+    // caller, so such a lease can only run out: deny by default instead of guessing whose it was.
+    let has_principal: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workflow_attempts') WHERE name='principal')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_principal {
+        conn.execute_batch(
+            "ALTER TABLE workflow_attempts ADD COLUMN principal TEXT NOT NULL DEFAULT ''",
+        )?;
+    }
     Ok(())
+}
+
+/// An event id chosen by a caller: a valid id outside the range that the ledger keeps for itself.
+fn valid_caller_event_id(s: &str) -> bool {
+    valid_id(s) && !s.starts_with(SERVER_EVENT_PREFIX)
+}
+
+/// Appends one event inside the caller's transaction, with the next gap-free sequence number of the job.
+///
+/// `event_id`: the caller's id (already checked), or `None` for an event that the ledger writes on its own;
+/// its id is derived from the job and the sequence number, which no other event has.
+/// SECURITY: state change and event are in one transaction, so neither exists without the other (NIST AU-9).
+fn append_event_in(
+    tx: &Transaction<'_>,
+    job_id: &str,
+    event_id: Option<&str>,
+    event_type: &str,
+    actor_id: &str,
+    now_ms: i64,
+    payload: &serde_json::Value,
+) -> Result<i64, StoreError> {
+    let sequence: i64 = tx.query_row(
+        "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
+        params![job_id],
+        |r| r.get(0),
+    )?;
+    let own_id;
+    let event_id = match event_id {
+        Some(id) => id,
+        None => {
+            let digest = hex::encode(Sha256::digest(format!("{job_id}\n{sequence}")));
+            own_id = format!("{SERVER_EVENT_PREFIX}{digest}");
+            own_id.as_str()
+        }
+    };
+    tx.execute(
+        "INSERT INTO workflow_events (job_id,sequence,event_id,event_type,actor_id,occurred_at_ms,payload_json)
+         VALUES (?1,?2,?3,?4,?5,?6,?7)",
+        params![job_id, sequence, event_id, event_type, actor_id, now_ms, payload.to_string()],
+    )?;
+    Ok(sequence)
+}
+
+/// Moves a run to `next` and appends the matching `job.*` event, inside the caller's transaction. The caller has
+/// checked that the step is right; the actor is the ledger, because nobody asked for it directly.
+fn set_run_status_in(
+    tx: &Transaction<'_>,
+    job_id: &str,
+    next: &str,
+    now_ms: i64,
+) -> Result<(), StoreError> {
+    tx.execute(
+        "UPDATE workflow_runs SET status=?1, updated_at_ms=?2, version=version+1 WHERE job_id=?3",
+        params![next, now_ms, job_id],
+    )?;
+    append_event_in(
+        tx,
+        job_id,
+        None,
+        &format!("job.{next}"),
+        LEDGER_ACTOR,
+        now_ms,
+        &serde_json::json!({ "status": next }),
+    )?;
+    Ok(())
+}
+
+/// Closes leases that have run out (of one job, or of all with `None`), makes their tasks `ready` again and
+/// writes one `lease.expired` event each. Returns how many there were.
+fn expire_leases_in(
+    tx: &Transaction<'_>,
+    now_ms: i64,
+    only_job: Option<&str>,
+) -> Result<usize, StoreError> {
+    let stale: Vec<(String, String, String)> = tx
+        .prepare(
+            "SELECT job_id, task_id, attempt_id FROM workflow_attempts
+             WHERE status IN ('leased','running') AND lease_expires_at_ms <= ?1
+               AND (?2 IS NULL OR job_id=?2)
+             ORDER BY job_id, task_id, attempt_id",
+        )?
+        .query_map(params![now_ms, only_job], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    for (job_id, task_id, attempt_id) in &stale {
+        tx.execute(
+            "UPDATE workflow_attempts SET status='expired', finished_at_ms=?1
+             WHERE job_id=?2 AND task_id=?3 AND attempt_id=?4",
+            params![now_ms, job_id, task_id, attempt_id],
+        )?;
+        tx.execute(
+            "UPDATE workflow_tasks SET status='ready', version=version+1
+             WHERE job_id=?1 AND task_id=?2 AND status IN ('claimed','running')",
+            params![job_id, task_id],
+        )?;
+        append_event_in(
+            tx,
+            job_id,
+            None,
+            "lease.expired",
+            LEDGER_ACTOR,
+            now_ms,
+            &serde_json::json!({"task_id": task_id, "attempt_id": attempt_id, "revoked": false}),
+        )?;
+    }
+    Ok(stale.len())
+}
+
+/// Makes every blocked task `ready` whose dependencies are all completed. Returns true when no task is left,
+/// so that the run can go to `verifying`.
+fn release_dependents_in(
+    tx: &Transaction<'_>,
+    job_id: &str,
+    now_ms: i64,
+) -> Result<bool, StoreError> {
+    let tasks: Vec<(String, String, String)> = tx
+        .prepare(
+            "SELECT task_id, status, depends_on_json FROM workflow_tasks WHERE job_id=?1 ORDER BY task_id",
+        )?
+        .query_map(params![job_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<Result<Vec<_>, _>>()?;
+    let completed: std::collections::BTreeSet<&str> = tasks
+        .iter()
+        .filter(|(_, status, _)| status == "completed")
+        .map(|(id, _, _)| id.as_str())
+        .collect();
+    for (task_id, status, depends_on_json) in &tasks {
+        if status != "blocked" {
+            continue;
+        }
+        let depends_on: Vec<String> = serde_json::from_str(depends_on_json)?;
+        if !depends_on.iter().all(|d| completed.contains(d.as_str())) {
+            continue;
+        }
+        tx.execute(
+            "UPDATE workflow_tasks SET status='ready', version=version+1
+             WHERE job_id=?1 AND task_id=?2 AND status='blocked'",
+            params![job_id, task_id],
+        )?;
+        append_event_in(
+            tx,
+            job_id,
+            None,
+            "task.ready",
+            LEDGER_ACTOR,
+            now_ms,
+            &serde_json::json!({ "task_id": task_id }),
+        )?;
+    }
+    Ok(completed.len() == tasks.len())
+}
+
+/// Cancels every task and attempt of a run that is not finished yet, so that no worker goes on with a run that is
+/// over (its next renewal or completion is refused).
+fn cancel_open_work_in(tx: &Transaction<'_>, job_id: &str, now_ms: i64) -> Result<(), StoreError> {
+    tx.execute(
+        "UPDATE workflow_tasks SET status='cancelled', version=version+1
+         WHERE job_id=?1 AND status IN ('blocked','ready','claimed','running')",
+        params![job_id],
+    )?;
+    tx.execute(
+        "UPDATE workflow_attempts SET status='cancelled', finished_at_ms=?1
+         WHERE job_id=?2 AND status IN ('leased','running')",
+        params![now_ms, job_id],
+    )?;
+    Ok(())
+}
+
+/// Digest that an approval must name: SHA-256 (hex) of the task exactly as it is stored.
+pub fn workflow_task_digest(task_json: &str) -> String {
+    hex::encode(Sha256::digest(task_json.as_bytes()))
+}
+
+/// The declared side effect class of a stored task, and whether a worker needs an approval to take it.
+///
+/// SECURITY: deny by default (CWE-862). Only the exact word `read_only` goes without an approval; a missing,
+/// unknown or unreadable class needs one.
+fn task_side_effect(task_json: &str) -> (String, bool) {
+    let class = serde_json::from_str::<serde_json::Value>(task_json)
+        .ok()
+        .and_then(|v| v.get("side_effect_class")?.as_str().map(str::to_string))
+        .unwrap_or_else(|| "unspecified".to_string());
+    let needs_approval = class != "read_only";
+    (class, needs_approval)
 }
 
 fn valid_id(s: &str) -> bool {
@@ -209,6 +433,10 @@ impl NexusStore {
             if !valid_id(value) {
                 return Err(invalid(format!("invalid {field}")));
             }
+        }
+        // The job id is also the id of the job's first event, so the ledger's own range is closed here too.
+        if !valid_caller_event_id(&run.job_id) {
+            return Err(invalid("invalid job_id"));
         }
         if run.created_at_ms < 0
             || run.contract_json.len() > MAX_WORKFLOW_JSON_BYTES
@@ -402,7 +630,7 @@ impl NexusStore {
             || expected_version < 1
             || now_ms < 0
             || !allowed_transition(expected_status, next_status)
-            || !valid_id(event_id)
+            || !valid_caller_event_id(event_id)
             || !valid_id(actor_id)
             || payload_json.len() > MAX_EVENT_PAYLOAD_BYTES
             || !serde_json::from_str::<serde_json::Value>(payload_json)
@@ -464,7 +692,7 @@ impl NexusStore {
     ) -> Result<i64, StoreError> {
         if !valid_id(tenant_id)
             || !valid_id(job_id)
-            || !valid_id(event_id)
+            || !valid_caller_event_id(event_id)
             || !valid_id(actor_id)
             || occurred_at_ms < 0
             || !valid_event_type(event_type)
@@ -565,102 +793,159 @@ impl NexusStore {
         .map_err(StoreError::from)
     }
 
-    /// WFR-5: Atomically claims a `ready` task for `worker_id`, creates a `leased` attempt,
-    /// increments `attempt_count`, and appends a `task.claimed` event. Returns `Ok(None)` if
-    /// the job is not owned by `tenant_id` or the task is not `ready`.
-    #[allow(clippy::too_many_arguments)]
+    /// WFR-5: Atomically claims a `ready` task for the authenticated `actor`: writes a `leased` attempt, uses up
+    /// the approval that the task needs, moves a queued run to `running` and appends the events.
+    ///
+    /// Errors: `Validation` for malformed ids or times. Everything else is an outcome, see [`WorkflowClaimOutcome`].
+    /// SECURITY: approval check, approval use and claim are one IMMEDIATE transaction, so two workers cannot use
+    /// the same approval or take the same task (CWE-362, CWE-294).
     pub fn claim_workflow_task(
         &self,
-        tenant_id: &str,
-        job_id: &str,
-        task_id: &str,
-        attempt_id: &str,
-        worker_id: &str,
-        lease_id: &str,
-        now_ms: i64,
-        lease_expires_at_ms: i64,
-        event_id: &str,
-    ) -> Result<Option<WorkflowAttempt>, StoreError> {
+        actor: WorkflowActor<'_>,
+        claim: &WorkflowClaim<'_>,
+    ) -> Result<WorkflowClaimOutcome, StoreError> {
         for (k, v) in [
-            ("tenant_id", tenant_id),
-            ("job_id", job_id),
-            ("task_id", task_id),
-            ("attempt_id", attempt_id),
-            ("worker_id", worker_id),
-            ("lease_id", lease_id),
-            ("event_id", event_id),
+            ("principal", actor.id),
+            ("tenant_id", claim.tenant_id),
+            ("job_id", claim.job_id),
+            ("task_id", claim.task_id),
+            ("attempt_id", claim.attempt_id),
+            ("worker_id", claim.worker_id),
+            ("lease_id", claim.lease_id),
         ] {
             if !valid_id(v) {
                 return Err(invalid(format!("invalid {k}")));
             }
         }
-        if now_ms < 0 || lease_expires_at_ms <= now_ms {
+        if !valid_caller_event_id(claim.event_id) {
+            return Err(invalid("invalid event_id"));
+        }
+        if claim.approval_id.is_some_and(|a| !valid_id(a)) {
+            return Err(invalid("invalid approval_id"));
+        }
+        if claim.now_ms < 0 || claim.lease_expires_at_ms <= claim.now_ms {
             return Err(invalid("invalid lease timestamps"));
         }
+        let (job_id, task_id, now_ms) = (claim.job_id, claim.task_id, claim.now_ms);
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let owns_job: Option<i64> = tx
+        let run_status: Option<String> = tx
             .query_row(
-                "SELECT 1 FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
-                params![tenant_id, job_id],
+                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                params![claim.tenant_id, job_id],
                 |r| r.get(0),
             )
             .optional()?;
-        if owns_job.is_none() {
-            tx.commit()?;
-            return Ok(None);
+        let Some(run_status) = run_status else {
+            return Ok(WorkflowClaimOutcome::NotAvailable);
+        };
+        if !matches!(run_status.as_str(), "queued" | "running") {
+            return Ok(WorkflowClaimOutcome::NotAvailable);
         }
-        let changed = tx.execute(
+        // A worker that died must not block the task until somebody calls the sweep route.
+        expire_leases_in(&tx, now_ms, Some(job_id))?;
+        let task: Option<(String, String)> = tx
+            .query_row(
+                "SELECT kind, task_json FROM workflow_tasks
+                 WHERE job_id=?1 AND task_id=?2 AND status='ready'",
+                params![job_id, task_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        let Some((kind, task_json)) = task else {
+            tx.commit()?;
+            return Ok(WorkflowClaimOutcome::NotAvailable);
+        };
+        let (_, needs_approval) = task_side_effect(&task_json);
+        if needs_approval {
+            let Some(approval_id) = claim.approval_id else {
+                tx.commit()?;
+                return Ok(WorkflowClaimOutcome::ApprovalRequired);
+            };
+            // SECURITY: single use, bound to this very task, not expired, and not given by the worker itself
+            // unless that is the operator (NIST AC-5, CWE-294, CWE-863).
+            let used = tx.execute(
+                "UPDATE workflow_approvals SET consumed_at_ms=?1
+                 WHERE tenant_id=?2 AND job_id=?3 AND approval_id=?4
+                   AND operation=?5 AND args_digest_hex=?6 AND target=?7
+                   AND consumed_at_ms IS NULL AND expires_at_ms > ?1
+                   AND (?8 OR actor <> ?9)",
+                params![
+                    now_ms,
+                    claim.tenant_id,
+                    job_id,
+                    approval_id,
+                    kind,
+                    workflow_task_digest(&task_json),
+                    task_id,
+                    actor.operator,
+                    actor.id
+                ],
+            )?;
+            if used != 1 {
+                tx.commit()?;
+                return Ok(WorkflowClaimOutcome::ApprovalRefused);
+            }
+        }
+        tx.execute(
             "UPDATE workflow_tasks SET status='claimed', attempt_count=attempt_count+1, version=version+1
              WHERE job_id=?1 AND task_id=?2 AND status='ready'",
             params![job_id, task_id],
         )?;
-        if changed == 0 {
-            tx.commit()?;
-            return Ok(None);
-        }
         tx.execute(
             "INSERT INTO workflow_attempts
-             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms)
-             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7)",
-            params![job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, now_ms],
+             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms, principal)
+             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7,?8)",
+            params![
+                job_id,
+                task_id,
+                claim.attempt_id,
+                claim.worker_id,
+                claim.lease_id,
+                claim.lease_expires_at_ms,
+                now_ms,
+                actor.id
+            ],
         )?;
-        let seq: i64 = tx.query_row(
-            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
-            params![job_id],
-            |r| r.get(0),
+        // SECURITY: the actor is the authenticated caller, the worker id is only its own label, and the lease id
+        // is left out: everybody who may read the events could otherwise act on the lease (CWE-200, CWE-639).
+        append_event_in(
+            &tx,
+            job_id,
+            Some(claim.event_id),
+            "task.claimed",
+            actor.id,
+            now_ms,
+            &serde_json::json!({
+                "task_id": task_id,
+                "attempt_id": claim.attempt_id,
+                "worker_id": claim.worker_id,
+                "lease_expires_at_ms": claim.lease_expires_at_ms,
+                "approval_id": if needs_approval { claim.approval_id } else { None },
+            }),
         )?;
-        let payload = serde_json::json!({
-            "task_id": task_id,
-            "attempt_id": attempt_id,
-            "worker_id": worker_id,
-            "lease_id": lease_id,
-            "lease_expires_at_ms": lease_expires_at_ms,
-        })
-        .to_string();
-        tx.execute(
-            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
-             VALUES (?1,?2,?3,'task.claimed',?4,?5,?6)",
-            params![job_id, seq, event_id, worker_id, now_ms, payload],
-        )?;
+        if run_status == "queued" {
+            set_run_status_in(&tx, job_id, "running", now_ms)?;
+        }
         tx.commit()?;
-        Ok(Some(WorkflowAttempt {
+        Ok(WorkflowClaimOutcome::Claimed(WorkflowAttempt {
             job_id: job_id.to_string(),
             task_id: task_id.to_string(),
-            attempt_id: attempt_id.to_string(),
-            worker_id: worker_id.to_string(),
-            lease_id: lease_id.to_string(),
-            lease_expires_at_ms,
+            attempt_id: claim.attempt_id.to_string(),
+            worker_id: claim.worker_id.to_string(),
+            lease_id: claim.lease_id.to_string(),
+            lease_expires_at_ms: claim.lease_expires_at_ms,
             status: "leased".to_string(),
         }))
     }
 
-    /// WFR-5: Renews an active `leased`/`running` lease if `worker_id` and `lease_id` match and
-    /// the lease has not expired.
+    /// WFR-5: Renews an active lease. Only the authenticated caller that claimed it can (`principal`), with the
+    /// same worker id and lease id, and only while the lease has not run out. Returns false otherwise.
     #[allow(clippy::too_many_arguments)]
     pub fn renew_workflow_lease(
         &self,
+        principal: &str,
         tenant_id: &str,
         job_id: &str,
         task_id: &str,
@@ -672,11 +957,14 @@ impl NexusStore {
         event_id: &str,
     ) -> Result<bool, StoreError> {
         for v in [
-            tenant_id, job_id, task_id, attempt_id, worker_id, lease_id, event_id,
+            principal, tenant_id, job_id, task_id, attempt_id, worker_id, lease_id,
         ] {
             if !valid_id(v) {
                 return Err(invalid("invalid workflow lease identifier"));
             }
+        }
+        if !valid_caller_event_id(event_id) {
+            return Err(invalid("invalid event_id"));
         }
         if now_ms < 0 || new_expires_at_ms <= now_ms {
             return Err(invalid("invalid lease timestamps"));
@@ -684,11 +972,13 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // SECURITY: `principal` ties the lease to who claimed it, not to ids that another caller can read or
+        // guess (CWE-639).
         let changed = tx.execute(
             "UPDATE workflow_attempts
              SET lease_expires_at_ms=?1
              WHERE job_id=?2 AND task_id=?3 AND attempt_id=?4
-               AND worker_id=?5 AND lease_id=?6
+               AND worker_id=?5 AND lease_id=?6 AND principal=?9
                AND status IN ('leased','running')
                AND lease_expires_at_ms > ?7
                AND EXISTS (SELECT 1 FROM workflow_runs r WHERE r.job_id=?2 AND r.tenant_id=?8)",
@@ -700,38 +990,40 @@ impl NexusStore {
                 worker_id,
                 lease_id,
                 now_ms,
-                tenant_id
+                tenant_id,
+                principal
             ],
         )?;
         if changed == 0 {
-            tx.commit()?;
             return Ok(false);
         }
-        let seq: i64 = tx.query_row(
-            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
-            params![job_id],
-            |r| r.get(0),
-        )?;
-        let payload = serde_json::json!({
-            "task_id": task_id,
-            "attempt_id": attempt_id,
-            "lease_id": lease_id,
-            "lease_expires_at_ms": new_expires_at_ms,
-        })
-        .to_string();
-        tx.execute(
-            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
-             VALUES (?1,?2,?3,'lease.renewed',?4,?5,?6)",
-            params![job_id, seq, event_id, worker_id, now_ms, payload],
+        append_event_in(
+            &tx,
+            job_id,
+            Some(event_id),
+            "lease.renewed",
+            principal,
+            now_ms,
+            &serde_json::json!({
+                "task_id": task_id,
+                "attempt_id": attempt_id,
+                "lease_expires_at_ms": new_expires_at_ms,
+            }),
         )?;
         tx.commit()?;
         Ok(true)
     }
 
-    /// WFR-5: Finishes an active attempt (`completed` or `failed`) and updates the task row atomically.
+    /// WFR-5: Finishes an active attempt and moves the run on, all in one transaction.
+    ///
+    /// Success: tasks whose dependencies are now all completed become `ready`; after the last task the run waits
+    /// in `verifying` for a verdict ([`Self::record_workflow_verification`]). Failure: the run is `failed` and
+    /// everything that was not finished is cancelled, because `retry_policy` is stored but not carried out.
+    /// Returns false when the attempt is not this caller's, is over, or its lease has run out.
     #[allow(clippy::too_many_arguments)]
     pub fn complete_workflow_attempt(
         &self,
+        principal: &str,
         tenant_id: &str,
         job_id: &str,
         task_id: &str,
@@ -744,14 +1036,23 @@ impl NexusStore {
         event_id: &str,
     ) -> Result<bool, StoreError> {
         for v in [
-            tenant_id, job_id, task_id, attempt_id, worker_id, lease_id, event_id,
+            principal, tenant_id, job_id, task_id, attempt_id, worker_id, lease_id,
         ] {
             if !valid_id(v) {
                 return Err(invalid("invalid workflow attempt identifier"));
             }
         }
+        if !valid_caller_event_id(event_id) {
+            return Err(invalid("invalid event_id"));
+        }
         if now_ms < 0 {
             return Err(invalid("invalid timestamp"));
+        }
+        // SECURITY: the code goes into the event log, so it is short and has no control characters (CWE-117).
+        if error_code.is_some_and(|c| {
+            c.len() > MAX_ATTEMPT_ERROR_CODE_BYTES || c.chars().any(char::is_control)
+        }) {
+            return Err(invalid("invalid error_code"));
         }
         let (next_status, event_type) = if succeeded {
             ("completed", "task.completed")
@@ -761,12 +1062,15 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // SECURITY: a lease that has run out finishes nothing, even before a sweep has closed it: the task may
+        // already belong to somebody else by the time the answer is used (CWE-613, CWE-639).
         let changed = tx.execute(
             "UPDATE workflow_attempts
              SET status=?1, finished_at_ms=?2, error_code=?3
              WHERE job_id=?4 AND task_id=?5 AND attempt_id=?6
-               AND worker_id=?7 AND lease_id=?8
+               AND worker_id=?7 AND lease_id=?8 AND principal=?10
                AND status IN ('leased','running')
+               AND lease_expires_at_ms > ?2
                AND EXISTS (SELECT 1 FROM workflow_runs r WHERE r.job_id=?4 AND r.tenant_id=?9)",
             params![
                 next_status,
@@ -777,40 +1081,45 @@ impl NexusStore {
                 attempt_id,
                 worker_id,
                 lease_id,
-                tenant_id
+                tenant_id,
+                principal
             ],
         )?;
         if changed == 0 {
-            tx.commit()?;
             return Ok(false);
         }
         tx.execute(
             "UPDATE workflow_tasks SET status=?1, version=version+1 WHERE job_id=?2 AND task_id=?3",
             params![next_status, job_id, task_id],
         )?;
-        let seq: i64 = tx.query_row(
-            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
-            params![job_id],
-            |r| r.get(0),
+        append_event_in(
+            &tx,
+            job_id,
+            Some(event_id),
+            event_type,
+            principal,
+            now_ms,
+            &serde_json::json!({
+                "task_id": task_id,
+                "attempt_id": attempt_id,
+                "status": next_status,
+                "error_code": error_code,
+            }),
         )?;
-        let payload = serde_json::json!({
-            "task_id": task_id,
-            "attempt_id": attempt_id,
-            "status": next_status,
-            "error_code": error_code,
-        })
-        .to_string();
-        tx.execute(
-            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
-             VALUES (?1,?2,?3,?4,?5,?6,?7)",
-            params![job_id, seq, event_id, event_type, worker_id, now_ms, payload],
-        )?;
+        if succeeded {
+            if release_dependents_in(&tx, job_id, now_ms)? {
+                set_run_status_in(&tx, job_id, "verifying", now_ms)?;
+            }
+        } else {
+            cancel_open_work_in(&tx, job_id, now_ms)?;
+            set_run_status_in(&tx, job_id, "failed", now_ms)?;
+        }
         tx.commit()?;
         Ok(true)
     }
 
-    /// WFR-5: Expires stale `leased`/`running` attempts whose `lease_expires_at_ms <= now_ms` and
-    /// returns their `claimed`/`running` tasks to `ready` for retry.
+    /// WFR-5: Closes all leases that have run out and gives their tasks back, with one `lease.expired` event each.
+    /// Returns how many there were. A claim does the same for its own job, so this route is only a clean-up.
     pub fn expire_stale_workflow_leases(&self, now_ms: i64) -> Result<usize, StoreError> {
         if now_ms < 0 {
             return Err(invalid("invalid timestamp"));
@@ -818,48 +1127,70 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let mut stmt = tx.prepare(
-            "SELECT job_id, task_id, attempt_id FROM workflow_attempts
-             WHERE status IN ('leased','running') AND lease_expires_at_ms <= ?1",
-        )?;
-        let stale: Vec<(String, String, String)> = stmt
-            .query_map(params![now_ms], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-            .collect::<Result<Vec<_>, _>>()?;
-        drop(stmt);
-        for (job_id, task_id, attempt_id) in &stale {
-            tx.execute(
-                "UPDATE workflow_attempts SET status='expired', finished_at_ms=?1
-                 WHERE job_id=?2 AND task_id=?3 AND attempt_id=?4",
-                params![now_ms, job_id, task_id, attempt_id],
-            )?;
-            tx.execute(
-                "UPDATE workflow_tasks SET status='ready', version=version+1
-                 WHERE job_id=?1 AND task_id=?2 AND status IN ('claimed','running')",
-                params![job_id, task_id],
-            )?;
-        }
+        let expired = expire_leases_in(&tx, now_ms, None)?;
         tx.commit()?;
-        Ok(stale.len())
+        Ok(expired)
     }
 
-    /// Operator lookup returning owning tenant for an existing `job_id` so worker routes
-    /// can bind authorization against `NEXUS_WORKFLOW_PRINCIPALS`.
-    pub fn get_workflow_run_tenant_for_operator(
+    /// Tenant, owner, project and policy snapshot of a job, so that the proxy can compare all four with what the
+    /// caller is allowed to use. The answer is for the proxy's own check and must not go to a caller before it.
+    pub fn get_workflow_run_scope(
         &self,
         job_id: &str,
-    ) -> Result<Option<String>, StoreError> {
+    ) -> Result<Option<WorkflowRunScope>, StoreError> {
         if !valid_id(job_id) {
             return Err(invalid("invalid job_id"));
         }
         let conn = self.lock_conn();
         ensure_schema(&conn)?;
         conn.query_row(
-            "SELECT tenant_id FROM workflow_runs WHERE job_id=?1",
+            "SELECT tenant_id, owner_id, project_id, policy_snapshot_id FROM workflow_runs WHERE job_id=?1",
             params![job_id],
-            |r| r.get(0),
+            |r| {
+                Ok(WorkflowRunScope {
+                    tenant_id: r.get(0)?,
+                    owner_id: r.get(1)?,
+                    project_id: r.get(2)?,
+                    policy_snapshot_id: r.get(3)?,
+                })
+            },
         )
         .optional()
         .map_err(StoreError::from)
+    }
+
+    /// The tasks of a run (at most [`MAX_WORKFLOW_TASKS`]) with what a person needs to approve one: its kind,
+    /// declared side effect class and the digest that the approval has to name.
+    pub fn list_workflow_tasks(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+    ) -> Result<Vec<WorkflowTaskView>, StoreError> {
+        if !valid_id(tenant_id) || !valid_id(job_id) {
+            return Err(invalid("invalid tenant_id or job_id"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let mut stmt = conn.prepare(
+            "SELECT t.task_id, t.kind, t.status, t.task_json, t.attempt_count
+             FROM workflow_tasks t JOIN workflow_runs r ON r.job_id=t.job_id
+             WHERE r.tenant_id=?1 AND t.job_id=?2 ORDER BY t.task_id",
+        )?;
+        let rows = stmt.query_map(params![tenant_id, job_id], |r| {
+            let task_json: String = r.get(3)?;
+            let (side_effect_class, needs_approval) = task_side_effect(&task_json);
+            Ok(WorkflowTaskView {
+                task_id: r.get(0)?,
+                kind: r.get(1)?,
+                status: r.get(2)?,
+                side_effect_class,
+                needs_approval,
+                task_sha256: workflow_task_digest(&task_json),
+                attempt_count: r.get(4)?,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
     }
 
     /// Counts non-terminal workflow runs for a tenant (WFR-6 backpressure/quota check).
@@ -892,7 +1223,7 @@ impl NexusStore {
             || !valid_id(job_id)
             || !valid_id(task_id)
             || !valid_id(attempt_id)
-            || !valid_id(event_id)
+            || !valid_caller_event_id(event_id)
             || !valid_id(actor_id)
             || now_ms < 0
         {
@@ -944,7 +1275,7 @@ impl NexusStore {
     ) -> Result<Option<WorkflowRunVersion>, StoreError> {
         if !valid_id(tenant_id)
             || !valid_id(job_id)
-            || !valid_id(event_id)
+            || !valid_caller_event_id(event_id)
             || !valid_id(actor_id)
             || now_ms < 0
         {
@@ -1011,12 +1342,11 @@ impl NexusStore {
         event_id: &str,
         actor_id: &str,
     ) -> Result<WorkflowArtifactMeta, StoreError> {
-        use sha2::{Digest, Sha256};
         if !valid_id(tenant_id)
             || !valid_id(job_id)
             || !valid_id(artifact_id)
             || !valid_id(produced_by_task_id)
-            || !valid_id(event_id)
+            || !valid_caller_event_id(event_id)
             || !valid_id(actor_id)
             || !valid_artifact_filename(filename)
             || data.len() > MAX_WORKFLOW_ARTIFACT_BYTES
@@ -1039,6 +1369,15 @@ impl NexusStore {
         )?;
         if !owns_job {
             return Err(invalid("workflow job not found for tenant"));
+        }
+        // The record says which task made the file, so that task has to exist in this job.
+        let task_exists: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM workflow_tasks WHERE job_id=?1 AND task_id=?2)",
+            params![job_id, produced_by_task_id],
+            |r| r.get(0),
+        )?;
+        if !task_exists {
+            return Err(invalid("workflow task not found in job"));
         }
         let tenant_bytes: i64 = tx.query_row(
             "SELECT COALESCE(SUM(byte_len),0) FROM workflow_artifacts WHERE tenant_id=?1",
@@ -1147,7 +1486,12 @@ impl NexusStore {
         Ok(deleted)
     }
 
-    /// WFR-9: Records an approval bound to exact operation, args digest, target, actor, and expiry.
+    /// WFR-9: Records an approval for exactly one task of a job.
+    ///
+    /// `operation` is the task's kind, `args_digest_hex` the SHA-256 of the task as stored (`task_sha256` of the
+    /// status route) and `target` the task id. An approval that fits no unfinished task of the job is refused:
+    /// it could never be used, and a list of approvals that mean nothing misleads who reads it.
+    /// SECURITY: `actor` is the authenticated approver; the claim later refuses the approver as worker (NIST AC-5).
     #[allow(clippy::too_many_arguments)]
     pub fn record_workflow_approval(
         &self,
@@ -1166,11 +1510,10 @@ impl NexusStore {
             || !valid_id(job_id)
             || !valid_id(approval_id)
             || !valid_id(actor)
-            || !valid_id(event_id)
+            || !valid_caller_event_id(event_id)
             || operation.trim().is_empty()
             || operation.len() > 128
-            || target.trim().is_empty()
-            || target.len() > 256
+            || !valid_id(target)
             || args_digest_hex.len() != 64
             || !args_digest_hex.bytes().all(|b| b.is_ascii_hexdigit())
             || expires_at_ms <= now_ms
@@ -1181,13 +1524,22 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let owns_job: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM workflow_runs WHERE job_id=?1 AND tenant_id=?2)",
-            params![job_id, tenant_id],
-            |r| r.get(0),
-        )?;
-        if !owns_job {
-            return Err(invalid("workflow job not found for tenant"));
+        let task: Option<(String, String)> = tx
+            .query_row(
+                "SELECT t.kind, t.task_json FROM workflow_tasks t JOIN workflow_runs r ON r.job_id=t.job_id
+                 WHERE r.tenant_id=?1 AND t.job_id=?2 AND t.task_id=?3
+                   AND t.status IN ('blocked','ready','claimed','running')",
+                params![tenant_id, job_id, target],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        let args_digest = args_digest_hex.to_ascii_lowercase();
+        if !task.is_some_and(|(kind, task_json)| {
+            kind == operation && workflow_task_digest(&task_json) == args_digest
+        }) {
+            return Err(invalid(
+                "the approval fits no unfinished task of this job (operation = task kind, target = task_id, args_digest_hex = task_sha256)",
+            ));
         }
         tx.execute(
             "INSERT INTO workflow_approvals
@@ -1198,80 +1550,46 @@ impl NexusStore {
                 job_id,
                 tenant_id,
                 operation,
-                args_digest_hex.to_ascii_lowercase(),
+                args_digest,
                 target,
                 actor,
                 expires_at_ms,
                 now_ms
             ],
         )?;
-        let seq: i64 = tx.query_row(
-            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
-            params![job_id],
-            |r| r.get(0),
-        )?;
-        let payload = serde_json::json!({
-            "approval_id": approval_id,
-            "operation": operation,
-            "target": target,
-            "expires_at_ms": expires_at_ms,
-        })
-        .to_string();
-        tx.execute(
-            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
-             VALUES (?1,?2,?3,'approval.granted',?4,?5,?6)",
-            params![job_id, seq, event_id, actor, now_ms, payload],
+        append_event_in(
+            &tx,
+            job_id,
+            Some(event_id),
+            "approval.granted",
+            actor,
+            now_ms,
+            &serde_json::json!({
+                "approval_id": approval_id,
+                "operation": operation,
+                "target": target,
+                "args_digest_hex": args_digest,
+                "expires_at_ms": expires_at_ms,
+            }),
         )?;
         tx.commit()?;
         Ok(())
     }
 
-    /// WFR-9: Single-use atomic verification and consumption of a bound approval.
-    #[allow(clippy::too_many_arguments)]
-    pub fn consume_verified_workflow_approval(
-        &self,
-        tenant_id: &str,
-        job_id: &str,
-        approval_id: &str,
-        operation: &str,
-        args_digest_hex: &str,
-        target: &str,
-        actor: &str,
-        now_ms: i64,
-    ) -> Result<bool, StoreError> {
-        if !valid_id(tenant_id)
-            || !valid_id(job_id)
-            || !valid_id(approval_id)
-            || !valid_id(actor)
-            || now_ms < 0
-        {
-            return Err(invalid("invalid workflow approval verification inputs"));
-        }
-        let conn = self.lock_conn();
-        ensure_schema(&conn)?;
-        let changed = conn.execute(
-            "UPDATE workflow_approvals SET consumed_at_ms=?1
-             WHERE tenant_id=?2 AND job_id=?3 AND approval_id=?4
-               AND operation=?5 AND args_digest_hex=?6 AND target=?7 AND actor=?8
-               AND consumed_at_ms IS NULL AND expires_at_ms > ?1",
-            params![
-                now_ms,
-                tenant_id,
-                job_id,
-                approval_id,
-                operation,
-                args_digest_hex.to_ascii_lowercase(),
-                target,
-                actor
-            ],
-        )?;
-        Ok(changed == 1)
-    }
-
-    /// WFR-9: Records an independent verification outcome (`passed|failed|skipped|not_run`).
+    /// WFR-9: Records a verdict (`passed|failed|skipped|not_run`) on one task, or on the whole run without a
+    /// `task_id`.
+    ///
+    /// `passed` and `failed` are judgements and need somebody who did not work on it: no attempt of the task (or
+    /// of any task, for the whole run) may belong to `actor`, unless it is the operator. `passed` also needs the
+    /// work to be finished and `evidence_sha256` to be the digest of an artifact stored in this job. A verdict on
+    /// the whole run that is waiting in `verifying` ends it as `succeeded` or `failed`; it cannot pass while the
+    /// newest judgement on one of its tasks is `failed`.
+    /// SECURITY: the evidence exists and is not only a number that the caller typed (CWE-345); separation of
+    /// duties (NIST AC-5). NEXUS does not look into the evidence, it only keeps it.
     #[allow(clippy::too_many_arguments)]
     pub fn record_workflow_verification(
         &self,
+        actor: WorkflowActor<'_>,
         tenant_id: &str,
         job_id: &str,
         verification_id: &str,
@@ -1279,15 +1597,14 @@ impl NexusStore {
         outcome: &str,
         summary: &str,
         evidence_sha256: Option<&str>,
-        actor_id: &str,
         event_id: &str,
         now_ms: i64,
     ) -> Result<(), StoreError> {
         if !valid_id(tenant_id)
             || !valid_id(job_id)
             || !valid_id(verification_id)
-            || !valid_id(actor_id)
-            || !valid_id(event_id)
+            || !valid_id(actor.id)
+            || !valid_caller_event_id(event_id)
             || task_id.is_some_and(|t| !valid_id(t))
             || !matches!(outcome, "passed" | "failed" | "skipped" | "not_run")
             || summary.len() > 4096
@@ -1297,16 +1614,76 @@ impl NexusStore {
         {
             return Err(invalid("invalid workflow verification record"));
         }
+        let evidence = evidence_sha256.map(str::to_ascii_lowercase);
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let owns_job: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM workflow_runs WHERE job_id=?1 AND tenant_id=?2)",
-            params![job_id, tenant_id],
-            |r| r.get(0),
-        )?;
-        if !owns_job {
-            return Err(invalid("workflow job not found for tenant"));
+        let run_status: String = tx
+            .query_row(
+                "SELECT status FROM workflow_runs WHERE job_id=?1 AND tenant_id=?2",
+                params![job_id, tenant_id],
+                |r| r.get(0),
+            )
+            .optional()?
+            .ok_or_else(|| invalid("workflow job not found for tenant"))?;
+        let task_status: Option<String> = match task_id {
+            Some(id) => Some(
+                tx.query_row(
+                    "SELECT status FROM workflow_tasks WHERE job_id=?1 AND task_id=?2",
+                    params![job_id, id],
+                    |r| r.get(0),
+                )
+                .optional()?
+                .ok_or_else(|| invalid("workflow task not found in job"))?,
+            ),
+            None => None,
+        };
+        if matches!(outcome, "passed" | "failed") && !actor.operator {
+            let worked_on_it: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM workflow_attempts
+                 WHERE job_id=?1 AND principal=?2 AND (?3 IS NULL OR task_id=?3))",
+                params![job_id, actor.id, task_id],
+                |r| r.get(0),
+            )?;
+            if worked_on_it {
+                return Err(invalid(
+                    "a verdict needs somebody who did not work on the task",
+                ));
+            }
+        }
+        if outcome == "passed" {
+            let finished = match task_status.as_deref() {
+                Some(status) => status == "completed",
+                None => run_status == "verifying",
+            };
+            if !finished {
+                return Err(invalid("only finished work can pass verification"));
+            }
+            let stored: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM workflow_artifacts
+                 WHERE job_id=?1 AND tenant_id=?2 AND sha256_hex=?3 AND expires_at_ms > ?4)",
+                params![job_id, tenant_id, evidence, now_ms],
+                |r| r.get(0),
+            )?;
+            if !stored {
+                return Err(invalid(
+                    "\"passed\" needs the digest of an artifact that is stored in this job",
+                ));
+            }
+            if task_id.is_none() {
+                let task_failed: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM workflow_verifications f
+                     WHERE f.job_id=?1 AND f.task_id IS NOT NULL AND f.outcome='failed'
+                       AND NOT EXISTS(SELECT 1 FROM workflow_verifications p
+                         WHERE p.job_id=f.job_id AND p.task_id=f.task_id AND p.outcome='passed'
+                           AND p.rowid > f.rowid))",
+                    params![job_id],
+                    |r| r.get(0),
+                )?;
+                if task_failed {
+                    return Err(invalid("a task of this run has failed verification"));
+                }
+            }
         }
         tx.execute(
             "INSERT INTO workflow_verifications
@@ -1319,27 +1696,31 @@ impl NexusStore {
                 task_id,
                 outcome,
                 summary,
-                evidence_sha256,
+                evidence,
                 now_ms
             ],
         )?;
-        let seq: i64 = tx.query_row(
-            "SELECT COALESCE(MAX(sequence),0)+1 FROM workflow_events WHERE job_id=?1",
-            params![job_id],
-            |r| r.get(0),
+        append_event_in(
+            &tx,
+            job_id,
+            Some(event_id),
+            "verification.completed",
+            actor.id,
+            now_ms,
+            &serde_json::json!({
+                "verification_id": verification_id,
+                "task_id": task_id,
+                "outcome": outcome,
+                "evidence_sha256": evidence,
+            }),
         )?;
-        let payload = serde_json::json!({
-            "verification_id": verification_id,
-            "task_id": task_id,
-            "outcome": outcome,
-            "evidence_sha256": evidence_sha256,
-        })
-        .to_string();
-        tx.execute(
-            "INSERT INTO workflow_events (job_id, sequence, event_id, event_type, actor_id, occurred_at_ms, payload_json)
-             VALUES (?1,?2,?3,'verification.completed',?4,?5,?6)",
-            params![job_id, seq, event_id, actor_id, now_ms, payload],
-        )?;
+        if task_id.is_none() && run_status == "verifying" {
+            match outcome {
+                "passed" => set_run_status_in(&tx, job_id, "succeeded", now_ms)?,
+                "failed" => set_run_status_in(&tx, job_id, "failed", now_ms)?,
+                _ => {}
+            }
+        }
         tx.commit()?;
         Ok(())
     }
@@ -1365,6 +1746,68 @@ fn valid_artifact_filename(name: &str) -> bool {
         && !name.contains('/')
         && !name.contains('\\')
         && !name.bytes().any(|b| b < 0x20 || b == 0x7f)
+}
+
+/// Who is asking, as the proxy authenticated them. Never built from a request body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorkflowActor<'a> {
+    /// Name of the principal (from `NEXUS_WORKFLOW_PRINCIPALS`), or the proxy's name for the operator.
+    pub id: &'a str,
+    /// True for the holder of the management token. That token stands for the person who runs the proxy, so
+    /// it may approve and take the same task, and may judge its own work. Workers need principals of their own.
+    pub operator: bool,
+}
+
+/// What a worker asks for when it claims a task.
+#[derive(Debug, Clone, Copy)]
+pub struct WorkflowClaim<'a> {
+    pub tenant_id: &'a str,
+    pub job_id: &'a str,
+    pub task_id: &'a str,
+    pub attempt_id: &'a str,
+    /// Label that the worker gives itself. It is shown in the events and grants nothing.
+    pub worker_id: &'a str,
+    pub lease_id: &'a str,
+    /// Approval to use up, for a task that needs one.
+    pub approval_id: Option<&'a str>,
+    pub now_ms: i64,
+    pub lease_expires_at_ms: i64,
+    pub event_id: &'a str,
+}
+
+/// Answer to a claim. Nothing is changed unless it is `Claimed` (leases that ran out are closed either way).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WorkflowClaimOutcome {
+    Claimed(WorkflowAttempt),
+    /// Unknown job or task, a task that is not ready, or a run that is over.
+    NotAvailable,
+    /// The task is not `read_only` and the claim names no approval.
+    ApprovalRequired,
+    /// The approval is unknown, for something else, used, expired, or given by the claiming worker itself.
+    ApprovalRefused,
+}
+
+/// Identity fields of a stored run, for the proxy's scope check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkflowRunScope {
+    pub tenant_id: String,
+    pub owner_id: String,
+    pub project_id: String,
+    pub policy_snapshot_id: String,
+}
+
+/// One task of a run as the status route shows it.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct WorkflowTaskView {
+    pub task_id: String,
+    pub kind: String,
+    pub status: String,
+    /// Class that the submitter declared; `unspecified` if none was given.
+    pub side_effect_class: String,
+    pub needs_approval: bool,
+    /// Digest that an approval for this task has to name.
+    pub task_sha256: String,
+    pub attempt_count: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1411,7 +1854,11 @@ fn valid_event_type(value: &str) -> bool {
 
 fn allowed_transition(from: &str, to: &str) -> bool {
     match from {
-        "queued" => matches!(to, "validating" | "rejected" | "cancelled" | "expired"),
+        // The contract is validated before it is stored, so the first claim takes a queued run straight to running.
+        "queued" => matches!(
+            to,
+            "validating" | "running" | "rejected" | "cancelled" | "expired"
+        ),
         "validating" => matches!(
             to,
             "planning" | "rejected" | "failed" | "cancelled" | "expired"
@@ -1446,14 +1893,14 @@ mod tests {
                     kind: "read".into(),
                     initial_status: "ready".into(),
                     depends_on_json: "[]".into(),
-                    task_json: r#"{"task_id":"a"}"#.into(),
+                    task_json: r#"{"task_id":"a","side_effect_class":"read_only"}"#.into(),
                 },
                 NewWorkflowTask {
                     task_id: "b".into(),
                     kind: "read".into(),
                     initial_status: "blocked".into(),
                     depends_on_json: r#"["a"]"#.into(),
-                    task_json: r#"{"task_id":"b"}"#.into(),
+                    task_json: r#"{"task_id":"b","side_effect_class":"write"}"#.into(),
                 },
             ],
         }
@@ -1720,71 +2167,508 @@ mod tests {
         let _ = std::fs::remove_file(path.with_extension("sqlite-shm"));
     }
 
+    const ALICE: WorkflowActor<'static> = WorkflowActor {
+        id: "user:alice",
+        operator: false,
+    };
+    const WORKER: WorkflowActor<'static> = WorkflowActor {
+        id: "worker:one",
+        operator: false,
+    };
+    const OPERATOR: WorkflowActor<'static> = WorkflowActor {
+        id: "operator:management",
+        operator: true,
+    };
+
+    /// A claim of `task` whose attempt, lease and event ids are built from `n`.
+    fn claim<'a>(
+        task: &'a str,
+        ids: &'a (String, String, String),
+        approval_id: Option<&'a str>,
+        now_ms: i64,
+        until_ms: i64,
+    ) -> WorkflowClaim<'a> {
+        WorkflowClaim {
+            tenant_id: "tenant-1",
+            job_id: "job-1",
+            task_id: task,
+            attempt_id: &ids.0,
+            worker_id: "w-1",
+            lease_id: &ids.1,
+            approval_id,
+            now_ms,
+            lease_expires_at_ms: until_ms,
+            event_id: &ids.2,
+        }
+    }
+
+    fn ids(n: u32) -> (String, String, String) {
+        (
+            format!("att-{n}"),
+            format!("lease-{n}"),
+            format!("evt-c{n}"),
+        )
+    }
+
+    fn claimed(outcome: WorkflowClaimOutcome) -> bool {
+        matches!(outcome, WorkflowClaimOutcome::Claimed(_))
+    }
+
+    fn task_status(store: &NexusStore, task: &str) -> String {
+        store
+            .list_workflow_tasks("tenant-1", "job-1")
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == task)
+            .unwrap()
+            .status
+    }
+
+    fn run_status(store: &NexusStore) -> String {
+        store
+            .get_workflow_run_version("tenant-1", "job-1")
+            .unwrap()
+            .unwrap()
+            .status
+    }
+
     #[test]
-    fn wfr5_claim_renew_expire_and_complete_lifecycle() {
+    fn a_lease_belongs_to_the_caller_that_claimed_it() {
         let store = NexusStore::open_in_memory().unwrap();
         store.create_workflow_run(&sample_run()).unwrap();
 
-        // Cross-tenant claim is refused.
-        assert!(store
-            .claim_workflow_task(
-                "other-tenant",
+        // Another tenant sees nothing to claim.
+        let one = ids(1);
+        let mut foreign = claim("a", &one, None, 100, 200);
+        foreign.tenant_id = "other-tenant";
+        assert_eq!(
+            store.claim_workflow_task(WORKER, &foreign).unwrap(),
+            WorkflowClaimOutcome::NotAvailable
+        );
+
+        assert!(claimed(
+            store
+                .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
+                .unwrap()
+        ));
+        assert_eq!(run_status(&store), "running");
+        let two = ids(2);
+        assert_eq!(
+            store
+                .claim_workflow_task(ALICE, &claim("a", &two, None, 110, 210))
+                .unwrap(),
+            WorkflowClaimOutcome::NotAvailable
+        );
+
+        // The lease id is not in the events, and knowing all ids does not help another caller.
+        let events = store
+            .list_workflow_events("tenant-1", "job-1", 0, 100)
+            .unwrap();
+        assert!(events.iter().all(|e| !e.payload_json.contains("lease-1")));
+        assert!(events
+            .iter()
+            .any(|e| e.event_type == "task.claimed" && e.actor_id == "worker:one"));
+        for (who, event, expected) in [
+            ("user:alice", "evt-r0", false),
+            ("worker:one", "evt-r1", true),
+        ] {
+            assert_eq!(
+                store
+                    .renew_workflow_lease(
+                        who, "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", 150, 300, event
+                    )
+                    .unwrap(),
+                expected,
+                "{who}"
+            );
+        }
+        assert!(!store
+            .complete_workflow_attempt(
+                "user:alice",
+                "tenant-1",
                 "job-1",
                 "a",
                 "att-1",
                 "w-1",
                 "lease-1",
-                100,
-                200,
-                "evt-c0"
+                true,
+                None,
+                160,
+                "evt-d0"
             )
-            .unwrap()
-            .is_none());
+            .unwrap());
 
-        // Claim ready task a.
-        let att = store
-            .claim_workflow_task(
-                "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", 100, 200, "evt-c1",
-            )
-            .unwrap()
-            .unwrap();
-        assert_eq!(att.status, "leased");
-
-        // Second claim while leased returns None.
-        assert!(store
-            .claim_workflow_task(
-                "tenant-1", "job-1", "a", "att-2", "w-2", "lease-2", 110, 210, "evt-c2"
-            )
-            .unwrap()
-            .is_none());
-
-        // Wrong worker cannot renew; right worker can.
+        // At 300 the lease has run out: it finishes nothing, although no sweep has closed it yet.
         assert!(!store
-            .renew_workflow_lease(
-                "tenant-1", "job-1", "a", "att-1", "w-2", "lease-1", 150, 300, "evt-r0"
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                true,
+                None,
+                300,
+                "evt-d1"
             )
             .unwrap());
+        // The next claim closes it on its own and leaves an event.
+        assert!(claimed(
+            store
+                .claim_workflow_task(ALICE, &claim("a", &two, None, 310, 500))
+                .unwrap()
+        ));
         assert!(store
-            .renew_workflow_lease(
-                "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", 150, 300, "evt-r1"
-            )
-            .unwrap());
-
-        // Expiring past 300 returns a to ready so w-2 can claim att-2.
-        assert_eq!(store.expire_stale_workflow_leases(300).unwrap(), 1);
-        let att2 = store
-            .claim_workflow_task(
-                "tenant-1", "job-1", "a", "att-2", "w-2", "lease-2", 310, 500, "evt-c3",
-            )
+            .list_workflow_events("tenant-1", "job-1", 0, 100)
             .unwrap()
-            .unwrap();
-        assert_eq!(att2.attempt_id, "att-2");
+            .iter()
+            .any(|e| e.event_type == "lease.expired" && e.actor_id == LEDGER_ACTOR));
+        // The sweep does the same and counts.
+        assert_eq!(store.expire_stale_workflow_leases(500).unwrap(), 1);
+        assert_eq!(store.expire_stale_workflow_leases(500).unwrap(), 0);
+        assert_eq!(task_status(&store, "a"), "ready");
+    }
 
-        // Complete att-2.
+    #[test]
+    fn a_task_that_changes_something_needs_an_approval_by_somebody_else() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let one = ids(1);
+        // b waits for a, so it cannot be claimed yet, whatever the approval says.
+        assert_eq!(
+            store
+                .claim_workflow_task(WORKER, &claim("b", &one, None, 100, 200))
+                .unwrap(),
+            WorkflowClaimOutcome::NotAvailable
+        );
+        store
+            .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
+            .unwrap();
         assert!(store
             .complete_workflow_attempt(
-                "tenant-1", "job-1", "a", "att-2", "w-2", "lease-2", true, None, 350, "evt-done"
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                true,
+                None,
+                150,
+                "evt-d1"
             )
             .unwrap());
+        assert_eq!(task_status(&store, "b"), "ready");
+        assert_eq!(run_status(&store), "running");
+
+        let view = store
+            .list_workflow_tasks("tenant-1", "job-1")
+            .unwrap()
+            .remove(1);
+        assert_eq!(view.side_effect_class, "write");
+        assert!(view.needs_approval);
+        let approve = |id: &str, digest: &str, target: &str, who: &str, until: i64, event: &str| {
+            store.record_workflow_approval(
+                "tenant-1", "job-1", id, "read", digest, target, who, until, 160, event,
+            )
+        };
+        // Approvals that fit no task are refused instead of stored.
+        assert!(approve("ap-x", &"0".repeat(64), "b", "user:alice", 900, "evt-ax").is_err());
+        assert!(approve("ap-y", &view.task_sha256, "a", "user:alice", 900, "evt-ay").is_err());
+        approve(
+            "ap-self",
+            &view.task_sha256,
+            "b",
+            "worker:one",
+            900,
+            "evt-a1",
+        )
+        .unwrap();
+        approve(
+            "ap-old",
+            &view.task_sha256,
+            "b",
+            "user:alice",
+            170,
+            "evt-a2",
+        )
+        .unwrap();
+        approve("ap-1", &view.task_sha256, "b", "user:alice", 900, "evt-a3").unwrap();
+
+        let two = ids(2);
+        for (approval, expected) in [
+            (None, WorkflowClaimOutcome::ApprovalRequired),
+            (Some("ap-none"), WorkflowClaimOutcome::ApprovalRefused),
+            // The worker approved this one itself.
+            (Some("ap-self"), WorkflowClaimOutcome::ApprovalRefused),
+            (Some("ap-old"), WorkflowClaimOutcome::ApprovalRefused),
+        ] {
+            assert_eq!(
+                store
+                    .claim_workflow_task(WORKER, &claim("b", &two, approval, 200, 300))
+                    .unwrap(),
+                expected,
+                "{approval:?}"
+            );
+        }
+        assert!(claimed(
+            store
+                .claim_workflow_task(WORKER, &claim("b", &two, Some("ap-1"), 200, 300))
+                .unwrap()
+        ));
+        // Used once: after the lease has run out the same approval does not open the task again.
+        let three = ids(3);
+        assert_eq!(
+            store
+                .claim_workflow_task(WORKER, &claim("b", &three, Some("ap-1"), 400, 500))
+                .unwrap(),
+            WorkflowClaimOutcome::ApprovalRefused
+        );
+        // The person who runs the proxy may do both.
+        approve("ap-op", &view.task_sha256, "b", OPERATOR.id, 900, "evt-a4").unwrap();
+        assert!(claimed(
+            store
+                .claim_workflow_task(OPERATOR, &claim("b", &three, Some("ap-op"), 400, 500))
+                .unwrap()
+        ));
+    }
+
+    #[test]
+    fn an_undeclared_side_effect_class_needs_an_approval() {
+        for (json, class, needs) in [
+            (r#"{"side_effect_class":"read_only"}"#, "read_only", false),
+            (
+                r#"{"side_effect_class":"destructive"}"#,
+                "destructive",
+                true,
+            ),
+            (r#"{"side_effect_class":"Read_Only"}"#, "Read_Only", true),
+            (r#"{"side_effect_class":7}"#, "unspecified", true),
+            (r#"{}"#, "unspecified", true),
+            ("not json", "unspecified", true),
+        ] {
+            assert_eq!(task_side_effect(json), (class.to_string(), needs), "{json}");
+        }
+    }
+
+    /// Brings the sample run to `verifying`: the worker does both tasks, alice approves the second.
+    fn finished_run() -> NexusStore {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let digest = store.list_workflow_tasks("tenant-1", "job-1").unwrap()[1]
+            .task_sha256
+            .clone();
+        store
+            .record_workflow_approval(
+                "tenant-1",
+                "job-1",
+                "ap-1",
+                "read",
+                &digest,
+                "b",
+                "user:alice",
+                900,
+                100,
+                "evt-a1",
+            )
+            .unwrap();
+        for (n, task, approval) in [(1, "a", None), (2, "b", Some("ap-1"))] {
+            let i = ids(n);
+            assert!(claimed(
+                store
+                    .claim_workflow_task(WORKER, &claim(task, &i, approval, 100, 200))
+                    .unwrap()
+            ));
+            assert!(store
+                .complete_workflow_attempt(
+                    "worker:one",
+                    "tenant-1",
+                    "job-1",
+                    task,
+                    &i.0,
+                    "w-1",
+                    &i.1,
+                    true,
+                    None,
+                    150,
+                    &format!("evt-d{n}")
+                )
+                .unwrap());
+        }
+        store
+    }
+
+    #[test]
+    fn a_run_succeeds_only_through_an_independent_verdict_with_stored_evidence() {
+        let store = finished_run();
+        assert_eq!(run_status(&store), "verifying");
+        let evidence = b"test report";
+        let digest = hex::encode(Sha256::digest(evidence));
+        let verify = |who, n: u32, task: Option<&str>, outcome: &str, sha: Option<&str>| {
+            store.record_workflow_verification(
+                who,
+                "tenant-1",
+                "job-1",
+                &format!("ver-{n}"),
+                task,
+                outcome,
+                "summary",
+                sha,
+                &format!("evt-v{n}"),
+                160,
+            )
+        };
+        // No such file in the job, and no digest at all.
+        assert!(verify(ALICE, 1, None, "passed", Some(&digest)).is_err());
+        assert!(verify(ALICE, 2, None, "passed", None).is_err());
+        store
+            .put_workflow_artifact(
+                "tenant-1",
+                "job-1",
+                "art-1",
+                "b",
+                "report.txt",
+                evidence,
+                &digest,
+                900,
+                150,
+                "evt-art",
+                "worker:one",
+            )
+            .unwrap();
+        // The worker cannot judge its own work, in either direction, but may say that nothing was checked.
+        assert!(verify(WORKER, 3, None, "passed", Some(&digest)).is_err());
+        assert!(verify(WORKER, 4, Some("a"), "failed", None).is_err());
+        verify(WORKER, 5, None, "not_run", None).unwrap();
+        assert_eq!(run_status(&store), "verifying");
+        // A failed task blocks the run until it has passed.
+        verify(ALICE, 6, Some("b"), "failed", None).unwrap();
+        assert!(verify(ALICE, 7, None, "passed", Some(&digest)).is_err());
+        verify(ALICE, 8, Some("b"), "passed", Some(&digest)).unwrap();
+        verify(ALICE, 9, None, "passed", Some(&digest)).unwrap();
+        assert_eq!(run_status(&store), "succeeded");
+        assert_eq!(
+            store
+                .list_workflow_events("tenant-1", "job-1", 0, 100)
+                .unwrap()
+                .last()
+                .unwrap()
+                .event_type,
+            "job.succeeded"
+        );
+        // Unfinished work cannot pass.
+        let fresh = NexusStore::open_in_memory().unwrap();
+        fresh.create_workflow_run(&sample_run()).unwrap();
+        assert!(fresh
+            .record_workflow_verification(
+                OPERATOR,
+                "tenant-1",
+                "job-1",
+                "ver-1",
+                Some("a"),
+                "passed",
+                "",
+                None,
+                "evt-v1",
+                160
+            )
+            .is_err());
+    }
+
+    #[test]
+    fn a_failed_task_ends_the_run_and_stops_the_rest() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let one = ids(1);
+        store
+            .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
+            .unwrap();
+        // An error code with a line break would write its own lines into a log.
+        let fail = |code: &str, event: &str| {
+            store.complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                false,
+                Some(code),
+                150,
+                event,
+            )
+        };
+        assert!(fail("oom\nfake", "evt-d0").is_err());
+        assert!(fail(&"x".repeat(MAX_ATTEMPT_ERROR_CODE_BYTES + 1), "evt-d1").is_err());
+        assert!(fail("oom", "evt-d2").unwrap());
+        assert_eq!(run_status(&store), "failed");
+        assert_eq!(task_status(&store, "b"), "cancelled");
+        assert!(store
+            .cancel_workflow_run("tenant-1", "job-1", "evt-x", "user:alice", 160)
+            .unwrap()
+            .is_none());
+    }
+
+    #[test]
+    fn callers_cannot_take_the_ledgers_own_event_ids() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        assert!(store
+            .append_workflow_event(
+                "tenant-1",
+                "job-1",
+                "srv:0000",
+                "job.validating",
+                "system",
+                100,
+                "{}"
+            )
+            .is_err());
+        let own = (
+            "att-1".to_string(),
+            "lease-1".to_string(),
+            "srv:1".to_string(),
+        );
+        assert!(store
+            .claim_workflow_task(WORKER, &claim("a", &own, None, 100, 200))
+            .is_err());
+        let mut run = sample_run();
+        run.job_id = "srv:job".into();
+        assert!(store.create_workflow_run(&run).is_err());
+    }
+
+    /// A ledger from before `principal` existed keeps working, and its open leases can only run out.
+    #[test]
+    fn an_old_ledger_gets_the_principal_column() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let one = ids(1);
+        store
+            .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
+            .unwrap();
+        store
+            .lock_conn()
+            .execute_batch("ALTER TABLE workflow_attempts DROP COLUMN principal")
+            .unwrap();
+        assert!(!store
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                150,
+                300,
+                "evt-r1"
+            )
+            .unwrap());
+        assert_eq!(store.expire_stale_workflow_leases(200).unwrap(), 1);
+        assert_eq!(task_status(&store, "a"), "ready");
     }
 }

@@ -99,6 +99,19 @@ containers use an embedded fit model card when one is present and verifies (`bas
 its checks, an `.nxm` with no `.nexus` payload and unreadable files use the file or folder size with KV 0
 (`basis: file-size`). Errors: 400 bad name or `ctx` outside 1..=1,048,576; 404 not listed (or route off).
 
+### 2e. Why two places can give different answers for the same model
+
+Four places answer "does this model fit". They ask different questions, so their numbers differ:
+
+| Where | Question | Memory needed | Limit |
+|---|---|---|---|
+| `GET /v1/nexus/fit` and the badge in Discover (`fit_facts.rs`, `hub::fit_verdict`) | Does it fit next to the programs open now? | weights x 1.10 + chat memory (KV) + 256 MiB | 70 % (`fits`) and 85 % (`tight`) of the memory that is **free now** |
+| `nexus-fit MODEL...` | Does it fit now, and is it fast enough? | the same | 85 % of the memory that is free now; `--floor-tps` 8 tokens per second marks a fitting model as slow |
+| `nexus-fit --recommend` (`fit_recommend.rs`) | Which of my models should I use? | from the model cards | `--ram-gb`, else half of the memory; `--floor-tps` 5 tokens per second, reached with a probability of 0.9 |
+| Model details (`lineage_and_fit.rs` in `nexus-detect`, `/nexus/models/explain` and `/nexus/models/fit`) | Could this computer run it, if need be with weights read from the drive? | weights + chat memory (KV) + the larger of 128 MiB and 1/12 of the weights | 85 % of the memory that is free now (and 90 % of the graphics memory, when its size is known; the server does not pass one); up to 115 % counts as "needs offload", above that as "too large" |
+
+All of them are estimates from the file header; none loads the model.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |

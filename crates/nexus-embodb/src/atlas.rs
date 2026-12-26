@@ -10,7 +10,8 @@
 //! - an accessibility tree ([`UiNode`], e.g. Windows UI Automation, macOS AX, AT-SPI, DOM): SHA-256 over a
 //!   canonical walk of roles and *hashed, number-masked* names; or
 //! - a grayscale frame for apps with no tree (games, canvases, remote desktops): a 64-bit difference hash
-//!   (dHash). A frame within `hamming_radius` bits of a known state of the same app *is* that state.
+//!   (dHash). A frame within `hamming_radius` bits of a known state of the same app *is* that state. Status: this
+//!   second way ([`Atlas::observe_pixels`]) is a library function; the commands and MCP tools take trees only.
 //!
 //! Inputs and trust boundaries: trees, frames, actions and labels come from an agent or a model
 //! (untrusted). The atlas never acts on the computer; it only remembers and plans.

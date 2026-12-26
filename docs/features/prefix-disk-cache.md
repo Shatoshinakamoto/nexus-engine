@@ -123,7 +123,7 @@ No new crate: `sha2` and `serde_json`, already pinned in the workspace; std othe
 
 | Symptom | Cause and fix |
 |---|---|
-| `prefix_disk` is `null` in `/api/ps` | `NEXUS_PREFIX_DISK_DIR` unset or empty, the RAM prefix cache is off, or the `p2p-ai` profile |
+| `prefix_disk` is `null` in `/api/ps` | `NEXUS_PREFIX_DISK_DIR` unset or empty, the RAM prefix cache is off, the `p2p-ai` profile, or [zero-retention ephemeral mode](nexus-runtime.md#zero-retention-ephemeral-mode), which keeps both off whatever the variables say |
 | `writes` stays 0 | The prefix was not reused yet (default admission), is shorter than `NEXUS_PREFIX_DISK_MIN_TOKENS`, or the daily budget is used (`skipped_budget`) |
 | `rejected` grows | Files failed their hash or first-page check (damaged, or the model changed in a way the key did not see); they are deleted and the request runs cold |
 | Folder refused at start (`cannot restrict the prefix folder` / symlink) | It is a symlink, or its permissions cannot be set to owner-only (on Unix: a folder owned by another user); use a plain folder of your own |

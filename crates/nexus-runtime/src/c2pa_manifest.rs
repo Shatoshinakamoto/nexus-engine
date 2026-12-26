@@ -20,9 +20,10 @@
 //   - NIST SC-13 / CWE-327: signing via c2pa-rs (the Content Authenticity
 //     Initiative's reference SDK) with ECDSA P-256 / SHA-256 (ES256); no home-made
 //     crypto. Keys come from the operating system's random source (ring via rcgen).
-//   - NIST SC-12 / CWE-732: the private key file is written with mode 0600 in an
-//     owner-only folder, created atomically (temp folder + rename), never logged,
-//     never returned by a route. Only the certificate chain is public.
+//   - NIST SC-12 / CWE-732: the private key file is readable by its owner only (mode
+//     0600 on Unix, a DACL for the current user on Windows) in an owner-only folder,
+//     created atomically (temp folder + rename), never logged, never returned by a
+//     route. Only the certificate chain is public.
 //   - CWE-295: the certificate is a LOCAL installation identity (own root + end
 //     entity with the C2PA-required key usage digitalSignature and EKU
 //     emailProtection). Validators therefore report it as untrusted
@@ -156,7 +157,7 @@ mod imp {
 
     /// Loads the installation identity, creating it on first use.
     ///
-    /// Security: the folder is created under a temporary name with the key written 0600,
+    /// Security: the folder is created under a temporary name with the key readable by its owner only,
     /// then renamed into place, so a reader never sees a half-written key and two first
     /// outputs at once agree on one identity (the loser's rename fails and it re-reads).
     pub fn load_or_create(models_dir: &Path) -> Result<(Vec<u8>, Vec<u8>), &'static str> {
@@ -176,6 +177,12 @@ mod imp {
         getrandom_fill(&mut tag)?;
         let tmp = parent.join(format!(".c2pa-new-{}", hex8(&tag)));
         std::fs::create_dir(&tmp).map_err(|_| "c2pa-identity-failed")?;
+        // SECURITY: the new folder is owner-only before anything is written into it, on Unix (0700) and on Windows
+        // (one ACE for the current user), and keeps that when it is renamed into place (CWE-732).
+        if crate::key_file::lock_new_dir(&tmp, false).is_err() {
+            let _ = std::fs::remove_dir_all(&tmp);
+            return Err("c2pa-identity-failed");
+        }
         let (chain, key) = match make_identity() {
             Ok(v) => v,
             Err(e) => {
@@ -185,13 +192,7 @@ mod imp {
         };
         let write = || -> std::io::Result<()> {
             std::fs::write(tmp.join("chain.pem"), chain.as_bytes())?;
-            write_private(&tmp.join("key.pem"), key.as_bytes())?;
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o700))?;
-            }
-            Ok(())
+            write_private(&tmp.join("key.pem"), key.as_bytes())
         };
         if write().is_err() {
             let _ = std::fs::remove_dir_all(&tmp);
@@ -215,18 +216,11 @@ mod imp {
         b.iter().map(|x| format!("{x:02x}")).collect()
     }
 
-    /// Writes a private key readable by the owner only (0600 on Unix; created new, never
-    /// following an existing file, CWE-59).
+    /// Writes a private key readable by the owner only (0600 on Unix, a DACL for the current user on
+    /// Windows; created new, never following an existing file, CWE-59, CWE-732).
     fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         use std::io::Write;
-        let mut o = std::fs::OpenOptions::new();
-        o.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            o.mode(0o600);
-        }
-        let mut f = o.open(path)?;
+        let mut f = crate::key_file::create_private(path).map_err(std::io::Error::other)?;
         f.write_all(bytes)?;
         f.sync_all()
     }

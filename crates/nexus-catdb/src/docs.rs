@@ -22,9 +22,12 @@
 //! - CWE-209/CWE-532: only a sanitised refusal code (`docconv-...`, `[a-z0-9:=,>_-]`) leaves a failed conversion;
 //!   the converter's other output (which may echo document text) is dropped. The environment is cleared so no
 //!   secret in this process's environment reaches the converter (CWE-214).
+//! - CWE-377/CWE-459: on Windows the converter gets a new, owner-only temporary folder for the call (`TEMP`, `TMP`),
+//!   which is removed after it. Without these two names a program there falls back to the Windows folder, where a
+//!   normal user cannot write, so its sandbox could not be prepared and no document was read.
 //! - CWE-20: format labels are an allow-list ([`LABELS`]), the same list as the helper's.
 //!
-//! Dependencies: std only (plus this crate's `db` and `chunk`).
+//! Dependencies: std, this crate's `db` and `chunk`; on Windows also `ring` (random folder name) and `winacl`.
 
 use std::ffi::OsStr;
 use std::io::{Read, Write};
@@ -91,6 +94,53 @@ pub fn safe_code(code: &str) -> String {
     c.to_string()
 }
 
+/// A new, empty folder for the temporary files of one conversion. Dropping it removes the folder.
+/// Compiled for tests on every system, so the rules below are checked there too; only Windows uses it.
+#[cfg(any(windows, test))]
+struct CallTemp(PathBuf);
+
+#[cfg(any(windows, test))]
+impl CallTemp {
+    /// Makes the folder in this user's temporary folder.
+    ///
+    /// # Errors
+    /// No random bytes, or the folder cannot be made or closed to others. The caller then starts nothing.
+    fn create() -> std::io::Result<Self> {
+        use ring::rand::SecureRandom;
+        let mut random = [0u8; 16];
+        ring::rand::SystemRandom::new()
+            .fill(&mut random)
+            .map_err(|_| std::io::Error::other("no random bytes"))?;
+        let dir = std::env::temp_dir().join(format!("nexus-docconv-call-{}", hex::encode(random)));
+        // SECURITY: a random name, and creating fails when the name exists, so a folder or link that somebody
+        // planted is never used (CWE-377, CWE-59); only this user may open it (CWE-732).
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
+        }
+        #[cfg(not(unix))]
+        std::fs::create_dir(&dir)?;
+        let made = Self(dir);
+        #[cfg(windows)]
+        crate::winacl::restrict_dir_to_owner(&made.0)?;
+        Ok(made)
+    }
+}
+
+#[cfg(any(windows, test))]
+impl Drop for CallTemp {
+    fn drop(&mut self) {
+        // A program that was just ended can hold a file for a moment on Windows, so this tries a few times.
+        for _ in 0..5 {
+            if std::fs::remove_dir_all(&self.0).is_ok() || !self.0.exists() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+}
+
 /// Runs the `nexus-docconv` program as a converter (for tools without a runtime).
 #[derive(Clone, Debug)]
 pub struct ExternalConverter {
@@ -140,8 +190,8 @@ impl ExternalConverter {
     /// refusal code (for example `docconv-needs-ocr:pages=1-3` or `docconv-unavailable:platform`).
     ///
     /// # Security
-    /// Fixed argv, cleared environment, capped streams, killed on timeout; only a sanitised code leaves a
-    /// failure (see the module header).
+    /// Fixed argv, cleared environment, capped streams, killed on timeout, on Windows a temporary folder of its own;
+    /// only a sanitised code leaves a failure (see the module header).
     pub fn convert(&self, bytes: &[u8], label: &str) -> Result<String, String> {
         let label =
             canonical_label(label).ok_or_else(|| "docconv-unsupported-format".to_string())?;
@@ -151,6 +201,9 @@ impl ExternalConverter {
         if bytes.len() > MAX_DOC_INPUT_BYTES {
             return Err("docconv-too-large".into());
         }
+        // Removed when this function returns, after the converter has ended.
+        #[cfg(windows)]
+        let temp = CallTemp::create().map_err(|_| "docconv-unavailable".to_string())?;
         let mut cmd = Command::new(&self.bin);
         // SECURITY: fixed argument vector, no shell (CWE-78); the converter's own timeout is the same limit.
         cmd.args([
@@ -166,9 +219,14 @@ impl ExternalConverter {
         // SECURITY: nothing from this process's environment (keys, tokens) reaches the converter (CWE-214).
         .env_clear();
         #[cfg(windows)]
-        if let Some(root) = std::env::var_os("SystemRoot") {
-            // Windows programs need SystemRoot to start; it carries no secret.
-            cmd.env("SystemRoot", root);
+        {
+            if let Some(root) = std::env::var_os("SystemRoot") {
+                // Windows programs need SystemRoot to start; it carries no secret.
+                cmd.env("SystemRoot", root);
+            }
+            // SECURITY: the folder of this call only, never the person's own TEMP (CWE-377). The converter prepares
+            // its sandbox in it.
+            cmd.env("TEMP", &temp.0).env("TMP", &temp.0);
         }
         let mut child = cmd.spawn().map_err(|_| "docconv-unavailable".to_string())?;
         let mut stdin = child
@@ -433,6 +491,66 @@ mod tests {
             c.convert(b"x", "exe"),
             Err("docconv-unsupported-format".into())
         );
+    }
+
+    /// Every call gets another folder, nobody else can open it, and it goes away with its content.
+    #[test]
+    fn the_temporary_folder_of_a_call_is_new_and_removed() {
+        let (a, b) = (CallTemp::create().unwrap(), CallTemp::create().unwrap());
+        assert_ne!(a.0, b.0);
+        let dir = a.0.clone();
+        assert!(dir.starts_with(std::env::temp_dir()));
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&dir).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o700);
+        }
+        std::fs::create_dir(dir.join("run")).unwrap();
+        std::fs::write(dir.join("run").join("left.txt"), "x").unwrap();
+        drop(a);
+        assert!(!dir.exists());
+        assert!(b.0.is_dir(), "the folder of another call stays");
+    }
+
+    /// What a converter sees on Windows: its own folder in `TEMP` and `TMP`, nothing of the person's environment,
+    /// and the folder is gone after the call. The stand-in prints only folder names, so the user's name in the path
+    /// cannot get into a message. On Linux and macOS the converter gets no such variables; there `/tmp` works.
+    #[cfg(windows)]
+    #[test]
+    fn a_converter_gets_a_temporary_folder_of_its_own() {
+        let d = std::env::temp_dir().join(format!("nexus-docconv-env-{}", rand_suffix()));
+        std::fs::create_dir_all(&d).unwrap();
+        let fake = d.join("fake-docconv.cmd");
+        std::fs::write(
+            &fake,
+            "@echo off\r\n\
+             if not defined TEMP exit /b 3\r\n\
+             echo x> \"%TEMP%\\left.txt\"\r\n\
+             if exist \"%TMP%\\left.txt\" echo WRITABLE\r\n\
+             if defined USERPROFILE echo LEAKED\r\n\
+             for %%I in (\"%TEMP%\") do echo NAME %%~nxI\r\n",
+        )
+        .unwrap();
+        let c = ExternalConverter::new(fake, Duration::from_secs(20));
+        let names: Vec<String> = (0..2)
+            .map(|_| {
+                let out = c.convert(b"%PDF-1.4", "pdf").expect("the stand-in ran");
+                assert!(out.contains("WRITABLE") && !out.contains("LEAKED"), "{out}");
+                let name = out
+                    .lines()
+                    .find_map(|l| l.trim().strip_prefix("NAME "))
+                    .expect("a folder name");
+                name.to_string()
+            })
+            .collect();
+        assert_ne!(names[0], names[1], "each call has its own folder");
+        for n in &names {
+            assert!(n.starts_with("nexus-docconv-call-"), "{n}");
+            assert!(!std::env::temp_dir().join(n).exists(), "{n} was left");
+        }
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

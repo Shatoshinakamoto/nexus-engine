@@ -120,6 +120,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fsutil::test_os::abs;
 
     #[test]
     fn switch_must_be_absolute() {
@@ -129,11 +130,16 @@ mod tests {
         );
         assert_eq!(data_dir_from_args(["app", "--nexus-data-dir="]), None);
         assert_eq!(data_dir_from_args(["app"]), None);
-        #[cfg(unix)]
+        // `/tmp/a/../b` on Linux and macOS, `C:\tmp\a\..\b` on Windows.
+        let switch = format!("--nexus-data-dir={}", abs("/tmp/a/../b"));
         assert_eq!(
-            data_dir_from_args(["app", "--nexus-data-dir=/tmp/a/../b"]),
-            Some(PathBuf::from("/tmp/b"))
+            data_dir_from_args(["app", switch.as_str()]),
+            Some(PathBuf::from(abs("/tmp/b")))
         );
+        // On Windows a path without a drive letter depends on the current drive, so it is not absolute there.
+        if cfg!(windows) {
+            assert_eq!(data_dir_from_args(["app", "--nexus-data-dir=/tmp/b"]), None);
+        }
     }
 
     #[test]

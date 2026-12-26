@@ -723,7 +723,7 @@ mod gpu {
         }
 
         // Every other kernel runs on the CPU of this process today: the
-        // wgpu 0.20 WGSL layer only has a Q8_0 matvec kernel, and the
+        // wgpu WGSL layer only has a Q8_0 matvec kernel, and the
         // CubeCL layer only adds an attention kernel (no F16/Q4/ternary
         // yet), so the honest capability report above says Q8_0 only and
         // the methods below forward to `CpuBackend` so the trait still

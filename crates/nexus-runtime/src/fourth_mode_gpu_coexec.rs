@@ -138,7 +138,7 @@ fn open_ctx() -> Result<Ctx> {
         .ok_or_else(|| {
             // FM-PC-GPU-2 (2026-12-20): name what each backend listed so a PC run shows why nothing qualified.
             bad(format!(
-                "no hardware GPU adapter (software rasterizers are never used, GS-6); listed: {}",
+                "no hardware GPU adapter (software rasterizers are never used); listed: {}",
                 gpu_safety::adapter_report()
             ))
         })?;

@@ -112,7 +112,7 @@ category and a fingerprint (SHA-256) of the text. Your backups are not touched.
 | The same 300 errors after a repair | Windows PC | All 12 hints were right, but 93.5 % of the possible matches were missed. Such hints are off by default. [Run](repo:HistoryTest/runs/2026-12-12_134342Z_catdb_7f2411c/RUN.md) |
 | Learn a public repository's pages | Windows PC | 16 pages. A second request fetched nothing, private addresses were refused. [Run](repo:HistoryTest/runs/2026-12-12_134352Z_sitelearn_6ef782c/RUN.md) |
 | Learn a site into an NXDB store, then forget it | Windows PC | 15 pages, store empty afterwards. The desktop part was not tried. [Run](repo:HistoryTest/runs/2026-12-20_080347Z_sitelearn-nxdb_5413904/RUN.md) |
-| Category database in both chat routes: automatic, switched off, named, unknown name, damaged settings file | Cloud, small test model | Each case did what this page says. [Run](repo:HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) |
+| Category database in both chat routes: automatic, switched off, named, unknown name, damaged settings file | Cloud, tiny artificial model | Each case did what this page says. [Run](repo:HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) |
 | Ask about that site, then something unrelated | Windows PC | Correct answer with its source, no source for the unrelated question. [Run](repo:HistoryTest/runs/2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96/RUN.md) |
 
 :::honest What does not work yet
@@ -124,7 +124,9 @@ category and a fingerprint (SHA-256) of the text. Your backups are not touched.
   NXDB store refused it.
 - **Learned code does not reach your chats.** You search it with a command. No archived run shows a real repository
   being fetched, and passwords inside code are stored too.
-- **Word, Excel and PDF files** can be taught only on 64-bit Linux. Text and Markdown work everywhere.
+- **Word, Excel and PDF files** need a separate document reader that you build yourself. It works on 64-bit Linux. The
+  newest source also has a Windows version, which no archived run covers yet. Text and Markdown work everywhere. See
+  [Documents and the notebook](documents-and-notebook.html).
 - **Learning is not training.** No model is changed. See [Network training](network-training.html).
 :::
 
@@ -162,5 +164,5 @@ nexus-codeingest search "parse config" --db code.db --lang Rust --target-license
 
 All settings: [`catdb.json`](doc:docs/configuration/catdb-json.md),
 [`nxdb.json`](doc:docs/configuration/nxdb-json.md) and
-[`sitelearn.json`](doc:docs/configuration/sitelearn-json.md). See also
-[Documents and the notebook](documents-and-notebook.html).
+[`sitelearn.json`](doc:docs/configuration/sitelearn-json.md). For a searchable list of free
+books, courses and data sets that you could teach, see [free knowledge sources](open-knowledge.html).
