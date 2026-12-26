@@ -1,7 +1,8 @@
 # Native SDXL text-to-image (PRC-20)
 
 Status: built 2026-12-12, **opt-in** (`NEXUS_SDXL=1`). Roadmap row PRC-20 in
-[`../roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md`](../roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md).
+[`../roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md`](../roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md). For 1,024 pixels in a
+fraction of the time see [native Sana-Sprint](native-sana.md) (two steps, no negative prompt).
 
 ## 1. Overview
 

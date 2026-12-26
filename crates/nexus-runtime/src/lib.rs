@@ -332,6 +332,8 @@ pub mod hub_lookup;
 pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
+/// LTX-E31 (2026-12-22): native Sana-Sprint, a two-step diffusion transformer; opt-in, not in the default route.
+pub mod image_diffusion_sana;
 pub mod image_diffusion_sd;
 /// PRC-20 (2026-12-12): native SDXL (NEXUS-owned U-Net with the text_time add-embedding); opt-in, not in the default route.
 pub mod image_diffusion_sdxl;
@@ -389,9 +391,15 @@ pub mod fit_route_http;
 pub mod media_plan;
 // Read-only `POST /v1/nexus/media/plan`; 404 unless NEXUS_MEDIA_PLAN_ROUTE=1.
 pub mod media_plan_route;
+// LTX-E12, LTX-E14 (opt-in, NEXUS_MEDIA_STUDIO=1, 2026-12-26): recipes as data, and numbered jobs for an assistant.
+// Remove these lines, the two files and their routes to drop them.
+pub mod media_recipes;
+pub mod media_turn;
 // LTX-E30 (opt-in, 2026-12-22): the planner around a real SD-Turbo job; off unless NEXUS_MEDIA_PLAN_HOOK is set.
 // Remove this line, media_plan_hook.rs and its one branch in image_produce.rs to drop it.
 pub mod media_plan_hook;
+// LTX-E6 (opt-in with the hook, 2026-12-26): idle engines make room before a picture is refused.
+pub mod media_room;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
 pub mod kv_attention;

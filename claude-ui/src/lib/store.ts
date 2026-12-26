@@ -123,6 +123,10 @@ export interface AppState {
   vaultAvailable: boolean;
   /** NTI-96: an "Add to NEXUS" link the OS opened the app with, waiting for the Local connectors card to read it. */
   pendingLink: string | null;
+  /** LTX-D1: the recipe a `nexus://studio/<recipe>` link names, until Studio has preselected it. */
+  studioRecipe: string | null;
+  /** LTX-D2: pictures from Studio for the next chat message; Chat takes them when it opens. */
+  chatPictures: import("./images").AttachedImage[];
   /** NTI-125: a Connection a Discover Cloud row asked to prefill; the Connections page reads it once. */
   pendingConnection: { name: string; baseUrl: string; keyName: string; model?: string } | null;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
@@ -168,6 +172,8 @@ let state: AppState = {
   sidebarCollapsed: typeof window === "undefined" ? false : readCollapsed(),
   vaultAvailable: true,
   pendingLink: null,
+  studioRecipe: null,
+  chatPictures: [],
   pendingConnection: null,
   routeQuery: null,
   setupOpen: false,

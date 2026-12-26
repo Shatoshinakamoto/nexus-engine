@@ -858,6 +858,96 @@ pub fn is_multimodal_tower_tensor(raw: &str) -> bool {
     PREFIXES.iter().any(|p| raw.starts_with(p))
 }
 
+/// The model family a safetensors folder names (`config.json` `model_type`, else the file's own metadata), in
+/// lower case. Hugging Face's `gemma2` is the only family whose tensors need [`gemma2_safetensors_name`].
+pub(crate) fn safetensors_family(st: &SafetensorsModel) -> Option<String> {
+    st.config_json
+        .as_ref()
+        .and_then(|c| c.get("model_type"))
+        .and_then(|v| v.as_str())
+        .or_else(|| st.metadata.get("architecture").map(String::as_str))
+        .map(str::to_lowercase)
+}
+
+/// The GGUF name of a Gemma 2 tensor from a Hugging Face checkpoint (LTX-E31, closes MA-23 for Gemma 2).
+///
+/// Gemma 2 has four norms per layer, and `post_attention_layernorm` is the one AFTER attention, while in every other
+/// family that name means the norm before the feed-forward part. A checkpoint of the bare text model (without the
+/// chat head) also has no `model.` prefix. Names this function does not know are returned as they are, so the
+/// unmapped-tensor check still refuses them (CWE-754).
+pub(crate) fn gemma2_safetensors_name(raw: &str) -> String {
+    let name = raw.strip_prefix("model.").unwrap_or(raw);
+    match name {
+        "embed_tokens.weight" => return "token_embd.weight".into(),
+        "norm.weight" => return "output_norm.weight".into(),
+        _ => {}
+    }
+    let layer = name
+        .strip_prefix("layers.")
+        .and_then(|rest| rest.split_once('.'))
+        .filter(|(i, _)| i.parse::<usize>().is_ok());
+    let tail = match layer.map(|(_, tail)| tail) {
+        Some("post_attention_layernorm.weight") => "post_attention_norm.weight",
+        Some("pre_feedforward_layernorm.weight") => "ffn_norm.weight",
+        Some("post_feedforward_layernorm.weight") => "post_ffw_norm.weight",
+        Some(_) => return name.into(),
+        None => return raw.into(),
+    };
+    let index = layer.map_or("", |(i, _)| i);
+    format!("blk.{index}.{tail}")
+}
+
+/// What a Gemma 2 checkpoint needs beyond the shared geometry; the values of [`gguf_variant`] for `gemma2`, read
+/// from `config.json`.
+///
+/// # Security
+/// CWE-20 / CWE-754: another activation than the one the native graph has, or a scale that is not a positive
+/// number, is refused instead of being replaced by a default.
+fn gemma2_safetensors_variant(
+    cfg: &serde_json::Value,
+    hidden: usize,
+    head_dim: usize,
+    ctx: usize,
+) -> Result<ArchVariant> {
+    let activation = cfg
+        .get("hidden_activation")
+        .or_else(|| cfg.get("hidden_act"))
+        .and_then(|v| v.as_str());
+    if !matches!(activation, Some("gelu_pytorch_tanh")) {
+        return fmt_err("gemma2 config.json: hidden_activation must be gelu_pytorch_tanh");
+    }
+    // A cap may be absent or null (none), but a number must be usable.
+    let positive = |key: &str| -> Result<Option<f32>> {
+        match cfg.get(key) {
+            None | Some(serde_json::Value::Null) => Ok(None),
+            Some(v) => match v.as_f64() {
+                Some(x) if x.is_finite() && x > 0.0 => Ok(Some(x as f32)),
+                _ => fmt_err(format!(
+                    "gemma2 config.json: {key} must be a positive number"
+                )),
+            },
+        }
+    };
+    let window = cfg
+        .get("sliding_window")
+        .and_then(|v| v.as_u64())
+        .and_then(|w| usize::try_from(w).ok())
+        .filter(|&w| w > 0 && w < ctx);
+    Ok(ArchVariant {
+        embed_scale: Some((hidden as f32).sqrt()),
+        ffn_activation: Some("gelu_tanh".into()),
+        attn_softcap: positive("attn_logit_softcapping")?,
+        final_softcap: positive("final_logit_softcapping")?,
+        sliding_window: window,
+        sliding_window_pattern: window.map(|_| 2),
+        // Only the 27B model divides by another number than the head size.
+        attn_scale: positive("query_pre_attn_scalar")?
+            .filter(|q| *q != head_dim as f32)
+            .map(|q| 1.0 / q.sqrt()),
+        ..ArchVariant::default()
+    })
+}
+
 /// Checks the tensors of a source file for unmapped layer tensors. Refuses (fail closed) unless
 /// `NEXUS_ALLOW_UNMAPPED_TENSORS=1`, in which case it warns on stderr and continues (the output is then NOT
 /// equivalent to the source). `names` are raw source tensor names.
@@ -2916,8 +3006,14 @@ pub fn classify_safetensors(
     let mut inferred_ssm_d_state = None;
     let mut inferred_ssm_dt_rank = None;
 
+    let declared_family = safetensors_family(st);
+    let gemma2 = declared_family.as_deref() == Some("gemma2");
     for t in &st.tensors {
-        let (canon, layer_role) = canonicalize_tensor_name(&t.name);
+        let (canon, layer_role) = if gemma2 {
+            canonicalize_tensor_name(&gemma2_safetensors_name(&t.name))
+        } else {
+            canonicalize_tensor_name(&t.name)
+        };
         if canon == "token_embd.weight" && t.shape.len() == 2 {
             inferred_vocab = t.shape[0];
             inferred_hidden = t.shape[1];
@@ -2967,21 +3063,16 @@ pub fn classify_safetensors(
         false,
     );
 
-    let family = cfg
-        .and_then(|c| c.get("model_type"))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_lowercase())
-        .or_else(|| st.metadata.get("architecture").map(|s| s.to_lowercase()))
-        .unwrap_or_else(|| match kind {
-            ModelArchitectureKind::DenseTransformer => "llama".to_string(),
-            ModelArchitectureKind::SparseMoe => "mixtral".to_string(),
-            ModelArchitectureKind::MambaSsm => "mamba".to_string(),
-            ModelArchitectureKind::HybridAttentionSsm => "jamba".to_string(),
-        });
+    let family = declared_family.unwrap_or_else(|| match kind {
+        ModelArchitectureKind::DenseTransformer => "llama".to_string(),
+        ModelArchitectureKind::SparseMoe => "mixtral".to_string(),
+        ModelArchitectureKind::MambaSsm => "mamba".to_string(),
+        ModelArchitectureKind::HybridAttentionSsm => "jamba".to_string(),
+    });
     // SECURITY: fail closed (CWE-754, mock audit MA-23). Hugging Face Gemma checkpoints store RMSNorm weights as `w`
-    // (the model computes `1 + w`), scale the embedding and use GeGLU; the GGUF converter folds the `+ 1` in, the
-    // safetensors path does not yet, so a Gemma safetensors model would compile to a model that writes nonsense.
-    if family.starts_with("gemma") {
+    // (the model computes `1 + w`), scale the embedding and use GeGLU. Gemma 2 is handled (names above, variant below,
+    // `1 + w` in the compiler); the other generations would compile to a model that writes nonsense.
+    if family.starts_with("gemma") && !gemma2 {
         return Err(Error::Unsupported(format!(
             "architecture '{family}' from safetensors is not supported yet (its norms and embedding need Gemma \
              semantics the safetensors path does not apply); convert the GGUF build of the model instead"
@@ -3037,6 +3128,11 @@ pub fn classify_safetensors(
         .and_then(|c| c.get("tie_word_embeddings"))
         .and_then(|v| v.as_bool())
         .unwrap_or(!has_output_weight);
+    let variant = match cfg {
+        Some(cfg) if gemma2 => gemma2_safetensors_variant(cfg, hidden_size, head_dim, max_seq_len)?,
+        _ if gemma2 => return fmt_err("a gemma2 safetensors model needs its config.json"),
+        _ => ArchVariant::default(),
+    };
 
     let config = ArchitectureConfig {
         kind,
@@ -3059,7 +3155,7 @@ pub fn classify_safetensors(
         ssm_d_conv,
         ssm_d_state,
         ssm_dt_rank,
-        variant: ArchVariant::default(),
+        variant,
     };
 
     Ok((config, layers))

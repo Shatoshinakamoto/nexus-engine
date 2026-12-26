@@ -335,6 +335,15 @@ export const RUNTIME_ACTIONS = [
   "musicStart",
   "speechStart",
   "imageStart",
+  // Studio recipes and the memory plan (LTX-D1, LTX-E7): list, queue one job, read a turn, price a size.
+  "mediaRecipes",
+  "mediaTurnQueue",
+  "mediaTurnGet",
+  "mediaPlan",
+  "generatorsGet",
+  // Studio's stored files (LTX-D2): the list, and one file as `{media_type, base64}`.
+  "outputsList",
+  "outputGet",
   "tasksList",
   "taskGet",
   "taskCancel",
@@ -843,6 +852,8 @@ export type BridgeEvent =
   | { type: "navigate"; view: string }
   /** NTI-96: the OS opened a nexus://add_mcp link (already shape-checked by the shell; never saved by this). */
   | { type: "link"; kind: "addMcp"; link: string }
+  /** LTX-D1: the OS opened a nexus://studio/<recipe> link (shape-checked by the shell; it only preselects). */
+  | { type: "link"; kind: "studio"; link: string }
   | { type: "pull"; progress: PullProgress }
   /** Files or folders dropped on the window, already validated by the shell. */
   | { type: "drop"; result: IntakeResult }

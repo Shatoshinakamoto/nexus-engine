@@ -1185,6 +1185,13 @@ export function createMockBridge(): Bridge {
       case "musicStart":
       case "speechStart":
       case "imageStart":
+      case "mediaRecipes":
+      case "mediaTurnQueue":
+      case "mediaTurnGet":
+      case "mediaPlan":
+      case "generatorsGet":
+      case "outputsList":
+      case "outputGet":
       case "taskGet":
       case "taskCancel":
         return { ok: false, error: "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };

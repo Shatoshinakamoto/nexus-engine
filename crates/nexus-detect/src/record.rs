@@ -477,8 +477,10 @@ pub struct Vocabulary {
     pub(crate) roles: BTreeSet<String>,
     pub(crate) architectures: BTreeSet<String>,
     pub(crate) base_groups: BTreeSet<String>,
-    /// Lower-cased licence id or SPDX id -> (licence id, flags).
+    /// Lower-cased licence id, SPDX id or alias -> (licence id, flags).
     pub(crate) licenses: BTreeMap<String, (String, Vec<String>)>,
+    /// Licence id -> one sentence a person must see before they accept it (revenue or user limits, LTX-E26).
+    pub(crate) licence_notices: BTreeMap<String, String>,
 }
 
 const MODALITIES: [&str; 15] = [
@@ -529,6 +531,7 @@ impl Vocabulary {
         let mut tasks = ids(&hf, "tasks")?;
         tasks.extend(ids(&hf, "nx_extensions")?);
         let mut lic = BTreeMap::new();
+        let mut licence_notices = BTreeMap::new();
         for l in lf
             .get("licenses")
             .and_then(|a| a.as_array())
@@ -549,7 +552,28 @@ impl Vocabulary {
                 .unwrap_or_default();
             lic.insert(id.to_ascii_lowercase(), (id.to_string(), flags.clone()));
             if let Some(spdx) = l.get("spdx").and_then(|s| s.as_str()) {
-                lic.insert(spdx.to_ascii_lowercase(), (id.to_string(), flags));
+                lic.insert(spdx.to_ascii_lowercase(), (id.to_string(), flags.clone()));
+            }
+            // LTX-E26: the names model hubs use for the same licence (`license_name:` on a card).
+            for alias in l
+                .get("aliases")
+                .and_then(|a| a.as_array())
+                .into_iter()
+                .flatten()
+                .filter_map(|a| a.as_str())
+            {
+                // SECURITY: an alias may never take over a name that already means another licence (CWE-863).
+                if lic
+                    .insert(alias.to_ascii_lowercase(), (id.to_string(), flags.clone()))
+                    .is_some_and(|(old, _)| old != id)
+                {
+                    return Err(DetectError::Registry(format!(
+                        "licence alias used twice: {alias}"
+                    )));
+                }
+            }
+            if let Some(n) = l.get("notice").and_then(|n| n.as_str()) {
+                licence_notices.insert(id.to_string(), n.to_string());
             }
         }
         Ok(Self {
@@ -564,7 +588,14 @@ impl Vocabulary {
             architectures: ids(&lf, "architectures")?,
             base_groups: ids(&lf, "base_groups")?,
             licenses: lic,
+            licence_notices,
         })
+    }
+
+    /// The sentence a person must see before accepting `licence` (a registry id), when the licence has a limit
+    /// that its flags do not show: a revenue or user threshold (LTX-E26). First-party text, safe to display.
+    pub fn licence_notice(&self, licence: &str) -> Option<&str> {
+        self.licence_notices.get(licence).map(String::as_str)
     }
 
     /// Every role id in the registry (`UNX-TAX-03`), for table validation.
