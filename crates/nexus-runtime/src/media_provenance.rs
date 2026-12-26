@@ -541,12 +541,17 @@ fn added_parts(bytes: &[u8]) -> Result<(Vec<std::ops::Range<usize>>, bool), &'st
             let mut pos = 8usize;
             while let Some(head) = bytes.get(pos..pos + 8) {
                 let len = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
-                let end = pos.checked_add(12).and_then(|v| v.checked_add(len)).filter(|e| *e <= bytes.len());
+                let end = pos
+                    .checked_add(12)
+                    .and_then(|v| v.checked_add(len))
+                    .filter(|e| *e <= bytes.len());
                 let end = end.ok_or("png-chunk-runs-past-end")?;
                 let body = &bytes[pos + 8..end - 4];
                 let ours = &head[4..] == b"tEXt"
                     && (body == b"AIGenerated\0true"
-                        || body.strip_prefix(PNG_KEYWORD.as_bytes()).is_some_and(|r| r.first() == Some(&0)));
+                        || body
+                            .strip_prefix(PNG_KEYWORD.as_bytes())
+                            .is_some_and(|r| r.first() == Some(&0)));
                 let manifest = &head[4..] == b"caBX";
                 c2pa |= manifest;
                 if ours || manifest {
@@ -559,7 +564,10 @@ fn added_parts(bytes: &[u8]) -> Result<(Vec<std::ops::Range<usize>>, bool), &'st
             let (mut pos, mut after_mark) = (12usize, false);
             while let Some(head) = bytes.get(pos..pos + 8) {
                 let len = u32::from_le_bytes([head[4], head[5], head[6], head[7]]) as usize;
-                let end = pos.checked_add(8).and_then(|v| v.checked_add(len)).filter(|e| *e <= bytes.len());
+                let end = pos
+                    .checked_add(8)
+                    .and_then(|v| v.checked_add(len))
+                    .filter(|e| *e <= bytes.len());
                 let end = (end.ok_or("wav-chunk-runs-past-end")? + len % 2).min(bytes.len());
                 let (mark, manifest) = (&head[..4] == WAV_CHUNK_ID, &head[..4] == b"C2PA");
                 c2pa |= manifest;
@@ -576,7 +584,8 @@ fn added_parts(bytes: &[u8]) -> Result<(Vec<std::ops::Range<usize>>, bool), &'st
             while bytes.get(pos) == Some(&0x21) {
                 let label = *bytes.get(pos + 1).ok_or("gif-truncated")?;
                 let mark = label == 0xFF && bytes.get(pos + 3..pos + 14) == Some(&GIF_APP_ID[..]);
-                let manifest = label == 0xFF && bytes.get(pos + 3..pos + 11) == Some(&b"C2PA_GIF"[..]);
+                let manifest =
+                    label == 0xFF && bytes.get(pos + 3..pos + 11) == Some(&b"C2PA_GIF"[..]);
                 let (_, end) = read_sub_blocks(bytes, pos + 2, false)?;
                 c2pa |= manifest;
                 if mark || manifest || (after_mark && label == 0xFE) {
@@ -729,7 +738,8 @@ mod tests {
     /// UIX-38: a genuine mark in a file that it was not made for, or in a changed file, is told apart.
     #[test]
     fn a_mark_belongs_to_one_content_only() {
-        let mark = |b: &[u8]| mark_output(b, "image", "m", "", "t", "2026-12-26T00:00:00Z").unwrap();
+        let mark =
+            |b: &[u8]| mark_output(b, "image", "m", "", "t", "2026-12-26T00:00:00Z").unwrap();
         // A sound with an odd number of bytes and without the filling byte: marking adds one.
         let mut odd = tiny_wav();
         odd.push(7);
@@ -737,16 +747,25 @@ mod tests {
             let n = u32::from_le_bytes(odd[at..at + 4].try_into().unwrap()) + 1;
             odd[at..at + 4].copy_from_slice(&n.to_le_bytes());
         }
-        let gif = b"GIF89a\x01\0\x01\0\0\0\0\x21\xFE\x02hi\0\x2C\0\0\0\0\x01\0\x01\0\0\x02\0\x3B".to_vec();
+        let gif = b"GIF89a\x01\0\x01\0\0\0\0\x21\xFE\x02hi\0\x2C\0\0\0\0\x01\0\x01\0\0\x02\0\x3B"
+            .to_vec();
         for payload in [tiny_png(), tiny_wav(), odd, gif] {
             let m = mark(&payload);
             assert_eq!(content_matches(&m.bytes, &m.mark), Some(true));
             // One changed byte of the content: byte 44 is before the mark in PNG and WAV; in a GIF the mark is in front.
-            let at = if payload.starts_with(b"GIF") { m.bytes.len() - 3 } else { 44 };
+            let at = if payload.starts_with(b"GIF") {
+                m.bytes.len() - 3
+            } else {
+                44
+            };
             let mut changed = m.bytes.clone();
             changed[at] ^= 1;
             assert_eq!(content_matches(&changed, &m.mark), Some(false));
-            assert_eq!(content_matches(&m.bytes[..m.bytes.len() - 1], &m.mark), Some(false), "cut off");
+            assert_eq!(
+                content_matches(&m.bytes[..m.bytes.len() - 1], &m.mark),
+                Some(false),
+                "cut off"
+            );
         }
         // The mark of one picture, copied into another one.
         let mut other = tiny_png();

@@ -1405,18 +1405,15 @@ fn run_trial(
     Ok((out.clone(), out.len() as f64 / dt, ttft, kv))
 }
 
-/// Measured sequential read bandwidth (bytes/s) over a 64 MiB buffer: the ceiling of a
-/// memory-bound decode (bytes of weights read per token).
-pub fn measure_bandwidth() -> f64 {
-    let n = 64 << 20;
-    let a = vec![1u8; n];
-    let t = Instant::now();
-    let mut acc = 0u64;
-    for c in a.chunks(4096) {
-        acc = acc.wrapping_add(c.iter().map(|b| *b as u64).sum::<u64>());
-    }
-    std::hint::black_box(acc);
-    n as f64 / t.elapsed().as_secs_f64().max(1e-9)
+/// The speed that memory allows when every token reads all weights once: `bandwidth` (bytes per second) divided by
+/// `weight_bytes`. `plain` is the best speed that was measured without drafting.
+///
+/// `None` when the measurement is faster than that: then a token does not read all of the file (experts that are not
+/// picked, a lookup table, weights that are held in a second form), so the quotient limits nothing and must not be
+/// named as a reason.
+pub fn bandwidth_bound(bandwidth: f64, weight_bytes: f64, plain: f64) -> Option<f64> {
+    let bound = bandwidth / weight_bytes.max(1.0);
+    (bound.is_finite() && bound > 0.0 && plain <= bound).then_some(bound)
 }
 
 /// Runs the paired trials and the decision (blocking; CPU only).
@@ -1515,9 +1512,15 @@ pub fn run_tuner(engine: &crate::NexusEngine, req: &TunerRequest) -> Result<Valu
         .filter(|r| r.eligible)
         .max_by(|a, b| a.median_tok_per_sec.total_cmp(&b.median_tok_per_sec))
         .cloned();
-    let bw = measure_bandwidth();
+    // All processor threads over a buffer that no cache holds; read once per process.
+    let bw = crate::mem_bandwidth::cached().peak_mb_s as f64 * 1e6;
     let weight_bytes = engine.file().file_size() as f64;
-    let bound = bw / weight_bytes.max(1.0);
+    let plain = results
+        .iter()
+        .filter(|r| r.config.speculation == "off")
+        .map(|r| r.median_tok_per_sec)
+        .fold(0.0, f64::max);
+    let bound = bandwidth_bound(bw, weight_bytes, plain);
     let feasible = best
         .as_ref()
         .is_some_and(|b| b.median_tok_per_sec >= req.target_tok_per_sec);
@@ -1532,7 +1535,7 @@ pub fn run_tuner(engine: &crate::NexusEngine, req: &TunerRequest) -> Result<Valu
         out["infeasibility"] = json!({
             "best_measured_tok_per_sec": best_tps,
             "shortfall_ratio": if best_tps > 0.0 { req.target_tok_per_sec / best_tps } else { f64::INFINITY },
-            "reason": if req.target_tok_per_sec > bound {
+            "reason": if let Some(bound) = bound.filter(|b| req.target_tok_per_sec > *b) {
                 format!("the target is above the memory-bandwidth bound of this machine for this model ({bound:.1} tok/s = {:.2} GB/s / {:.1} MB of weights per token)", bw / 1e9, weight_bytes / 1e6)
             } else if best.is_none() {
                 "no configuration met the RAM cap and quality floor".to_string()

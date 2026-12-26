@@ -250,7 +250,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 222] = [
+pub const RUNTIME_ACTIONS: [&str; 232] = [
     "health",
     "models",
     "safeguardsGet",
@@ -456,6 +456,17 @@ pub const RUNTIME_ACTIONS: [&str; 222] = [
     "ocrRead",
     // UIX-38: does a file from this computer carry an AI-generated mark?
     "verifyFile",
+    // UIX-23: make a shared skill and keep one that was received.
+    "meshConfig",
+    "meshSkillExport",
+    "meshSkillImport",
+    "tunerProfile",
+    "runtimeConfigReset",
+    "compositeAdd",
+    "compositeRemove",
+    "compositeRelink",
+    "compositeUndo",
+    "compositeCompact",
     "jobsList",
     "jobCancel",
     "jobResume",
@@ -532,7 +543,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 85] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 93] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -615,6 +626,15 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 85] = [
     "gpuBenchStart",
     "nxuSignStart",
     "meshSkillApprove",
+    // UIX-23: a skill signed with this node's key, and content of another node in this store.
+    "meshSkillExport",
+    "meshSkillImport",
+    "runtimeConfigReset",
+    "compositeAdd",
+    "compositeRemove",
+    "compositeRelink",
+    "compositeUndo",
+    "compositeCompact",
     // NT-09: network training takes updates from strangers (and with publish shares this model's); enabling,
     // disabling or deleting a generation changes every later answer of that model.
     "networkTrainingSet",

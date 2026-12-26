@@ -195,19 +195,6 @@
     ]
   },
   {
-    "kind": "open",
-    "why": "plan and reserve memory for jobs, schedules and consolidation of growth",
-    "row": "UIX-17",
-    "routes": [
-      "/v1/nexus/memory/*",
-      "/v1/nexus/growth/*",
-      "/v1/nexus/self-train/*",
-      "/v1/nexus/grow/determined-size",
-      "/v1/nexus/fit",
-      "/v1/nexus/tuner/*"
-    ]
-  },
-  {
     "kind": "program",
     "why": "a store of named values for agents that work together; people have projects in Chat for this (UIX-19)",
     "routes": [
@@ -216,65 +203,189 @@
     ]
   },
   {
-    "kind": "open",
-    "why": "skills, joining or checking add-on files, devices to notify and speech detection",
-    "row": "UIX-23",
+    "kind": "program",
+    "why": "a companion program or an agent registers itself and fetches its messages with its own key; NEXUS Desktop shows its own messages",
     "routes": [
-      "/v1/nexus/skills/*",
-      "/v1/nexus/adapters/*",
-      "/v1/nexus/notify/*",
+      "/v1/nexus/notify/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Shared skills shows every line of the same file",
+    "routes": [
+      "/v1/nexus/skills/inspect"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "a helper model that only speeds up answers at temperature 0 outside the shared scheduler; a choice in Chat would promise more than it does",
+    "routes": [
+      "/v1/nexus/adapters/draft"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "a building block with raw numbers of adapter weights; Model Workshop trains, adds and combines add-ons from files",
+    "routes": [
+      "/v1/nexus/skills/compose",
+      "/v1/nexus/adapters/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Talk in Chat finds the pauses itself while a person speaks",
+    "routes": [
       "/v1/nexus/audio/vad"
     ]
   },
   {
-    "kind": "open",
-    "why": "go back, branch and authors for a session that runs inside the runtime; Chat has them for its own chats",
-    "row": "UIX-38",
+    "kind": "program",
+    "why": "another program sets the folder of its own session, inside folders that the operator named; Chat projects and Develop pick their folder in the app",
+    "routes": [
+      "/nexus/sessions/fs-root"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "a file watcher or another program adds text to a running answer with an id that only it has",
+    "routes": [
+      "/v1/nexus/authors/*"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "plans for outside programs that would run models; none is packaged yet, so there is nothing to install",
+    "routes": [
+      "/v1/nexus/backends/*"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "it only checks a task and starts nothing; a person starts the browser agent in Tools",
+    "routes": [
+      "/v1/nexus/browser-agent/run"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Memory, Learn a site changes the settings that are safe to change in a window; the whole file stays with the operator",
+    "routes": [
+      "/v1/nexus/catdb/sites/config"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Models, Discover asks Hugging Face through the app",
+    "routes": [
+      "/v1/nexus/hub/lookup"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "the runtime plans and reserves memory itself when it loads a model; a person sets the limit in Models, This computer",
+    "routes": [
+      "/v1/nexus/memory/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Models, Discover and the model cards show how well a model fits",
+    "routes": [
+      "/v1/nexus/fit"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "checks a target for answer times against numbers that a test run measured",
+    "routes": [
+      "/v1/nexus/tuner/sla"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "an experimental layer that is not joined to the model that answers in Chat, so a screen would promise an effect it does not have",
+    "routes": [
+      "/v1/nexus/growth/*",
+      "/v1/nexus/self-train/*",
+      "/v1/nexus/grow/determined-size"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "a conversation that runs inside the runtime; Chat has undo, going back, branches and settings for its own conversations",
     "routes": [
       "/v1/nexus/sessions/*"
     ]
   },
   {
-    "kind": "open",
-    "why": "consent for a voice, provenance of a finished work, and components with their licences",
-    "row": "UIX-38",
+    "kind": "twin",
+    "why": "each rule is switched by itself, with its own warning; one click for all of them would skip those warnings",
     "routes": [
-      "/v1/nexus/media/*",
-      "/v1/nexus/production/*"
+      "/v1/nexus/media/safeguards/preset"
     ]
   },
   {
-    "kind": "open",
-    "why": "change the parts of a combined model",
-    "row": "UIX-38",
+    "kind": "twin",
+    "why": "Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts",
     "routes": [
-      "/v1/nexus/composites/*",
+      "/v1/nexus/media/*",
+      "/v1/nexus/production/outputs*",
+      "/v1/nexus/production/consent-check",
+      "/v1/nexus/production/safety-check",
+      "/v1/nexus/production/safety-status",
+      "/v1/nexus/production/text"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "taking a consent back on the consent page does the same",
+    "routes": [
+      "/v1/nexus/production/consent/quarantine"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "a training or conversion job records its own result and licence",
+    "routes": [
+      "/v1/nexus/production/components*"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "one compose step for programs; Model Workshop, Bundle .nxm makes, opens and changes combined models",
+    "routes": [
+      "/v1/nexus/composites/operate",
+      "/v1/nexus/composites/prompt-help/plan",
+      "/v1/nexus/composites/licence-pool"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "joins layers of two models as an experiment; the result has to be trained before it is useful",
+    "routes": [
       "/v1/nexus/chimera/*"
     ]
   },
   {
-    "kind": "open",
-    "why": "speak with a model, copy a voice with consent, and ask about a picture",
-    "row": "UIX-38",
+    "kind": "twin",
+    "why": "Talk in Chat runs the same three steps and shows each of them",
     "routes": [
-      "/v1/nexus/voice/*",
-      "/v1/nexus/audio/voice-clone",
+      "/v1/nexus/voice/*"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "numbers of a picture for search programs; in Chat a person asks about a picture",
+    "routes": [
       "/v1/nexus/vision/*"
     ]
   },
   {
     "kind": "open",
-    "why": "not decided yet",
+    "why": "copy a voice with consent; it needs an extra helper program that is only offered for Linux",
     "row": "UIX-38",
     "routes": [
-      "/v1/nexus/authors/*",
-      "/v1/nexus/backends/*",
-      "/v1/nexus/browser-agent/run",
-      "/v1/nexus/catdb/sites/config",
-      "/v1/nexus/hub/lookup",
-      "/v1/nexus/runtime/config/reset",
-      "/nexus/sessions/fs-root",
-      "/v1/nexus/p2p/control/gateway/keys/update"
+      "/v1/nexus/audio/voice-clone"
     ]
   }
 ]

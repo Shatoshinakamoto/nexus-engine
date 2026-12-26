@@ -74,7 +74,7 @@ export const PLACES: Readonly<Record<Area, TabGroup>> = {
       sessions: "Sessions",
       telemetry: "Live telemetry",
       firing: "Neural firing",
-      publish: "Publish preview",
+      publish: "Shared skills",
       gpu: "GPU",
       safeguards: "Safeguards",
       diagnostics: "Diagnostics",

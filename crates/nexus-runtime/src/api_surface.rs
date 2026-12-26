@@ -2230,8 +2230,14 @@ mod tests {
             assert!(limit < LIMIT_MEDIA_BYTES);
         }
         // UIX-38: a file to check may be 4 MiB; the other production routes keep 1 MiB.
-        assert_eq!(limit_for_request("POST", "/v1/nexus/production/verify-file").limit_bytes, Some(LIMIT_TEXT_BYTES));
-        assert_eq!(limit_for_request("POST", "/v1/nexus/production/verify-output").limit_bytes, Some(LIMIT_CONTROL_BYTES));
+        assert_eq!(
+            limit_for_request("POST", "/v1/nexus/production/verify-file").limit_bytes,
+            Some(LIMIT_TEXT_BYTES)
+        );
+        assert_eq!(
+            limit_for_request("POST", "/v1/nexus/production/verify-output").limit_bytes,
+            Some(LIMIT_CONTROL_BYTES)
+        );
         // Unlisted GET paths have no body.
         assert_eq!(limit_for_request("GET", "/not/declared").limit_bytes, None);
         // The media upload carries the largest cap and streams.

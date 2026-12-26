@@ -1,3 +1,16 @@
+## 2026-12-26 - NEXUS Desktop: shared skills, measuring a model, combined models
+
+### Added
+- Runtime › Shared skills (was "Publish preview"): make a skill, look into one, share it, keep one that was sent ([page](features/skills-speed-and-combined-models.md), `UIX-23`).
+- Runtime › Device tuner › Measure a model: the real speed with twelve settings (`UIX-17`).
+- Model Workshop › Bundle .nxm › Change a combined model: add, take out, moved file, undo, free the space (`UIX-38`).
+- Change limits for a gateway key, and Back to defaults for the runtime's settings (`UIX-38`).
+- Every route now has a screen or a written reason, except copying a voice ([list](files/route-screens.md)).
+
+### Fixed
+- The app refused to look into or approve a skill file over 256 KiB, although larger ones are allowed. Up to 3 MB works now.
+- The tuner reported a memory limit that was far too low: 2.7 tokens per second for a model that ran at 37. It read memory with one thread and one byte at a time. A limit that a measurement has beaten is not reported.
+
 ## 2026-12-26 - NEXUS Desktop: speak with a model
 
 ### Added

@@ -789,6 +789,22 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   ocrRead: (b) => ({ method: "POST", path: "/v1/nexus/ocr", body: pick(obj(b), ["image", "model"]) }),
   // UIX-38: the AI-generated mark of a file. The shell turns the base64 text into the raw bytes that the route takes.
   verifyFile: (b) => ({ method: "POST", path: "/v1/nexus/production/verify-file", body: pick(obj(b), ["data"]) }),
+  // UIX-23: make a shared skill out of a namespace and keep one that was received. SECURITY: documented keys only
+  // (CWE-915). `bench` is never sent, so the runtime keeps a received skill in quarantine (NIST SI-3). Export and import
+  // are SENSITIVE actions (native confirmation + audit).
+  meshConfig: () => ({ method: "GET", path: "/v1/nexus/mesh/config" }),
+  meshSkillExport: (b) => ({ method: "POST", path: "/v1/nexus/skills/export", body: pick(obj(b), ["namespace", "name", "version", "tags", "include_rows", "include_claims"]) }),
+  meshSkillImport: (b) => ({ method: "POST", path: "/v1/nexus/skills/import", body: pick(obj(b), ["capsule_b64"]) }),
+  // UIX-17: how fast an installed model runs here with different settings. The runtime runs one at a time (CWE-400).
+  tunerProfile: (b) => ({ method: "POST", path: "/v1/nexus/tuner/profile", body: pick(obj(b), ["model", "target_tok_per_sec", "max_tokens", "repeats"]) }),
+  // UIX-38: the runtime's own settings back to their defaults. A SENSITIVE action; takes no values.
+  runtimeConfigReset: () => ({ method: "POST", path: "/v1/nexus/runtime/config/reset", body: {} }),
+  // UIX-38: change the parts of a combined model (.nxm bundle). SENSITIVE actions; documented keys only (CWE-915).
+  compositeAdd: (b) => ({ method: "POST", path: "/v1/nexus/composites/add-component", body: pick(obj(b), ["container_name", "add"]) }),
+  compositeRemove: (b) => ({ method: "POST", path: "/v1/nexus/composites/remove-component", body: pick(obj(b), ["container_name", "component_id"]) }),
+  compositeRelink: (b) => ({ method: "POST", path: "/v1/nexus/composites/relink", body: pick(obj(b), ["container_name", "blob_sha256", "new_rel_path"]) }),
+  compositeUndo: (b) => ({ method: "POST", path: "/v1/nexus/composites/rollback", body: pick(obj(b), ["container_name"]) }),
+  compositeCompact: (b) => ({ method: "POST", path: "/v1/nexus/composites/compact", body: pick(obj(b), ["container_name"]) }),
   // UIX-13: the background jobs the window can list, stop and continue.
   jobsList: () => ({ method: "GET", path: "/v1/nexus/jobs" }),
   jobCancel: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/cancel`, body: {} }),

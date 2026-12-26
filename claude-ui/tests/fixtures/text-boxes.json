@@ -144,6 +144,7 @@
   "views/Runtime.tsx sg-eval-act": "words",
   "views/Runtime.tsx sg-eval-scope": "words",
   "views/RuntimePublishPreview.tsx pp-confirm": "id",
+  "views/RuntimePublishPreview.tsx sk-name": "name",
   "views/RuntimeRetrieval.tsx md-out": "name",
   "views/RuntimeRetrieval.tsx sw-q": "words",
   "views/Settings.tsx ${id}-bin": "words",

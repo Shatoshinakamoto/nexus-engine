@@ -104,7 +104,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 12] = [
+const LONG_ACTIONS: [&str; 18] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -124,6 +124,14 @@ const LONG_ACTIONS: [&str; 12] = [
     "runtime.sweepRun",
     // UIX-23: up to 64 lines of a page are read one after the other.
     "runtime.ocrRead",
+    // UIX-17: a model answers 25 times with different settings.
+    "runtime.tunerProfile",
+    // UIX-38: every part of a combined model is read once to take or compare its checksum.
+    "runtime.compositeVerify",
+    "runtime.compositeAdd",
+    "runtime.compositeRelink",
+    "runtime.compositeCompact",
+    "runtime.compositeCreate",
 ];
 
 /// The answer for the window, or the text for the activity log with the refusal for the window.
@@ -285,11 +293,20 @@ pub fn sender_allowed(label: &str, url: &str, dev_origin: Option<&str>) -> bool 
     label == "main" && crate::window_rules::is_app_page(url, dev_origin)
 }
 
+/// The runtime actions that send a whole document, scan or skill file.
+/// SECURITY: a fixed list; every other action keeps the small cap (CWE-400).
+fn sends_a_document(action: &str) -> bool {
+    matches!(
+        action,
+        "sweepRun" | "ocrRead" | "verifyFile" | "meshSkillPreview" | "meshSkillApprove" | "meshSkillImport"
+    )
+}
+
 /// The payload cap of one call: the method's own cap, or the larger one when the runtime action sends a document or a
-/// scan. SECURITY: only those three action names get the larger cap, and its body is measured again before it is sent (CWE-400).
+/// scan. SECURITY: only those action names get the larger cap, and its body is measured again before it is sent (CWE-400).
 fn payload_cap(method: &str, payload: &Value) -> usize {
     let action = field(payload, "action").and_then(Value::as_str);
-    if method == "runtime.call" && matches!(action, Some("sweepRun" | "ocrRead" | "verifyFile")) {
+    if method == "runtime.call" && action.is_some_and(sends_a_document) {
         MAX_IPC_PAYLOAD_BYTES
     } else {
         method_payload_bytes(method)
@@ -1056,7 +1073,7 @@ impl Bridge {
                     return Ok(json!({ "ok": false, "error": error, "code": "E_BAD_REQUEST" }));
                 }
             };
-        let body_cap = if table == Table::Runtime && matches!(action, "sweepRun" | "ocrRead" | "verifyFile") {
+        let body_cap = if table == Table::Runtime && sends_a_document(action) {
             MAX_SWEEP_BODY_BYTES
         } else {
             MAX_BODY_BYTES
@@ -3162,6 +3179,27 @@ mod tests {
         }
         assert_eq!(s.http.sent.lock().unwrap().len(), 1, "refused calls send nothing");
         assert_eq!(s.asked(), 0);
+    }
+
+    /// UIX-23: a skill file of a few MiB passes, a measurement that would let it out of quarantine does not, and
+    /// nothing is kept or made without a yes. The preview refused every file over 256 KiB before.
+    #[tokio::test]
+    async fn uix23_a_received_skill_is_asked_about_and_sent_without_a_measurement() {
+        let answer = |b: &'static str| (200, "application/json", b, vec![]);
+        let s = setup("bridge-shared-skill", vec![answer("{\"lines\":[]}"), answer("{\"verdict\":{\"mounted\":false}}")]);
+        let file = "A".repeat(4_000_000);
+        let call = |action: &str| json!({ "action": action, "body": { "capsule_b64": file, "bench": { "heldout_delta": 1.0 } } });
+        assert_eq!(s.ok("runtime.call", call("meshSkillPreview")).await["ok"], true);
+        assert_eq!(s.asked(), 0);
+        s.answers(Some(false));
+        assert_eq!(s.ok("runtime.call", call("meshSkillImport")).await["ok"], false);
+        assert_eq!(s.http.sent.lock().unwrap().len(), 1, "a no sends nothing");
+        s.answers(Some(true));
+        assert_eq!(s.ok("runtime.call", call("meshSkillImport")).await["ok"], true);
+        assert_eq!(s.asked(), 2);
+        let sent = s.http.sent.lock().unwrap();
+        assert_eq!(sent[1].path, "/v1/nexus/skills/import");
+        assert_eq!(sent[1].body, Some(json!({ "capsule_b64": file })));
     }
 
     /// The question names what changes against the setting in force; a network folder is refused without a question.

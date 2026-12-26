@@ -77,10 +77,11 @@ test("palette and status pill", () => {
 });
 
 test("keyUseRows and keyTotals bound and sum", () => {
-  const rows = keyUseRows({ keys: [{ id: "a", name: "n".repeat(300), total_tokens: 10, requests: 2, monthly_cap: 10 }, { id: 7 }, null, { id: "b", total_tokens: "x" }] });
+  const rows = keyUseRows({ keys: [{ id: "a", name: "n".repeat(300), total_tokens: 10, requests: 2, monthly_cap: 10 }, { id: 7 }, null, { id: "b", total_tokens: "x", min_trust: "trusted" }] });
   assert.equal(rows.length, 2);
   assert.equal(rows[0].name.length, 80);
   assert.equal(rows[1].total_tokens, 0);
+  assert.deepEqual(rows.map((r) => r.min_trust), ["", "trusted"], "a level that is not known is the default, never raised");
   const t = keyTotals(rows);
   assert.deepEqual([t.keys, t.tokens, t.requests], [2, 10, 2]);
   assert.equal(t.overCap.length, 1);

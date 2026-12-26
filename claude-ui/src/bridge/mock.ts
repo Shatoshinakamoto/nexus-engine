@@ -9,6 +9,7 @@
  */
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
+import { DEMO_BUNDLE, demoBundle, demoBundleChange } from "./mockBundle";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
 import { mockRosterGet } from "./mockRoster";
 import { createStudioDemo } from "./mockStudio";
@@ -110,6 +111,7 @@ const MODELS: LocalModel[] = [
   { name: "qwen2.5-coder-7b-instruct-q4_k_m.gguf", path: "~/models/qwen2.5-coder-7b-instruct-q4_k_m.gguf", root: "~/models", format: "gguf", sizeBytes: 4_683_000_000, modifiedAt: NOW - 6 * 86400_000 },
   { name: "llama-3.2-3b.nexus", path: "~/.cache/nexus/models/llama-3.2-3b.nexus", root: "~/.cache/nexus/models", format: "nexus-ternary", sizeBytes: 812_000_000, modifiedAt: NOW - 2 * 86400_000 },
   { name: "phi-4-mini.nxm", path: "~/.cache/nexus/models/phi-4-mini.nxm", root: "~/.cache/nexus/models", format: "nxm", sizeBytes: 1_950_000_000, modifiedAt: NOW - 86400_000 },
+  { name: DEMO_BUNDLE, path: `~/.cache/nexus/models/${DEMO_BUNDLE}`, root: "~/.cache/nexus/models", format: "nxm", sizeBytes: 21_400_000, modifiedAt: NOW - 3600_000 },
   { name: "mistral-7b-v0.3/model.safetensors", path: "~/.cache/huggingface/hub/mistral-7b-v0.3/model.safetensors", root: "~/.cache/huggingface/hub", format: "safetensors", sizeBytes: 14_480_000_000, modifiedAt: NOW - 20 * 86400_000 },
 ];
 
@@ -716,6 +718,12 @@ export function createMockBridge(): Bridge {
         return ok(rt.commits);
       case "runtimeConfigGet":
         return ok(rt.runtimeConfig);
+      case "runtimeConfigReset": {
+        const c = rt.runtimeConfig.runtime_config;
+        c.threads_set = false;
+        c.speculative_decoding = false;
+        return ok({ ok: true, reset: true, persisted: true, runtime_config: c });
+      }
       case "modelExplain":
         return ok({
           record: {
@@ -967,8 +975,12 @@ export function createMockBridge(): Bridge {
       case "telemetryRecent":
         // Honest preview (mock audit rule): no runtime runs in the browser, so nothing publishes.
         return ok({ events: [], stats: { published: 0, delivered: 0, coalesced: 0, dropped_invalid: 0 }, last_seq: 0, ring_cap: 4096 });
+      case "meshConfig":
+        return ok({ configured: false, enabled: false });
       case "meshSkillPreview":
       case "meshSkillApprove":
+      case "meshSkillExport":
+      case "meshSkillImport":
         // Honest preview (mock audit rule): there is no mesh node or capsule parser in the browser.
         return { ok: false, error: "The publish preview needs the NEXUS runtime (no mesh node in the browser preview).", code: "E_NOT_ALLOWED" };
       case "storageReports":
@@ -1183,6 +1195,9 @@ export function createMockBridge(): Bridge {
       case "ocrRead":
         // Honest preview: no model runs here, so no text is made up.
         return { ok: false, error: "Pictures are read by the NEXUS runtime; start the desktop app with the runtime to read one.", status: 503, code: "E_UPSTREAM" };
+      case "tunerProfile":
+        // Honest preview: nothing runs here, so no speed is made up.
+        return { ok: false, error: "The NEXUS runtime measures models; start the desktop app with the runtime to measure one.", status: 503, code: "E_UPSTREAM" };
       case "verifyFile":
         // Honest preview: the mark is checked by the runtime, so no result is made up.
         return { ok: false, error: "The NEXUS runtime checks the mark; start the desktop app with the runtime to check a file.", status: 503, code: "E_UPSTREAM" };
@@ -1416,7 +1431,15 @@ export function createMockBridge(): Bridge {
         });
       case "compositeCreate":
         return ok({ ok: true, output: `${(body as { output_name?: string } | null)?.output_name ?? "bundle"}.nxm`, composite: { active_slot: "A", locator: { generation: 1 } } });
+      // UIX-38: the preview has one small bundle in memory; a change here only changes this example.
+      case "compositeAdd":
+      case "compositeRemove":
+      case "compositeRelink":
+      case "compositeUndo":
+      case "compositeCompact":
+        return demoBundleChange(action, (body ?? {}) as Record<string, unknown>);
       case "compositeVerify":
+        if (((body ?? {}) as { container_name?: string }).container_name === DEMO_BUNDLE) return ok({ report: { valid: true }, composite: demoBundle() });
         return ok({ report: { valid: true, generation: 1, active_slot: "A", signature_verified: false, verified_blobs: 1, license_summary: "Apache-2.0", license_flags: ["commercial-allowed"] } });
       case "productionRecordsList":
         return ok({

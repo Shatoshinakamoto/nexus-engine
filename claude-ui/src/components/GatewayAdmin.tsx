@@ -17,6 +17,7 @@
  */
 
 import { useState } from "react";
+import { KeyLimits } from "./KeyLimits";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
 import { TurnOn } from "./TurnOn";
@@ -216,7 +217,7 @@ export function GatewayAdmin() {
                   ["Monthly cap", k.monthly_cap === null ? "none" : String(k.monthly_cap)],
                   ["Lowest node trust", k.min_trust || "default"],
                   ["Use this month", `${k.total_tokens} tokens, ${k.requests} requests`],
-                  ["", <Button onClick={() => deleteKey(k.id)}>Delete key</Button>],
+                  ["", <div className="row"><KeyLimits of={k} onSaved={() => void loadKeys()} /><Button onClick={() => deleteKey(k.id)}>Delete key</Button></div>],
                 ]}
               />
             ))}

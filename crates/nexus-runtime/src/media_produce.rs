@@ -521,7 +521,9 @@ fn verification_json(
         },
     };
     // SECURITY: the signature covers the mark; this ties the mark to the content (CWE-345).
-    let content = mark.as_ref().and_then(|m| crate::media_provenance::content_matches(file_bytes, m));
+    let content = mark
+        .as_ref()
+        .and_then(|m| crate::media_provenance::content_matches(file_bytes, m));
     let ours = crate::media_signing::SigningKey::load_or_create(models_dir)
         .ok()
         .map(|k| k.public_key_hex());
@@ -939,21 +941,44 @@ mod tests {
             let data = vec![v; 1_500_000];
             let mut w = b"RIFF".to_vec();
             w.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
-            w.extend_from_slice(b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1F\0\0\x80\x3E\0\0\x02\0\x10\0data");
+            w.extend_from_slice(
+                b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1F\0\0\x80\x3E\0\0\x02\0\x10\0data",
+            );
             w.extend_from_slice(&(data.len() as u32).to_le_bytes());
             w.extend_from_slice(&data);
             w
         };
-        let made = mark_output_signed(&wav(1), "music", "m", "", "t", "2026-12-26T00:00:00Z", Some(&key)).unwrap();
+        let made = mark_output_signed(
+            &wav(1),
+            "music",
+            "m",
+            "",
+            "t",
+            "2026-12-26T00:00:00Z",
+            Some(&key),
+        )
+        .unwrap();
         let mut moved = made.bytes.clone();
         moved[44..1_500_044].fill(2);
         for (file, belongs) in [(made.bytes, true), (moved, false)] {
-            let a = r.client.post(format!("{}/v1/nexus/production/verify-file", r.base)).body(file).send().await.unwrap();
+            let a = r
+                .client
+                .post(format!("{}/v1/nexus/production/verify-file", r.base))
+                .body(file)
+                .send()
+                .await
+                .unwrap();
             assert_eq!(a.status().as_u16(), 200);
             let v: serde_json::Value = a.json().await.unwrap();
-            assert_eq!((v["signature"].as_str(), v["content_matches_mark"].as_bool()), (Some("valid"), Some(belongs)));
+            assert_eq!(
+                (v["signature"].as_str(), v["content_matches_mark"].as_bool()),
+                (Some("valid"), Some(belongs))
+            );
         }
-        let big = r.client.post(format!("{}/v1/nexus/production/verify-file", r.base)).body(vec![0u8; 4 * 1024 * 1024 + 1]);
+        let big = r
+            .client
+            .post(format!("{}/v1/nexus/production/verify-file", r.base))
+            .body(vec![0u8; 4 * 1024 * 1024 + 1]);
         assert_eq!(big.send().await.unwrap().status().as_u16(), 413);
         let _ = std::fs::remove_dir_all(&r.dir);
     }

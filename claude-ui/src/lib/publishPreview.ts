@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/src/lib/publishPreview.ts
- * Purpose: pure helpers of the Runtime → Publish preview tab (CAP-215, publish-preview diff inspector,
+ * Purpose: pure helpers of the Runtime → Shared skills tab (CAP-215, publish-preview diff inspector,
  *          docs/features/knowledge-mesh.md): encode a chosen `.nxskill` file for the bridge, check the runtime's
  *          preview and approval answers, and the typed digest confirmation.
  * Inputs: file bytes chosen by the person; JSON answers of `/v1/nexus/skills/preview` and `/v1/nexus/skills/approve`
@@ -15,8 +15,8 @@
  * Dependencies: none (standard library only).
  */
 
-/** Largest capsule the desktop sends for a preview (the runtime's own cap is larger). */
-export const MAX_CAPSULE_BYTES = 8 * 1024 * 1024;
+/** Largest capsule the desktop sends: as base64 with its envelope it stays under the 4 MiB that the runtime takes. */
+export const MAX_CAPSULE_BYTES = 3_000_000;
 /** Digest characters the person types to confirm. */
 export const CONFIRM_CHARS = 12;
 /** Longest line text kept for display. */
@@ -100,3 +100,113 @@ export function kindCounts(lines: PreviewLine[]): Array<[string, number]> {
   for (const l of lines) m.set(l.kind, (m.get(l.kind) ?? 0) + 1);
   return order.filter((k) => m.has(k)).map((k) => [k, m.get(k) as number]);
 }
+
+/** One namespace of the knowledge mesh, as the settings file of the mesh names it. */
+export interface SkillSource {
+  name: string;
+  /** The file lets this computer make skills from it. */
+  allowed: boolean;
+}
+
+/** What the mesh settings say about sharing; null when the answer has another shape. */
+export interface MeshState {
+  /** `missing`: no settings file. `off`: the file has `enabled = false`. */
+  state: "missing" | "off" | "on";
+  sources: SkillSource[];
+}
+
+const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const TAG = /^[a-z0-9][a-z0-9_.+-]{0,31}$/;
+/** Most tags the window sends. */
+const MAX_TAGS = 32;
+
+/** Checks a `/v1/nexus/mesh/config` answer. */
+export function parseMesh(v: unknown): MeshState | null {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (o.configured !== true) return o.configured === false ? { state: "missing", sources: [] } : null;
+  const sources: SkillSource[] = [];
+  for (const n of Array.isArray(o.namespaces) ? o.namespaces.slice(0, 64) : []) {
+    const r = (n ?? {}) as Record<string, unknown>;
+    if (typeof r.name === "string" && NAME.test(r.name)) sources.push({ name: r.name, allowed: r.allow_export === true });
+  }
+  return { state: o.enabled === true ? "on" : "off", sources };
+}
+
+/** A skill to make. */
+export interface SkillForm {
+  source: string;
+  name: string;
+  version: string;
+  tags: string;
+  rows: boolean;
+  claims: boolean;
+}
+
+/** The tags of the box, without empty and double ones. */
+const tagList = (s: string): string[] => [...new Set(s.split(/[\s,]+/).filter(Boolean))];
+
+/** What is wrong with the form in plain words; null when it can be sent. The runtime checks the same again (CWE-20). */
+export function skillProblem(f: SkillForm): string | null {
+  if (!f.source) return "Pick the shared knowledge to use.";
+  if (!NAME.test(f.name)) return "The name needs small letters, digits and dashes, for example sql-helper.";
+  if (!/^[!-~]{1,32}$/.test(f.version)) return "The version is a short text without spaces, for example 1.0.";
+  const tags = tagList(f.tags);
+  if (tags.length > MAX_TAGS) return `At most ${MAX_TAGS} tags.`;
+  const bad = tags.find((t) => !TAG.test(t));
+  if (bad) return `The tag "${safeText(bad).slice(0, 40)}" can only have small letters, digits and . _ + -`;
+  if (!f.rows && !f.claims) return "Pick examples, facts or both.";
+  return null;
+}
+
+/** The request for a checked form. */
+export function skillBody(f: SkillForm): Record<string, unknown> {
+  return { namespace: f.source, name: f.name, version: f.version, tags: tagList(f.tags), include_rows: f.rows, include_claims: f.claims };
+}
+
+/** The made capsule as base64; null when the answer has another shape or is larger than the window can preview. */
+export function madeCapsule(v: unknown): string | null {
+  const b = (v as { capsule_b64?: unknown } | null)?.capsule_b64;
+  if (typeof b !== "string" || b.length === 0 || b.length > Math.ceil(MAX_CAPSULE_BYTES / 3) * 4) return null;
+  return /^[A-Za-z0-9+/]+={0,2}$/.test(b) ? b : null;
+}
+
+/** The bytes of a base64 text. */
+export function fromBase64(s: string): Uint8Array<ArrayBuffer> {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** What happened to a received skill, in a sentence; null when the answer has another shape. */
+export function keptSkill(v: unknown): { used: boolean; text: string } | null {
+  const d = (v as { verdict?: Record<string, unknown> } | null)?.verdict;
+  if (!d || typeof d !== "object" || typeof d.capsule_id !== "string" || !HEX64.test(d.capsule_id) || typeof d.mounted !== "boolean") return null;
+  if (d.mounted) return { used: true, text: "The skill passed its tests and is in use." };
+  return { used: false, text: "The skill is stored but set aside. It is not used until its tests have been measured on this computer." };
+}
+
+/** The fixed codes of the mesh in plain words. */
+const REASONS: Array<[RegExp, string]> = [
+  [/mesh_disabled/, "Sharing in a team is turned off in nexus-mesh.toml."],
+  [/config_missing/, "Sharing in a team is not set up on this computer."],
+  [/export_not_allowed/, "The settings do not let this computer make skills from this knowledge (allow_export)."],
+  [/unknown_namespace/, "The settings of this computer do not have the knowledge group that this skill belongs to."],
+  [/peer_not_allowed/, "The sender is not on the list of people whose skills this computer takes."],
+  [/peer_low_trust|peer_quarantined/, "Earlier skills of this sender failed their tests, so new ones are refused."],
+  [/revoked/, "The sender was taken off the team's list."],
+  [/not_subscribed/, "The tags of this skill are not among those that this computer asked for."],
+  [/dp_required|dp_budget/, "This knowledge may only leave the team with extra privacy noise. Use the nexus-mesh command for that."],
+  [/capsule_too_large/, "The skill is too large."],
+  [/capsule|frame|bad_base64|sig/, "This is not a complete skill file, or it was changed after it was signed."],
+  [/scrub|raw_conversation|missing_receipt/, "Something in this knowledge may not leave the computer, so no file was made."],
+];
+
+/** A refusal in plain words; an unknown one stays as it is. */
+export function meshRefusal(error: string): string {
+  return REASONS.find(([re]) => re.test(error))?.[1] ?? safeText(error).slice(0, 300);
+}
+
+/** True when a skill has neither facts nor examples nor memory cells: sharing it would give nobody anything. */
+export const isEmptySkill = (p: Preview): boolean => !p.lines.some((l) => l.kind === "claim" || l.kind === "row" || l.kind === "cell");

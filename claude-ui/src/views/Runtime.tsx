@@ -5,7 +5,7 @@
  *          hardware, current settings, suggested settings per tier, format self-test), Device tuner (dry run, then
  *          apply), Governor (settings and a what-if check), Retrieval (sweep modes and retrieval settings,
  *          RuntimeRetrieval.tsx), Speed (Neuro-Synaptic gate and expert mass per loaded model, RuntimeNeuro.tsx,
- *          NNS-13), Sessions (live request slots and KV cache use per loaded model, RuntimeSessions.tsx, RCR-13), Live telemetry (the runtime's telemetry bus as it happens, RuntimeTelemetry.tsx, 2026-12-08), Neural firing (live 3D view of the FFN cells that fire, RuntimeFiring.tsx, fourth mode CAP-114), Publish preview (every line a .nxskill capsule would share, signed approval, RuntimePublishPreview.tsx, CAP-215), GPU (adapter check and single-tensor offload benchmark, RuntimeGpu.tsx, 2026-12-01), Safeguards (profiles and switches), Diagnostics (opt-in local log of run numbers, RuntimeDiagnostics.tsx, DIAG-5), Quorums
+ *          NNS-13), Sessions (live request slots and KV cache use per loaded model, RuntimeSessions.tsx, RCR-13), Live telemetry (the runtime's telemetry bus as it happens, RuntimeTelemetry.tsx, 2026-12-08), Neural firing (live 3D view of the FFN cells that fire, RuntimeFiring.tsx, fourth mode CAP-114), Shared skills (make a .nxskill file, see every line of one, approve or keep it, RuntimePublishPreview.tsx, CAP-215), GPU (adapter check and single-tensor offload benchmark, RuntimeGpu.tsx, 2026-12-01), Safeguards (profiles and switches), Diagnostics (opt-in local log of run numbers, RuntimeDiagnostics.tsx, DIAG-5), Quorums
  *          (simulated deliberation), P2P peers (add, remove, plan) and State commits (plan §5.4 Runtime, P45).
  * Inputs: runtime `/health`, `/v1/nexus/{runtime/config, tune-for-device, governor/*, safeguards*, quorums*,
  *         distributed/sweep/*, format/verify, state/commits}` through the bridge. Shapes were checked against a
@@ -41,6 +41,7 @@ import { Neuro } from "./RuntimeNeuro";
 import { Sessions } from "./RuntimeSessions";
 import { Telemetry } from "./RuntimeTelemetry";
 import { Firing } from "./RuntimeFiring";
+import { MeasureSpeed } from "../components/MeasureSpeed";
 import { PublishPreview } from "./RuntimePublishPreview";
 import { Gpu } from "./RuntimeGpu";
 import { Diagnostics } from "./RuntimeDiagnostics";
@@ -356,9 +357,17 @@ function Overview() {
   const cfg = useAsync(() => asLoad(bridge.runtime.call<RuntimeConfigResponse>("runtimeConfigGet")), []);
   const [selfTest, setSelfTest] = useState<Record<string, unknown> | null>(null);
   const [testing, setTesting] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const hw = cfg.data?.hardware;
   const rc = cfg.data?.runtime_config;
   const rows = rc ? settingRows(rc, label(MODE_LABELS, rc.active_mode), cfg.data?.effects) : null;
+
+  const resetSettings = async () => {
+    setResetting(true);
+    const r = await act(bridge.runtime.call<unknown>("runtimeConfigReset"), "The runtime's settings are back to their defaults");
+    setResetting(false);
+    if (r) cfg.refresh();
+  };
 
   const runSelfTest = async () => {
     setTesting(true);
@@ -393,6 +402,9 @@ function Overview() {
                 The runtime keeps these values, but they do not change how it runs a model today. The memory limit that works is “Memory for models” on this page.
               </div>
               <KeyValues items={rows.savedOnly} />
+              <div className="row">
+                <Button size="sm" icon="refresh" busy={resetting} onClick={() => void resetSettings()}>Back to defaults</Button>
+              </div>
             </div>
           ) : null}
         </Card>
@@ -637,6 +649,7 @@ function Tuner() {
         </Card>
         </>
       ) : null}
+      <MeasureSpeed />
     </div>
   );
 }
@@ -1389,7 +1402,7 @@ export function RuntimeView() {
       { value: "sessions" as const, label: "Sessions" },
       { value: "telemetry" as const, label: "Live telemetry" },
       { value: "firing" as const, label: "Neural firing" },
-      { value: "publish" as const, label: "Publish preview" },
+      { value: "publish" as const, label: "Shared skills" },
       { value: "gpu" as const, label: "GPU" },
       { value: "safeguards" as const, label: "Safeguards" },
       { value: "diagnostics" as const, label: "Diagnostics" },

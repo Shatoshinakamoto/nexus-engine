@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-801 reachable local Markdown documents traced recursively from
+802 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -490,6 +490,7 @@ docs/features/signpath-signing.md | checkbox-only | total=0 | source-claimed com
 docs/features/site-learning.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/site-visual-lab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/skill-import.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/skills-speed-and-combined-models.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/sla-contract-envelope.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/sleep-cycle-dreaming.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/speak-with-a-model.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1563,7 +1564,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] UIX-37 | The same in TandemForge: rooms, P2P node, workspaces, gateways, missions
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:98 | source-unchecked | independently-verified=no | status=[ ]
 [ ] UIX-38 | Routes that a person may miss and that no other row covers: runtime sessions, consent and provenance of media, parts of a combined model, voice turns, questions about pictures, run backends
-    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:99 | source-unchecked | independently-verified=no | status=[ ] found by `UIX-26`; in part 2026-12-26: a file from outside is checked for its mark in Studio › Gallery ([page](../features/real-media-production.md))
+    source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:99 | source-unchecked | independently-verified=no | status=[ ] found by `UIX-26`; in part 2026-12-26: a file from outside is checked for its mark in Studio › Gallery ([page](../features/real-media-production.md)), and c
 [x] UIX-39 | Speak with a model: dictate, a spoken conversation, read aloud, and the models for it
     source=docs/roadmap/EASY-USE-INTERFACE-PLAN.md:100 | source-claims-done | independently-verified=no | status=done 2026-12-26, [page](../features/speak-with-a-model.md); not tried with a real microphone in the installed app
 [x] EMB-0 | This brainstorm and plan
@@ -3362,7 +3363,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:162 | source-unchecked | independently-verified=no | section=Fourth mode hardware primitives (added 2026-12-08, docs/features/fourth-mode-hw-primitives.md)
 [ ] docs/qa/single-pc-pass-2026-12.md:167 | FM-PC-11 (knowledge mesh, added 2026-12-07): `cargo test -p nexus-mesh --test fourth_mode_cap_contracts` and
     source=docs/qa/single-pc-pass-2026-12.md:167 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
-[ ] docs/qa/single-pc-pass-2026-12.md:173 | FM-PC-11b (knowledge mesh, added 2026-12-08, CAP-215): desktop Runtime > **Publish preview** in Electron and Tauri: pick a `.nxskill` made with `POST /v1/nexus/skills/export`, check every claim/row/tag is listed, the Approve button stays off until the box is ticked and the digest prefix typed, the native confirmation appears, and "Save approval" writes a file `nexus-mesh` publish accepts. Also `nexus-mesh preview-skill` / `approve-skill` on Windows.
+[ ] docs/qa/single-pc-pass-2026-12.md:173 | FM-PC-11b (knowledge mesh, added 2026-12-08, CAP-215): desktop Runtime > **Shared skills** (was Publish preview) in Electron and Tauri: pick a `.nxskill` made with `POST /v1/nexus/skills/export`, check every claim/row/tag is listed, the Approve button stays off until the box is ticked and the digest prefix typed, the native confirmation appears, and "Save approval" writes a file `nexus-mesh` publish accepts. Also `nexus-mesh preview-skill` / `approve-skill` on Windows.
     source=docs/qa/single-pc-pass-2026-12.md:173 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:174 | FM-PC-12 (optional, needs a second machine on the LAN): two nodes with one CA; `export-bundle` on one,
     source=docs/qa/single-pc-pass-2026-12.md:174 | source-unchecked | independently-verified=no | section=Fourth mode Domain VI: private knowledge mesh (added 2026-12-07)

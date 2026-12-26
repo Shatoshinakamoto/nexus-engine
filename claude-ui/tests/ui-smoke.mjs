@@ -302,13 +302,17 @@ async function run(theme) {
   await openView(page, "Runtime");
   await page.getByRole("button", { name: "Start runtime" }).click();
   await page.getByRole("tab", { name: "Overview" }).waitFor({ timeout: 5000 });
-  for (const tab of ["Overview", "Device tuner", "Governor", "Sessions", "Safeguards", "Quorums", "P2P peers", "State commits"]) {
+  for (const tab of ["Overview", "Device tuner", "Governor", "Sessions", "Shared skills", "Safeguards", "Quorums", "P2P peers", "State commits"]) {
     await page.getByRole("tab", { name: tab }).click();
     await page.waitForTimeout(200);
     if (tab === "Device tuner") {
       await page.getByRole("button", { name: "Estimate" }).click();
       const disclaimer = await page.getByText("Analytic hardware memory/storage roofline upper bound only").waitFor({ timeout: 4000 }).then(() => true, () => false);
       check(`[${theme}] tuner shows the runtime's disclaimer verbatim`, disclaimer);
+    }
+    if (tab === "Shared skills") {
+      // Honest preview: no mesh is set up here, so nothing can be made; a file can still be looked into.
+      check(`[${theme}] Shared skills says what is missing and still takes a file`, (await shows(page.getByText("Sharing in a team is not set up"))) && (await page.getByLabel("Skill file").isEnabled()));
     }
     if (tab === "Quorums") {
       await page.getByRole("button", { name: "Simulate a vote" }).click();
@@ -441,6 +445,22 @@ async function run(theme) {
   check(`[${theme}] the Workshop lists the add-ons for chats`, await shows(page.getByRole("button", { name: "Remove Friendly tone (demo)" })));
   await axe(page, `[${theme}] Model Workshop › Add-ons for chats`);
   if (shots) await page.screenshot({ path: join(out, `${theme}-add-ons.png`), fullPage: true });
+  // UIX-38: the parts of a combined model are changed, and the change is undone.
+  await page.getByRole("button", { name: "Bundle .nxm" }).click();
+  await page.locator("#cm-name").fill("vision-helper.nxm");
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  const partsOf = page.getByRole("table").filter({ hasText: "Main model" });
+  check(`[${theme}] a combined model shows its parts, and the main model stays`, (await shows(partsOf.getByText("friendly-tone.gguf"))) && (await page.getByRole("button", { name: /^Take out qwen/ }).isDisabled()));
+  await page.locator("#cm-file").fill("notes.gguf");
+  await page.locator("#cm-role").selectOption("data");
+  await page.getByRole("button", { name: "Add part" }).click();
+  check(`[${theme}] a file becomes a part`, await shows(partsOf.getByText("notes.gguf")));
+  await axe(page, `[${theme}] Model Workshop › Change a combined model`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-combined-model.png`), fullPage: true });
+  await page.getByRole("button", { name: "Undo last change" }).click();
+  await partsOf.getByText("notes.gguf").waitFor({ state: "detached", timeout: 5000 }).catch(() => undefined);
+  check(`[${theme}] the last change is undone`, (await partsOf.getByText("notes.gguf").count()) === 0);
+  await page.getByRole("button", { name: "Train LoRA" }).click();
   // UIX-07: a file box is filled from the Browse window; typing stays possible.
   await page.getByRole("button", { name: "Browse… LoRA training data" }).click();
   check(`[${theme}] Browse fills a file box`, await shows(page.getByLabel("LoRA training data", { exact: true }).and(page.locator('[value*="demo-model"]'))));

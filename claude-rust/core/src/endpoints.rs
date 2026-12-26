@@ -1013,6 +1013,40 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "ocrRead" => EndpointCall::post("/v1/nexus/ocr", Value::Object(pick_keys(&o, &["image", "model"]))),
         // UIX-38: the shell sends the file as raw bytes, so only `data` counts (see crate::bridge).
         "verifyFile" => EndpointCall::post("/v1/nexus/production/verify-file", Value::Object(pick_keys(&o, &["data"]))),
+        // UIX-23. SECURITY: `bench` is not passed on, so a received skill stays in quarantine (NIST SI-3).
+        "meshConfig" => EndpointCall::get("/v1/nexus/mesh/config"),
+        "meshSkillExport" => EndpointCall::post(
+            "/v1/nexus/skills/export",
+            Value::Object(pick_keys(&o, &["namespace", "name", "version", "tags", "include_rows", "include_claims"])),
+        ),
+        "meshSkillImport" => EndpointCall::post("/v1/nexus/skills/import", Value::Object(pick_keys(&o, &["capsule_b64"]))),
+        "runtimeConfigReset" => EndpointCall::post("/v1/nexus/runtime/config/reset", json!({})),
+        // UIX-38: change the parts of a combined model. SECURITY: documented keys only (CWE-915).
+        "compositeAdd" => EndpointCall::post(
+            "/v1/nexus/composites/add-component",
+            Value::Object(pick_keys(&o, &["container_name", "add"])),
+        ),
+        "compositeRemove" => EndpointCall::post(
+            "/v1/nexus/composites/remove-component",
+            Value::Object(pick_keys(&o, &["container_name", "component_id"])),
+        ),
+        "compositeRelink" => EndpointCall::post(
+            "/v1/nexus/composites/relink",
+            Value::Object(pick_keys(&o, &["container_name", "blob_sha256", "new_rel_path"])),
+        ),
+        "compositeUndo" => EndpointCall::post(
+            "/v1/nexus/composites/rollback",
+            Value::Object(pick_keys(&o, &["container_name"])),
+        ),
+        "compositeCompact" => EndpointCall::post(
+            "/v1/nexus/composites/compact",
+            Value::Object(pick_keys(&o, &["container_name"])),
+        ),
+        // UIX-17: paired trials of an installed model on the processor.
+        "tunerProfile" => EndpointCall::post(
+            "/v1/nexus/tuner/profile",
+            Value::Object(pick_keys(&o, &["model", "target_tok_per_sec", "max_tokens", "repeats"])),
+        ),
         "galleryItem" | "galleryVerify" | "galleryRemove" => {
             let id = units_lossy(&param(o.get("id"), ""));
             // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

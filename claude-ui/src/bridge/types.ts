@@ -252,7 +252,7 @@ export const RUNTIME_ACTIONS = [
   // Neural firing (fourth mode CAP-114): one page of firing events after a cursor (read) and the capture switch.
   "firingRecent",
   "firingCapture",
-  // CAP-215 publish-preview diff inspector (Runtime > Publish preview).
+  // CAP-215 publish-preview diff inspector (Runtime > Shared skills).
   "meshSkillPreview",
   "meshSkillApprove",
   // Desktop parity part 2 (owner 2026-12-01): peer swarm, big-model slices, GPU offload, `.nxu` sign/pack/unpack,
@@ -355,6 +355,17 @@ export const RUNTIME_ACTIONS = [
   "mediaConsentRevoke",
   "ocrRead",
   "verifyFile",
+  // UIX-23: make a shared skill and keep one that was received.
+  "meshConfig",
+  "meshSkillExport",
+  "meshSkillImport",
+  "tunerProfile",
+  "runtimeConfigReset",
+  "compositeAdd",
+  "compositeRemove",
+  "compositeRelink",
+  "compositeUndo",
+  "compositeCompact",
   "jobsList",
   "jobCancel",
   "jobResume",
@@ -527,6 +538,15 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "nxuSignStart",
   // CAP-215: approving a publish preview signs with this node's mesh key.
   "meshSkillApprove",
+  // UIX-23: a skill signed with this node's key, and content of another node in this store.
+  "meshSkillExport",
+  "meshSkillImport",
+  "runtimeConfigReset",
+  "compositeAdd",
+  "compositeRemove",
+  "compositeRelink",
+  "compositeUndo",
+  "compositeCompact",
   // NT-09: network training receives updates from strangers (and with publish shares this model's updates); enabling,
   // disabling or deleting a generation changes every later answer of that model.
   "networkTrainingSet",

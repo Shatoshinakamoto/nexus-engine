@@ -10,6 +10,7 @@
  *            - Fuse: `modelsFuse` (`POST /v1/nexus/jobs/fuse`), polled with `jobGet` / `jobResult`, then an
  *              optional one-click conversion of the published model to `.nxm`.
  *            - Compose: a fresh random file UUID and the licence the person names (NOASSERTION when unknown).
+ *              "Change a combined model" (components/CombinedModel.tsx, UIX-38) edits the parts of an existing one.
  *            - Provenance: shows only the records the runtime wrote for real jobs; nothing is invented.
  *            - Train LoRA (owner 2026-11-30, desktop parity): `loraTrain` (`POST /v1/nexus/jobs/lora-train`) on a
  *              `.nexus` model with JSONL data, polled like the others; the signed `.nxu` result is inspected with
@@ -55,6 +56,7 @@ import { MODEL_LICENCES, memoryMib, numberChoices } from "../lib/pickers";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm, type GrowMethod, type GrowSegment } from "../lib/growPlan";
 import { useBridge } from "../lib/bridge-context";
 import { aggregateBody, aggregateProblem, nxuPath, type AggregateForm, type AggregateMethod } from "../lib/nxuTools";
+import { CombinedModel } from "../components/CombinedModel";
 import { ModelIntake, acceptConvertInput, acceptMergeInput } from "../components/ModelIntake";
 import { toast, useApp, useAsync } from "../lib/store";
 import {
@@ -1510,7 +1512,7 @@ export function ModelWorkshop() {
           <UpdateTools models={models} />
           <UpdatePackaging />
         </>
-      ) : activeStep === "compose" ? <Compose models={models} /> : activeStep === "limits" ? <GrowthLimitsCard /> : activeStep === "retrieval" ? <ModelDefaultsCard /> : activeStep === "catdb" ? <CategoryDatabase models={models} /> : activeStep === "nxdb" ? <NxdbStores models={models} /> : activeStep === "knowledge" ? <OpenKnowledgePanel /> : <Provenance />}
+      ) : activeStep === "compose" ? <><Compose models={models} /><CombinedModel models={models} /></> : activeStep === "limits" ? <GrowthLimitsCard /> : activeStep === "retrieval" ? <ModelDefaultsCard /> : activeStep === "catdb" ? <CategoryDatabase models={models} /> : activeStep === "nxdb" ? <NxdbStores models={models} /> : activeStep === "knowledge" ? <OpenKnowledgePanel /> : <Provenance />}
     </div>
   );
 }
