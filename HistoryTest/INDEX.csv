@@ -2874,3 +2874,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_184658Z_ci-replay_0da81ec,2026-12-26T18:46:58Z,ci-replay,0da81ec,,cloud container,pass,4489,0,139,Local replay of the Actions jobs on the merged branch (with #602)
 2026-12-26_185317Z_runtime_d49b80f,2026-12-26T18:53:17Z,runtime,d49b80f,,cloud container,pass,1799,0,10,nexus-runtime unit tests on the merged branch
 2026-12-26_195408Z_ci-replay_7e836bf,2026-12-26T19:54:08Z,ci-replay,7e836bf,,cloud container,partial,4193,1,122,Local replay after merging main with #606
+2026-12-26_195743Z_ci-replay_8a61408,2026-12-26T19:57:43Z,ci-replay,8a61408,,cloud container,pass,1407,0,4,Checks after merging main with #592
