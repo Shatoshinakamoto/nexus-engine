@@ -42,6 +42,11 @@ sequenceDiagram
 - **Transcode the rest once.** K-quants (Q4_K_M and friends), IQ4, BF16, MXFP4, and split or fused tensors are
   decoded and re-encoded into RAM when the model loads (Q8_0 by default, or Q4_0 / F16 by setting). Stage `NFL-2`
   adds native kernels so the common ones stay zero-copy.
+- **All cores rewrite** (`BML-10`, 2026-12-26). The tensors that have to be rewritten are cut into pieces of 16,384 weights. All
+  processor threads take pieces from one queue, decode them, write the new blocks straight to their place and compare both.
+  Each thread needs two buffers of 64 KiB, whatever the size of the tensor. The result does not depend on the number of
+  threads, and the weights are the same bytes as before. `nexus-ollama compile` works the same way; only its `ternary`
+  policies still go tensor by tensor. Code: `crates/nexus-ollama/src/repack.rs`.
 - **No copy that does not fit** (`BML-12`, 2026-12-22). When the copies of one GGUF would take more than the computer can
   hold (the installed memory less one eighth less 2 GiB; in a container [its own limit](memory-limits.md) instead of the
   installed memory) or more than `max_transcoded_mb`, every K-quant, low-bit and BF16 tensor stays zero-copy instead
@@ -70,6 +75,7 @@ sequenceDiagram
 | File changes between parse and map | The mapped length must equal the parsed length (every shard of a split set) | CWE-367 |
 | Split set incomplete or mixed with another set | Every shard must exist, carry `split.no` = its position and the same `split.count`; no tensor name twice; tensor total equal to `split.tensors.count`; at most 4096 shards; a shard linked from outside the models folder hides the set | CWE-754, CWE-345, CWE-59, CWE-400 |
 | A llamafile's program runs, or its ZIP records point outside the file | Only the ZIP records and the stored `.gguf` member are read; offsets checked with checked arithmetic against the file length; directory capped at 16 MiB / 65,536 entries; compressed, encrypted or size-mismatched members refused; member must start with `GGUF`; listing is opt-in | CWE-125, CWE-190, CWE-400, CWE-20 |
+| Threads that rewrite weights read or write outside their piece, or a wrong block count makes them do so | Sizes of every tensor are checked before the first piece is cut; the pieces are slices that cannot overlap; the vector code runs only on whole blocks and only on processors that have it; at most 256 threads; an error in one thread ends the load | CWE-125, CWE-787, CWE-190, CWE-362, CWE-400 |
 | Pickle code execution | `.bin` / `.pt` are never loaded in-process (sandboxed converter only) | CWE-502 |
 | Unknown architecture runs as garbage | The converter's refusals apply unchanged | CWE-754 |
 | Anyone on the machine changes what files the server opens | `POST /v1/nexus/direct-load` is a management route (token + local origin), body `deny_unknown_fields`, security event recorded; the desktop asks for native confirmation | CWE-306, CWE-20, CWE-915, NIST AC-3, AU-2 |
@@ -305,8 +311,10 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
   [native K-quant kernels](native-kquant-kernels.md)); `NFL-3` (slice-wise transcode) is still open. A `Q2_K` file needs
   no such copy since 2026-12-22: on a CPU with AVX2 it runs on its stored blocks by default, in about a third of the memory
   ([native low-bit kernels](native-lowbit-kernels.md)).
-- **Load time** for transcoded models: about 3.5 s for Qwen 2.5 0.5B Q4_K_M on the cloud test machine; zero-copy
-  loads take a fraction of a second.
+- **Load time** for transcoded models depends on the number of weights and of processor threads. Measured on the cloud machine
+  (4 vCPU, file in memory, two runs each): Qwen2.5-Coder 1.5B `Q3_K_M` 1.7 s (13.5 and 13.1 s before `BML-10`),
+  DeepSeek-V2-Lite `Q4_K_M` with its K-quants in place 2.6 and 2.7 s (24.9 and 18.4 s before). A model that is not in memory yet
+  also waits for the drive. Zero-copy loads take a fraction of a second.
 - **Payload digest is opt-in (`NFL-6`, 2026-12-07).** Converted files carry a SHA-256 of their weights. A direct
   GGUF / safetensors model gets one with `identity: digest` (sha256 once, cached by size + mtime, recorded as the
   source digest and shown by `/api/show` as `nexus.source_digest`) or is checked on every load with

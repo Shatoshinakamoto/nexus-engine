@@ -101,6 +101,7 @@ tests already exist).
 | `BML-12` | **No copy that does not fit**: when the Q8_0 copy of a K-quant or low-bit GGUF is larger than the computer can hold, run the file in place instead of failing (found while doing `BML-1`) | A 100-billion-weight `Q4_K_M` file loads on a 96 GB PC without a switch; it needs its own size in page cache instead of a 106 GB copy | A real model whose copy does not fit in the test computer |
 | `BML-13` | **Read long prompts faster.** A lead from the "Bring LTX Desktop ideas into NEXUS" thread (2026-12-22): reading a prompt in batches was far from what the processor can do. Lay the inputs out for the cache, calculate with whole numbers, and take as many tokens per pass over the weights as the model needs | The first token of a long prompt comes in a half to a fifth of the time, and sooner still for models larger than the memory | Same bits, or a measured difference; timings on real models in the cloud, then on the PC (`BML-PC-5`) |
 | `BML-14` | **Latent attention for whole prompt blocks**: DeepSeek and Kimi models calculated one head of one token at a time with scalar loops (found while measuring `BML-13`) | Faster first token, and faster writing after a long prompt | Same bits as the old step; timings on DeepSeek-V2-Lite |
+| `BML-15` | **The memory limit of a container or service counts** (found while trying `BML-12` and `BML-13` in one): Linux shows all the memory of the computer there, so NEXUS planned a copy that was larger than the container | A model that ended with "killed" before runs from its file, without a switch | A real model in a container that is smaller than its copy |
 
 ## 5. Cross-repo notes
 
@@ -143,6 +144,16 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 - `BML-12` **built, on by default** (2026-12-22): a GGUF whose copy would take more than the installed memory less one eighth
   less 2 GiB (82 GiB on a 96 GiB PC) stays in place, whatever its main type. Before, such a load failed or paged unless
   the user knew the two switches. See [the feature page](../features/native-lowbit-kernels.md#1-overview).
+- `BML-10` **built, on by default** (2026-12-26): weights that have to be rewritten at load, or by `nexus-ollama compile`, are
+  rewritten by all processor threads in pieces of 16,384 weights. The pieces of all files of a sharded model are in one queue, so
+  several files are read at once. Same bytes as before. Loading, model in memory, cloud with 4 vCPU: Qwen2.5-Coder-1.5B `Q3_K_M`
+  (all weights copied to Q8_0) 13.5 and 13.1 s before, 1.7 s now; DeepSeek-V2-Lite `Q4_K_M` in place (2.6 billion `Q5_0`
+  weights copied) 24.9 and 18.4 s before, 2.6 and 2.7 s now. With one thread it is already three times as fast, because each
+  piece stays in the processor's cache. Compiling the 1.5B model to `q8_0` takes 7.6 instead of 19.3 s, with 1.6 instead of 2.2
+  GiB of memory. See [direct loading](../features/direct-model-loading.md). Open: the time on drive A: (`BML-PC-5`, step 4).
+- `BML-15` **built, on by default on Linux** (2026-12-26): every decision about memory now uses the smallest limit of the control
+  groups around the process. In a group with 1.5 GiB the kernel ended Qwen2.5-Coder-1.5B `Q3_K_M` after 2 s before; now it runs
+  from its file at 9.3 and 9.6 tokens per second. See [memory limits](../features/memory-limits.md).
 - `BML-2` (planar repack) **not started**, and now lower on the list. An estimate from the PC's decode speed and the bytes
   each token reads: the Q8_0 copy moves about 22 GB/s through memory, `Q2_K` in place already 19 to 20 GB/s, so a faster
   kernel could win about 15 % there at most. `IQ3_XS` in place moves only 9 to 12 GB/s, so its decoder is still the limit: a
