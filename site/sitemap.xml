@@ -221,6 +221,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lmstudio-api</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-diagnostics</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-only-http</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-request-gate</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lora-data-handover</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-gateway</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-nx</loc></url>
