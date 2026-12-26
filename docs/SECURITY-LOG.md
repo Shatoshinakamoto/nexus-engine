@@ -1,3 +1,14 @@
+## 2026-12-26 — A changed training is found by a second machine, and an adapter leaves only on a second yes (LTS-5, LTS-7, DST-8)
+- **Type:** hardening (new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-345 (training that was not as ordered; scores under a false name), CWE-330 (a draw nobody can foresee), CWE-862 (only the one who ordered a job judges or shares its adapter), CWE-636 (a disputed adapter counts for nobody and is not shared), CWE-200 (training text inside an adapter), CWE-73 / CWE-59 / CWE-367 (files); NIST SP 800-53 AC-4, AU-10, SI-7
+- **Severity:** not scored; no released weakness is fixed. One documented limit gets smaller: a provider that trains on other rows than its receipt says.
+- **Affected:** `crates/nexus-distil/src/{replay,effect,publish,licence,claim,offers,files,record}.rs`, `crates/nexus-distil/src/bin/nexus-distil.rs`, `crates/nexus-runtime/src/{lora_compare,lora_provider,main}.rs`
+- **What changed:** (1) `nexus-distil repeat` lets the requester have a drawn share of accepted jobs trained again by another machine; `nexus-runtime lora-compare` compares the two adapters matrix by matrix and signs the result. (2) `nexus-distil effect` signs what an adapter did to public benchmark scores. (3) `nexus-distil share` prepares an adapter for the community hub, with a warning and a second yes. (4) Replacing a ledger or outbox file on Windows is tried again for about half a second when another program holds it.
+- **Why it is secure now:** the draw is the requester's own signature over the result's content id, so a provider cannot know whether it is checked. The machine that trained first never gets the second job. `agrees`, `better` and `improved` have to follow from the signed numbers, or the record is not valid. A disagreement blames nobody, stops sharing and takes the job out of both standings. Runs with an adapter carry the adapter's own id, so they never raise the plain model's score. The files in a shared folder are hashed while they are copied.
+- **Accepted risks:** the repeat is a sample. Two machines of one person can agree on a wrong adapter. A hidden trigger that is in the ordered data itself is not found. The warning about training text is a warning: no test can show that an adapter gives nothing away.
+- **Dependencies:** none added or raised.
+- **Verification:** @@RUNS@@
+
 ## 2026-12-26 — Projects leave and enter as a checked folder, and nothing in it is trusted (FQK-6, FQK-42)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-59 and CWE-73 (paths and links), CWE-367 (a file or record that changes after the check), CWE-400 (sizes and depth), CWE-20 (values), CWE-345 (claims about who wrote or approved something), CWE-200 (what leaves the computer), CWE-276 and CWE-377 (rights of the new folder), CWE-862 (person only); OWASP LLM01; NIST SP 800-53 AC-6, SI-7, SI-10, AU-2; OWASP ASVS 4.0.3 V5.1.3, V8, V12.1.1, V12.3.1

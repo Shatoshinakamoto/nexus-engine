@@ -49,9 +49,12 @@ made = lesson["adapter_cid"]
 print(f"lesson: {plan['plan']['teacher']['name']} taught {plan['plan']['student']['name']} {plan['plan']['axis']}, "
       f"held-out loss {lesson['loss_before_micro'] / 1e6:.4f} -> {lesson['loss_after_micro'] / 1e6:.4f}")
 
-# The served folder holds a link, so the model file is not copied; the adapter goes through the runtime's own library.
+# The runtime serves no symbolic links. A hard link saves the copy when the model is on the same disk.
 os.makedirs(f"{w}/models")
-os.symlink(model, f"{w}/models/student.gguf")
+try:
+    os.link(model, f"{w}/models/student.gguf")
+except OSError:
+    shutil.copy(model, f"{w}/models/student.gguf")
 runs = f"{w}/runs"
 os.makedirs(runs)
 def get(path):

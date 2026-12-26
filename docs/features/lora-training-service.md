@@ -99,14 +99,24 @@ else, so the job then counts for neither of them and the adapter cannot be share
 Why 2 %. The same training gives the same bytes only on the same kind of processor; others round a little differently in every
 step. Measured with Qwen2.5-0.5B-Instruct (Q4_K_M), 40 rows, 40 steps, one row per step, on a cloud machine:
 
-@@TABLE@@
+| Second training | Distance where they differ most | Over all matrices |
+|---|---|---|
+| Other mathematics library (last digits of `exp`, `log`, `sin`), 5 steps | 0.16 % | 0.03 % |
+| The same, 40 steps | 0.09 % | 0.02 % |
+| Program without the AVX-512 matrix kernels, as on an older processor, 40 steps | 0.31 % | 0.05 % |
+| Cheating: the last of 40 steps left out | 3.5 % | 2.7 % |
+| Cheating: one of 40 answers replaced by a very different one | 77 % | 60 % |
+
+Honest differences did not grow from 5 to 40 steps. One left-out step weighs less in a longer training, by the numbers above
+under 2 % from about 70 steps on, so a provider that skips one step of a thousand is not found. A few changed rows are what
+the check is for. A changed row that says almost the same as the right one moves the weights less than the one in the table.
 
 What this check cannot do:
 
 - It costs a second training. It is a sample, not a proof for every job.
 - Two machines of one person can agree on the same wrong adapter. Name providers you know with `--providers`.
-- The kinds of processor above are emulated on one machine. A comparison between really different machines is still to be
-  done on the owner's Windows PC.
+- The other processors above are imitated on one machine. The comparison of two really different machines is still to be done
+  (PC check LTS-PC-2).
 - Very long trainings were not measured. If honest machines disagree there, the job is only disputed, nobody is blamed.
 
 ### Sharing an accepted adapter
