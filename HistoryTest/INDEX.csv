@@ -2757,6 +2757,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_153000Z_bench_da3b86c,2026-12-22T15:30:00Z,bench,da3b86c,,cloud container,fail,0,1,0,"Own-model scoring, swarm-work and the Hugging Face job again, after the three failures of 2026-12-22_151529Z_bench_da3b8"
 2026-12-22_153041Z_tools-mender_e31bc61,2026-12-22T15:30:41Z,tools-mender,e31bc61,,user PC (Windows),pass,28,0,0,LTX-PC-1: the conflict mender on a Windows checkout with CRLF line ends
 2026-12-22_153209Z_claude-rust_b2740c8,2026-12-22T15:32:09Z,claude-rust,b2740c8,claude/project-thread-l0hj4z,cloud container,pass,1404,0,,Dialogs name the real protection; --sandbox on refuses without a sandbox
+2026-12-22_153300Z_runtime-bml_c75a02b,2026-12-22T15:33:00Z,runtime-bml,c75a02b,claude/project-thread-37a4f5,cloud container,pass,6,0,0,"BML-PC-3 tried once in the cloud: every step of the PC check runs, in a short form"
 2026-12-22_153554Z_bench_da3b86c,2026-12-22T15:35:54Z,bench,da3b86c,,cloud container,pass,,,,"Hugging Face job of nexus-p2p-network with the strict nexus-bench, provider waits when Hugging Face says too many reques"
 2026-12-22_153811Z_site_8f6de58,2026-12-22T15:38:11Z,site,8f6de58,,cloud container,pass,22,0,0,Site diagrams keep their < and > signs
 2026-12-22_154009Z_site_6e6f1a6,2026-12-22T15:40:09Z,site,6e6f1a6,,cloud container,pass,22,0,0,"Site diagrams keep their signs, long formulas fit a phone"

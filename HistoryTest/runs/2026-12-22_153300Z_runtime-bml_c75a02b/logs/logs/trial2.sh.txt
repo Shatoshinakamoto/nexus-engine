@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Throwaway: second half of the BML-PC-3 trial (settings f16 and int8c, then compare and the short fidelity run).
+# NEXUS_BATCHED_FORWARD=1 only makes the prompt faster on this 16 GB box (same bits); the PC does not need it.
+set -uo pipefail
+cd /home/user/nexus-engine
+export CARGO_TARGET_DIR=/home/user/nexus-engine/target NEXUS_KQUANT_NATIVE=1 NEXUS_BATCHED_FORWARD=1
+W=/home/user/pc3-trial; OUT=/tmp/pc3-logs
+M=DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M
+BIN="$W/bin/nexus-runtime"; EX="$W/bin/bsl16_kv_fidelity"
+for kv in f16 int8c; do
+  t0=$SECONDS
+  NEXUS_KV_DTYPE="$kv" "$BIN" serve --models-dir "$W/models" --host 127.0.0.1 --port 11500 > "$OUT/serve_$kv.out.log" 2> "$OUT/serve_$kv.err.log" &
+  pid=$!
+  for _ in $(seq 120); do curl -sf http://127.0.0.1:11500/api/tags > /dev/null && break; sleep 1; done
+  python3 -I scripts/real/needle_check.py run --endpoint http://127.0.0.1:11500 --model "$M" --label "$kv" \
+    --context-tokens 2000 --depths 50 --out "$OUT/needle_$kv.json" > "$OUT/needle_$kv.log" 2>&1; echo "needle $kv exit $? after $((SECONDS - t0)) s"
+  t1=$SECONDS
+  python3 -I scripts/lcb/nexus_lcb.py gen --problems "$W/smoke1.jsonl" --out "$OUT/lcb_$kv.samples.jsonl" \
+    --endpoint http://127.0.0.1:11500 --model "$M" --temperature 0 --max-tokens 256 > "$OUT/lcb_$kv.log" 2>&1; echo "lcb $kv exit $? after $((SECONDS - t1)) s"
+  grep -E "VmHWM" "/proc/$pid/status" | sed "s/^/$kv /" >> "$OUT/peak.txt"
+  kill "$pid"; wait "$pid" 2>/dev/null
+done
+python3 -I scripts/real/needle_check.py compare --base "$OUT/needle_f32.json" --cand "$OUT/needle_f16.json" "$OUT/needle_int8c.json" > "$OUT/compare.log" 2>&1; echo "compare exit $?"
+t2=$SECONDS
+"$EX" "$W/models/$M.gguf" "$W/text.txt" 512 16 > "$OUT/fidelity_short.txt" 2>&1; echo "fidelity 512+16 exit $? after $((SECONDS - t2)) s"

@@ -1,0 +1,5 @@
+model DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M  label f16  endpoint http://127.0.0.1:11500
+calibration: 31.375 tokens per line, 78.5 tokens for the fixed parts
+ context  depth  lines prompt_tok  seconds   kv_MiB  found  reply
+    2000    50%     61       1993    289.0     59.8  yes     The access code for vault 7 is 48213.
+found 1 of 1; result written to /tmp/pc3-logs/needle_f16.json

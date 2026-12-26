@@ -1,0 +1,5 @@
+tree: c75a02b408aa437f1f6bffe0db3942e27ae7952e
+$ cargo build --release -p nexus-runtime --bin nexus-runtime --example bsl16_kv_fidelity
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 6m 16s

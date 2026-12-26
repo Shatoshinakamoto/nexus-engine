@@ -223,6 +223,7 @@ runs.
 | 2026-12-22 15:40:09 | site | `6e6f1a6` | pass | [Site diagrams keep their signs, long formulas fit a phone](runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) |
 | 2026-12-22 15:38:11 | site | `8f6de58` | pass | [Site diagrams keep their < and > signs](runs/2026-12-22_153811Z_site_8f6de58/RUN.md) |
 | 2026-12-22 15:35:54 | bench | `da3b86c` | pass | [Hugging Face job of nexus-p2p-network with the strict nexus-bench, provider waits when Hugging Face says too many reques](runs/2026-12-22_153554Z_bench_da3b86c/RUN.md) |
+| 2026-12-22 15:33:00 | runtime-bml | `c75a02b` | pass | [BML-PC-3 tried once in the cloud: every step of the PC check runs, in a short form](runs/2026-12-22_153300Z_runtime-bml_c75a02b/RUN.md) |
 | 2026-12-22 15:32:09 | claude-rust | `b2740c8` | pass | [Dialogs name the real protection; --sandbox on refuses without a sandbox](runs/2026-12-22_153209Z_claude-rust_b2740c8/RUN.md) |
 | 2026-12-22 15:30:41 | tools-mender | `e31bc61` | pass | [LTX-PC-1: the conflict mender on a Windows checkout with CRLF line ends](runs/2026-12-22_153041Z_tools-mender_e31bc61/RUN.md) |
 | 2026-12-22 15:30:00 | bench | `da3b86c` | fail | [Own-model scoring, swarm-work and the Hugging Face job again, after the three failures of 2026-12-22_151529Z_bench_da3b8](runs/2026-12-22_153000Z_bench_da3b86c/RUN.md) |

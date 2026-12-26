@@ -1,0 +1,7 @@
+needle f16 exit 0 after 908 s
+lcb f16 exit 0 after 376 s
+needle int8c exit 0 after 1148 s
+lcb int8c exit 0 after 199 s
+compare exit 0
+fidelity 512+16 exit 0 after 673 s
+exit 0

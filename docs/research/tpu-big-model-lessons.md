@@ -280,14 +280,47 @@ python -I scripts\real\needle_check.py prompt --lines 400 --depth 50 --out "$W\t
 & "$R\target\release\examples\bsl16_kv_fidelity.exe" "$W\models\$M.gguf" "$W\text.txt" 8192 128 | Tee-Object "$W\fidelity.txt"
 ```
 
+The text is long enough: the tool first checks that it holds the prefix plus the steps, and it accepted this text for
+8,192 + 2,048 tokens of this model.
+
 **5. Grade the LiveCodeBench answers in the cloud, not on the PC.** The answers are model-written programs, and the
 sandbox of the grader (`unshare`) does not exist on Windows. Add the three `lcb_*.samples.jsonl` files to the run
-record; the thread that owns this row grades them with `nexus_lcb.py eval`, `score` and `compare` in the cloud sandbox.
+record. The thread that owns this row grades them in the cloud sandbox, in the folder that holds them and `smoke.jsonl`
+(made again with the two commands of step 1: same release file, same seed, same problems):
+
+```bash
+for kv in f32 f16 int8c; do
+  python3 -I scripts/lcb/nexus_lcb.py eval --problems smoke.jsonl --samples "lcb_$kv.samples.jsonl" --out "lcb_$kv.results.jsonl"
+  python3 -I scripts/lcb/nexus_lcb.py score --results "lcb_$kv.results.jsonl" --out "lcb_$kv.score.json"
+done
+python3 -I scripts/lcb/nexus_lcb.py compare --a lcb_f32.results.jsonl --b lcb_f16.results.jsonl
+python3 -I scripts/lcb/nexus_lcb.py compare --a lcb_f32.results.jsonl --b lcb_int8c.results.jsonl
+```
+
+If `eval` prints the warning that it runs without network isolation, stop: that machine must not run model-written code.
 
 **6. Record.** Files to archive: the three `needle_*.json`, the three `lcb_*.samples.jsonl`, `peak.txt`, `fidelity.txt`,
 the server logs, and the output of step 3. Use
 `python -I scripts\history_test.py add --area runtime-bml-pc --kind eval --machine pc`; the model file is recorded by
 name, size and SHA-256 only.
+
+**Time on the PC.** One setting reads about 78,000 prompt tokens. At the reading speed before `BML-13` that is about 3 to
+4 hours for all three settings; with only the 50 % depth at 16,000 tokens (7 cases per setting) about 2.3 hours. `BML-13`
+should shorten both, because it repairs prompt reading for exactly this kind of model.
+
+**Tried once in the cloud** (2026-12-22, 4 vCPU, 15.7 GB, beside other builds, so its times say nothing). A short form of
+every step ran for all three settings: one needle case (1,993 tokens, depth 50 %), one LiveCodeBench problem with 256
+tokens, the grading, and step 4 with 512 + 16 tokens. This shows that the commands work. It is no result for the pass bar.
+
+| | `f32` | `f16` | `int8c` |
+|---|---|---|---|
+| Needle at 1,993 tokens | found | found | found |
+| KV of that case | 119.1 MiB | 59.8 MiB (50.2 %) | 32.5 MiB (27.3 %) |
+| Next-token distribution against `f32`, mean KL | 0 | 0.000006 | 0.000396 |
+| Same top token in 16 steps | 16 | 16 | 16 |
+| LiveCodeBench problem 3704 | cut at 256 tokens | same text as `f32` | same text as `f32` |
+
+The evidence is in [the trial's run folder](../../HistoryTest/runs/2026-12-22_153300Z_runtime-bml_c75a02b/RUN.md).
 
 **Reading the result.** Both parts pass: `f16` and `int8c` stay opt-in but are marked as checked on long contexts, and
 `int8c` can be proposed for MLA models that do not fit otherwise. A lost needle or two lost problems under `int8c` only:

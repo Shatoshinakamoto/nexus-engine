@@ -1,0 +1,11 @@
+id: 2026-12-22_153300Z_runtime-bml_c75a02b
+verdict: pass
+verdict_reason: Every command of the PC steps works and the numbers have the expected size. One case per setting is far too little for the pass bar, so this says nothing about whether f16 or int8c lose facts. The times are not comparable, because builds ran beside it.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 8800.0
+commit: c75a02b408aa437f1f6bffe0db3942e27ae7952e
+machine: cloud

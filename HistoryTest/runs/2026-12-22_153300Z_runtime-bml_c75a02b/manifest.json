@@ -1,0 +1,174 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "66b131f4e09951c2abbf380bed6a19838650ea534b48c44705e0aebf01c052c7",
+   "size": 4528
+  },
+  "command.txt": {
+   "sha256": "8cab03f4685696da74536522465ff8f02080558d087f171f02133bbc33b0038b",
+   "size": 23
+  },
+  "environment.md": {
+   "sha256": "8d2acf78a4acfa2573be13ca702deaa1725c8379ff920b1967e78081cda49ab3",
+   "size": 370
+  },
+  "logs/logs/build.log": {
+   "sha256": "a2ed3489397da19fc5fb1989d0d6f7bd010bf5e9abd21ab2b2704fbd3179404e",
+   "size": 365
+  },
+  "logs/logs/compare.log": {
+   "sha256": "c7c270feeca283ccc9c4bf3d933ab2528c2a1f1982ab149e1374c0482e4212b4",
+   "size": 335
+  },
+  "logs/logs/fidelity_short.txt": {
+   "sha256": "9c7edf90f9086f751ac197b52a79096714cf2870cb82738b8155e84be5a86d0c",
+   "size": 589
+  },
+  "logs/logs/grade/f16.results.jsonl": {
+   "sha256": "48eb7cdb957397ee3041159840d16563eeb1885525749d58950cc01e1c0f3015",
+   "size": 195
+  },
+  "logs/logs/grade/f32.results.jsonl": {
+   "sha256": "48eb7cdb957397ee3041159840d16563eeb1885525749d58950cc01e1c0f3015",
+   "size": 195
+  },
+  "logs/logs/grade/int8c.results.jsonl": {
+   "sha256": "48eb7cdb957397ee3041159840d16563eeb1885525749d58950cc01e1c0f3015",
+   "size": 195
+  },
+  "logs/logs/lcb_f16.log": {
+   "sha256": "5ae0d2c44a0b672b5ade5a9f10f583c0c62caa732dac1b1abe5c8d790df72336",
+   "size": 41
+  },
+  "logs/logs/lcb_f16.samples.jsonl": {
+   "sha256": "35f79f04154968d6be5d3417007542ad686a53aae40079b3f9c064be9af36e56",
+   "size": 1084
+  },
+  "logs/logs/lcb_f32.log": {
+   "sha256": "4c3ff32a566d3908fb4924f17c6acc0d173edd01ebcd88cf62cb285ffab08609",
+   "size": 41
+  },
+  "logs/logs/lcb_f32.samples.jsonl": {
+   "sha256": "f3b2a8254dc5a8042dfacd158beac850c9e23ef673652a1e9ccf7604eec78f4b",
+   "size": 1084
+  },
+  "logs/logs/lcb_int8c.log": {
+   "sha256": "807c38c068cede1d54d6b0e41dcee69f6d6efa39ee9d3a44223139fe4ca5f730",
+   "size": 41
+  },
+  "logs/logs/lcb_int8c.samples.jsonl": {
+   "sha256": "6a5f6beba5873a5466c34cdde00457d4336fbdbc043b6f413e5d4148f1611f2f",
+   "size": 1084
+  },
+  "logs/logs/lcb_select.log": {
+   "sha256": "568c5b2703e9e9c5545dc824c706f45b8284b2db02b5183b1ca089ca73762e55",
+   "size": 60
+  },
+  "logs/logs/needle_f16.json": {
+   "sha256": "c85f5631f701b957a39c4d57aac2ab52b2b5b930e6f76a27828b62508146f83a",
+   "size": 1124
+  },
+  "logs/logs/needle_f16.log": {
+   "sha256": "a2fdbd861d8e791ff15c90f7d7975f250540909cfc4812b88ddbdd5231125b22",
+   "size": 385
+  },
+  "logs/logs/needle_f32.json": {
+   "sha256": "d393b9ac225edcecdc5f94496ca651deed9dd2e315902e8404de6d7e934dab58",
+   "size": 1125
+  },
+  "logs/logs/needle_f32.log": {
+   "sha256": "3a88d847b7500961be17c838e82ae75ec7f1e5d40e7cdb457fcfd9f1a54abafa",
+   "size": 385
+  },
+  "logs/logs/needle_int8c.json": {
+   "sha256": "d2ab5487f47baad7dfdaa45a3aea75cd11fe1402fc51160c2786101d5a4b869d",
+   "size": 1127
+  },
+  "logs/logs/needle_int8c.log": {
+   "sha256": "137eec1d44679624c30fb5c3ad525ec6268a2bf8d1b43dcc51df976973de7e79",
+   "size": 389
+  },
+  "logs/logs/peak.txt": {
+   "sha256": "827d5259b7ce55d266fb2e04fcb34d142e233346c6ce9c63f6daf9442b58b6df",
+   "size": 71
+  },
+  "logs/logs/serve_f16.err.log": {
+   "sha256": "06a1d03f6ead1adf0990f86d5f8f3a3c605aaba2e9df613cf3759bfc2cde9da7",
+   "size": 251
+  },
+  "logs/logs/serve_f16.out.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/serve_f32.err.log": {
+   "sha256": "06a1d03f6ead1adf0990f86d5f8f3a3c605aaba2e9df613cf3759bfc2cde9da7",
+   "size": 251
+  },
+  "logs/logs/serve_f32.out.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/serve_int8c.err.log": {
+   "sha256": "06a1d03f6ead1adf0990f86d5f8f3a3c605aaba2e9df613cf3759bfc2cde9da7",
+   "size": 251
+  },
+  "logs/logs/serve_int8c.out.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/text.log": {
+   "sha256": "af55b8c1968d38bb0e21a47cd50cbc046976d3a905e18f5842fad9c2db0e1dcc",
+   "size": 129
+  },
+  "logs/logs/text_tokens.log": {
+   "sha256": "f77bc513b2d9be4244391a9da32ac0100d41d5c47778542d2c09fdf4b91bc4d6",
+   "size": 158
+  },
+  "logs/logs/trial2.log": {
+   "sha256": "64245a6aa699760bbcc574dafe541c95beae67a49d74c77530f009e502a6d5f8",
+   "size": 176
+  },
+  "logs/logs/trial2.sh.txt": {
+   "sha256": "5c94545c33c710a8ce5c8eedd2e9717a58eb28611c025b0eb2886a96771db9f4",
+   "size": 1821
+  },
+  "results/summary.txt": {
+   "sha256": "68ebfacfe0680f3c8ed8e31a30a96d7573e9d1a11fede100abf95aafadcd53cf",
+   "size": 489
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "claude/project-thread-37a4f5",
+  "collected_utc": "2026-12-26T13:26:41Z",
+  "commit": "c75a02b408aa437f1f6bffe0db3942e27ae7952e",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:33:00Z",
+  "dirty": false,
+  "duration_s": 8800.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_153300Z_runtime-bml_c75a02b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-PC-3 tried once in the cloud: every step of the PC check runs, in a short form",
+  "verdict": "pass",
+  "verdict_reason": "Every command of the PC steps works and the numbers have the expected size. One case per setting is far too little for the pass bar, so this says nothing about whether f16 or int8c lose facts. The times are not comparable, because builds ran beside it."
+ },
+ "schema": 1
+}
