@@ -1,3 +1,13 @@
+## 2026-12-26 - Reports, collections and "works with" of the community hub claim and send no more than they say (CSH-34, CSH-49, CSH-53, CSH-55)
+- **Type:** hardening (new functions with their controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-209, CWE-345, CWE-359, CWE-400, CWE-451, CWE-522, CWE-636, CWE-674, CWE-862, CWE-918
+- **Severity:** not rated; new functions, no known attack. KEV: no
+- **Affected:** `crates/nexus-share/src/{collection,related,hub,index,kinds,publish,tensors}.rs`, `crates/nexus-runtime/src/{share_collection,share_fit,share_report,share_routes,server}.rs`, `claude-ui` (`ShareCollection.tsx`, `ShareRelated.tsx`, `ShareReport.tsx`), `claude-rust/core/src/{endpoints,describe_share}.rs`. No new dependency.
+- **What changed:** a person can report an item, see which listed items go together, see the quant of a listed model, and make and open signed lists of items.
+- **Why it is secure now:** a report is sent only after a confirmation that shows all of it, to the authority address the person saved, without the publisher key or the hub access key (NIST AC-3, SC-7). A collection holds only addresses, and an address is the hash of one signed manifest, so no item can be exchanged (NIST SI-7); it approves nothing, and every item keeps its own confirmation. A collection inside another one is not made and not opened. The quant tag is compared with the model file when a package is made and installed. A relation is told as what publishers signed; an adapter is still graded against the real file before use. The new reads need the management token, because they show what is installed.
+- **Residual risk:** a report shows the internet address of the reporter to the authority. A collection can recommend bad items. Hubs from before this change refuse the new kind. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
+- **Verification:** VERIFY-RUNS
+
 ## 2026-12-26 - Items are shared and promised only on request, and clearing space never breaks a promise (CSH-51, CSH-52)
 - **Type:** hardening (new functions with their controls)
 - **CVE / CWE / advisory:** none; CWE-200, CWE-345, CWE-359, CWE-362, CWE-400, CWE-636, CWE-732, CWE-770, CWE-862

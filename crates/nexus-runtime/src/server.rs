@@ -1653,6 +1653,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/proof",
     // SECURITY: CSH-47 what a newer version changes shows the files of an installed item (CWE-200).
     "/v1/nexus/swarm/share/changes",
+    // SECURITY: CSH-49 names the models that are installed here (CWE-200).
+    "/v1/nexus/swarm/share/related",
+    // SECURITY: CSH-53 shows which items of a collection are installed here (CWE-200).
+    "/v1/nexus/swarm/share/collection",
     // SECURITY: CSH-54/57 whom the person trusts and what of a publisher is listed here (CWE-200).
     "/v1/nexus/swarm/share/publishers",
     "/v1/nexus/swarm/share/publisher",
@@ -3924,6 +3928,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/related",
             get(crate::share_fit::handle_related),
+        )
+        // CSH-53: the items of a collection (read only).
+        .route(
+            "/v1/nexus/swarm/share/collection",
+            get(crate::share_collection::handle_collection),
         )
         // CSH-55: a report about an item, to the authority of the person's hub.
         .route(

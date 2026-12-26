@@ -22,6 +22,8 @@ size, score, sort, post-quantum only, older versions and "only adapters that fit
 card "My community items": use, stop and remove what you installed, with adapters on every model you can load (CSH-46,
 CSH-48, CSH-60); see section 4g. And "What was measured": an adapter or a model can carry the signed records of its
 training and of benchmark runs, and NEXUS says which of them count (CSH-28); see section 4h.
+2026-12-26: report an item (CSH-55, section 4m), what goes with what and the quant of a model before the download (CSH-34,
+CSH-49, section 4n), and collections (CSH-53, section 4o).
 
 ## 1. Overview
 
@@ -872,6 +874,82 @@ Errors: 422 `bad_cid`, `bad_days`, `bad_cap`; 404 `not_listed`, `not_here`, `not
 `disk_floor`; 502 the hub codes of section 4b. The file: [share-people-files](../files/share-people-files.md). The gate:
 [csh-hub-check](../commands/csh-hub-check.md).
 
+### 4m. Report an item (CSH-55)
+
+**"Report"** under a listing or an installed item tells the authority of your hub that something is wrong with it. The
+authority can withdraw an item for everyone (section 4b).
+
+1. Choose the reason: harmful code, leaked secrets or private data, illegal content, harm to children, spam, shared without
+   permission, a false claim about who made it, or something else. A note of up to 500 characters is optional.
+2. The confirmation shows the item, the reason, the note and who gets it. Nothing is sent before you agree.
+3. The answer says whether the report was counted (one per computer and item) and whether the item is being looked at, was
+   withdrawn or stays.
+
+The report holds the address of the item, the reason and the note. Your publisher key and the access key of the hub are not
+sent. The authority sees your internet address, like every website does. You need a hub with an authority address
+(`no_authority` otherwise), and an item that is listed on your computer.
+
+| Request (management token) | What it does |
+|---|---|
+| `POST /v1/nexus/swarm/share/report` `{"cid", "reason", "note"}` | sends one report; answers `counted` and `status` (`open`, `revoked`, `dismissed`) |
+
+Errors: 422 `bad_cid`, `bad_reason`, `bad_note`; 404 `not_listed`; 409 `no_authority`; 502 `bad_report_answer`, `hub_*`.
+
+### 4n. What goes with what, and the quant of a model (CSH-34, CSH-49)
+
+- **"Models for it"** under an adapter shows the listed models it was made for. **"Adapters and other versions"** under a
+  model shows the listed adapters for it and the same model in another format or quant.
+- **"Adapters for one of my models"** in the search card: choose a model of yours, and the listed adapters that fit it are
+  shown with their fit grade and the reason, the best fit first. It also says how many need another size of the family.
+- **"Stored as"** on a listed model names the quant, for example `Q4_K_M` or `F16`, before anything is downloaded. The search
+  finds it as a word too: write `q4-k-m`.
+
+Everything is looked up on this computer. Nobody learns which models you have.
+
+| Relation | Meaning |
+|---|---|
+| `exact_file` | the adapter names this file as its base, or both listings hold the same weights file |
+| `same_weights` | the same weights in another format or quant, by a source this computer trusts |
+| `same_layers` | every layer has the same name and size; it may be another fine-tune |
+| `same_family` | only the family is the same; at most 10 are shown |
+
+The quant is a tag, `quant-` and the name in small letters with `-`. NEXUS reads the model file when the package is made and
+adds the tag. A package whose tag names another quant than its file is refused when it is made and when it is installed
+(`wrong_quant_tag`). It is a tag and not a new field, so older versions of NEXUS, the hub and the IDE read these packages.
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/related?cid=` | `listings[]`: listings with their `relation`; `mature=true` shows mature items too |
+| `GET /v1/nexus/swarm/share/related?model=` | `listings[]`: adapters with `grade` and `reason` for that installed model, and `other_size` |
+| `GET /v1/nexus/swarm/share/related` | `models[]`: the installed models to choose from (`file`, `shown`) |
+
+### 4o. Collections (CSH-53)
+
+A collection is a signed list of community items, for example "SQL on an 8 GB laptop": a model, its adapter and a skill, each
+with a note. The items are not inside; the list has a few kilobytes.
+
+- **Look at one:** search with the kind `collection` and get it like every item. **"What is in it"** then shows each item with
+  its kind, size, licence and note, and marks what is on this computer, what was withdrawn and what is not listed here.
+  "Get this" at an item shows its own summary first. There is no button that gets all of them at once.
+- **Make one:** choose the kind `collection` in "Publish to the community". Write one item address per line, with a note after
+  it, or press "Fill in my community items" and take out what does not belong. Then check and sign it like every package.
+
+A collection vouches for nothing. Every item keeps its own publisher, licence, checks and confirmation. Its address is the hash
+of its signed description, so nobody can put another item in its place later. A collection holds 1 to 50 items and no other
+collection. Format: [share-package-format, section 4e](../files/share-package-format.md#4e-collections-collection-csh-53).
+
+| Request (management token) | What it does |
+|---|---|
+| `GET /v1/nexus/swarm/share/collection?cid=` | `items[]`: `cid`, `note`, `installed`, `withdrawn` (`null`: unknown), `item` (facts of the listing, or `null`) |
+| `POST /v1/nexus/swarm/share/pack` with `"kind": "collection"` and `"items": ["<address> <note>", ...]` instead of `source` | makes the package |
+
+Errors: 422 `bad_cid`, `not_a_collection`, `bad_collection`, `not_listed` and `collection_in_collection` (while making one); 404
+`not_listed`; 409 `not_here` (get it first), `files_changed`.
+
+How sections 4m to 4o are secure: reports and collections only name items with a valid signature on this computer (CWE-20);
+nothing is sent, fetched or used without the person's confirmation (CWE-862, NIST AC-3); all reads need the management token
+because they show what is installed (CWE-200); answers use fixed error codes (CWE-209); lists are bounded (CWE-400).
+
 ## 5. Dependencies
 
 The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -879,6 +957,7 @@ FTS5; added to this crate for CSH-8, already pinned for nexus-catdb), and the wo
 nexus-pq-sign and nexus-redact (all already pinned in Cargo.lock). Kubo 0.39.0 is used only as a test oracle
 (release tarball, SHA-512 checked) and is not a dependency. CVE status: no change to the dependency set; the
 workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) adds no dependency either, and neither do
+sections 4m to 4o, nor do
 the signed test records (section 4h): the runtime already contained the readers of nexus-bench and nexus-distil.
 
 ## 6. Limitations and known risks
@@ -979,6 +1058,13 @@ the signed test records (section 4h): the runtime already contained the readers 
   is needed. Other computers with the same list of withdrawals refuse to install it.
 - Keeping a very large item reads and checks all of its files, which can take longer than the window waits. The promise is
   still made; open "Keep available" again to see it. The hub may then not have been told.
+- A relation (section 4n) is what publishers signed. The fit of an adapter is checked against the real model file before it is
+  used. An adapter that names no base file and no family is not found.
+- The layers of the same model can have other names in a GGUF file than in a safetensors file. Such listings are related only
+  by family, unless this computer knows that they hold the same weights.
+- Model packages made before 2026-12-26 have no quant tag. NEXUS does not say yet whether a quant runs natively here.
+- NEXUS, hubs and the IDE from before 2026-12-26 do not know the kind `collection` and refuse such a package.
+- A hub without an authority cannot take reports. A report is a hint for people; it withdraws nothing by itself.
 - The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
   still be described as a model without the layer.
 
@@ -1088,6 +1174,10 @@ the signed test records (section 4h): the runtime already contained the readers 
 | `store_full` | the block store reached its cap, and what is in it was promised | raise the space ("Space for sharing", or `--store-max-bytes` of the tool), or stop keeping an item |
 | `disk_floor` | the drive would have less free space than your growth limits ask for | free some space |
 | `keep_unreadable` | `share/keep.json` is damaged; nothing is cleared, because a promise could be in it | see [share-people-files](../files/share-people-files.md#repair) |
+| `no_authority` | your hub settings name no authority, so nobody can take a report | add the authority address and key in the hub settings |
+| `wrong_quant_tag` | a `quant-` tag names another quant than the model file has | remove the tag; NEXUS adds the right one |
+| `not_here` at a collection | its list was not fetched yet | get the collection first |
+| `bad_collection` | a line is no item address, an item is there twice, a note is too long, or there are more than 50 | correct the list |
 | `store_is_link` | the block folder is a symbolic link | use a real folder |
 | `untrusted_issuer` | the snapshot was signed by a key not in `--issuer` | add the curator's key or drop `--issuer` |
 | `index_full` | 200,000 listings stored | remove publishers you do not need (`Index::remove_publisher`) |

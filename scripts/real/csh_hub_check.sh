@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CSH-10 / CSH-18 / CSH-43 / CSH-50 / CSH-51 / CSH-52 / CSH-54 / CSH-57 gate: two real nexus-runtime processes share a package through a real P2P-AI gateway hub.
+# CSH-10 / CSH-18 / CSH-43 / CSH-49 / CSH-50 / CSH-51 / CSH-52 / CSH-53 / CSH-54 / CSH-55 / CSH-57 gate: two real nexus-runtime processes share a package through a real P2P-AI gateway hub.
 # Usage: csh_hub_check.sh NEXUS_RUNTIME_BIN P2P_GATEWAY_BIN
 #   P2P_GATEWAY_BIN: built from nexus-p2p-network, `go build -o gateway ./cmd/gateway` in P2P-AI-Gateways/Go.
 # Steps: computer A signs a package (its secret removed), lists it on the hub and uploads the files. Computer B, with
@@ -10,6 +10,8 @@
 #   and A sees the vote; (CSH-43) A lists a real signed embodied pack that is also in the hub's embodied commons, a
 #   second person reports replays, and B's search shows the commons' score and takes no vote for the pack. (CSH-51/52) Both turn their community
 #   swarm on (no outside servers, no LAN), promise to keep the skill, count each other's promises, and set the space.
+#   (CSH-53) A makes a collection from a listed item; (CSH-55) B reports the item, and the report goes to the master only;
+#   (CSH-49) the list of installed models for "works with" needs the token.
 # Everything runs in a private temp folder on loopback ports 18441-18444; all keys are made up for the run.
 # SECURITY: checks that the routes need the management token (CWE-306) and refuse other origins (CWE-352), that
 #   Offline Mode blocks every transfer (NIST SC-7), that a private-network hub address is refused (CWE-918), that the
@@ -207,6 +209,26 @@ want "the space is saved" '"cap_gb":3' "$(post "$B$P/space" '{"cap_gb":3}')"
 want "the store uses it" '"store_cap":3000000000' "$(get "$B$P/status")"
 want "B stops keeping it" '"items":\[\]' "$(post "$B$P/keep/stop" '{"cid":"'"$CID"'"}')"
 want "it cannot be stopped twice" 'not_kept' "$(post "$B$P/keep/stop" '{"cid":"'"$CID"'"}')"
+
+# CSH-53: a collection is made from listed items only and holds no other collection. CSH-49: a read that names models.
+col() { printf '{"kind":"collection","items":["%s"],"name":"kit","version":"%s","title":"Kit","summary":"A kit.","licence":"CC0-1.0"}' "$1" "$2"; }
+want "an unknown item cannot be collected" 'not_listed' "$(post "$A$P/pack" "$(col bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy 1.0.0)")"
+r="$(post "$A$P/pack" "$(col "$CID Start here." 1.0.0)")"; want "A made a collection" '"package":"kit-1.0.0"' "$r"
+KIT="$(python3 -I -c 'import json,sys; print(json.loads(sys.argv[1].rsplit("\n",1)[0])["packed"]["manifest_cid"])' "$r")"
+want "the working folder is gone" '^0$' "$(find "$W/a" -name '.use-*' | wc -l)"
+python3 -I -c 'import json,sys; print(json.dumps({"manifest": open(sys.argv[1]).read()}))' "$(find "$W/a" -path '*packages/kit-1.0.0/manifest.json')" > "$W/kit.json"
+want "it is listed" '"added":"new"' "$(post "$A$P/list" "@$W/kit.json")"
+want "a collection holds no other one" 'collection_in_collection' "$(post "$A$P/pack" "$(col "$KIT" 2.0.0)")"
+want "its list is read only after it was fetched" 'not_here' "$(get "$A$P/collection?cid=$KIT")"
+want "a skill is no collection" 'not_a_collection' "$(get "$A$P/collection?cid=$CID")"
+want "what goes with an item is answered" '"listings":\[' "$(get "$B$P/related?cid=$CID")"
+for x in "collection?cid=$KIT" related; do
+  want "$x needs the token" '401|403' "$(curl -s -o /dev/null -w '%{http_code}' "$A$P/$x")"
+done
+# CSH-55: the stand-in master takes no POST, so its refusal shows that the report went there and not to the hub.
+want "an unknown reason is refused" 'bad_reason' "$(post "$B$P/report" '{"cid":"'"$CID"'","reason":"boring","note":""}')"
+want "a report goes to the master" 'hub_refused:501' "$(post "$B$P/report" '{"cid":"'"$CID"'","reason":"malware","note":"Test."}')"
+want "a report from another origin is refused" '403$' "$(post "$B$P/report" '{"cid":"'"$CID"'","reason":"malware","note":""}' -H 'Origin: https://evil.example')"
 
 want "a reader key cannot upload files" 'mirror_error":"hub_refused:403' "$(mkdir -p "$(dirname "$I")/../packages" && cp -r "$(find "$W/a" -type d -path '*packages/hub-demo-1.0.0')" "$(dirname "$I")/../packages/" && post "$B$P/hub/publish" '{"package":"hub-demo-1.0.0","files":true}' > /dev/null && settle "$B")"
 

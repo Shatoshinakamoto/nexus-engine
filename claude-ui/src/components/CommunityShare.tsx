@@ -36,6 +36,7 @@ import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
 import { ShareProof } from "./ShareProof";
 import { SharePublisher, TrustedPublishers } from "./SharePublisher";
+import { ShareCollection } from "./ShareCollection";
 import { AdaptersForModel, ShareRelated } from "./ShareRelated";
 import { ShareReport } from "./ShareReport";
 import { toast, useAsync } from "../lib/store";
@@ -305,6 +306,7 @@ export function CommunityShare() {
               <ShareReport cid={l.cid} title={l.title} />
               {/* CSH-49: listed models for an adapter; listed adapters and other files for a model. */}
               {l.kind === "lora" || l.kind === "model" ? <ShareRelated cid={l.cid} kind={l.kind} title={l.title} mature={l.mature} onGet={(cid) => void getNewer(cid)} /> : null}
+              {l.kind === "collection" ? <ShareCollection cid={l.cid} title={l.title} onGet={(cid) => void getNewer(cid)} /> : null}
               <Button size="sm" onClick={() => void pick(l.cid)}>
                 Get this
               </Button>

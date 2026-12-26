@@ -825,6 +825,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             let q = url_search_params(&refs);
             EndpointCall::get(format!("/v1/nexus/swarm/share/related{}{q}", if q.is_empty() { "" } else { "?" }))
         }
+        // CSH-53: the items of a collection.
+        "shareCollection" => EndpointCall::get(format!("/v1/nexus/swarm/share/collection?cid={}", enc(&param(o.get("cid"), ""))?)),
         "shareReport" => EndpointCall::post("/v1/nexus/swarm/share/report", Value::Object(pick_keys(&o, &["cid", "reason", "note"]))),
         "shareSpace" => EndpointCall::post("/v1/nexus/swarm/share/space", Value::Object(pick_keys(&o, &["cap_gb"]))),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
@@ -870,7 +872,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             Value::Object(pick_keys(
                 &o,
                 &[
-                    "source", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
+                    "source", "items", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
                     "pointer_only", "source_urls", "apply_redaction", "hybrid", "dry_run",
                 ],
             )),
@@ -1350,6 +1352,7 @@ mod tests {
         ] {
             assert_eq!(call(action, all.clone()), ("POST", share(path), Some(body)), "{action}");
         }
+        assert_eq!(call("shareCollection", json!({"cid": "a&b"})), ("GET", share("collection?cid=a%26b"), None));
         // CSH-49: three forms of one question; nothing else passes.
         assert_eq!(call("shareRelated", json!({"x": 1})), ("GET", share("related"), None));
         assert_eq!(call("shareRelated", json!({"cid": "../x#", "mature": "true"})).1, share("related?cid=..%2Fx%23"));

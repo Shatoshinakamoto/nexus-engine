@@ -21,7 +21,7 @@ import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import { createMockHub, readLinkDemo } from "./mockHub";
-import { createCommunityDemo, DEMO_LISTINGS, DEMO_SHARE_CID } from "./mockCommunity";
+import { createCommunityDemo, DEMO_KIT, DEMO_LISTINGS, DEMO_SHARE_CID } from "./mockCommunity";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -1054,7 +1054,7 @@ export function createMockBridge(): Bridge {
         // The demo honours the kind, "fits my models", "only with signed test records" and "only publishers I trust", so they can be tried
         // without a runtime.
         const wanted = f.fits === "mine" ? "lora" : f.kind;
-        return ok({ ok: true, running: false, listings: DEMO_LISTINGS.filter((l) => (!wanted || l.kind === wanted) && (f.with_proof !== true || (l.proofs ?? 0) > 0) && (f.trusted !== true || community.trusts(l.publisher))) });
+        return ok({ ok: true, running: false, listings: wanted === "collection" ? [DEMO_KIT] : DEMO_LISTINGS.filter((l) => (!wanted || l.kind === wanted) && (f.with_proof !== true || (l.proofs ?? 0) > 0) && (f.trusted !== true || community.trusts(l.publisher))) });
       }
       // CSH-44 demo: one adapter graded against three made-up models; "exact match" turns the first one into Exact.
       case "shareFit":
@@ -1105,6 +1105,8 @@ export function createMockBridge(): Bridge {
         return demoHub ? community.keepers(b.cid) : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
       case "shareSpace":
         return community.space(b.cap_gb);
+      case "shareCollection":
+        return community.collection(b.cid);
       // CSH-49 demo: what goes with an item, and the adapters for one of two made-up models.
       case "shareRelated":
         return community.related(b);

@@ -298,9 +298,19 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             let review = f.flag("dry_run");
             let source = f.text("source");
             let (kind, name, version) = (f.text("kind"), f.text("name"), f.text("version"));
+            // CSH-53: a collection is made from addresses, not from a folder.
+            let items = f.list("items");
+            let of_items = items.is_some();
             let mut detail = vec![
-                format!("Folder: {source}"),
-                if review {
+                match items {
+                    Some(i) => format!("Items: {i}"),
+                    None => format!("Folder: {source}"),
+                },
+                if of_items && review {
+                    "NEXUS checks the addresses and lists secrets and personal details it would remove. Nothing is kept or sent.".to_string()
+                } else if of_items {
+                    "NEXUS makes a signed list of these items on this computer. The items are not in it, and nothing is sent until you choose Seed.".to_string()
+                } else if review {
                     "NEXUS reads its files and lists secrets and personal details it would remove. Nothing is written or sent.".to_string()
                 } else {
                     "NEXUS makes a cleaned, signed copy on this computer. Your folder is not changed and nothing is sent until you choose Seed.".to_string()
@@ -344,9 +354,12 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             }
             let target = if name.is_empty() { "package".to_string() } else { quote(&name, 80) };
             if review {
-                ask(act, body, target, "Check this folder for publishing?", f.finish(detail), "Check folder")
+                let (title, yes) =
+                    if of_items { ("Check this collection for publishing?", "Check collection") } else { ("Check this folder for publishing?", "Check folder") };
+                ask(act, body, target, title, f.finish(detail), yes)
             } else {
-                ask(act, body, target, "Sign this folder as a community package?", f.finish(detail), "Sign package")
+                let title = if of_items { "Sign this collection for the community?" } else { "Sign this folder as a community package?" };
+                ask(act, body, target, title, f.finish(detail), "Sign package")
             }
         }
         "shareSeed" => {
@@ -766,6 +779,14 @@ mod tests {
         let r = ask("sharePack", review);
         assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Check this folder for publishing?", Some("Check folder")));
         assert!(r.detail[1].contains("Nothing is written or sent"));
+        // CSH-53: a collection names its items instead of a folder.
+        let mut kit = json!({"items": ["bafkreia Start here.", "bafkreib"], "kind": "collection", "name": "kit", "version": "1.0.0", "title": "Kit", "summary": "S", "licence": "MIT"});
+        let c = ask("sharePack", kit.clone());
+        assert_eq!(c.title, "Sign this collection for the community?");
+        assert_eq!(c.detail[0], "Items: bafkreia Start here., bafkreib");
+        assert!(!c.detail.iter().any(|l| l.starts_with("Folder:") || l.starts_with("Request:")));
+        kit["dry_run"] = json!(true);
+        assert_eq!(ask("sharePack", kit).allow_label.as_deref(), Some("Check collection"));
         assert!(!r.detail.iter().any(|l| l.starts_with("Signed with") || l.starts_with("Request:")));
     }
 

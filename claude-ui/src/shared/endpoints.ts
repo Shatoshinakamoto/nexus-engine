@@ -612,6 +612,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareKeepers: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keepers", body: pick(obj(b), ["cid"]) }),
   shareSpace: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/space", body: pick(obj(b), ["cap_gb"]) }),
   // CSH-49: what goes with a listed item (cid) or with an installed model (model); without either, the installed models.
+  // CSH-53: the items of a collection.
+  shareCollection: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/collection?cid=${enc(param(obj(b).cid, ""))}` }),
   shareRelated: (b) => {
     const o = obj(b);
     const q = new URLSearchParams();
@@ -653,7 +655,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     method: "POST",
     path: "/v1/nexus/swarm/share/pack",
     body: pick(obj(b), [
-      "source", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
+      "source", "items", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
       "pointer_only", "source_urls", "apply_redaction", "hybrid", "dry_run",
     ]),
   }),

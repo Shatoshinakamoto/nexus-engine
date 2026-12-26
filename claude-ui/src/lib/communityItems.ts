@@ -41,7 +41,7 @@ const WAY_OF_KIND: Partial<Record<ShareKind, UseWay>> = { lora: "adapter", quoru
 export const KIND_TEXT: Record<ShareKind, string> = {
   quorum: "Quorum", lora: "LoRA adapter", skill: "Skill", router: "Router setup", settings: "Settings", mcp: "MCP server",
   prompt: "Prompt", runtime: "Runtime setup", "embodied-pack": "Embodied pack", "nxdb-pack": "NXDB pack", model: "Model",
-  workflow: "Workflow", dataset: "Dataset",
+  workflow: "Workflow", dataset: "Dataset", collection: "Collection",
 };
 
 const USE_STATES = ["applied", "next_load", "refused", "off", "ready"] as const;

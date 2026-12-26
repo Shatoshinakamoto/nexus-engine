@@ -25,7 +25,7 @@ const MAX_LIST = 16;
 /** Item kinds of `nexus-share-v1` (crates/nexus-share/src/kinds.rs). */
 export const SHARE_KINDS = [
   "quorum", "lora", "skill", "router", "settings", "mcp", "prompt", "runtime",
-  "embodied-pack", "nxdb-pack", "model", "workflow", "dataset",
+  "embodied-pack", "nxdb-pack", "model", "workflow", "dataset", "collection",
 ] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
 

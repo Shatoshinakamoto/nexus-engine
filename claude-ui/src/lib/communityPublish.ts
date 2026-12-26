@@ -16,6 +16,8 @@ import { cleanText, SHARE_KINDS } from "./sharePreview";
 /** What the person fills in. Tags, categories and source links are typed as comma- or line-separated text. */
 export interface PublishForm {
   source: string;
+  /** The items of a collection, one per line: the address, then an optional note (CSH-53). */
+  items: string;
   kind: string;
   name: string;
   version: string;
@@ -31,6 +33,7 @@ export interface PublishForm {
 
 export const EMPTY_FORM: PublishForm = {
   source: "",
+  items: "",
   kind: "",
   name: "",
   version: "1.0.0",
@@ -44,27 +47,39 @@ export const EMPTY_FORM: PublishForm = {
   hybrid: false,
 };
 
+/** One entry per line, because a note may hold a comma. */
+const lines = (s: string): string[] => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const list = (s: string): string[] => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
+
+/** A collection has no files that could be left out, so an earlier choice of "link only" does not count. */
+const linkOnly = (f: PublishForm): boolean => f.pointerOnly && f.kind !== "collection";
 
 /** What is wrong with the form in one sentence, or null when it can be sent. */
 export function publishProblem(f: PublishForm): string | null {
   const src = f.source.trim();
-  if (!src) return "Enter the folder to publish.";
-  if (!/^(\/|[A-Za-z]:[\\/])/.test(src) || src.length > 4096) return "Enter the folder's full path (starting with / or a drive letter).";
+  if (f.kind === "collection") {
+    const items = lines(f.items);
+    if (!items.length) return "Enter the addresses of the items, one per line.";
+    if (items.length > 50) return "A collection has up to 50 items.";
+    // The same rule as nexus-share collection.rs; the runtime checks again and also asks for a listing.
+    if (!items.every((x) => /^bafkrei[a-z2-7]{52}( .{0,200})?$/.test(x))) return "Each line starts with the address of an item (bafkrei…), then an optional note of up to 200 characters.";
+    if (new Set(items.map((x) => x.split(" ")[0])).size < items.length) return "An item is in the list twice.";
+  } else if (!src) return "Enter the folder to publish.";
+  else if (!/^(\/|[A-Za-z]:[\\/])/.test(src) || src.length > 4096) return "Enter the folder's full path (starting with / or a drive letter).";
   if (!(SHARE_KINDS as readonly string[]).includes(f.kind)) return "Pick what kind of package this is.";
   if (f.name.length > 64 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.name)) return "The name is up to 64 lowercase letters and digits, with single '-' between words.";
   if (!/^(0|[1-9]\d{0,5})(\.(0|[1-9]\d{0,5})){2}$/.test(f.version)) return "The version looks like 1.0.0.";
   if (!f.title.trim() || f.title.length > 120) return "Write a title of up to 120 characters.";
   if (!f.summary.trim() || f.summary.length > 500) return "Write a summary of up to 500 characters.";
   if (!/^[A-Za-z0-9 .+()-]{1,128}$/.test(f.licence)) return "Enter the licence as an SPDX id, such as MIT, Apache-2.0 or CC-BY-4.0.";
-  if (f.pointerOnly && list(f.sourceUrls).length === 0) return "A pointer-only package needs a link to the original files.";
+  if (linkOnly(f) && list(f.sourceUrls).length === 0) return "A pointer-only package needs a link to the original files.";
   return null;
 }
 
 /** The request body; only fields the runtime knows, empty lists left out. */
 export function publishBody(f: PublishForm, step: { dryRun: boolean; applyRedaction?: boolean }): Record<string, unknown> {
   const body: Record<string, unknown> = {
-    source: f.source.trim(),
+    ...(f.kind === "collection" ? { items: lines(f.items) } : { source: f.source.trim() }),
     kind: f.kind,
     name: f.name,
     version: f.version,
@@ -74,7 +89,7 @@ export function publishBody(f: PublishForm, step: { dryRun: boolean; applyRedact
     dry_run: step.dryRun,
   };
   if (list(f.tags).length) body.tags = list(f.tags);
-  if (f.pointerOnly) {
+  if (linkOnly(f)) {
     body.pointer_only = true;
     body.source_urls = list(f.sourceUrls);
   }
@@ -154,6 +169,10 @@ export function parsePacked(v: unknown): { package: string; manifestCid: string;
 }
 
 const REFUSED: [RegExp, string][] = [
+  [/collection_in_collection/, "A collection cannot hold another collection. Add its items instead."],
+  [/bad_collection/, "The list of items is not valid. Use one item address per line, each only once, and short plain notes."],
+  [/^not_listed/, "One of these addresses is not listed on this computer. Ask your hub for news, or check the address."],
+  [/wrong_quant_tag/, "A tag names another way of storing the weights than the model file has. Remove the tag that starts with quant-; NEXUS adds the right one."],
   [/source_too_wide/, "This is your home folder, or contains it. Pick the folder that holds only what you want to share."],
   [/source_is_link/, "This folder is a link. Enter the real folder."],
   [/source_not_absolute/, "Enter the folder's full path."],

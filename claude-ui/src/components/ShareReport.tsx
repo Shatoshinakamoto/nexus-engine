@@ -64,7 +64,7 @@ export function ShareReport({ cid, title }: { cid: string; title: string }) {
               <Field label="Note for the moderators (optional)" hint="Say where the problem is. Leave out private details.">
                 <Input aria-label={`Note about ${title}`} value={note} maxLength={MAX_REPORT_NOTE} onChange={(e) => setNote(e.target.value)} />
               </Field>
-              <Button size="sm" onClick={() => void send()} busy={busy} aria-label={`Send the report about ${title}`}>
+              <Button size="sm" onClick={() => void send()} busy={busy} aria-label={`Send report about ${title}`}>
                 Send report
               </Button>
               <p className="muted small">

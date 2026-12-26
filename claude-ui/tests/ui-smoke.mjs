@@ -308,9 +308,36 @@ async function run(theme) {
   await page.getByRole("button", { name: /^Check for an exact match/ }).first().click();
   check(`[${theme}] community: reading the model file once turns the grade into "Made for this model"`, await shows(page.getByText("Made for this model", { exact: true })));
   if (shots) await page.screenshot({ path: join(out, `${theme}-community-fit.png`), fullPage: true });
+  // CSH-49: the listed model for this adapter, and the adapters for one of the person's models.
+  await page.getByRole("button", { name: "Models for it: SQL adapter", exact: true }).first().click();
+  check(
+    `[${theme}] community: an adapter names the listed model it was made for, with its quant (CSH-34)`,
+    (await shows(page.getByText("The adapter names this file as the one it was made for.").first())) && (await shows(page.getByText("v1.0.0 · model · Q4_K_M", { exact: false }).first())),
+  );
+  await page.getByRole("button", { name: "Adapters for one of my models", exact: true }).click();
+  await page.getByRole("button", { name: "Find adapters", exact: true }).click();
+  check(`[${theme}] community: one of my models finds its adapter`, await shows(page.getByText("1 listed adapter goes with this model, the best fit first.")));
+  // CSH-55: the report form; nothing is sent before the reason is chosen.
+  await page.getByRole("button", { name: "Report: SQL adapter", exact: true }).first().click();
+  check(`[${theme}] community: the report form says who gets the report`, await shows(page.getByRole("combobox", { name: /reason/i }).first()));
+  await axe(page, `[${theme}] Swarm › Works with, and the report form`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-related.png`), fullPage: true });
   // Back to every listing for the steps below.
   await page.getByRole("button", { name: "More filters (1 set)", exact: true }).click();
   await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
+  // CSH-53: a collection shows its items and what of them is here.
+  await page.getByLabel("Kind", { exact: true }).first().selectOption("collection");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "What is in it: SQL starter kit", exact: true }).click();
+  check(
+    `[${theme}] community: a collection shows its items, what is here and what is not listed`,
+    (await shows(page.getByText("4 items, 2 of them on this computer.", { exact: false }))) &&
+      (await shows(page.getByRole("button", { name: "Get this: Demo small 0.5B", exact: true }))) &&
+      (await shows(page.getByText("Not listed on this computer. Ask your hub for news."))),
+  );
+  await axe(page, `[${theme}] Swarm › What is in a collection`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-collection.png`), fullPage: true });
+  await page.getByLabel("Kind", { exact: true }).first().selectOption("");
   // CSH-28: the filter for signed test records, and what they say. Every number names the key that signed it.
   await page.getByRole("switch", { name: "Only items with signed test records" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();

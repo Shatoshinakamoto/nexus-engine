@@ -17,7 +17,7 @@ Peers will depend on these exact bytes: a change needs a new `format` id.
 | Field | Type | Required | Rule |
 |---|---|---|---|
 | `format` | string | yes | `nexus-share-v1` |
-| `kind` | string | yes | `quorum`, `lora`, `skill`, `router`, `settings`, `mcp`, `prompt`, `runtime`, `embodied-pack`, `nxdb-pack`, `model`, `workflow`, `dataset` |
+| `kind` | string | yes | `quorum`, `lora`, `skill`, `router`, `settings`, `mcp`, `prompt`, `runtime`, `embodied-pack`, `nxdb-pack`, `model`, `workflow`, `dataset`, `collection` |
 | `name` | string | yes | `[a-z0-9]` words joined by single `-`, at most 64 |
 | `version` | string | yes | `MAJOR.MINOR.PATCH`, digits, no leading zeros, each at most 6 digits |
 | `title` | string | yes | 1-120 characters, no control characters, no outer spaces |
@@ -175,6 +175,38 @@ verifiers of the benchmark and the distillation part (feature page,
 Builds older than this rule refuse a `lora` package with this folder (`file_not_allowed`) and install a `model` package
 with it without looking at the records. A `model` package that used a folder `evidence/` for something else is refused
 now; name the folder differently.
+
+## 4e. Collections (`collection`, CSH-53)
+
+One file `collection.json` (at most 64 KiB) and, if wanted, documents (`.md`, `.txt`, `LICENSE`, `NOTICE`). No `compat` block.
+Read and written by `crates/nexus-share/src/collection.rs`.
+
+```json
+{
+  "format": "nexus-collection-v1",
+  "items": [
+    { "cid": "<manifest CID>", "note": "Start with this model." },
+    { "cid": "<manifest CID>" }
+  ]
+}
+```
+
+| Field | Type | Required | Rule |
+|---|---|---|---|
+| `format` | string | yes | `nexus-collection-v1` |
+| `items` | array | yes | 1 to 50 objects; other fields are refused |
+| `items[].cid` | string | yes | manifest CID (CIDv1, raw, sha2-256, small base32), each only once |
+| `items[].note` | string | no | up to 200 characters, no control or direction characters |
+
+Security: a CID names one signed manifest, so an item cannot be exchanged (CWE-345). The list is checked when it is packed,
+installed and shown (CWE-20). A wrong list is refused as a whole (`bad_collection`). NEXUS makes no collection that holds another
+one, and opens none inside another (CWE-674).
+
+## 4f. Quant tag of models (CSH-34)
+
+A `model` package with one GGUF model gets the tag `quant-<name>`: the weight type that holds the most
+weights, made exact with the file type of the GGUF header where both agree (`Q4_K` becomes `Q4_K_M`), in small letters with `-` (`Q4_K_M` becomes `quant-q4-k-m`). The names are in `crates/nexus-share/src/tensors.rs`. A tag of this
+form that does not match the file is refused (`wrong_quant_tag`) when packing and installing.
 
 ## 5. Index snapshot pages (`nexus-share-index-v1`)
 

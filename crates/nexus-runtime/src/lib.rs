@@ -580,6 +580,8 @@ pub mod merge_probe;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
+/// The items of a collection, and what of them is here (CSH-53).
+pub mod share_collection;
 /// Fit grades of a listed adapter against the models installed here, and "fits my models" search (CSH-44).
 pub mod share_fit;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).

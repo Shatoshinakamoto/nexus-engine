@@ -687,8 +687,12 @@ pub async fn handle_list(Json(req): Json<FetchRequest>) -> Response {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PackRequest {
-    /// The folder to publish (absolute path on this computer).
+    /// The folder to publish (absolute path on this computer). Empty only for a collection made from `items`.
+    #[serde(default)]
     pub source: String,
+    /// The members of a collection (CSH-53), each `<address> <optional note>`, instead of `source`.
+    #[serde(default)]
+    pub items: Vec<String>,
     /// Package kind (`skill`, `lora`, `quorum`, ...).
     pub kind: String,
     /// Package name (lowercase letters, digits, `-`; nexus-share checks it).
@@ -780,11 +784,33 @@ pub fn source_ok(
     Ok(real)
 }
 
+/// Writes the `collection.json` of a new collection into the private folder `to`.
+///
+/// # Errors
+/// `bad_collection`, `not_listed`, `collection_in_collection`, `write_failed`.
+///
+/// # Security
+/// Every member must be a verified listing on this computer, so that a slip of the keyboard is not signed (CWE-20). A
+/// collection holds no other collection, so a reader never follows a chain (CWE-674).
+fn write_collection(swarm_dir: &Path, items: &[String], to: &Path) -> Result<(), String> {
+    use nexus_share::{collection, kinds::Kind};
+    let members: Vec<_> = items.iter().map(|x| collection::parse_line(x)).collect();
+    collection::check(&members)?;
+    for m in &members {
+        let s = crate::share_installed::signed_manifest(swarm_dir, &m.cid)?.ok_or("not_listed")?;
+        if s.v.manifest.kind == Kind::Collection {
+            return Err("collection_in_collection".into());
+        }
+    }
+    std::fs::write(to.join(collection::FILE), collection::write(members)?)
+        .map_err(|_| "write_failed".into())
+}
+
 /// Reviews or packs `req` into `<swarm_dir>/share/packages/<name>-<version>` with the publisher key in `key_dir`.
 ///
 /// # Errors
-/// `bad_kind`, `bad_package_name`, `package_exists`, [`source_ok`], `share_proof::check_source` and nexus-share publish
-/// codes.
+/// `bad_kind`, `bad_package_name`, `package_exists`, [`source_ok`], [`write_collection`], `share_proof::check_source` and
+/// nexus-share publish codes.
 pub fn pack_checked(
     swarm_dir: &Path,
     key_dir: &Path,
@@ -792,9 +818,22 @@ pub fn pack_checked(
     req: &PackRequest,
 ) -> Result<Value, String> {
     let root = share_root(swarm_dir);
-    let src = source_ok(&req.source, home, &[key_dir.to_path_buf(), root.clone()])?;
+    let kind = nexus_share::kinds::Kind::parse(&req.kind).ok_or("bad_kind")?;
+    // Held to the end: the folder of a collection made from `items` is private and goes away with it.
+    let made;
+    let src = if req.items.is_empty() {
+        source_ok(&req.source, home, &[key_dir.to_path_buf(), root.clone()])?
+    } else {
+        // SECURITY: one of the two, so that no part of a request is silently ignored.
+        if kind != nexus_share::kinds::Kind::Collection || !req.source.is_empty() {
+            return Err("bad_collection".into());
+        }
+        made = crate::share_installed::WorkDir::new(&root)?;
+        write_collection(swarm_dir, &req.items, made.path())?;
+        made.path().to_path_buf()
+    };
     let o = nexus_share::publish::PackOptions {
-        kind: nexus_share::kinds::Kind::parse(&req.kind).ok_or("bad_kind")?,
+        kind,
         name: req.name.clone(),
         version: req.version.clone(),
         title: req.title.clone(),

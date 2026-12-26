@@ -1,4 +1,4 @@
-# `csh_hub_check.sh`: the community hub client against a real hub (CSH-10, 18, 43, 50, 54, 57)
+# `csh_hub_check.sh`: the community hub client against a real hub (CSH-10, 18, 43, 49, 50, 51, 53, 54, 55, 57)
 
 `scripts/real/csh_hub_check.sh` starts two real `nexus-runtime` processes and one real P2P-AI gateway run as a hub,
 and takes a package from one computer to the other through the hub (see
@@ -44,9 +44,12 @@ The script takes no flags and reads no environment variables of its own. It need
 7. **Keeping items** (CSH-51, CSH-52): no promise while the community swarm is off; a changed copy is not shared; both
    computers promise to keep the skill and count each other; the public promise holds no address and no path; the space is
    saved and used by the store; a promise can be stopped. The swarm asks no outside server and does not listen on the LAN.
-8. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
+8. **Collections, works with, reports** (CSH-49, CSH-53, CSH-55): a collection takes only listed items and no other collection;
+   its list is read only after it was fetched; both reads need the token; a report goes to the master and not to the hub, and
+   an unknown reason or another origin is refused.
+9. **Revocation**: a list signed by another key changes nothing; the master's list removes the listing, blocks a new
    download and a new listing, and the status names the copy that is already installed.
-9. **Removal**: an empty hub address forgets the hub.
+10. **Removal**: an empty hub address forgets the hub.
 
 ## Exit codes and output
 

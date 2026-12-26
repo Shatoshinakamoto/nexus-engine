@@ -161,7 +161,20 @@ const DEMO_MODEL = {
   family: "qwen2", mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-22T07:00:00Z",
   categories: ["models"], tags: ["quant-q4-k-m"],
 };
-const ALL_LISTINGS = [...DEMO_LISTINGS, DEMO_MODEL];
+/** CSH-53: a demo collection. Its last address is an item that this demo has never heard of. */
+export const DEMO_KIT = {
+  cid: "bafkreidq4t3nxwkmv5gzq7yplb2ha6rcfs4jeou3zdmxtn6wv7qkbyh2li", publisher: "ab".repeat(32), pq: true, name: "sql-starter-kit", version: "1.0.0", kind: "collection",
+  title: "SQL starter kit", summary: "A small model, its adapter and a skill for SQL on an 8 GB laptop.", licence: "CC0-1.0", bytes: 612,
+  family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-23T08:00:00Z",
+  categories: ["setups"], tags: ["starter-kit"],
+};
+const KIT_ITEMS = [
+  { cid: DEMO_MODEL.cid, note: "Start with this model." },
+  { cid: DEMO_LORA_CID, note: "Makes the model better at SQL." },
+  { cid: DEMO_SHARE_CID, note: "" },
+  { cid: "bafkreig5n2wq7xk4ybt3hzj6mvd2rcplf4eou7saq3xwtn5bk6yjh2dmvi", note: "Ask your hub for this one." },
+];
+const ALL_LISTINGS = [...DEMO_LISTINGS, DEMO_MODEL, DEMO_KIT];
 
 /** Listed in the demo search but not installed. */
 const LISTED = { cid: DEMO_ATLAS_CID, kind: "embodied-pack", name: "invoice-app-atlas", version: "1.0.0", title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", publisher: "cd".repeat(32), licence: "MIT", bytes: 512000, contains_scripts: false, mature: false };
@@ -226,6 +239,7 @@ export interface CommunityDemo {
   space(capGb: unknown): CallResult;
   report(body: Record<string, unknown>): CallResult;
   related(body: Record<string, unknown>): CallResult;
+  collection(cid: unknown): CallResult;
 }
 
 /**
@@ -301,7 +315,7 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
 
   return {
     manifest(cid) {
-      const known = items.find((i) => i.cid === cid) ?? (cid === LISTED.cid ? LISTED : cid === DEMO_MODEL.cid ? DEMO_MODEL : [...ITEMS, NEWER].find((i) => i.cid === cid));
+      const known = items.find((i) => i.cid === cid) ?? (cid === LISTED.cid ? LISTED : cid === DEMO_MODEL.cid ? DEMO_MODEL : cid === DEMO_KIT.cid ? DEMO_KIT : [...ITEMS, NEWER].find((i) => i.cid === cid));
       return known ? manifestText(known) : "{}";
     },
     addresses: () => items.map((i) => i.cid),
@@ -489,6 +503,15 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 1 || cap > 2000) return refuse("bad_cap", 422);
       capGb = cap;
       return keepView();
+    },
+    collection(cid) {
+      if (cid !== DEMO_KIT.cid) return refuse(ALL_LISTINGS.some((l) => l.cid === cid) ? "not_a_collection" : "not_listed", 404);
+      const rows = KIT_ITEMS.map((m) => {
+        const l = ALL_LISTINGS.find((x) => x.cid === m.cid);
+        const item = l && { kind: l.kind, name: l.name, version: l.version, title: l.title, publisher: l.publisher, licence: l.licence, bytes: l.bytes, contains_scripts: l.contains_scripts, mature: l.mature };
+        return { ...m, installed: items.some((i) => i.cid === m.cid), withdrawn: false, item: item ?? null };
+      });
+      return ok({ ok: true, cid, items: rows });
     },
     related({ cid, model }) {
       const models = [

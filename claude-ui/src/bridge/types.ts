@@ -294,6 +294,8 @@ export const RUNTIME_ACTIONS = [
   "shareSpace",
   "shareReport",
   "shareRelated",
+  // CSH-53: the items of a collection (read only).
+  "shareCollection",
   "shareList",
   "benchPick",
   "openKnowledgeSources",

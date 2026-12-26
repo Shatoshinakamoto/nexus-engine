@@ -50,7 +50,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--dry-run` | - | off | With `pack`: checks everything and prints the review (files, findings by line and kind, unscanned files) without writing the package or making a key | **run this first**; the secret itself is never printed |
 | `--keep-staged` | - | off | Keep `DIR/content`, the unsigned staged copy, to review what was redacted. `verify`/`install` never read it | **unsigned working data, not the package** |
 | `--out` | new folder | required | Output folder; must not exist | no overwrite |
-| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset` (`dataset` only with `NEXUS_SHARE_DATASETS=on`) | per-kind file allow-list |
+| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset collection` (`dataset` only with `NEXUS_SHARE_DATASETS=on`) | per-kind file allow-list |
 | `--name` / `--version` / `--title` / `--summary` / `--licence` | text | required | Manifest fields ([format](../files/share-package-format.md)) | validated |
 | `--key-dir` | folder | required | Holds `share-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` | keep private; refused if readable by others |
 | `--pq` | - | off | Also sign with ML-DSA-65 (hybrid, both required) | post-quantum ready |

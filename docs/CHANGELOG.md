@@ -1,3 +1,20 @@
+## 2026-12-26 - Community hub: collections, what goes with what, the quant of a model, and reports (CSH-34, 49, 53, 55)
+
+### Added
+- **Collections**: a signed list of up to 50 community items with notes. Make one in "Publish to the community", and open it with
+  "What is in it".
+- **"Models for it"**, **"Adapters and other versions"** and **"Adapters for one of my models"**: listed items that go together.
+- **"Stored as"** on listed models: the quant (for example Q4_K_M), read from the file when the package is made.
+- **"Report"**: tell the authority of your hub about a harmful item.
+- Routes `share/collection`, `share/related`, `share/report`; the package kind `collection`; field `items` of `share/pack`.
+
+### Changed
+- The local list of the hub has a new table for models and is built again once from the signed listings it holds.
+- A model package whose `quant-` tag does not match its file is refused (`wrong_quant_tag`).
+
+Feature page: [sections 4m to 4o](features/community-sharing-hub.md#4m-report-an-item-csh-55). Format:
+[share-package-format](files/share-package-format.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
 ## 2026-12-26 - Community hub: keep an item available, and a space for shared items that clears itself (CSH-51, CSH-52)
 
 ### Added

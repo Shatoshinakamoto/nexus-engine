@@ -44,6 +44,8 @@ pub enum Kind {
     Model,
     Workflow,
     Dataset,
+    /// A signed list of items (CSH-53).
+    Collection,
 }
 
 impl Kind {
@@ -63,6 +65,7 @@ impl Kind {
             Kind::Model => "model",
             Kind::Workflow => "workflow",
             Kind::Dataset => "dataset",
+            Kind::Collection => "collection",
         }
     }
 
@@ -87,6 +90,7 @@ impl Kind {
             Kind::Model => "models",
             Kind::Workflow => "workflows",
             Kind::Dataset => "datasets",
+            Kind::Collection => "setups",
         }
     }
 }
@@ -323,6 +327,26 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
                 }
             }
             check_quorum(read_json(&q[0].1, 256 * 1024)?)?;
+        }
+        Kind::Collection => {
+            let mut n = 0;
+            for (rel, p) in &files {
+                if rel == crate::collection::FILE {
+                    // SECURITY: size before reading (CWE-400); only checked addresses and plain notes (CWE-20).
+                    if std::fs::metadata(p).map_err(|_| "read_failed")?.len()
+                        > crate::collection::MAX_BYTES
+                    {
+                        return Err("bad_collection".into());
+                    }
+                    crate::collection::read(&std::fs::read(p).map_err(|_| "read_failed")?)?;
+                    n += 1;
+                } else if !is_doc(rel) {
+                    return not_allowed(rel);
+                }
+            }
+            if n != 1 {
+                return Err("bad_collection".into());
+            }
         }
         Kind::Settings => {
             let mut n = 0;
