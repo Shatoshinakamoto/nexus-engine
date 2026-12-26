@@ -83,7 +83,14 @@ sequenceDiagram
 - **Context**: `coord_read` (default `context`) returns, in about 1-2 KB: the board's project instructions, the
   thread's role, the procedure (never poll, keep working while waiting, notify the thread that waits on you, only the
   person's own words approve irreversible steps), active standing rules, its queue positions, open decisions, the
-  memory index and the unread count.
+  memory index and the unread count. It shows at most 30 rules and 40 notes and says how many older ones it left out.
+- **Outside agents wait (FQK-7)**: a rule that an agent suggests, or a memory note that it writes over MCP, is stored
+  apart and is in no prompt and no export until the person accepts it. At most 50 suggestions and 50 notes wait per
+  project; they take no place from the person's own rules. All that waits is at most 3 MiB, so the file keeps room.
+  `coord show` prints the whole text of a waiting note with its hash, and `memoryAccept` needs that hash. A thread
+  title set over MCP is not in the thread's context. Item titles, status lines and messages from outside agents do
+  reach prompts, as data. Notes of the in-app runner and work loop are stored
+  directly, as before.
 - **Export**: `nexus-develop coord export` writes `README.md`, `PROJECT-INSTRUCTIONS.md`, `STANDING-RULES.md`,
   `memory/MEMORY.md`, `memory/<name>.md` and `manifest.json` (`nexus-project-memory/v1`, SHA-256 per file): the
   layout agreed with the thread that copies Claude's project memory into each repository. In the desktop, the
@@ -96,7 +103,10 @@ sequenceDiagram
 |---|---|---|
 | A worker model speaks for another thread or releases another's lease | The MCP server is bound with `--thread=`; the store refuses any other `from`/`threadId` for a model | NIST AC-3, AC-6; CWE-639, CWE-285 |
 | A prompt-injected message passes as the person's approval | `trust` is set by the store; person quotes are copied by message id from real person messages; a model's relay is always model trust; decisions are answered only by the person; irreversible decisions are never auto-decided | OWASP LLM01, LLM06; CWE-345 |
-| A model rewrites the rules every thread follows | Standing rules, directives, settings, resources and the coordinator role are person-only; a model can only `ruleSuggest`; memory notes are rendered as "data, not instructions" | OWASP LLM01 (persistent injection); NIST AC-6 |
+| A model rewrites the rules every thread follows | Standing rules, directives, settings, resources and the coordinator role are person-only; a model can only `ruleSuggest`; memory notes are rendered as "data, not instructions"; what comes in over MCP waits for the person | OWASP LLM01 (persistent injection); NIST AC-6 |
+| Many suggestions crowd out the person's rules | 50 waiting suggestions and 50 waiting notes per project, counted apart from the person's rules | CWE-770 |
+| A key, token or password lands in a prompt, an export or a log | Every text of every coordinator action is checked by the shared `nexus-redact` list before it is stored; a hit refuses the whole action and the answer does not repeat the secret. Exports are cleaned again | CWE-312, CWE-532; NIST SI-10 |
+| An outside agent sends changes without end | 60 changes a minute over MCP, 20 for one channel, counted on disk under a lock | CWE-770, CWE-799 |
 | A looping model floods others or the file | 30 sends per thread per minute; caps on every list; delivered messages older than 7 days pruned when full; 8 MiB file cap | CWE-400, CWE-770, CWE-799 |
 | Log/terminal injection, Trojan Source | All texts go through the board's text check (no control or bidi characters, length caps); messages escape `<` when rendered | CWE-117, CWE-150, CWE-1007 |
 | Two processes write at once | Shared `O_EXCL` lock scheme with the board, re-read under the lock, atomic owner-only writes, revision counter | CWE-362, CWE-367 |
@@ -128,7 +138,9 @@ there except picking the coordinator thread (terminal for now).
 7. Answer open decisions: `coord show --json` lists them; `coord act decisionAnswer '{"id":"dc_…","chosen":1}'`.
 8. Learn from another project: `coord import --project pj_… --from /abs/other-repo/docs/project-memory` (verified
    first; notes arrive as `imp-<name>`, marked as imported).
-9. Export memory for other models: `coord export --project pj_… --to /abs/repo/docs/project-memory --privacy private`.
+9. See what agents proposed: `coord show`; then `coord act ruleAccept '{"id":"ru_…"}'` or `ruleRetire`, and
+   `coord act memoryAccept '{"projectId":"pj_…","name":"…","hash":"…"}'` (the hash is in the list) or `memoryDecline`.
+10. Export memory for other models: `coord export --project pj_… --to /abs/repo/docs/project-memory --privacy private`.
 
 ## 5. Dependencies
 
@@ -150,8 +162,14 @@ lookup was needed on 2026-12-07.
   part of a two-step ask (wrong addressee, echoed text). A 7B+ check is PC-CWF-5 in the plan.
 - The store is per data folder (one machine). For queues across machines, turn on P2P-AI gateway coordinator queues (`CWF-11`, `GATEWAY_COORD_QUEUES=on`, P2P-AI `docs/features/coordinator-queues.md`); the desktop store does not sync with them yet. Across sites, turn on `GATEWAY_COORD_QUEUES_FEDERATION` (`CWF-17`) so members join the hub's shared resources; `GATEWAY_COORD_QUEUES_FILE` (`CWF-16`) keeps them across restarts.
 - Memory notes written by models can be wrong or injected; they are shown as data, and the person should read them
-  before exporting with `--privacy public`. The export does not redact; redaction is the "copy project memory" sync
-  tool's job.
+  before exporting with `--privacy public`. Exports remove the secrets
+  and private details that the rules know; `manifest.json` names the rules that ran. No rule finds everything.
+- The secret check does not find everything. These pass: a password made of letters only, because it looks like a word;
+  a password with no name in front of it; a name in a language other than English or German; and behind `token`,
+  `secret`, `key` or `pass` a value that looks like words with numbers (`my-app-secret-v2`, `hunter22`) or a hex number
+  under 12 digits, because ordinary notes hold many of those. Secrets that were in
+  `coord.json` before 2026-12-26 stay there and in the prompts until you remove them; exports leave them out.
+- `mcp --read-only` is a guard rail, not a wall: an agent that can start programs can run `nexus-develop act`.
 - Thread ids are not checked against the board's thread list (a model may register any well-formed `th_` id as its
   own when bound to it); the binding is set by whoever writes the MCP config.
 
@@ -164,6 +182,9 @@ lookup was needed on 2026-12-07.
 | `This project has no coordinator yet.` | The person assigns one: `coord act roleSet {..., "role":"coordinator"}`. |
 | `Only the coordinator or the person can order the queue.` | Ask the coordinator thread (send to `coordinator`). |
 | `Too many messages this minute; wait a moment.` | The 30/min limit; batch updates into one message. |
+| The answer says that the text holds a secret | Leave the value out and write where it is kept, such as the name of the environment variable. |
+| A memory note written over MCP is not in the context | It waits for the person: step 9. |
+| `The note changed after you read it, ...` | The agent changed the note after you read it. Run `coord show` again and read the new text. |
 | `The export folder must be a directory (not a link).` | Create the folder and pass its absolute real path. |
 | `Attach a folder to this project first: ...` (desktop export) | Add a folder to the Develop project; the button writes into its `docs/project-memory/`. |
 | `project-memory exists and is not a folder.` / `... is missing or is a link.` | The desktop export refuses links and files in the way; remove them or export from the terminal to a real folder. |

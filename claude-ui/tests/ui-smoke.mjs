@@ -41,7 +41,7 @@ mkdirSync(out, { recursive: true });
 
 const URL_BASE = "http://127.0.0.1:4173/";
 const AXE = readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
-const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings", "Router", "Swarm & Graph", "Fourth mode"];
+const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings", "Router", "Swarm & Graph", "Fourth mode", "IDE / ADE"];
 
 /** Starts `vite preview` and resolves once it answers. */
 async function startPreview() {
@@ -137,7 +137,7 @@ async function run(theme) {
   for (const view of VIEWS) {
     await openView(page, view);
     await page.waitForTimeout(350);
-    if (shots) await page.screenshot({ path: join(out, `${theme}-${view.toLowerCase()}.png`), fullPage: false });
+    if (shots) await page.screenshot({ path: join(out, `${theme}-${view.toLowerCase().replace(" / ", "-")}.png`), fullPage: false });
     await axe(page, `[${theme}] ${view}`);
   }
 
@@ -610,7 +610,7 @@ async function developPalette(browser, theme) {
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
   // NTI-108: the board's "Explain the changes" card: an option-like range is refused, a range gives the outline
   // (the preview's fixed example), and "Code" shows the symbol's lines read from the attached folder.
-  await page.getByRole("tab", { name: /^Work · Teams · Plan/ }).click();
+  await page.getByRole("tab", { name: /^Work · Teams · Plan · Ideas/ }).click();
   await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
   const range = page.getByLabel("Commit range");
   await range.waitFor({ timeout: 5000 });

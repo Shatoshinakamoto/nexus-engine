@@ -1438,7 +1438,7 @@ fn plan_and_work(
         cstore.act(
             &Who::Model { thread: co.clone() },
             "send",
-            &json!({"to": w, "text": text.chars().take(8000).collect::<String>()}),
+            &json!({"to": w, "text": coord::storable(&text.chars().take(8000).collect::<String>())}),
         )?;
     }
     rep.items = plan.clone();
@@ -1458,7 +1458,7 @@ fn plan_and_work(
             cstore.act(
                 &me,
                 "statusSet",
-                &json!({"status": "working", "progress": [{"text": it.title, "state": "doing"}]}),
+                &json!({"status": "working", "progress": [{"text": coord::storable(&it.title), "state": "doing"}]}),
             )?;
             // Fresh context: coordination context, the thread's new messages, its item and only its files.
             let (inbox, _) = cstore.act(&me, "inbox", &json!({}))?;
@@ -1504,10 +1504,10 @@ fn plan_and_work(
             cstore.act(
                 &me,
                 "statusSet",
-                &json!({"status": "review", "progress": [{"text": it.title, "state": "done"}]}),
+                &json!({"status": "review", "progress": [{"text": coord::storable(&it.title), "state": "done"}]}),
             )?;
             // To the thread that handed the item out, not to "coordinator": that is a chat of the person's project.
-            let _ = cstore.act(&me, "send", &json!({"to": co, "text": format!("Item {} written: {}", i + 1, it.title)}));
+            let _ = cstore.act(&me, "send", &json!({"to": co, "text": format!("Item {} written: {}", i + 1, coord::storable(&it.title))}));
         }
         // Arena AR-15 (revision-guarded replay of tool receipts): when every project file is byte-identical to a
         // state the check already judged, its receipt is reused instead of running the check again, and the workers
@@ -1792,11 +1792,10 @@ mod tests {
 
     #[test]
     fn candidates_keep_the_first_passing_answer_and_roll_back_failures() {
-        let root = std::env::temp_dir().join(format!("nexus-acc1-{}", std::process::id()));
+        // `run` gives the loop the real path of the folder; on Windows that form differs from the usual one.
+        let root = std::env::temp_dir().canonicalize().unwrap().join(format!("nexus-acc1-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
-        // As in [`run`]: the file checks compare with the canonical folder, which Windows writes in another form.
-        let root = root.canonicalize().unwrap();
         std::fs::write(root.join("a.txt"), "orig").unwrap();
         let plan = vec![PlanItem { title: "a".into(), files: vec!["a.txt".into()], instructions: String::new() }];
         let ans = |t: &str| format!("FILE: a.txt\n```\n{t}\n```\n");

@@ -626,7 +626,7 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
   dishonest hub could show a wrong number; the pack itself is still verified when installed.
 - Uploading files to a hub needs an admin key of that hub. With a user key only the listing is published; others
   then get the files from peers or IPFS.
-- Secret cleaning is pattern matching (rule set `nxred2`). It finds known token shapes, keys, e-mail addresses, home
+- Secret cleaning is pattern matching (rule set `nxred3`). It finds known token shapes, keys, e-mail addresses, home
   paths and private addresses; it can miss a password in plain words. Pictures, weights and other binary files are
   not scanned: the review lists them. Read the review before you sign.
 - Seeding, fetching and search work through the runtime routes, `nexus share` and the desktop Community card

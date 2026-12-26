@@ -25,7 +25,7 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { DevBoard, ThreadKind } from "../bridge/develop-types";
 import type { ConnectionInfo, ServiceStatus, WorkspaceInfo } from "../bridge/types";
-import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, KeyValues, Page, Select, Skeleton, Tabs } from "../components/ui";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, KeyValues, Select, Skeleton, Tabs } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { newThreadKind, type DevSection } from "../lib/develop";
 import { localProxyAddress } from "../lib/localProxy";
@@ -368,10 +368,11 @@ const SHORTCUTS: [string, string][] = [
 ];
 
 /**
- * The IDE / ADE tab (`DEV-9` / `HX-20` Way A). It shows the attached folders and the local addresses, and builds the
- * command that starts the `nexus` command-line tool with them. It does not start, connect or control an editor.
+ * The connection panel of the IDE page (`DEV-9` / `HX-20` Way A, shown below "Choose your IDE"). It shows the attached
+ * folders and the local addresses, and builds the command that starts the `nexus` command-line tool with them. It does
+ * not start, connect or control an editor; opening an IDE is the job of the cards above it.
  */
-export function IdePlaceholderView() {
+export function IdeCompanion() {
   const bridge = useBridge();
   const services = useApp((s) => s.services);
   const savedProxyPort = useApp((s) => s.config?.services.proxy.port);
@@ -428,17 +429,9 @@ export function IdePlaceholderView() {
   ];
 
   return (
-    <Page
-      title="IDE / ADE"
-      description="Pick a folder and an address, then copy the command for the nexus command-line tool."
-      actions={
-        <Button size="sm" icon="refresh" busy={loading} onClick={() => void loadCompanionState()}>
-          Refresh state
-        </Button>
-      }
-    >
-      <Callout tone="info" title="NEXUS does not start or control an editor">
-        This page shows the folders and addresses that NEXUS knows. Copy the command to work in a terminal, or enter the address in an editor that can use a local model server.
+    <div className="stack">
+      <Callout tone="info">
+        This part shows the folders and addresses that NEXUS knows. Copy the command to work in a terminal, or enter the address in an IDE that can use a local model server.
       </Callout>
 
       {loading ? (
@@ -448,7 +441,12 @@ export function IdePlaceholderView() {
           <Card
             title="Folder and address"
             subtitle="Your choice changes only the command on the right"
-            actions={<Badge tone={proxySvc?.state === "running" || proxySvc?.state === "external" ? "ok" : "warn"}>{proxySvc?.state ?? "stopped"}</Badge>}
+            actions={
+              <>
+                <Badge tone={proxySvc?.state === "running" || proxySvc?.state === "external" ? "ok" : "warn"}>{proxySvc?.state ?? "stopped"}</Badge>
+                <Button size="sm" icon="refresh" label="Refresh workspaces and connections" busy={loading} onClick={() => void loadCompanionState()} />
+              </>
+            }
           >
             <Field label="Workspace folder" htmlFor="ide-workspace-select" hint={`${workspaces.length} attached`}>
               <Select
@@ -495,6 +493,6 @@ export function IdePlaceholderView() {
           </Card>
         </div>
       )}
-    </Page>
+    </div>
   );
 }

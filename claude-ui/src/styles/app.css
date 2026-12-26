@@ -3605,3 +3605,11 @@ button.unstyled {
 .split-pane-body { padding: 8px 10px; overflow: auto; flex: 1; }
 .msg-actions { opacity: 0.75; }
 @media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Choose your IDE (views/IdeChooser.tsx) ---------- */
+.ide-page p,
+.ide-page h3,
+.ide-page h4 {
+  /* The stack already sets the distance. */
+  margin: 0;
+}
