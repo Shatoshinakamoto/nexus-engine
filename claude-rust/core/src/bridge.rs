@@ -2979,6 +2979,7 @@ mod tests {
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
                 "generationsSet" => json!({"model": "tiny", "action": "disable"}),
                 "galleryRemove" => json!({"id": "out_0123456789abcdef"}),
+                "trainingRowsRemove" => json!({"lineage_or_peer": "ab12"}),
                 "mediaSafeguardsToggle" => json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false}),
                 "workflowV1Cancel" | "workflowV1Approve" | "workflowV1Verify" => {
                     json!({"job_id": "wf-1"})
@@ -3537,6 +3538,59 @@ mod tests {
         assert!(fake.opens.lock().unwrap().len() > opens);
         // An unknown id is refused before any question.
         assert_eq!(s.ok("hub.control", json!({"id": "nope", "action": "resume"})).await["ok"], false);
+    }
+
+    /// UIX-25: a Studio model goes to the runtime's folder, only after the licence tick and the native question; the
+    /// window cannot name a file, a folder or the GitHub source.
+    #[tokio::test]
+    async fn hub_studio_models_need_the_licence_and_the_question() {
+        let off = || (200, "application/json", "{\"offline_mode\":false}", vec![]);
+        let s = setup("bridge-hub-studio", vec![off(), off(), off(), off()]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        let models = s.dir.join("runtime-models");
+        on.model_roots = vec![models.to_str().unwrap().to_string()];
+        // Changing the model folder is a setting that asks.
+        s.answers(Some(true));
+        s.config.save(&on.to_value()).unwrap();
+        let fake = crate::hub_downloads::tests::FakeHub::new(&[]);
+        let m = crate::hub_downloads::Downloads::new(s.dir.join("library"), None, fake.clone(), Arc::new(|_| Some(1u64 << 40)), 1000);
+        assert!(s.bridge.hub.set(Arc::clone(&m)).is_ok());
+        let shelf = s.ok("hub.shelf", json!({})).await;
+        let list = shelf["studio"].as_array().cloned().unwrap_or_default();
+        assert_eq!(list.len(), 8);
+        assert!(list.iter().all(|e| e["installed"] == false));
+        assert!(!shelf["studio"].to_string().contains(models.to_str().unwrap()), "no local path in the window");
+        let asked = s.asked();
+        // SECURITY: no tick, an unknown id and the GitHub source are refused before any question.
+        for bad in [
+            json!({"studio": "musicgen-small"}),
+            json!({"studio": "musicgen-small", "acceptLicence": "yes"}),
+            json!({"studio": "../x", "acceptLicence": true}),
+            json!({"source": "github", "repo": "cmusphinx/cmudict", "variant": "LICENSE"}),
+        ] {
+            assert_eq!(s.ok("hub.download", bad.clone()).await["ok"], false, "{bad}");
+        }
+        assert_eq!(s.asked(), asked);
+        // The question names the licence; a no downloads nothing.
+        s.answers(Some(false));
+        let r = s.ok("hub.download", json!({"studio": "musicgen-small", "acceptLicence": true})).await;
+        assert_eq!(code(&r), "E_DECLINED", "{r}");
+        let q = s.dialog.asked.lock().unwrap().last().cloned().unwrap();
+        assert!(q.detail.contains("Not for commercial use"), "{}", q.detail);
+        assert!(m.list().is_empty());
+        // The fast voice comes from two places into one folder; a free licence needs no tick.
+        s.answers(Some(true));
+        let r = s.ok("hub.download", json!({"studio": "vits-ljs"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let jobs = m.list();
+        assert_eq!(jobs.iter().map(|j| j["source"].as_str().unwrap()).collect::<Vec<_>>(), ["huggingface", "github"]);
+        for j in &jobs {
+            assert_eq!(m.folder_of(j["id"].as_str().unwrap()).unwrap(), models.join("vits-ljs"));
+            assert!(j.get("dir").is_none(), "the window sees no local path");
+        }
+        let last = s.audit.list(1).await.unwrap();
+        assert_eq!((last[0].action.as_str(), last[0].decision.as_str()), ("hub.download", "allowed"));
     }
 
     #[tokio::test]

@@ -119,6 +119,10 @@ static TASK_ID: LazyLock<Regex> =
 static OUTPUT_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^out_[0-9a-f]{16}$").expect("static pattern"));
 
+/// The key of a training row's source: a lineage hash or a peer's public key (`SOURCE_KEY` in endpoints.ts).
+static SOURCE_KEY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._:+/=-]{1,256}\z").expect("static pattern"));
+
 static PEER_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").expect("static pattern"));
 
@@ -952,6 +956,30 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // UIX-14 / UIX-15: what pictures can be made here, and the gallery. Deleting is a sensitive action.
         "imageOptions" => EndpointCall::get("/v1/nexus/image/options"),
         "galleryList" => EndpointCall::get("/v1/nexus/gallery"),
+        // UIX-16: training rows and data files; the same rules as `trainingRows` in endpoints.ts. SECURITY: fixed keys,
+        // capped and encoded values (CWE-74, CWE-915); a removal needs one exact, non-empty source key.
+        "trainingRows" => {
+            let mut pairs: Vec<(String, String)> = Vec::new();
+            for k in ["license", "domain"] {
+                if o.contains_key(k) {
+                    pairs.push((k.into(), units_lossy(&param(o.get(k), ""))));
+                }
+            }
+            pairs.push(("offset".into(), (int_param(o.get("page"), 1, 10_000) * 50 - 50).to_string()));
+            pairs.push(("limit".into(), "50".into()));
+            let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            EndpointCall::get(format!("/v1/nexus/datasets/ledger?{}", url_search_params(&refs)))
+        }
+        "trainingRowsRemove" => match o.get("lineage_or_peer").and_then(Value::as_str) {
+            Some(key) if SOURCE_KEY.is_match(key) => {
+                EndpointCall::post("/v1/nexus/datasets/unlearn", json!({ "lineage_or_peer": key }))
+            }
+            _ => return Err("Invalid source key".to_string()),
+        },
+        "trainingFileCheck" => EndpointCall::post(
+            "/v1/nexus/datasets/import",
+            Value::Object(pick_keys(&o, &["format", "member"])),
+        ),
         "galleryItem" | "galleryVerify" | "galleryRemove" => {
             let id = units_lossy(&param(o.get("id"), ""));
             // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

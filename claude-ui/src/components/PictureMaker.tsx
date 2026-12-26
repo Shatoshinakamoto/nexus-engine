@@ -62,8 +62,9 @@ export function usePicture(id: string): string | null {
  * The Image card.
  * @param preset Settings to start from ("use these settings again", "change this picture"); `key` makes the same
  *        settings count again when they are asked for twice.
+ * @param models Changes when a model arrives (UIX-25); the choices are read again and the typed words stay.
  */
-export function PictureMaker({ preset }: { preset: { key: number; form: PictureForm } | null }) {
+export function PictureMaker({ preset, models }: { preset: { key: number; form: PictureForm } | null; models: number }) {
   const bridge = useBridge();
   const up = useRuntimeUp();
   const task = useRuntimeTask();
@@ -81,7 +82,7 @@ export function PictureMaker({ preset }: { preset: { key: number; form: PictureF
   }, [bridge]);
   useEffect(() => {
     if (up) void load();
-  }, [up, load]);
+  }, [up, load, models]);
   useEffect(() => {
     if (preset) setForm(preset.form);
   }, [preset]);

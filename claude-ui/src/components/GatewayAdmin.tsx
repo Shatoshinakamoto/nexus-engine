@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
+import { TurnOn } from "./TurnOn";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TableWrap } from "./ui";
 import { NumberInput } from "./pickers";
 
@@ -138,8 +139,8 @@ export function GatewayAdmin() {
   if (status.data?.configured !== true) {
     return (
       <Callout tone="info">
-        To run your gateway from here, start the NEXUS runtime with --enable-p2p-control and set NEXUS_P2P_GATEWAY_SETUP_DIR
-        to the gateway's setup folder (deploy/volunteer after setup.sh --role gateway).
+        To run your gateway from here, choose its setup folder (deploy/volunteer after setup.sh --role gateway) and turn on the
+        P2P-AI control routes in Services. <TurnOn />
       </Callout>
     );
   }

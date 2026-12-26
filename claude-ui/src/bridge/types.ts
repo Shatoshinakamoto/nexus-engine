@@ -342,6 +342,9 @@ export const RUNTIME_ACTIONS = [
   "galleryList",
   "galleryItem",
   "galleryVerify",
+  "trainingRows",
+  "trainingRowsRemove",
+  "trainingFileCheck",
   "galleryRemove",
   "jobsList",
   "jobCancel",
@@ -526,6 +529,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "staffBotAction",
   // UIX-15: deleting a picture, sound or text cannot be undone.
   "galleryRemove",
+  // UIX-16: removed training rows cannot be brought back.
+  "trainingRowsRemove",
 ];
 
 /**
@@ -733,6 +738,8 @@ export interface DesktopConfig {
   hfMirror?: string;
   /** NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co. */
   hfMirrorTrustHashes?: boolean;
+  /** UIX-11: optional features and their values, only what is set (shared/extras.ts). */
+  extras?: import("../shared/extras").Extras;
 }
 
 /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */

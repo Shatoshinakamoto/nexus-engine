@@ -547,7 +547,7 @@ export function createMockBridge(): Bridge {
       case "artexStatus":
         return ok({ enabled: false, configured: false, endpoint_set: false, authorized: false });
       case "artexHealth":
-        return ok({ ok: false, demo: true, note: "Demo data: no ARTEX connected. Set NEXUS_ARTEX=1 and the endpoint/token on the proxy." });
+        return ok({ ok: false, demo: true, note: "Demo data: no ARTEX connected. Turn it on in Settings › Extra features." });
       case "artexCreateEngagement":
         return ok({ created: false, demo: true, note: "Demo data: connect a real ARTEX to create engagements." });
       case "artexFindings":
@@ -1129,6 +1129,13 @@ export function createMockBridge(): Bridge {
       // UIX-13..15 demo: made-up entries; delete, stop and try again really change what the next answer shows.
       case "imageOptions":
         return ok(studio.options());
+      case "trainingRows":
+        return ok(studio.training(b));
+      case "trainingRowsRemove":
+        return ok(studio.removeTraining(b.lineage_or_peer));
+      case "trainingFileCheck":
+        // Honest preview: no runtime, so no file is read.
+        return { ok: false, error: "Files are read by the NEXUS runtime; start the desktop app with the runtime to check one.", status: 503, code: "E_UPSTREAM" };
       case "galleryList":
         return ok(studio.gallery());
       case "galleryItem":
@@ -2223,10 +2230,10 @@ export function createMockBridge(): Bridge {
         delay(
           a.action === "remove"
             ? { ok: false as const, error: "That agent is not on the A2A allow-list.", code: "E_BAD_REQUEST" }
-            : { ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" },
+            : { ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" },
         ),
-      directory: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
-      task: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
+      directory: () => delay({ ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" }),
+      task: () => delay({ ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" }),
     },
     // NTI-88 / NTI-89 in the browser preview: sample usage; code never runs here (no shell, no sandbox).
     schedules: {

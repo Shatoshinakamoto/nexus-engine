@@ -31,7 +31,7 @@ import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../
 import { WorkspacePanel } from "../components/WorkspacePanel";
 import { DirectLoadQuick, isDirectFormat } from "../components/DirectLoad";
 import { BlindCompare, PresetsPanel, SplitChat } from "../components/ChatPlus";
-import { branchConversation, editAndContinue, isLocalModel, listableConversations, openSplit, turnStatsText } from "../lib/chatPlus";
+import { branchConversation, editAndContinue, goBackTo, isLocalModel, laterTurns, listableConversations, openSplit, putBack, turnStatsText, writers, type EarlierChat } from "../lib/chatPlus";
 
 const VISION_RE = /vision|\bvl\b|llava|minicpm|pixtral|gemma-?3|gemma3|qwen2\.5-vl|qwen3-?vl|moondream|mmproj/i;
 const QUICK_MODES = [
@@ -237,6 +237,8 @@ type MessageProps = {
   onBranch?: () => void;
   /** NTI-35: edit this message and continue from it. */
   onEdit?: () => void;
+  /** UIX-22: remove what comes after this message; absent on the last one. */
+  onGoBack?: () => void;
 };
 
 /**
@@ -252,7 +254,7 @@ type MessageProps = {
 // themselves are new on every render and are compared only by presence.
 const MemoMessage = memo(
   Message,
-  (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant && !a.onEdit === !b.onEdit,
+  (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant && !a.onEdit === !b.onEdit && !a.onGoBack === !b.onGoBack,
 );
 
 /**
@@ -286,7 +288,7 @@ function ConfidenceText({ text, spans }: { text: string; spans: EpiSpan[] }) {
   );
 }
 
-function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit }: MessageProps) {
+function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit, onGoBack }: MessageProps) {
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
   const assistant = turn.role === "assistant";
   return (
@@ -300,6 +302,8 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
           {/* NSR-17: say so when the answer came from another model than the one asked for, or from the demo backend. */}
           {assistant && turn.servedModel && turn.model && turn.servedModel !== turn.model ? <span className="muted small">(asked for {turn.model}) </span> : null}
           {assistant && turn.upstream === "mock" ? <Badge tone="warn">demo reply</Badge> : null}{" "}
+          {/* UIX-22: an answer the person changed is no longer only the model's words. */}
+          {assistant && turn.editedAt ? <Badge tone="info">changed by you</Badge> : null}{" "}
           <span className="muted small">{fmtRelative(turn.ts)}</span>
         </div>
         <div className="msg-content">
@@ -352,10 +356,34 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
                 Branch
               </Button>
             ) : null}
+            {onGoBack ? (
+              <Button size="sm" variant="ghost" icon="undo" onClick={onGoBack}>
+                Go back to here
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>
     </article>
+  );
+}
+
+/** The messages that a change would remove, shown before it happens (UIX-22). */
+function Leaving({ turns }: { turns: ChatTurn[] }) {
+  if (turns.length === 0) return null;
+  return (
+    <div className="stack" style={{ gap: 6, margin: "8px 0" }}>
+      <strong className="small">{`${turns.length === 1 ? "This message goes" : `These ${turns.length} messages go`}:`}</strong>
+      <ul className="checklist" style={{ maxHeight: 220, overflow: "auto" }} tabIndex={0} aria-label="Messages that go">
+        {turns.map((t) => (
+          <li key={t.id}>
+            <span className="small" style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+              <strong>{t.role === "user" ? "You" : "Answer"}:</strong> {[...t.content].slice(0, 120).join("")}{[...t.content].length > 120 ? "…" : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -382,6 +410,10 @@ export function ChatView() {
   // NTI-35: per-chat temperature (starts from Settings; a preset can change it for this window).
   const [tempOverride, setTempOverride] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ turnId: string; text: string; assistant: boolean } | null>(null);
+  // UIX-22: the message to go back to (asks first), the chat as it was before the last removal, and "Who wrote what".
+  const [goingBack, setGoingBack] = useState<string | null>(null);
+  const [earlier, setEarlier] = useState<EarlierChat | null>(null);
+  const [whoOpen, setWhoOpen] = useState(false);
   const [splitPick, setSplitPick] = useState<string | null>(null);
   const [splitRight, setSplitRight] = useState<string | null>(null);
   const [blindOpen, setBlindOpen] = useState(false);
@@ -637,6 +669,7 @@ export function ChatView() {
             <>
               <Button size="sm" variant="ghost" icon="panel" label="Split view: two models side by side" disabled={!!splitRight} onClick={() => setSplitPick("")} />
               <Button size="sm" variant="ghost" icon="download" label="Export JSON" onClick={exportJson} />
+              <Button size="sm" variant="ghost" icon="info" label="Who wrote what" disabled={conv.turns.length === 0} onClick={() => setWhoOpen(true)} />
               <Button size="sm" variant="ghost" icon="edit" label="Rename" onClick={() => setRenaming(conv.title)} />
               <Button
                 size="sm"
@@ -752,7 +785,7 @@ export function ChatView() {
                 Messages go through the NEXUS proxy on this computer. Under each reply you will see how many prompt tokens context packing saved.
               </EmptyState>
             ) : (
-              conv.turns.map((t) => (
+              conv.turns.map((t, i) => (
                 <MemoMessage
                   key={t.id}
                   turn={t}
@@ -762,6 +795,7 @@ export function ChatView() {
                   onRegenerate={() => void retryLast(bridge, conv.id)}
                   onBranch={() => void branchConversation(bridge, conv.id, t.id)}
                   onEdit={streaming || t.error ? undefined : () => setEditing({ turnId: t.id, text: t.content, assistant: t.role === "assistant" })}
+                  onGoBack={streaming || i === conv.turns.length - 1 ? undefined : () => setGoingBack(t.id)}
                 />
               ))
             )}
@@ -769,6 +803,23 @@ export function ChatView() {
         </div>
 
         <div className="composer">
+          {earlier && conv?.id === earlier.convId && !streaming ? (
+            <div className="row small" role="status" style={{ marginBottom: 8 }}>
+              <span className="muted">{earlier.done}</span>
+              <Button
+                size="sm"
+                icon="undo"
+                onClick={() => {
+                  const where = putBack(bridge, earlier);
+                  setEarlier(null);
+                  if (where === "new") toast("ok", "The earlier version is open", "This chat went on since, so the earlier messages are in a chat of their own.");
+                }}
+              >
+                Put it back
+              </Button>
+              <Button size="sm" variant="ghost" icon="x" label="Keep the change" onClick={() => setEarlier(null)} />
+            </div>
+          ) : null}
           <div className="composer-box">
             <textarea
               ref={textRef}
@@ -963,6 +1014,7 @@ export function ChatView() {
                 const e = editing;
                 setEditing(null);
                 void editAndContinue(bridge, conv.id, e.turnId, e.text, { temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }).then((r) => {
+                  if (r.earlier) setEarlier(r.earlier);
                   if (!r.ok) toast("danger", "Edit not applied", r.error);
                 });
               }}
@@ -975,9 +1027,44 @@ export function ChatView() {
         <div className="small muted" style={{ marginBottom: 6 }}>
           {editing?.assistant
             ? "The answer is changed in place; the next message builds on your version."
-            : "Messages after this one are removed and the model answers your edited message again. Use Branch to keep the old ones."}
+            : "The model answers your edited message again. You can put the old messages back afterwards."}
         </div>
+        {conv && editing && !editing.assistant ? <Leaving turns={laterTurns(conv.id, editing.turnId)} /> : null}
         <TextArea aria-label="Message text" rows={8} maxLength={100_000} value={editing?.text ?? ""} onChange={(e) => setEditing((x) => (x ? { ...x, text: e.target.value } : x))} />
+      </Dialog>
+
+      <Dialog
+        open={goingBack !== null}
+        title="Go back to here"
+        onClose={() => setGoingBack(null)}
+        footer={
+          <>
+            <Button onClick={() => setGoingBack(null)}>Cancel</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (conv && goingBack) setEarlier(goBackTo(bridge, conv.id, goingBack));
+                setGoingBack(null);
+              }}
+            >
+              Go back
+            </Button>
+          </>
+        }
+      >
+        <div className="small muted">Your next message goes on from the chosen one. You can put the removed messages back until you close the app.</div>
+        {conv && goingBack ? <Leaving turns={laterTurns(conv.id, goingBack)} /> : null}
+      </Dialog>
+
+      <Dialog open={whoOpen} title="Who wrote what" onClose={() => setWhoOpen(false)}>
+        <ul className="checklist">
+          {writers(conv?.turns ?? []).map((w) => (
+            <li key={w.who}>
+              <strong style={{ flex: 1, overflowWrap: "anywhere" }}>{w.who}</strong>
+              <span className="small muted">{`${w.messages} message${w.messages === 1 ? "" : "s"}, ${w.chars.toLocaleString()} characters`}</span>
+            </li>
+          ))}
+        </ul>
       </Dialog>
 
       <Dialog

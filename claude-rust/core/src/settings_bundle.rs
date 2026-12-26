@@ -380,6 +380,11 @@ pub fn build(src: &Sources, opts: &ExportOptions) -> Result<Value, String> {
     if want("desktopConfig") {
         if let Some(cfg) = &src.desktop_config {
             let mut c = cfg.clone();
+            // SECURITY: optional features stay on the computer where someone switched them on: an address, a key name
+            // or an authorization statement of one person must not act for another (UIX-11, CWE-1188, CWE-200).
+            if let Some(o) = c.as_object_mut() {
+                o.remove("extras");
+            }
             if redacted {
                 // Machine-specific places: model folders and the engine database.
                 if let Some(o) = c.as_object_mut() {
@@ -1231,6 +1236,10 @@ pub fn next_config(current: &Value, bundle: &Value) -> (Value, Vec<String>) {
         return (current.clone(), hidden);
     };
     let mut incoming = incoming.clone();
+    // SECURITY: never taken from a file, also not from one that was edited by hand (UIX-11, CWE-1188).
+    if let Some(o) = incoming.as_object_mut() {
+        o.remove("extras");
+    }
     if is_redacted(bundle) {
         if let Some(o) = incoming.as_object_mut() {
             drop_hidden(o, "", &mut hidden);

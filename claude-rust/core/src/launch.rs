@@ -209,6 +209,16 @@ fn token_env(name: &str, secrets: &LaunchSecrets<'_>, preview: bool) -> Result<L
     })
 }
 
+/// The variables of the optional features that are on (UIX-11, crate::extras).
+/// SECURITY: a token comes from the key store at the start and is masked in a preview (CWE-522, CWE-532).
+fn extra_env(config: &DesktopConfig, service: ServiceKind, secrets: &LaunchSecrets<'_>, preview: bool) -> Vec<LaunchEnv> {
+    let key = |name: &str| if preview { Some(format!("{MASK} (keychain: {name})")) } else { secrets.resolve_secret.and_then(|f| f(name)) };
+    crate::extras::environment(&config.extras, service, &key)
+        .into_iter()
+        .map(|(name, value, secret)| LaunchEnv { name: name.into(), value, secret })
+        .collect()
+}
+
 /// Builds the launch plan for one service.
 /// @param preview when true, never needs secrets and masks them.
 pub fn build_launch_plan(
@@ -317,6 +327,13 @@ pub fn build_launch_plan(
                     });
                 }
             }
+            let extras = extra_env(config, service, secrets, preview);
+            // SECURITY: the database is written to a file only with a seal key from the key store. Without one its
+            // rows could not be proven after a restart, so it stays in memory (CWE-345). The path is the app's own.
+            if extras.iter().any(|e| e.name == "NEXUS_SQLITE_NX_SEAL_KEY") {
+                env.push(LaunchEnv { name: "NEXUS_SQLITE_NX_PATH".into(), value: join(paths, &["services", "sqlite_nx.db"]), secret: false });
+            }
+            env.extend(extras);
             Ok(LaunchPlan {
                 service,
                 program: svc.binary.clone(),
@@ -377,6 +394,7 @@ pub fn build_launch_plan(
                 // folder readable by its owner only before anything is written into it (CWE-732).
                 env.push(LaunchEnv { name: "NEXUS_SWARM_SETTINGS".into(), value: join(paths, &[PEER_SWARM_DIR, "swarm.json"]), secret: false });
             }
+            env.extend(extra_env(config, service, secrets, preview));
             Ok(LaunchPlan {
                 service,
                 program: svc.binary.clone(),

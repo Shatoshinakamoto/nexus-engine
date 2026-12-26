@@ -700,7 +700,7 @@ export function nxdbPickerOptions(c: NxdbChoices, model: string): { value: strin
 export function conversationMarkdown(c: Conversation): string {
   const lines = [`# ${c.title}`, "", `Model: ${c.model} · ${new Date(c.createdAt).toLocaleString()}`, ""];
   for (const t of c.turns) {
-    lines.push(`## ${t.role === "user" ? "You" : "Assistant"}`, "", t.content || (t.error ? `_Error: ${t.error}_` : ""), "");
+    lines.push(`## ${t.role === "user" ? "You" : t.editedAt ? "Assistant, changed by you" : "Assistant"}`, "", t.content || (t.error ? `_Error: ${t.error}_` : ""), "");
     if (t.receipt && t.receipt.originalTokens !== null) {
       lines.push(`> Context: ${t.receipt.originalTokens} → ${t.receipt.packedTokens} tokens`, "");
     }

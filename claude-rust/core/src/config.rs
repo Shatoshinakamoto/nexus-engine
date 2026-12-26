@@ -267,6 +267,8 @@ pub struct DesktopConfig {
     pub hf_mirror: Option<String>,
     /// NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co.
     pub hf_mirror_trust_hashes: bool,
+    /// UIX-11: optional features and their values, only what is set (crate::extras). Written only when not empty.
+    pub extras: Map<String, Value>,
 }
 
 impl DesktopConfig {
@@ -318,6 +320,11 @@ impl DesktopConfig {
                 m.insert("hfMirrorTrustHashes".into(), json!(true));
             }
         }
+        if !self.extras.is_empty() {
+            if let Some(m) = v.as_object_mut() {
+                m.insert("extras".into(), Value::Object(self.extras.clone()));
+            }
+        }
         v
     }
 
@@ -355,6 +362,7 @@ pub fn default_config() -> DesktopConfig {
         model_library_dir: None,
         hf_mirror: None,
         hf_mirror_trust_hashes: false,
+        extras: Map::new(),
         appearance: Appearance {
             theme: "system".into(),
             density: "comfortable".into(),
@@ -1125,6 +1133,7 @@ pub fn validate_config(input: &Value) -> Result<DesktopConfig, String> {
         quick_ask,
         mcp: mcp_(input.get("mcp"))?,
         tuning: tuning_(input.get("tuning"))?,
+        extras: crate::extras::check_extras(input.get("extras"))?,
     })
 }
 

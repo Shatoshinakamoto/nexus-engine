@@ -204,6 +204,22 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
         add("setupDone".into(), label.into(), false);
     }
 
+    // SECURITY: switching a feature on, or changing the address, key, folder or statement it uses, is confirmed; each
+    // opens something that is closed by default (CWE-1188, NIST CM-5). Taking one away only closes it.
+    for e in crate::extras::EXTRAS {
+        let (a, b) = (prev.extras.get(e.name), next.extras.get(e.name));
+        if a == b {
+            continue;
+        }
+        let label = match b {
+            None if e.kind == crate::extras::ExtraKind::Switch => format!("{} turned off", e.label),
+            None => format!("{}: cleared", e.label),
+            Some(Value::String(s)) => format!("{}: {s}", e.label),
+            Some(_) => format!("{} turned on", e.label),
+        };
+        add(format!("extras.{}", e.name), label, b.is_some());
+    }
+
     // MCP servers are compared by name (case-insensitive); an added or edited server can run a new program.
     let key = |s: &McpServer| s.name().to_lowercase();
     for s in &next.mcp.servers {

@@ -669,6 +669,9 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "galleryList",
   "galleryItem",
   "galleryVerify",
+  "trainingRows",
+  "trainingRowsRemove",
+  "trainingFileCheck",
   "galleryRemove",
   "jobsList",
   "jobCancel",
@@ -729,6 +732,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   { id: "out_0123456789abcdef", path: "/etc/passwd" }, { id: "out_../../../etc/pw" }, { id: "OUT_0123456789ABCDEF" }, { id: ["out_0123456789abcdef"] },
   { job_id: `job_${"a1".repeat(12)}`, extra: 1 }, { job_id: "job_../scan" },
   { prompt: "a", task: "change", init_output_id: "out_0123456789abcdef", strength: 0.4, init_image_base64: "AAAA", consent_id: "c", adapters: [{ name: "ink", weight: 0.8 }] },
+  // UIX-16 bodies: a page with a filter that needs encoding, a source key, refused ones (empty, a line break, not a
+  // text) and extra keys that must be dropped.
+  { license: "MIT OR Apache-2.0", domain: "a&limit=9", page: 3, limit: 9999 }, { page: 0 }, { license: "é*~'()!" },
+  { lineage_or_peer: "ab12:Z+/=", extra: 1 }, { lineage_or_peer: "" }, { lineage_or_peer: "ab\n" }, { lineage_or_peer: ["ab"] },
+  { format: "csv", member: "data/a.csv", skip_pii: true, datasets_library_version: "0.1" },
   // catdb bodies: allowed operations, refused ones (unknown, prototype name, non-string, wrong case), and extra keys
   // (a path) that must be dropped.
   { op: "teach", db: "notes", category: "science/space", text: "orbit", source: "x", path: "/etc/passwd" },
@@ -929,6 +937,41 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
       launchCases.push({ config: r.config, service, paths, preview: true, token: null, result });
     }
   }
+}
+// UIX-11 (fixed values, no seeded choices): optional features give each service only its own variables; a token comes
+// from the key store, is masked in a preview, and is left out when the store has none.
+{
+  const secret = Object.keys(SECRET_VALUES)[0];
+  const extras = [
+    { router9: true, a2aClient: true, database: true, databaseKey: secret, artex: true, artexAddress: "http://127.0.0.1:8787", artexToken: secret, artexAuthorized: "engagement 7" },
+    { database: true, databaseKey: "NOT_STORED", decepticon: true, decepticonToken: "NOT_STORED", artexAddress: "http://127.0.0.1:8787" },
+    { benchPicks: true, benchKey: "AB".repeat(32), benchResults: "/srv/results", gatewaySetupDir: "A:\\gateway\\deploy" },
+    {},
+  ];
+  const configs = extras.map((e) => {
+    const input = { extras: e };
+    const r = validateConfig(input);
+    if (!r.ok) throw new Error(r.error);
+    out.validateConfig.push({ input, ok: true, config: r.config });
+    return r.config;
+  });
+  for (const bad of [{ router9: "1" }, { artexAddress: "http://example.com" }, { artexAddress: "ftp://x" }, { artexToken: "a b" }, { benchKey: "zz" }, { benchResults: "results" }, { gatewaySetupDir: "/srv/../etc" }, { artexAuthorized: "a\nb" }, { artexAuthorized: 5 }]) {
+    const input = { extras: bad };
+    const r = validateConfig(input);
+    if (r.ok) throw new Error(`accepted ${JSON.stringify(bad)}`);
+    out.validateConfig.push({ input, ok: false, error: r.error });
+  }
+  configs.forEach((next, i) => {
+    const prev = configs[(i + 1) % configs.length];
+    out.configChanges.push({ prev, next, changes: configChanges(prev, next) });
+    for (const service of ["proxy", "runtime"] as const) {
+      for (const preview of [true, false]) {
+        const paths = { dataDir: "/data/nexus/", sep: "/" as const };
+        const result = buildLaunchPlan(next, service, paths, preview ? {} : { resolveSecret: (n) => SECRET_VALUES[n] ?? null }, preview);
+        launchCases.push({ config: next, service, paths, preview, token: null, result });
+      }
+    }
+  });
 }
 out.launch = launchCases;
 out.secretValues = SECRET_VALUES;

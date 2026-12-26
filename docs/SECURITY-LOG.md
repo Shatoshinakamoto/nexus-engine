@@ -1,3 +1,13 @@
+## 2026-12-26 — Optional features, Studio's downloads and training data in NEXUS Desktop ask first
+- **Type:** hardening (controls of a new feature)
+- **CVE / CWE / advisory:** none. CWE-862 (a page that turns on or removes by itself), CWE-522, CWE-312 and CWE-319 (tokens), CWE-1188 (defaults), CWE-494, CWE-829 and CWE-918 (downloads), CWE-22 (folders), CWE-915 and CWE-1321 (arguments of a form), CWE-79 (rows shown as text)
+- **Severity:** not scored; no known weakness is fixed.
+- **Affected:** `claude-rust/core/src/{extras,hub_studio,model_sources,hub_downloads,config_diff,launch,supervisor,settings_bundle,endpoints,methods,describe}.rs`, `claude-ui/src/{lib/workflowForm,lib/chatPlus,lib/studioModels,lib/trainingRows,shared/extras}.ts` and their screens. No new dependency.
+- **What changed:** 17 settings replace environment variables; a new download source, GitHub, is limited to two files at one commit; three runtime routes for training rows reach the window; the form of a workflow fills in marked arguments only.
+- **Why it is secure now:** every feature is off at first (NIST SP 800-53 CM-7) and turning it on asks in a system dialog (AC-3). A token is stored by name and leaves this computer only over https (IA-5, SC-8). Studio's list and each file are pinned by SHA-256 (SI-7). Removing training rows needs one exact source, asks, and is in the activity log (AU-2). Rows still enter only after a check.
+- **Residual risk:** ARTEX and Decepticon are testing tools; the text that says who allowed a test is not verified. A model keeps what it learned from rows that are removed later. A data file is not searched for personal details.
+- **Verification:** `extras`, `training-rows`, `studio-models`, `workflow-form`, `endpoints` in `claude-ui/tests`; the core library with the fixtures that compare both languages; browser test with the real Content-Security-Policy and axe-core. RUNS_HERE
+
 ## 2026-12-26 — Scheduled tasks and deleting results in NEXUS Desktop ask outside the web page
 - **Type:** hardening (controls of a new feature)
 - **CVE / CWE / advisory:** none. CWE-862 (a page that schedules or deletes by itself), CWE-22 and CWE-59 (folders, output files), CWE-918 (address of the model), CWE-770 and CWE-400 (number of runs, size of answers), CWE-532 (prompts in stores and logs), CWE-79 (pictures as data)

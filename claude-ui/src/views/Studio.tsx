@@ -8,6 +8,7 @@
  * Outputs: `musicStart` / `speechStart` / `imageStart` runtime tasks; audio through the speakers; the picture; the
  *          runtime's stored output record.
  * OGEC-14, UIX-14, UIX-15: the Image card is components/PictureMaker.tsx and the Gallery tab components/Gallery.tsx.
+ * UIX-25: components/StudioModels.tsx gets the models this page needs.
  * Security:
  *  - The runtime runs the same checks as its public routes (limits, consent, prompt content gate) before any audio,
  *    labels the stream AI-generated and stores a signed, marked WAV (EU AI Act Art. 50, OGEC-SR-5); this page shows
@@ -19,11 +20,12 @@
  * Dependencies: React, the shared component kit, TaskStatus, lib/desktopTasks.ts, the browser's Web Audio API.
  */
 
-import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, Field, KeyValues, Page, Segmented, Tabs, TextArea } from "../components/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Badge, Button, Card, Field, KeyValues, Page, Segmented, Tabs, TextArea } from "../components/ui";
 import { Gallery } from "../components/Gallery";
 import { NeedsService } from "../components/NeedsService";
 import { PictureMaker } from "../components/PictureMaker";
+import { StudioModels } from "../components/StudioModels";
 import { ComboInput, NumberInput } from "../components/pickers";
 import { SEEDS, VOICES, numberChoices } from "../lib/pickers";
 import { TaskStatus, useRuntimeTask, type RuntimeTask } from "../components/TaskStatus";
@@ -330,6 +332,9 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
 /** The Studio page. */
 export function StudioView() {
   const [tab, setTab] = useTab<"create" | "gallery">("studio", "create");
+  // Counts arrivals of models, so the picture form reads again what the runtime can do now.
+  const [models, setModels] = useState(0);
+  const arrived = useCallback(() => setModels((n) => n + 1), []);
   const [preset, setPreset] = useState<{ key: number; form: PictureForm } | null>(null);
   return (
     <Page title="Studio" description="Make music, speech and pictures on this computer with the native NEXUS runtime. Everything is labelled AI-generated and the runtime keeps a signed copy.">
@@ -353,12 +358,8 @@ export function StudioView() {
       {/* Kept while the gallery is open, so a running clip or picture and the filled-in form are not lost. */}
       <div hidden={tab !== "create"}>
         <div className="stack">
-          <Callout tone="info" title="Models">
-            Music needs musicgen-small; speech needs vits-ljs (fast voice) or parler-tts-tiny (described voice) in the runtime's models folder
-            (scripts/real/fetch_models.py fetches them under their licences). Pictures need sd-turbo plus the image safety classifier, and taesd for
-            the quick preview. Longer runs, things to avoid and style add-ons use stable-diffusion-2-1; changing a picture in words uses instruct-pix2pix. Without them the runtime says so and makes nothing.
-          </Callout>
-          <PictureMaker preset={preset} />
+          <StudioModels onInstalled={arrived} />
+          <PictureMaker models={models} preset={preset} />
           <Generator kind="music" />
           <Generator kind="speech" />
         </div>

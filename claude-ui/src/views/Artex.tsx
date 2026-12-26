@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { TurnOn } from "../components/TurnOn";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Page, Skeleton, Stat, TextArea } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
@@ -81,13 +82,13 @@ export function ArtexView() {
       // The whole /v1/nexus/artex nest answers 404 when NEXUS_ARTEX is not 1 (proxy "artex_off").
       setOff(
         st.status === 404
-          ? "ARTEX is off on the proxy. Start the proxy with NEXUS_ARTEX=1 and set NEXUS_ARTEX_ENDPOINT, NEXUS_ARTEX_TOKEN and NEXUS_ARTEX_AUTHORIZED to turn it on."
+          ? "ARTEX is off. In Settings, switch it on and fill in the address, the token and what you are authorized to test."
           : "The proxy is not reachable.",
       );
       setStatus(null);
     } else if (st.data.enabled === false) {
       setOff(
-        "ARTEX is off on the proxy. Start the proxy with NEXUS_ARTEX=1 and set NEXUS_ARTEX_ENDPOINT, NEXUS_ARTEX_TOKEN and NEXUS_ARTEX_AUTHORIZED to turn it on.",
+        "ARTEX is off. In Settings, switch it on and fill in the address, the token and what you are authorized to test.",
       );
       setStatus(st.data);
     } else {
@@ -177,14 +178,7 @@ export function ArtexView() {
             This panel is opt-in and off by default. The native guardrail and clean-room orchestrator ship with NEXUS;
             the adapter only reaches an ARTEX instance you run yourself.
           </p>
-          <CodeBlock
-            code={[
-              "export NEXUS_ARTEX=1",
-              "export NEXUS_ARTEX_ENDPOINT=http://127.0.0.1:8787   # your own ARTEX server",
-              "export NEXUS_ARTEX_TOKEN=...                         # from your secrets manager",
-              'export NEXUS_ARTEX_AUTHORIZED="engagement-1234"      # the authorization you hold',
-            ].join("\n")}
-          />
+          <TurnOn />
         </Card>
       ) : (
         <>

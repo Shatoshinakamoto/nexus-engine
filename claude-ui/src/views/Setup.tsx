@@ -39,6 +39,7 @@ import { getState, navigate, setState, toast, useApp } from "../lib/store";
 import { canonicalJson } from "../shared/canonical";
 import { validateConfig, type ValidateResult } from "../shared/config";
 import { configChanges, type ConfigChange } from "../shared/config-diff";
+import { usedExtras } from "../shared/extras";
 import { PROGRAM_NAMES, SETUP_SERVICES, SUGGESTED_MODEL, approxSize, downloadBytes, type SetupService } from "../shared/setup";
 import { currentDisplayMode, hasSavedLayout, setDisplayMode, type DisplayMode } from "../lib/layoutPrefs";
 
@@ -78,8 +79,8 @@ export const SERVICE_NAME: Readonly<Record<ManagedId, string>> = { proxy: "NEXUS
 
 /** The settings a service's launch plan reads (shared/launch.ts), so a running copy restarts only when one changed. */
 function launchInputs(c: DesktopConfig, id: ManagedId): unknown {
-  if (id === "proxy") return { svc: c.services.proxy, engine: c.engineStatePath, ollama: c.services.ollama.port, mock: c.mockUpstream, gateway: [c.services.gateway.enabled, c.services.gateway.port], policies: c.mcp.toolPolicies, approvals: c.mcp.approvalTools };
-  if (id === "runtime") return { svc: c.services.runtime, models: c.modelRoots[0] ?? null };
+  if (id === "proxy") return { svc: c.services.proxy, engine: c.engineStatePath, ollama: c.services.ollama.port, mock: c.mockUpstream, gateway: [c.services.gateway.enabled, c.services.gateway.port], policies: c.mcp.toolPolicies, approvals: c.mcp.approvalTools, extras: usedExtras(c.extras, id) };
+  if (id === "runtime") return { svc: c.services.runtime, models: c.modelRoots[0] ?? null, extras: usedExtras(c.extras, id) };
   return { svc: c.services.gateway, mcp: c.mcp };
 }
 

@@ -57,6 +57,8 @@ export interface ChatTurn extends ChatMessage {
   headers?: Record<string, string>;
   stats?: { promptTokens: number | null; completionTokens: number | null; totalMs: number | null } | null;
   error?: string | null;
+  /** UIX-22: when the person changed this answer by hand; the text is then theirs as well as the model's. */
+  editedAt?: number;
   streaming?: boolean;
   /** MPI-12: set while a streaming reply accepts added messages, and how it applies them. */
   injectMode?: "native" | "restart" | null;

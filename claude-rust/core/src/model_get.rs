@@ -226,6 +226,8 @@ fn repo_target(source: SourceId, text: &str, rev_flag: Option<&str>) -> Result<T
                 pick: version.map(|v| v.to_string()),
             })
         }
+        // Not a catalog: only the Studio list of the desktop app names files there (UIX-25).
+        SourceId::GitHub => Err(bad()),
     }
 }
 
@@ -308,6 +310,7 @@ async fn search(r: &Resolver<'_>, source: SourceId, words: &str) -> Result<Vec<V
         SourceId::DockerHub => crate::source_docker::search_url(words, &o),
         SourceId::Civitai => crate::source_civitai::search_url(words, &o, r.mature),
         SourceId::Ollama => return Err(ResolveError::bad(crate::source_ollama::NO_SEARCH)),
+        SourceId::GitHub => return Err(ResolveError::bad("GitHub is not a model catalog.")),
     };
     let v = r.json(source, url, SEARCH_MAX_BYTES).await?;
     Ok(match source {
@@ -315,7 +318,7 @@ async fn search(r: &Resolver<'_>, source: SourceId, words: &str) -> Result<Vec<V
         SourceId::ModelScope => crate::source_modelscope::normalize_search(&v),
         SourceId::DockerHub => crate::source_docker::normalize_search(&v),
         SourceId::Civitai => crate::source_civitai::normalize_search(&v, r.mature).0,
-        SourceId::Ollama => vec![],
+        SourceId::Ollama | SourceId::GitHub => vec![],
     }
     .into_iter()
     .take(SEARCH_ROWS)

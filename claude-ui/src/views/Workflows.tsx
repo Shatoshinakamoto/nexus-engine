@@ -8,6 +8,8 @@
  * Inputs: proxy `/nexus/tools` (step picker), `POST /nexus/workflows/execute`; the encrypted vault slot "workflows".
  *          Macros (fourth mode CAP-320, shared/macros.ts): tool calls recorded in Tools become a sealed,
  *          parameterized nxmacro/1 DAG shown as a graph with a parameter form and a one-click Run.
+ *          A saved workflow or template also runs as a small form that asks only for the marked arguments (UIX-24,
+ *          lib/workflowForm.ts).
  * Security:
  *  - Macros are stored sealed and re-parsed (seal + structure) on every load; Run re-checks every tool's pin
  *    against the current tool list and runs each step through toolsExecute (native confirm + proxy policy). A step
@@ -26,6 +28,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Page, Select, Skeleton, Switch, Tabs, TextArea, fmtDuration, fmtRelative } from "../components/ui";
 import { ScheduledTasks } from "../components/ScheduledTasks";
 import { SchemaForm } from "../components/SchemaForm";
+import { WorkflowRunForm } from "../components/WorkflowRunForm";
+import { MAX_INPUTS, answerKey, askable, cleanInputs, moveInputs, type WorkflowInput } from "../lib/workflowForm";
+import { parseArgs } from "../lib/schemaForm";
 import { ComboInput, NumberInput } from "../components/pickers";
 import { useSessions } from "../lib/suggestions";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
@@ -78,6 +83,8 @@ export interface SavedWorkflow {
   name: string;
   sessionId: string;
   steps: { tool_name: string; args: Record<string, unknown> }[];
+  /** Arguments asked for on every run (UIX-24); older saves have none. */
+  inputs?: WorkflowInput[];
   updatedAt: number;
 }
 
@@ -124,12 +131,16 @@ interface WorkflowsVault {
   sandboxedRuns?: boolean;
 }
 
-const TEMPLATES: { name: string; description: string; needs?: string; steps: { tool_name: string; args: Record<string, unknown> }[] }[] = [
-  { name: "Find the right tools", description: "Ask the router which registered tools fit a task. Read only.", steps: [{ tool_name: "virtual:capability.find", args: { description: "read and summarise a config file" } }] },
-  { name: "Recall what we decided", description: "Pull decisions and facts from this session's memory. Read only.", steps: [{ tool_name: "virtual:memory.recall", args: { query: "decision", budget_tokens: 512 } }] },
+const TEMPLATES: { name: string; description: string; needs?: string; inputs: WorkflowInput[]; steps: { tool_name: string; args: Record<string, unknown> }[] }[] = [
+  { name: "Find the right tools", description: "Ask the router which registered tools fit a task. Read only.", inputs: [{ step: 0, arg: "description", label: "What do you want to do?" }], steps: [{ tool_name: "virtual:capability.find", args: { description: "read and summarise a config file" } }] },
+  { name: "Recall what we decided", description: "Pull decisions and facts from this session's memory. Read only.", inputs: [{ step: 0, arg: "query", label: "What are you looking for?" }], steps: [{ tool_name: "virtual:memory.recall", args: { query: "decision", budget_tokens: 512 } }] },
   {
     name: "Tools, then context",
     description: "Find tools for a task, then recall related memories, in one run.",
+    inputs: [
+      { step: 0, arg: "description", label: "What do you want to do?" },
+      { step: 1, arg: "query", label: "Which memories would help?" },
+    ],
     steps: [
       { tool_name: "virtual:capability.find", args: { description: "check repository status" } },
       { tool_name: "virtual:memory.recall", args: { query: "repository", budget_tokens: 256 } },
@@ -139,6 +150,10 @@ const TEMPLATES: { name: string; description: string; needs?: string; steps: { t
     name: "Read a file, then check git",
     description: "Reads README.md and shows the working tree status.",
     needs: "Needs the filesystem and git toolkits",
+    inputs: [
+      { step: 0, arg: "path", label: "File to read" },
+      { step: 1, arg: "repo_path", label: "Project folder" },
+    ],
     steps: [
       { tool_name: "filesystem:read_file", args: { path: "README.md" } },
       { tool_name: "git:git_status", args: { repo_path: "." } },
@@ -160,6 +175,10 @@ export function toolLevel(tool: string, cards: readonly { id: string; side_effec
   const level = cards.find((c) => c.id === tool)?.side_effect_level;
   return level === "readonly" || level === "write" ? level : "destructive";
 }
+
+/** The arguments a tool describes: from the built-in list, from a registered tool, or `null` when nobody describes them. */
+const schemaFor = (tool: string, cards: readonly ToolCardLite[]): unknown =>
+  VIRTUAL_TOOLS.find((t) => t.id === tool)?.schema ?? cards.find((c) => c.id === tool)?.full_schema_json ?? null;
 
 /** Parses the draft into proxy steps, or returns the first problem in plain words. */
 export function buildSteps(draft: readonly { tool: string; args: string }[]): { ok: true; steps: { tool_name: string; args: Record<string, unknown> }[] } | { ok: false; error: string } {
@@ -253,6 +272,8 @@ function StepEditor({
   index,
   count,
   cards,
+  inputs,
+  onInputs,
   onChange,
   onMove,
   onRemove,
@@ -261,6 +282,9 @@ function StepEditor({
   index: number;
   count: number;
   cards: ToolCardLite[];
+  /** Every "ask each time" mark of the workflow; this editor changes those of its own step. */
+  inputs: readonly WorkflowInput[];
+  onInputs: (next: WorkflowInput[]) => void;
   onChange: (s: DraftStep) => void;
   onMove: (dir: -1 | 1) => void;
   onRemove: () => void;
@@ -273,7 +297,7 @@ function StepEditor({
     ...cards.map((c) => ({ value: c.id, label: c.id })),
     ...(step.tool && !known ? [{ value: step.tool, label: `${step.tool} (not registered)` }] : []),
   ];
-  const schema: unknown = VIRTUAL_TOOLS.find((t) => t.id === step.tool)?.schema ?? cards.find((c) => c.id === step.tool)?.full_schema_json ?? null;
+  const schema = schemaFor(step.tool, cards);
   const purpose = VIRTUAL_TOOLS.find((t) => t.id === step.tool)?.purpose ?? cards.find((c) => c.id === step.tool)?.one_line_purpose;
   return (
     <div className="card flat step-card">
@@ -300,7 +324,50 @@ function StepEditor({
       </div>
       {purpose ? <div className="small muted">{purpose}</div> : null}
       {step.tool ? <SchemaForm key={step.tool} label={`Arguments for step ${index + 1}`} schema={schema} value={step.args} onChange={(args) => onChange({ ...step, args })} /> : null}
+      {step.tool ? <AskEachTime step={step} index={index} schema={schema} inputs={inputs} onInputs={onInputs} /> : null}
     </div>
+  );
+}
+
+/** Which arguments of a step the small run form asks for, and in what words. Folded, because most people leave it. */
+function AskEachTime({ step, index, schema, inputs, onInputs }: { step: DraftStep; index: number; schema: unknown; inputs: readonly WorkflowInput[]; onInputs: (next: WorkflowInput[]) => void }) {
+  const args = parseArgs(step.args);
+  const names = typeof args === "string" ? [] : askable(schema, args);
+  const mine = inputs.filter((i) => i.step === index);
+  if (names.length === 0) return null;
+  return (
+    <details open={mine.length > 0 || undefined}>
+      <summary className="small">{mine.length > 0 ? `Ask each time (${mine.length})` : "Ask each time"}</summary>
+      <div className="stack" style={{ gap: 6, marginTop: 8 }}>
+        <span className="small muted">Ticked boxes are asked for when the saved workflow runs as a form. The rest keeps the values above.</span>
+        {names.map(({ arg, label }) => {
+          const mark = mine.find((i) => i.arg === arg);
+          return (
+            <div key={arg} className="row">
+              <label className="row" style={{ gap: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={mark !== undefined}
+                  disabled={!mark && inputs.length >= MAX_INPUTS}
+                  onChange={(e) => onInputs(e.target.checked ? [...inputs, { step: index, arg }] : inputs.filter((i) => answerKey(i) !== answerKey({ step: index, arg })))}
+                />
+                {label}
+              </label>
+              {mark ? (
+                <Input
+                  aria-label={`Question for ${label} in step ${index + 1}`}
+                  placeholder={label}
+                  maxLength={80}
+                  value={mark.label ?? ""}
+                  onChange={(e) => onInputs(inputs.map((i) => (i === mark ? { ...i, label: e.target.value || undefined } : i)))}
+                  style={{ flex: 1, minWidth: 160 }}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </details>
   );
 }
 
@@ -395,16 +462,27 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
   const [steps, setSteps] = useState<DraftStep[]>(() =>
     initial ? initial.steps.map((s) => ({ key: newId("st"), tool: s.tool_name, args: JSON.stringify(s.args, null, 2) })) : [{ key: newId("st"), tool: "virtual:capability.find", args: JSON.stringify(VIRTUAL_TOOLS[0].example, null, 2) }],
   );
+  const [inputs, setInputs] = useState<WorkflowInput[]>(() => cleanInputs(initial?.inputs, initial?.steps.length ?? 0));
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<RunRecord | null>(null);
   const check = useMemo(() => buildSteps(steps), [steps]);
   const risky = check.ok ? check.steps.filter((s) => toolLevel(s.tool_name, cards) !== "readonly").length : 0;
 
-  const update = (i: number, s: DraftStep) => setSteps(steps.map((x, j) => (j === i ? s : x)));
+  const update = (i: number, s: DraftStep) => {
+    // Another tool has other arguments, so the marks of the old one go.
+    if (s.tool !== steps[i].tool) setInputs(inputs.filter((x) => x.step !== i));
+    setSteps(steps.map((x, j) => (j === i ? s : x)));
+  };
   const move = (i: number, dir: -1 | 1) => {
     const next = [...steps];
     const [s] = next.splice(i, 1);
     next.splice(i + dir, 0, s);
+    setInputs(moveInputs(inputs, steps.map((x) => next.indexOf(x))));
+    setSteps(next);
+  };
+  const remove = (i: number) => {
+    const next = steps.filter((_, j) => j !== i);
+    setInputs(moveInputs(inputs, steps.map((x) => next.indexOf(x))));
     setSteps(next);
   };
 
@@ -427,7 +505,7 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
     if (!check.ok) return toast("danger", "Check the workflow", check.error);
     const trimmed = name.trim().slice(0, 80) || "Untitled workflow";
     const existing = store.items.find((w) => w.name === trimmed);
-    const item: SavedWorkflow = { id: existing?.id ?? newId("wf"), name: trimmed, sessionId, steps: check.steps, updatedAt: Date.now() };
+    const item: SavedWorkflow = { id: existing?.id ?? newId("wf"), name: trimmed, sessionId, steps: check.steps, inputs: cleanInputs(inputs, check.steps.length), updatedAt: Date.now() };
     save({ ...store, items: [item, ...store.items.filter((w) => w.id !== item.id)].slice(0, MAX_SAVED) });
     toast("ok", `Saved “${trimmed}”`);
   };
@@ -455,7 +533,7 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
           {tools.loading && !tools.data ? <Skeleton lines={2} /> : null}
           {tools.error && !tools.data ? <Callout tone="info">Registered tools could not be loaded ({tools.error}). Built-in tools still work.</Callout> : null}
           {steps.map((s, i) => (
-            <StepEditor key={s.key} step={s} index={i} count={steps.length} cards={cards} onChange={(n) => update(i, n)} onMove={(d) => move(i, d)} onRemove={() => setSteps(steps.filter((_, j) => j !== i))} />
+            <StepEditor key={s.key} step={s} index={i} count={steps.length} cards={cards} inputs={inputs} onInputs={setInputs} onChange={(n) => update(i, n)} onMove={(d) => move(i, d)} onRemove={() => remove(i)} />
           ))}
           {steps.length === 0 ? <EmptyState icon="flow" title="No steps yet">Add a step, or start from a template.</EmptyState> : null}
           {!check.ok && steps.length > 0 ? <div className="small" style={{ color: "var(--danger)" }}>{check.error}</div> : null}
@@ -486,7 +564,43 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
   );
 }
 
-function SavedList({ onLoad, store, save }: { onLoad: (w: SavedWorkflow) => void } & WorkflowStore) {
+/** A saved workflow or template as a small form, with its result (UIX-24). */
+function RunForm({ workflow, onRun, onEdit, onClose }: { workflow: SavedWorkflow; onRun: (r: RunRecord) => void; onEdit: () => void; onClose: () => void }) {
+  const bridge = useBridge();
+  const tools = useAsync(() => asLoad(bridge.proxy.call<{ count: number; tools: ToolCardLite[] }>("toolsList")), []);
+  const cards = tools.data?.tools;
+  const schemaOf = useMemo(() => (tool: string) => schemaFor(tool, cards ?? []), [cards]);
+  const inputs = useMemo(() => cleanInputs(workflow.inputs, workflow.steps.length), [workflow]);
+  const [last, setLast] = useState<RunRecord | null>(null);
+  const run = async (filled: SavedWorkflow["steps"]) => {
+    // SECURITY: the same limits as a run from the builder (count, sizes, tool names), because answers can be long (CWE-400).
+    const check = buildSteps(filled.map((s) => ({ tool: s.tool_name, args: JSON.stringify(s.args) })));
+    if (!check.ok) return toast("danger", "Check your answers", check.error);
+    const r = await executeWorkflow(bridge, workflow.name, SESSION_PATTERN.test(workflow.sessionId) ? workflow.sessionId : "desktop", check.steps);
+    if (!r.ok) return r.declined ? toast("info", "Cancelled", "You declined the confirmation.") : toast("danger", "The workflow did not run", r.error);
+    setLast(r.record);
+    onRun(r.record);
+  };
+  // Boxes depend on the tools' descriptions; waiting keeps them from changing kind under the person's hands.
+  if (tools.loading && !tools.data) return <Card title={`Run “${workflow.name}”`}><Skeleton lines={3} /></Card>;
+  return (
+    <div className="stack">
+      <WorkflowRunForm
+        name={workflow.name}
+        steps={workflow.steps}
+        inputs={inputs}
+        schemaOf={schemaOf}
+        changes={workflow.steps.filter((s) => toolLevel(s.tool_name, cards ?? []) !== "readonly").length}
+        run={run}
+        onEdit={onEdit}
+        onClose={onClose}
+      />
+      {last ? <Card title="Result"><RunResult run={last} /></Card> : null}
+    </div>
+  );
+}
+
+function SavedList({ onLoad, onForm, store, save }: { onLoad: (w: SavedWorkflow) => void; onForm: (w: SavedWorkflow) => void } & WorkflowStore) {
   if (store.items.length === 0) return <Card><EmptyState icon="flow" title="No saved workflows">Build one and press Save. Saved workflows are stored encrypted on this computer.</EmptyState></Card>;
   return (
     <Card title="Saved workflows" subtitle={`${store.items.length} saved on this computer`}>
@@ -496,8 +610,11 @@ function SavedList({ onLoad, store, save }: { onLoad: (w: SavedWorkflow) => void
             <span style={{ flex: 1, minWidth: 0 }}>
               <strong>{w.name}</strong> <span className="small muted">· {w.steps.length} steps · session {w.sessionId} · {fmtRelative(w.updatedAt)}</span>
             </span>
-            <Button size="sm" onClick={() => onLoad(w)}>
-              Open
+            <Button size="sm" variant="primary" icon="play" aria-label={`Run ${w.name}`} onClick={() => onForm(w)}>
+              Run…
+            </Button>
+            <Button size="sm" aria-label={`Edit ${w.name}`} onClick={() => onLoad(w)}>
+              Edit
             </Button>
             <Button size="sm" variant="ghost" icon="trash" label={`Delete ${w.name}`} onClick={() => save({ ...store, items: store.items.filter((x) => x.id !== w.id) })} />
           </li>
@@ -1024,7 +1141,10 @@ export function WorkflowsView() {
   const [tab, setTab] = useTab<"build" | "v1" | "saved" | "templates" | "scheduled" | "missions" | "macros" | "loop" | "history">("workflows", "build");
   const [loaded, setLoaded] = useState<{ key: string; wf: SavedWorkflow | null }>({ key: "new", wf: null });
   const { store, save } = useWorkflowStore();
+  // The small form of one saved workflow or template, shown above the list it was opened from.
+  const [form, setForm] = useState<SavedWorkflow | null>(null);
   const open = (wf: SavedWorkflow) => {
+    setForm(null);
     setLoaded({ key: newId("load"), wf });
     setTab("build");
   };
@@ -1055,10 +1175,11 @@ export function WorkflowsView() {
           { value: "history", label: "History", count: store.runs.length },
         ]}
       />
+      {form && (tab === "saved" || tab === "templates") ? <RunForm key={form.id} workflow={form} onRun={recordRun} onEdit={() => open(form)} onClose={() => setForm(null)} /> : null}
       {tab === "build" ? <Builder key={loaded.key} initial={loaded.wf} onRun={recordRun} store={store} save={save} /> : null}
       {tab === "scheduled" ? <ScheduledTasks /> : null}
       {tab === "v1" ? <DistributedWorkflowsV1 /> : null}
-      {tab === "saved" ? <SavedList onLoad={open} store={store} save={save} /> : null}
+      {tab === "saved" ? <SavedList onLoad={open} onForm={setForm} store={store} save={save} /> : null}
       {tab === "templates" ? (
         <div className="grid cols-3">
           {TEMPLATES.map((t) => (
@@ -1075,8 +1196,11 @@ export function WorkflowsView() {
                   ))}
                 </ul>
                 {t.needs ? <Badge tone="info">{t.needs}</Badge> : <Badge tone="ok">Works without MCP servers</Badge>}
-                <div>
-                  <Button size="sm" variant="primary" onClick={() => open({ id: newId("wf"), name: t.name, sessionId: "desktop", steps: t.steps, updatedAt: Date.now() })}>
+                <div className="row">
+                  <Button size="sm" variant="primary" icon="play" aria-label={`Run ${t.name}`} onClick={() => setForm({ id: newId("wf"), name: t.name, sessionId: "desktop", steps: t.steps, inputs: t.inputs, updatedAt: Date.now() })}>
+                    Run…
+                  </Button>
+                  <Button size="sm" onClick={() => open({ id: newId("wf"), name: t.name, sessionId: "desktop", steps: t.steps, inputs: t.inputs, updatedAt: Date.now() })}>
                     Use template
                   </Button>
                 </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TurnOn } from "./TurnOn";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Switch } from "./ui";
 import { ComboInput } from "./pickers";
 import { useBridge } from "../lib/bridge-context";
@@ -66,7 +67,7 @@ export function DecepticonPanel() {
         roe_sha256: roe || undefined,
       });
       if (!r.ok || !r.data.plan) {
-        toast("danger", "Could not start Decepticon session", (r.ok ? r.data.error : r.error) ?? "Ensure proxy is started with NEXUS_DECEPTICON=1.");
+        toast("danger", "Could not start Decepticon session", (r.ok ? r.data.error : r.error) ?? "Turn Decepticon on in Settings › Extra features.");
       } else {
         setSessionId(r.data.session_id ?? null);
         setSteps(r.data.plan.steps);
@@ -122,7 +123,7 @@ export function DecepticonPanel() {
 
   return (
     <div className="stack">
-      <Card title="Security Audit Console (Decepticon)" subtitle="Native Rust operation-plan -> passive audit -> approval-gated active validation -> report (requires NEXUS_DECEPTICON=1)">
+      <Card title="Security Audit Console (Decepticon)" subtitle="A plan, a passive audit, active checks after your yes, and a report. Off until you turn it on." actions={<TurnOn />}>
         <div className="stack">
           <Field label="Operation goal" htmlFor="dec-goal">
             <Input id="dec-goal" value={goal} onChange={(e) => setGoal(e.target.value)} />

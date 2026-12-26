@@ -51,6 +51,7 @@ import { SERVICE_NAME, servicesToRestart } from "./Setup";
 import { SettingsShare } from "../components/SettingsShare";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkHfMirror, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
+import { EXTRAS, extraProblem, type Extra } from "../shared/extras";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
 import {
@@ -81,7 +82,7 @@ import { SHORTCUT_CHOICES, shortcutFrom } from "../lib/shortcut";
 import { CONNECTORS } from "../lib/connectorCatalog";
 import { PROVIDERS_CURATED, PROVIDERS_MORE } from "../lib/providerCatalog";
 
-type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
+type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "extras" | "keys" | "appearance" | "backup" | "advanced";
 
 const SECTIONS: { id: SectionId; label: string; description: string }[] = [
   { id: "services", label: "Services", description: "Which services run, on which ports, and how they start" },
@@ -89,6 +90,7 @@ const SECTIONS: { id: SectionId; label: string; description: string }[] = [
   { id: "chat", label: "Chat", description: "Default model, temperature and history" },
   { id: "tuning", label: "Engine tuning", description: "The proxy's budgets, caches and guards" },
   { id: "privacy", label: "Privacy", description: "What may leave this computer" },
+  { id: "extras", label: "Extra features", description: "Features that are off until you turn them on" },
   { id: "keys", label: "Keys", description: "Tokens stored in the system keychain" },
   { id: "appearance", label: "Appearance", description: "Theme, density and motion" },
   { id: "backup", label: "Backup", description: "Export, import and reset settings" },
@@ -1020,6 +1022,69 @@ function UpdateCheck() {
 /** The key names the app's own provider and connector lists use, so a stored key is found by them. */
 const KEY_NAMES = [...CONNECTORS, ...PROVIDERS_CURATED, ...PROVIDERS_MORE].flatMap((c) => (c.keyName ? [{ value: c.keyName, detail: c.name }] : []));
 
+/** One value of an optional feature: a stored key, a folder, or a line of text. */
+function ExtraValue({ extra, value, keys, onChange }: { extra: Extra; value: string; keys: readonly string[]; onChange: (v: string) => void }) {
+  const id = `extra-${extra.name}`;
+  const problem = value.trim() === "" ? null : extraProblem(extra.kind, value.trim());
+  const unknown = extra.kind === "key" && value !== "" && !problem && !keys.includes(value);
+  return (
+    <Field label={extra.label} htmlFor={id} hint={problem ? `This value ${problem}.` : unknown ? "No key with this name is stored yet. Add it in Keys." : extra.hint}>
+      {extra.kind === "folder" ? (
+        <FolderInput id={id} value={value} maxLength={1024} spellCheck={false} aria-invalid={problem ? true : undefined} onChange={onChange} />
+      ) : (
+        <ComboInput
+          id={id}
+          value={value}
+          maxLength={extra.kind === "line" ? 500 : 1024}
+          spellCheck={extra.kind === "line"}
+          aria-invalid={problem ? true : undefined}
+          choices={extra.kind === "key" ? keys.map((k) => ({ value: k })) : extra.kind === "address" ? [{ value: "http://127.0.0.1:8787" }] : []}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
+/**
+ * Settings › Extra features (UIX-11): what needed an environment variable before. Every switch starts off, its values
+ * show only while it is on, and saving asks in the native dialog.
+ * Security: a token is chosen by the name of its stored key and never shown here (CWE-522); nothing is filled in for an
+ * authorization, because that is the person's own statement.
+ */
+function ExtraFeatures({ config, update }: SectionProps) {
+  const bridge = useBridge();
+  const stored = useAsync(async () => ({ ok: true as const, data: await bridge.secrets.list() }), []);
+  const keys = (stored.data ?? []).map((k) => k.name);
+  const extras = config.extras ?? {};
+  const set = (name: string, value: boolean | string) =>
+    update((c) => {
+      const { [name]: _old, ...others } = c.extras ?? {};
+      const next = value === false || value === "" ? others : { ...others, [name]: value };
+      const { extras: _all, ...rest } = c;
+      return Object.keys(next).length > 0 ? { ...rest, extras: next } : rest;
+    });
+  const field = (e: Extra) => <ExtraValue key={e.name} extra={e} value={String(extras[e.name] ?? "")} keys={keys} onChange={(v) => set(e.name, v)} />;
+  return (
+    <div className="stack">
+      {EXTRAS.filter((e) => e.needs === "").map((e) => (
+        <Card key={e.name}>
+          {e.kind === "switch" ? (
+            <>
+              <SettingRow title={e.label} description={e.hint}>
+                <Switch label={e.label} checked={extras[e.name] === true} onChange={(v) => set(e.name, v)} />
+              </SettingRow>
+              {extras[e.name] === true ? <div className="grid cols-2" style={{ marginTop: 12 }}>{EXTRAS.filter((v) => v.needs === e.name).map(field)}</div> : null}
+            </>
+          ) : (
+            field(e)
+          )}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 function Keys() {
   const bridge = useBridge();
   const list = useAsync(async () => ({ ok: true as const, data: await bridge.secrets.list() }), []);
@@ -1483,6 +1548,7 @@ export function SettingsView() {
     chat: () => <Chat {...props} />,
     tuning: () => <Tuning {...props} />,
     privacy: () => <Privacy {...props} />,
+    extras: () => <ExtraFeatures {...props} />,
     keys: () => <Keys />,
     appearance: () => <Appearance {...props} />,
     backup: () => <Backup />,

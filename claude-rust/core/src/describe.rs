@@ -1157,6 +1157,14 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             )
         }
         // UIX-15: deleting a finished picture, sound or text from the gallery.
+        "trainingRowsRemove" => req(
+            act,
+            body,
+            quote_value(b.get("lineage_or_peer"), 80),
+            "Remove every training row from this source?".into(),
+            vec!["The rows leave the training data on this computer for good. A model that was already trained on them does not change.".into()],
+            "Remove",
+        ),
         "galleryRemove" => req(
             act,
             body,

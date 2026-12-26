@@ -7,6 +7,10 @@
 # every checkout, also with core.autocrlf=true on Windows (found by the Windows run, 2026-11-23).
 claude-rust/parity/fixtures.json text eol=lf
 
+# Model lists compiled into the desktop app, whose SHA-256 is pinned in the code: a changed line ending would make the app
+# refuse its own list.
+claude-rust/core/model-shelf/*.json text eol=lf
+
 # Public registry catalogs and SHA-256 attestation manifest (`scripts/verify-registry-attestations.py --check`
 # compares exact raw_sha256 bytes across Linux, macOS, and Windows).
 registry/mcp-toolkits.json text eol=lf

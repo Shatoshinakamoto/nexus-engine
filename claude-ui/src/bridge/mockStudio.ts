@@ -57,6 +57,15 @@ export function createStudioDemo() {
   let made = 0;
   const now = () => Math.floor(Date.now() / 1000);
   const fail = (error: string): WorkspaceFail => ({ ok: false, error, code: "E_BAD_REQUEST" });
+  const row = (n: number, tag: string, answer: string, licence: string, trust: string, lineage: string, peer = "", failed: string | null = null) => ({
+    row_id: `nxds_${String(n).padStart(16, "0")}`, domain_tags: [tag], problem_ast_hash: "p", failed_attempt_dpo_negative: failed, verified_solution_dpo_positive: answer,
+    verifier_proof_hash: "v", origin_trust: trust, surprise_score: 0.5, spdx_license: licence, merkle_lineage_hash: lineage, origin_peer_pubkey: peer,
+  });
+  let trainingRows = [
+    row(1, "code", "fn add(a: i32, b: i32) -> i32 { a + b }", "MIT", "VERIFIED_SANDBOX_TEST", "a1", "", "fn add(a: i32, b: i32) -> i32 { a - b }"),
+    row(2, "math", "The sum of 1 to 100 is 5050.", "CC-BY-4.0", "DETERMINISTIC_TOOL", "b2"),
+    row(3, "math", "<b>17 is prime.</b>", "CC-BY-4.0", "EXTERNAL_SOURCE", "b2", "peer-key"),
+  ];
   const lost = { ok: false as const, error: "output-not-found", status: 404, code: "E_UPSTREAM" as const };
   const find = (id: unknown) => outputs.find((o) => o.id === id);
 
@@ -68,6 +77,16 @@ export function createStudioDemo() {
       samplers: ["DDIM", "UniPC"],
       limits: { min_side: 64, max_side: 768, turbo_steps: 8, steps: 100, guidance: 20, picture_guidance: 5, adapters: 8 },
     }),
+    /** UIX-16 demo rows: one from a test, one from another computer with a licence and markup that must stay text. */
+    training(b: Record<string, unknown>) {
+      const rows = trainingRows.filter((r) => (b.license === undefined || r.spdx_license === b.license) && (b.domain === undefined || r.domain_tags.includes(String(b.domain))));
+      return { merkle_root: "0".repeat(64), total_rows: trainingRows.length, matching_rows: rows.length, offset: 0, limit: 50, next_offset: null, rows };
+    },
+    removeTraining(key: unknown) {
+      const before = trainingRows.length;
+      trainingRows = trainingRows.filter((r) => r.merkle_lineage_hash !== key && r.origin_peer_pubkey !== key);
+      return { removed_rows: before - trainingRows.length, scope: "dataset-ledger-rows-only", removes_weights: false };
+    },
     gallery: () => ({ ok: true, outputs, total: outputs.length, quarantined: 0 }),
     /** One output, `null` when there is none. */
     item(id: unknown) {

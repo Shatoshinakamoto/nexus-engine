@@ -11,7 +11,7 @@
  * Dependencies: ./hub-types.
  */
 
-import type { HubBridgeParts, HubJob, HubVariant, LinkDraft, ModelLoadSettings, ShelfEntry } from "./hub-types";
+import type { HubBridgeParts, HubJob, HubVariant, LinkDraft, ModelLoadSettings, ShelfEntry, StudioModel } from "./hub-types";
 
 const GIB = 1024 ** 3;
 
@@ -65,6 +65,21 @@ const SHELF: ShelfEntry[] = [
   sizeBytes: Math.round((gb as number) * GIB),
   fileCount: 1,
   fit: fitOf((gb as number) * GIB, DEMO_AVAILABLE),
+}));
+
+/** Demo rows for Studio's models: the same titles, sizes and licences as claude-rust/core/model-shelf/studio-models.json. */
+const STUDIO: StudioModel[] = ([
+  ["sd-turbo", "pictures", "Fast pictures", "Makes a picture from words in one to four steps.", "stabilityai-community", "Free for research and private use. A business must register with Stability AI first, and needs its paid licence above one million US dollars of yearly revenue.", 5_161_556_395, "stabilityai/sd-turbo"],
+  ["vit-nsfw-image", "pictures", "Picture safety check", "Checks every picture before it is shown. Needed to make pictures.", "apache-2.0", null, 343_225_055, "Falconsai/nsfw_image_detection"],
+  ["taesd", "pictures", "Quick preview", "Shows a rough picture while the full one is still being made.", "mit", null, 9_791_809, "madebyollin/taesd"],
+  ["musicgen-small", "music", "Music", "Makes short pieces of music from a description.", "cc-by-nc-4.0", "Not for commercial use. Name Meta's MusicGen when you share what you made.", 2_367_653_472, "facebook/musicgen-small"],
+  ["vits-ljs", "speech", "Fast voice", "One English voice that speaks almost at once.", "mit", null, 148_959_392, "kakao-enterprise/vits-ljs"],
+] as const).map(([id, group, title, why, license, terms, sizeBytes, repo]) => ({
+  id, group, title, why, license, terms, sizeBytes,
+  folder: id === "vit-nsfw-image" ? `safety/${id}` : id,
+  repos: [repo],
+  page: `https://huggingface.co/${repo}`,
+  installed: id === "taesd",
 }));
 
 /** Bidi and control characters the shell strips from link names. */
@@ -241,6 +256,13 @@ export function createMockHub(audit: (action: string, target: string, decision: 
         return { ok: true, text: `# ${repo}\n\nDemo model card. The real app shows the repository's README as plain text.` };
       },
       async download(req) {
+        if ("studio" in req) {
+          const m = STUDIO.find((s) => s.id === req.studio);
+          if (!m) return { ok: false, error: "Unknown Studio model." };
+          // The same refusal as the shell: no download before the licence is accepted.
+          if (m.terms && !req.acceptLicence) return { ok: false, error: "Read what the licence asks and accept it first." };
+          return { ok: true, id: enqueue(m.repos[0], m.title, m.sizeBytes, [{ path: "model.safetensors", size: m.sizeBytes, sha256: "d".repeat(64), verified: false }]) };
+        }
         if ("shelf" in req) {
           const e = SHELF.find((s) => s.id === req.shelf);
           if (!e) return { ok: false, error: "Unknown shelf entry." };
@@ -281,7 +303,8 @@ export function createMockHub(audit: (action: string, target: string, decision: 
         return { ok: true, fit: { verdict, badge, basis: "gguf-header", ctx: contextLength }, facts: { arch: "qwen2", params: Math.round(v.sizeBytes * 1.7), residentBytes, kvBytesPerToken, kvBytesAtCtx: kvBytesPerToken * contextLength, headerBytesRead: 5_950_000 } };
       },
       async shelf() {
-        return { ok: true, entries: SHELF, packs: [8, 16, 32, 64].map((g) => ({ memoryGiB: g, title: `${g} GB pack`, entries: SHELF.filter((e) => fitOf(e.sizeBytes, g * GIB).verdict === "fits").map((e) => e.id).slice(-3) })), recommended: SHELF.filter((e) => e.fit?.verdict === "fits").map((e) => e.id).slice(-3), memory: { total: 16 * GIB, available: DEMO_AVAILABLE } };
+        const got = (m: StudioModel) => m.installed || jobs.some((j) => j.label === m.title && j.state === "done");
+        return { ok: true, studio: STUDIO.map((m) => ({ ...m, installed: got(m) })), entries: SHELF, packs: [8, 16, 32, 64].map((g) => ({ memoryGiB: g, title: `${g} GB pack`, entries: SHELF.filter((e) => fitOf(e.sizeBytes, g * GIB).verdict === "fits").map((e) => e.id).slice(-3) })), recommended: SHELF.filter((e) => e.fit?.verdict === "fits").map((e) => e.id).slice(-3), memory: { total: 16 * GIB, available: DEMO_AVAILABLE } };
       },
     },
     modelPrefs: {

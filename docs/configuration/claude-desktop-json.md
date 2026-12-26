@@ -156,6 +156,7 @@ Ranges match `crates/nexus-proxy/src/routes/state.rs`. Only keys you set are sto
 | `tuning.failure_loop_guard`, `strict_schema_validation`, `require_fact_provenance` | Off weakens guards | Keep on | Yes when switched off |
 | `chat.keepHistory` | On: conversations are kept (encrypted) | Off on shared computers | No |
 | `shortcuts.quickAsk` | Shows the window from anywhere | Any | No |
+| `extras` | Optional features that are off at first: every key on [its own page](extra-features.md) | Leave out what you do not use | Yes when turned on or changed |
 
 ## Example (placeholder values, no secrets)
 

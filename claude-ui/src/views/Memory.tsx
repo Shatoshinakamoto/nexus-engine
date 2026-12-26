@@ -16,6 +16,7 @@
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Select, Skeleton, Stat, Tabs, TextArea, fmtBytes, fmtNumber, fmtRelative, TableWrap } from "../components/ui";
 import { ComboInput } from "../components/pickers";
+import { TrainingData } from "../components/TrainingData";
 import { useSessions } from "../lib/suggestions";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
@@ -535,7 +536,7 @@ function Storage() {
 }
 
 export function MemoryView() {
-  const [tab, setTab] = useTab<"memories" | "failures" | "artifacts" | "graph" | "storage">("memory", "memories");
+  const [tab, setTab] = useTab<"memories" | "failures" | "artifacts" | "graph" | "training" | "storage">("memory", "memories");
   return (
     <Page title="Memory" description="Everything the engine keeps between turns: memories, failures, large tool output and the task graph. Stored only on this computer.">
       <Tabs
@@ -547,10 +548,11 @@ export function MemoryView() {
           { value: "failures", label: "Failures" },
           { value: "artifacts", label: "Airlock" },
           { value: "graph", label: "Task graph" },
+          { value: "training", label: "Training data" },
           { value: "storage", label: "Storage" },
         ]}
       />
-      {tab === "memories" ? <Memories /> : tab === "failures" ? <Failures /> : tab === "artifacts" ? <Artifacts /> : tab === "graph" ? <TaskGraph /> : <Storage />}
+      {tab === "memories" ? <Memories /> : tab === "failures" ? <Failures /> : tab === "artifacts" ? <Artifacts /> : tab === "graph" ? <TaskGraph /> : tab === "training" ? <TrainingData /> : <Storage />}
     </Page>
   );
 }

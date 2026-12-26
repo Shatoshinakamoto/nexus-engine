@@ -22,6 +22,7 @@
  *  - Inputs are length-capped before they are sent; the router validates the whole config again (defence in depth).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { TurnOn } from "../components/TurnOn";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Page, Select, Skeleton, Stat, Switch, TableWrap, Tabs, TextArea, fmtBytes, fmtDuration } from "../components/ui";
 import { ComboInput, NumberInput } from "../components/pickers";
 import { ALIAS_PATTERNS, CONTEXT_SIZES, KEEP_ALIVE, NETWORK_DEFAULTS, ROUTE_TAGS } from "../lib/pickers";
@@ -152,7 +153,7 @@ export function Router9View() {
       bridge.proxy.call<{ data?: { id: string }[] }>("r9Models"),
       bridge.proxy.call<{ providers?: CatalogEntry[] }>("r9Providers"),
     ]);
-    if (!st.ok) setOff(st.status === 404 ? "The 9router endpoint is off. Start the proxy with NEXUS_ROUTER9=1 (or run the nexus-router9 program) to use it." : "The proxy is not reachable.");
+    if (!st.ok) setOff(st.status === 404 ? "9router is off." : "The proxy is not reachable.");
     else {
       setOff("");
       setSnap(st.data as StatusSnap);
@@ -216,7 +217,7 @@ export function Router9View() {
         </>
       }
     >
-      {off ? <Callout tone="warn" title="Endpoint off">{off}</Callout> : null}
+      {off ? <Callout tone="warn" title="Not available">{off} <TurnOn /></Callout> : null}
       {saveMsg ? <Callout tone={saveMsg.startsWith("Saved") ? "ok" : "warn"}>{saveMsg}</Callout> : null}
       <Tabs<TabId>
         label="9router sections"

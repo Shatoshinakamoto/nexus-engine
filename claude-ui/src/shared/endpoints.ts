@@ -45,6 +45,9 @@ function obj(body: unknown): Record<string, unknown> {
 
 const enc = encodeURIComponent;
 
+/** The key of a training row's source: a lineage hash or a peer's public key, as the runtime stores them. */
+const SOURCE_KEY = /^[A-Za-z0-9._:+/=-]{1,256}$/;
+
 /** Media safety rule ids (`ms-` and lower-case words), as the runtime declares them. */
 const MEDIA_RULE_ID = /^ms-[a-z0-9-]{1,60}$/;
 
@@ -750,6 +753,23 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   galleryList: () => ({ method: "GET", path: "/v1/nexus/gallery" }),
   galleryItem: (b) => ({ method: "GET", path: `/v1/nexus/gallery/${outputId(b)}` }),
   galleryVerify: (b) => ({ method: "POST", path: "/v1/nexus/production/verify-output", body: { id: outputId(b) } }),
+  // UIX-16: training rows and data files. SECURITY: only the listed keys pass, each capped and encoded (CWE-74, CWE-915);
+  // a removal needs one exact source key, so an empty text can never match rows without one; the file name is checked
+  // again by the runtime, which keeps it inside the models folder (CWE-22). trainingRowsRemove is a sensitive action.
+  trainingRows: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    for (const k of ["license", "domain"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
+    q.set("offset", String(intParam(o.page, 1, 10_000) * 50 - 50));
+    q.set("limit", "50");
+    return { method: "GET", path: `/v1/nexus/datasets/ledger?${q.toString()}` };
+  },
+  trainingRowsRemove: (b) => {
+    const key = obj(b).lineage_or_peer;
+    if (typeof key !== "string" || !SOURCE_KEY.test(key)) throw new Error("Invalid source key");
+    return { method: "POST", path: "/v1/nexus/datasets/unlearn", body: { lineage_or_peer: key } };
+  },
+  trainingFileCheck: (b) => ({ method: "POST", path: "/v1/nexus/datasets/import", body: pick(obj(b), ["format", "member"]) }),
   galleryRemove: (b) => ({ method: "POST", path: "/v1/nexus/gallery/remove", body: { id: outputId(b) } }),
   // UIX-13: the background jobs the window can list, stop and continue.
   jobsList: () => ({ method: "GET", path: "/v1/nexus/jobs" }),

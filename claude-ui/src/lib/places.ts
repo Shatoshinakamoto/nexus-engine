@@ -60,7 +60,7 @@ export const PLACES: Readonly<Record<Area, TabGroup>> = {
     title: "Workflows",
     tabs: { build: "Build and run", v1: "Distributed v1", saved: "Saved", templates: "Templates", scheduled: "Scheduled", missions: "Missions", macros: "Macros", loop: "Loop Engineering", history: "History" },
   },
-  memory: { view: "memory", title: "Memory", tabs: { memories: "Memories", failures: "Failures", artifacts: "Airlock", graph: "Task graph", storage: "Storage" } },
+  memory: { view: "memory", title: "Memory", tabs: { memories: "Memories", failures: "Failures", artifacts: "Airlock", graph: "Task graph", training: "Training data", storage: "Storage" } },
   runtime: {
     view: "runtime",
     title: "Runtime",
@@ -91,7 +91,7 @@ export const PLACES: Readonly<Record<Area, TabGroup>> = {
   settings: {
     view: "settings",
     title: "Settings",
-    tabs: { services: "Services", models: "Models", chat: "Chat", tuning: "Engine tuning", privacy: "Privacy", keys: "Keys", appearance: "Appearance", backup: "Backup", advanced: "Advanced" },
+    tabs: { services: "Services", models: "Models", chat: "Chat", tuning: "Engine tuning", privacy: "Privacy", extras: "Extra features", keys: "Keys", appearance: "Appearance", backup: "Backup", advanced: "Advanced" },
   },
 };
 

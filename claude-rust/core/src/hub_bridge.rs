@@ -505,8 +505,9 @@ impl Bridge {
     /// download are not built yet are refused here.
     fn source_arg(p: &Value) -> Result<SourceId, Value> {
         match SourceId::parse(field(p, "source").and_then(Value::as_str).unwrap_or("")) {
+            // SECURITY: GitHub is not a catalog; only the Studio list of this app names its two pinned files (UIX-25).
+            Some(SourceId::GitHub) | None => Err(hub_bad("Unknown model source.")),
             Some(s) => Ok(s),
-            None => Err(hub_bad("Unknown model source.")),
         }
     }
 
@@ -722,6 +723,9 @@ impl Bridge {
         if !self.hub_allowed() {
             return Ok(privacy_off());
         }
+        if let Some(id) = field(p, "studio").and_then(Value::as_str) {
+            return self.studio_download(id, field(p, "acceptLicence") == Some(&Value::Bool(true))).await;
+        }
         let source = match Self::source_arg(p) {
             Ok(s) => s,
             Err(e) => return Ok(e),
@@ -835,6 +839,90 @@ impl Bridge {
         }
     }
 
+    /// The folder the runtime of this app reads its models from (crate::hub_studio, UIX-25).
+    fn studio_dir(&self) -> PathBuf {
+        let data = self.deps.develop_dir.parent().unwrap_or(&self.deps.develop_dir);
+        crate::hub_studio::runtime_models_dir(&self.deps.config.get().model_roots, data)
+    }
+
+    /// `hub.download {studio, acceptLicence}`: one model that the Studio page needs, into the runtime's folder (UIX-25).
+    ///
+    /// Security: the window sends an id only; files, hashes, folder and licence come from the pinned list (CWE-20,
+    /// CWE-494). A licence with terms needs the person's tick, and the native question follows in every case (AC-3).
+    async fn studio_download(&self, id: &str, accepted: bool) -> Result<Value, BridgeError> {
+        let list = match crate::hub_studio::studio_models() {
+            Ok(l) => l,
+            Err(e) => return Ok(hub_bad(e)),
+        };
+        let Some(m) = list.into_iter().find(|m| m.id == id) else {
+            return Ok(hub_bad("Unknown Studio model."));
+        };
+        if m.terms.is_some() && !accepted {
+            return Ok(hub_bad("Read what the licence asks and accept it first."));
+        }
+        let dir = m.dir(&self.studio_dir());
+        let parts = m.missing(&dir);
+        if parts.is_empty() {
+            return Ok(hub_bad("This model is already there."));
+        }
+        let target = utf16_prefix(&format!("Studio: {} ({})", m.title, m.id), 160);
+        let audit = |decision: &str, detail: String, digest: String| NewAuditEntry {
+            action: "hub.download".into(),
+            target: target.clone(),
+            decision: decision.into(),
+            detail: utf16_prefix(&detail, 200),
+            digest,
+        };
+        let offline = match self.offline_state().await {
+            OfflineState::Off => false,
+            OfflineState::On => true,
+            OfflineState::Unreadable => {
+                self.audit(audit("declined", "Refused: the runtime's Offline Mode could not be read".into(), NO_DIGEST.into())).await;
+                return Ok(json!({ "ok": false, "error": "The runtime did not say whether Offline Mode is on, so nothing was downloaded.", "code": "E_UNAVAILABLE" }));
+            }
+        };
+        let size: u64 = parts.iter().flat_map(|p| &p.files).map(|f| f.size).sum();
+        let from: Vec<String> = parts.iter().map(|p| format!("{} ({})", p.repo.id(), p.source.label())).collect();
+        let mut detail = vec![
+            format!("About {:.2} GB from {}.", size as f64 / 1e9, from.join(" and ")),
+            format!("Saved to {}.", dir.display()),
+            format!("Licence: {}.{}", m.license, m.terms.as_ref().map(|t| format!(" {t}")).unwrap_or_default()),
+            "Files and their SHA-256 are pinned to a reviewed commit and checked before they are kept.".into(),
+        ];
+        if offline {
+            detail.insert(0, "Offline Mode is on. Allowing this download is a one-time exception; Offline Mode stays on.".into());
+        }
+        let req = crate::describe::ApprovalRequest {
+            action: "hub.download".into(),
+            target: target.clone(),
+            title: format!("Download {} for Studio?", crate::describe::quote(&m.title, 80)),
+            detail,
+            body: json!({ "studio": m.id, "licence": m.license, "offlineException": offline, "files": parts.iter().flat_map(|p| p.files.iter().map(|f| json!({"repo": p.repo.id(), "revision": p.revision, "path": f.path, "sha256": f.sha256}))).collect::<Vec<_>>() }),
+            allow_label: Some("Download".into()),
+        };
+        let answer = self.deps.approvals.request(&req).await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "Nothing was downloaded."));
+        }
+        let mut last = Err("Nothing to download.".to_string());
+        for p in parts {
+            last = self.hub().add_to(Some(dir.clone()), p.source, p.repo, p.revision, m.title.clone(), p.files);
+            if last.is_err() {
+                break;
+            }
+        }
+        match last {
+            Ok(id) => {
+                self.audit(audit("allowed", format!("Queued. Licence {}{}", m.license, if m.terms.is_some() { ", accepted" } else { "" }), answer.digest)).await;
+                Ok(json!({ "ok": true, "id": id }))
+            }
+            Err(e) => {
+                self.audit(audit("failed", e.clone(), answer.digest)).await;
+                Ok(hub_bad(e))
+            }
+        }
+    }
+
     /// `hub.downloads`.
     pub(super) fn hub_downloads(&self) -> Value {
         json!({ "ok": true, "jobs": self.hub().list() })
@@ -943,8 +1031,11 @@ impl Bridge {
         };
         let mem = crate::agent_auto::memory();
         let avail = mem.map(|m| m.available);
+        let studio_dir = self.studio_dir();
         json!({
             "ok": true,
+            // UIX-25: what the Studio page needs, and whether it is there.
+            "studio": crate::hub_studio::studio_models().map(|l| l.iter().map(|m| m.to_value(&studio_dir)).collect::<Vec<_>>()).unwrap_or_default(),
             "entries": shelf.iter().map(|e| e.to_value(avail)).collect::<Vec<_>>(),
             "packs": crate::hub_shelf::packs(&shelf),
             "recommended": avail.map(|a| crate::hub_shelf::recommended(&shelf, a)).unwrap_or_default(),

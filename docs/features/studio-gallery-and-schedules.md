@@ -73,7 +73,7 @@ None added, so there was nothing new to check for CVEs. Pictures use the install
 ## 6. Limitations and known risks
 
 - A picture from outside NEXUS cannot be changed in the app yet. The consent step has no screen (`UIX-14`).
-- Studio's models are still fetched with a script (`UIX-25`).
+- Studio downloads its models itself since [the next batch](forms-models-switches-and-training-data.md).
 - Results larger than 5 MiB are listed but not opened.
 - "Use these settings again" works for results made in this window since 2026-12-26, because the runtime keeps no prompt.
 - "Try again" is offered only for jobs that the runtime can repeat.

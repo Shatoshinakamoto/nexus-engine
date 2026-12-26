@@ -246,7 +246,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 203] = [
+pub const RUNTIME_ACTIONS: [&str; 206] = [
     "health",
     "models",
     "safeguardsGet",
@@ -438,6 +438,9 @@ pub const RUNTIME_ACTIONS: [&str; 203] = [
     "galleryList",
     "galleryItem",
     "galleryVerify",
+    "trainingRows",
+    "trainingRowsRemove",
+    "trainingFileCheck",
     "galleryRemove",
     "jobsList",
     "jobCancel",
@@ -506,7 +509,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 76] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 77] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -608,6 +611,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 76] = [
     "staffBotAction",
     // UIX-15: deleting a picture, sound or text cannot be undone.
     "galleryRemove",
+    // UIX-16: removed training rows cannot be brought back.
+    "trainingRowsRemove",
 ];
 
 /// Named slots of the encrypted vault.

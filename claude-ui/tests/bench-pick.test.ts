@@ -79,8 +79,8 @@ describe("score on this computer", () => {
   });
 
   it("explains refusals in plain words", () => {
-    assert.match(pickRefusal("not_configured"), /NEXUS_BENCH_PICK_KEY/);
-    assert.match(pickRefusal("HTTP 409: half_configured"), /Set both/);
+    assert.match(pickRefusal("not_configured"), /Settings › Extra features/);
+    assert.match(pickRefusal("HTTP 409: half_configured"), /need both/);
     assert.match(pickRefusal("unknown_benchmark"), /does not know/);
     assert.equal(pickRefusal("something\u202e else"), "something else");
     assert.equal(pickRefusal(undefined), "Unknown reason");

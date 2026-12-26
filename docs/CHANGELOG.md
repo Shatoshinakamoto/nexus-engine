@@ -1,3 +1,17 @@
+## 2026-12-26 - NEXUS Desktop: workflows as forms, Studio's own models, going back in a chat, switches, training data
+
+### Added
+- Workflows › Saved: a saved workflow runs as a small form that asks only for what changes (`UIX-24`).
+- Studio downloads the eight models it needs, with size and licence ([list](files/studio-models.md), `UIX-25`).
+- Chat: go back to a message with a preview, put it back, and see who wrote what (`UIX-22`).
+- Settings › Extra features: switches for features that needed an environment variable ([settings](configuration/extra-features.md), `UIX-11`).
+- Memory › Training data: see rows with licence and origin, filter, remove a source, check a data file (`UIX-16`, in part).
+- [List of every route and the screen that reaches it](files/route-screens.md), kept by a test (`UIX-26`).
+- [Page for all of these](features/forms-models-switches-and-training-data.md).
+
+### Changed
+- An exported chat says when an answer was changed by the person.
+
 ## 2026-12-26 - NEXUS Desktop: gallery, picture changes, running work and scheduled tasks
 
 ### Added

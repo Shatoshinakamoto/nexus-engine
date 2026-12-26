@@ -59,8 +59,9 @@ Boxes to type in elsewhere (`<input>` tags in the source, so an upper limit):
 | arena-nexus-engine | 31 | |
 | nexus-p2p-network | 20 in apps | desktop sandbox 4, licence 3, shared controls 3; gateway admin page 9 (the website has over 1,100 more, in its labs) |
 
-Abilities without a screen: the runtime and the proxy answer 624 routes and the desktop knows 230 of them. Many of the rest
-belong to other programs or are not for people. The groups a person would miss are rows `UIX-13` to `UIX-23`.
+Abilities without a screen: the runtime and the proxy answer 635 routes, and screens reach 226 of them. Many of the rest belong to
+other programs or are not for people. [The list](../files/route-screens.md) gives the screen or the reason for each. The groups a
+person would miss are rows `UIX-13` to `UIX-23` and `UIX-38`.
 
 ## 4. Rows
 
@@ -70,22 +71,22 @@ belong to other programs or are not for people. The groups a person would miss a
 | UIX-08 | Forms made from a tool's own schema, in Tools and Workflows, with "Edit as JSON" | nexus-engine | Hostile schemas cannot break it; the arguments come back the same | done 2026-12-26: `lib/schemaForm.ts`, `tests/schema-form.test.ts` |
 | UIX-09 | A start button on every screen that needs a service | nexus-engine | No screen only names a service | done 2026-12-26: `components/NeedsService.tsx` |
 | UIX-10 | Goals on Home, search that opens every tab, one pill for services, level chosen at first start (Simple is preselected) | nexus-engine | Every tab can be found; the top bar fits an 880 px window | done 2026-12-26: `lib/goals.ts`, `lib/places.ts`, `tests/places.test.ts` |
-| UIX-11 | Switches in Settings for features that need an environment variable today (ARTEX, Decepticon, 9router, A2A client, SQLite-NX, gateway setup folder, benchmark picks) | nexus-engine | Each has a switch, its secret goes to the key store, and the off state is the default | [ ] |
+| UIX-11 | Switches in Settings for features that need an environment variable today (ARTEX, Decepticon, 9router, A2A client, SQLite-NX, gateway setup folder, benchmark picks) | nexus-engine | Each has a switch, its secret goes to the key store, and the off state is the default | done 2026-12-26: Settings › Extra features, [settings](../configuration/extra-features.md) |
 | UIX-12 | A test that keeps rule 1: a new bare text box fails until it gets choices or a reason | nexus-engine | The test runs in the normal suite | done 2026-12-26: `tests/text-box-gate.test.ts` |
 | UIX-13 | Jobs screen: everything that runs in the background, with progress, cancel, retry and the result | nexus-engine | A queued picture and a conversion can be followed and stopped there | done 2026-12-26: Activity › Running, [page](../features/studio-gallery-and-schedules.md) |
 | UIX-14 | Pictures: change a picture, instructions in words, what to avoid, adapters (`PAR-G1`, `PAR-G4`) | nexus-engine | What `native-image-editing-and-adapters.md` lists can be done without a terminal | [ ] in part 2026-12-26: works for pictures that NEXUS made; a picture from outside still needs a screen for its consent record |
 | UIX-15 | Gallery: results with the settings that made them, "use these settings again", compare, check a file's origin (`PAR-G6`, `BR-25`) | nexus-engine | A picture made yesterday can be made again with one click | done 2026-12-26: Studio › Gallery, [page](../features/studio-gallery-and-schedules.md) |
-| UIX-16 | Documents and training data: add, search, see where an answer came from, remove; import and append data sets with their ledger | nexus-engine | Works from files, folders and links, and shows licences | [ ] |
+| UIX-16 | Documents and training data: add, search, see where an answer came from, remove; import and append data sets with their ledger | nexus-engine | Works from files, folders and links, and shows licences | [ ] in part 2026-12-26: documents in Model Workshop › Category database; training data in Memory › Training data, [page](../features/forms-models-switches-and-training-data.md). Open: a screen for bringing in rows of a data file, which first needs a check that the runtime accepts |
 | UIX-17 | Memory use and growth: reservations, policy, schedules, consolidation | nexus-engine | Limits can be seen and changed with a stepper | [ ] |
 | UIX-18 | Scheduled tasks and an agent builder (`PAR-D4`). Scheduling exists in the terminal (`nexus schedule`, `NTI-63`) | nexus-engine | Add, pause, run now and read the log of a task; unanswered questions show | [ ] in part 2026-12-26: Workflows › Scheduled does all of "done when"; the agent builder is open |
 | UIX-19 | Workspaces: a named set of documents, model, tools and instructions (`PAR-C5`) | nexus-engine | Switching a workspace switches what a chat can use, and nothing leaks between two of them | [ ] |
 | UIX-20 | Conversion with your own calibration data and the quality limit shown, with "keep it anyway" recorded (`PAR-L6`, `BR-50`, `UNX-QA-12`) | nexus-engine | A conversion below the limit asks; limits come from measurements | [ ] the gate is built, its numbers are provisional |
 | UIX-21 | Accounts and roles for a shared computer (`PAR-K5`) | nexus-engine | Written design with threat model first; no code before it | [ ] |
-| UIX-22 | Session tools: branch, go back, undo, who wrote what | nexus-engine | From the chat, with a preview of what changes | [ ] |
+| UIX-22 | Session tools: branch, go back, undo, who wrote what | nexus-engine | From the chat, with a preview of what changes | done 2026-12-26 for chats: go back, put it back, who wrote what, [page](../features/forms-models-switches-and-training-data.md); sessions inside the runtime are `UIX-38` |
 | UIX-23 | Skills (import, export, combine), adapters library, devices to notify, voice detection and text from pictures | nexus-engine | Each has a place in an existing screen | [ ] |
-| UIX-24 | Run a saved workflow as a small form that asks only for its inputs | nexus-engine | A person who never opened the builder can run it | [ ] |
-| UIX-25 | Get the models that Studio needs from inside Studio, with size and licence | nexus-engine | No script is named on the screen | [ ] |
-| UIX-26 | A list of routes and where a person reaches each, checked by a test | nexus-engine | A new route without a screen needs a reason | [ ] |
+| UIX-24 | Run a saved workflow as a small form that asks only for its inputs | nexus-engine | A person who never opened the builder can run it | done 2026-12-26: Workflows › Saved, [page](../features/forms-models-switches-and-training-data.md) |
+| UIX-25 | Get the models that Studio needs from inside Studio, with size and licence | nexus-engine | No script is named on the screen | done 2026-12-26: Studio, [list](../files/studio-models.md) |
+| UIX-26 | A list of routes and where a person reaches each, checked by a test | nexus-engine | A new route without a screen needs a reason | done 2026-12-26: [list](../files/route-screens.md), `claude-ui/tests/route-screens.test.ts` |
 | UIX-27 | Walk through every screen with keyboard only and a screen reader (goes on from `UIX-06`) | nexus-engine, nexus-p2p-network | Findings fixed or listed | [ ] |
 | UIX-30 | The rules of section 1 in the P2P-AI desktop app and the gateway's admin page | nexus-p2p-network | Its own version of the `UIX-12` test passes | [ ] desktop app and web page built 2026-12-26, draft PR 818; the gateway's admin page is open |
 | UIX-31 | The same in the IDE: missions, agent workspace, orchestrator, repository memory | nexus-p2p-ide | The same | [ ] built 2026-12-26, draft PR 68 |
@@ -95,6 +96,7 @@ belong to other programs or are not for people. The groups a person would miss a
 | UIX-35 | The same in ARTEX: tools, models, agent editor, tasks | ARTEX | The same; no code is shared, because its licence is AGPL-3.0 | [ ] built 2026-12-26, draft PR 2: settings, models, tools, agents, tasks |
 | UIX-36 | The same in the arena engine's page | arena-nexus-engine | The same | [ ] built 2026-12-26, draft PR 12 |
 | UIX-37 | The same in TandemForge: rooms, P2P node, workspaces, gateways, missions | tandemforge | Needs the owner's yes first: its rules allow changes only on `ui/modern-workbench` | [ ] |
+| UIX-38 | Routes that a person may miss and that no other row covers: runtime sessions, consent and provenance of media, parts of a combined model, voice turns, questions about pictures, run backends | nexus-engine | Each has a screen, or a reason in `docs/files/route-screens.md` | [ ] found by `UIX-26` |
 
 ## 5. Picture, workspace, role and conversion rows (checked against main `fcc34471`)
 
