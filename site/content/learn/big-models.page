@@ -1,128 +1,143 @@
 ---
-title: Running models bigger than your RAM
-description: How NEXUS loads and runs models of hundreds of billions of parameters on a desktop - memory maps, slice plans, the RAM budget, dynamic re-slicing, sliced fusing - and what is measured versus still missing.
+title: Models bigger than your memory
+description: How NEXUS runs a language model that does not fit in memory, straight from the disk, how slow that is, and how it checks, converts or merges such files piece by piece. With measured runs.
 group: Running big models
 order: 10
+status: tested
+status_note: A model of 671 billion parameters was run, checked and merged on a Windows desktop PC with 96 GB of memory. It works, but one word takes ten seconds or more. Some checks failed there because single disk reads came back wrong.
+ref: docs/features/native-deepseek.md, docs/features/big-model-slicing.md, docs/commands/nexus-ollama-big-model.md, docs/commands/nexus-ollama-compile.md, docs/features/native-lowbit-kernels.md, docs/features/drive-safeguards.md, docs/qa/real-run/w8-600b.md
+lab: dynamic-slicing, sliced-execution
 ---
-# Running models bigger than your RAM
+# Models bigger than your memory
 
 :::plain In plain English
-A very large AI model can be bigger than your computer's memory: DeepSeek-V3 at 4 bits is about 378 GB, and a good
-desktop has 64 to 128 GB of RAM. NEXUS handles this in two ways. To **run** such a model, it leaves the file on disk
-and lets the operating system bring in only the pieces each step needs, which works but is slow (seconds per word). To
-**check, convert or merge** such a model, it reads the file in slices, a few at a time, under a memory budget it keeps
-re-measuring, and fingerprints every slice so you know every byte was read correctly.
+A program normally reads a whole model into memory (RAM) before it answers. Very large models do not fit there: one with
+671 billion numbers takes about 378 GB, and a good desktop PC has 64 to 128 GB. NEXUS can leave the file on the disk and
+fetch only the pages it needs, like a reader with one small desk and a huge library. That works, but walking to the shelves
+takes time. For checking or merging such files it carries only a few pieces at a time.
 :::
 
-## What has been measured
+## What you can do with it
 
-| Model | Machine | What NEXUS did | Result | Evidence |
-|---|---|---|---|---|
-| DeepSeek-V3-0324 671B, fused Q4_0, 9 GGUF shards (377.8 GB) | Owner's PC, Ryzen 9 5900X, 96 GB RAM | **Generated text natively** in `nexus-runtime`, every tensor used in place from the memory-mapped shards | About 11 s per prompt token of prefill and 9 to 12 s per generated token; 2 GB private memory | `HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639`, [native DeepSeek](../reference/features/native-deepseek.html) |
-| 612B local composite, 671B DeepSeek `.nxm` | Owner's PC | Sliced loads and verification, a sliced fuse of two models | Loads and fuses within a fixed RAM budget | [W8 real-run record](../reference/qa/real-run/w8-600b.html) |
-| DeepSeek-Coder-V2-Lite 16B (2.4B active), q4_0 | 4 cloud vCPUs | Native generation | About 0.8 tokens/s | [native DeepSeek](../reference/features/native-deepseek.html) |
+- **Run** a model that is larger than your memory. Expect seconds per word, not words per second.
+- **Check** a huge file: read every byte, compare repeated reads, and test a sample of the numbers for damage
+  (`--spot-elements 0` tests all of them).
+- **Merge** two huge models with a few gigabytes of memory. That makes sense only if both come from the same base model.
+- **Convert** a model file with `nexus-ollama compile`, which works on one table of numbers after another. Name the format,
+  for example `--policy q8_0`. Without it the command packs most numbers very tightly (1.58 bits), and that changes the answers.
 
-:::honest What these numbers do and do not say
-Generating from the 671B model works, and it is slow: about ten seconds per token, because almost every token has to
-read expert weights from disk. It proves the engine can run the model natively; it is not a fast way to chat. A
-Q4_K_M file of this size used to need a copy in RAM (about 710 GB as Q8_0) and could not load. Since December 2026 such a
-file runs in place too, when its copy would not fit. That was tested with a 16B model on a 16 GB machine, not with one of
-this size.
-:::
+## What is on and what is off
 
-## Two different jobs
-
-```mermaid alt="Run versus load-and-verify paths for big models"
-flowchart TB
-    F[(Model file larger than RAM)] --> A{What do you want?}
-    A -->|generate text| R[Runtime: memory-map the shards, use q4_0 / q8_0 tensors in place]
-    R --> P[OS page cache brings in the pages each step touches]
-    P --> T[Slow but correct: disk speed bounds tokens per second]
-    A -->|verify, convert, fuse| S[Slice loader: plan slices, RAM budget, workers]
-    S --> V[SHA-256 per slice, decode, finite check]
-    V --> O[Coverage report, fused shards, digests]
-```
-
-### Running: memory maps and in-place tensors
-
-The runtime maps each GGUF shard into its address space. A memory map does not read the file; the operating system
-loads a 4 KiB page the first time the program touches it and may drop it again when memory is short. Tensor types the
-native kernels run directly (q4_0, q8_0, f16) are used **in place**: the kernel reads the mapped bytes, so the
-private memory of the process stays small (2 GB for the 671B run). A file made mostly of q2_k weights is used in place too
-on a processor with AVX2, because on the owner's PC it
-[wrote twice as fast that way](repo:docs/features/native-lowbit-kernels.md) with a third of the memory. Other types are
-**transcoded** to q8_0 in RAM when the model loads, which costs memory the size of the converted tensors. If that copy would
-not fit in the computer's memory, NEXUS does not make it and uses the file in place, whatever its type. For smaller files two
-switches keep them in place as well: `NEXUS_KQUANT_NATIVE=1` for q4_k, q5_k, q6_k and bf16, and `NEXUS_LOWBIT_NATIVE=1` for q3_k and most
-IQ types. They save memory but are off by default, because in most tests the text came out slower or not clearly faster. See
-[direct loading](direct-loading.html).
-
-:::math Why the 671B model reads from disk on almost every token
-DeepSeek-V3 has 671B parameters but activates about 37B per token: the shared layers plus 8 routed experts out of 256
-in each MoE layer. At 4.5 bits per weight (q4_0 stores 32 weights in 18 bytes), 37B active parameters are about
-
-$$37 \times 10^9 \times \frac{18}{32}\ \text{bytes} \approx 20.8\ \text{GB per token}.$$
-
-Which experts are chosen changes from token to token, so the page cache (at most the 96 GB of RAM, minus everything
-else) cannot hold all 378 GB. Each token reads the experts it did not already have. At an NVMe read rate of a few GB/s
-that is several seconds per token, matching the 9 to 12 s measured.
-:::
-
-### Loading, verifying and fusing: the slice loader
-
-`crates/nexus-ollama/src/big_model.rs` reads a model in **slices** in forward order: `head`, then for every layer a
-`core` slice (attention and shared weights) and expert groups `experts[a..b)` (the gate, up and down weights of the
-same experts), then `tail`. Oversized tensors are cut on row or expert boundaries.
-
-```mermaid alt="Slice loader byte gate"
-flowchart LR
-    Q[(queue in forward order)] --> G{in-flight + slice <= effective budget?}
-    G -->|yes| W[worker: positional read, SHA-256, decode, finite check]
-    G -->|no, nothing in flight| X[cut the slice in two, down to 1 MiB, re-queue]
-    G -->|no, others in flight| Wait[wait for bytes to be released]
-    W --> R[release bytes, record digest and RMS]
-    R --> G
-```
-
-:::math The byte gate
-With budget $B$, minimum free memory $F_{\min}$, measured free RAM $F$ and bytes in flight $I$, a slice of $s$ bytes
-is admitted when
-
-$$I + s \le \min\big(B,\; I + F - F_{\min}\big).$$
-
-$F$ is measured again before every admission, so when another program takes memory the effective budget drops at
-once. A slice that can never fit is split in half until it does or reaches 1 MiB.
-:::
-
-The loader reads with positional reads (`read_at` / `seek_read`) into owned buffers, not through the memory map, so
-the private-memory figure it reports is exactly what it holds.
-
-**Sliced fusing** merges two models of the same architecture (linear or SLERP) chunk by chunk and re-quantizes the
-result, so fusing two 400 GB models needs a few GB of RAM. SLERP between weight vectors $\mathbf a$ and $\mathbf b$ at
-weight $t$:
-
-$$\text{slerp}(\mathbf a, \mathbf b; t) = \frac{\sin((1-t)\theta)}{\sin\theta}\,\mathbf a + \frac{\sin(t\theta)}{\sin\theta}\,\mathbf b, \qquad \cos\theta = \frac{\mathbf a\cdot\mathbf b}{\lVert\mathbf a\rVert\lVert\mathbf b\rVert}.$$
-
-## See it
-
-- [Visual Lab: dynamic slicing under a RAM budget](../lab/dynamic-slicing.html): the byte gate, re-slicing and
-  verification, step by step.
-- [Visual Lab: sliced execution](../lab/sliced-execution.html): which slice is executing, what is transferred, and
-  how the RAM object changes with each slice.
-
-## How it is secure
-
-| Threat | Control | Standard |
+| Part | State | How to use it |
 |---|---|---|
-| A hostile header makes the loader read out of range | Bounds-checked GGUF reader; checked arithmetic on every split and chunk | CWE-125, CWE-190 |
-| A file makes the loader allocate without limit | RAM budget gates every buffer; `try_reserve_exact` fails closed | CWE-400, CWE-770 |
-| A composite points outside its folder | Members resolve only through approved roots; symlink escapes refused | CWE-22 |
-| Silent corruption | SHA-256 of every slice and every written shard | FIPS 180-4, CWE-345 |
+| Running from the disk | On, for formats the engine reads in place | Just load the file. A split file is opened by its first part, `...-00001-of-0000N.gguf` |
+| Checking and merging | Ready to use, starts only when you ask | Desktop: **Models › Model Workshop**, step **Big models**. By hand: `nexus-ollama` with `slice-plan`, `slice-run` or `slice-fuse` |
+| Using a packed file in place when its rewritten copy would not fit in memory | On since 22 December, newer than the public download | Nothing to do. `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0` make the copy anyway |
+| Keeping smaller Q4_K to Q6_K and BF16 files in place | Off, because this has not been shown to be faster on a desktop PC. It saves memory | `NEXUS_KQUANT_NATIVE=1` |
+| Keeping smaller Q3_K and IQ files in place | Off, for the same reason | `NEXUS_LOWBIT_NATIVE=1` |
+| Smaller 2-bit copies of rarely used parts, only for mixture-of-experts models (see below) | Off, experimental. The copies are rougher, so answers can change | `nexus-runtime elastic sidecar` writes them to a file. `NEXUS_NNS_ELASTIC=budget=8` (GiB of memory) and `NEXUS_NNS_ELASTIC_SIDECAR` (that file) use them |
 
-## Limits
+## What was measured
 
-- Generation from a model larger than RAM is bounded by disk speed: seconds per token, not tokens per second.
-- Batched prefill does not cover MLA attention yet; prefill runs token by token for DeepSeek models.
-- Fusing re-quantizes to Q8_0, Q4_0 or F16 only, and only makes sense for models that share a base.
-- Native `.nxm` v2 conversion holds the model several times in RAM and does not scale to these sizes; use a linked
-  `.nxm` v2.1 composite instead ([file formats](file-formats.html)).
+All rows are from one Windows desktop PC: Ryzen 9 5900X, 96 GB of memory, model files on a fast internal disk (NVMe), no
+graphics card used. A **token** is a word or a piece of a word.
+
+| Model | What was done | Result |
+|---|---|---|
+| Merged DeepSeek model, 671 billion parameters, 377.8 GB (Q4_0) | [Answered two questions](repo:HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md) | Both right. 141 and 172 seconds to the first token, then 9 to 12 seconds per token. 2 GB of own memory |
+| A 671B DeepSeek model as a `.nexus` file | [Answered one question three ways](repo:HistoryTest/runs/2026-12-08_105201Z_runtime-nns-elastic-671b_8883a36/RUN.md) | Same right answer each time. First token after 473 seconds, or after 237 with the 2-bit copies. An [earlier run](repo:HistoryTest/runs/2026-12-02_094942Z_runtime-nns-elastic-671b_f724e83/RUN.md) showed the opposite: 165 without, 241 with them, but then about twice as many tokens per second |
+| DeepSeek, 404 GB (Q4_K_M) | [Read completely, twice](repo:HistoryTest/runs/2026-11-29_200000Z_ollama_df7b3cf/RUN.md) | All 206 pieces the same both times, with 19.8 GB in memory at the peak |
+| Two DeepSeek models | [Merged into one](repo:HistoryTest/runs/2026-11-30_033000Z_ollama_df7b3cf/RUN.md) | 2.5 GB of memory at the peak. Two attempts failed first: different file layouts, then a full disk. The result is the model in the first row |
+| 21 smaller models, 612 billion parameters together | [Listed in one linking file and read](repo:HistoryTest/runs/2026-11-29_050000Z_ollama_df7b3cf/RUN.md) | Every byte checked, 8.7 GB of memory at the peak. It is a collection, not one model that answers |
+
+**Disk reads can be wrong.** In a [later test](repo:HistoryTest/runs/2026-12-08_190000Z_drive-safeguards_8883a36/RUN.md)
+the 404 GB file was read three times with four readers. In 10 of 242 comparisons a piece came back different, and a second read was
+right each time. The file was fine. The likely cause is the memory of that PC, but this is not proven. With
+[one reader](repo:HistoryTest/runs/2026-12-06_114800Z_drive-safeguards_acfd9f9/RUN.md) an earlier test had no wrong piece, but [another one](repo:HistoryTest/runs/2026-12-07_083000Z_drive-safeguards_62eb706/RUN.md)
+found one wrong read there too.
+
+## How running from the disk works
+
+1. **Map the file.** The program tells Windows or Linux: treat this file as if it were memory. Nothing is read yet.
+2. **Touch what is needed.** When the engine needs a number, the system loads that page from the disk. When memory gets
+   short, the system may drop pages again.
+3. **Use the numbers as they are.** Q4_0, Q8_0, F16 and F32 files are used in place. So is a file that is mostly Q2_K, on a
+   processor with AVX2. That last rule is newer than the public download v0.1.0-alpha.4. Other formats are rewritten in memory when the
+   model loads.
+4. **Check that the copy fits.** Since 22 December the program first works out how large the rewritten copy would be. If it
+   is more than your memory less one eighth less 2 GiB, the file is used in place instead. It still copies the parts whose
+   format it cannot compute with, such as Q5_0.
+
+:::math Why the big model still reads from the disk for each word
+DeepSeek is a **mixture of experts**: it uses about 37 of its 671 billion numbers for one token. Q4_0 stores 32 numbers in
+18 bytes, so one token needs about
+
+$$37 \times 10^9 \times \frac{18}{32}\ \text{bytes} \approx 20.8\ \text{GB}.$$
+
+The chosen experts change with every token, and 96 GB of memory cannot hold all 378 GB. So part of these 20.8 GB comes from
+the disk each time.
+:::
+
+## How checking and merging works
+
+The file is cut into **slices**: first the word table, then each layer, with the experts in groups, then the end. Before a
+slice is read, the program looks how much memory is free right now.
+
+```mermaid alt="A slice is read when it fits the free memory, cut in two when it does not fit, and checked after reading"
+flowchart LR
+  A["Next slice"] --> B{"Does it fit the free memory?"}
+  B -->|"yes"| C["Read it, take its fingerprint, test a sample"]
+  B -->|"no"| D["Cut it in two, or wait"]
+  D --> B
+  C --> E["Free the memory"]
+  E --> A
+```
+
+Merging reads two models in small blocks, mixes them, and writes the result as Q8_0, Q4_0 or 16-bit numbers. Both models
+need the same tables of the same size.
+
+:::secure How it is kept safe
+- Every size in the file is checked before anything is read, so a broken file cannot make the program read elsewhere.
+- Checking only reads. Merging writes into a new folder and refuses one that exists, unless you ask it to go on with a
+  stopped merge (`--resume`).
+- Every slice gets a SHA-256 fingerprint. A failed check ends the command with an error.
+- From the desktop a merge stops before the disk has less than 16 GB free. By hand, add `--min-free-gib`.
+:::
+
+:::honest What does not work well
+- **It is slow.** About ten seconds per token was the best run. In the earlier run named above it was about 34 without the
+  copies. A short answer takes many minutes. This is no way to chat.
+- **One computer only.** Models of this size were run on that one Windows PC. There is no recorded run on Linux or macOS.
+- **A Q4_K_M file of this size has not been tried.** Newer builds use such a file in place when its copy would not fit. That
+  was [tested with a model of 15.7 billion numbers](repo:HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md) on a machine with
+  15.7 GiB of memory. It wrote 5.6 tokens per second. Making the copy ended in a crash there.
+- **Tricks to read ahead did not help.** Reading ahead with many threads
+  [made the first token later](repo:HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md), and a single
+  ordered reader [did so too](repo:HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md), in one run on a
+  day when the disk was slow anyway. Both are off.
+- **Long reading can slow a disk down.** The three full reads above took 646, 6,041 and 1,660 seconds. The desktop pauses
+  a check for a moment when the disk gets slow. By hand, add `--slowdown-cooldown`. `--drive-health` also pauses while the
+  disk is hot.
+- **A clean check does not mean a good model.** It shows that the bytes are readable and stable.
+- `nexus-ollama compile-nxm` holds the model several times in memory. Do not use it for big files.
+:::
+
+## Try it
+
+These commands are in the [download](https://github.com/Shatoshinakamoto/nexus-engine/releases). They work the same with a
+small file. The second one uses at most 4 GB for slices and reads the file twice:
+
+```bash
+nexus-ollama slice-plan --model /models/big-00001-of-00009.gguf
+nexus-ollama slice-run --model /models/big-00001-of-00009.gguf --budget 4096 --sweeps 2
+nexus-runtime run /models/big-00001-of-00009.gguf --chat --prompt "What is the capital of France?" --max-tokens 8
+```
+
+See both ideas move: [slicing under a memory limit](../lab/dynamic-slicing.html) and
+[running slice by slice](../lab/sliced-execution.html).
+
+:::code Where it lives
+- Slices, check and merge: [big_model.rs](repo:crates/nexus-ollama/src/big_model.rs)
+- Which formats stay in place: [native_weights.rs](repo:crates/nexus-ollama/src/native_weights.rs)
+- Loading and running: [direct_load.rs](repo:crates/nexus-runtime/src/direct_load.rs) and [engine.rs](repo:crates/nexus-runtime/src/engine.rs)
+:::

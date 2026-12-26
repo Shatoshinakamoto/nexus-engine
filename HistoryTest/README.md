@@ -170,6 +170,10 @@ runs.
 | 2026-12-26 14:42:54 | claude-rust | `4ca4e65` | pass | [Desktop core tests](runs/2026-12-26_144254Z_claude-rust_4ca4e65/RUN.md) |
 | 2026-12-26 14:39:41 | e2e | `4ca4e65` | pass | [End-to-end tiers 1 to 4 with release binaries](runs/2026-12-26_143941Z_e2e_4ca4e65/RUN.md) |
 | 2026-12-26 14:28:35 | mcp-containment | `4ca4e65` | pass | [MCP gateway suite with real container engines](runs/2026-12-26_142835Z_mcp-containment_4ca4e65/RUN.md) |
+| 2026-12-26 13:11:03 | site | `e4d55fb` | pass | [Documentation site: the guides, the home page and the lists in a real browser](runs/2026-12-26_131103Z_site_e4d55fb/RUN.md) |
+| 2026-12-26 13:06:32 | site | `e4d55fb` | fail | [Documentation site: every page opened in a real browser, page checks, site tools](runs/2026-12-26_130632Z_site_e4d55fb/RUN.md) |
+| 2026-12-26 13:05:16 | ci-replay | `e4d55fb` | pass | [GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers](runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md) |
+| 2026-12-26 12:56:33 | site-workflows | `e050d6d` | pass | [The commands of the site guide 'Workflows and missions' against a real nexus-proxy](runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md) |
 | 2026-12-22 19:04:06 | runtime-nxdb49-heal-real-pc | `0bc2a85` | pass | [PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on](runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) |
 | 2026-12-22 19:01:01 | approval-desktop | `1f3e627` | pass | [Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels](runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) |
 | 2026-12-22 18:58:33 | ci-rust-toolchain | `4bbd624` | pass | [Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a](runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md) |
