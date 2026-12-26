@@ -4675,6 +4675,31 @@ mod tests {
         assert_eq!(code(&s.ok("develop.act", gone).await), "E_BAD_REQUEST", "another version than the person saw");
     }
 
+    /// SHP-25: the consolidation is the person's to start and set, and what it writes only waits.
+    #[tokio::test]
+    async fn dreams_only_propose_and_a_model_cannot_start_them() {
+        let s = setup("bridge-dream", vec![]);
+        let pj = s.ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "P"}})).await["value"]["id"].clone();
+        let act = |a: &str, who: &str, p: Value| json!({"action": a, "as": who, "payload": p});
+        for a in ["dreamGet", "dreamSet", "dreamRun", "dreamDue"] {
+            assert_eq!(code(&s.ok("develop.act", act(a, "model", json!({"projectId": pj}))).await), "E_BAD_REQUEST", "{a}");
+        }
+        for p in [
+            json!({"projectId": pj, "minute": 1440}),
+            json!({"projectId": pj, "minute": "x"}),
+            json!({"projectId": pj, "endpoint": "https://example.com", "model": "m"}),
+            json!({"projectId": "pj_0000000000000000", "daily": true}),
+        ] {
+            assert_eq!(code(&s.ok("develop.act", act("dreamSet", "person", p.clone())).await), "E_BAD_REQUEST", "{p}");
+        }
+        let v = s.ok("develop.act", act("dreamSet", "person", json!({"projectId": pj, "daily": true, "minute": 90}))).await;
+        assert_eq!((v["value"]["daily"].clone(), v["value"]["minute"].clone()), (json!(true), json!(90)), "{v}");
+        let r = s.ok("develop.act", act("dreamRun", "person", json!({"projectId": pj}))).await;
+        assert_eq!(r["value"]["proposed"], json!([]), "{r}");
+        assert_eq!(code(&s.ok("develop.act", act("dreamRun", "person", json!({"projectId": pj, "hours": 9999}))).await), "E_BAD_REQUEST");
+        assert_eq!(s.ok("develop.act", act("dreamDue", "person", json!({}))).await["value"]["ran"], 0);
+    }
+
     /// SHP-16: the index of sessions is the person's, and another program's sessions need a yes in the native dialog.
     #[tokio::test]
     async fn traces_ask_before_they_read_another_program() {

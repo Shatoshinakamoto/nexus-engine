@@ -187,6 +187,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Overlap reports: where the plans of agents meet (SHP-4)](../features/overlap-reports.md)
 - [Repository notes: what every agent here should know (SHP-5)](../features/repository-notes.md)
 - [Review notes: notes on diff lines as one message (SHP-6)](../features/review-notes.md)
+- [Sum up the day: memory proposals from the coordinator's notes (SHP-25)](../features/day-consolidation.md)
 - [Session index: find agent sessions again (SHP-16)](../features/session-index.md)
 - [Review service: the Quality hub over MCP (SHP-10)](../features/review-service.md)
 - [Rewind and fork of a session or chat (SHP-9)](../features/rewind-and-fork.md)

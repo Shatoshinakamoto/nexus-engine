@@ -305,6 +305,11 @@ export type DevelopAction =
   | "tracesIndex"
   | "tracesSource"
   | "tracesDelete"
+  // SHP-25: the day's consolidation (same file); person only.
+  | "dreamGet"
+  | "dreamSet"
+  | "dreamRun"
+  | "dreamDue"
   // SHP-20: approved automations with limits (claude-rust core/src/automations_bridge.rs); person only.
   | "automationList"
   | "automationSave"
@@ -501,6 +506,28 @@ export interface RepoNoteProposal {
   base: string;
   by: string;
   at: number;
+}
+
+/** dreamGet and dreamSet value (claude-rust core/src/dream.rs). */
+export interface DreamPlan {
+  daily: boolean;
+  /** Minute of the UTC day. */
+  minute: number;
+  /** "" = fixed rules instead of a model. */
+  endpoint: string;
+  model: string;
+  budget: string;
+  /** Milliseconds since 1970, 0 = never. */
+  lastAt: number;
+}
+
+/** dreamRun value. */
+export interface DreamResult {
+  proposed: string[];
+  left: string[];
+  by: "rules" | "model";
+  /** Why the model was not used. */
+  why: string;
 }
 
 /** One session that fits a search (claude-rust core/src/traces.rs); every text is masked. */

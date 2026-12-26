@@ -26,6 +26,7 @@
 //!                                                          project memory in the shared docs/project-memory layout
 //!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
 //!   nexus-develop locks show|claim|release|unlock|reset    path locks between agents (crate::path_locks, SHP-1)
+//!   nexus-develop dream run|show|set|run-due    the day's notes as memory proposals (crate::dream, SHP-25)
 //!   nexus-develop findings add|list    findings of an outside reviewer, for the person (crate::review_service, SHP-10)
 //!   nexus-develop overlap announce|withdraw|report|staged|clear    who plans to change what (crate::overlap, SHP-4)
 //!   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b]
@@ -157,6 +158,7 @@ usage:
   nexus-develop coord import --project ID --from DIR
   nexus-develop locks show|claim|release|unlock|reset [--folder DIR] ...   (nexus-develop locks --help)
   nexus-develop overlap announce|withdraw|report|staged|clear [--folder DIR] ...   (nexus-develop overlap --help)
+  nexus-develop dream run|show|set|run-due [--project ID] ...   (nexus-develop dream --help)
   nexus-develop findings add|list --project ID [FILE | -] ...   (nexus-develop findings --help)
   nexus-develop budget create|show|pause|resume|extend|close ...   (nexus-develop budget --help)
   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]
@@ -209,6 +211,10 @@ fn main() -> ExitCode {
     }
     if args.first().map(String::as_str) == Some("overlap") && args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", claude_rust_core::trees_cli::OVERLAP_USAGE);
+        return ExitCode::SUCCESS;
+    }
+    if args.first().map(String::as_str) == Some("dream") && args.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{}", claude_rust_core::dream::USAGE);
         return ExitCode::SUCCESS;
     }
     if args.first().map(String::as_str) == Some("findings") && args.iter().any(|a| a == "-h" || a == "--help") {
@@ -365,6 +371,7 @@ fn main() -> ExitCode {
         }
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
         ["overlap", more @ ..] => ExitCode::from(claude_rust_core::trees_cli::overlap_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
+        ["dream", more @ ..] => ExitCode::from(claude_rust_core::dream::run_cli(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["findings", more @ ..] => ExitCode::from(claude_rust_core::review_service::findings_run(more, &store, &mut io::stdout(), &mut io::stderr())),
         ["locks", more @ ..] => ExitCode::from(guards_cli::locks_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["budget", more @ ..] => ExitCode::from(guards_cli::budget_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),

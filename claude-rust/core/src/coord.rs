@@ -2759,6 +2759,53 @@ impl CoordStore {
         .map(|_| ())
     }
 
+    /// SHP-25: puts notes of the day's consolidation (crate::dream) on the list that waits for the person. Returns the
+    /// names that wait now, and why others were left out.
+    ///
+    /// SECURITY: the same limits as a note over MCP; it takes the place of an earlier note of its own only, and never
+    /// touches an accepted one (OWASP LLM06, NIST AC-6).
+    pub(crate) fn propose_notes(
+        &self,
+        project: &str,
+        notes: &[crate::dream::Note],
+    ) -> R<(Vec<String>, Vec<String>)> {
+        const BY: &str = "consolidation";
+        self.update_told(|c, now| {
+            let (mut done, mut left) = (Vec::new(), Vec::new());
+            for n in notes {
+                let p = json!({ "projectId": project, "name": n.name, "description": n.description, "body": n.body });
+                let made = refuse_secrets(&p).and_then(|()| {
+                    let mut note = note_of(c, &Who::Person, &p, now)?;
+                    note.updated_by = BY.into();
+                    let same = |d: &&MemoryDoc| d.project_id == project && d.name == note.name;
+                    if c.memory.iter().find(same).is_some_and(|d| d.body == note.body) {
+                        return Err("you have this note already".into());
+                    }
+                    let old = c.proposed_memory.iter().find(same).map(|d| d.updated_by == BY);
+                    if old == Some(false) {
+                        return Err("another note of that name waits for you".into());
+                    }
+                    let waiting = c.proposed_memory.iter().filter(|d| d.project_id == project).count();
+                    if old.is_none() && waiting >= MAX_WAITING {
+                        return Err(format!("{waiting} notes wait already"));
+                    }
+                    room_to_wait(c, note.description.len() + note.body.len())?;
+                    Ok(note)
+                });
+                match made {
+                    Ok(note) => {
+                        let _ = take_note(&mut c.proposed_memory, project, &note.name);
+                        done.push(note.name.clone());
+                        c.proposed_memory.push(note);
+                    }
+                    Err(e) => left.push(format!("{}: {e}", crate::docs_kit::clean_max(&n.name, 80))),
+                }
+            }
+            Ok(((done, left), Draft { action: "dream".into(), project: project.to_string(), who: "system".into(), ids: Vec::new() }))
+        })
+        .map(|(v, _)| v)
+    }
+
     /// SHP-11: makes delivered messages of a thread unread again, because the person chose to send a held turn again.
     /// Not an action: no model and no window payload reaches it. Returns how many messages still exist.
     pub fn redeliver(&self, thread: &str, ids: &[String]) -> R<usize> {

@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/tests/develop-mind.test.ts
  * Purpose: Tests of the Develop cards about what NEXUS remembers: Repository notes (SHP-5), notes on diff
- *          lines (SHP-6) and the index of sessions (SHP-16). Pure parts, renderings with
+ *          lines (SHP-6) , the index of sessions (SHP-16) and the day's consolidation (SHP-25). Pure parts, renderings with
  *          hostile text, and the browser preview's flows.
  * Security: a model may only propose (NIST AC-6, OWASP LLM06); hostile notes render as text (CWE-79); a stale version
  *          never writes over a newer text (CWE-367).
@@ -12,8 +12,9 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { DevelopAction, RepoNoteInfo, RepoNoteProposal, RepoNotes, RepoNotesBlock, Review, ReviewNote, TraceHit, TraceList } from "../src/bridge/develop-types";
+import type { DevelopAction, DreamPlan, DreamResult, RepoNoteInfo, RepoNoteProposal, RepoNotes, RepoNotesBlock, Review, ReviewNote, TraceHit, TraceList } from "../src/bridge/develop-types";
 import { mockDevelopAct } from "../src/bridge/mockDevelop";
+import { resultText, toLocal, toUtc } from "../src/components/develop/DevelopDream";
 import { originBadge } from "../src/components/develop/DevelopQueue";
 import { ProposalRow } from "../src/components/develop/DevelopRepoNotes";
 import { chatState, NotedDiff, ReviewRow, sendLabel } from "../src/components/develop/ReviewNotes";
@@ -164,5 +165,32 @@ describe("Agent sessions (SHP-16)", () => {
     assert.equal(act("tracesShow", { id: "nexus-00000000000000a1" }).ok, false);
     value("tracesDelete", { all: true });
     assert.deepEqual(value<TraceList>("tracesList"), { sources: { nexus: true, "claude-code": false, codex: false }, hits: [] });
+  });
+});
+
+describe("Sum up the day (SHP-25)", () => {
+  it("shows the time of the person's clock and keeps UTC", () => {
+    for (const offset of [0, 300, -60, -345, 720]) {
+      for (const minute of [0, 59, 720, 1439]) assert.equal(toUtc(toLocal(minute, offset), offset), minute, `${offset} ${minute}`);
+    }
+    assert.equal(toLocal(0, 300), "19:00");
+    for (const bad of ["", "24:00", "1:00", "12:60", EVIL]) assert.equal(toUtc(bad, 0), null, bad);
+  });
+
+  it("says what was proposed, left out, and why there was no model", () => {
+    const r: DreamResult = { proposed: ["lessons-2026-12-26"], left: ["x: too long"], by: "rules", why: "no answer" };
+    assert.match(resultText(r), /1 notes wait.*no answer.*too long/);
+    assert.equal(resultText({ proposed: [], left: [], by: "rules", why: "" }), "Nothing worth a note was found.");
+  });
+
+  it("is the person's, off by default, and takes a model on this computer only", () => {
+    const at = { projectId: "pj_00000000000000d1" };
+    for (const a of ["dreamGet", "dreamSet", "dreamRun", "dreamDue"] as const) assert.equal(act(a, { ...at, daily: true }, "model").ok, false, a);
+    assert.equal(value<DreamPlan>("dreamGet", at).daily, false);
+    for (const bad of [{ minute: 1440 }, { endpoint: "https://example.com", model: "m" }, { endpoint: "http://127.0.0.1.example.com", model: "m" }, { endpoint: "http://127.0.0.1:1" }]) {
+      assert.equal(act("dreamSet", { ...at, ...bad }).ok, false, JSON.stringify(bad));
+    }
+    assert.equal(value<DreamPlan>("dreamSet", { ...at, endpoint: "http://127.0.0.1:11435", model: "m" }).model, "m");
+    assert.equal(act("dreamRun", { ...at, hours: 0 }).ok, false);
   });
 });

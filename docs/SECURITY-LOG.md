@@ -1,3 +1,13 @@
+## 2026-12-26 — The day's consolidation only proposes memory notes (SHP-25)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-362, CWE-367, CWE-770, CWE-862; OWASP LLM01, LLM06, LLM10; NIST SP 800-53 AC-6
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{dream.rs,coord.rs,mind_bridge.rs}`, `claude-ui/src/components/develop/DevelopDream.tsx`
+- **What changed:** texts that threads wrote can become memory notes, picked by rules or by a model.
+- **Why it is secure now:** notes wait for the person one by one and never replace an accepted note or an agent's proposal; the model must run on this computer; secrets are masked before it reads and refused when it writes; agents cannot start or set it; one capped call, paid from a budget if one is named.
+- **Residual risk:** an accepted note steers later threads, so a wrong or planted one that the person overlooks has effect.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — The index of agent sessions is masked before it is written (SHP-16)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-79, CWE-117, CWE-200, CWE-312, CWE-400, CWE-532, CWE-862; NIST SP 800-53 AC-3, AC-6, AU-2

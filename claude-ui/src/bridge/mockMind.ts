@@ -1,11 +1,11 @@
 /**
  * File: claude-ui/src/bridge/mockMind.ts
- * Purpose: The browser preview's answers for what NEXUS remembers about work: repository notes (SHP-5), review notes (SHP-6) and the index of sessions (SHP-16). Invented data in
+ * Purpose: The browser preview's answers for what NEXUS remembers about work: repository notes (SHP-5), review notes (SHP-6) , the index of sessions (SHP-16) and the day's consolidation (SHP-25). Invented data in
  *          memory; no file is read. The real work is in claude-rust core/src/{repo_notes,review_notes,mind_bridge}.rs.
  * Inputs: action, payload, whether a model asks. Outputs: a DevelopActResult, or null for an action of others.
  * Security: refuses a model like the shell does; it may only propose (NIST AC-6). No real folder names, no secrets.
  */
-import type { DevelopActResult, RepoNoteInfo, RepoNoteProposal, RepoNotesBlock, Review, ReviewNote, TraceHit } from "./develop-types";
+import type { DevelopActResult, DreamPlan, RepoNoteInfo, RepoNoteProposal, RepoNotesBlock, Review, ReviewNote, TraceHit } from "./develop-types";
 
 const fail = (error: string): DevelopActResult => ({ ok: false, error, code: "E_BAD_REQUEST" }) as DevelopActResult;
 const done = (value: unknown): DevelopActResult => ({ ok: true, value: structuredClone(value) }) as DevelopActResult;
@@ -110,6 +110,30 @@ const traces = {
   ] as (Omit<TraceHit, "files" | "line" | "elsewhere"> & { files: string[]; text: string })[],
 };
 
+const dreams = new Map<string, DreamPlan>();
+
+/** The day's consolidation. The preview has no coordinator notes to read, so it proposes nothing. */
+function dreamAct(action: string, p: Record<string, unknown>): DevelopActResult {
+  if (action === "dreamDue") return done({ ran: 0, failed: [] });
+  const id = typeof p.projectId === "string" ? p.projectId : "";
+  if (!id) return fail("No such project.");
+  const plan = dreams.get(id) ?? { daily: false, minute: 0, endpoint: "", model: "", budget: "", lastAt: 0 };
+  if (action === "dreamGet") return done(plan);
+  if (action === "dreamRun") {
+    const hours = p.hours ?? 24;
+    if (typeof hours !== "number" || hours < 1 || hours > 168) return fail("hours is 1 to 168.");
+    dreams.set(id, { ...plan, lastAt: Date.now() });
+    return done({ proposed: [], left: [], by: "rules", why: "" });
+  }
+  if (action !== "dreamSet") return fail("Unknown action.");
+  const next = { ...plan, ...Object.fromEntries(["daily", "minute", "endpoint", "model", "budget"].filter((k) => p[k] !== undefined).map((k) => [k, p[k]])) } as DreamPlan;
+  if (!Number.isInteger(next.minute) || next.minute < 0 || next.minute > 1439) return fail("The time is a minute of the day, 0 to 1439.");
+  if (next.endpoint && !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/.test(next.endpoint)) return fail("The model must run on this computer, for example http://127.0.0.1:11435.");
+  if (Boolean(next.endpoint) !== Boolean(next.model)) return fail("Name the model server and the model, or neither.");
+  dreams.set(id, next);
+  return done(next);
+}
+
 /** The index of sessions: invented sessions of two programs. */
 function tracesAct(action: string, p: Record<string, unknown>): DevelopActResult {
   const s = (k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
@@ -164,6 +188,7 @@ function tracesAct(action: string, p: Record<string, unknown>): DevelopActResult
 /** Handles the notes, review and session index actions. */
 export function mockMindAct(action: string, p: Record<string, unknown>, model: boolean): DevelopActResult | null {
   if (action.startsWith("review")) return model ? fail("Only the person can do that.") : review(action, p);
+  if (action.startsWith("dream")) return model ? fail("Only the person can do that.") : dreamAct(action, p);
   if (action.startsWith("traces")) return model ? fail("Only the person can do that.") : tracesAct(action, p);
   if (!action.startsWith("notes")) return null;
   if (model && action !== "notesPropose") return fail("Only the person can do that.");

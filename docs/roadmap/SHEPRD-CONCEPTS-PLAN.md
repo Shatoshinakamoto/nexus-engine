@@ -112,7 +112,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [~] E built 2026-12-26 (`command_catalog.rs`, `nexus-develop commands`, MCP action lists, palette section Develop with forms); open: PC check SHP-PC-E22, the commands of `nexus` itself |
 | SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [~] E built 2026-12-26 (`claude-ui/src/{lib/demoMode.ts,bridge/demoBridge.ts}`, Settings, palette, `?demo` for a click-through); open: I, T, the harnesses of the PC and the public site use it, PC check SHP-PC-E23 |
 | SHP-24 | B | E | **Local merge queue for many threads.** Threads *offer* commits; a private checkout assembles a replaceable future branch and runs the local CI replay once per group; failures go back to the thread that caused them. Directly serves the owner's "prove CI locally before push" rule | [~] E built 2026-12-26 (`nexus-develop queue`, MCP `merge_queue`, Merge queue card; one approved check per group, halving, Land by compare-and-swap, never pushes); open: Windows (SHP-PC-14) |
-| SHP-25 | B | E | **Nightly consolidation ("dreaming")** for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves | [ ] |
+| SHP-25 | B | E | **Nightly consolidation ("dreaming")** for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves | [~] E 2026-12-26 (`nexus-develop dream` and the card Sum up the day: [sum up the day](../features/day-consolidation.md)); open: compile and test run (RUNLINK), a timer without the window, SHP-PC-E25 |
 
 ### 4.7 nexus-p2p-network: "one workspace, every machine" (added 2026-12-21 at the owner's request)
 
@@ -288,6 +288,10 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-26: SHP-23 built in nexus-engine (`claude-ui/src/lib/demoMode.ts`): the desktop on a scripted fake backend, with a
   label on every screen and a journal of what each click would have done. Storage is memory and connections are refused.
   Page: [demo mode](../features/demo-mode.md).
+* 2026-12-26: SHP-5, SHP-6, SHP-10, SHP-16 and SHP-25 written for nexus-engine, each with its command, its place in Develop,
+  tests and a page: [repository notes](../features/repository-notes.md), [review notes](../features/review-notes.md),
+  [review service](../features/review-service.md), [session index](../features/session-index.md),
+  [sum up the day](../features/day-consolidation.md). Evidence: RUNLINK.
 
 ## 7. PC checks
 
@@ -388,6 +392,9 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * SHP-PC-E16: session index on Windows (nexus-engine, with Claude Code or Codex used in a project). Not run yet. In Develop, Plan,
   Agent sessions switch the program on (the native dialog must ask), search a word of a session, ask for a file it changed, and
   look into `develop\traces` in the data folder: no user name in the paths, no key.
+* SHP-PC-E25: sum up the day on Windows (nexus-engine). Not run yet. With a local model server: Develop, Coordinator, Sum up the
+  day, name the server and the model, run it, accept one note and decline one. Then set the daily time two minutes ahead and
+  leave the page open: one run, not two, with two windows open.
 * SHP-PC-13: Develop events on Windows (nexus-engine, SHP-13). Open the Develop page, change an item with `nexus-develop act
   itemAdd` in a terminal: the page must show it within about two seconds without a click. Run `events wait` in one terminal
   and make a change in another: exit code 0. Let two terminals add 50 items each at once: every number is there once.

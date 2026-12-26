@@ -12,6 +12,8 @@
 //! - SHP-16 (crate::traces), without a folder unless it is named: `tracesList {query?}`, `tracesFile {workspaceId, path}`,
 //!   `tracesShow {id}`, `tracesDays`, `tracesExport`, `tracesIndex`, `tracesSource {source, on}` (on asks in the native
 //!   dialog), `tracesDelete {id? | all}`.
+//! - SHP-25 (crate::dream): `dreamGet {projectId}`, `dreamSet {projectId, daily?, minute?, endpoint?, model?, budget?}`,
+//!   `dreamRun {projectId, hours?}`, `dreamDue`.
 //!
 //! Security controls:
 //! - A review never goes to a chat that waits for the person: the store looks itself, whatever the window says (NIST AC-3).
@@ -21,10 +23,11 @@
 //! - A save or delete names the version that the person saw, so it never writes over a newer text (CWE-367).
 //! - Changes go to the hash-chained activity log with the note's name only (NIST AU-2, CWE-532).
 //!
-//! Dependencies: crate::{repo_notes, review_notes, traces, develop}.
+//! Dependencies: crate::{repo_notes, review_notes, traces, dream, develop}.
 
 use super::*;
 use crate::develop::Actor;
+use crate::dream::{Dreams, Plan};
 use crate::repo_notes::{is_note_name, notes_in_answer, Notes, AGENT_HINT, MAX_LIMIT};
 use crate::review_notes::{waits_for_person, Agent, Reviews, Side, Status};
 use crate::traces::{is_key, Source, Traces};
@@ -67,6 +70,11 @@ impl Bridge {
         // SECURITY: deny a model before anything is read (NIST AC-6).
         if actor == Actor::Model && action != "notesPropose" {
             return Ok(bad("Only the person can do that."));
+        }
+        if action.starts_with("dream") {
+            let (what, p2, dir) = (action.to_string(), p.clone(), self.deps.develop_dir.clone());
+            let r = blocking(move || Ok(dream(&what, &Dreams::new(&dir), &p2))).await?;
+            return Ok(r.map_or_else(bad, |v| json!({ "ok": true, "value": v })));
         }
         if action.starts_with("traces") {
             return self.traces_act(action, p).await;
@@ -202,6 +210,47 @@ impl Bridge {
         })
         .await;
     }
+}
+
+/// The work of one action of the consolidation (SHP-25). crate::dream checks every value.
+fn dream(action: &str, d: &Dreams, p: &Value) -> Result<Value, String> {
+    let project = text(p, "projectId");
+    let number = |name: &str, was: u64| match field(p, name) {
+        None | Some(Value::Null) => Ok(was),
+        Some(v) => v
+            .as_u64()
+            .ok_or_else(|| format!("{name} must be a number.")),
+    };
+    Ok(match action {
+        "dreamGet" => json!(d.get(&project)?),
+        "dreamSet" => {
+            let was = d.get(&project)?;
+            let minute = u16::try_from(number("minute", was.minute.into())?)
+                .map_err(|_| "The time is a minute of the day, 0 to 1439.")?;
+            let string = |name: &str, was: &str| match field(p, name) {
+                Some(Value::String(s)) => s.trim().to_string(),
+                _ => was.to_string(),
+            };
+            let new = Plan {
+                daily: field(p, "daily")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(was.daily),
+                minute,
+                endpoint: string("endpoint", &was.endpoint),
+                model: string("model", &was.model),
+                budget: string("budget", &was.budget),
+                last_at: was.last_at,
+            };
+            json!(d.set(&project, new)?)
+        }
+        "dreamRun" => d.run(&project, number("hours", 24)?)?,
+        "dreamDue" => {
+            let ran = d.run_due()?;
+            let why: Vec<&String> = ran.iter().filter_map(|(_, r)| r.as_ref().err()).collect();
+            json!({ "ran": ran.len(), "failed": why })
+        }
+        _ => return Err("Unknown action.".into()),
+    })
 }
 
 /// The work of one action on the index of sessions.

@@ -534,3 +534,31 @@ fn outside_reviewers_read_the_quality_hub_and_their_findings_wait() {
         assert!(!run(&d.0, &add, bad).0, "{bad}");
     }
 }
+
+/// SHP-25: what a thread wrote down becomes a proposal, and only the person makes it a note.
+#[test]
+fn the_days_notes_become_proposals() {
+    let d = Data::new("shp-dream");
+    let (pj, th) = d.project();
+    let send = json!({"action": "send", "payload": {"to": "person", "text": "Lesson: run the slow test alone."}});
+    let (error, text) = d.mcp(&[&format!("--thread={th}")], &[("coord_act", send)]).remove(0);
+    assert!(!error, "{text}");
+    let (ok, out, err) = run(&d.0, &["dream", "run", "--project", &pj], "");
+    assert!(ok && out.contains("lessons-") && out.contains("\"by\":\"rules\""), "{out} {err}");
+    let coord: Value = serde_json::from_str(&run(&d.0, &["coord", "show", "--json"], "").1).unwrap();
+    let text = coord.to_string();
+    assert!(text.contains("slow test") && text.contains("proposedMemory"), "{text}");
+    for bad in [
+        &["dream", "run", "--project", "../x"][..],
+        &["dream", "run", "--project", &pj, "--hours", "0"],
+        &["dream", "set", "--project", &pj, "--daily", "25:00"],
+        &["dream", "set", "--project", &pj, "--endpoint", "https://example.com", "--model", "m"],
+        &["dream", "nope", "--project", &pj],
+    ] {
+        assert!(!run(&d.0, bad, "").0, "{bad:?}");
+    }
+    let (ok, out, _) = run(&d.0, &["dream", "set", "--project", &pj, "--daily", "03:30"], "");
+    assert!(ok && out.contains("\"minute\":210"), "{out}");
+    let (ok, out, err) = run(&d.0, &["dream", "run-due"], "");
+    assert!(ok && out.is_empty(), "nothing is due yet: {out} {err}");
+}

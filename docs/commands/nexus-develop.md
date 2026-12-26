@@ -146,6 +146,27 @@ MCP tool `overlap` (only with `--thread=ID`): `{op: announce | report | staged |
 nexus-develop overlap staged --json | jq -r '.hits[].path'
 ```
 
+## `dream`: sum up the day (SHP-25)
+
+Turns what a project's coordinator noted lately into memory proposals; see [sum up the day](../features/day-consolidation.md).
+The person's: a command that an agent run started is refused.
+
+| Command | What it does |
+|---|---|
+| `dream run --project ID [--hours N]` | Looks back N hours (1 to 168, default 24) and proposes notes. Prints `{proposed, left, by, why}` |
+| `dream show --project ID` | The settings as JSON |
+| `dream set --project ID [--daily HH:MM \| --off]` | Once a day from that time (UTC), or not (default) |
+| `dream set --project ID --endpoint URL --model NAME [--budget ID]` | A model writes the notes. Only `http` on this computer; without a budget it is not limited beyond one call of 5 minutes and 1,500 tokens |
+| `dream set --project ID --rules` | Fixed rules again, no model |
+| `dream run-due` | Runs what is due, in all projects. For a timer, for example every 15 minutes |
+
+Exit codes: 0 done, 1 refused or a run failed, 2 wrong usage. When the model gives no answer, the rules are used and `why` says so.
+
+```bash
+nexus-develop dream run --project pj_0123456789abcdef
+nexus-develop dream set --project pj_0123456789abcdef --daily 02:00
+```
+
 ## `findings`: what an outside reviewer found (SHP-10)
 
 Findings of a review that ran outside NEXUS, for you to look at; see

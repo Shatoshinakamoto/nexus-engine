@@ -14,6 +14,9 @@
 - **Session index** (SHP-16): `nexus traces index, search, file, show, days, export, sources, delete` and the card Agent
   sessions in Develop, Plan. A masked index of the sessions of `nexus` and, after a switch for each, of Claude Code and Codex.
   Page: [session index](features/session-index.md).
+- **Sum up the day** (SHP-25): `nexus-develop dream run, show, set, run-due` and a card in Develop, Coordinator. Decisions,
+  lessons and hand-offs become memory proposals that you accept one by one, by fixed rules or with a model on this computer.
+  Page: [sum up the day](features/day-consolidation.md).
 
 ## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports, rewind and fork
 
