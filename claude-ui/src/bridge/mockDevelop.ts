@@ -9,7 +9,7 @@
  */
 
 import { normalizeRepo } from "../lib/develop";
-import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, NoteFormat, RoutingPolicy } from "./develop-types";
+import type { DevBoard, DevCheck, DevItem, DevelopAction, DevelopActResult, DevNote, DevProject, HeldTurn, NoteFormat, RoutingPolicy } from "./develop-types";
 
 const NOTE_FORMATS: readonly NoteFormat[] = ["markdown", "code", "text", "json", "mermaid", "csv"];
 
@@ -253,6 +253,12 @@ export function bypassRefusal(argv: string[]): string | null {
 }
 
 /** The demo's develop.act (a subset of the shell's rules). */
+/** SHP-11: what the preview holds for review. */
+let mockHeld: HeldTurn[] = [
+  { id: "tn_00000000000000a1", session: "0123456789abcdef", uncertain: true, origin: "person", kind: "command", what: 'the command ["make","deploy"]', title: "Prepare the release", files: [], changed: 1_800_000_000 },
+  { id: "tn_00000000000000a2", session: "th_0000000000000001", uncertain: false, origin: "message", kind: "model", what: "a question to the model (0 bytes)", title: "Docs worker", files: [], changed: 1_800_000_000 },
+];
+
 export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>, as?: "person" | "model"): DevelopActResult {
   const x = b();
   const model = as === "model";
@@ -311,6 +317,31 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         if (f.ports[fid]) f.ports[fid].enabled = false;
         return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
     }
+  }
+  // SHP-11: one held run and one held thread turn to look at in the browser preview; each can be decided once.
+  if (action === "turnsHeld" || action === "turnsDrop" || action === "turnsResend") {
+    if (model) return fail("Only the person can do that.");
+    if (action === "turnsHeld") return { ok: true, value: { held: mockHeld } } as unknown as DevelopActResult;
+    const hit = mockHeld.filter((h) => h.id === p.id || h.session === p.id);
+    if (!hit.length) return fail("Nothing is held under that id.");
+    mockHeld = mockHeld.filter((h) => !hit.includes(h));
+    return { ok: true, value: action === "turnsDrop" ? { dropped: hit.length } : { resent: hit.length } } as unknown as DevelopActResult;
+  }
+  // SHP-8: a finished rail to look at in the browser preview; person only, as in the shell.
+  if (action === "railGet") {
+    if (model) return fail("Only the person can do that.");
+    const run = {
+      id: "r_019b5a000000deadbeef", command: "cargo test -p demo", format: "cargo", state: "failed", exitCode: 101,
+      startedAt: Date.now() - 60_000, updatedAt: Date.now() - 50_000, endedAt: Date.now() - 50_000,
+      counts: { passed: 2, failed: 1, skipped: 0, running: 0 }, testsLeftOut: 0,
+    };
+    if (p.id && p.id !== run.id) return fail("No such run.");
+    const tests = [
+      { suite: "demo src/lib.rs", name: "adds", state: "passed", ms: 3, detail: "", count: 1 },
+      { suite: "demo src/lib.rs", name: "parses", state: "failed", ms: null, detail: "assertion failed: 1 == 2", count: 1 },
+      { suite: "demo src/lib.rs", name: "prints", state: "passed", ms: 1200, detail: "", count: 1 },
+    ];
+    return { ok: true, value: { runs: [run], run: { ...run, tests, tail: "test result: FAILED\n" } } } as unknown as DevelopActResult;
   }
   // NTI-112: CLI worker card (mock: a short fake run; the real work is in claude-rust cli_worker_bridge.rs).
   if (action.startsWith("cliWorker")) {

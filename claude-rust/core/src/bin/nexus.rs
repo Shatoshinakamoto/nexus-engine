@@ -18,10 +18,12 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use claude_rust_core::agent_cli::{self, AgentSpec, AgentState, Mode, Sandbox, SessionMeta, SessionStore, TerminalApprover};
+use claude_rust_core::coord::CoordStore;
 use claude_rust_core::develop::{self, DevelopStore};
 use claude_rust_core::roster;
 use claude_rust_core::guards_cli;
 use claude_rust_core::task_budget::with_budget;
+use claude_rust_core::turn_journal::{self, Entry, Origin, State, TurnStore};
 use claude_rust_core::work_loop::HttpModel;
 
 /// The desktop app's bundle id: its data folder holds the Develop board (same rule as nexus-develop).
@@ -45,6 +47,8 @@ fn usage() -> &'static str {
      usage:\n  nexus --endpoint URL --model NAME [options] \"TASK\"\n\
      \x20 nexus --resume ID [options] [\"MORE INSTRUCTIONS\"]   continue a saved session\n\
      \x20 nexus sessions [list | show ID | compact ID | rm ID]\n\
+     \x20 nexus sessions held [--json] | resend ID [options] | drop ID   turns that were on their way when a program died;\n\
+     \x20                         nothing is sent again until you say so\n\
      \x20 nexus fast ARGS...       run fast-anything (pinned fork, third_party/fast-anything) with ARGS; see\n\
      \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
      \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
@@ -63,6 +67,8 @@ fn usage() -> &'static str {
      \x20                         model and per day\n\
      \x20 nexus schedule add|list|log|pause|resume|rm|run-due|loop   saved tasks on an interval; nobody is asked,\n\
      \x20                         every question is answered no and listed (nexus schedule --help)\n\
+     \x20 nexus rail run [options] -- COMMAND ARGS... | rail list | rail show [ID]   run a test command unchanged and see\n\
+     \x20                         its tests live, here and in the desktop's Test rail panel (nexus rail --help)\n\
      \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
      \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
@@ -120,7 +126,7 @@ fn usage() -> &'static str {
      \x20            NEXUS_FAST_ANYTHING_BIN  absolute path of the fast-anything program for `nexus fast`\n"
 }
 
-fn sessions_cmd(store: &SessionStore, rest: &[String], develop_dir: Option<&std::path::Path>) -> ExitCode {
+fn sessions_cmd(store: &SessionStore, turns: &TurnStore, rest: &[String], develop_dir: Option<&std::path::Path>) -> ExitCode {
     let fail = |m: &str| {
         eprintln!("nexus: {m}");
         ExitCode::from(2)
@@ -142,8 +148,35 @@ fn sessions_cmd(store: &SessionStore, rest: &[String], develop_dir: Option<&std:
             }
             Err(e) => fail(&e),
         },
-        ["rm", id] => match store.remove(id) {
+        // SHP-11: the journal goes first, so a session that a program works on is not removed under it.
+        ["rm", id] => match turns.remove(id).and_then(|()| store.remove(id)) {
             Ok(()) => ExitCode::SUCCESS,
+            Err(e) => fail(&e),
+        },
+        // SHP-11: what a program left open when it died.
+        ["held"] | ["held", "--json"] => {
+            turns.prune();
+            let held = turns.held();
+            if rest.len() == 2 {
+                println!("{}", serde_json::json!({"held": held.iter().map(|e| e.to_json()).collect::<Vec<_>>()}));
+            } else if held.is_empty() {
+                println!("nothing is held for review");
+            } else {
+                for e in &held {
+                    println!("{}  {}  {:<18}  from {}: {}", e.id, e.key, held_state(e), e.origin, e.describe());
+                    for f in &e.what.files {
+                        println!("    file: {f}");
+                    }
+                }
+                println!("send again: nexus sessions resend ID   leave it: nexus sessions drop ID");
+            }
+            ExitCode::SUCCESS
+        }
+        ["drop", id] => match turns.drop_held(id) {
+            Ok(n) => {
+                println!("dropped {n}; nothing was sent");
+                ExitCode::SUCCESS
+            }
             Err(e) => fail(&e),
         },
         ["compact", id] => {
@@ -173,8 +206,32 @@ fn sessions_cmd(store: &SessionStore, rest: &[String], develop_dir: Option<&std:
             }
             ExitCode::SUCCESS
         }
-        _ => fail("sessions takes list, show ID, compact ID or rm ID"),
+        _ => fail("sessions takes list, show ID, compact ID, rm ID, held, resend ID or drop ID"),
     }
+}
+
+/// How a held entry is called.
+fn held_state(e: &Entry) -> &'static str {
+    if e.uncertain() { "dispatch uncertain" } else { "not sent" }
+}
+
+/// SHP-11 `nexus sessions resend ID [run options]`: the person's yes to send a held turn again. For a background thread
+/// its messages become unread again. For a `nexus` session this returns the arguments of the run that goes on with it.
+fn resend_args(turns: &TurnStore, data_dir: &std::path::Path, rest: &[String]) -> Result<Option<Vec<String>>, String> {
+    let id = rest.first().ok_or("resend needs an id from `nexus sessions held`")?;
+    let found = turns.find(id)?;
+    let key = found[0].key.clone();
+    if !agent_cli::is_session_id(&key) {
+        if rest.len() > 1 {
+            return Err("a thread's turn takes no options".into());
+        }
+        let n = turns.resend_to_thread(&CoordStore::new(data_dir.join("develop")), &key)?;
+        println!("{n} message(s) of {key} are unread again; the thread answers when its runner or chat is running");
+        return Ok(None);
+    }
+    let mut args = vec!["--resume".to_string(), key];
+    args.extend(rest[1..].iter().cloned());
+    Ok(Some(args))
 }
 
 /// CLI-5 `nexus image|music|voice|video "PROMPT" [options]`: one file from a prompt on the native runtime, with its
@@ -1139,7 +1196,13 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
             Ok(l) => l,
             Err(e) => return rec(None, false, 0, vec![], Some(e)),
         };
-        let out = agent_cli::run_state_guarded(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None, &mut locks);
+        // SHP-11: a scheduled run that dies is held for review like a manual one; without its journal it does not start.
+        let journal = match id.as_deref().map(|id| TurnStore::new(d).open(id, Origin::Schedule)).transpose() {
+            Ok(j) => j,
+            Err(e) => return rec(None, false, 0, vec![], Some(e)),
+        };
+        save(&state);
+        let out = turn_journal::with(journal, || agent_cli::run_state_guarded(&spec, &mut m, &mut ap, None, &mut io::stderr(), &mut state, &mut save, None, &mut locks));
         rec(id, state.report.finished, state.report.steps, ap.asked, out.err())
     };
     match sub {
@@ -1297,7 +1360,7 @@ fn usage_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
     if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
         println!("nexus {}", env!("CARGO_PKG_VERSION"));
@@ -1355,6 +1418,11 @@ fn main() -> ExitCode {
     if args.first().map(String::as_str) == Some("pack") {
         return pack_cmd(&args[1..]);
     }
+    // SHP-8: `nexus rail run -- CMD...` runs a test command with its results beside it; everything after `--` belongs to
+    // that command (its --help too), so it is dispatched before the agent's help check. The exit code is the command's.
+    if args.first().map(String::as_str) == Some("rail") {
+        std::process::exit(claude_rust_core::rail::cli_main(&args[1..], default_data_dir()));
+    }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", usage());
         return if args.is_empty() { ExitCode::from(2) } else { ExitCode::SUCCESS };
@@ -1373,10 +1441,25 @@ fn main() -> ExitCode {
     }
     // CLI-8: sessions live in the NEXUS data folder (owner-only), never in the project folder.
     let sessions = data_dir.as_ref().map(|d| SessionStore::new(d.join("cli").join("sessions")));
+    let turns = data_dir.as_ref().map(|d| TurnStore::new(d));
+    let mut resending = false;
     if args.first().map(String::as_str) == Some("sessions") {
         let Some(st) = &sessions else { return fail("cannot tell where the NEXUS Desktop data folder is; pass --nexus-data-dir=PATH") };
-        let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
-        return sessions_cmd(st, &rest, data_dir.as_ref().map(|d| d.join("develop")).as_deref());
+        let mut rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
+        let (Some(d), Some(tj)) = (&data_dir, &turns) else { return fail("no data folder") };
+        if rest.first().map(String::as_str) != Some("resend") {
+            return sessions_cmd(st, tj, &rest, Some(&d.join("develop")));
+        }
+        rest.remove(0);
+        // SHP-11: a held `nexus` turn goes on as `--resume`, with the person's yes that `--resume` alone does not have.
+        match resend_args(tj, d, &rest) {
+            Ok(None) => return ExitCode::SUCCESS,
+            Ok(Some(a)) => {
+                args = a;
+                resending = true;
+            }
+            Err(e) => return fail(&e),
+        }
     }
     // NTI-55: `nexus team list|show|deploy` turns The Agency's runbooks into team templates.
     if args.first().map(String::as_str) == Some("team") {
@@ -1635,6 +1718,32 @@ fn main() -> ExitCode {
     if let Some((_, m)) = &session {
         eprintln!("session {} (resume with: nexus --resume {})", m.id, m.id);
     }
+    // SHP-11: the journal of this session. SECURITY: what an earlier program left open is never sent again by itself, not
+    // even by --resume (CWE-694); the person says so with `sessions resend`.
+    let journal = match (&session, &turns) {
+        (Some((_, m)), Some(tj)) => match tj.open(&m.id, Origin::Person) {
+            Ok(mut j) => {
+                let held = j.held().to_vec();
+                if !held.is_empty() && !resending {
+                    eprintln!("nexus: this session holds {} turn(s) for your review:", held.len());
+                    for e in &held {
+                        eprintln!("  {}: {}", held_state(e), e.describe());
+                    }
+                    return fail(&format!("send again and go on: nexus sessions resend {0}   leave it: nexus sessions drop {0}", m.id));
+                }
+                if resending {
+                    let ids: Vec<String> = held.iter().map(|e| e.id.clone()).collect();
+                    if let Err(e) = j.resolve(&ids, State::Resent) {
+                        return fail(&e);
+                    }
+                    state.steps.push(turn_journal::note_for_model(&held));
+                }
+                Some(j)
+            }
+            Err(e) => return fail(&e),
+        },
+        _ => None,
+    };
     let mut save_err = false;
     let mut save = |st: &AgentState| {
         if let Some((store, m)) = &session {
@@ -1646,6 +1755,8 @@ fn main() -> ExitCode {
             }
         }
     };
+    // SHP-11: saved before the first question too, so that a run that dies in it can go on.
+    save(&state);
     // CLI-4 --live: the answer streams and typed lines go into it; one stdin reader serves both the typed lines and
     // the yes/no questions. Needs a terminal (piped input would be sent to the model unseen).
     // CLI-6 --tools: MCP tools through the NEXUS proxy (its router, policy and gateway).
@@ -1670,16 +1781,16 @@ fn main() -> ExitCode {
         Some(l) => l,
         None => &mut none,
     };
-    let outcome = if live {
+    let outcome = turn_journal::with(journal, || if live {
         use std::io::IsTerminal;
         if !std::io::stdin().is_terminal() {
-            return fail("--live needs a terminal");
+            return Err("--live needs a terminal".into());
         }
         let lines = claude_rust_core::agent_stream::Lines::stdin();
         let key = std::env::var("NEXUS_API_KEY").ok().filter(|k| !k.is_empty());
         let mut sm = match claude_rust_core::agent_stream::StreamModel::new(&endpoint, &model, key, max_tokens as u32, &lines) {
             Ok(x) => x,
-            Err(e) => return fail(&e),
+            Err(e) => return Err(e),
         };
         let mut ap = claude_rust_core::agent_stream::LineApprover { lines: &lines };
         with_budget(&mut sm, purse.as_ref(), "nexus", max_tokens, |m| {
@@ -1689,7 +1800,7 @@ fn main() -> ExitCode {
         with_budget(&mut m, purse.as_ref(), "nexus", max_tokens, |m| {
             agent_cli::run_state_guarded(&spec, m, &mut TerminalApprover, store.as_ref(), &mut io::stderr(), &mut state, &mut save, tools_ref, guard)
         })
-    };
+    });
     let (outcome, stopped) = match outcome {
         Ok((r, why)) => (r, why),
         Err(e) => return fail(&e),

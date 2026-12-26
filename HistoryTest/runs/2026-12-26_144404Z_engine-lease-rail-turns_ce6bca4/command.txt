@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; (cd claude-rust && cargo test --locked -p claude-rust-core --lib --bins --test shp17_person_first --test shp8_rail --test shp11_durable_turns && cargo clippy --locked -q -p claude-rust-core --all-targets); cd claude-ui; npm run -s typecheck; npm run -s check:i18n; npm test

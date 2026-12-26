@@ -17,8 +17,8 @@ Pretty-printed JSON, UTF-8, at most 8 MiB; version 1. A damaged or over-cap file
 |---|---|---|---|
 | `version`, `rev` | number | – | Format version (1) and change counter. |
 | `roles` | list | 2,000 | `{threadId "th_…", projectId, role coordinator\|worker, title ≤200, status working\|waiting\|blocked\|review\|done, waitingOn ≤200, progress [{text, state todo\|doing\|done}] ≤24, updatedAt}`; one coordinator per project. |
-| `messages` | list | 5,000 | `{id "ms_…", projectId, from (thread, person, system), to (thread or person), kind note\|relay\|turn\|handoff\|directive\|decision\|lease-expired, trust person\|model\|system, text ≤8,000, cites [{messageId, text, at}] ≤8, relayedBy?, origin?, at, deliveredAt?}`. |
-| `resources` | list | 64 | `{id "rs_…", projectId, name, capacity 1-64, leaseSecs 60-86,400 (default 3,600), order fifo\|fair\|manual, backfill, holders [{threadId, units, note, since, until}], queue [{threadId, units, note, joinedAt, skipped}] ≤64, heldMs [[thread, ms]], createdAt}`. |
+| `messages` | list | 5,000 | `{id "ms_…", projectId, from (thread, person, system), to (thread or person), kind note\|relay\|turn\|handoff\|directive\|decision\|lease-expired\|moved-aside\|stopped, trust person\|model\|system, text ≤8,000, cites [{messageId, text, at}] ≤8, relayedBy?, origin?, at, deliveredAt?}`. |
+| `resources` | list | 64 | `{id "rs_…", projectId, name, capacity 1-64, leaseSecs 60-86,400 (default 3,600), order fifo\|fair\|manual, backfill, takeover (default false), paused (default false), holders [{id "ls_…", threadId, class, units, note, since, until}], queue [{threadId, class, front, units, note, joinedAt, skipped}] ≤64 joins, heldMs [[thread, ms]], movedAside [[thread, times]], createdAt}`. `class` is human\|agent\|automation; `threadId` is `person` for the person, and only the person is `human` (a file that says otherwise is refused). Files from before SHP-17 have no `class`, `front`, `takeover`, `paused`, `movedAside` or lease `id`: they load as agents with take-over off. |
 | `rules` | list | 500 | `{id "ru_…", projectId ("" = every project), text ≤2,000, quote ≤4,000 (the person's own words), saidAt, status active\|suggested\|retired, addedBy}`. |
 | `decisions` | list | 1,000 | `{id "dc_…", projectId, threadId, question ≤300, options [{label ≤40, consequence ≤200}] 2-4, recommended, reason ≤200, reversible (default false), status open\|answered\|auto\|withdrawn, chosen?, at, answeredAt?}`. |
 | `memory` | list | 200 | `{projectId, name (slug a-z 0-9 -, ≤64), description ≤80, body ≤4 KB, updatedAt, updatedBy}`. |
@@ -37,10 +37,12 @@ Times are milliseconds since the Unix epoch.
 | `relay` | coordinator / person | `messageId, to, note?` | Passes a message on, keeping its sender as `origin` and copying person words into `cites`. |
 | `personSay` | person | `projectId, to?, text` | Records the person's own words (citable). |
 | `inbox` | own thread / person | `threadId?` | Delivers up to 8 new messages: `{messages, rendered, more}`; `rendered` is the trust-labelled text the MCP server appends to tool results (CWF-8 uses it to wake a desktop thread). |
-| `resourceCreate` / `resourceRemove` | person | `projectId, name, capacity?, leaseSecs?, order?, backfill?` / `id` | Shared resource. |
-| `queueJoin` / `queueLeave` | own thread / person | `resourceId, threadId?, units?, note?` | Wait for or take units; granted at once when they fit. |
-| `queueOrder` | coordinator / person | `resourceId, order [thread ids]` | New order (a `fair` queue becomes `manual`); grants what fits. |
-| `release` / `renew` | holder (person may release any) | `resourceId, threadId?` | Release grants the next waiters and posts "your turn" + a handoff note to the coordinator. |
+| `resourceCreate` / `resourceRemove` | person | `projectId, name, capacity?, leaseSecs?, order?, backfill?, takeover?` / `id` | Shared resource. |
+| `resourceSet` | person | `resourceId, takeover` | Turns the take-over on or off for this resource (SHP-17). |
+| `resourceStop` / `resourceResume` | person | `resourceId` | Emergency stop: every lease ends, nothing is granted until Resume; waiters keep their place. Works even when the message store is full. |
+| `queueJoin` / `queueLeave` | own thread / person | `resourceId, threadId?, units?, note?, class? (agent \| automation)` | Wait for or take units; granted at once when they fit. The person without a `threadId` joins as himself or herself, class human; a thread is agent unless it lowers itself. The answer has `leaseId` and, after a take-over, `movedAside`. Leaving grants to the others what fits now. |
+| `queueOrder` | coordinator / person | `resourceId, order [thread ids]` | New order inside each class (a `fair` queue becomes `manual`); nobody is ordered before a higher class; grants what fits. |
+| `release` / `renew` | holder (person may release any) | `resourceId, threadId?, leaseId?` | With `leaseId` only that lease is meant: a late call for a lease that ended is refused. Release grants the next waiters and posts "your turn" + a handoff note to the coordinator. |
 | `ruleAdd` / `ruleAccept` / `ruleRetire` | person | `projectId?, text, quote?` / `id` | Standing rules. |
 | `ruleSuggest` | anyone | `projectId?, text, quote?` | A suggested rule (not sent to threads until accepted). |
 | `decisionAsk` | own thread / person | `threadId?, question, options, recommended, reason?, reversible?` | Auto-decided only if `autoDecide` is on and `reversible` is true. |

@@ -19,6 +19,39 @@
 - **Accepted risks:** path locks are advisory: commands, editors and other programs do not ask. A budget limits NEXUS programs, not a command that the person approves. Tokens can end a little over the limit. After a holder of the shared store lock hangs for more than 30 seconds another program takes the lock over (as in all Develop stores).
 - **Verification:** `HistoryTest/runs/2026-12-26_142219Z_claude-rust_cd9490f` (pass, Linux): 771 Rust tests, 740 UI tests and 16 checks of the work loop script, among them real processes that claim and spend at the same time. Windows is not checked yet (SHP-PC-E1, SHP-PC-E14).
 
+## 2026-12-26 — Interrupted turns are held for review instead of being sent a second time (SHP-11)
+- **Type:** hardening (new feature with its controls, and two fixes)
+- **CVE / CWE / advisory:** none; CWE-694 (double sending), CWE-362 and CWE-667 (one program per session), CWE-636, CWE-532, CWE-538, CWE-276, CWE-22, CWE-59, CWE-400, CWE-150; NIST AC-3, AC-6, AU-2, SC-28, SI-17; OWASP LLM06
+- **Severity:** not scored; no reported vulnerability
+- **Affected:** `claude-rust/core/src/{turn_journal,agent_cli,agent_tools,coord,coord_runner,schedule,terminal_bridge}.rs`, `nexus`, `nexus-develop`, `claude-ui` Agents & swarm
+- **What changed:** an owner-only journal per session is written to disk before each send. An open entry after a crash is held; only the person sends again or drops it. The scheduler no longer repeats a run that died, and the background runner no longer loses the messages of a failed turn.
+- **Why it is secure now:** no code path retries an open entry, `--resume` refuses while one is held, and a call that cannot be recorded is not made. The journal holds no prompt text; command lines are redacted. In the desktop, going on with a run needs a yes in the native dialog and a model is refused.
+- **Residual risk:** whether an uncertain call arrived cannot be known; file changes and the person's own checks are not recorded; redaction is best effort.
+- **Dependencies:** none added.
+- **Verification:** `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
+
+## 2026-12-26 — The test rail runs only what the person typed, and keeps cleaned, redacted results (SHP-8)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-862 and CWE-78 (agents), CWE-150, CWE-117, CWE-1007, CWE-79 (output), CWE-532, CWE-276 (files), CWE-22, CWE-59, CWE-400, CWE-770, CWE-1333, CWE-404; NIST AC-3, AC-6, SC-28; OWASP LLM06
+- **Severity:** not scored; no known weakness is fixed
+- **Affected:** `claude-rust/core/src/{rail,terminal_bridge,develop,work_loop,spawn}.rs`, `nexus`, `claude-ui` Test rail panel
+- **What changed:** `nexus rail run` starts a command without a question, because the person typed it. `develop::program_refusal` refuses `nexus rail` for agents and Bypass; commands of agents get `NEXUS_AGENT_RUN=1`, which `run` refuses.
+- **Why it is secure now:** a model has no way to use the rail as a detour around approvals or the shell refusal; test output cannot steer the terminal lines or the window; saved results are redacted, owner-only and bounded; the command ends with the rail.
+- **Residual risk:** redaction is best effort; a script that an agent may already run could remove the variable (it gains no right by that); on macOS a killed rail leaves the command running.
+- **Dependencies:** none added.
+- **Verification:** `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
+
+## 2026-12-26 — The person comes first on shared resources and can always stop them (SHP-17)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-269 (class is a privilege only upward), CWE-400 (the stop works with a full message store), CWE-672 and CWE-362 (ended leases), CWE-20, CWE-150; NIST AC-3, AC-6
+- **Severity:** not scored; no known weakness is fixed
+- **Affected:** `claude-rust/core/src/{coord,coord_runner}.rs`, `nexus-develop`, `claude-ui` Coordinator panel
+- **What changed:** queue classes human > agent > automation, opt-in take-over, emergency stop and resume, a read-only queue view.
+- **Why it is secure now:** a model can neither join as human nor stop, resume or change the take-over switch; the coordinator cannot order anyone before the person; a store that a model filled with messages cannot block the stop; a release or renew that names an older lease is refused.
+- **Residual risk:** ending a lease does not end a program that a thread already started; threads cooperate, the machine is not locked.
+- **Dependencies:** none added.
+- **Verification:** 11 unit tests, 3 program tests with several processes, 5 interface tests; run `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

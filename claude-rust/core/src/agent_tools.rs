@@ -176,7 +176,17 @@ impl<'a> ToolBox<'a> {
             return Err(crate::agent_cli::no_text(approver));
         }
         self.calls += 1;
-        let mut out = self.gateway.call(id, args, None)?;
+        // SHP-11: a tool that can change something is written to the session's journal before the call.
+        let writes = card.side_effect != "readonly";
+        let line = format!("{id} {args_text}");
+        let mut send = |approval: Option<&str>| {
+            if writes {
+                crate::turn_journal::step("tool", &line, || self.gateway.call(id, args, approval))
+            } else {
+                self.gateway.call(id, args, approval)
+            }
+        };
+        let mut out = send(None)?;
         if out.error.as_deref() == Some("approval_required") {
             // The gateway held it for the owner's approval in NEXUS Desktop; nothing ran yet.
             // The proxy's fixed text names it as "(approval <32 hex>)".
@@ -190,7 +200,7 @@ impl<'a> ToolBox<'a> {
             ) {
                 return Err("the call waits for the owner's approval; nothing ran".into());
             }
-            out = self.gateway.call(id, args, Some(&approval))?;
+            out = send(Some(&approval))?;
         }
         let mut text = format!("tool {id}: {}\n{}", if out.success { "ok" } else { "failed" }, out.summary);
         if let Some(e) = &out.error {

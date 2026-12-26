@@ -1,0 +1,11 @@
+id: 2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1489
+failed: 0
+skipped: 10
+count_unit: not recorded
+exit_code: 0
+duration_s: 211.3
+commit: ce6bca443b5675fab3980a8bdf41e35c3b9e386b
+machine: cloud

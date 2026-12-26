@@ -10,6 +10,9 @@ export type CoordRole = "coordinator" | "worker";
 export type CoordStatus = "working" | "waiting" | "blocked" | "review" | "done";
 export type CoordTrust = "person" | "model" | "system";
 
+/** Queue priority, highest first (SHP-17). */
+export type CoordClass = "human" | "agent" | "automation";
+
 export interface CoordRoleRec {
   threadId: string;
   projectId: string;
@@ -26,7 +29,7 @@ export interface CoordMessage {
   projectId: string;
   from: string;
   to: string;
-  kind: "note" | "relay" | "turn" | "handoff" | "directive" | "decision" | "lease-expired" | "progress" | "result" | "blocker" | "question";
+  kind: "note" | "relay" | "turn" | "handoff" | "directive" | "decision" | "lease-expired" | "moved-aside" | "stopped" | "progress" | "result" | "blocker" | "question";
   trust: CoordTrust;
   text: string;
   cites: { messageId: string; text: string; at: number }[];
@@ -44,8 +47,15 @@ export interface CoordResource {
   leaseSecs: number;
   order: "fifo" | "fair" | "manual";
   backfill: boolean;
-  holders: { threadId: string; units: number; note: string; since: number; until: number }[];
-  queue: { threadId: string; units: number; note: string; joinedAt: number; skipped: number }[];
+  /** Opt-in: when the person joins and does not fit, agents and automation make room at once (SHP-17). */
+  takeover?: boolean;
+  /** True after "Stop everyone" until the person resumes. */
+  paused?: boolean;
+  /** How often each thread was moved aside by the person. */
+  movedAside?: [string, number][];
+  /** `threadId` is "person" for the person; a missing `class` is an agent (files from before SHP-17). */
+  holders: { id?: string; threadId: string; class?: CoordClass; units: number; note: string; since: number; until: number }[];
+  queue: { threadId: string; class?: CoordClass; front?: boolean; units: number; note: string; joinedAt: number; skipped: number }[];
   heldMs: [string, number][];
   createdAt: number;
 }
@@ -123,6 +133,9 @@ export type CoordAction =
   | "inbox"
   | "resourceCreate"
   | "resourceRemove"
+  | "resourceSet"
+  | "resourceStop"
+  | "resourceResume"
   | "queueJoin"
   | "queueLeave"
   | "queueOrder"

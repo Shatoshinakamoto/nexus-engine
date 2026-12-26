@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8c44a14a742d863f17f1a1f141c63c5058ac2ddac399d109f9f30a6d1c951ef9",
+   "size": 1985
+  },
+  "command.txt": {
+   "sha256": "2a8f107d0b88cff690f551452ec1ee91895eb469a12e33d2b138e15b738a8abe",
+   "size": 364
+  },
+  "environment.md": {
+   "sha256": "bd21725d58bdf1bda2cf5863a57ecaf1c3a84709fdf27c2285a9f655e7ecfa8c",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "e4d501e1049bd918a0dcd0c79eae75926ccc74b881b17fe36d867c5acca14ec6",
+   "size": 256624
+  },
+  "results/summary.txt": {
+   "sha256": "54144da3dba2f477b701af2bd49fae817cab1f3f90042f6f534308a1bc4f908d",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "engine-lease-rail-turns",
+  "branch_or_pr": "claude/shp-eng-lease",
+  "collected_utc": "",
+  "commit": "ce6bca443b5675fab3980a8bdf41e35c3b9e386b",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:44:04Z",
+  "dirty": false,
+  "duration_s": 211.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1489,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Sheprd plan rows SHP-17, SHP-8, SHP-11",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Person first queue, nexus rail and durable turns: library, process and interface tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

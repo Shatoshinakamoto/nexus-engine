@@ -1191,6 +1191,7 @@ fn do_run(
             }
         }
     }
+    let asked_argv = argv;
     // Windows: resolve to an absolute .exe; batch files refused, npx/npm run through node.exe (CVE-2024-24576 class).
     #[cfg(windows)]
     let argv: Vec<String> = {
@@ -1204,7 +1205,9 @@ fn do_run(
     let argv: Vec<String> = argv.to_vec();
     let (argv, job, label) = jail(&argv, root, spec.sandbox, spec.allow_net)?;
     let c = CheckSpec { id: String::new(), argv, workdir: String::new(), timeout_secs: spec.command_timeout_secs };
-    let (ok, code, tail) = work_loop::run_command(root, &c, job)?;
+    // SHP-11: written down before it starts, so a crash cannot hide that it may have run.
+    let shown = serde_json::to_string(asked_argv).unwrap_or_default();
+    let (ok, code, tail) = crate::turn_journal::step("command", &shown, || work_loop::run_agent_command(root, &c, job))?;
     rep.commands_run += 1;
     if ok {
         rep.commands_passed += 1;
@@ -1335,6 +1338,7 @@ fn mentions(root: &Path, task: &str) -> String {
             Err(e) => out.push_str(&format!("\n\n(@{p}: {e})")),
         }
     }
+    crate::turn_journal::attachments(&seen);
     out
 }
 
@@ -1603,6 +1607,9 @@ pub fn run_state_guarded(
         crate::plan_files::init(&root, &spec.task)?;
         system.push_str(crate::plan_files::NOTE);
     }
+    // SHP-11: every model call of this run is written to the session's journal before it is sent.
+    let mut recorded = crate::turn_journal::Recorded(model);
+    let model: &mut dyn Model = &mut recorded;
     let mut toolbox = match tools {
         Some(g) => {
             let tb = crate::agent_tools::ToolBox::start(g, &spec.task)?;
@@ -1994,7 +2001,7 @@ mod tests {
         let mut m = Script(answers, vec![]);
         let mut st = AgentState::default();
         let mut saves = 0;
-        let mut go = |m: &mut Script, st: &mut AgentState, saves: &mut usize| {
+        let go = |m: &mut Script, st: &mut AgentState, saves: &mut usize| {
             with_budget(m, Some(&purse), "nexus", 100, |m| {
                 run_state(&spec(&r, Mode::Ask), m, &mut Yes(0, true), None, &mut std::io::sink(), st, &mut |_| *saves += 1)
             })
@@ -2375,6 +2382,18 @@ mod tests {
         assert!(rep.refused.is_empty(), "{:?}", rep.refused);
         let b = store.load().unwrap();
         assert!(b.items.iter().any(|i| i.title == "add mode()" && i.project_id == pid));
+        let _ = std::fs::remove_dir_all(&r);
+    }
+
+    /// SHP-8: a command of the model carries the marker that `nexus rail` refuses, inside the sandbox too.
+    #[cfg(unix)]
+    #[test]
+    fn commands_of_the_model_carry_the_agent_marker() {
+        let r = tmp();
+        let line = format!("RUN: [\"printenv\",\"{}\"]", crate::rail::AGENT_ENV);
+        let mut m = Script(vec![line, "DONE: ok".into()], vec![]);
+        let rep = run(&spec(&r, Mode::Ask), &mut m, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
+        assert_eq!((rep.commands_run, rep.commands_passed), (1, 1), "{:?}", m.1.last());
         let _ = std::fs::remove_dir_all(&r);
     }
 

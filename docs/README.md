@@ -100,6 +100,8 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/features/nexus-challenge.md`](./features/nexus-challenge.md) | Local coding/reasoning challenge evaluation harness. |
 | [`docs/features/nexus-run-code.md`](./features/nexus-run-code.md) | Confined local code execution runner. |
 | [`docs/features/nexus-schedule.md`](./features/nexus-schedule.md) | Scheduled local prompts and maintenance tasks. |
+| [`docs/features/test-rail.md`](./features/test-rail.md) | Test rail (SHP-8): `nexus rail run -- COMMAND` shows the tests of any test command live, in the terminal and in Develop. |
+| [`docs/features/durable-turns.md`](./features/durable-turns.md) | Durable turns (SHP-11): what was on its way when a program died is held for review and never sent again by itself. |
 | [`docs/features/nexus-usage.md`](./features/nexus-usage.md) | Local token and cost usage ledger view (`NTI-20`). |
 | [`docs/features/rea-developer-tool.md`](./features/rea-developer-tool.md) | Arm's-length REA developer MCP tool guide (`NTI-16`). |
 | [`docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md`](./roadmap/MODEL-BUILDING-TERMS-PLAN.md) | Names for building models from other models (`MBT-*`, 2026-12-13, plan only): what merge, fuse, grow, bundle and the training features really do, where the names overlap, the recommended Build / Train scheme with aliases, and what the database LLM needs. |

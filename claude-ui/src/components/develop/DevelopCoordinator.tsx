@@ -3,7 +3,7 @@
  * Purpose: Develop › Coordinator (plan CWF-9, owner request 2026-12-07): the person's view of coordinator workflows
  *          (claude-rust core/src/coord.rs). It shows the project's coordinator and worker threads with their status
  *          and what they wait on, shared resources such as the owner's PC with the holder and the queue (reorder,
- *          free a stuck lease), open decisions with the recommended option marked, standing rules (add, accept a
+ *          free a stuck lease, and the person-first controls of SHP-17, CoordResourceCard.tsx), open decisions with the recommended option marked, standing rules (add, accept a
  *          model's suggestion, retire), a directive box that changes every thread's focus at once, a message box to
  *          the coordinator, the message feed, project switches (auto-decide, copy to coordinator) and memory notes.
  * Inputs: bridge `coord.get` / `coord.act`, the Develop board (thread titles). Outputs: person actions only.
@@ -19,6 +19,7 @@ import { toast } from "../../lib/store";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Skeleton, Switch } from "../ui";
 import type { DevPanelProps } from "../../views/Develop";
 import DevelopGuards from "./DevelopGuards";
+import CoordResourceCard from "./CoordResourceCard";
 
 const STATUS_TONE = { working: "ok", waiting: "warn", blocked: "danger", review: "info", done: "neutral" } as const;
 const TRUST_TONE = { person: "ok", model: "neutral", system: "info" } as const;
@@ -80,14 +81,6 @@ export default function DevelopCoordinator(props: DevPanelProps) {
   const coordinator = view.roles.find((r) => r.role === "coordinator");
   const open = view.decisions.filter((d) => d.status === "open");
   const rules = view.rules.filter((r) => r.status !== "retired");
-
-  const move = (resId: string, queue: string[], i: number, d: -1 | 1) => {
-    const j = i + d;
-    if (j < 0 || j >= queue.length) return;
-    const next = queue.slice();
-    [next[i], next[j]] = [next[j]!, next[i]!];
-    void act("queueOrder", { resourceId: resId, order: next }, "Queue order saved.");
-  };
 
   return (
     <div className="stack" aria-label="Coordinator">
@@ -173,43 +166,9 @@ export default function DevelopCoordinator(props: DevPanelProps) {
 
       <DevelopGuards projectId={pj} name={name} />
 
-      {view.resources.map((res) => {
-        const queue = res.queue.map((w) => w.threadId);
-        return (
-          <Card key={res.id} title={`${res.name}`} subtitle={`${res.holders.reduce((a, h) => a + h.units, 0)}/${res.capacity} units in use · order ${res.order}${res.backfill ? " · light jobs may share" : ""}`}>
-            <div className="stack" aria-label={`${res.name} queue`}>
-              {res.holders.map((h) => (
-                <div key={h.threadId} className="row small">
-                  <Badge tone="ok">running</Badge>
-                  <strong>{name(h.threadId)}</strong>
-                  <span className="muted">
-                    {h.note} · {h.units} unit(s) · since {ago(h.since)}
-                  </span>
-                  <span style={{ flex: 1 }} />
-                  <Button size="sm" variant="ghost" onClick={() => void act("release", { resourceId: res.id, threadId: h.threadId }, `Released; the next thread was told.`)}>
-                    Free it now
-                  </Button>
-                </div>
-              ))}
-              {res.queue.map((w, i) => (
-                <div key={w.threadId} className="row small">
-                  <Badge tone="warn">{i + 1}</Badge>
-                  <span>{name(w.threadId)}</span>
-                  <span className="muted">{w.note}</span>
-                  <span style={{ flex: 1 }} />
-                  <Button size="sm" variant="ghost" aria-label={`Move ${name(w.threadId)} up`} disabled={i === 0} onClick={() => move(res.id, queue, i, -1)}>
-                    Up
-                  </Button>
-                  <Button size="sm" variant="ghost" aria-label={`Move ${name(w.threadId)} down`} disabled={i === queue.length - 1} onClick={() => move(res.id, queue, i, 1)}>
-                    Down
-                  </Button>
-                </div>
-              ))}
-              {!res.holders.length && !res.queue.length ? <p className="muted small">Free.</p> : null}
-            </div>
-          </Card>
-        );
-      })}
+      {view.resources.map((res) => (
+        <CoordResourceCard key={res.id} res={res} name={name} act={act} now={Date.now()} />
+      ))}
       <Card title="Add a shared resource" subtitle="Something only one heavy job can use at a time, such as your PC or a GPU.">
         <div className="row">
           <Input aria-label="Resource name" value={resName} maxLength={200} onChange={(e) => setResName(e.target.value)} placeholder="Owner PC" />

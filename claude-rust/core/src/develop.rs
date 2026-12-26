@@ -2131,6 +2131,10 @@ pub fn bypass_refusal(argv: &[String]) -> Option<&'static str> {
 /// Security: CWE-78 (a shell or inline code turns one approved line into arbitrary commands), CWE-250 (privilege).
 pub fn program_refusal(argv: &[String]) -> Option<&'static str> {
     let first = argv.first()?;
+    // SHP-8: `nexus rail run -- sh -c ...` would hide the shell from the rules below.
+    if let Some(e) = crate::rail::agent_refusal(argv) {
+        return Some(e);
+    }
     let base = first
         .rsplit(['/', '\\'])
         .next()

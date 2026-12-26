@@ -79,14 +79,14 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 |---|---|---|---|---|
 | SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy) |
 | SHP-7 | B | E | **Annotate a page for the agent** in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send | [ ] |
-| SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E (`nexus rail`) open |
+| SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E built 2026-12-26 (`nexus rail`, Test rail side panel, `docs/features/test-rail.md`); open: PC check SHP-PC-E8 |
 | SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [~] I built incl. UI 2026-12-22 (Rewind and Fork in Agent chat; files only through the turn's start checkpoint with typed `rewind files`; fork excerpt is reviewed text, 32 KiB cap, no tool replay; removed messages kept for the session); E open |
 | SHP-10 | C | E | **Review service over MCP.** Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail | [ ] |
 
 ### 4.3 Sessions that survive
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-11 | B | E | **Durable turns.** Journal each agent turn and queue (prompt, attachment paths, origin) before dispatch; after a crash everything recovered is **held for review**, with `dispatch_uncertain` set when a send may already have happened. Fits held tool calls (NTI-86) | [ ] |
+| SHP-11 | B | E | **Durable turns.** Journal each agent turn and queue (prompt, attachment paths, origin) before dispatch; after a crash everything recovered is **held for review**, with `dispatch_uncertain` set when a send may already have happened. Fits held tool calls (NTI-86) | [~] E built 2026-12-26 (`turn_journal.rs`, `nexus sessions held, resend, drop`, card "Held for review", `docs/features/durable-turns.md`); open: PC check SHP-PC-E11 |
 | SHP-12 | C | E | **Session daemon.** Move Develop work loops and `nexus` agent sessions into a per-user daemon (`supervisor.rs` grows a session role) so closing the desktop does not stop agents; the desktop and IDE become clients | [ ] |
 | SHP-13 | B | E, I | **Event stream with cursors.** `INSTANCE:SEQ` cursors and `wait` commands over the coord / Develop stores so scripts and agents never poll (matches the owner's no-poll rule) | [ ] |
 
@@ -100,7 +100,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.5 Fleet and machines
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [~] N built 2026-12-22 (SHP-N5, gateway coordinator queues) |
+| SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [~] N built 2026-12-22 (SHP-N5, gateway coordinator queues); E built 2026-12-26 (`coord.rs` classes, take-over, emergency stop, `nexus-develop coord queue`, Coordinator panel); open: PC check SHP-PC-E17, leases across machines |
 | SHP-18 | B | E, I, N | **Teleport a worktree** (unpushed commits + uncommitted changes, secret-scanned) to another machine over `nexus-swarm`; **smart dispatch** picks the machine from free capacity (dev-orchestrator slots) | [ ] |
 | SHP-19 | C | E | **Needs-you overview across machines**: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens) | [ ] |
 
@@ -249,6 +249,13 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   `task_budget.rs`), written new, and used by the command line and the desktop; see `docs/features/agent-path-locks.md`
   and `docs/features/task-budgets.md`. Tested on Linux with real processes and a fake model server; Windows not yet.
   Run `2026-12-26_142219Z_claude-rust_cd9490f` (pass).
+* 2026-12-26: SHP-17 engine half built (`claude-rust/core/src/coord.rs`, `coord_runner.rs`, `nexus-develop coord queue`,
+  `claude-ui` `CoordResourceCard.tsx`): the gateway's words and rules on the local coordinator store, with an opt-in
+  take-over, an emergency stop that also works when the message store is full, and old `coord.json` files unchanged.
+* 2026-12-26: SHP-8 engine half built (`claude-rust/core/src/rail.rs`, `nexus rail run|list|show`, side panel "Test rail"
+  in Develop chats): own parsers for cargo, go, pytest, `node --test`, vitest and jest; an agent cannot start a rail.
+* 2026-12-26: SHP-11 built (`claude-rust/core/src/turn_journal.rs`): `nexus` runs, scheduled runs and `nexus-develop runner`
+  write each turn down before it is sent; tests kill the real programs between "sent" and "answered". The IDE half is FQK-26.
 
 ## 7. PC checks
 
@@ -313,3 +320,14 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * SHP-PC-E14: task budgets on Windows (nexus-engine, SHP-14). Not run yet. Check: the same test; `nexus
   --budget-turns 2` stops, and the two printed commands go on; in the window, Budgets: Pause works at once, Resume and
   Extend ask in a native dialog. Unknown there: replacing `budgets.json` while the window reads it.
+* SHP-PC-E17: person first on Windows (nexus-engine). Not run yet. In Develop › Coordinator with a resource and a thread
+  bound over MCP that holds it: turn "Take over at once" on, press "I need it now" (the thread's next tool call must
+  bring the `moved-aside` message), "Stop everyone", "Resume"; and `cargo test -p claude-rust-core --test
+  shp17_person_first` (seven processes write the store at once).
+* SHP-PC-E8: test rail on Windows (nexus-engine). Not run yet. `nexus rail run -- cargo test -p claude-rust-core --lib rail`
+  in a terminal with the Test rail panel open: tests appear live, the exit code is cargo's (`echo %ERRORLEVEL%`), Ctrl+C
+  ends both, and closing the terminal window leaves no test program running. Then `nexus rail run -- npx.cmd vitest run`.
+* SHP-PC-E11: durable turns on Windows (nexus-engine). Not run yet. Start `nexus` on a slow local model, end it in the Task
+  Manager while it waits for the answer: `nexus sessions held` must say "dispatch uncertain", the card "Held for review"
+  must show it, "Send again" must ask in the native dialog and go on without a console window, and `cargo test -p
+  claude-rust-core --test shp11_durable_turns` must pass.

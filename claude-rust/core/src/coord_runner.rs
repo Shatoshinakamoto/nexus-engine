@@ -28,7 +28,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{json, Value};
 
-use crate::coord::{self, CoordStore, Who};
+use crate::coord::{self, Coord, CoordStore, Who};
+use crate::turn_journal::{self, Journal, Origin, State, TurnStore, What};
 use crate::work_loop::Model;
 
 /// Actions a runner-driven thread may take (crate::coord still checks each one).
@@ -122,6 +123,77 @@ pub struct Runner {
     pub model_calls: usize,
     /// When set, each raw model answer is written to the log (debugging; the answer may echo message text).
     pub show_answer: bool,
+    /// SHP-11: where each turn is written down before it is sent; None only in tests.
+    pub journal: Option<TurnStore>,
+}
+
+/// SHP-11: the journal entry of the turn that is running: first the question to the model, then the answer's actions.
+struct OpenTurn {
+    journal: Journal,
+    id: String,
+    refs: Vec<String>,
+}
+
+impl OpenTurn {
+    /// Writes the turn down with the messages it is about to take.
+    fn begin(mut journal: Journal, c: &Coord, t: &str) -> Result<Self, String> {
+        let unread: Vec<String> = c
+            .messages
+            .iter()
+            .filter(|m| m.to == t && m.delivered_at.is_none())
+            .take(coord::DELIVER_MAX)
+            .map(|m| m.id.clone())
+            .collect();
+        // A runner that died before it took its messages left them unread, so this turn is that turn.
+        let same: Vec<String> = journal
+            .held()
+            .iter()
+            .filter(|e| !e.uncertain() && e.what.refs.iter().all(|r| unread.contains(r)))
+            .map(|e| e.id.clone())
+            .collect();
+        journal.resolve(&same, State::Dropped)?;
+        let id = journal.begin(What {
+            kind: "model".into(),
+            refs: unread.clone(),
+            ..Default::default()
+        })?;
+        Ok(Self {
+            journal,
+            id,
+            refs: unread,
+        })
+    }
+
+    /// The messages are taken and the question goes out now.
+    fn sent(&mut self, inbox: &Value, user: &str) -> Result<(), String> {
+        let list = inbox.get("messages").and_then(Value::as_array);
+        self.refs = list
+            .into_iter()
+            .flatten()
+            .filter_map(|m| m.get("id").and_then(Value::as_str).map(str::to_string))
+            .collect();
+        self.journal
+            .mark_sent_with(&self.id, &[RUNNER_SYSTEM, user], &self.refs)
+    }
+
+    /// The answer is here; its actions change the store one by one.
+    fn applying(&mut self, answer: &str) -> Result<(), String> {
+        self.journal.mark(&self.id, State::Answered)?;
+        let text = format!("{} block(s)", parse_blocks(answer).len());
+        let what = What {
+            kind: "actions".into(),
+            text,
+            refs: self.refs.clone(),
+            ..Default::default()
+        };
+        self.id = self.journal.begin(what)?;
+        self.journal.mark(&self.id, State::Sent)
+    }
+
+    /// Everything is applied. If this cannot be written, the turn is reviewed once more than needed.
+    fn done(&mut self) {
+        let _ = self.journal.mark(&self.id, State::Answered);
+    }
 }
 
 impl Runner {
@@ -132,6 +204,7 @@ impl Runner {
             turns: 0,
             model_calls: 0,
             show_answer: false,
+            journal: None,
         }
     }
 
@@ -173,6 +246,21 @@ impl Runner {
         };
         // SHP-14: the turn is paid before the messages are taken, so none is lost when a budget says no.
         model.ready()?;
+        // SHP-11: the turn is on the disk before its messages count as delivered and before the model sees them.
+        let mut turn = match &self.journal {
+            None => None,
+            Some(s) => match s.open(t, Origin::Message) {
+                Ok(j) => Some(OpenTurn::begin(j, &cstore.load()?, t)?),
+                Err(e) if e == turn_journal::BUSY => {
+                    let _ = writeln!(log, "{t}: another runner has this thread");
+                    return Ok(TurnReport {
+                        thread: t.to_string(),
+                        ..Default::default()
+                    });
+                }
+                Err(e) => return Err(e),
+            },
+        };
         let (inbox, _) = cstore.act(&me, "inbox", &json!({}))?;
         let n = inbox
             .get("messages")
@@ -184,7 +272,14 @@ impl Runner {
             inbox.get("rendered").and_then(Value::as_str).unwrap_or("")
         );
         self.model_calls += 1;
+        if let Some(x) = &mut turn {
+            x.sent(&inbox, &user)?;
+        }
+        // An error leaves the turn held: its messages are taken, and the endpoint may have got them.
         let answer = model.chat(RUNNER_SYSTEM, &user)?;
+        if let Some(x) = &mut turn {
+            x.applying(&answer)?;
+        }
         if self.show_answer {
             // SECURITY: debug only, to the local log; control characters are escaped by {:?} (CWE-117).
             let _ = writeln!(log, "{t}: answer {:?}", answer);
@@ -211,7 +306,11 @@ impl Runner {
                         }
                     }
                 }
-                Ok((action, payload)) if RUNNER_ACTIONS.contains(&action.as_str()) => {
+                Ok((action, mut payload)) if RUNNER_ACTIONS.contains(&action.as_str()) => {
+                    if action == "queueJoin" {
+                        // SHP-17: nobody watches a background turn, so it always queues behind people and agents.
+                        payload["class"] = json!("automation");
+                    }
                     // SECURITY: applied as this thread only; crate::coord enforces ownership and person-only rules.
                     match cstore.act(&me, &action, &payload) {
                         Ok(_) => rep.applied.push(action),
@@ -230,6 +329,9 @@ impl Runner {
             {
                 rep.noted = true;
             }
+        }
+        if let Some(x) = &mut turn {
+            x.done();
         }
         self.turns += 1;
         let _ = writeln!(
@@ -354,6 +456,30 @@ mod tests {
         // A second pass has no unread mail, so the model is not called again.
         assert!(r.run_once(&cs, &mut m, &mut Vec::new()).unwrap().is_empty());
         assert_eq!(r.model_calls, 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// SHP-17: a background turn queues as automation even when the model asks for a higher class.
+    #[test]
+    fn background_turns_join_as_automation() {
+        let dir = std::env::temp_dir().join(format!("nexus-runner-auto-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cs = CoordStore::new(dir.clone());
+        let (w, pj) = ("th_00000000000000d1", "pj_0000000000000001");
+        let say = json!({"projectId": pj, "to": w, "text": "Queue for the PC."});
+        let p = |a: &str, v: Value| cs.act(&Who::Person, a, &v).unwrap().0;
+        p("roleSet", json!({"projectId": pj, "threadId": w}));
+        let rs = p("resourceCreate", json!({"projectId": pj, "name": "PC"}));
+        p("queueJoin", json!({"resourceId": rs["id"]}));
+        p("personSay", say);
+        let mut m = Canned(format!(
+            "```nexus-coord\n{}\n```",
+            json!({"action": "queueJoin", "payload": {"resourceId": rs["id"], "class": "agent"}})
+        ));
+        let mut r = Runner::new(vec![w.to_string()]);
+        let rep = r.run_once(&cs, &mut m, &mut Vec::new()).unwrap();
+        assert_eq!(rep[0].applied, vec!["queueJoin".to_string()]);
+        assert_eq!(cs.load().unwrap().resources[0].queue[0].class, "automation");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

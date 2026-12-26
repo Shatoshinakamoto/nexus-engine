@@ -929,6 +929,14 @@ pub fn run_command(root: &Path, c: &CheckSpec, job: bool) -> Result<(bool, Optio
     run_command_with(root, c, job, &[], MAX_CHECK_TAIL)
 }
 
+/// [`run_command`] for a command that a model asked for.
+/// SECURITY: SHP-8: the marker tells `nexus rail` that no person typed this, so it refuses (NIST AC-6). Checks and
+/// challenge checkers do not get it: they see no NEXUS variable at all (challenge.rs).
+pub fn run_agent_command(root: &Path, c: &CheckSpec, job: bool) -> Result<(bool, Option<i32>, String), String> {
+    let marker = [(crate::rail::AGENT_ENV.to_string(), "1".to_string())];
+    run_command_with(root, c, job, &marker, MAX_CHECK_TAIL)
+}
+
 /// Like [`run_command`], with extra environment variables (on top of the small fixed set; the rest of the parent's
 /// environment is still cleared) and a chosen output tail size (capped at 256 KiB).
 /// NTI-23: the Lean checker passes LEAN_PATH this way and needs the whole verdict output.

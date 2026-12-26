@@ -2144,6 +2144,9 @@ mod develop_bridge;
 // NTI-41: the Develop "Speed up this project" card (fast-anything); remove with its match arm in develop_bridge.
 #[path = "fast_bridge.rs"]
 mod fast_bridge;
+// SHP-8 / SHP-11: what the terminal program `nexus` left for the window; remove with its match arm in develop_bridge.
+#[path = "terminal_bridge.rs"]
+mod terminal_bridge;
 // NTI-112: the Develop "Hand to a CLI worker" card; remove with its match arm in develop_bridge.
 #[path = "cli_worker_bridge.rs"]
 mod cli_worker_bridge;
@@ -4254,6 +4257,100 @@ mod tests {
         let good = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": sh["revokeToken"]})).await;
         assert_eq!(good["ok"], true);
         assert_eq!(s.ok("settings.bundlePreview", json!({"input": share_code})).await["ok"], false);
+    }
+
+    /// SHP-8: the Test rail panel reads the runs `nexus rail run` saved; a model gets nothing and ids are not paths.
+    #[tokio::test]
+    async fn rail_panel_reads_saved_runs_for_the_person_only() {
+        let s = setup("bridge-rail", vec![]);
+        let act = |payload: Value, who: &str| json!({"action": "railGet", "payload": payload, "as": who});
+        let none = s.ok("develop.act", act(json!({}), "person")).await;
+        assert_eq!((none["ok"].as_bool(), none["value"]["run"].is_null()), (Some(true), true), "{none}");
+        let id = "r_0123456789ab01234567";
+        let mut tests: Vec<Value> = (0..600).map(|i| json!({"name": format!("t{i}"), "suite": "", "state": "passed", "count": 1})).collect();
+        tests.push(json!({"name": "bad", "suite": "", "state": "failed", "count": 1}));
+        std::fs::create_dir_all(s.dir.join("rail")).unwrap();
+        let run = json!({"id": id, "state": "failed", "tests": tests, "testsLeftOut": 1, "tail": "x"});
+        std::fs::write(s.dir.join("rail").join(format!("{id}.json")), run.to_string()).unwrap();
+        let r = s.ok("develop.act", act(json!({"id": id}), "person")).await;
+        let shown = r["value"]["run"]["tests"].as_array().unwrap();
+        assert_eq!((shown.len(), &shown[0]["name"]), (500, &json!("bad")));
+        assert_eq!(r["value"]["run"]["testsLeftOut"], 102);
+        assert!(r["value"]["runs"][0].get("tail").is_none());
+        // SECURITY: a model gets no test output (NIST AC-6); an id never becomes a path (CWE-22).
+        assert_eq!(code(&s.ok("develop.act", act(json!({}), "model")).await), "E_BAD_REQUEST");
+        for bad in [json!("../develop/develop"), json!(7), json!("r_ffffffffffffffffffff")] {
+            assert_eq!(code(&s.ok("develop.act", act(json!({"id": bad}), "person")).await), "E_BAD_REQUEST");
+        }
+    }
+
+    /// SHP-11: the desktop shows what is held; drop and the resend of a thread's turn work at once, going on with a
+    /// `nexus` session asks in the native dialog, and a model gets none of it.
+    #[tokio::test]
+    async fn held_turns_are_shown_and_decided_by_the_person_only() {
+        use crate::turn_journal::{Origin, State, TurnStore, What};
+        let s = setup("bridge-turns", vec![]);
+        let act = |a: &str, payload: Value, who: &str| json!({"action": a, "payload": payload, "as": who});
+        let turns = TurnStore::new(&s.dir);
+        let key = "0123456789abcdef";
+        let hold = |kind: &str| {
+            let mut j = turns.open(key, Origin::Person).unwrap();
+            let id = j.begin(What { kind: kind.into(), text: "[\"make\"]".into(), ..Default::default() }).unwrap();
+            j.mark(&id, State::Sent).unwrap();
+            id
+        };
+        let id = hold("command");
+        let r = s.ok("develop.act", act("turnsHeld", json!({}), "person")).await;
+        let row = &r["value"]["held"][0];
+        assert_eq!((&row["id"], &row["uncertain"], &row["what"]), (&json!(id), &json!(true), &json!("the command [\"make\"]")), "{r}");
+        // SECURITY: a model sees nothing and decides nothing (NIST AC-6).
+        for a in ["turnsHeld", "turnsDrop", "turnsResend"] {
+            assert_eq!(code(&s.ok("develop.act", act(a, json!({"id": id}), "model")).await), "E_BAD_REQUEST", "{a}");
+        }
+        // The session file is gone, so there is nothing to go on with, and no dialog.
+        let asked = s.asked();
+        assert_eq!(code(&s.ok("develop.act", act("turnsResend", json!({"id": id}), "person")).await), "E_BAD_REQUEST");
+        assert_eq!(s.asked(), asked);
+        assert_eq!(s.ok("develop.act", act("turnsDrop", json!({"id": id}), "person")).await["value"]["dropped"], 1);
+        assert_eq!(code(&s.ok("develop.act", act("turnsDrop", json!({"id": id}), "person")).await), "E_BAD_REQUEST");
+        assert!(turns.held().is_empty());
+        for bad in [json!({}), json!({"id": "../x"}), json!({"id": 5})] {
+            assert_eq!(code(&s.ok("develop.act", act("turnsResend", bad, "person")).await), "E_BAD_REQUEST");
+        }
+    }
+
+    /// SHP-11: going on with a `nexus` session starts the shipped program with fixed arguments, only after "Send again".
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_held_run_goes_on_only_after_the_native_dialog() {
+        use crate::agent_cli::{AgentState, SessionMeta, SessionStore};
+        use crate::turn_journal::{Origin, TurnStore, What};
+        use std::os::unix::fs::PermissionsExt;
+        let s = setup("bridge-turns-dialog", vec![]);
+        let key = "0123456789abcdef";
+        let root = s.dir.to_string_lossy().into_owned();
+        let meta = SessionMeta { id: key.into(), task: "tidy up".into(), root, mode: "auto-edit".into(), endpoint: "http://127.0.0.1:9/v1".into(), model: "m".into(), check: vec![], created: 1, updated: 1, budget: String::new() };
+        SessionStore::new(s.dir.join("cli/sessions")).save(&meta, &AgentState::default()).unwrap();
+        TurnStore::new(&s.dir).open(key, Origin::Person).unwrap().begin(What { kind: "model".into(), ..Default::default() }).unwrap();
+        // A stand-in for the nexus program that writes down its arguments.
+        let (bin, seen) = (s.dir.join("bin/nexus"), s.dir.join("seen"));
+        std::fs::create_dir_all(s.dir.join("bin")).unwrap();
+        std::fs::write(&bin, format!("#!/bin/sh\necho \"$@\" > '{0}.part'; mv '{0}.part' '{0}'\n", seen.display())).unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let go = json!({"action": "turnsResend", "payload": {"id": key}});
+        s.answers(Some(false));
+        assert_eq!(s.ok("develop.act", go.clone()).await["ok"], false);
+        assert_eq!(s.asked(), 1);
+        s.answers(Some(true));
+        let r = s.ok("develop.act", go).await;
+        assert_eq!(r["value"]["session"], key, "{r}");
+        for _ in 0..200 {
+            if seen.exists() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(std::fs::read_to_string(&seen).unwrap().trim(), format!("sessions resend {key} --nexus-data-dir={}", s.dir.display()));
     }
 
     /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a

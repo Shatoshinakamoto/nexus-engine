@@ -15,6 +15,7 @@
 //!                                                  and add a "Left: ..." item for each item not built (read only)
 //!   nexus-develop coord show [--project ID] [--json]       coordinator workflows (plan CWF, crate::coord)
 //!   nexus-develop coord act ACTION 'JSON'                  one coordinator action as the person
+//!   nexus-develop coord queue --project ID [--resource ID] [--json]   who holds and who waits (read only, SHP-17)
 //!   nexus-develop coord context --thread=ID                what that thread is told each turn
 //!   nexus-develop coord export --project ID --to DIR [--privacy public|private]
 //!                                                          project memory in the shared docs/project-memory layout
@@ -97,7 +98,7 @@ fn default_data_dir() -> Option<PathBuf> {
 fn usage() -> &'static str {
     "nexus-develop: the NEXUS Develop board from a terminal or an MCP client\n\
      \n\
-     usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
+     usage:\n  nexus-develop show [--project ID] [--json]\n  nexus-develop converge --project ID --folder DIR [--require-failing-test] [--dry-run] [--json]\n  nexus-develop act ACTION 'JSON'   (or - to read JSON from stdin)\n  nexus-develop mcp [--thread=ID | --channel=NAME]\n  nexus-develop channel allow NAME [--actions=itemAdd,noteAdd] | revoke NAME | list\n  nexus-develop actions\n  nexus-develop coord show [--project ID] [--json]\n  nexus-develop coord act ACTION 'JSON'\n  nexus-develop coord queue --project ID [--resource ID] [--json]\n  nexus-develop coord context --thread=ID\n  nexus-develop coord export --project ID --to DIR [--privacy public|private]\n  nexus-develop coord import --project ID --from DIR\n\
        \x20\x20nexus-develop locks show|claim|release|unlock|reset [--folder DIR] ...   (nexus-develop locks --help)\n\
        \x20\x20nexus-develop budget create|show|pause|resume|extend|close ...   (nexus-develop budget --help)\n\
        \x20\x20nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--json] [--write]\n\
@@ -106,7 +107,7 @@ fn usage() -> &'static str {
        \x20\x20nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once] [--max-tokens N] [--show-answer] [--budget ID]\n\
        \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files] [--candidates N] [--candidate-temperature T] [--budget ID]\n\
      \n\
-     options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --channel=NAME          serve MCP to a chat bot on an allowed channel (DEV-20)\n  -h, --help              this text\n"
+     options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --class=automation      mcp: this thread queues as automation, behind people and agents (scheduled runs)\n  --channel=NAME          serve MCP to a chat bot on an allowed channel (DEV-20)\n  -h, --help              this text\n"
 }
 
 fn main() -> ExitCode {
@@ -165,11 +166,20 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    // SHP-17: an unattended MCP session (a scheduled run) can only lower itself; nothing here can raise a class.
+    let automation = match args.iter().rev().find_map(|a| a.strip_prefix("--class=")) {
+        None | Some("agent") => false,
+        Some("automation") => true,
+        Some(_) => {
+            eprintln!("nexus-develop: --class is agent or automation");
+            return ExitCode::from(2);
+        }
+    };
     let channel_name = args.iter().rev().find_map(|a| a.strip_prefix("--channel=")).map(str::to_string);
     let rest: Vec<&str> = args
         .iter()
         .map(String::as_str)
-        .filter(|a| !a.starts_with("--nexus-data-dir=") && !a.starts_with("--thread=") && !a.starts_with("--channel="))
+        .filter(|a| !a.starts_with("--nexus-data-dir=") && !a.starts_with("--thread=") && !a.starts_with("--channel=") && !a.starts_with("--class="))
         .collect();
     let chans = Channels::new(&root.join("develop"));
     match rest.as_slice() {
@@ -225,7 +235,7 @@ fn main() -> ExitCode {
                 eprintln!("nexus-develop: --channel and --thread cannot be used together");
                 ExitCode::from(2)
             }
-            None => mcp(&store, &cstore, thread.as_deref()),
+            None => mcp(&store, &cstore, thread.as_deref(), automation),
         },
         ["channel", more @ ..] => channel_cmd(&chans, more),
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
@@ -391,7 +401,7 @@ fn tools(bound: bool) -> Value {
             }));
             a.push(json!({
                 "name": "coord_act",
-                "description": "Act for your own thread. roleSet {projectId, title} (register as worker); statusSet {status: working|waiting|blocked|review|done, waitingOn?, progress?: [{text, state: todo|doing|done}]}; send {to: thread id|coordinator|person, text, cites?: [person message ids], reason?: progress|result|blocker|question (to the person; progress counts against the reply budget)}; relay {messageId, to, note?} (coordinator only); queueJoin {resourceId, units?, note?} (you get a turn message; keep working meanwhile); release {resourceId}; renew {resourceId}; queueOrder {resourceId, order: [thread ids]} (coordinator only); decisionAsk {question, options: [{label, consequence}] (2-4), recommended, reason?, reversible}; ruleSuggest {text, quote?}; memoryWrite {projectId, name (slug), description, body}.",
+                "description": "Act for your own thread. roleSet {projectId, title} (register as worker); statusSet {status: working|waiting|blocked|review|done, waitingOn?, progress?: [{text, state: todo|doing|done}]}; send {to: thread id|coordinator|person, text, cites?: [person message ids], reason?: progress|result|blocker|question (to the person; progress counts against the reply budget)}; relay {messageId, to, note?} (coordinator only); queueJoin {resourceId, units?, note?, class?: agent|automation} (you get a turn message; keep working meanwhile; the person always goes first and may take the resource back: then stop at once); queueLeave {resourceId}; release {resourceId, leaseId?}; renew {resourceId, leaseId?}; queueOrder {resourceId, order: [thread ids]} (coordinator only); decisionAsk {question, options: [{label, consequence}] (2-4), recommended, reason?, reversible}; ruleSuggest {text, quote?}; memoryWrite {projectId, name (slug), description, body}.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -659,6 +669,42 @@ fn coord_tool(store: &DevelopStore, cstore: &CoordStore, thread: &str, name: &st
     }
 }
 
+/// The queue view as plain text, one line per holder and waiter. All names in it passed the store's text check, so
+/// they hold no control characters (CWE-150).
+fn queue_text(v: &Value) -> String {
+    let s = |x: &Value, k: &str| x[k].as_str().unwrap_or("").to_string();
+    let mins = |x: &Value| match x.as_u64().unwrap_or(0) {
+        n if n < 60 => format!("{n} s"),
+        n => format!("{} min", n / 60),
+    };
+    let list = |x: &Value| x.as_array().cloned().unwrap_or_default();
+    let mut out = String::new();
+    for r in list(&v["resources"]) {
+        out.push_str(&format!(
+            "{} {}: {}/{} units in use{}{}\n",
+            s(&r, "id"),
+            s(&r, "name"),
+            r["used"],
+            r["capacity"],
+            if r["paused"] == true { ", STOPPED by the person" } else { "" },
+            if r["takeover"] == true { ", take-over on" } else { "" }
+        ));
+        for h in list(&r["holders"]) {
+            out.push_str(&format!("  holds  {} {} [{}] {} unit(s), {} left {}\n", s(&h, "threadId"), s(&h, "title"), s(&h, "class"), h["units"], mins(&h["leftSecs"]), s(&h, "note")));
+        }
+        for w in list(&r["waiters"]) {
+            out.push_str(&format!("  {:>5}  {} {} [{}] {} unit(s), waiting {}{} {}\n", w["position"], s(&w, "threadId"), s(&w, "title"), s(&w, "class"), w["units"], mins(&w["waitedSecs"]), if w["movedAside"] == true { ", moved aside" } else { "" }, s(&w, "note")));
+        }
+        for m in list(&r["movedAside"]) {
+            out.push_str(&format!("  moved aside {} time(s): {}\n", m["times"], s(&m, "threadId")));
+        }
+    }
+    if out.is_empty() {
+        out.push_str("No shared resources in this project.\n");
+    }
+    out
+}
+
 /// `nexus-develop coord ...` as the person.
 fn coord_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str], thread: Option<&str>) -> ExitCode {
     let flag = |name: &str| more.iter().position(|a| *a == name).and_then(|i| more.get(i + 1)).map(|s| s.to_string());
@@ -705,6 +751,53 @@ fn coord_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str], thread: O
                     ExitCode::from(1)
                 }
             }
+        }
+        ["queue", rest @ ..] => {
+            // SHP-17: read-only watcher view; the flags are checked one by one so a typo is never ignored.
+            let (mut project, mut resource, mut as_json) = (None, None, false);
+            let mut it = rest.iter();
+            while let Some(a) = it.next() {
+                let slot = match *a {
+                    "--json" => {
+                        as_json = true;
+                        continue;
+                    }
+                    "--project" => &mut project,
+                    "--resource" => &mut resource,
+                    other => {
+                        eprintln!("nexus-develop: coord queue does not take {}", other.escape_debug().take(60).collect::<String>());
+                        return ExitCode::from(2);
+                    }
+                };
+                match it.next().filter(|v| develop::is_id(v)) {
+                    Some(v) => *slot = Some(v.to_string()),
+                    None => {
+                        eprintln!("nexus-develop: {a} needs an id such as pj_0123456789abcdef or rs_0123456789abcdef");
+                        return ExitCode::from(2);
+                    }
+                }
+            }
+            let Some(project) = project else {
+                eprintln!("nexus-develop: coord queue needs --project ID");
+                return ExitCode::from(2);
+            };
+            let v = match cstore.load() {
+                Ok(c) => coord::queue_view(&c, &project, resource.as_deref(), develop::now_ms()),
+                Err(e) => {
+                    eprintln!("nexus-develop: {e}");
+                    return ExitCode::from(1);
+                }
+            };
+            if resource.is_some() && v["resources"].as_array().is_none_or(Vec::is_empty) {
+                eprintln!("nexus-develop: Unknown resource.");
+                return ExitCode::from(1);
+            }
+            if as_json {
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            } else {
+                print!("{}", queue_text(&v));
+            }
+            ExitCode::SUCCESS
         }
         ["context", ..] => {
             let Some(t) = thread else {
@@ -783,7 +876,7 @@ fn coord_cmd(store: &DevelopStore, cstore: &CoordStore, more: &[&str], thread: O
     }
 }
 
-fn mcp(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>) -> ExitCode {
+fn mcp(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>, automation: bool) -> ExitCode {
     let stdin = io::stdin();
     let mut input = stdin.lock();
     let mut out = io::stdout().lock();
@@ -816,7 +909,14 @@ fn mcp(store: &DevelopStore, cstore: &CoordStore, thread: Option<&str>) -> ExitC
             continue;
         }
         let answer = match serde_json::from_str::<Value>(text.trim()) {
-            Ok(msg) => handle(store, cstore, thread, &msg),
+            Ok(mut msg) => {
+                if automation && msg["params"]["name"] == "coord_act" && msg["params"]["arguments"]["action"] == "queueJoin" {
+                    if let Some(p) = msg["params"]["arguments"]["payload"].as_object_mut() {
+                        p.insert("class".into(), json!("automation"));
+                    }
+                }
+                handle(store, cstore, thread, &msg)
+            }
             Err(_) => Some(rpc_error(&Value::Null, -32700, "Parse error.")),
         };
         if let Some(a) = answer {
@@ -1136,6 +1236,8 @@ fn runner_cmd(cstore: &CoordStore, root: &std::path::Path, more: &[&str]) -> Exi
     }
     let mut r = Runner::new(list);
     r.show_answer = more.contains(&"--show-answer");
+    // SHP-11: turns that die half-way are held for review (nexus sessions held).
+    r.journal = Some(claude_rust_core::turn_journal::TurnStore::new(root));
     let paid = guards_cli::budget_for_develop(opt("--budget").as_deref(), &root.join("develop")).and_then(|purse| {
         with_budget(&mut m, purse.as_ref(), "runner", max_tokens as u64, |m| {
             if more.contains(&"--once") {

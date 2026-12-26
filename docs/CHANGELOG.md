@@ -96,6 +96,55 @@ Run: [`2026-12-26_145558Z_runtime_d87a3c4`](../HistoryTest/runs/2026-12-26_14555
 
 Run: [`2026-12-26_142219Z_claude-rust_cd9490f`](../HistoryTest/runs/2026-12-26_142219Z_claude-rust_cd9490f/RUN.md) (pass, Linux).
 
+## 2026-12-26 - A turn that a crash interrupts is held for you and never sent twice by itself (SHP-11)
+
+### Added
+- A journal of turns ([page](features/durable-turns.md)): each model call, command and changing tool call of a `nexus` run,
+  a scheduled run or a background thread is written down before it is sent.
+- `nexus sessions held`, `nexus sessions resend ID` and `nexus sessions drop ID`.
+- **Develop › Agents & swarm**: the card "Held for review" with "Send again" and "Drop".
+
+### Changed
+- `nexus --resume ID` stops while the session holds a turn, or while another program uses the session.
+- A new session is saved before its first question, so a run that dies in it can go on.
+
+### Fixed
+- `nexus schedule`: a run that died was started again by the next tick. The next time is now saved before the run.
+- `nexus-develop runner`: messages of a turn that failed were lost without a word. The turn is now held.
+- Evidence: `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
+
+## 2026-12-26 - See your tests live beside the command that runs them (SHP-8)
+
+### Added
+- `nexus rail run -- COMMAND ARGS...` ([page](features/test-rail.md)): runs your test command unchanged and reads the tests
+  out of its output: cargo, go, pytest, `node --test`, vitest and jest. The exit code is the command's own. Other commands
+  run too. `nexus rail list` and `nexus rail show [ID]` show the last 20 runs.
+- **Develop**: the chat side panel "Test rail" shows the running tests, failures with their reasons first.
+
+### Security
+- Only you can start a rail. An agent's command cannot, and it now carries the environment variable `NEXUS_AGENT_RUN=1`.
+- Evidence: `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
+
+## 2026-12-26 - Person first on shared resources: take over, stop everyone, resume (SHP-17)
+
+### Added
+- Shared resources (such as your PC) serve you first, then agents, then automation
+  ([page](features/coordinator-workflows.md)). Background runner turns are always automation, and so are MCP sessions
+  started with `--class=automation`.
+- **Develop › Coordinator**: the buttons "I need it now", "I am done with it", "Stop everyone" and "Resume", and the
+  switch "Take over at once" on each resource. With the switch on, automation and then the newest agent stop holding the
+  resource at once, are told so, and wait at the front of their class.
+- `nexus-develop coord queue --project ID [--resource ID] [--json]`: who holds, who waits, class, time left (read only),
+  and the actions `resourceSet`, `resourceStop` and `resourceResume` ([store](files/coord-store.md)).
+
+### Changed
+- A lighter job may go ahead of a waiting heavy one only when both have the same class.
+- When a waiter leaves the queue, the others get what fits now (before, they waited for the next release).
+
+### Fixed
+- "Fair" order: a lease that ran out counts only up to its end, not up to the moment someone opened the store again.
+- Evidence: `HistoryTest/runs/2026-12-26_144404Z_engine-lease-rail-turns_ce6bca4`.
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added
