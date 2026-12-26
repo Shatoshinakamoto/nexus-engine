@@ -19,9 +19,9 @@
 // Security controls:
 //   - `UNX-SR-24` / `UNX-SEC-19`: cleared environment, argument vector (no
 //     shell), isolation profile `IsolationTarget::GpuHelper` (no network
-//     syscalls, no-new-privs, die-with-parent, CPU and descriptor limits);
-//     refused before any spawn where the profile cannot be enforced (CWE-250,
-//     CWE-636).
+//     syscalls, no-new-privs, die-with-parent, CPU and descriptor limits) and
+//     at most 16 GiB of address space (`CLONE_RLIMITS`, CWE-770); refused
+//     before any spawn where the profile cannot be enforced (CWE-250, CWE-636).
 //   - CWE-78 / CWE-22: every path on the command line is one the runtime made
 //     (scratch folder, models folder scan); nothing comes from the request.
 //   - CWE-502: the weights folder must hold the safetensors files and a
@@ -55,6 +55,11 @@ pub const MAX_REFERENCE_SECS: f64 = 60.0;
 pub const MAX_WAV_BYTES: u64 = 64 * 1024 * 1024;
 /// Wall-clock limit for one conversion (model load included).
 pub const TIMEOUT: Duration = Duration::from_secs(300);
+/// Limit of the voice clone worker on top of the isolation profile: 16 GiB of address space (`resource, cur, max`; 9
+/// is RLIMIT_AS on Linux). The worker computes on the processor with about 1.3 GB of weights; PyTorch reserves much
+/// more address space than it uses, so the limit is wide and only stops a broken or hostile worker from taking the
+/// memory of the computer.
+pub const CLONE_RLIMITS: &[(i32, u64, u64)] = &[(9, 16 << 30, 16 << 30)];
 
 /// An installed worker and weights folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -179,7 +184,9 @@ fn run_worker(w: &CloneWorker, scratch: &Path) -> Result<Vec<u8>, String> {
     {
         use std::os::unix::process::CommandExt;
         // SECURITY: the seccomp program is built before the fork; the child only makes syscalls.
-        let plan = crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::GpuHelper);
+        // The profile has no memory limit of its own, so the worker gets one here (CWE-770).
+        let plan = crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::GpuHelper)
+            .with_extra_rlimits(CLONE_RLIMITS);
         // SAFETY: the closure only calls async-signal-safe syscalls on data it owns; a failure fails the spawn.
         unsafe {
             cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
@@ -303,6 +310,37 @@ mod tests {
                 .unwrap_or(0),
             0
         );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The worker really runs under its memory limit: a script takes its place and writes down the limit it sees.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[test]
+    fn the_worker_runs_with_a_memory_limit() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = dir("limit");
+        let bin = d.join("worker.sh");
+        std::fs::write(&bin, "#!/bin/sh\nulimit -v > \"$2/limit\"\n").unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let cw = CloneWorker {
+            bin,
+            weights: d.clone(),
+        };
+        // A child that another test forks in this moment can still hold the new script open for writing; the kernel
+        // then refuses to start it ("text file busy"), so a failed start is tried again for a short time.
+        let mut result = convert(&cw, &d, &wav(), &wav());
+        for _ in 0..40 {
+            if result != Err("worker-start-failed".to_string()) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+            result = convert(&cw, &d, &wav(), &wav());
+        }
+        // The script makes no audio, which is reported as such.
+        assert_eq!(result.unwrap_err(), "worker-produced-no-audio");
+        let seen = std::fs::read_to_string(d.join("limit")).unwrap();
+        // `ulimit -v` counts in KiB.
+        assert_eq!(seen.trim(), (CLONE_RLIMITS[0].1 / 1024).to_string());
         let _ = std::fs::remove_dir_all(&d);
     }
 

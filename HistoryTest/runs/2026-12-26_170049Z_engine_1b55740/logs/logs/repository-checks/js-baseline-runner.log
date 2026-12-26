@@ -1,0 +1,66 @@
+
+> @nexus-engine/baseline-runner@0.1.0 test
+> npx tsx --test tests/baseline-runner.test.ts
+
+TAP version 13
+# (node:27245) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Benchmark MCP Tool Catalogue (F-02)
+    # Subtest: should define exactly 20 realistic MCP tools with complete schemas
+    ok 1 - should define exactly 20 realistic MCP tools with complete schemas
+      ---
+      duration_ms: 0.570008
+      type: 'test'
+      ...
+    # Subtest: should calculate realistic token estimates
+    ok 2 - should calculate realistic token estimates
+      ---
+      duration_ms: 0.130103
+      type: 'test'
+      ...
+    1..2
+ok 1 - Benchmark MCP Tool Catalogue (F-02)
+  ---
+  duration_ms: 1.416555
+  type: 'suite'
+  ...
+# Subtest: Comparative Baseline Verification (F-02)
+    # Subtest: rejects live mode instead of returning synthetic performance
+    ok 1 - rejects live mode instead of returning synthetic performance
+      ---
+      duration_ms: 0.824566
+      type: 'test'
+      ...
+    # Subtest: CLI live mode exits nonzero and preserves an existing output file
+    ok 2 - CLI live mode exits nonzero and preserves an existing output file
+      ---
+      duration_ms: 3173.726591
+      type: 'test'
+      ...
+    # Subtest: should run multi-step benchmark and pass all verification constraints
+    ok 3 - should run multi-step benchmark and pass all verification constraints
+      ---
+      duration_ms: 143.215617
+      type: 'test'
+      ...
+    # Subtest: CLI mock mode creates nested parent directories and writes output atomically
+    ok 4 - CLI mock mode creates nested parent directories and writes output atomically
+      ---
+      duration_ms: 1403.656501
+      type: 'test'
+      ...
+    1..4
+ok 2 - Comparative Baseline Verification (F-02)
+  ---
+  duration_ms: 4721.758512
+  type: 'suite'
+  ...
+1..2
+# tests 6
+# suites 2
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6541.937222

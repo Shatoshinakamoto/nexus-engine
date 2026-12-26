@@ -10,6 +10,8 @@
 //          episodic concepts) do not depend on it, so the KV prefix and `prefix_hash` stay
 //          identical across budgets (CAP-413 stays intact).
 //
+// Status: called by tests only. The proxy packs with the fixed size of the setting `working_memory_max_words`.
+//
 // Inputs:  query and working-memory text (untrusted).
 // Outputs: complexity score, budget (words, tokens), a retuned packer.
 // Security controls:

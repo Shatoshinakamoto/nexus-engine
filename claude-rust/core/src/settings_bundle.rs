@@ -27,6 +27,8 @@
 //!    never replaces an existing secret without saying so in the plan (CWE-862, CWE-1188).
 //!  - What the redacted profile took out of the desktop settings is never written over the receiver's own value
 //!    ([`next_config`]): a placeholder is not a program path or a folder (CWE-20).
+//!  - Start options that fit only one computer ([`COMPUTER_OPTIONS`]) are neither exported nor imported, so a file
+//!    from elsewhere cannot stop the receiver's runtime from starting (CWE-20, NIST SI-10).
 //!  - Imported text that steers models (instructions, rules, memory) is shown in the plan so the person sees what
 //!    future threads will be told (persistent prompt-injection risk, OWASP LLM01).
 //!
@@ -380,6 +382,14 @@ pub fn build(src: &Sources, opts: &ExportOptions) -> Result<Value, String> {
     if want("desktopConfig") {
         if let Some(cfg) = &src.desktop_config {
             let mut c = cfg.clone();
+            // In both profiles: these options would not fit the computer that imports the file.
+            if let Some(args) = runtime_args_mut(&mut c) {
+                let (travel, stay) = split_args(args);
+                if !stay.is_empty() {
+                    notes.push(format!("not in the file, because they fit only this computer: {}", option_names(&stay)));
+                }
+                *args = travel;
+            }
             if redacted {
                 // Machine-specific places: model folders and the engine database.
                 if let Some(o) = c.as_object_mut() {
@@ -1221,8 +1231,64 @@ fn drop_hidden(v: &mut Map<String, Value>, path: &str, out: &mut Vec<String>) {
     }
 }
 
+/// Start options of the runtime that fit only the computer where they were set: its processor, its memory and its own
+/// measurements. No runtime ever had `--gpu-share-pct` and `--max-concurrent-models`, and one that gets them stops at
+/// the start; older settings files hold them.
+pub const COMPUTER_OPTIONS: [&str; 6] = [
+    "--cpu-threads",
+    "--ram-budget-mb",
+    "--gpu-share-pct",
+    "--max-concurrent-models",
+    "--bench-pick-key",
+    "--bench-pick-results",
+];
+
+/// The runtime's extra arguments inside desktop settings.
+fn runtime_args_mut(config: &mut Value) -> Option<&mut Vec<Value>> {
+    config.pointer_mut("/services/runtime/args").and_then(Value::as_array_mut)
+}
+
+/// Splits the runtime's extra arguments into those that may travel and the [`COMPUTER_OPTIONS`] with their values,
+/// each part in its old order.
+fn split_args(args: &[Value]) -> (Vec<Value>, Vec<Value>) {
+    let (mut travel, mut stay) = (Vec::new(), Vec::new());
+    let mut it = args.iter().peekable();
+    while let Some(a) = it.next() {
+        let text = a.as_str().unwrap_or("");
+        let name = text.split('=').next().unwrap_or(text);
+        if !COMPUTER_OPTIONS.contains(&name) {
+            travel.push(a.clone());
+            continue;
+        }
+        stay.push(a.clone());
+        if name == text {
+            // The value is the next item, unless that is another option.
+            stay.extend(it.next_if(|v| v.as_str().is_some_and(|s| !s.starts_with("--"))).cloned());
+        }
+    }
+    (travel, stay)
+}
+
+/// The names of the [`COMPUTER_OPTIONS`] in `args`, without their values (one of them is a folder of its computer).
+fn option_names(args: &[Value]) -> String {
+    let names: Vec<&str> = COMPUTER_OPTIONS
+        .into_iter()
+        .filter(|o| args.iter().filter_map(Value::as_str).any(|a| a.split('=').next() == Some(*o)))
+        .collect();
+    names.join(", ")
+}
+
+/// The start options in a file that an import ignores, for the plan; None when the file has none.
+/// @param bundle a checked bundle. @returns names from [`COMPUTER_OPTIONS`], never text of the file (CWE-451).
+pub fn ignored_options(bundle: &Value) -> Option<String> {
+    let args = bundle.pointer("/sections/desktopConfig/services/runtime/args")?.as_array()?;
+    let names = option_names(&split_args(args).1);
+    (!names.is_empty()).then_some(names)
+}
+
 /// The desktop settings an import would save, before validation: the incoming ones merged over the current ones.
 /// For a redacted file the values that the redaction took away are left out, so the receiver keeps its own.
+/// [`COMPUTER_OPTIONS`] of the file are ignored, and the receiver's own ones stay.
 /// @param current this computer's settings. @param bundle a checked bundle.
 /// @returns the merged settings (`current` when the file has none) and the paths that were left out.
 pub fn next_config(current: &Value, bundle: &Value) -> (Value, Vec<String>) {
@@ -1235,6 +1301,13 @@ pub fn next_config(current: &Value, bundle: &Value) -> (Value, Vec<String>) {
         if let Some(o) = incoming.as_object_mut() {
             drop_hidden(o, "", &mut hidden);
         }
+    }
+    if let Some(args) = runtime_args_mut(&mut incoming) {
+        let mine = current.pointer("/services/runtime/args").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        let travel = split_args(args).0;
+        let (my_travel, my_own) = split_args(mine);
+        // The same options in the same order keep this computer's list as it is, so the plan shows no change.
+        *args = if travel == my_travel { mine.to_vec() } else { travel.into_iter().chain(my_own).collect() };
     }
     (merge_config(current, &incoming), hidden)
 }
@@ -1527,12 +1600,14 @@ mod tests {
         apply_board(&mut fresh, &b, 5.0).unwrap();
         assert!(fresh.projects[0].instructions.contains("<email>"));
         // A connector whose command or folders were hidden keeps yours, whole.
+        // The folder is absolute on the system the test runs on; a connector with another folder is not loaded at all.
+        let notes = crate::fsutil::test_os::abs("/srv/notes");
         let own = json!({ "v": 1, "items": [
-            { "id": "stdio-mem", "name": "Memory", "argv": ["mem"], "folders": ["/srv/notes"] }
+            { "id": "stdio-mem", "name": "Memory", "argv": ["mem"], "folders": [notes] }
         ] });
         let (v, done) = merge_local_connectors(&own, &b);
         assert_eq!(v["items"][0]["argv"], json!(["mem"]), "{done:?}");
-        assert_eq!(v["items"][0]["folders"], json!(["/srv/notes"]));
+        assert_eq!(v["items"][0]["folders"], json!([notes]));
         assert!(done[0].starts_with("skipped local connector Memory: "), "{done:?}");
     }
 
@@ -1640,6 +1715,42 @@ mod tests {
             merge_config(&cur, &inc),
             json!({ "a": { "x": 1, "y": 3 }, "b": [2, 3] })
         );
+    }
+
+    /// Fault found 2026-12-26: an export carried start options of its computer, among them two that no runtime has, and
+    /// the runtime of the computer that imported them did not start.
+    #[test]
+    fn start_options_of_one_computer_stay_on_it() {
+        let config = |args: Value| json!({ "services": { "runtime": { "args": args } } });
+        let mut src = sources();
+        src.desktop_config = Some(config(json!([
+            "--cpu-threads", "8", "--max-sessions", "4", "--gpu-share-pct=50", "--max-concurrent-models",
+            "--enable-p2p-control", "--bench-pick-results", "/home/alice/results"
+        ])));
+        for profile in [Profile::Full, Profile::Redacted] {
+            let b = build(&src, &opts(profile)).unwrap();
+            assert_eq!(
+                b["sections"]["desktopConfig"]["services"]["runtime"]["args"],
+                json!(["--max-sessions", "4", "--enable-p2p-control"])
+            );
+            let notes = b["notes"].to_string();
+            assert!(notes.contains("--cpu-threads, --gpu-share-pct, --max-concurrent-models, --bench-pick-results"), "{notes}");
+            assert!(!b.to_string().contains("alice/results"));
+            assert_eq!(ignored_options(&b), None);
+        }
+        // A file made by an older version still holds them: they are ignored and named, and the receiver's own stay.
+        let old = json!({ "profile": "full", "sections": {
+            "desktopConfig": config(json!(["--cpu-threads", "64", "--max-sessions", "2", "--gpu-share-pct", "50"]))
+        } });
+        assert_eq!(ignored_options(&old).as_deref(), Some("--cpu-threads, --gpu-share-pct"));
+        let next = |mine: Value| next_config(&config(mine), &old).0["services"]["runtime"]["args"].clone();
+        assert_eq!(next(json!(["--cpu-threads", "4"])), json!(["--max-sessions", "2", "--cpu-threads", "4"]));
+        assert_eq!(next(json!([])), json!(["--max-sessions", "2"]));
+        // The same options with this computer's own ones in between: nothing moves.
+        let same = json!(["--cpu-threads", "4", "--max-sessions", "2"]);
+        assert_eq!(next(same.clone()), same);
+        // An entry that is no text is kept, so the settings check refuses it by name.
+        assert_eq!(split_args(&[json!("--cpu-threads"), json!(3)]).0, [json!(3)]);
     }
 
     #[test]

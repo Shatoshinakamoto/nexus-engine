@@ -6,7 +6,9 @@ Read by `nexus-runtime serve` (the network training loop), `GET/POST /v1/nexus/n
 ## Location, format and reload
 
 - **Location:** `NEXUS_NETWORK_TRAINING` when set, otherwise `network-training.json` next to the growth limits file in
-  the per-user NEXUS configuration folder. The command takes `--policy FILE`.
+  the per-user NEXUS configuration folder. The command takes `--policy FILE`. **Setting `NEXUS_GROWTH_LIMITS` moves
+  this file too**: it is then looked for in the folder of the file you named
+  ([details](growth-limits.md#files-that-move-with-it)).
 - **Format:** JSON. Unknown keys are refused. A missing file means nothing is enabled. At most 256 KiB, regular file
   only.
 - **Reload:** the serve loop reads it again on every tick, so changes apply within `NEXUS_NETWORK_TRAINING_TICK_SECONDS`
@@ -22,7 +24,7 @@ Read by `nexus-runtime serve` (the network training loop), `GET/POST /v1/nexus/n
 | `max_dp_epsilon_milli` | int | 8000 | 100-100000 | no | Largest accepted ε × 1000. 8000 matches the design's budget; lower is stricter. |
 | `max_rel_norm_milli` | int | 50 | 1-500 | no | Network norm cap (‖ΔW‖ / ‖W‖ × 1000). 50 = 5 %. Raising it lets single updates move the model further. |
 | `method` | string | `trimmed-mean` | `trimmed-mean`, `median`, `multi-krum` | no | Robust combination of a round. |
-| `trim_milli` | int | 200 | 0-499 | no | Share trimmed from each end per coordinate (`trimmed-mean`). |
+| `trim_milli` | int | 200 | 0-499 | no | Share of the updates trimmed from each end per coordinate (`trimmed-mean`). The number is rounded down, but from three updates on at least one update is trimmed from each end, unless this key is 0. |
 | `krum_f` | int | 1 | needs `2f + 3 ≤` updates | no | Bad updates Multi-Krum assumes. |
 | `rank` | int | 8 | 1-64 | no | Rank of merged rounds. |
 | `min_updates` | int | 3 | 3-256 | no | Fewest checked updates for a round. Larger values resist poisoning better. |
@@ -31,7 +33,8 @@ Read by `nexus-runtime serve` (the network training loop), `GET/POST /v1/nexus/n
 | `trusted_signers` | array of strings or null | null | at most 1024, each 64 lowercase hex | no | Trusted-signers mode: only these Ed25519 public keys are accepted. |
 | `max_update_mib` | int | 256 | 1-256 | no | Largest accepted blob. |
 | `max_new_signers` | int | 3 | `min_updates`-256 | no | Sybil control (NT-10). Most signers this node does not know yet that one round admits. New signers also hold at most twice this many inbox places. Rounds admit only as many new signers as they need to reach `min_updates`; once that many established signers take part, new ones stay a strict minority. Lower is safer; it cannot go below `min_updates`, or a new network could never hold its first round. |
-| `require_pq` | bool | false | true/false | no | NTI-91 (2026-12-12). Refuse received updates without an ML-DSA-65 post-quantum signature (format v1, refusal `pq_required`). **Secure value: true** once every peer you train with signs v2 (NEXUS from 2026-12-12 does by default); false keeps older peers working. NIST SC-13, FIPS 204. |
+| `require_pq` | bool | false | true/false | no | NTI-91 (2026-12-12). Refuse received updates without an ML-DSA-65 post-quantum signature (format v1, refusal `pq_required`). **Secure value: true** once every peer you train with signs v2. The `update` command signs v2 since 2026-12-12; training jobs of the runtime, passive training and signing in the desktop do so since 2026-12-26, so `true` refuses the update files they made before. false keeps older peers working. NIST SC-13, FIPS 204. |
+| `trusted_pq_keys` | array of strings, may be left out | not set | at most 1024, each 64 lowercase hex | no | Since 2026-12-26. Only updates signed with one of these ML-DSA-65 keys are accepted (refusal `peer_not_trusted`); it implies `require_pq`, which alone accepts the second signature of any key. Each value is the SHA-256 of a signer's public key, printed as `pq_key_sha256` by `nexus-runtime update inspect`. **Secure value:** list the keys of your signers when you also use `trusted_signers`; an empty list accepts nobody. Versions before 2026-12-26 refuse a file that has this key. CWE-347, NIST IA-3. |
 | `established_hours` | int | 24 | 0-8760 | no | Sybil control (NT-10). Hours after a signer's first counted round before it counts as established. It must also have been counted more often than left out. Larger values slow down a patient attacker. 0 is for labs only. Trusted signers are always established. |
 
 ### `models[]`

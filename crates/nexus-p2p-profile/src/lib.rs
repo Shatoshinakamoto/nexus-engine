@@ -159,7 +159,7 @@ pub fn check_bind(host: &str, profile_on: bool) -> Result<(), String> {
         Ok(())
     } else {
         Err(
-            "nexus-proxy binds only to loopback unless --profile p2p-ai is on with a token file"
+            "this server binds only to loopback unless --profile p2p-ai is on with a token file"
                 .into(),
         )
     }

@@ -9,15 +9,18 @@
 //         settings file `<models_dir>/direct-load.json` and `NEXUS_DIRECT_*` environment variables.
 // Outputs: `NexusFile`s built by `nexus_ollama::direct`; listings of loadable models (names, sizes, kinds; no
 //          absolute paths).
-// Trust boundaries: HTTP model names never become paths: a name resolves only to an entry found by listing the
-//                   models folder or the Ollama / LM Studio stores (CWE-22, CWE-73). Every model file is untrusted
-//                   and parsed by the bounds-checked readers in `nexus-ollama`.
+// Trust boundaries: HTTP model names never become paths: a name (or a path a client sends as a name) is only
+//                   compared, as text, with the entries that the runtime listed itself (CWE-22, CWE-73). Every
+//                   model file is untrusted and parsed by the bounds-checked readers in `nexus-ollama`.
 // Security controls:
 //   - CWE-22 / CWE-73: name -> source only through listings; folder entries canonicalised inside the models dir.
+//   - CWE-203 / CWE-918: text of a client never reaches the file system, and every refusal reads the same, so a
+//     caller learns nothing about other files and cannot make the runtime contact another computer.
 //   - CWE-400: optional RAM cap for transcoded tensors; listings capped at `MAX_LISTED`.
-//   - CWE-20: settings parsed strictly (`deny_unknown_fields`), policy allow-listed.
+//   - CWE-20: settings parsed strictly (`deny_unknown_fields`), policy allow-listed, network folders refused.
 //   - CWE-306: changing the setting is a management route (see `server.rs` `MANAGEMENT_PREFIXES`).
-//   - CWE-200 / CWE-532: listings and messages carry names and sizes, never absolute paths.
+//   - CWE-200 / CWE-532: listings and messages carry names and sizes, never absolute paths. Only the setting
+//     itself names the extra folders; reading it is a management route too (`MANAGEMENT_READ_EXACT`).
 // Dependencies: `nexus-ollama` (readers, direct loader, store listings), `serde`.
 // =============================================================================
 
@@ -61,7 +64,8 @@ pub struct DirectLoadSettings {
     /// mtime, recorded as the source digest) or `verify` (re-read on every load and compared with `<file>.sha256`).
     #[serde(default)]
     pub identity: crate::direct_identity::IdentityMode,
-    /// NED-03: user-configured allow-listed model directories (at most 8, each absolute without `..`).
+    /// NED-03: user-configured allow-listed model directories (at most 8, each absolute without `..`, no network
+    /// folder).
     #[serde(default)]
     pub extra_dirs: Vec<String>,
 }
@@ -88,9 +92,17 @@ impl Default for DirectLoadSettings {
     }
 }
 
+/// True when `path` starts with two slashes or backslashes: a network folder (`\\host\share`, `//host/share`) or a
+/// Windows device path (`\\?\`, `\\.\`). Decided on the text alone, the same way on every system.
+pub(crate) fn is_network_path(path: &str) -> bool {
+    let mut first = path.trim_start().chars();
+    let slash = |c: Option<char>| matches!(c, Some('/' | '\\'));
+    slash(first.next()) && slash(first.next())
+}
+
 impl DirectLoadSettings {
     /// Checks the values (CWE-20, CWE-22): transcode must be `q8_0`, `q4_0` or `f16`; cap >= 1 MiB;
-    /// `extra_dirs` has at most 8 absolute paths without `..` or NUL bytes.
+    /// `extra_dirs` has at most 8 absolute paths without `..` or NUL bytes, none of them a network folder.
     pub fn validate(&self) -> std::result::Result<(), String> {
         self.policy()?;
         if self.max_transcoded_mb == Some(0) {
@@ -101,6 +113,13 @@ impl DirectLoadSettings {
         }
         for d in &self.extra_dirs {
             let trimmed = d.trim();
+            // SECURITY: checked before anything opens the folder. Windows signs in to a file server by itself, so a
+            // network folder would send the person's sign-in answer to a computer named in the setting (CWE-918).
+            if is_network_path(trimmed) {
+                return Err(format!(
+                    "extra_dirs entry '{trimmed}' is a network folder; only folders on this computer can be used"
+                ));
+            }
             let p = Path::new(trimmed);
             if trimmed.is_empty()
                 || trimmed.contains('\0')
@@ -142,8 +161,8 @@ impl DirectLoadSettings {
         }
     }
 
-    /// Settings from `NEXUS_DIRECT_LOAD` (`0`/`off`/`false` turns it off), `NEXUS_DIRECT_TRANSCODE` and
-    /// `NEXUS_DIRECT_MAX_RAM_MB`, over the defaults. Invalid values are ignored with a warning.
+    /// Settings from `NEXUS_DIRECT_LOAD` (on by default; `0`, `off`, `false` or `no` turns it off),
+    /// `NEXUS_DIRECT_TRANSCODE` and `NEXUS_DIRECT_MAX_RAM_MB`, over the defaults. Invalid values are ignored with a warning.
     pub fn from_env() -> Self {
         let mut s = Self::default();
         if let Ok(v) = std::env::var("NEXUS_DIRECT_LOAD") {
@@ -198,6 +217,19 @@ pub fn set_settings(next: DirectLoadSettings) -> std::result::Result<(), String>
     Ok(())
 }
 
+/// The saved setting in `bytes`, and whether network folders were left out of it. `None` when it is not valid
+/// settings JSON.
+///
+/// A network folder that an older version saved is left out here, so that the person's other choices stay in force
+/// instead of the whole file being ignored.
+fn parse_saved(bytes: &[u8]) -> Option<(DirectLoadSettings, bool)> {
+    let mut s = serde_json::from_slice::<DirectLoadSettings>(bytes).ok()?;
+    let saved = s.extra_dirs.len();
+    s.extra_dirs.retain(|d| !is_network_path(d));
+    let dropped = s.extra_dirs.len() != saved;
+    Some((s, dropped))
+}
+
 /// Reads `<models_dir>/direct-load.json` when present and makes it the current setting. A malformed file is
 /// reported and ignored (the environment/defaults stay in force: fail safe, not silently on a wrong value).
 pub fn load_settings_file(models_dir: &Path) {
@@ -209,11 +241,13 @@ pub fn load_settings_file(models_dir: &Path) {
         eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored (not a small regular file)");
         return;
     }
-    match std::fs::read(&path)
-        .ok()
-        .and_then(|b| serde_json::from_slice::<DirectLoadSettings>(&b).ok())
-    {
-        Some(s) => {
+    match std::fs::read(&path).ok().and_then(|b| parse_saved(&b)) {
+        Some((s, dropped)) => {
+            if dropped {
+                eprintln!(
+                    "[nexus-runtime] warning: network folders in {SETTINGS_FILE} are ignored"
+                );
+            }
             if let Err(e) = set_settings(s) {
                 eprintln!("[nexus-runtime] warning: {SETTINGS_FILE} ignored: {e}");
             }
@@ -290,8 +324,9 @@ pub fn slug(prefix: &str, reference: &str) -> String {
     out.chars().take(128).collect()
 }
 
-/// Every model that can be loaded directly: `.gguf` files and safetensors folders directly inside `models_dir`,
-/// then installed Ollama and LM Studio models (when the setting lists them). Projector files are left out.
+/// Every model that can be loaded directly: `.gguf` files and safetensors folders in `models_dir` and up to two
+/// folder levels below it, then the extra folders and the Hugging Face cache when they are set up, then installed
+/// Ollama and LM Studio models (when the setting lists them). Projector files are left out.
 pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     let s = settings();
     let mut out = Vec::new();
@@ -299,8 +334,8 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
         return out;
     }
     scan_root(models_dir, models_dir, None, &mut out);
-    // NFL-5: extra folders (`NEXUS_DIRECT_DIRS`, path-list syntax) and the Hugging Face hub cache
-    // (`NEXUS_DIRECT_HF_CACHE=1`). Both are opt-in; each root has its own containment check.
+    // NFL-5, NED-03: extra folders (`NEXUS_DIRECT_DIRS`, path-list syntax, and the setting `extra_dirs`) and the
+    // Hugging Face hub cache (`NEXUS_DIRECT_HF_CACHE=1`). Both are opt-in; each root has its own containment check.
     for root in extra_roots() {
         scan_root(&root, &root, Some("dir"), &mut out);
     }
@@ -374,8 +409,9 @@ fn prefixed(prefix: Option<&str>, name: &str) -> String {
     }
 }
 
-/// Lists `.gguf` files and safetensors folders directly inside `dir`, keeping only entries that resolve inside
-/// `containment`. Shared by the models folder, `NEXUS_DIRECT_DIRS` folders and Hugging Face snapshots.
+/// Lists `.gguf` files and safetensors folders in `dir` and up to [`MAX_SUBFOLDER_DEPTH`] levels below it, keeping
+/// only entries that resolve inside `containment`. Shared by the models folder, the extra folders and Hugging Face
+/// snapshots.
 fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec<DirectModel>) {
     scan_dir(dir, containment, prefix, "", 0, out);
 }
@@ -581,62 +617,89 @@ pub fn extra_roots() -> Vec<PathBuf> {
     out
 }
 
-/// Resolves an incoming HTTP model identifier (which may be a safe server name, an Ollama/HF label like
-/// `granite4:3b`, or a path inside an allow-listed model folder) to a validated server model name (NED-02, NED-03).
+/// Longest model text that is compared with the listing (CWE-400). A model with a longer path is asked for by name.
+const MAX_MODEL_TEXT: usize = 4_096;
+
+/// The one refusal of [`resolve_model_request`].
+/// SECURITY: it never depends on why the text was refused and never repeats it (CWE-203, CWE-209).
+const MODEL_NOT_LISTED: &str = "no listed model has this name; use a name from GET /v1/models";
+
+/// Resolves the `model` text of an HTTP request to a server model name (NED-02, NED-03). A client can send
 ///
-/// Security (CWE-22, CWE-59): NUL bytes and `..` traversal are always rejected; file paths are accepted only
-/// when they canonicalize inside `models_dir`, `extra_roots()`, `library_roots()`, or `hf_cache_root()` and
-/// match a discovered model entry.
+/// * a server name (`tiny-model`, `ollama--granite4--3b`, `tiny.nxm`), returned as it is; whether that model exists
+///   is decided later, when it is loaded,
+/// * the name a store uses (`granite4:3b`, `publisher/repo/file.gguf`), or
+/// * the path of a model that lies in one of the runtime's own model folders, written as the listing has it.
+///
+/// # Errors
+/// `Security` with one fixed text for everything else.
+///
+/// # Security
+/// The text is only compared with names and paths that the runtime listed itself. It is never opened, resolved or
+/// looked up on disk, so a caller cannot find out which files exist (CWE-22, CWE-203) and a network path is never
+/// contacted (CWE-73, CWE-918).
 pub fn resolve_model_request(models_dir: &Path, raw: &str) -> Result<String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Err(RuntimeError::Security(
-            "model name must not be empty".into(),
-        ));
+    let text = raw.trim();
+    if crate::server::validate_model_name(text).is_ok() {
+        return Ok(text.to_string());
     }
-    if trimmed.contains('\0')
-        || trimmed.contains("..")
-        || Path::new(trimmed)
-            .components()
-            .any(|c| matches!(c, std::path::Component::ParentDir))
+    // Text that can match nothing is refused before the folders are read (CWE-400).
+    let listed = if text.is_empty()
+        || text.len() > MAX_MODEL_TEXT
+        || text.contains('\0')
+        || text.contains("..")
     {
-        return Err(RuntimeError::Security(format!(
-            "rejected unsafe model name '{trimmed}' (path traversal forbidden)"
-        )));
+        None
+    } else {
+        find_listed(&list_direct_models(models_dir), text)
+    };
+    listed.ok_or_else(|| RuntimeError::Security(MODEL_NOT_LISTED.into()))
+}
+
+/// The server name of the entry of `listed` that `text` means: by the name its store uses, else by its path.
+///
+/// Security: only paths of `listed` are resolved on disk here, never `text` (CWE-22, CWE-73). Files inside the
+/// Ollama and LM Studio stores are named by their label only, so their folders cannot be guessed (CWE-200).
+fn find_listed(listed: &[DirectModel], text: &str) -> Option<String> {
+    if let Some(m) = listed.iter().find(|m| m.label == text) {
+        return Some(m.name.clone());
     }
-    if crate::server::validate_model_name(trimmed).is_ok() {
-        return Ok(trimmed.to_string());
+    if !text.contains(['/', '\\']) {
+        return None;
     }
-    let listed = list_direct_models(models_dir);
-    if let Some(m) = listed.iter().find(|m| m.label == trimmed) {
-        return Ok(m.name.clone());
+    let same = |p: &Path| {
+        p.to_str()
+            .is_some_and(|p| same_path_text(p, text, cfg!(windows)))
+    };
+    let in_folders = || {
+        listed.iter().filter(|m| {
+            matches!(
+                m.source,
+                DirectSource::Gguf | DirectSource::Safetensors | DirectSource::Nxdb
+            )
+        })
+    };
+    in_folders()
+        .find(|m| same(&m.path))
+        // The models folder can be given as a relative path or through a link; its real path names the model too.
+        .or_else(|| in_folders().find(|m| std::fs::canonicalize(&m.path).is_ok_and(|p| same(&p))))
+        .map(|m| m.name.clone())
+}
+
+/// True when two paths are written the same. On Windows a slash and a backslash, upper and lower case, and a path
+/// with or without the `\\?\` prefix count as the same. Compares text only.
+fn same_path_text(listed: &str, text: &str, windows: bool) -> bool {
+    if !windows {
+        return listed == text;
     }
-    let req_path = Path::new(trimmed);
-    if req_path.is_file() {
-        let canon = std::fs::canonicalize(req_path).map_err(|_| {
-            RuntimeError::Security(format!("rejected unreadable model path '{trimmed}'"))
-        })?;
-        let mut roots = vec![models_dir.to_path_buf()];
-        roots.extend(extra_roots());
-        roots.extend(library_roots());
-        roots.extend(hf_cache_root());
-        let inside_allowed = roots
-            .iter()
-            .filter_map(|r| std::fs::canonicalize(r).ok())
-            .any(|r| canon.starts_with(&r));
-        if !inside_allowed {
-            return Err(RuntimeError::Security(format!(
-                "rejected model path '{trimmed}': outside allow-listed model folders (models_dir or Settings > Direct Load extra folders)"
-            )));
+    let plain = |p: &str| {
+        let p = p.to_lowercase().replace('/', "\\");
+        match p.strip_prefix(r"\\?\unc\") {
+            Some(share) => format!(r"\\{share}"),
+            None => p.strip_prefix(r"\\?\").unwrap_or(&p).to_string(),
         }
-        if let Some(m) = listed
-            .iter()
-            .find(|m| std::fs::canonicalize(&m.path).ok().as_ref() == Some(&canon))
-        {
-            return Ok(m.name.clone());
-        }
-    }
-    crate::server::validate_model_name(trimmed)
+    };
+    plain(listed) == plain(text)
 }
 
 /// Areas of the NEXUS library the desktop writes: `imported` (NTI-128 `models.import`) and one folder per Discover
@@ -1011,7 +1074,7 @@ pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
     if !s.enabled {
         return Err(RuntimeError::InvalidInput(
             "this is a GGUF / safetensors / .nxdb model and direct loading is turned off; turn it on \
-             (NEXUS_DIRECT_LOAD=1 or the desktop setting) or convert it to .nxm first"
+             (the desktop setting, or remove NEXUS_DIRECT_LOAD=0) or convert it to .nxm first"
                 .into(),
         ));
     }
@@ -1024,15 +1087,7 @@ pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
             r.to_string(),
         )
     } else if let Some(id) = spec.strip_prefix("lmstudio:").filter(|_| store_spec) {
-        let dir = nexus_ollama::discover_lmstudio_dir(None).ok_or_else(|| {
-            RuntimeError::ModelNotFound("no LM Studio models folder found".into())
-        })?;
-        let m = nexus_ollama::list_lmstudio_models(&dir)?
-            .into_iter()
-            .find(|m| m.id == id)
-            .ok_or_else(|| {
-                RuntimeError::ModelNotFound(format!("LM Studio model '{id}' not found"))
-            })?;
+        let m = find_lmstudio_model(id)?;
         (nexus_ollama::open_direct(&m.path, &opts)?, id.to_string())
     } else if is_nxdb_model_folder(path) {
         // NXDB-50/60: a model folder given by path is opened through the NXDB reader.
@@ -1069,6 +1124,20 @@ pub fn open_if_direct(path: &Path) -> Result<Option<NexusFile>> {
     };
     report(&file, &label);
     Ok(Some(file))
+}
+
+/// The LM Studio model with this id, from the listing of the LM Studio folder on this computer.
+///
+/// # Errors
+/// `ModelNotFound` when there is no LM Studio folder or the folder does not list the id.
+pub(crate) fn find_lmstudio_model(id: &str) -> Result<nexus_ollama::LmStudioModel> {
+    let dir = nexus_ollama::discover_lmstudio_dir(None)
+        .ok_or_else(|| RuntimeError::ModelNotFound("no LM Studio models folder found".into()))?;
+    // SECURITY: the id is compared with the listed ids only, never joined into a path (CWE-22).
+    nexus_ollama::list_lmstudio_models(&dir)?
+        .into_iter()
+        .find(|m| m.id == id)
+        .ok_or_else(|| RuntimeError::ModelNotFound(format!("LM Studio model '{id}' not found")))
 }
 
 /// NXDB-60: true when `path` is a directory holding `model.nxdbp`, i.e. a model folder written by
@@ -1826,27 +1895,162 @@ mod tests {
         assert!(s.validate().is_err());
     }
 
+    /// SECURITY: a network folder is refused by its text, before anything could open it (CWE-918).
     #[test]
-    fn resolve_model_request_allows_listed_path_and_rejects_traversal() {
+    fn network_folders_are_refused_as_extra_folders() {
+        for bad in [
+            r"\\host\share",
+            "//host/share",
+            r"\/host/share",
+            r"  \\host\share",
+            r"\\?\UNC\host\share",
+            r"\\?\C:\models",
+        ] {
+            assert!(is_network_path(bad), "{bad}");
+            let s = DirectLoadSettings {
+                extra_dirs: vec![bad.into()],
+                ..DirectLoadSettings::default()
+            };
+            assert!(s.validate().unwrap_err().contains("network folder"));
+        }
+        for local in ["/data/models", r"C:\models", "D:/models", "models"] {
+            assert!(!is_network_path(local), "{local}");
+        }
+        // One saved by an older version is left out; the other saved choices stay.
+        let saved =
+            br#"{"enabled":false,"ollama":false,"extra_dirs":["//host/share","/data/models"]}"#;
+        let (s, dropped) = parse_saved(saved).unwrap();
+        assert!(dropped && !s.enabled && !s.ollama);
+        assert_eq!(s.extra_dirs, ["/data/models"]);
+        assert!(!parse_saved(b"{}").unwrap().1);
+        assert!(parse_saved(b"[1]").is_none());
+    }
+
+    /// A listed model can be named by its server name or by its path. SECURITY: an existing file outside the model
+    /// folders, a missing file, a folder, a network path and malformed text get one and the same answer, which
+    /// repeats nothing of the text (CWE-22, CWE-203, CWE-209).
+    #[test]
+    fn model_requests_match_the_listing_only_and_all_refusals_read_the_same() {
         let base = std::env::temp_dir().join(format!("nexus_ned02_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let models_dir = base.join("models");
         let outside_dir = base.join("outside");
-        std::fs::create_dir_all(&models_dir).unwrap();
+        std::fs::create_dir_all(models_dir.join("acme")).unwrap();
         std::fs::create_dir_all(&outside_dir).unwrap();
         let good = models_dir.join("tiny-model.gguf");
+        let deeper = models_dir.join("acme").join("small.gguf");
         let outside = outside_dir.join("secret.gguf");
-        std::fs::write(&good, b"GGUF\x03\x00\x00\x00").unwrap();
-        std::fs::write(&outside, b"GGUF\x03\x00\x00\x00").unwrap();
+        for f in [&good, &deeper, &outside] {
+            std::fs::write(f, b"GGUF\x03\x00\x00\x00").unwrap();
+        }
+        // A file inside the models folder that is not a model is not listed, so it is refused like any other.
+        std::fs::write(models_dir.join("notes.txt"), b"x").unwrap();
 
-        let resolved = resolve_model_request(&models_dir, &good.to_string_lossy()).unwrap();
-        assert_eq!(resolved, "tiny-model");
+        let ask = |text: &str| resolve_model_request(&models_dir, text);
+        assert_eq!(ask("tiny-model").unwrap(), "tiny-model");
+        assert_eq!(ask(" tiny-model.nxm ").unwrap(), "tiny-model.nxm");
+        assert_eq!(ask(&good.to_string_lossy()).unwrap(), "tiny-model");
+        assert_eq!(ask(&deeper.to_string_lossy()).unwrap(), "acme__small");
+        let real = std::fs::canonicalize(&good).unwrap();
+        assert_eq!(ask(&real.to_string_lossy()).unwrap(), "tiny-model");
 
-        assert!(resolve_model_request(&models_dir, "../outside/secret.gguf").is_err());
-        let outside_err = resolve_model_request(&models_dir, &outside.to_string_lossy())
-            .unwrap_err()
-            .to_string();
-        assert!(outside_err.contains("outside allow-listed model folders"));
+        let missing = outside_dir.join("missing.gguf");
+        let notes = models_dir.join("notes.txt");
+        let long = "a/".repeat(4_096);
+        let mut answers: Vec<String> = [
+            outside.to_str().unwrap(),
+            missing.to_str().unwrap(),
+            outside_dir.to_str().unwrap(),
+            notes.to_str().unwrap(),
+            "../outside/secret.gguf",
+            r"\\host\share\secret.gguf",
+            "//host/share/secret.gguf",
+            "not-installed:7b",
+            "tiny\0model",
+            ".hidden",
+            "",
+            long.as_str(),
+        ]
+        .into_iter()
+        .map(|text| ask(text).unwrap_err().to_string())
+        .collect();
+        answers.dedup();
+        assert_eq!(answers.len(), 1, "{answers:?}");
+        for part in ["outside", "secret", "host", "traversal"] {
+            assert!(!answers[0].contains(part), "{}", answers[0]);
+        }
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// The function that decides sees only the listing and the text: a network path matches when, and only when, the
+    /// person's own listing has it, and a store file is named by its label, never by its place on disk.
+    #[test]
+    fn a_request_names_a_listed_model_by_label_or_listed_path_only() {
+        let entry = |name: &str, source: DirectSource, label: &str, path: &str| DirectModel {
+            name: name.into(),
+            source,
+            label: label.into(),
+            size_bytes: 1,
+            path: path.into(),
+            licence_text: None,
+        };
+        let listed = [
+            entry(
+                "dir--m",
+                DirectSource::Gguf,
+                "m.gguf",
+                "/data/models/m.gguf",
+            ),
+            entry(
+                "ollama--granite4--3b",
+                DirectSource::Ollama,
+                "granite4:3b",
+                "/store/blobs/sha256-ab",
+            ),
+            entry(
+                "lmstudio--p__r__f.gguf",
+                DirectSource::Lmstudio,
+                "p/r/f.gguf",
+                "/lm/p/r/f.gguf",
+            ),
+        ];
+        let find = |text: &str| find_listed(&listed, text);
+        assert_eq!(find("granite4:3b").as_deref(), Some("ollama--granite4--3b"));
+        assert_eq!(
+            find("p/r/f.gguf").as_deref(),
+            Some("lmstudio--p__r__f.gguf")
+        );
+        assert_eq!(find("/data/models/m.gguf").as_deref(), Some("dir--m"));
+        for text in [
+            "/store/blobs/sha256-ab",
+            "/lm/p/r/f.gguf",
+            "/data/models/other.gguf",
+            r"\\host\share\m.gguf",
+            "//host/share/m.gguf",
+            "granite4:7b",
+        ] {
+            assert_eq!(find(text), None, "{text}");
+        }
+    }
+
+    /// Windows writes one path in several ways; on other systems only the exact text counts.
+    #[test]
+    fn paths_are_compared_as_text() {
+        let listed = r"\\?\C:\Models\Tiny.gguf";
+        for text in [
+            r"C:\Models\Tiny.gguf",
+            "c:/models/tiny.gguf",
+            r"\\?\C:\Models\Tiny.gguf",
+        ] {
+            assert!(same_path_text(listed, text, true), "{text}");
+        }
+        assert!(same_path_text(
+            r"\\?\UNC\nas\models\t.gguf",
+            r"\\nas\models\t.gguf",
+            true
+        ));
+        assert!(!same_path_text(listed, r"D:\Models\Tiny.gguf", true));
+        assert!(same_path_text("/m/t.gguf", "/m/t.gguf", false));
+        assert!(!same_path_text("/m/t.gguf", "/m/T.gguf", false));
     }
 }

@@ -121,7 +121,7 @@ without guessing a cap while a package still cannot unpack to more than it signe
 ## 4c. Dataset compat block (`dataset`, CSH-26)
 
 The kind is **off by default**: packing, verifying and installing a dataset fail with `kind_not_enabled` unless
-`NEXUS_SHARE_DATASETS=on` (`1`, `true`) is set on that machine. Content: a `README.md` datasheet (required), data
+`NEXUS_SHARE_DATASETS=on` (`1`, `true`) is set on that machine or its runtime runs with `--share-datasets`. Content: a `README.md` datasheet (required), data
 files `*.jsonl` (one JSON object per non-empty line), `*.csv` or `*.tsv` (strict UTF-8, lines at most 1 MiB), and
 docs. Parquet and other binary formats are refused for now. Every line is screened for personal data the shared
 redaction does not remove: phone numbers (10 to 15 digits with `+` or North American layout), US social security

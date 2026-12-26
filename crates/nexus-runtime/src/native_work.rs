@@ -567,6 +567,26 @@ impl NativeWork {
         }
     }
 
+    /// `(parameters, tensor bytes)` of the model a merge, fuse or LoRA merge writes, read from the tensor table of
+    /// its first input (for a LoRA merge that is the base). `None` for every other op: a grow job checks its own
+    /// plan (`grow_native`), and training is checked by its disk budget.
+    ///
+    /// # Errors
+    /// The path is refused, or the file is not a readable model.
+    pub fn planned_model_size(&self) -> NResult<Option<(u64, u64)>> {
+        let first = match self {
+            NativeWork::Merge { input_paths, .. } | NativeWork::Fuse { input_paths, .. } => {
+                input_paths.first()
+            }
+            NativeWork::LoraMerge { base_path, .. } => Some(base_path),
+            _ => return Ok(None),
+        };
+        let first = first.ok_or("no inputs")?;
+        // SECURITY: a regular file with an allowed name and no link, before it is opened (CWE-22, CWE-59).
+        let (path, family) = crate::fuse_native::validate_model_path(first)?;
+        crate::fuse_native::planned_size(&path, family).map(Some)
+    }
+
     /// File extension of the produced artefact.
     fn output_ext(&self) -> &'static str {
         match self {
@@ -848,6 +868,31 @@ impl NativeJob {
         }
         Ok(())
     }
+}
+
+/// Applies the person's growth limits to a planned merge result before a byte is written.
+///
+/// * `size` - `(parameters, tensor bytes)` from [`NativeWork::planned_model_size`].
+/// * `limits` - the runtime's live policy; `Err` when the policy file is broken.
+/// * `out_dir` - a folder on the drive the result is written to.
+///
+/// # Security
+/// `CWE-770`, NIST SC-5: a merge cannot pass the parameter cap, the storage cap or the free-disk floor.
+/// `CWE-636`: a broken policy refuses the merge instead of running it without limits.
+pub fn check_merge_limits(
+    size: (u64, u64),
+    limits: &Result<crate::growth_limits::GrowthLimits, String>,
+    out_dir: &Path,
+) -> NResult<()> {
+    let limits = limits.as_ref().map_err(|_| {
+        "merge refused: the growth limits policy is invalid; fix it with POST /v1/nexus/growth/limits or `nexus-runtime growth-limits`"
+            .to_string()
+    })?;
+    limits.check_merged(
+        size.0,
+        size.1,
+        crate::growth_limits::free_disk_bytes(out_dir),
+    )
 }
 
 /// The tool identity of the bundled native backend.
@@ -1271,10 +1316,11 @@ fn execute(
             if inputs.len() != 1 + update_paths.len() + usize::from(reference_path.is_some()) {
                 return Err("aggregate-input-count-mismatch".into());
             }
-            // SECURITY: the node's own signing key (owner-only file, created if missing); never a request value.
+            // SECURITY: the node's own signing keys (owner-only files, created if missing); never a request value.
+            // Ed25519 and ML-DSA-65 together, as on the command line (format v2, FIPS 204, NIST SC-13).
             let key = crate::nxu::default_key_path()
                 .ok_or("no signing key path on this machine; set the runtime's key file")?;
-            let signing = crate::media_signing::SigningKey::load_or_create_at(&key)
+            let signing = crate::nxu::load_update_key(&key)
                 .map_err(|_| "the signing key could not be loaded or created".to_string())?;
             if let Some(r) = stop() {
                 return Err(r.into());
@@ -1768,6 +1814,7 @@ pub async fn run_native_job(
         Err(_) => return fail(&state, &id, "drive-safeguard-settings-refused"),
     };
     let write_guard_c = Arc::clone(&write_guard);
+    let growth_limits = state.growth_limits.read().await.clone();
     let result = tokio::task::spawn_blocking(move || {
         let _write_scope = nexus_ollama::write_guard::enter_scope(write_guard_c);
         let stop = move || -> Option<&'static str> {
@@ -1779,6 +1826,11 @@ pub async fn run_native_job(
                 None
             }
         };
+        // SECURITY: the growth limits bind merges on every route, because each one ends here (CWE-770, NIST SC-5).
+        // The route may already have asked; this check uses the files whose digests were just confirmed.
+        if let Some(size) = job_c.work.planned_model_size()? {
+            check_merge_limits(size, &growth_limits, &models_dir)?;
+        }
         execute(&job_c, &inputs, &out_c, &models_dir, &id_c, &caps, &stop)
     })
     .await;
@@ -2005,6 +2057,27 @@ mod tests {
             seed: 0,
             min_mean_cosine: None,
         }
+    }
+
+    #[test]
+    fn growth_limits_bind_merges_and_nothing_else_here() {
+        use crate::growth_limits::GrowthLimits;
+        let dir = std::env::temp_dir();
+        let capped = |parameters, bytes| {
+            Ok(GrowthLimits {
+                max_parameters: parameters,
+                max_storage_bytes: bytes,
+                min_free_disk_bytes: 0,
+            })
+        };
+        assert!(check_merge_limits((10, 40), &capped(Some(10), Some(40)), &dir).is_ok());
+        assert!(check_merge_limits((11, 40), &capped(Some(10), None), &dir).is_err());
+        assert!(check_merge_limits((10, 41), &capped(None, Some(40)), &dir).is_err());
+        // A broken policy refuses; it never means "no limits".
+        let e = check_merge_limits((1, 1), &Err("broken".into()), &dir).unwrap_err();
+        assert!(e.starts_with("merge refused"), "{e}");
+        // A missing input is an error, not a size of zero.
+        assert!(merge("linear", 2).planned_model_size().is_err());
     }
 
     #[test]

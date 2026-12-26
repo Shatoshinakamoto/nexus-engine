@@ -5,7 +5,8 @@
 //          store the audio, return the marked WAV.
 // Inputs:  The validated request fields and the installed worker and voice.
 // Outputs: A WAV response, a 4xx refusal, or `None` when no worker and voice are
-//          installed (the caller keeps the honest `backend-unavailable` answer).
+//          installed or this computer cannot isolate the worker (the caller goes
+//          on with the built-in voice, or answers `backend-unavailable`).
 // Trust boundary: the text, voice name and format come from the client.
 // Security controls:
 //   - W5-F6 / UNX-SEC-15: the text passes the content gate (locked child-safety
@@ -36,7 +37,11 @@ fn err(status: StatusCode, msg: &str, code: &str) -> Response {
     (status, Json(crate::speech::openai_error(msg, code))).into_response()
 }
 
-/// Synthesises one request. `None` when no worker and voice are installed.
+/// Synthesises one request. `None` when no worker and voice are installed, and also when they are installed but this
+/// computer cannot isolate the worker (everything except Linux on x86_64).
+///
+/// SECURITY: the worker is never started without its sandbox (CWE-636, NIST SC-39). Before 2026-12-26 such a
+/// computer answered every request with a 500 (`isolation-unavailable`), even when a built-in voice was installed.
 pub async fn synthesize_speech(
     state: &Arc<RuntimeAppState>,
     _model: &str,
@@ -46,6 +51,9 @@ pub async fn synthesize_speech(
     response_format: &str,
 ) -> Option<Response> {
     let installed = crate::speech_tts_worker::discover(&state.models_dir)?;
+    if !crate::speech_tts_worker::isolation_available() {
+        return None;
+    }
     if response_format != "wav" {
         return Some(err(
             StatusCode::BAD_REQUEST,

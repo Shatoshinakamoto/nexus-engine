@@ -124,6 +124,18 @@ pub fn existing_node_id(settings_path: &std::path::Path) -> Option<String> {
         .flatten()
 }
 
+/// What `swarm grants ...` adds to its answer when the saved settings refuse every grant although nobody switched
+/// grants off: the post-quantum requirement is on (setting or `NEXUS_REQUIRE_PQ`) and no ML-DSA-65 key is pinned.
+///
+/// # Security
+/// A fixed text, no key material (CWE-200). It only explains the refusal; `grant::verify_with_policy` decides it.
+pub fn grants_note(s: &SwarmSettings) -> Option<&'static str> {
+    (s.grant_require_pq() && s.grants.pq_issuers.is_empty()).then_some(
+        "post-quantum signatures are required but no ML-DSA-65 issuer key is pinned, so every \
+         grant is refused; pin the key id of your gateway with: swarm grants add-pq <key_id>",
+    )
+}
+
 /// A view of the settings safe to show on a local page.
 pub fn settings_view(s: &SwarmSettings) -> Value {
     json!({
@@ -537,6 +549,10 @@ mod tests {
         assert_eq!(view["grants"]["pq_issuers_count"], 0);
         assert!(view["grants"].get("issuers").is_none());
         assert!(view["grants"].get("pq_issuers").is_none());
+        // The requirement without a pinned ML-DSA key refuses every grant, and the command says so until one is pinned.
+        assert!(grants_note(&s).is_some_and(|n| n.contains("every grant is refused")));
+        s.grants.pq_issuers.push("0123456789abcdef".into());
+        assert_eq!(grants_note(&s), None);
         assert!(serde_json::from_str::<SettingsChange>(r#"{"grants_pq_issuers":["aa"]}"#).is_err());
     }
 

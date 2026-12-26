@@ -381,6 +381,7 @@ pub fn lane(items: usize, files: usize) -> &'static str {
 }
 
 /// Runs converge for one project against `root` and, unless `dry_run`, adds the left items to the board.
+/// @param root the attached folder in canonical form (links resolved); the file checks refuse every file otherwise.
 /// @returns the report and the board revision.
 /// @throws a fixed error text when the project does not exist or the board cannot be read or written.
 ///

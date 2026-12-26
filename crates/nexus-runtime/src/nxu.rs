@@ -553,6 +553,13 @@ impl ParsedUpdate {
         let raw = bytes.get(self.data_offset..)?.get(t.start..t.end)?;
         Some(decode(t.dtype, raw))
     }
+
+    /// SHA-256 (64 lowercase hex) of the signer's ML-DSA-65 public key, `None` for a v1 file. This is the form that
+    /// [`VerifyPolicy::trusted_pq_keys`] compares, so a person can copy it from the output into the setting.
+    pub fn pq_key_sha256(&self) -> Option<String> {
+        let raw = hex::decode(self.manifest.pq_peer.as_deref()?).ok()?;
+        Some(sha256_hex(&raw))
+    }
 }
 
 /// Checks that depend on the node's own rules, not the file.
@@ -928,6 +935,9 @@ pub struct VerifiedUpdate {
     /// v2 only (NTI-91): key id of the ML-DSA-65 key that also signed the update.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pq_key_id: Option<String>,
+    /// v2 only: the full SHA-256 of that key, the value to pin in `trusted_pq_keys`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pq_key_sha256: Option<String>,
     pub manifest: Manifest,
     /// Per target: `||(alpha/r)·B·A||_F / ||W||_F`.
     pub rel_norms: BTreeMap<String, f64>,
@@ -1138,6 +1148,7 @@ pub fn check_against_base(
         update_id: parsed.update_id.clone(),
         key_id: parsed.key_id.clone(),
         pq_key_id: parsed.pq_key_id.clone(),
+        pq_key_sha256: parsed.pq_key_sha256(),
         manifest: m.clone(),
         rel_norms,
     })

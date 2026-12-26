@@ -57,25 +57,25 @@ pub fn image_tasks() -> &'static [ImageTask] {
     static TASKS: &[ImageTask] = &[
         ImageTask {
             task: "text-to-image",
-            summary: "prompt (+ optional negative prompt), size, steps, seed, sampler - a create request (PAR-G1)",
-            decider: "UNX-QA-03 suite text-to-image (declared; the schema support is pinned, not a live backend)",
-            when_it_passes: "a conformant image backend (the stable-diffusion.cpp worker per UNX-D6) renders the suite prompts and the suites run against it",
+            summary: "prompt (+ optional negative prompt), size, steps, seed, sampler - a create request",
+            decider: "conformance suite text-to-image (declared; the schema support is pinned, not a live backend)",
+            when_it_passes: "a conformant image backend (the stable-diffusion.cpp worker, installed by the user) renders the suite prompts and the suites run against it",
         },
         ImageTask {
             task: "image-to-image",
-            summary: "img2img with an init image, inpainting and outpainting with a mask (PAR-G2)",
-            decider: "UNX-QA-03 suite image-to-image (declared)",
+            summary: "img2img with an init image, inpainting and outpainting with a mask",
+            decider: "conformance suite image-to-image (declared)",
             when_it_passes: "a conformant backend accepts the init image and mask parts and the suite passes against it",
         },
         ImageTask {
             task: "instruction-editing",
-            summary: "\"edit this image\" with a text field through edit-model pipelines (PAR-G3)",
-            decider: "UNX-QA-03 suite instruction-editing (declared)",
+            summary: "\"edit this image\" with a text field through edit-model pipelines",
+            decider: "conformance suite instruction-editing (declared)",
             when_it_passes: "an edit-model pipeline is served by a conformant backend and the suite passes",
         },
         ImageTask {
             task: "image-adapters",
-            summary: "adapters, control models and upscalers assembled onto a base - only parts that fit are offered (PAR-G4)",
+            summary: "adapters, control models and upscalers assembled onto a base - only parts that fit are offered",
             decider: "this module's pipeline planner, pinned by unit tests and the Python mirror; the render passes the suite when a backend runs",
             when_it_passes: "the planner is proven today; the rendered result passes when a backend runs the pipeline",
         },
@@ -362,11 +362,11 @@ pub fn plan_image_pipeline(
 /// the catalog records).
 pub fn worker_dialect() -> serde_json::Value {
     json!({
-        "worker": "stable-diffusion.cpp (the catalog's image engine), digest-pinned at install (UNX-RUN-23)",
+        "worker": "stable-diffusion.cpp (the catalog's image engine), digest-pinned at install",
         "api": "the AUTOMATIC1111-compatible image API the catalog records: POST /sdapi/v1/txt2img {prompt, negative_prompt, width, height, steps, seed, sampler_name, cfg_scale} and POST /sdapi/v1/img2img (+ init_images, mask, denoising_strength); GET /sdapi/v1/samplers lists the worker's samplers; GET /sdapi/v1/options the options",
-        "answer": "{images: [<base64 png>]}; the runtime stores the bytes through the streamed media upload (UNX-API-14) and answers a digest-keyed file handle, never raw bytes",
+        "answer": "{images: [<base64 png>]}; the runtime stores the bytes through the streamed media upload and answers a digest-keyed file handle, never raw bytes",
         "comfyui_alternative": "the ComfyUI worker (pinned in the catalog) runs the same tasks as workflow graphs; the contract here is worker-agnostic - the task table and the validation are the same",
-        "seed_note": "a fixed seed with a fixed engine version, model and sampler is the reproducibility contract UNX-QA-05 measures; the tolerance is stated there when the reference engine runs",
+        "seed_note": "a fixed seed with a fixed engine version, model and sampler is the reproducibility contract; its tolerance is stated when the reference engine has been measured",
     })
 }
 
@@ -374,7 +374,7 @@ pub fn worker_dialect() -> serde_json::Value {
 /// backend serves it (`UNX-D6`); the queue, the scheduling and the
 /// record stay real.
 pub fn preview_refusal() -> &'static str {
-    "the preview render needs a loaded backend (UNX-D6); the queue, the scheduling and the record are real"
+    "the preview render needs a loaded backend; no picture was made"
 }
 
 /// The contract served on `GET /v1/nexus/image/contract`.
@@ -389,7 +389,7 @@ pub fn contract_json() -> serde_json::Value {
             "height": "optional, multiple of 64, 64..=2048",
             "steps": "optional, 1..=150",
             "cfg_scale": "optional, 1.0..=30.0",
-            "seed": "optional u64; fixed seed + fixed engine version = the UNX-QA-05 reproducibility contract",
+            "seed": "optional u64; fixed seed + fixed engine version = the reproducibility contract",
             "sampler_name": "optional, the A1111-compatible set",
             "denoising_strength": "image-to-image only, 0.0..=1.0",
             "model": "optional, display-safe",
@@ -397,13 +397,13 @@ pub fn contract_json() -> serde_json::Value {
         "samplers": SAMPLERS,
         "pipeline": {
             "roles": ["lora", "control", "upscaler"],
-            "rule": "only parts that fit the chosen base are offered (PAR-G4); a part that declares no fit for the base is a named refusal",
+            "rule": "only parts that fit the chosen base are offered; a part that declares no fit for the base is a named refusal",
             "order": "base first, then the parts in declared order",
             "caps": { "max_parts": MAX_PIPELINE_PARTS, "weight": "0.0..=2.0 for lora" },
         },
         "worker_dialect": worker_dialect(),
-        "job_integration": "image generation rides the UNX-RUN-08 queue (a preview is a queued job through the same lease; UNX-API-08 declares the generation routes)",
-        "done_when": "the tasks in page-07 rows G1 to G4 pass conformance; the contract, the validation, the pipeline planner and every refusal are proven today",
+        "job_integration": "image generation rides the job queue (a preview is a queued job through the same lease)",
+        "done_when": "the four declared tasks pass conformance; the contract, the validation, the pipeline planner and every refusal are proven today",
     })
 }
 
@@ -428,6 +428,19 @@ mod tests {
             sampler_name: Some("DPM++ 2M Karras".to_string()),
             denoising_strength: None,
             model: Some("sd-base".to_string()),
+        }
+    }
+
+    /// A person reads these refusals, so they hold the reason and no plan number.
+    #[test]
+    fn media_refusals_hold_no_plan_number() {
+        for text in [
+            preview_refusal(),
+            crate::video_audio_backend::render_refusal(),
+            crate::realtime::channel_refusal(),
+        ] {
+            assert!(text.contains("needs a loaded"), "{text}");
+            assert!(!text.contains("UNX-"), "{text}");
         }
     }
 
@@ -482,7 +495,10 @@ mod tests {
         assert!(validate_image_gen_request(&req).contains(&"prompt-required".to_string()));
         // The contract carries the honest done-when and the dialect.
         let contract = contract_json();
-        assert!(contract["done_when"].as_str().unwrap().contains("G1 to G4"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("four declared tasks"));
         assert!(contract["worker_dialect"]["api"]
             .as_str()
             .unwrap()
@@ -490,7 +506,7 @@ mod tests {
         assert!(contract["worker_dialect"]["seed_note"]
             .as_str()
             .unwrap()
-            .contains("UNX-QA-05"));
+            .contains("reproducibility contract"));
         assert!(contract["pipeline"]["rule"]
             .as_str()
             .unwrap()
@@ -586,7 +602,7 @@ mod tests {
         // Every decider is named and honest.
         for t in tasks {
             assert!(
-                t.decider.contains("UNX-QA-03") || t.decider.contains("pipeline planner"),
+                t.decider.contains("conformance suite") || t.decider.contains("pipeline planner"),
                 "{}",
                 t.task
             );

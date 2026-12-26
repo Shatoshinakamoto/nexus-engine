@@ -9,18 +9,26 @@
  *           lib/markdown.tsx as React nodes), honest labelling (an unverified suggestion is never shown as an answer).
  * Dependencies: lib/retrieval.ts.
  */
-import { sweepBody, type SweepReport } from "./retrieval";
+import { MAX_SWEEP_SLICES, MAX_SWEEP_TEXT_BYTES, sweepBody, sweepTextTooLong, type SweepReport } from "./retrieval";
 
 /** Largest document the chat sends (the runtime's slice-set cap is 8 MiB). */
-export const MAX_DOCUMENT_CHARS = 8 * 1024 * 1024;
+export const MAX_DOCUMENT_CHARS = MAX_SWEEP_TEXT_BYTES;
 
 /**
- * Body for `sweepRun`: the document cut into 1,500-character slices, the auto router on.
+ * Slice size for a document: 1,500 characters, or larger when the document would make more slices than one sweep takes.
+ * The runtime never cuts a slice before two thirds of its size, so this size always fits (same rule as its own default).
+ */
+export function documentSliceChars(document: string): number {
+  return Math.max(1500, Math.ceil((document.length * 3) / (2 * MAX_SWEEP_SLICES)) + 1);
+}
+
+/**
+ * Body for `sweepRun`: the document cut into slices, the auto router on.
  * @returns the body or a readable error.
  */
 export function documentSweepBody(model: string, question: string, document: string): Record<string, unknown> | { error: string } {
-  if (document.length > MAX_DOCUMENT_CHARS) return { error: "The document is larger than 8 MiB." };
-  return sweepBody(model, question, document, 1500, {}, undefined, { auto: true });
+  if (sweepTextTooLong(document)) return { error: "The document is too large. At most 8 MiB fit, and line breaks and quotes count twice." };
+  return sweepBody(model, question, document, documentSliceChars(document), {}, undefined, { auto: true });
 }
 
 /** Chat reply text for a finished sweep. */
@@ -30,9 +38,12 @@ export function documentAnswerText(report: SweepReport, documentName: string): s
     const a = report.answer;
     return `${a.text}\n\n> ${a.evidence}\n\nFound word for word in ${a.slice_id} (${read}${a.confirmed ? ", confirmed" : ""}).`;
   }
+  // The sweep has a cycle limit. An answer may then stand in a part nobody read, so "not found" would claim too much.
+  const unread = report.stopped_early ? " The reading stopped at its limit, so the answer may be in a part that was not read." : "";
   if (report.unverified_candidate) {
-    return `No grounded answer: the model suggested "${report.unverified_candidate}", but its quote was not found in the document, so it is not verified (${read}).`;
+    return `No grounded answer: the model suggested "${report.unverified_candidate}", but its quote was not found in the document, so it is not verified (${read}).${unread}`;
   }
+  if (unread) return `No answer in the parts that were read (${read}).${unread}`;
   return `The document does not seem to answer this (${read}).`;
 }
 
