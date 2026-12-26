@@ -2917,3 +2917,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_190333Z_share_31256c5,2026-12-26T19:03:33Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,112,0,0,"Newer versions, keys and the publish wizard on a real runtime, after the merge with #606"
 2026-12-26_190445Z_ci_31256c5,2026-12-26T19:04:45Z,ci,31256c5,claude/project-thread-1v2ag8,cloud container,pass,,,,clippy over the whole workspace after the merge with #606
 2026-12-26_190445Z_ci_31256c5-2,2026-12-26T19:04:45Z,ci,31256c5,claude/project-thread-1v2ag8,cloud container,pass,,,,End-to-end tiers 1 and 2 after the merge with #606
+2026-12-26_190739Z_ci_85ff3c7,2026-12-26T19:07:39Z,ci,85ff3c7,claude/project-thread-1v2ag8,cloud container,pass,336,0,6,The quick checks of the Actions run before the push
