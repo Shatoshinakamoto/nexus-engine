@@ -268,6 +268,20 @@ pub fn list_quarantined(models_dir: &Path) -> Vec<OutputRecord> {
     out
 }
 
+/// Reads one output and deletes it: for a job of somebody else, whose files must not stay on this computer (DSV-56).
+///
+/// # Errors
+/// The reasons of [`read_output`]; `output-needs-its-consent` for an output that a consent must be able to lock away.
+pub fn take_output(models_dir: &Path, id: &str) -> Result<Vec<u8>, String> {
+    let (rec, bytes) = read_output(models_dir, id)?;
+    if rec.consent_id.is_some() {
+        return Err("output-needs-its-consent".into());
+    }
+    // `read_output` has checked that the id is one plain folder name (CWE-22).
+    fs::remove_dir_all(root(models_dir).join(id)).map_err(|_| "output-delete-failed")?;
+    Ok(bytes)
+}
+
 /// The consent of a stored output with this digest, if there is one (DSV-56: a person can save an output and send it
 /// back as an upload).
 ///

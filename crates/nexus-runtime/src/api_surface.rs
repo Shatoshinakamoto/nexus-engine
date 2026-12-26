@@ -48,6 +48,8 @@ pub const LIMIT_TEXT_BYTES: u64 = 4 * 1024 * 1024;
 /// Media-upload body cap: a large audio recording fits with room to
 /// spare; the cap is enforced chunk-wise, never by buffering.
 pub const LIMIT_MEDIA_BYTES: u64 = 64 * 1024 * 1024;
+/// A flow of media tools with its files inside: 16 MiB in base64 and the flow itself.
+pub const LIMIT_FLOW_BYTES: u64 = 23 * 1024 * 1024;
 /// Body cap of the two sweep routes. They accept 8 MiB of slice text (`sweep_exec::MAX_TOTAL_BYTES`), and as JSON that
 /// text is longer: a line break takes two bytes, and a client that writes `é` as an escape needs six bytes for two.
 /// So the cap is three times the text, plus 2 MiB for slice ids, the saved state and the options.
@@ -1112,6 +1114,18 @@ static ROUTE_TABLE: &[RoutePolicy] = &[
         body_limit_bytes: Some(LIMIT_MEDIA_BYTES),
         streamed_upload: true,
         output: RouteOutput::FileHandle,
+        media_passthrough: false,
+    },
+    // A flow can carry its files (16 MiB, in base64), so that nothing is stored for somebody else's job (DSV-56).
+    // It is a control row like the sweep routes, because media rows answer with a file handle (`table_invariants`).
+    RoutePolicy {
+        method: "POST",
+        path: "/v1/nexus/media/flow/run",
+        placement: RoutePlacement::Runtime,
+        modality: RouteModality::Control,
+        body_limit_bytes: Some(LIMIT_FLOW_BYTES),
+        streamed_upload: false,
+        output: RouteOutput::Json,
         media_passthrough: false,
     },
     // ---- Retrieval: documents and memories (`UNX-RUN-14`, runtime only) ----

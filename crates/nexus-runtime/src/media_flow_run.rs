@@ -8,7 +8,7 @@
 //            GET  /v1/nexus/media/flow/jobs/{id}   state and results of a job
 //            POST /v1/nexus/media/flow/cancel      stops a job
 // Inputs:  a flow, and for each input the digest of an upload (`/v1/nexus/media/upload`) or the id of a stored output.
-//          All UNTRUSTED; the routes are management routes (token, this computer only).
+//          A file can also be inside the request. All UNTRUSTED; the routes are management routes (token, this computer only).
 // Outputs: sound (WAV) and pictures (PNG) in the output registry with their mark; texts in the answer.
 // Security controls:
 //   - CWE-22 / NIST SI-7: files are found by digest or output id only, and the digest is checked again after reading.
@@ -33,6 +33,7 @@ use axum::extract::{Path as AxPath, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -56,6 +57,8 @@ const CUTOUT_MODEL: &str = "isnet-general-use/model.safetensors";
 const MAX_FILE: u64 = 64 << 20;
 /// Most bytes that all values of a job may take together.
 const MAX_LIVE: usize = 1_500 << 20;
+/// Most bytes of files in one answer, and of files inside a request.
+const MAX_INLINE: usize = 16 << 20;
 const MAX_WAITING: usize = 8;
 const MAX_JOBS: usize = 32;
 
@@ -131,6 +134,8 @@ pub enum Source {
     Upload(String),
     /// Id of a stored output (`out_...`).
     Output(String),
+    /// The file itself in base64, for a program that works for somebody else and must not leave files here.
+    Inline(String),
 }
 
 /// Body of `/v1/nexus/media/flow/run`.
@@ -140,6 +145,14 @@ pub struct RunRequest {
     pub flow: Flow,
     #[serde(default)]
     pub inputs: HashMap<String, Source>,
+    /// `false`: files are not kept in the output registry. They come in base64 in the answer of the job, once
+    /// (a provider's node uses this, so that nothing of a customer stays on its disk).
+    #[serde(default = "yes")]
+    pub keep: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -160,6 +173,7 @@ struct Job {
     now: String,
     error: String,
     results: Vec<Value>,
+    keep: bool,
     stop: Arc<AtomicBool>,
 }
 
@@ -268,6 +282,7 @@ pub async fn handle_run(
             now: String::new(),
             error: String::new(),
             results: Vec::new(),
+            keep: req.keep,
             stop: stop.clone(),
         });
     }
@@ -278,7 +293,7 @@ pub async fn handle_run(
             Err("cancelled".to_string())
         } else {
             change(&job, |j| j.phase = Phase::Running);
-            run(&state, &plan, &req.inputs, &job, &stop).await
+            run(&state, &plan, &req, &job, &stop).await
         };
         change(&job, |j| {
             j.now.clear();
@@ -294,15 +309,21 @@ pub async fn handle_run(
 
 /// `GET /v1/nexus/media/flow/jobs/:id`.
 pub async fn handle_job(AxPath(id): AxPath<String>) -> Response {
-    let Ok(jobs) = JOBS.lock() else {
+    let Ok(mut jobs) = JOBS.lock() else {
         return refuse(StatusCode::INTERNAL_SERVER_ERROR, "job-list-poisoned");
     };
-    match jobs.iter().find(|j| j.id == id) {
-        Some(j) => Json(json!({
-            "ok": true, "job": j.id, "state": j.phase, "step": j.step, "steps": j.steps, "now": j.now,
-            "error": j.error, "results": j.results,
-        }))
-        .into_response(),
+    match jobs.iter_mut().find(|j| j.id == id) {
+        Some(j) => {
+            let v = json!({
+                "ok": true, "job": j.id, "state": j.phase, "step": j.step, "steps": j.steps, "now": j.now,
+                "error": j.error, "results": j.results,
+            });
+            // SECURITY: results that must not stay here are given once and then forgotten (CWE-200, CWE-400).
+            if !j.keep {
+                j.results.clear();
+            }
+            Json(v).into_response()
+        }
         None => refuse(StatusCode::NOT_FOUND, "job-unknown"),
     }
 }
@@ -340,6 +361,16 @@ fn read_source(
             return Ok((bytes, rec.output_sha256, rec.consent_id));
         }
         Source::Upload(d) => d.to_ascii_lowercase(),
+        Source::Inline(b) => {
+            if b.len() > MAX_INLINE / 3 * 4 + 4 {
+                return Err("inline-file-too-large".into());
+            }
+            let b = base64::engine::general_purpose::STANDARD.decode(b);
+            let bytes = b.map_err(|_| "inline-file-invalid")?;
+            let digest = sha256_hex(&bytes);
+            let of = crate::media_output_registry::consent_of_digest(models_dir, &digest)?;
+            return Ok((bytes, digest, of));
+        }
     };
     let types: &[&str] = if kind == Kind::Picture {
         &["image/png", "image/jpeg"]
@@ -449,13 +480,13 @@ async fn load(state: &Arc<RuntimeAppState>, s: &Source, kind: Kind) -> Result<Ha
 async fn run(
     state: &Arc<RuntimeAppState>,
     plan: &Plan,
-    inputs: &HashMap<String, Source>,
+    req: &RunRequest,
     job: &str,
     stop: &Arc<AtomicBool>,
 ) -> Result<Vec<Value>, String> {
     let mut have: HashMap<From, Has> = HashMap::new();
     for (name, kind) in &plan.inputs {
-        let s = inputs.get(name).ok_or("an input is missing")?;
+        let s = req.inputs.get(name).ok_or("an input is missing")?;
         let v = load(state, s, *kind)
             .await
             .map_err(|e| format!("input {name}: {e}"))?;
@@ -496,12 +527,29 @@ async fn run(
         }
     }
     let mut out = Vec::new();
+    // SECURITY: what waits in memory for one answer has a limit (CWE-400).
+    let mut room = MAX_INLINE;
     for (name, from, _) in &plan.outputs {
         if stop.load(Ordering::Relaxed) {
             return Err("cancelled".into());
         }
         let (t, story) = have.get(from).ok_or("a value is missing")?;
-        out.push(keep(state, name, t.clone(), story).await?);
+        let mut v = keep(state, name, t.clone(), story).await?;
+        if !req.keep && v["output"].is_object() {
+            let dir = state.models_dir.clone();
+            let id = v["output"]["id"].as_str().unwrap_or_default().to_string();
+            let bytes =
+                blocking(move || crate::media_output_registry::take_output(&dir, &id)).await?;
+            room = room
+                .checked_sub(bytes.len())
+                .ok_or("the results are too large for one answer; use a shorter recording")?;
+            v = json!({
+                "name": name, "file_name": v["output"]["file_name"], "sha256": sha256_hex(&bytes),
+                "data_base64": base64::engine::general_purpose::STANDARD.encode(&bytes),
+                "ai_generated": story.ai, "actions": story.actions,
+            });
+        }
+        out.push(v);
     }
     Ok(out)
 }
@@ -1163,6 +1211,42 @@ mod tests {
             let mark = media_provenance::read_mark(&r.file(&j, 0)).unwrap();
             assert!(mark.model.contains("voice-x"));
         }
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    #[tokio::test]
+    async fn a_job_for_somebody_else_leaves_nothing_here() {
+        use base64::engine::general_purpose::STANDARD;
+        let r = rig(folder("inline")).await;
+        // Larger than the usual limit of a request body.
+        let wav = media_pcm::encode_wav(&tone(200));
+        assert!(wav.len() > 5 << 20);
+        let flow = one_step("sound.speed", "sound", "sound", json!({ "speed": 2 }));
+        let (s, b) = r
+            .post(
+                "/v1/nexus/media/flow/run",
+                json!({ "flow": flow, "inputs": { "a": { "inline": STANDARD.encode(&wav) } }, "keep": false }),
+            )
+            .await;
+        assert_eq!(s, 202, "{b}");
+        let at = format!("/v1/nexus/media/flow/jobs/{}", b["job"].as_str().unwrap());
+        let j = loop {
+            let (_, j) = r.get(&at).await;
+            if j["state"] != "waiting" && j["state"] != "running" {
+                break j;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        };
+        assert_eq!(j["state"], "done", "{}", j["error"]);
+        let out = STANDARD
+            .decode(j["results"][0]["data_base64"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(j["results"][0]["sha256"], json!(sha256_hex(&out)));
+        assert!(media_provenance::read_edit_mark(&out).is_ok());
+        assert!(crate::media_output_registry::list_outputs(&r.dir).is_empty());
+        assert!(!r.dir.join(crate::api_surface::MEDIA_ROOT_DIR).exists());
+        // Given once.
+        assert_eq!(r.get(&at).await.1["results"], json!([]));
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 

@@ -150,11 +150,16 @@ Add `-H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"` when a management token
 `GET /v1/nexus/production/outputs/{id}`. A result with a `value` is a text, a word list or a cut list. An input can also be
 `{"output": "out_..."}`, a file that NEXUS made before.
 
+A program that works for somebody else, such as the node of the P2P-AI network, puts the file itself into the request
+(`{"inline": "<base64>"}`) and sets `"keep": false`. Then nothing stays on this computer: a result has `data_base64` and is
+given once. All files of a request and all files of an answer can have 16 MiB together. A file that belongs to a consent is
+refused in this mode, because a revocation could not reach the result.
+
 | Route | Body | Answer |
 |---|---|---|
 | `GET /v1/nexus/media/tools` | | tools, settings, `ready`, `pictures_ready` |
 | `POST .../flow/check` | a flow | `steps`, or 422 with the reason |
-| `POST .../flow/run` | `flow`, `inputs` | 202 and `job`; 422 faulty flow, 503 a model is missing, 429 too many jobs |
+| `POST .../flow/run` | `flow`, `inputs`, `keep` (usually `true`) | 202 and `job`; 422 faulty flow, 503 a model is missing, 429 too many jobs |
 | `GET .../flow/jobs/{id}` | | `state` (`waiting`, `running`, `done`, `failed`, `cancelled`), `step`, `results`, `error` |
 | `POST .../flow/cancel` | `job` | `ok` |
 | `POST .../consent/spoken/start` | `subject`, `purpose` | `id`, `sentence` |
