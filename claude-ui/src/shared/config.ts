@@ -365,7 +365,7 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: "failure_loop_guard", label: "Failure loop guard", hint: "Stops the model repeating a tool call that already failed with the same arguments.", kind: "bool" },
   { key: "strict_schema_validation", label: "Strict schema validation", hint: "Rejects tool arguments that do not match the tool's JSON Schema.", kind: "bool" },
   { key: "require_fact_provenance", label: "Require fact provenance", hint: "Only keeps extracted facts that point back to the output they came from.", kind: "bool" },
-  { key: "vision_dedup_enabled", label: "Image de-duplication", hint: "Sends an identical image once per conversation instead of every turn.", kind: "bool" },
+  { key: "vision_dedup_enabled", label: "Image de-duplication", hint: "Sends an image that is in one request several times only once. The model still gets every image with each question.", kind: "bool" },
   { key: "active_model_mode", label: "Model mode", hint: "Standard proxy is the tested path; the other modes depend on the experimental runtime.", kind: "enum", options: ["standard_proxy", "native_nexus", "mamba_hybrid", "fourth_mode"], experimental: ["native_nexus", "mamba_hybrid", "fourth_mode"] },
   { key: "quality_tier", label: "Quality tier", hint: "Preset for budgets and thresholds.", kind: "enum", options: ["low", "medium", "high", "ultra", "custom"] },
   { key: "system_instructions_override", label: "System instructions override", hint: "Replaces the engine's system instructions. Leave empty to keep the default. At most 16,384 characters.", kind: "text", max: 16384 },

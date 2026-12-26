@@ -25,6 +25,11 @@
 - Freed memory stayed with the process after an eject. Three small models left 539 MiB behind; now 63 MiB.
 - Each model planned its private copy as if no other model was loaded.
 - Every model list read every `.nxm` file completely from the disk.
+- A picture in a chat reached the model only with the first question. The proxy left it out of every later request, also in a
+  new chat. Every request sends its pictures now; a picture that is in one request several times still goes once
+  ([page](features/nexus-proxy.md)).
+- Saving a quorum from the designer failed with 422, because the desktop sent `seats` and the runtime reads `members`. The
+  designer and the import now also say which ids and members the runtime accepts.
 
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 

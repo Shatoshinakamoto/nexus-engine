@@ -34,7 +34,7 @@ use crate::routes::*;
 use crate::verifier::Verifier;
 use crate::{ProxyConfig, ProxyError};
 
-/// Bounded per-session SHA-256 registry of previously deduplicated multimodal images (`CWE-400`).
+/// Bounded per-session SHA-256 registry of the images that the airlock has stored already (`CWE-400`).
 pub type VisionSessionCache = Arc<RwLock<HashMap<String, VecDeque<String>>>>;
 
 /// Authenticated connection to the separately hosted MCP Gateway.
