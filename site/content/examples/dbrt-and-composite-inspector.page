@@ -1,54 +1,86 @@
 ---
-title: .dbrt & Composite Model Inspector Script
-description: A zero-dependency Node.js script that queries your local NEXUS runtime for installed models, .dbrt/.nxm capability explanations, fit estimates, and the declared API surface.
+title: Show what is inside your model files
+description: A small script that lists the .nexus, .nxm and .dbrt files of a running runtime, what each one was made from, which parts a bundle has, and whether they are damaged.
 group: Scripts
 order: 35
+status: partial
+status_note: Run on Linux with a fresh build and with the public download, with whole and damaged files. No archived run covers it. Windows and Mac were not tried.
+ref: docs/features/dbrt-container.md, docs/features/unx-composite-and-production.md
+lab: dbrt-architecture, file-formats
 ---
-# .dbrt & Composite Model Inspector Script
+# Show what is inside your model files
 
-A self-contained Node.js 22 script (zero external packages) that inspects a local `nexus-runtime` instance on `127.0.0.1:11436`, lists installed models (`.nexus`, `.nxm`, `.dbrt`, GGUF), fetches each model's Universal TagRecord explanation, and summarizes the declared HTTP API surface.
+:::plain In plain English
+A model file is like a sealed parcel: from outside you see only a name and a size. This script reads the delivery note
+of every parcel in your models folder. It tells you what is inside, where it came from, and for bundles of several parts
+also whether something broke. It loads no model.
+:::
 
-```js
-// inspect-nexus.mjs — run with: node inspect-nexus.mjs
-const BASE = 'http://127.0.0.1:11436';
+It knows the three formats that NEXUS writes: **.nexus** (one model), **.dbrt** (one model as a small database, every
+table with its own fingerprint) and **.nxm** (a model, or a bundle of several parts). [More about them](../learn/file-formats.html).
 
-async function getJson(path) {
-  const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(5000) });
-  if (!res.ok) throw new Error(`${path} returned HTTP ${res.status}`);
-  return res.json();
-}
+## How to start it
 
-const health = await getJson('/health');
-console.log('Runtime health:', health.status ?? 'ok');
-
-const surface = await getJson('/v1/nexus/api/surface');
-console.log('Declared API routes:', Array.isArray(surface.routes) ? surface.routes.length : 'available');
-
-const models = await getJson('/v1/models');
-for (const m of models.data ?? []) {
-  const id = String(m.id ?? '');
-  console.log(`\nModel: ${id}`);
-  try {
-    const info = await getJson(`/nexus/models/explain?path=${encodeURIComponent(id)}`);
-    const caps = (info.record?.tasks ?? []).map((t) => t.id).join(', ') || 'none';
-    console.log('  Format:', info.record?.format?.container ?? 'unknown');
-    console.log('  Capabilities:', caps);
-  } catch (err) {
-    console.log('  Explain unavailable:', err.message);
-  }
-}
-```
-
-## Run it locally
+You need [Node.js](https://nodejs.org) 18 or newer and a [running runtime](../tutorials/run-the-runtime.html). In the
+folder of the NEXUS source code, or with the source below saved as `inspect-nexus.mjs`:
 
 ```sh
-# 1. Start nexus-runtime on loopback
-nexus-runtime serve --models-dir ~/models
-
-# 2. Run the inspector script
-node inspect-nexus.mjs
+node site/examples/scripts/inspect-nexus.mjs
 ```
 
-:::secure Loopback-only & bounded timeouts
-The script connects only to `http://127.0.0.1:11436` with a 5-second `AbortSignal.timeout` (`CWE-400`, `NIST SC-7`) and sends no credentials over the network.
+`--base http://127.0.0.1:11500` names another port. If your runtime uses a `NEXUS_MANAGEMENT_TOKEN`, set the same variable
+for the script. Without it, bundles are not opened. To get files to look at, see
+[Pack a model as .dbrt](../tutorials/dbrt-and-embodied-databases.html).
+
+## What happened when we ran it
+
+A models folder with a tiny story model as `.dbrt`, and a bundle in which we had changed four bytes on purpose:
+
+```text
+Runtime 0.1.0: ok
+
+damaged.nxm  (nxm-v2, 258.4 MiB)
+  kind:      bundle with 1 part(s), generation 1
+  checked:   DAMAGED, do not use this file
+  signature: none, or not checked
+  part:      smollm2-135m-backbone
+             role backbone, format gguf, 258.3 MiB, packed, licence apache-2.0
+
+stories.dbrt  (dbrt, 1.2 MiB)
+  model:     llama, 5 layers, 512 word pieces, context 2048
+  tensors:   F32 x48
+  made from: stories260K.gguf (gguf-direct)
+...
+```
+
+The unchanged bundle said `ok, 1 packed part(s) read`. After the files comes a list of the models that the runtime opens
+directly, such as GGUF.
+
+| What we did | Message | Exit code |
+|---|---|---|
+| No runtime at the address | `inspect-nexus.mjs: ECONNREFUSED` | 1 |
+| `--base http://example.com` | `use http://127.0.0.1:<port> or http://localhost:<port>` | 2 |
+
+## How it works
+
+1. `GET /nexus/models/list` gives the files.
+2. `GET /nexus/models/inspect` gives the head of each file: layers, number types, origin.
+3. For a bundle, `POST /v1/nexus/composites/verify` reads every packed part and compares its fingerprint.
+4. `GET /v1/models` adds the models that are opened directly.
+
+**Safety.** The script talks only to your own computer (CWE-918) and follows no redirect (CWE-601). It removes control
+characters from names, so a file cannot rewrite your terminal (CWE-150).
+
+## The source
+
+```gen source path=site/examples/scripts/inspect-nexus.mjs lang=javascript
+```
+
+:::honest What it does not do
+- It checks only bundles for damage. For a `.dbrt` file use `nexus-ollama dbrt-verify`.
+- Origin and licence are what the file says about itself. Nobody proved them.
+- For a large bundle the check takes time, because the whole file is read. After two minutes the script gives up on it.
+- The check creates the folder `.nexus-component-store` in your models folder.
 :::
+
+Next: [Turn a model into `.dbrt`](../tutorials/dbrt-and-embodied-databases.html).

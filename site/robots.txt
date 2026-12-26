@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://nexus-engine-docs-sigma.vercel.app/sitemap.xml

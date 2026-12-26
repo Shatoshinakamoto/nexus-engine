@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Route MCP tools &amp; slice huge outputs with the Data Airlock · NEXUS Engine</title>
-<meta name="description" content="Start nexus-proxy on port 11435, route top-k ToolCards with GET /nexus/tools/route, ingest &gt;250-token payloads into POST /nexus/airlock/ingest for a ~30-token Concept Map, slice exact ranges with POST /nexus/airlock/query, and enforce readonly/write/destructive sandbox approval gates.">
+<title>Connect a tool, say yes to a change and read a long result in parts · NEXUS Engine</title>
+<meta name="description" content="Put a file tool behind the tool gateway, see a change wait for your yes, see how a long result is stored and read in parts, and run code from a chat answer in a box.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Route MCP tools &amp; slice huge outputs with the Data Airlock">
-<meta property="og:description" content="Start nexus-proxy on port 11435, route top-k ToolCards with GET /nexus/tools/route, ingest &gt;250-token payloads into POST /nexus/airlock/ingest for a ~30-token Concept Map, slice exact ranges with POST /nexus/airlock/query, and enforce readonly/write/destructive sandbox approval gates.">
+<meta property="og:title" content="Connect a tool, say yes to a change and read a long result in parts">
+<meta property="og:description" content="Put a file tool behind the tool gateway, see a change wait for your yes, see how a long result is stored and read in parts, and run code from a chat answer in a box.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -33,305 +33,201 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
-<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html" aria-current="page">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">.dbrt Database Containers &amp; Embodied Memory</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Blind Fact Vault &amp; Embodied Faculties (EMB-17..34)</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
-<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html" aria-current="page">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Ask a question about a very long document</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Open a PyTorch model safely, and what the desktop app can do</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Route MCP tools &amp; slice huge outputs with the Data Airlock</span></p>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Connect a tool, say yes to a change and read a long result in parts</span></p>
 <article class="content prose">
-<h1 id="route-mcp-tools--slice-huge-outputs-with-the-data-airlock">Route MCP tools &amp; slice huge outputs with the Data Airlock</h1>
-<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill pill-lab" href="../lab/capability-router.html">See it move: Capability router</a><a class="pill" href="../reference/features/nexus-airlock.html">Full reference: Data Airlock Interceptor &amp; Query Engine</a><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../api/proxy.html#family-nexus-airlock">API routes: Airlock (large tool output)</a></p></div>
+<h1 id="connect-a-tool-say-yes-to-a-change-and-read-a-long-result-in-parts">Connect a tool, say yes to a change and read a long result in parts</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Steps 1 to 6 ran on a Linux cloud computer with a fresh build, step 7 only in an earlier archived run on Linux. No step was tried on Windows or a Mac in this form.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: The checks before a tool call runs</a><a class="pill pill-lab" href="../lab/capability-router.html">See it move: Which model gets the request</a><a class="pill" href="../reference/project/mcp-gateway.html">Full reference: MCP gateway</a><a class="pill" href="../reference/features/held-tool-calls.html">Full reference: Held tool calls: "Ask me first" for MCP gateway tools</a><a class="pill" href="../reference/features/nexus-airlock.html">Full reference: Data Airlock Interceptor &amp; Query Engine</a><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../reference/features/nexus-run-code.html">Full reference: nexus run-code</a><a class="pill" href="../api/proxy.html#family-nexus-airlock">API routes: Airlock (large tool output)</a></p></div>
 
-<p>Agent loops break down in two predictable ways: stuffing dozens of MCP tool schemas into every prompt wastes thousands of
-tokens, and one huge <code>git diff</code> or test log from a tool call overflows the model's context window. <code>nexus-proxy</code>
-(<code>http://127.0.0.1:11435</code>) fixes both with <strong>hybrid ToolCard routing</strong>, the <strong>Data Airlock</strong>, and a server-owned
-<strong>verifier and approval gate</strong>.</p>
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Instead of dumping 50 tool definitions and a 10,000-line build log into the model's lap, <code>nexus-proxy</code> acts as an
-intelligent desk clerk. First, it picks only the top <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> relevant <strong>ToolCards</strong> for the user's request. Second, whenever
-a tool returns more than 250 tokens, the <strong>Data Airlock</strong> locks the full output in SQLite and hands the model a ~30-token
-<strong>Concept Map</strong> with an <code>artifact_id</code>. The model can then fetch exact line ranges, JSONPath fields, sections, or regex
-matches on demand without ever flooding its memory.</p>
+<p>A <strong>tool</strong> is a small program that an AI model may ask for, for example to read a file. You give NEXUS a file tool for one
+folder. Reading works at once. Writing waits until you say yes, like a shop assistant who asks before opening the locked
+cabinet. A result that is too long goes into a drawer, and you get a short note with its number. Last, you run a script
+from a chat answer in a closed box.</p>
 </div></aside>
-<p>Watch every stage animate in 3D: <a href="../lab/tool-pipeline.html">Visual Lab: tool pipeline &amp; sandbox</a> and
-<a href="../lab/capability-router.html">Visual Lab: capability router</a>.</p>
-<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Start nexus-proxy on port 11435<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Build and launch <code>nexus-proxy</code> bound to loopback. You can wire <code>--runtime-url</code> to <code>nexus-runtime</code> (<code>:11436</code>) so live
-chats also route to your native models, while the proxy stores ToolCards, artifacts, and failure memory in SQLite:</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-proxy --bin nexus-proxy
-
-./target/release/nexus-proxy \
-  --host 127.0.0.1 \
-  --port 11435 \
-  --runtime-url http://127.0.0.1:11436 \
-  --airlock-threshold 250 \
-  --top-k-tools 5 \
-  --db-path ./nexus_state.db</code></pre></div>
-<p>Confirm the proxy is healthy and inspect its registered ToolCard catalog:</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;proxy&quot;,&quot;path&quot;:&quot;/health&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="proxy">http://127.0.0.1:11435</code><input class="live-path" type="text" value="/health" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;proxy&quot;,&quot;path&quot;:&quot;/nexus/tools&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="proxy">http://127.0.0.1:11435</code><input class="live-path" type="text" value="/nexus/tools" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-</div></section>
-<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Route top-k ToolCard engrams (GET /nexus/tools/route)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Before each model turn, query <code>GET /nexus/tools/route?q=&lt;intent&gt;&amp;top_k=&lt;k&gt;</code>
-(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/routes/tools.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-proxy/src/routes/tools.rs</code></a>). The proxy runs hybrid BM25
-keyword matching plus a deterministic 64-dimensional vector similarity score over registered ToolCards, clamping <code>top_k</code>
-to <code>1..=25</code> and capping <code>q</code> at 1,024 characters.</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;proxy&quot;,&quot;path&quot;:&quot;/nexus/tools/route?q=query+archived+build+log+and+find+capabilities&amp;top_k=3&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="proxy">http://127.0.0.1:11435</code><input class="live-path" type="text" value="/nexus/tools/route?q=query+archived+build+log+and+find+capabilities&amp;top_k=3" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<div class="tabs" data-tabs>
-<div class="code" data-lang="sh" data-title="curl"><div class="code-title">curl</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -sG http://127.0.0.1:11435/nexus/tools/route \
-  --data-urlencode <span class="hljs-string">&quot;q=query archived build log and find capabilities&quot;</span> \
-  --data-urlencode <span class="hljs-string">&quot;top_k=3&quot;</span> | jq <span class="hljs-string">&#x27;.results[] | {id: .card.id, score, bm25_score, vector_score, low_confidence}&#x27;</span></code></pre></div>
-<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">const</span> params = <span class="hljs-keyword">new</span> <span class="hljs-title class_">URLSearchParams</span>({
-  <span class="hljs-attr">q</span>: <span class="hljs-string">&#x27;query archived build log and find capabilities&#x27;</span>,
-  <span class="hljs-attr">top_k</span>: <span class="hljs-string">&#x27;3&#x27;</span>,
-});
-<span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`http://127.0.0.1:11435/nexus/tools/route?<span class="hljs-subst">${params}</span>`</span>);
-<span class="hljs-keyword">const</span> data = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-
-<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> hit <span class="hljs-keyword">of</span> data.<span class="hljs-property">results</span> || []) {
-  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(
-    <span class="hljs-string">`<span class="hljs-subst">${hit.card.id}</span> (score=<span class="hljs-subst">${hit.score.toFixed(<span class="hljs-number">3</span>)}</span>, side_effect=<span class="hljs-subst">${hit.card.side_effect_level}</span>) — <span class="hljs-subst">${hit.card.one_line_purpose}</span>`</span>,
-  );
-}</code></pre></div>
-<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
-<span class="hljs-keyword">import</span> urllib.parse
-<span class="hljs-keyword">import</span> urllib.request
-
-qs = urllib.parse.urlencode({
-    <span class="hljs-string">&quot;q&quot;</span>: <span class="hljs-string">&quot;query archived build log and find capabilities&quot;</span>,
-    <span class="hljs-string">&quot;top_k&quot;</span>: <span class="hljs-number">3</span>,
-})
-<span class="hljs-keyword">with</span> urllib.request.urlopen(<span class="hljs-string">f&quot;http://127.0.0.1:11435/nexus/tools/route?<span class="hljs-subst">{qs}</span>&quot;</span>, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
-    data = json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
-
-<span class="hljs-keyword">for</span> hit <span class="hljs-keyword">in</span> data.get(<span class="hljs-string">&quot;results&quot;</span>, []):
-    card = hit[<span class="hljs-string">&quot;card&quot;</span>]
-    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{card[<span class="hljs-string">&#x27;id&#x27;</span>]:24s}</span> score=<span class="hljs-subst">{hit[<span class="hljs-string">&#x27;score&#x27;</span>]:<span class="hljs-number">.3</span>f}</span> level=<span class="hljs-subst">{card[<span class="hljs-string">&#x27;side_effect_level&#x27;</span>]}</span>&quot;</span>)</code></pre></div>
-</div>
-<p>Notice that routing is a <code>GET</code> endpoint with query parameters (<code>q</code>, <code>top_k</code>) and returns <code>low_confidence: true</code> when no
-registered card strongly matches your query so your orchestrator can widen <code>top_k</code> or fall back to <code>capability.find</code>.</p>
-</div></section>
-<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Ingest a &gt;250-token payload into POST /nexus/airlock/ingest<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Whenever a tool output exceeds <code>DEFAULT_AIRLOCK_THRESHOLD</code> (250 tokens in
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-airlock/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-airlock/src/lib.rs</code></a>), the Data Airlock computes a deterministic
-domain-separated SHA-256 <code>artifact_id</code> over <code>(tool_name, args_hash, raw_payload)</code>, archives the raw bytes losslessly in
-SQLite, and returns a ~30-token <code>concept_map</code> plus a parsed <code>structure_map</code>.</p>
-<p>Send a structured JSON build report over 250 tokens right now and watch <code>outcome: &quot;Intercepted&quot;</code> trigger:</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;proxy&quot;,&quot;path&quot;:&quot;/nexus/airlock/ingest&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;tool_name\&quot;: \&quot;cargo.test\&quot;,\n  \&quot;args\&quot;: { \&quot;package\&quot;: \&quot;nexus-runtime\&quot;, \&quot;profile\&quot;: \&quot;release\&quot; },\n  \&quot;payload\&quot;: \&quot;{\\\&quot;suite\\\&quot;:\\\&quot;nexus-runtime\\\&quot;,\\\&quot;commit\\\&quot;:\\\&quot;0b7c3a04\\\&quot;,\\\&quot;summary\\\&quot;:{\\\&quot;passed\\\&quot;:142,\\\&quot;failed\\\&quot;:2,\\\&quot;duration_ms\\\&quot;:18420},\\\&quot;services\\\&quot;:[{\\\&quot;name\\\&quot;:\\\&quot;router\\\&quot;,\\\&quot;status\\\&quot;:\\\&quot;ok\\\&quot;,\\\&quot;tests\\\&quot;:[\\\&quot;health_ok\\\&quot;,\\\&quot;models_list\\\&quot;,\\\&quot;cors_loopback_only\\\&quot;,\\\&quot;management_token_required\\\&quot;,\\\&quot;body_limit_enforced\\\&quot;,\\\&quot;sse_window_gate\\\&quot;,\\\&quot;ndjson_stream_clean\\\&quot;,\\\&quot;direct_load_settings\\\&quot;,\\\&quot;direct_load_models_inventory\\\&quot;,\\\&quot;swarm_status_default_off\\\&quot;,\\\&quot;swarm_kill_switch_stops_all\\\&quot;,\\\&quot;tune_for_device_roofline\\\&quot;,\\\&quot;embeddings_l2_normalized\\\&quot;,\\\&quot;sweep_bm25_ranked\\\&quot;,\\\&quot;sweep_incremental_sha256\\\&quot;]},{\\\&quot;name\\\&quot;:\\\&quot;airlock\\\&quot;,\\\&quot;status\\\&quot;:\\\&quot;failed\\\&quot;,\\\&quot;errors\\\&quot;:[{\\\&quot;code\\\&quot;:\\\&quot;E0412\\\&quot;,\\\&quot;file\\\&quot;:\\\&quot;crates/nexus-airlock/src/lib.rs\\\&quot;,\\\&quot;line\\\&quot;:520,\\\&quot;message\\\&quot;:\\\&quot;line range start exceeded total lines in fixture test_bounds_overflow\\\&quot;},{\\\&quot;code\\\&quot;:\\\&quot;E0599\\\&quot;,\\\&quot;file\\\&quot;:\\\&quot;crates/nexus-proxy/src/routes/airlock.rs\\\&quot;,\\\&quot;line\\\&quot;:126,\\\&quot;message\\\&quot;:\\\&quot;expired artifact returned 404 instead of 400 in edge case test_ttl_expiry\\\&quot;}]},{\\\&quot;name\\\&quot;:\\\&quot;verifier\\\&quot;,\\\&quot;status\\\&quot;:\\\&quot;ok\\\&quot;,\\\&quot;notes\\\&quot;:\\\&quot;Verified server-owned side-effect policy enforcement across readonly, write, and destructive classifications with zero caller override vectors, bounded canonical JSON argument hashing, failure memory loop blocking, readonly TTL cache validation, and MCP gateway approval digest binding.\\\&quot;},{\\\&quot;name\\\&quot;:\\\&quot;telemetry\\\&quot;,\\\&quot;status\\\&quot;:\\\&quot;ok\\\&quot;,\\\&quot;notes\\\&quot;:\\\&quot;Verified continuous batching paged KV ledger accounting, prefix hash stability across turns, vision image deduplication counters, and accurate x-nexus-original-tokens versus x-nexus-packed-tokens savings reporting across multi-turn transcripts and streaming SSE responses.\\\&quot;}]}\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="proxy">http://127.0.0.1:11435</code><input class="live-path" type="text" value="/nexus/airlock/ingest" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="6">{
-  "tool_name": "cargo.test",
-  "args": { "package": "nexus-runtime", "profile": "release" },
-  "payload": "{\"suite\":\"nexus-runtime\",\"commit\":\"0b7c3a04\",\"summary\":{\"passed\":142,\"failed\":2,\"duration_ms\":18420},\"services\":[{\"name\":\"router\",\"status\":\"ok\",\"tests\":[\"health_ok\",\"models_list\",\"cors_loopback_only\",\"management_token_required\",\"body_limit_enforced\",\"sse_window_gate\",\"ndjson_stream_clean\",\"direct_load_settings\",\"direct_load_models_inventory\",\"swarm_status_default_off\",\"swarm_kill_switch_stops_all\",\"tune_for_device_roofline\",\"embeddings_l2_normalized\",\"sweep_bm25_ranked\",\"sweep_incremental_sha256\"]},{\"name\":\"airlock\",\"status\":\"failed\",\"errors\":[{\"code\":\"E0412\",\"file\":\"crates/nexus-airlock/src/lib.rs\",\"line\":520,\"message\":\"line range start exceeded total lines in fixture test_bounds_overflow\"},{\"code\":\"E0599\",\"file\":\"crates/nexus-proxy/src/routes/airlock.rs\",\"line\":126,\"message\":\"expired artifact returned 404 instead of 400 in edge case test_ttl_expiry\"}]},{\"name\":\"verifier\",\"status\":\"ok\",\"notes\":\"Verified server-owned side-effect policy enforcement across readonly, write, and destructive classifications with zero caller override vectors, bounded canonical JSON argument hashing, failure memory loop blocking, readonly TTL cache validation, and MCP gateway approval digest binding.\"},{\"name\":\"telemetry\",\"status\":\"ok\",\"notes\":\"Verified continuous batching paged KV ledger accounting, prefix hash stability across turns, vision image deduplication counters, and accurate x-nexus-original-tokens versus x-nexus-packed-tokens savings reporting across multi-turn transcripts and streaming SSE responses.\"}]}"
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>Or ingest a real local log file from the shell, JavaScript, or Python:</p>
-<div class="tabs" data-tabs>
-<div class="code" data-lang="sh" data-title="curl (ingest any large log file)"><div class="code-title">curl (ingest any large log file)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">PAYLOAD=$(python3 -c <span class="hljs-string">&#x27;import json,sys; print(json.dumps(open(sys.argv[1]).read()))&#x27;</span> ./build.log)
-curl -s -X POST http://127.0.0.1:11435/nexus/airlock/ingest \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;tool_name\&quot;:\&quot;cargo.build\&quot;,\&quot;args\&quot;:{\&quot;target\&quot;:\&quot;release\&quot;},\&quot;payload\&quot;:<span class="hljs-variable">${PAYLOAD}</span>}&quot;</span> | jq <span class="hljs-string">&#x27;{outcome, artifact_id, original_tokens, compressed_tokens, concept_map}&#x27;</span></code></pre></div>
-<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">const</span> bigLog = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">from</span>(
-  { <span class="hljs-attr">length</span>: <span class="hljs-number">80</span> },
-  <span class="hljs-function">(<span class="hljs-params">_, i</span>) =&gt;</span> <span class="hljs-string">`line <span class="hljs-subst">${i + <span class="hljs-number">1</span>}</span>: [INFO] worker=<span class="hljs-subst">${i % <span class="hljs-number">4</span>}</span> processed batch=<span class="hljs-subst">${i}</span> status=<span class="hljs-subst">${i === <span class="hljs-number">63</span> ? <span class="hljs-string">&#x27;ERROR timeout on shard 7&#x27;</span> : <span class="hljs-string">&#x27;OK&#x27;</span>}</span>`</span>,
-).<span class="hljs-title function_">join</span>(<span class="hljs-string">&#x27;\n&#x27;</span>);
-
-<span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">&#x27;http://127.0.0.1:11435/nexus/airlock/ingest&#x27;</span>, {
-  <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-  <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-  <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({
-    <span class="hljs-attr">tool_name</span>: <span class="hljs-string">&#x27;worker.logs&#x27;</span>,
-    <span class="hljs-attr">args</span>: { <span class="hljs-attr">run</span>: <span class="hljs-string">&#x27;nightly&#x27;</span> },
-    <span class="hljs-attr">payload</span>: bigLog,
-  }),
-});
-<span class="hljs-keyword">const</span> ingested = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Artifact ID:&#x27;</span>, ingested.<span class="hljs-property">artifact_id</span>);
-<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`Tokens: <span class="hljs-subst">${ingested.original_tokens}</span> -&gt; <span class="hljs-subst">${ingested.compressed_tokens}</span>`</span>);
-<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Concept Map:&#x27;</span>, ingested.<span class="hljs-property">concept_map</span>);</code></pre></div>
-<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
-<span class="hljs-keyword">import</span> urllib.request
-
-lines = [
-    <span class="hljs-string">f&quot;line <span class="hljs-subst">{i}</span>: [INFO] stage=verify slice=<span class="hljs-subst">{i}</span> digest=ok&quot;</span>
-    <span class="hljs-keyword">if</span> i != <span class="hljs-number">64</span>
-    <span class="hljs-keyword">else</span> <span class="hljs-string">f&quot;line <span class="hljs-subst">{i}</span>: [ERROR] stage=verify slice=<span class="hljs-subst">{i}</span> non_finite_weight_detected&quot;</span>
-    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>, <span class="hljs-number">91</span>)
-]
-body = json.dumps({
-    <span class="hljs-string">&quot;tool_name&quot;</span>: <span class="hljs-string">&quot;slice.verify&quot;</span>,
-    <span class="hljs-string">&quot;args&quot;</span>: {<span class="hljs-string">&quot;model&quot;</span>: <span class="hljs-string">&quot;qwen05&quot;</span>},
-    <span class="hljs-string">&quot;payload&quot;</span>: <span class="hljs-string">&quot;\n&quot;</span>.join(lines),
-}).encode(<span class="hljs-string">&quot;utf-8&quot;</span>)
-
-req = urllib.request.Request(
-    <span class="hljs-string">&quot;http://127.0.0.1:11435/nexus/airlock/ingest&quot;</span>,
-    data=body,
-    headers={<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>},
-    method=<span class="hljs-string">&quot;POST&quot;</span>,
-)
-<span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
-    out = json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
-
-<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;outcome=<span class="hljs-subst">{out[<span class="hljs-string">&#x27;outcome&#x27;</span>]}</span> artifact_id=<span class="hljs-subst">{out[<span class="hljs-string">&#x27;artifact_id&#x27;</span>]}</span>&quot;</span>)
-<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;tokens: <span class="hljs-subst">{out[<span class="hljs-string">&#x27;original_tokens&#x27;</span>]}</span> -&gt; <span class="hljs-subst">{out[<span class="hljs-string">&#x27;compressed_tokens&#x27;</span>]}</span>&quot;</span>)
-<span class="hljs-built_in">print</span>(out[<span class="hljs-string">&quot;concept_map&quot;</span>])</code></pre></div>
-</div>
-<aside class="callout formula"><p class="callout-title">Context savings per intercepted tool output</p><div class="callout-body">
-<p>With raw output size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> tokens and Airlock threshold <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta</annotation></semantics></math></span> (default <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">\theta = 250</annotation></semantics></math></span>), the tokens entering the model's
-context window are</p>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>T</mi><mtext>returned</mtext></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mrow><mo fence="true">{</mo><mtable rowspacing="0.36em" columnalign="left left" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>t</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>if </mtext><mi>t</mi><mo>≤</mo><mi>θ</mi><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><msub><mi>T</mi><mtext>map</mtext></msub><mo>≈</mo><mn>30</mn></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>if </mtext><mi>t</mi><mo>&gt;</mo><mi>θ</mi><mo separator="true">,</mo></mrow></mstyle></mtd></mtr></mtable></mrow><mspace width="2em"/><mi mathvariant="normal">Δ</mi><mi>T</mi><mo>=</mo><mi>t</mi><mo>−</mo><msub><mi>T</mi><mtext>returned</mtext></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">T_{\text{returned}}(t) = \begin{cases} t &amp; \text{if } t \le \theta, \\ T_{\text{map}} \approx 30 &amp; \text{if } t &gt; \theta, \end{cases} \qquad \Delta T = t - T_{\text{returned}}(t).</annotation></semantics></math></span></div>
-<p>A 4,000-token build output saves roughly <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3,970</mn></mrow><annotation encoding="application/x-tex">3{,}970</annotation></semantics></math></span> tokens immediately while retaining 100% lossless byte fidelity in
-SQLite until its TTL expires.</p>
-</div></aside>
-</div></section>
-<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Query exact slices with POST /nexus/airlock/query<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Copy the <code>artifact_id</code> returned in Step 3 (or list recent IDs with <code>GET /nexus/artifacts?limit=10</code>) and pull only the
-exact slice you need. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-airlock/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-airlock/src/lib.rs</code></a> supports four bounded
-structural selectors:</p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>The source code of NEXUS, set up as in <a href="run-the-runtime.html">step 2 here</a>. The public download has no tool gateway.</li>
+<li><a href="https://nodejs.org" rel="noopener noreferrer" class="ext">Node.js</a> 24, for the gateway and for this tool.</li>
+<li>Three terminals. No model is needed: here you play its part and ask for the tools yourself.</li>
+</ul>
+<p>The commands are for Linux and should work on a Mac. On Windows, NEXUS Desktop does steps 1 and 2
+<a href="../learn/tool-calls.html">with buttons</a>. It is not in the public download either.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Selector prefix</th>
-<th>Example query</th>
-<th>What it extracts</th>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>lines:</code></td>
-<td><code>lines:60-70</code></td>
-<td>1-indexed line range from text or logs</td>
+<td>Tool gateway</td>
+<td>Off</td>
+<td>You start it in step 2</td>
 </tr>
 <tr>
-<td><code>jsonpath:</code> (or <code>$</code>)</td>
-<td><code>jsonpath:$.services[1].errors</code></td>
-<td>Exact JSON node or array element without loading the rest of the document</td>
+<td>Your yes before a tool runs</td>
+<td>Off, for each tool</td>
+<td><code>NEXUS_MCP_APPROVAL_TOOLS</code></td>
 </tr>
 <tr>
-<td><code>section:</code></td>
-<td><code>section:Errors</code></td>
-<td>Named Markdown or structured heading section</td>
+<td>Short note for a long result</td>
+<td>On in the proxy, above about 250 tokens (pieces of words)</td>
+<td>Other limit: <code>--airlock-threshold</code></td>
 </tr>
 <tr>
-<td><code>regex:</code></td>
-<td><code>regex:ERROR|E0412</code></td>
-<td>Bounded regex matches (pattern capped at 1,024 chars over at most 256 KiB to block ReDoS)</td>
+<td>Box for code from a chat</td>
+<td>On. No box, no run</td>
+<td><code>nexus run-code</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>Paste your <code>artifact_id</code> from Step 3 into this live panel and test any selector:</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;proxy&quot;,&quot;path&quot;:&quot;/nexus/airlock/query&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;artifact_id\&quot;: \&quot;&lt;paste-64-hex-artifact_id-from-step-3&gt;\&quot;,\n  \&quot;query\&quot;: \&quot;jsonpath:$.services[1].errors\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="proxy">http://127.0.0.1:11435</code><input class="live-path" type="text" value="/nexus/airlock/query" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
-  "artifact_id": "&lt;paste-64-hex-artifact_id-from-step-3&gt;",
-  "query": "jsonpath:$.services[1].errors"
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<div class="tabs" data-tabs>
-<div class="code" data-lang="sh" data-title="curl (lines, jsonpath, regex)"><div class="code-title">curl (lines, jsonpath, regex)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ARTIFACT_ID=<span class="hljs-string">&quot;&lt;paste-64-hex-artifact_id&gt;&quot;</span>
-
-<span class="hljs-comment"># 1. Exact JSONPath slice</span>
-curl -s -X POST http://127.0.0.1:11435/nexus/airlock/query \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;artifact_id\&quot;:\&quot;<span class="hljs-variable">${ARTIFACT_ID}</span>\&quot;,\&quot;query\&quot;:\&quot;jsonpath:$.services[1].errors\&quot;}&quot;</span> | jq .
-
-<span class="hljs-comment"># 2. Exact line range</span>
-curl -s -X POST http://127.0.0.1:11435/nexus/airlock/query \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;artifact_id\&quot;:\&quot;<span class="hljs-variable">${ARTIFACT_ID}</span>\&quot;,\&quot;query\&quot;:\&quot;lines:60-68\&quot;}&quot;</span> | jq .
-
-<span class="hljs-comment"># 3. Bounded regex match</span>
-curl -s -X POST http://127.0.0.1:11435/nexus/airlock/query \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&quot;{\&quot;artifact_id\&quot;:\&quot;<span class="hljs-variable">${ARTIFACT_ID}</span>\&quot;,\&quot;query\&quot;:\&quot;regex:ERROR|E0412\&quot;}&quot;</span> | jq .</code></pre></div>
-<div class="code" data-lang="javascript" data-title="JavaScript (browser fetch)"><div class="code-title">JavaScript (browser fetch)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">querySlice</span>(<span class="hljs-params">artifactId, query</span>) {
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">&#x27;http://127.0.0.1:11435/nexus/airlock/query&#x27;</span>, {
-    <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-    <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">artifact_id</span>: artifactId, query }),
-  });
-  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${<span class="hljs-keyword">await</span> res.text()}</span>`</span>);
-  <span class="hljs-keyword">const</span> slice = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
-  <span class="hljs-comment">// Returns { artifact_id, query, matched_content, provenance }</span>
-  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;Provenance:&#x27;</span>, slice.<span class="hljs-property">provenance</span>);
-  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(slice.<span class="hljs-property">matched_content</span>);
-}</code></pre></div>
-<div class="code" data-lang="python" data-title="Python"><div class="code-title">Python</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">import</span> json
-<span class="hljs-keyword">import</span> urllib.request
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">airlock_query</span>(<span class="hljs-params">artifact_id: <span class="hljs-built_in">str</span>, query: <span class="hljs-built_in">str</span></span>) -&gt; <span class="hljs-built_in">dict</span>:
-    body = json.dumps({<span class="hljs-string">&quot;artifact_id&quot;</span>: artifact_id, <span class="hljs-string">&quot;query&quot;</span>: query}).encode(<span class="hljs-string">&quot;utf-8&quot;</span>)
-    req = urllib.request.Request(
-        <span class="hljs-string">&quot;http://127.0.0.1:11435/nexus/airlock/query&quot;</span>,
-        data=body,
-        headers={<span class="hljs-string">&quot;Content-Type&quot;</span>: <span class="hljs-string">&quot;application/json&quot;</span>},
-        method=<span class="hljs-string">&quot;POST&quot;</span>,
-    )
-    <span class="hljs-keyword">with</span> urllib.request.urlopen(req, timeout=<span class="hljs-number">10</span>) <span class="hljs-keyword">as</span> resp:
-        <span class="hljs-keyword">return</span> json.loads(resp.read().decode(<span class="hljs-string">&quot;utf-8&quot;</span>))
-
-res = airlock_query(<span class="hljs-string">&quot;&lt;paste-64-hex-artifact_id&gt;&quot;</span>, <span class="hljs-string">&quot;regex:ERROR&quot;</span>)
-<span class="hljs-built_in">print</span>(res[<span class="hljs-string">&quot;provenance&quot;</span>])
-<span class="hljs-built_in">print</span>(res[<span class="hljs-string">&quot;matched_content&quot;</span>])</code></pre></div>
-</div>
-<p>Every response includes a verifiable <code>provenance</code> string (<code>artifact:&lt;sha256&gt;#...</code>) so downstream fact checks can cite
-the exact slice.</p>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Prepare a folder and the settings<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>This installs a file tool, makes two files to read, and writes the settings into <code>settings.sh</code>:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p ~/nexus-tools/files &amp;&amp; <span class="hljs-built_in">cd</span> ~/nexus-tools
+npm install --prefix . --save-exact @modelcontextprotocol/server-filesystem@2.5.0
+<span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;Buy milk.&quot;</span> &gt; files/notes.txt
+<span class="hljs-built_in">seq</span> 1 2000 | sed <span class="hljs-string">&#x27;s/.*/line &amp;: step finished/; 1234s/finished/FAILED: disk full/&#x27;</span> &gt; files/build.log
+<span class="hljs-built_in">umask</span> 077
+openssl rand -hex 32 &gt; approver.txt
+<span class="hljs-built_in">cat</span> &gt; settings.sh &lt;&lt;<span class="hljs-string">END
+export NEXUS_MCP_GATEWAY_TOKEN=$(openssl rand -hex 32)
+export NEXUS_MCP_GATEWAY_URL=http://127.0.0.1:11437
+export NEXUS_MCP_SERVERS=&#x27;[{&quot;name&quot;:&quot;files&quot;,&quot;options&quot;:{&quot;type&quot;:&quot;stdio&quot;,&quot;command&quot;:&quot;node&quot;,&quot;args&quot;:[&quot;$PWD/node_modules/@modelcontextprotocol/server-filesystem/dist/index.js&quot;,&quot;$PWD/files&quot;]}}]&#x27;
+export NEXUS_MCP_ALLOWED_TOOLS=files:read_text_file,files:write_file
+export NEXUS_MCP_TOOL_POLICIES=&#x27;{&quot;files:read_text_file&quot;:&quot;readonly&quot;,&quot;files:write_file&quot;:&quot;write&quot;}&#x27;
+export NEXUS_MCP_APPROVAL_TOOLS=files:write_file
+export NEXUS_ALLOW_WRITE_TOOLS=files:write_file
+END</span></code></pre></div>
+<p>Two secrets are made. The first lets the proxy ask the gateway. The second, in <code>approver.txt</code>, is for saying yes and
+is not in the settings that the proxy gets. The file tool brings more tools, but only the two on the list may run. The
+last line of the settings allows the one that writes. Without it the proxy refuses it.</p>
 </div></section>
-<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Understand readonly / write / destructive sandbox approval gates<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>When an agent executes tools through <code>POST /nexus/tools/execute</code>, <code>nexus-proxy</code> runs an 8-stage pipeline before anything
-touches an external MCP server (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/routes/tools.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-proxy/src/routes/tools.rs</code></a>):</p>
-<figure class="diagram"><a class="only-dark" href="../diagrams/ef70abe1fa727b48-dark.svg" title="Open the diagram at full size"><img src="../diagrams/ef70abe1fa727b48-dark.svg" alt="Tool verifier, approval gate, MCP gateway, and Airlock pipeline" loading="lazy"></a><a class="only-light" href="../diagrams/ef70abe1fa727b48-light.svg" title="Open the diagram at full size"><img src="../diagrams/ef70abe1fa727b48-light.svg" alt="Tool verifier, approval gate, MCP gateway, and Airlock pipeline" loading="lazy"></a></figure>
-<ol>
-<li><strong>Server-owned side-effect classification</strong>: Risk levels (<code>readonly</code>, <code>write</code>, <code>destructive</code>) come from
-<code>NEXUS_MCP_TOOL_POLICIES</code> (when a gateway is configured), else the registered ToolCard, else built-in rules —
-<strong>unknown tools default to <code>destructive</code></strong>, and any risk field sent by the caller is ignored.</li>
-<li><strong>Explicit operator grants</strong>: <code>write</code> and <code>destructive</code> calls are refused unless exact tool names are granted via
-<code>NEXUS_ALLOW_WRITE_TOOLS</code> or <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code>.</li>
-<li><strong>Human-in-the-loop approvals</strong>: When the MCP Gateway marks a tool as requiring owner confirmation, it does <strong>not</strong>
-execute it. Instead, <code>POST /nexus/tools/execute</code> returns <code>success: false</code>, <code>error: &quot;approval_required&quot;</code>, and a
-32-hex-character <code>approval_id</code> bound to <code>SHA-256(server, tool, canonical_args)</code> (valid 5 minutes, single use, approved
-with a separate approver secret in NEXUS Desktop). Re-submitting the identical call with <code>&quot;approval_id&quot;: &quot;&lt;32 hex&gt;&quot;</code>
-spends the approval once and executes it.</li>
-</ol>
-<p>Try executing the built-in virtual <code>artifact.query</code> tool through the exact same execution pipeline (no external MCP
-server required):</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;proxy&quot;,&quot;path&quot;:&quot;/nexus/tools/execute&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;tool_name\&quot;: \&quot;artifact.query\&quot;,\n  \&quot;session_id\&quot;: \&quot;tutorial-session\&quot;,\n  \&quot;args\&quot;: {\n    \&quot;artifact_id\&quot;: \&quot;&lt;paste-64-hex-artifact_id-from-step-3&gt;\&quot;,\n    \&quot;query\&quot;: \&quot;lines:1-10\&quot;\n  }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="proxy">http://127.0.0.1:11435</code><input class="live-path" type="text" value="/nexus/tools/execute" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="9">{
-  "tool_name": "artifact.query",
-  "session_id": "tutorial-session",
-  "args": {
-    "artifact_id": "&lt;paste-64-hex-artifact_id-from-step-3&gt;",
-    "query": "lines:1-10"
-  }
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Start the gateway and the proxy<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p><strong>Terminal 1</strong>, in the folder <code>nexus-engine</code>. The first two lines are needed only once:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">npm ci --workspace @nexus-engine/mcp-gateway
+npm run build --workspace @nexus-engine/mcp-gateway
+. ~/nexus-tools/settings.sh
+NEXUS_MCP_APPROVER_TOKEN=$(<span class="hljs-built_in">cat</span> ~/nexus-tools/approver.txt) npm run start --workspace @nexus-engine/mcp-gateway</code></pre></div>
+<p>It prints <code>NEXUS MCP Gateway listening on 127.0.0.1:11437; 1 configured server(s)</code>.</p>
+<p><strong>Terminal 2</strong>, in the same folder. The proxy passes the calls on and stores long results. If a proxy from another
+tutorial still runs, stop it first:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-proxy --bin nexus-proxy
+. ~/nexus-tools/settings.sh
+./target/release/nexus-proxy --db-path ~/nexus-tools/state.db</code></pre></div>
 </div></section>
-<aside class="callout secure"><p class="callout-title">Sandbox boundaries (exact containment today)</p><div class="callout-body">
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Read a file<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p><strong>Terminal 3</strong> is for all other steps:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> ~/nexus-tools
+curl http://127.0.0.1:11435/nexus/tools/execute -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;tool_name&quot;: &quot;files:read_text_file&quot;, &quot;args&quot;: {&quot;path&quot;: &quot;notes.txt&quot;}}&#x27;</span></code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"tool_call_id":"mcp_...","success":true,"summary":"{\"content\":[{\"text\":\"Buy milk.\\n\",\"type\":\"text\"}], ...</code></pre></div>
+<p>A file outside the folder, <code>/etc/hostname</code>, gave us an error. So did <code>files:move_file</code>, a tool that is not on the list.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Ask for a change and say yes<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/nexus/tools/execute -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;tool_name&quot;: &quot;files:write_file&quot;, &quot;args&quot;: {&quot;path&quot;: &quot;notes.txt&quot;, &quot;content&quot;: &quot;Buy bread.&quot;}}&#x27;</span></code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"tool_call_id":"mcp_...","success":false,"summary":"Waiting for the owner's approval in NEXUS Desktop ...",
+ ... "error":"approval_required", ... "approval_id":"5bcbe84f4f3beebd4b5cf8f0663e2f7b"}</code></pre></div>
+<p>Nothing was written. The call waits up to 5 minutes. See what waits, with all its values, and say yes with your own
+number in place of <code>NUMBER</code>:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11437/v1/approvals -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-subst">$(cat approver.txt)</span>&quot;</span>
+curl http://127.0.0.1:11437/v1/approvals/decide -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-subst">$(cat approver.txt)</span>&quot;</span> \
+  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;id&quot;: &quot;NUMBER&quot;, &quot;decision&quot;: &quot;approve&quot;}&#x27;</span></code></pre></div>
+<p>Now the same call again, with the number:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/nexus/tools/execute -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;tool_name&quot;: &quot;files:write_file&quot;, &quot;args&quot;: {&quot;path&quot;: &quot;notes.txt&quot;, &quot;content&quot;: &quot;Buy bread.&quot;}, &quot;approval_id&quot;: &quot;NUMBER&quot;}&#x27;</span>
+<span class="hljs-built_in">cat</span> files/notes.txt</code></pre></div>
+<p>The file now says <code>Buy bread.</code> One yes is good for one call: sending it once more was refused with error 403. <code>&quot;decision&quot;: &quot;decline&quot;</code> says no.</p>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Ask for something too long<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>The file <code>build.log</code> has 2,000 lines:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/nexus/tools/execute -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;tool_name&quot;: &quot;files:read_text_file&quot;, &quot;args&quot;: {&quot;path&quot;: &quot;build.log&quot;}}&#x27;</span></code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"summary":"[AIRLOCK artifact_id=843e77e4... bytes=101878 lines=1 keys=content,structuredContent sections=none]
+ Use artifact.query(artifact_id, query) to inspect slices."</code></pre></div>
+<p>A model would get only this note. The whole result is in <code>state.db</code>, and <code>artifact.query</code> is a tool the model can ask for
+to see a part.</p>
+</div></section>
+<section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Read a log in parts<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Parts by line work best for plain text. Put the log itself into the store:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl <span class="hljs-string">&quot;http://127.0.0.1:11435/v1/nexus/airlock/ingest?source=build&quot;</span> --data-binary @files/build.log</code></pre></div>
+<p>The answer holds <code>&quot;artifact_id&quot;</code>, <code>&quot;line_count&quot;:2000</code> and <code>&quot;original_tokens&quot;:10002</code>. With that number, search for a word,
+then read the lines around it:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/nexus/airlock/query -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;artifact_id&quot;: &quot;NUMBER&quot;, &quot;query&quot;: &quot;regex:FAILED&quot;}&#x27;</span>
+curl http://127.0.0.1:11435/nexus/airlock/query -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;artifact_id&quot;: &quot;NUMBER&quot;, &quot;query&quot;: &quot;lines:1233-1235&quot;}&#x27;</span></code></pre></div>
+<p>The part you asked for stands in <code>matched_content</code>. The first gave <code>line 1234: step FAILED: disk full</code>, the second these
+three lines (<code>\n</code> in the answer means a new line):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">line 1233: step finished
+line 1234: step FAILED: disk full
+line 1235: step finished</code></pre></div>
+<p><code>tail:2</code> gives the last two lines.</p>
+</div></section>
+<section class="step" id="step-7" data-step="7"><h3 class="step-title"><span class="step-num">7</span>Run code from a chat answer in a box<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Build the program <code>nexus</code> in the folder <code>nexus-engine/claude-rust</code>. The second line makes a small answer with a Python
+block, in place of a real one from a model. The third runs the block:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build -p claude-rust-core --release --bin nexus
+<span class="hljs-built_in">printf</span> <span class="hljs-string">&#x27;Try this:\n\n```python\nprint(6 * 7)\n```\n&#x27;</span> &gt; ~/nexus-tools/answer.md
+./target/release/nexus run-code ~/nexus-tools/answer.md</code></pre></div>
+<p>It shows the code, asks &quot;Run this code block in the sandbox?&quot;, and runs it only after your yes, in an empty folder that is
+deleted afterwards and without network. We did not repeat this step for this page.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Box</th>
+<th>Tried</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux</td>
+<td>Yes, if <code>bubblewrap</code> is installed</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79/RUN.md" rel="noopener noreferrer" class="src-link">17 of 17 checks</a>, three of them about this command</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Since 25 December, for Python and JavaScript. Shell scripts are refused</td>
+<td>No archived run yet. An older version <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md" rel="noopener noreferrer" class="src-link">had no box and failed</a></td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>Rules exist</td>
+<td>Never</td>
+</tr>
+</tbody>
+</table></div>
+<p>Without a box the program refuses. <code>--sandbox off</code> runs the code with all your rights, and so does <code>--sandbox auto</code> on a
+computer without a box.</p>
+</div></section>
+<p>Stop gateway and proxy with <strong>Ctrl+C</strong>.</p>
+<aside class="callout honest"><p class="callout-title">What to know</p><div class="callout-body">
 <ul>
-<li><strong>Virtual tools</strong> (<code>capability.find</code>, <code>artifact.query</code>, <code>memory.recall</code>, <code>task.update</code>) execute in-process against the
-proxy's own SQLite store with strict argument and regex caps (CWE-400, CWE-1333).</li>
-<li><strong>MCP stdio servers</strong> spawned by <code>packages/mcp-gateway</code> receive an allow-listed environment (<code>PATH</code>, <code>HOME</code>, temp,
-locale only — never the full parent environment), dropped stderr, schema fingerprint pins, and 256 KiB request / 1 MiB
-response limits. <strong>NEXUS does not wrap third-party MCP servers in an OS container/seccomp sandbox itself</strong> — run
-untrusted MCP servers inside a dedicated container or VM.</li>
-<li><strong>Native runtime helpers</strong> (PyTorch converter and supervisor <code>cpu-parser</code> / <code>gpu-helper</code>) use Linux seccomp-cBPF +
-rlimits or Windows AppContainer + Job Object isolation.</li>
+<li>The file tool itself runs with your rights, without a box. The gateway only decides which calls reach it. Use tools
+you trust.</li>
+<li>A result that comes through the gateway is stored as one long line, so <code>lines:</code> and <code>regex:</code> give back all of it.
+<code>bytes:0-2000</code> gives the beginning, and <code>jsonpath:$.content[0].text</code> the plain text.</li>
+<li>Stored results have no end date here. They stay in the database <code>state.db</code> until you delete the folder <code>nexus-tools</code>.</li>
+<li>The waiting call speaks of NEXUS Desktop. Without it you answer as in step 4.</li>
+<li>On Windows, archived runs cover <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3/RUN.md" rel="noopener noreferrer" class="src-link">the link between proxy and gateway</a>, not these steps.</li>
 </ul>
 </div></aside>
-<aside class="callout honest"><p class="callout-title">Failure and archival semantics</p><div class="callout-body">
-<ul>
-<li>If no MCP Gateway is configured and <code>NEXUS_MOCK_TOOLS</code> is off, non-virtual calls to <code>POST /nexus/tools/execute</code> fail
-closed rather than pretending to succeed.</li>
-<li>If a side-effecting tool succeeds on the MCP server but SQLite archival fails afterward, the proxy returns an explicit
-archival-failure error instead of leaking raw unbounded output or falsely claiming the side effect did not happen.</li>
-<li>Durable idempotency for <code>write</code> and <code>destructive</code> tool calls is not yet implemented, so sending an <code>idempotency_key</code> on
-a mutating call is refused upfront (HTTP 501) before any side effect occurs.</li>
-</ul>
-</div></aside>
-<p>References: <a href="../reference/features/nexus-airlock.html">Data Airlock feature specification</a> ·
-<a href="../reference/features/mcp-gateway.html">MCP Gateway specification</a> ·
-<a href="../reference/commands/nexus-proxy.html"><code>nexus-proxy</code> command reference</a>.</p>
+<p>Next: <a href="../learn/tool-calls.html">how models call tools</a>, or <a href="../learn/sandbox-and-mcp-security.html">what the boxes do and do not do</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/fullstack-web-dashboard.html"><span>Previous</span>Build a full-stack web dashboard (HTML + JS)</a><a class="pager-next" href="../tutorials/mid-prompt-injection.html"><span>Next</span>Change the question mid-answer</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/fullstack-web-dashboard.html"><span>Previous</span>Build a page that shows the state of NEXUS and answers questions</a><a class="pager-next" href="../tutorials/mid-prompt-injection.html"><span>Next</span>Change the question while the answer is being written</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Start nexus-proxy on port 11435</a></li><li class="toc-l3"><a href="#step-2">2. Route top-k ToolCard engrams (GET /nexus/tools/route)</a></li><li class="toc-l3"><a href="#step-3">3. Ingest a &gt;250-token payload into POST /nexus/airlock/ingest</a></li><li class="toc-l3"><a href="#step-4">4. Query exact slices with POST /nexus/airlock/query</a></li><li class="toc-l3"><a href="#step-5">5. Understand readonly / write / destructive sandbox approval gates</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Prepare a folder and the settings</a></li><li class="toc-l3"><a href="#step-2">2. Start the gateway and the proxy</a></li><li class="toc-l3"><a href="#step-3">3. Read a file</a></li><li class="toc-l3"><a href="#step-4">4. Ask for a change and say yes</a></li><li class="toc-l3"><a href="#step-5">5. Ask for something too long</a></li><li class="toc-l3"><a href="#step-6">6. Read a log in parts</a></li><li class="toc-l3"><a href="#step-7">7. Run code from a chat answer in a box</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
@@ -350,6 +246,5 @@ a mutating call is refused upfront (HTTP 501) before any side effect occurs.</li
   <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
 </dialog>
 <script type="module" src="../assets/site.js"></script>
-<script type="module" src="../assets/live.js"></script>
 </body>
 </html>
