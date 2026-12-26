@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed94aa5c280f8b9ab22182b691557f43a9c890c36c00181d3c56379092fc6384",
+   "size": 2855
+  },
+  "command.txt": {
+   "sha256": "455bcdbffa127337681e46ee8544a9cbe1483f42a2675ac38f2746632972125b",
+   "size": 71
+  },
+  "environment.md": {
+   "sha256": "c12a3e2beb5e110798b29d94b8db0e2b4dbf63470edc2eff782e8741f13ec8a1",
+   "size": 134
+  },
+  "logs/rec/affected-first-run.txt": {
+   "sha256": "d18a4471b823a200781044b93943f23eb3ae99b177c22c08b07324c73c07d5ed",
+   "size": 903
+  },
+  "logs/rec/after-1.log": {
+   "sha256": "a06ec3fb4b3f54ec011464c9df6529dbd778cfe78540878b3f2b15b2a659917f",
+   "size": 492
+  },
+  "logs/rec/after-2.log": {
+   "sha256": "b448f2f758e0ba51bac72a291eb057b3dedf6e6df568d91ea44e428d9486c180",
+   "size": 492
+  },
+  "logs/rec/before-1.log": {
+   "sha256": "f020c744182db36f7999bd453897766d6917d885d960b6b9aa16d5ed7769e831",
+   "size": 409
+  },
+  "logs/rec/before-2.log": {
+   "sha256": "c9f734ea54d04003c0930466b81da098d80a43767fa8c31ef6213cf1f7a8401f",
+   "size": 410
+  },
+  "logs/rec/lib-result.txt": {
+   "sha256": "709f537937fb04e2fb3da2fedabf97d1d63dcca03ced8e679b8331687daab84d",
+   "size": 99
+  },
+  "logs/rec/run.sh": {
+   "sha256": "f438703bd71de2a39e62188a439dd9a1d654c68e42f6cd6bae2e7ee991a91d1c",
+   "size": 399
+  },
+  "logs/rec/runtime_integration-rerun.log": {
+   "sha256": "dfa7f9c39ef6c5ce45fe77752e70def3056a5f0d54786d7d0f4fb327deeb2b73",
+   "size": 6266
+  },
+  "logs/rec/turns.py": {
+   "sha256": "adb20d7e26444a1b69749ce80da582148a35ed53beeedac98169d26f9b5a393a",
+   "size": 1062
+  },
+  "results/summary.txt": {
+   "sha256": "f8df09d24a1fda7b3adef9d3746cd3344a99929ce1f5e335364c8ab1730c4581",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "34d9bead090492304a60e7a74426c9a2e23651134be3346ceed7c7556bece853",
+  "run_id": "2026-12-26_213154Z_runtime-bml_6cb339c"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "bml7-local (not pushed yet)",
+  "collected_utc": "2026-12-26T22:10:34Z",
+  "commit": "fca024980f52a975be475f22fa9d870b785c7fca",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:10:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_221034Z_runtime-bml_fca0249",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1899,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-7: a long history stays in the prefix cache of the server",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

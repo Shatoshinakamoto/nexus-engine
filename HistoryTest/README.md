@@ -170,6 +170,7 @@ runs.
 | 2026-12-26 22:47:56 | runtime-memory | `bddefc7` | pass | [PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models](runs/2026-12-26_224756Z_runtime-memory_bddefc7/RUN.md) |
 | 2026-12-26 22:39:43 | sheets | `783b6b2` | pass | [PR 601: the workflow's commands on the final tree with main through 612](runs/2026-12-26_223943Z_sheets_783b6b2/RUN.md) |
 | 2026-12-26 22:36:13 | runtime-bml | `0c84ddb` | pass | [Kept prompts are not reused across tenants (on main cf06d37b1)](runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md) |
+| 2026-12-26 22:10:34 | runtime-bml | `fca0249` | pass | [BML-7: a long history stays in the prefix cache of the server](runs/2026-12-26_221034Z_runtime-bml_fca0249/RUN.md) |
 | 2026-12-26 21:31:54 | runtime-bml | `6cb339c` | pass | [The documentation link check again, after the test record existed: end-to-end tiers 1 and 2 and the docs tests](runs/2026-12-26_213154Z_runtime-bml_6cb339c/RUN.md) |
 | 2026-12-26 21:30:34 | engine | `a4af680` | pass | [Free-space floor of the update commands: tests through the real program](runs/2026-12-26_213034Z_engine_a4af680/RUN.md) |
 | 2026-12-26 21:30:30 | windows-checks | `cf06d37` | partial | [Windows checks of the second safety-claims branch (X-1 to X-15), first results](runs/2026-12-26_213030Z_windows-checks_cf06d37/RUN.md) |

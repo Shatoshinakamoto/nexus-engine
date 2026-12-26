@@ -180,7 +180,8 @@ Run: [`2026-12-26_164643Z_sheets_0ad2ec0`](../HistoryTest/runs/2026-12-26_164643
 ### Changed
 - The server keeps more of a long conversation for the next turn: one eighth of the memory (512 MiB to 8 GiB) and up to
   131,072 tokens, instead of 512 MiB and 16,384 tokens. A model over half of the memory keeps 512 MiB. Below 2 GiB of free
-  memory the cache goes back to 512 MiB. `NEXUS_PREFIX_CACHE_MIB` and `NEXUS_PREFIX_CACHE_TOKENS` still decide when set
+  memory the cache goes back to 512 MiB. With Qwen3-0.6B and 4,382 tokens of history the second turn takes 1.4 to 1.7
+  seconds instead of 58 to 106 ([run](../HistoryTest/runs/2026-12-26_221034Z_runtime-bml_fca0249/RUN.md)). `NEXUS_PREFIX_CACHE_MIB` and `NEXUS_PREFIX_CACHE_TOKENS` still decide when set
   ([details](features/serving-runtime.md#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model)).
 
 ### Added

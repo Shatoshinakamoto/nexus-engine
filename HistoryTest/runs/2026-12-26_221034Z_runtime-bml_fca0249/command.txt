@@ -1,0 +1,1 @@
+bash run.sh (old, new, old, new); cargo test -p nexus-runtime --locked

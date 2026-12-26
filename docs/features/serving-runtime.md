@@ -399,6 +399,10 @@ per loaded model: several loaded models can each use their own. The free memory 
 so memory taken by another program in between is not given back before the next request. `NEXUS_PREFIX_CACHE_MIB=512`
 gives the old limit. `/api/ps` shows `cached_bytes`, `limit_bytes` and `limit_tokens`.
 
+Measured on the cloud machine with Qwen3-0.6B Q8_0 and a history of 4,382 tokens: the second turn took 58 to 106 seconds
+before (nothing was kept) and 1.4 to 1.7 seconds after, with the same answers
+([run](../../HistoryTest/runs/2026-12-26_221034Z_runtime-bml_fca0249/RUN.md)).
+
 **Callers that must stay apart.** Kept prompts are matched by their tokens alone. Someone who can time an answer could
 learn from a fast one that another caller sent the same beginning (CWE-524, CWE-208).
 

@@ -58,7 +58,7 @@
 - **Why it is acceptable:** where the cache is on and off did not change: it stays off for the shared `p2p-ai` profile, with batching and in the zero-retention mode. The size is bounded, a model over half of the memory keeps 512 MiB, and below 2 GiB of free memory the cache goes back to 512 MiB at its next change.
 - **Residual risk:** the limit is per loaded model. Free memory is only read when the cache changes. Memory that is freed is not overwritten, as before.
 - **Dependencies:** none added or raised.
-- **Verification:** unit tests of the size rule and of giving memory back, and `lc40_prefix_cache_default`.
+- **Verification:** unit tests of the size rule and of giving memory back, and `lc40_prefix_cache_default`: [`2026-12-26_221034Z_runtime-bml_fca0249`](../HistoryTest/runs/2026-12-26_221034Z_runtime-bml_fca0249/RUN.md).
 
 ## 2026-12-26 — Lean checker: the verdict rests on what the kernel checked, and a statement keeps its meaning
 - **Type:** patch
