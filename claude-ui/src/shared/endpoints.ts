@@ -742,6 +742,10 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // crosses this route (least privilege, NIST AC-6). The runtime validates the model name and update id again.
   networkTrainingGet: () => ({ method: "GET", path: "/v1/nexus/network/training" }),
   networkTrainingSet: (b) => ({ method: "POST", path: "/v1/nexus/network/training", body: pick(obj(b), ["model", "enabled", "publish"]) }),
+  // Lessons between models (DST-7). SECURITY: the window can change the level or ask for one lesson now, nothing else:
+  // models, row files, limits and folders stay in the person's file (CWE-22, CWE-915, NIST AC-6). A sensitive action.
+  lessonsGet: () => ({ method: "GET", path: "/v1/nexus/training/lessons" }),
+  lessonsSet: (b) => ({ method: "POST", path: "/v1/nexus/training/lessons", body: pick(obj(b), ["level", "run"]) }),
   generationsGet: () => ({ method: "GET", path: "/v1/nexus/adapters/generations" }),
   generationsSet: (b) => {
     const o = obj(b);

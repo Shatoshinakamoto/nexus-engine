@@ -945,6 +945,10 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "networkTrainingSet" => {
             EndpointCall::post("/v1/nexus/network/training", Value::Object(pick_keys(&o, &["model", "enabled", "publish"])))
         }
+        // Lessons between models (DST-7). SECURITY: the window can change the level or ask for one lesson now, nothing
+        // else: models, row files, limits and folders stay in the person's file (CWE-22, CWE-915, NIST AC-6).
+        "lessonsGet" => EndpointCall::get("/v1/nexus/training/lessons"),
+        "lessonsSet" => EndpointCall::post("/v1/nexus/training/lessons", Value::Object(pick_keys(&o, &["level", "run"]))),
         "generationsGet" => EndpointCall::get("/v1/nexus/adapters/generations"),
         "generationsSet" => {
             // SECURITY: allow-list of actions (CWE-20); the same list as GENERATION_ACTIONS in endpoints.ts.

@@ -35,6 +35,7 @@
  */
 import { BigModelTools } from "../components/BigModelTools";
 import { AdapterGenerations } from "../components/NetworkTraining";
+import { LessonsCard } from "../components/Lessons";
 import { dpLabel, loraDpFields } from "../lib/networkTraining";
 import { UpdatePackaging } from "../components/UpdatePackaging";
 import { CategoryDatabase } from "../components/CategoryDatabase";
@@ -1417,6 +1418,7 @@ export function ModelWorkshop() {
       ) : activeStep === "grow" ? <Grow models={models} /> : activeStep === "train" ? <TrainLora models={models} /> : activeStep === "passive" ? (
         <>
           <PassiveTraining />
+          <LessonsCard />
           <AdapterGenerations />
         </>
       ) : activeStep === "updates" ? (

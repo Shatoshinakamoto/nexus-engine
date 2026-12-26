@@ -1031,6 +1031,45 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        // DST-7: lessons between models of this computer.
+        "lessonsSet" => {
+            let now = b.get("run").and_then(Value::as_bool).unwrap_or(false);
+            let level = b.get("level").and_then(Value::as_str);
+            let (title, button, what) = match (now, level) {
+                (true, _) => (
+                    "Give one lesson now?",
+                    "Start",
+                    "One model of your lessons file teaches another one now, without waiting for the computer to be idle. This can take hours of processor time; it pauses while the runtime answers requests and stays within your daily minutes and growth limits.",
+                ),
+                (_, Some("local")) => (
+                    "Turn on lessons between your models?",
+                    "Turn on",
+                    "While the computer is idle, the model with the clearly better signed benchmark score teaches the weaker one, one skill at a time. A lesson that does not help is thrown away. A kept one is stored as an adapter that stays off until you enable it.",
+                ),
+                (_, Some("suggest")) => (
+                    "Only suggest lessons?",
+                    "Only suggest",
+                    "The runtime reads the signed benchmark scores and says which model could teach which. It trains nothing.",
+                ),
+                _ => (
+                    "Turn off lessons between your models?",
+                    "Turn off",
+                    "A running lesson ends within one training step. Adapters already stored stay where they are.",
+                ),
+            };
+            req(
+                act,
+                body,
+                if now { "now".into() } else { quote_value(nullish_or(b.get("level"), Some(&s("off"))), 80) },
+                title.into(),
+                vec![
+                    what.into(),
+                    "Nothing leaves this computer. The choice, the lesson and its check are signed records in your lessons folder.".into(),
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                button,
+            )
+        }
         "catdbConfigSet" => {
             let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
             let auto = b.get("auto_bound").and_then(Value::as_bool).unwrap_or(false);

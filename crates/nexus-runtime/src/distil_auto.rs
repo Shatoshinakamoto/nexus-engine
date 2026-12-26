@@ -3,7 +3,7 @@
 //! Purpose: one autonomous distillation step on this machine (plan row DST-7, docs/roadmap/
 //! AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md section 8): read signed benchmark results, find the pair that is worth
 //! most, sign a plan, try several teachers briefly when there are several, train, keep or drop, and sign the result.
-//! `nexus-runtime distil-auto` runs it once or on a timer.
+//! `nexus-runtime distil-auto` runs it once or on a timer, the server while it is idle (`lessons.rs`).
 //!
 //! Inputs: a configuration file written by the local person (trusted), benchmark and ledger records (UNTRUSTED until
 //! verified), row files (untrusted text). Outputs: ledger records and signed adapters, which stay switched off.
@@ -88,6 +88,9 @@ fn yes() -> bool {
 fn default_minutes() -> u32 {
     240
 }
+fn default_idle() -> u32 {
+    10
+}
 fn default_pilot_steps() -> usize {
     20
 }
@@ -120,6 +123,9 @@ pub struct AutoConfig {
     pub require_ac_power: bool,
     #[serde(default = "default_minutes")]
     pub max_minutes_per_day: u32,
+    /// Minutes without a request before the server starts a step by itself. The command `distil-auto` does not use it.
+    #[serde(default = "default_idle")]
+    pub idle_minutes: u32,
     #[serde(default = "default_pilot_steps")]
     pub pilot_steps: usize,
     #[serde(default)]
@@ -135,8 +141,11 @@ pub struct AutoConfig {
 pub fn load_config(path: &Path) -> Result<AutoConfig, String> {
     let c: AutoConfig = read_config(path)?;
     c.settings.validate()?;
-    if !(1..=1440).contains(&c.max_minutes_per_day) || c.pilot_steps == 0 {
-        return Err("max_minutes_per_day must be 1..=1440 and pilot_steps above 0".into());
+    if !(1..=1440).contains(&c.max_minutes_per_day) || c.pilot_steps == 0 || c.idle_minutes > 1440 {
+        return Err(
+            "max_minutes_per_day must be 1..=1440, idle_minutes 0..=1440 and pilot_steps above 0"
+                .into(),
+        );
     }
     Ok(c)
 }
@@ -219,6 +228,8 @@ pub(crate) fn adapter_params(path: &Path, rank: usize) -> Result<(u64, u64), Str
 ///
 /// * `on_ac` - mains power, `None` when unknown.
 /// * `now` - the current UTC time as in records; asked again for every record, because training takes hours.
+/// * `hold` - asked between two training steps. It may block, for example while the server answers people, and ends the
+///   lesson when it gives a reason. Waiting counts as time of the day, because the models stay in memory.
 ///
 /// # Errors
 /// Fixed codes of the ledger and choice, or the texts of [`distil_job`].
@@ -230,6 +241,7 @@ pub fn tick(
     limits: &GrowthLimits,
     on_ac: Option<bool>,
     now: &(dyn Fn() -> String + Sync),
+    hold: &dyn Fn() -> Option<&'static str>,
     progress: &dyn Fn(&str, usize, usize),
 ) -> Result<Tick, String> {
     let state = |state| Tick {
@@ -326,7 +338,11 @@ pub fn tick(
             if failed.load(Ordering::Relaxed) {
                 return Some("the minutes of today cannot be saved");
             }
-            (started.elapsed().as_secs() >= left * 60).then_some("the daily time budget is spent")
+            // First the wait, then the clock, so that a long wait cannot run over the limit.
+            hold().or_else(|| {
+                (started.elapsed().as_secs() >= left * 60)
+                    .then_some("the daily time budget is spent")
+            })
         };
         // Between two long steps that cannot be stopped (hashing or loading a model).
         let go_on = || stop().map_or(Ok(()), |why| Err(why.to_string()));
@@ -472,12 +488,14 @@ mod tests {
             &GrowthLimits::default(),
             Some(true),
             &|| "2026-12-22T08:00:00Z".into(),
+            &|| None,
             &|_, _, _| {},
         );
         // Off touches nothing: the folders of this configuration do not exist.
         assert_eq!(t.unwrap().state, "off");
         assert!(!Path::new("l").exists() && !Path::new("k").exists());
-        let bad: [fn(&mut serde_json::Value); 6] = [
+        let bad: [fn(&mut serde_json::Value); 7] = [
+            |v| v["idle_minutes"] = 1441.into(),
             |v| v["level"] = "network".into(),
             |v| v["max_minutes_per_dya"] = 5.into(),
             |v| v["max_minutes_per_day"] = 0.into(),

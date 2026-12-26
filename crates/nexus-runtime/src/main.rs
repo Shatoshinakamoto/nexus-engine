@@ -3888,6 +3888,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     &limits,
                     nexus_runtime::passive_train::on_ac_power(),
                     &nexus_share::publish::now_utc,
+                    &|| None,
                     &|phase, n, of| {
                         if n % 10 == 0 || n == of {
                             eprintln!("[nexus-runtime] distil-auto: {phase} {n}/{of}");

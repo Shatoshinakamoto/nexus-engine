@@ -848,6 +848,11 @@ export function createMockBridge(): Bridge {
       case "networkTrainingGet":
         // Honest preview (mock audit rule): no runtime, so no swarm, no loop and no model takes part.
         return ok({ ok: true, loop_enabled: false, tick_seconds: 30, swarm_running: false, models: [] });
+      case "lessonsGet":
+        // Honest preview: no runtime, so lessons were never set up and nothing ran.
+        return ok({ ok: true, configured: false, level: "off", loop_enabled: false, running: null, recent: [] });
+      case "lessonsSet":
+        return { ok: false, error: "Lessons train real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "generationsGet":
         return ok({ models: [] });
       case "catdbConfig":

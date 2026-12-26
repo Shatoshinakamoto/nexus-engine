@@ -275,7 +275,14 @@ fn free() -> GrowthLimits {
 }
 
 fn step(c: &AutoConfig) -> Result<Tick, String> {
-    tick(c, &free(), Some(true), &|| NOW.into(), &|_, _, _| {})
+    tick(
+        c,
+        &free(),
+        Some(true),
+        &|| NOW.into(),
+        &|| None,
+        &|_, _, _| {},
+    )
 }
 
 #[test]
@@ -340,10 +347,24 @@ fn an_unfinished_lesson_uses_up_the_daily_minutes() {
     c.max_minutes_per_day = 1;
     let on = |c: &AutoConfig, day: &str| {
         let now = format!("{day}T09:00:00Z");
-        tick(c, &free(), Some(true), &|| now.clone(), &|_, _, _| {})
+        tick(
+            c,
+            &free(),
+            Some(true),
+            &|| now.clone(),
+            &|| None,
+            &|_, _, _| {},
+        )
     };
     // A step that does not train leaves no count.
-    let off_mains = tick(&c, &free(), Some(false), &|| NOW.into(), &|_, _, _| {});
+    let off_mains = tick(
+        &c,
+        &free(),
+        Some(false),
+        &|| NOW.into(),
+        &|| None,
+        &|_, _, _| {},
+    );
     assert_eq!(off_mains.unwrap().state, "on_battery");
     assert!(!c.ledger.join(".minutes").exists());
 
@@ -373,7 +394,9 @@ fn nothing_trains_when_a_limit_or_a_check_says_no() {
     score(&d, "student.gguf", 40);
     score(&d, "teacher.gguf", 80);
     let mut c = auto_config(&d);
-    let with = |c: &AutoConfig, l: &GrowthLimits, ac| tick(c, l, ac, &|| NOW.into(), &|_, _, _| {});
+    let with = |c: &AutoConfig, l: &GrowthLimits, ac| {
+        tick(c, l, ac, &|| NOW.into(), &|| None, &|_, _, _| {})
+    };
     assert_eq!(with(&c, &free(), Some(false)).unwrap().state, "on_battery");
     assert_eq!(with(&c, &free(), None).unwrap().state, "power_unknown");
     for l in [
@@ -407,4 +430,163 @@ fn nothing_trains_when_a_limit_or_a_check_says_no() {
         .ledger
         .counted()
         .all(|e| !matches!(e.body, Body::Result(_))));
+}
+
+/// One HTTP request to the server under test: status code and JSON body.
+fn http(
+    port: u16,
+    token: Option<&str>,
+    method: &str,
+    path: &str,
+    body: &str,
+) -> Option<(u16, serde_json::Value)> {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).ok()?;
+    s.set_read_timeout(Some(std::time::Duration::from_secs(20)))
+        .ok()?;
+    let auth = token.map_or(String::new(), |t| format!("Authorization: Bearer {t}\r\n"));
+    let n = body.len();
+    write!(s, "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n{auth}Content-Type: application/json\r\nContent-Length: {n}\r\nConnection: close\r\n\r\n{body}").ok()?;
+    let mut out = String::new();
+    s.read_to_string(&mut out).ok()?;
+    let code = out.get(9..12)?.parse().ok()?;
+    let json = out
+        .split_once("\r\n\r\n")
+        .map(|(_, b)| b)
+        .unwrap_or_default();
+    // Some answers are chunked; the object is the part between the outer braces.
+    let json = json
+        .find('{')
+        .zip(json.rfind('}'))
+        .map_or("null", |(a, b)| &json[a..=b]);
+    Some((code, serde_json::from_str(json).unwrap_or_default()))
+}
+
+/// Stops the server also when the test fails.
+struct Server(std::process::Child);
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// DST-7 in the real server: off until switched on, only with the token, and a kept adapter waits switched off.
+#[test]
+fn the_server_gives_lessons_only_after_a_yes() {
+    let d = Dir::new("server");
+    teacher_knows(&d, "train.jsonl");
+    teacher_knows(&d, "heldout.jsonl");
+    score(&d, "student.gguf", 40);
+    score(&d, "teacher.gguf", 80);
+    auto_config(&d);
+    let mut v: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(d.at("auto.json")).unwrap()).unwrap();
+    v["level"] = "off".into();
+    v["idle_minutes"] = 0.into();
+    v["require_ac_power"] = false.into();
+    std::fs::write(d.at("auto.json"), v.to_string()).unwrap();
+    std::fs::write(d.at("limits.json"), "{\"min_free_disk_bytes\": 0}").unwrap();
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let _server = Server(
+        std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+            .args([
+                "serve",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                &port.to_string(),
+                "--models-dir",
+            ])
+            .arg(&d.0)
+            .env("NEXUS_DISTIL_AUTO", d.at("auto.json"))
+            .env("NEXUS_PASSIVE_TRAINING", d.at("no-passive.json"))
+            .env("NEXUS_GROWTH_LIMITS", d.at("limits.json"))
+            .env("NEXUS_UPDATE_KEY", d.at("update.pk8"))
+            .env("NEXUS_MANAGEMENT_TOKEN", "test-token-123")
+            .env("NEXUS_RUNTIME_STATE_PATH", d.at("state.json"))
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+    let until = |what: &str, ok: &dyn Fn() -> Option<serde_json::Value>| {
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(120);
+        loop {
+            if let Some(v) = ok() {
+                return v;
+            }
+            assert!(
+                std::time::Instant::now() < end,
+                "waited too long for {what}"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+    };
+    const LESSONS: &str = "/v1/nexus/training/lessons";
+    let see = || http(port, Some("test-token-123"), "GET", LESSONS, "").map(|r| r.1);
+    let set = |token, body: &str| http(port, token, "POST", LESSONS, body).unwrap();
+    let token = Some("test-token-123");
+    let first = until("the server", &see);
+    assert_eq!(
+        (&first["configured"], &first["level"]),
+        (&json!(true), &json!("off"))
+    );
+    assert_eq!(first["skills"], json!(["math"]));
+    // Off: nothing starts, not even when asked. A change needs the token, and only the level can change.
+    assert_eq!(set(token, r#"{"run": true}"#).0, 409);
+    assert_eq!(set(None, r#"{"level": "local"}"#).0, 401);
+    for bad in [
+        r#"{}"#,
+        r#"{"level": "local", "run": true}"#,
+        r#"{"level": "network"}"#,
+        r#"{"level": "local", "ledger": "/x"}"#,
+    ] {
+        let code = set(token, bad).0;
+        assert!((400..500).contains(&code), "{bad}: {code}");
+    }
+    assert!(!d.at("ledger").exists());
+
+    // The server keeps 16 GiB free on every drive it writes to; a small test machine may have less.
+    let floor = r#"{"id": "storage_write_free_floor", "enabled": false}"#;
+    let toggle = "/v1/nexus/safeguards/toggle";
+    assert_eq!(http(port, token, "POST", toggle, floor).unwrap().0, 200);
+
+    assert_eq!(set(token, r#"{"level": "local"}"#).0, 200);
+    set(token, r#"{"run": true}"#);
+    let done = until("a kept lesson", &|| {
+        let v = see()?;
+        let last = &v["recent"][0];
+        assert_ne!(last["state"], "failed", "{v}");
+        (last["state"] == "kept").then(|| v.clone())
+    });
+    let last = &done["recent"][0];
+    assert_eq!(
+        (&last["teacher"], &last["skill"]),
+        (&json!("teacher.gguf"), &json!("math"))
+    );
+    // SECURITY: no path in the status (CWE-200).
+    assert!(
+        !done.to_string().contains(&d.0.display().to_string()),
+        "{done}"
+    );
+    // The adapter is stored for the student and is not in use.
+    assert_eq!(last["generation"]["model"], "student", "{last}");
+    let all = http(port, token, "GET", "/v1/nexus/adapters/generations", "")
+        .unwrap()
+        .1;
+    assert!(all
+        .to_string()
+        .contains(last["generation"]["update_id"].as_str().unwrap()));
+    assert!(all["models"][0]["enabled"].is_null(), "{all}");
+    // Everything else in the file is as the person wrote it.
+    assert_eq!(set(token, r#"{"level": "off"}"#).0, 200);
+    v["level"] = "off".into();
+    let after: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(d.at("auto.json")).unwrap()).unwrap();
+    assert_eq!(after, v);
 }

@@ -131,6 +131,20 @@ impl PassiveRuntime {
         self.running.load(Ordering::SeqCst)
     }
 
+    /// Claims the server's one place for background training, for passive training and for lessons (`lessons.rs`).
+    /// `None` while another one runs. The place is free again when the value is dropped, also after a panic.
+    ///
+    /// SECURITY: one training at a time (CWE-400).
+    pub fn begin(&self) -> Option<Running<'_>> {
+        (!self.running.swap(true, Ordering::SeqCst)).then_some(Running(&self.running))
+    }
+
+    /// Sets the time of the last request (tests).
+    #[cfg(test)]
+    pub(crate) fn quiet_since(&self, at: i64) {
+        self.last_activity.store(at, Ordering::SeqCst);
+    }
+
     fn touch(&self) {
         self.last_activity
             .store(crate::nxu::unix_now(), Ordering::SeqCst);
@@ -153,6 +167,16 @@ impl PassiveRuntime {
             .iter()
             .cloned()
             .collect()
+    }
+}
+
+/// The place claimed by [`PassiveRuntime::begin`].
+#[derive(Debug)]
+pub struct Running<'a>(&'a AtomicBool);
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
     }
 }
 
@@ -241,16 +265,7 @@ pub fn tick(
         );
     };
     // SECURITY: one run at a time (CWE-400).
-    if rt.running.swap(true, Ordering::SeqCst) {
-        return None;
-    }
-    struct Clear<'a>(&'a AtomicBool);
-    impl Drop for Clear<'_> {
-        fn drop(&mut self) {
-            self.0.store(false, Ordering::SeqCst);
-        }
-    }
-    let _clear = Clear(&rt.running);
+    let _running = rt.begin()?;
     let key = match crate::media_signing::SigningKey::load_or_create_at(key_path) {
         Ok(k) => k,
         Err(_) => {

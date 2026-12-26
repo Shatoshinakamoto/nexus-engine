@@ -431,6 +431,8 @@ pub const RUNTIME_ACTIONS: [&str; 195] = [
     // Network training and adapter generations (NT-09): inbox status, per-model switch, generations list and changes.
     "networkTrainingGet",
     "networkTrainingSet",
+    "lessonsGet",
+    "lessonsSet",
     "generationsGet",
     "generationsSet",
     // Category database for .dbrt / NEXUS models (docs/features/catdb-context.md): switch, list, operations.
@@ -577,6 +579,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
     // NT-09: network training takes updates from strangers (and with publish shares this model's); enabling,
     // disabling or deleting a generation changes every later answer of that model.
     "networkTrainingSet",
+    // Lessons train models of this computer while it is idle and sign the results with its key (DST-7).
+    "lessonsSet",
     "generationsSet",
     // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
     "catdbConfigSet",

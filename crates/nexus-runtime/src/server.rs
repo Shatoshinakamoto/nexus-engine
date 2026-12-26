@@ -385,6 +385,8 @@ pub struct RuntimeAppState {
     /// Passive training (roadmap NT-03b): request activity for the idle gate,
     /// the background loop's latch and its recent outcomes.
     pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
+    /// Autonomous lessons between the person's models (DST-7): one step at a time, only while the server is idle.
+    pub lessons: Arc<crate::lessons::Lessons>,
     /// Domain XIV cross-cutting API qualities (idempotency, dry run, receipts, budgets, traces); opt-in per request.
     pub xiv_layer: Arc<crate::xiv_layer::LayerState>,
     /// Domain XIV API-shape columns 1 (schema validation), 13 (SSE / WebSocket progress), 23 (SDK compatibility).
@@ -649,6 +651,12 @@ impl RuntimeAppState {
                 crate::passive_scheduler::PassiveRuntime::disabled()
             } else {
                 crate::passive_scheduler::PassiveRuntime::from_env()
+            }),
+            // Unit tests never read the developer's configuration.
+            lessons: Arc::new(if cfg!(test) {
+                crate::lessons::Lessons::new(None)
+            } else {
+                crate::lessons::Lessons::from_env()
             }),
             retrieval_settings: RwLock::new(initial_retrieval.0),
             retrieval_settings_path: RwLock::new(initial_retrieval.1),
@@ -1754,6 +1762,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/self-train/",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
+    // SECURITY: autonomous lessons train and sign with the person's key, so switching them on needs the token (CWE-306).
+    "/v1/nexus/training/lessons",
     // SECURITY: joining a model to network training changes what this machine receives and shares (CWE-306, NT-08).
     "/v1/nexus/network/",
     // SECURITY: swarm settings and the kill switch change what this machine exposes to the internet (CWE-306,
@@ -3793,6 +3803,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(handle_v1_nexus_training_passive_get).post(handle_v1_nexus_training_passive_post),
         )
         .route(
+            "/v1/nexus/training/lessons",
+            get(crate::lessons::handle_get).post(crate::lessons::handle_post),
+        )
+        .route(
             "/v1/nexus/training/runs",
             get(handle_v1_nexus_training_runs),
         )
@@ -4241,6 +4255,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // NT-03b: the passive training loop (does nothing until a model is enabled
     // in passive-training.json; NEXUS_PASSIVE_SCHEDULER=0 turns it off).
     tokio::spawn(crate::passive_scheduler::run_loop(Arc::clone(&state)));
+    // DST-7: autonomous lessons (nothing happens without distil-auto.json, or while its level is "off").
+    tokio::spawn(crate::lessons::run_loop(Arc::clone(&state)));
     // OGEC-7: releases idle generator engines (NEXUS_GEN_IDLE_SECS, NEXUS_GEN_FREE_FLOOR_MB; 0 turns a rule off).
     tokio::spawn(crate::ogec_lazy::run_loop(Arc::clone(&state)));
     // SWM-20: a swarm folder outside the usual place (a NEXUS Desktop copy with its own data folder) is made private

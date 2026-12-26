@@ -340,6 +340,7 @@ pub mod inject_routes;
 pub mod isolation;
 pub mod jobs;
 pub mod json_constraint;
+pub mod lessons;
 pub mod lora_compare;
 pub mod lora_job;
 pub mod lora_native;

@@ -341,6 +341,8 @@ export const RUNTIME_ACTIONS = [
   // network training on or off per model, and enable, disable, delete or trace stored adapter generations.
   "networkTrainingGet",
   "networkTrainingSet",
+  "lessonsGet",
+  "lessonsSet",
   "generationsGet",
   "generationsSet",
   // Category database for .dbrt / NEXUS models (docs/features/catdb-context.md): switch, list, operations.
@@ -499,6 +501,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // NT-09: network training receives updates from strangers (and with publish shares this model's updates); enabling,
   // disabling or deleting a generation changes every later answer of that model.
   "networkTrainingSet",
+  // Lessons train models of this computer while it is idle and sign the results with its key (DST-7).
+  "lessonsSet",
   "generationsSet",
   // catdb: turning it on (or on for bound models) changes what every chat of those models is given as context.
   "catdbConfigSet",
