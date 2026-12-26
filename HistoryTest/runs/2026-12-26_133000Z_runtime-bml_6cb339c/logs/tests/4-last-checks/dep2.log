@@ -1,0 +1,10 @@
+   Compiling nexus-desktop-tauri v0.1.0 (/home/user/wt-rustpin/deprecated/nexus-desktop/src-tauri)
+    Finished `test` profile [unoptimized] target(s) in 0.23s
+     Running unittests src/main.rs (/home/user/nexus-engine/target/debug/build/nexus-desktop-tauri/6942ec64e429cfa9/out/nexus_desktop_tauri-6942ec64e429cfa9)
+
+running 2 tests
+test tests::enforces_strict_loopback_endpoints_and_static_sidecar_allowlist ... ok
+test tests::resolves_persisted_studio_settings_and_rejects_non_loopback_overrides ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,149 @@
+
+running 88 tests
+test block_sparse::tests::bad_active_lists_and_sizes_are_refused ... ok
+test block_sparse::tests::all_blocks_active_is_bit_identical_for_q8_0_and_q4_0 ... ok
+test block_sparse::tests::block_major_axpy_matches_the_reference_sum ... ok
+test block_sparse::tests::empty_active_list_gives_zero_output ... ok
+test block_sparse::tests::skipped_blocks_equal_the_dense_kernel_on_zeroed_input ... ok
+test fast_kernels::tests::exact_q8_is_bit_identical_to_classic ... ok
+test attention_fast::tests::fast_attention_is_bit_identical_to_scalar ... ok
+test fast_kernels::tests::mode_names_parse ... ok
+test fast_kernels::tests::exact_f16_is_bit_identical_to_classic ... ok
+test fast_kernels::tests::f16c_half_matches_software_for_all_non_nan_bits ... ok
+test fast_kernels::tests::size_mismatch_falls_back_to_classic ... ok
+test fast_kernels::tests::other_modes_stay_close_to_reference ... ok
+test gpu_q8::tests::prepared_q8_reuses_resources_for_distinct_inputs ... ignored, requires a real WGPU hardware adapter
+test gpu_q8::tests::q8_layout_checks_dimensions_lengths_and_overflow ... ok
+test gpu_q8::tests::weights_are_borrowed_or_zero_padded_without_extra_source_bytes ... ok
+test gpu_safety::tests::adapter_pick_uses_small_numbers_as_index_and_big_numbers_as_name ... ok
+test gpu_safety::tests::gpu_list_adapters ... ignored
+test fast_kernels::tests::multi_equals_single_bit_for_bit_in_every_mode ... ok
+test gpu_safety::tests::opengl_is_never_opened ... ok
+test gpu_safety::tests::submission_cap_refuses_huge_jobs_and_allows_a_small_model_head ... ok
+test gpu_safety::tests::the_summary_strips_control_characters_and_names_every_backend ... ok
+test gpu_safety::tests::the_lock_serializes_and_survives_a_panic ... ok
+test gpu_safety::tests::the_wait_deadline_is_below_the_windows_display_timeout ... ok
+test grouped::tests::test_grouped_all_zero_row_safe ... ok
+test grouped::tests::test_grouped_quantize_and_zero_copy_matmul_matches_dequantized_f32 ... ok
+test grouped::tests::test_packed_scale_bytes_unaligned_and_invalid_lengths ... ok
+test kquant::tests::bf16_matches_reference ... ok
+test kquant::tests::q4_k_matches_dequantised_reference ... ok
+test kquant::tests::q5_k_decoder_matches_ggml_loop ... ok
+test kquant::tests::q5_k_matches_dequantised_reference ... ok
+test kquant::tests::q6_k_matches_dequantised_reference ... ok
+test mount_probe::tests::reference_digest_is_pinned ... ok
+test mount_probe::tests::scalar_kernels_match_reference ... ok
+test ops::shared_prefix_tests::lat10_gqa_group_sharing_bit_identical ... ok
+test kquant::tests::multi_input_k_kernels_match_single_input_bits ... ok
+test ops::shared_prefix_tests::multi_shared_refuses_pages_that_are_not_shared ... ok
+test ops::tests::attention_sinks_join_the_softmax_without_a_value ... ok
+test ops::tests::geglu_matches_reference_values ... ok
+test ops::tests::paged_gqa_is_bit_identical_to_contiguous ... ok
+test ops::tests::q4_0_multi_matches_the_single_input_kernel_bit_for_bit ... ok
+test ops::tests::rope_apply_matches_the_existing_full_rotary_kernels ... ok
+test ops::tests::rope_apply_partial_rotary_leaves_the_tail_and_scales ... ok
+test ops::shared_prefix_tests::multi_shared_is_bit_identical_to_per_query ... ok
+test ops::tests::rope_reuses_angles_without_changing_head_major_reference ... ok
+test ops::tests::test_gqa_attention_step_exact ... ok
+test ops::tests::rope_table_cache_is_bit_identical_to_cold_computation ... ok
+test ops::tests::test_matvec_q4_0_and_q8_0_and_f16 ... ok
+test ops::tests::test_matvec_q4_0_matches_scalar_reference_on_pseudo_random_blocks ... ok
+test ops::tests::test_moe_topk_select_renormalizes ... ok
+test ops::tests::test_rmsnorm_exact ... ok
+test ops::tests::test_rope_frequency_divisors_match_reference_angles_and_validate_inputs ... ok
+test ops::tests::test_rope_preserves_vector_norm ... ok
+test ops::tests::test_softmax_and_swiglu_and_softplus ... ok
+test ops::tests::windowed_attention_equals_attention_over_the_suffix_and_softcap_bounds_scores ... ok
+test ops::tests::yarn_rope_blends_like_llama_cpp ... ok
+test ordered_product::tests::a_product_in_parts_equals_the_whole ... ok
+test ordered_product::tests::non_finite_numbers_reach_only_their_own_sums ... ok
+test ordered_product::tests::turn_copies_every_element_once ... ok
+test ordered_product::tests::wrong_sizes_are_refused_and_nothing_is_written ... ok
+test panel::tests::decoded_blocks_equal_the_scalar_decoders_bit_for_bit ... ok
+test panel::tests::panel_sizes_are_even_and_cover_every_input ... ok
+test fast_kernels::tests::transposed_hsum_is_bit_identical ... ok
+test ordered_product::tests::every_size_gives_the_bits_of_the_scalar_sum ... ok
+test panel::tests::wrong_sizes_are_refused ... ok
+test panel_int16::tests::a_non_finite_input_is_not_hidden_and_does_not_touch_the_others ... ok
+test panel::tests::special_values_give_the_same_bits ... ok
+test panel_int16::tests::products_match_a_double_precision_reference_on_the_rounded_inputs ... ok
+test panel_int16::tests::small_whole_numbers_come_out_exactly ... ok
+test panel_int16::tests::the_largest_codes_and_inputs_stay_inside_32_bits ... ok
+test panel_int16::tests::wrong_sizes_are_refused ... ok
+test simd::tests::grouped_avx2_16_wide_matches_scalar_bits ... ok
+test simd::tests::test_grouped_ternary_reserved_0b11_parity ... ok
+test simd::tests::test_grouped_ternary_simd_vs_scalar_parity_many_shapes ... ok
+test simd::tests::test_q8_0_and_f16_simd_vs_scalar_parity ... ok
+test ssm::mamba2_tests::mamba2_heads_share_their_group_and_bad_geometry_is_refused ... ok
+test ssm::mamba2_tests::mamba2_step_matches_the_hand_computed_recurrence ... ok
+test ssm::tests::test_ssm_causal_conv_shifts_state_correctly ... ok
+test ssm::tests::test_ssm_step_analytical_zoh_recurrence_and_state_decay ... ok
+test tests::auto_matches_simd_for_oneshot_matrix ... ok
+test tests::test_all_zero_matrix ... ok
+test tests::test_matmul_exact ... ok
+test tests::test_prime_dimensions ... ok
+test tests::test_quantize_analytical_2x4 ... ok
+test tests::test_scalar_and_simd_match_decoded_reference_for_aligned_and_odd_rows ... ok
+test tests::test_ternary_two_bit_roundtrip ... ok
+test panel_int16::tests::one_input_alone_and_among_others_gives_the_same_bits ... ok
+test panel::tests::panels_give_the_bits_of_the_one_input_kernels ... ok
+test fast_kernels::tests::calibration_is_bounded_and_picks_a_variant ... ok
+
+test result: ok. 86 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.35s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test degenerate_inputs_are_safe ... ok
+test ternary_quant_drift_and_backend_equivalence_hold_over_random_population ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 2 tests
+test reserved_word_regression_is_caught ... ok
+test every_wgsl_kernel_parses_and_validates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.14s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-ternary-kernels/d9038fa488f59245/out/nexus_ternary_kernels-d9038fa488f59245)
+     Running unittests src/main.rs (/home/user/nexus-engine/target/debug/build/nexus-ternary-kernels/d71766915c4ee874/out/nexus_ternary-d71766915c4ee874)
+     Running tests/quant_drift_bounds.rs (/home/user/nexus-engine/target/debug/build/nexus-ternary-kernels/20ee1ad27fa228ec/out/quant_drift_bounds-20ee1ad27fa228ec)
+     Running tests/wgsl_validate.rs (/home/user/nexus-engine/target/debug/build/nexus-ternary-kernels/41c57b065aa244f7/out/wgsl_validate-41c57b065aa244f7)
+   Doc-tests nexus_ternary_kernels

@@ -1,0 +1,90 @@
+
+running 2 tests
+test vad_on_real_recorded_speech ... ok
+test vad_route_answers_segments_and_refuses_bad_input ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 4 tests
+test real_gemma3_block_exactness_and_image_tokens ... ok
+test text_only_model_refuses_pictures_and_bad_input_is_refused ... ok
+test bidirectional_block_differs_only_when_longer_than_one ... ok
+test causal_embedding_block_equals_token_by_token ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 1 test
+test pixtral_matches_reference_and_reads_a_picture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 1 test
+test qwen25vl_matches_reference_and_reads_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test soft_tokens_and_logits_match_the_reference ... ok
+test qwen2vl_reads_pictures_natively ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 1 test
+test qwen3vl_matches_reference_and_reads_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test soft_tokens_match_the_reference ... ok
+test smolvlm_reads_pictures_natively ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test voice_clone_on_real_speech_is_consent_gated_and_measured ... ok
+test the_route_refuses_honestly_without_workers_and_rejects_bad_fields ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.32s
+     Running tests/vad_real_speech.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/3defe2d524ca72c5/out/vad_real_speech-3defe2d524ca72c5)
+     Running tests/vision_native.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/132974df85d943bd/out/vision_native-132974df85d943bd)
+     Running tests/vision_pixtral_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/453e3be5045908c7/out/vision_pixtral_real-453e3be5045908c7)
+     Running tests/vision_qwen25vl_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/c894a211204ffb71/out/vision_qwen25vl_real-c894a211204ffb71)
+     Running tests/vision_qwen2vl_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/a6bdfc7e2bf31b25/out/vision_qwen2vl_real-a6bdfc7e2bf31b25)
+     Running tests/vision_qwen3vl_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/423f354469feb813/out/vision_qwen3vl_real-423f354469feb813)
+     Running tests/vision_smolvlm_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/201c7354f04562be/out/vision_smolvlm_real-201c7354f04562be)
+     Running tests/voice_clone_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/eddc0240f1acec8d/out/voice_clone_real-eddc0240f1acec8d)

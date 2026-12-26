@@ -1,0 +1,12 @@
+downloading qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q8_0.gguf (675.7 MB)
+downloading qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q4_k_m.gguf (491.4 MB)
+downloading qwen2.5-coder-1.5b-instruct-gguf/qwen2.5-coder-1.5b-instruct-q8_0.gguf (1894.5 MB)
+downloading nli-minilm2-l6-h768/config.json (0.0 MB)
+downloading nli-minilm2-l6-h768/model.safetensors (328.5 MB)
+downloading nli-minilm2-l6-h768/tokenizer.json (1.4 MB)
+downloading nli-minilm2-l6-h768/tokenizer_config.json (0.0 MB)
+downloading nli-minilm2-l6-h768/special_tokens_map.json (0.0 MB)
+ok               qwen2.5-0.5b-instruct-gguf /tmp/bml13/real-models/qwen2.5-0.5b-instruct-gguf
+ok               qwen2.5-coder-1.5b-instruct-gguf /tmp/bml13/real-models/qwen2.5-coder-1.5b-instruct-gguf
+ok               nli-minilm2-l6-h768 /tmp/bml13/real-models/nli-minilm2-l6-h768
+exit 0

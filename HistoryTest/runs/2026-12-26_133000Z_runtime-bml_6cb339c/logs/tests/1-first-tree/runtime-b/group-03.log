@@ -1,0 +1,171 @@
+
+running 1 test
+test qwen35_greedy_chat_trace ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 7 tests
+test rr_w3_012_f16_near_lossless ... ok
+test rr_w3_020_quantization_is_bitwise_reproducible ... ok
+test rr_w3_030_lora_merge_equals_runtime_adapter ... ok
+test rr_w3_040_corrupted_output_fails_gate ... ok
+test rr_w3_010_q8_0_meets_registry_threshold ... ok
+test rr_w3_013_ternary_hybrid_verdict_matches_measurement ... ok
+test rr_w3_011_q4_0_meets_registry_threshold ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test no_route_answers_a_web_page_or_a_write_without_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.82s
+
+
+running 1 test
+test cross_encoder_reranks_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test models_that_fit_stay_loaded_and_alternate_without_reload ... ok
+test a_model_in_use_or_pinned_is_never_unloaded ... ok
+test over_budget_unloads_least_recently_used_idle_model ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+
+running 3 tests
+test unreadable_files_are_refused_with_the_base_name_only ... ok
+test nexus_file_facts_equal_its_manifest_and_the_gguf_source ... ok
+test safetensors_resident_bytes_equal_the_direct_loader ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 3 tests
+test compile_refuses_non_cards_and_plain_nxm_has_no_card ... ok
+test embedded_card_round_trips_and_feeds_fit_facts ... ok
+test signed_card_verifies_and_an_edited_one_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+running 1 test
+test sessions_share_measured_width_costs_and_output_is_unchanged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+
+running 9 tests
+test probe_child ... ok
+test the_converter_child_changes_nothing ... ok
+test a_program_with_the_parser_profile_is_confined_from_its_start ... ok
+test the_gpu_helper_has_no_way_to_the_network ... ok
+test the_imprisoned_parser_reaches_nothing ... ok
+test the_store_writer_keeps_its_refusals ... ok
+test the_imprisoned_parser_can_still_work ... ok
+test the_read_only_helper_changes_nothing ... ok
+test without_a_sandbox_the_attempts_work ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 1 test
+test the_saved_setting_drafts_unless_the_environment_decides ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+
+running 1 test
+test a_saved_thread_count_is_used_when_the_start_gives_none ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test skip_hook_reuses_the_previous_prediction ... ok
+test sd21_base_multistep_real ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test a_seeder_with_the_switch_off_is_never_offered ... ok
+test a_bad_seeder_is_banned_and_struck_out ... ok
+test packages_travel_over_swarm_sessions_and_stay_available ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+
+
+running 4 tests
+test settings_keep_the_key_private_and_tied_to_its_address ... ok
+test fetch_installs_only_what_was_signed ... ok
+test publish_lists_and_uploads ... ok
+test sync_pages_verifies_and_obeys_revocations ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+
+running 3 tests
+test live_routing_and_trustless_car ... ignored, live public IPFS (network); run with --ignored
+test pin_sends_token_to_pinning_service_and_car_to_kubo ... ok
+test fetch_refuses_tampered_car_then_installs_from_honest_gateway ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+
+running 5 tests
+test a_model_answers_under_its_community_name_and_takes_adapters ... ok
+test an_adapter_changes_the_answers_like_a_merged_model_until_it_is_stopped ... ok
+test a_quorum_is_saved_in_the_list_and_a_skill_in_its_folder ... ok
+test a_withdrawn_item_can_only_be_stopped_and_removed ... ok
+test what_does_not_fit_or_is_not_allowed_is_refused_and_changes_nothing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.83s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.42s
+     Running tests/qwen35_token_trace.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/395c87db4bfbee6f/out/qwen35_token_trace-395c87db4bfbee6f)
+     Running tests/real_merge_quant.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/b52879d4da1f7854/out/real_merge_quant-b52879d4da1f7854)
+     Running tests/request_gate.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/2223d362e5699d1d/out/request_gate-2223d362e5699d1d)
+     Running tests/rerank_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/c3bf888e1046cf54/out/rerank_real-c3bf888e1046cf54)
+     Running tests/residency_budget.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/0103c2c6ffb79852/out/residency_budget-0103c2c6ffb79852)
+     Running tests/rtm2_fit_facts_formats.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/2f66f8a2b937693d/out/rtm2_fit_facts_formats-2f66f8a2b937693d)
+     Running tests/rtm4_nxm_model_card.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/a8cc0990466284dd/out/rtm4_nxm_model_card-a8cc0990466284dd)
+     Running tests/rtm6_width_costs.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/77cd04232a7e8215/out/rtm6_width_costs-77cd04232a7e8215)
+     Running tests/sandbox_refusals.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/bb7c856abebf2633/out/sandbox_refusals-bb7c856abebf2633)
+     Running tests/saved_speculation.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/7fdfa7c2fe6663af/out/saved_speculation-7fdfa7c2fe6663af)
+     Running tests/saved_threads.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/230f3bb27f303a69/out/saved_threads-230f3bb27f303a69)
+     Running tests/sd_multistep_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e98b1e12b765b86b/out/sd_multistep_real-e98b1e12b765b86b)
+     Running tests/share_community_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/450d78c722fde320/out/share_community_lab-450d78c722fde320)
+     Running tests/share_hub_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/5d407271da124523/out/share_hub_lab-5d407271da124523)
+     Running tests/share_ipfs_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/82b3dc85db6a3e96/out/share_ipfs_lab-82b3dc85db6a3e96)
+     Running tests/share_use_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/545c20a03a98167a/out/share_use_http-545c20a03a98167a)

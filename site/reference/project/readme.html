@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (235)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -85,9 +85,10 @@ docker compose <span class="hljs-built_in">exec</span> ollama ollama pull llama3
 <h3 id="option-b--native">Option B — native</h3>
 <p>Prerequisites: <strong>Rust through <a href="https://rustup.rs" rel="noopener noreferrer" class="ext">rustup</a></strong> (rustup installs the release pinned in
 <code>rust-toolchain.toml</code> on the first <code>cargo</code> call; the workspace needs Rust 1.95 or newer),
-<strong>Node.js 22.5+</strong> (native <code>node:sqlite</code>), <strong>Python 3.10+</strong> (tests and Track 2).</p>
+<strong>Node.js 22.13+</strong> (in the 23 line 23.4+; from these versions on <code>node:sqlite</code> works without a flag),
+<strong>Python 3.10+</strong> (tests and Track 2).</p>
 <p>The build also needs the <a href="https://github.com/Shatoshinakamoto/nexus-database" rel="noopener noreferrer" class="ext">nexus-database</a> repository in the
-folder beside <code>nexus-engine</code>, because one crate uses it by path; without it <code>cargo</code> stops with
+folder beside <code>nexus-engine</code>, because two crates use it by path; without it <code>cargo</code> stops with
 &quot;failed to load manifest for dependency <code>nxdb</code>&quot;.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-database.git
 git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
@@ -109,7 +110,7 @@ make proxy
 npm --prefix claude-ui ci --ignore-scripts
 make desktop                       <span class="hljs-comment"># builds claude-ui, then runs the app from claude-rust</span>
 make desktop-test                  <span class="hljs-comment"># claude-ui and claude-rust script tests (same as npm run desktop:test)</span></code></pre></div>
-<p>The proxy listens on <code>http://127.0.0.1:11435</code> (25 routes) and the native <code>.nexus</code>/<code>.nxm</code>
+<p>The proxy listens on <code>http://127.0.0.1:11435</code> and the native <code>.nexus</code>/<code>.nxm</code>
 runtime on <code>http://127.0.0.1:11436</code> (Fourth Mode + Configurable Domain Safeguards).
 NEXUS Desktop runs as a desktop window, as the current user, and binds its services to <code>127.0.0.1</code> only.
 Build, test and start options are in <a href="../commands/claude-rust.html">docs/commands/claude-rust.md</a>, and the
@@ -118,6 +119,16 @@ design and security model are in <a href="../features/claude-desktop.html">docs/
 and still starts with
 <code>node deprecated/nexus-desktop/dist/index.js --host 127.0.0.1 --port 11438 --models-dir ./models</code>
 after <code>npm run build</code>. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link">deprecated/README.md</a>.</p>
+<h3 id="option-c-ready-made-programs-pre-release">Option C: ready-made programs (pre-release)</h3>
+<p>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">releases page</a> has one archive each for Windows (x64),
+Linux (x64) and macOS (Apple silicon) with the programs <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code> and
+<code>nexus-ternary</code>. It has no installer for NEXUS Desktop.</p>
+<p>On Windows these programs need the Microsoft Visual C++ runtime, and the archive does not contain it. If Windows says
+that <code>VCRUNTIME140.dll</code> was not found, install the Visual C++ Redistributable for x64 from
+<a href="https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist" rel="noopener noreferrer" class="ext">Microsoft's download page</a>. A NEXUS Desktop
+installer that you build yourself does not bring it either: the window program has it built in, but the services beside
+it, such as <code>nexus-proxy</code> and <code>nexus-runtime</code>, need it.</p>
+<h3 id="proxy-routes">Proxy routes</h3>
 <p>Proxy routes include:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -475,7 +486,7 @@ or <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/refe
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md"><code>README.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/release-validation.html"><span>Previous</span>Release validation</a><a class="pager-next" href="../../reference/project/roadmap-status.html"><span>Next</span>Roadmap status</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#quick-start">Quick start</a></li><li class="toc-l3"><a href="#option-a--container-fastest">Option A — container (fastest)</a></li><li class="toc-l3"><a href="#option-b--native">Option B — native</a></li><li class="toc-l3"><a href="#current-integration-boundary--desktop--fourth-mode-surfaces">Current integration boundary &amp; Desktop / Fourth Mode surfaces</a></li><li class="toc-l3"><a href="#first-request">First request</a></li><li class="toc-l2"><a href="#what-it-actually-does">What it actually does</a></li><li class="toc-l2"><a href="#track-2-in-one-screen">Track 2 in one screen</a></li><li class="toc-l2"><a href="#testing">Testing</a></li><li class="toc-l2"><a href="#documentation">Documentation</a></li><li class="toc-l2"><a href="#project-status">Project status</a></li><li class="toc-l2"><a href="#contributing--security">Contributing &amp; security</a></li><li class="toc-l2"><a href="#code-signing-policy">Code signing policy</a></li><li class="toc-l2"><a href="#license">License</a></li><li class="toc-l2"><a href="#credits-and-citation">Credits and citation</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#quick-start">Quick start</a></li><li class="toc-l3"><a href="#option-a--container-fastest">Option A — container (fastest)</a></li><li class="toc-l3"><a href="#option-b--native">Option B — native</a></li><li class="toc-l3"><a href="#option-c-ready-made-programs-pre-release">Option C: ready-made programs (pre-release)</a></li><li class="toc-l3"><a href="#proxy-routes">Proxy routes</a></li><li class="toc-l3"><a href="#current-integration-boundary--desktop--fourth-mode-surfaces">Current integration boundary &amp; Desktop / Fourth Mode surfaces</a></li><li class="toc-l3"><a href="#first-request">First request</a></li><li class="toc-l2"><a href="#what-it-actually-does">What it actually does</a></li><li class="toc-l2"><a href="#track-2-in-one-screen">Track 2 in one screen</a></li><li class="toc-l2"><a href="#testing">Testing</a></li><li class="toc-l2"><a href="#documentation">Documentation</a></li><li class="toc-l2"><a href="#project-status">Project status</a></li><li class="toc-l2"><a href="#contributing--security">Contributing &amp; security</a></li><li class="toc-l2"><a href="#code-signing-policy">Code signing policy</a></li><li class="toc-l2"><a href="#license">License</a></li><li class="toc-l2"><a href="#credits-and-citation">Credits and citation</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

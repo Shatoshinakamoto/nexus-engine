@@ -139,7 +139,7 @@ single part of work went to a second thread pool, and the first caller, which ha
 size. Single tokens did not take that way. This is why `PRC-17` on the owner's PC (2026-12-22, Gemma 4 26B-A4B) needed the
 same 41 s for the experts of a prompt with and without blocks, although the block ran each expert for many tokens at once.
 The fix is in `matvec_pool.rs`, and `tests/bml13_pool_under_serial_guard.rs` fails if it comes back. The evidence is in
-[`RUN_TESTS`](../../HistoryTest/runs/RUN_TESTS/RUN.md).
+[`2026-12-26_133000Z_runtime-bml_6cb339c`](../../HistoryTest/runs/2026-12-26_133000Z_runtime-bml_6cb339c/RUN.md).
 
 ### 2.6 A client that has gone
 
@@ -236,7 +236,7 @@ No new dependency. The hints to the operating system use two crates that the run
   `ordered_reader.rs`: the reader, and when it rests and wakes up.
 - `tests/bml13_pool_under_serial_guard.rs`: the experts of a block use all cores.
 
-Runs: [`RUN_TESTS`](../../HistoryTest/runs/RUN_TESTS/RUN.md) (tests),
+Runs: [`2026-12-26_133000Z_runtime-bml_6cb339c`](../../HistoryTest/runs/2026-12-26_133000Z_runtime-bml_6cb339c/RUN.md) (tests),
 [`2026-12-26_130000Z_runtime-bml_bc1aca8`](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md) (measurements).
 
 Related pages: [CPU kernel modes](cpu-kernel-modes.md), [latency fast paths](latency-fast-paths.md),

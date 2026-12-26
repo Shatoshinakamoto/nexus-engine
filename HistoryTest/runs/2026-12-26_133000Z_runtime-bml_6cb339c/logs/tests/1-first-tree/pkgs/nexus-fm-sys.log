@@ -1,0 +1,67 @@
+
+running 8 tests
+test numa::tests::cpulist_and_topology ... ok
+test sensors::tests::parses_kernel_sysfs_formats ... ok
+test sensors::tests::proc_counters_read ... ok
+test direct::tests::vectored_reads_match_file_bytes ... ok
+test shm::tests::publish_attach_read_only ... ok
+test arena::tests::double_buffer_round_trip_on_every_available_backend ... ok
+test tests::aligned_buf_rounds_and_aligns ... ok
+test fault::linux::tests::faults_are_resolved_on_first_touch_only ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+
+running 8 tests
+test child_process_client ... ok
+test crc32_matches_the_ieee_check_value ... ok
+test a_torn_or_forged_slot_is_dropped_never_returned ... ok
+test a_full_ring_refuses_instead_of_overwriting ... ok
+test hostile_directories_and_files_are_refused ... ok
+
+running 1 test
+test child_process_client ... test ordered_delivery_across_wraparound_with_two_threads ... ok
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
+
+test two_processes_exchange_messages_through_the_mapping ... ok
+test request_response_in_process_with_latency_measurement ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.17s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-fm-sys/16c300386aea3936/out/nexus_fm_sys-16c300386aea3936)
+     Running tests/ipc_ring.rs (/home/user/nexus-engine/target/debug/build/nexus-fm-sys/7b9bb7ff2ea10987/out/ipc_ring-7b9bb7ff2ea10987)
+   Doc-tests nexus_fm_sys

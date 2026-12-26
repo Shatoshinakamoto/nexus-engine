@@ -39,7 +39,7 @@ with 4 processor threads; the check on the owner's PC is `BML-PC-5`.
   [switch_fidelity](commands/switch-fidelity.md), and the steps of the PC checks `BML-PC-3` and `BML-PC-5`.
 - `environment-variables.md` lists `NEXUS_ORDERED_READER`, `NEXUS_ORDERED_READER_MAX_MIBS` and `NEXUS_EXPERT_PREFETCH`.
 
-Evidence: [tests](../HistoryTest/runs/RUN_TESTS/RUN.md), [measurements](../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md).
+Evidence: [tests](../HistoryTest/runs/2026-12-26_133000Z_runtime-bml_6cb339c/RUN.md), [measurements](../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md).
 
 ## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
 

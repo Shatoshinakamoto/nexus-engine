@@ -212,6 +212,6 @@ toolchain.
   | Qwen3-0.6B Q8_0, 768 | 0.0000006, 767 of 768 | 0.000000000003 | 0.0019 to 0.0023, 746 of 768 |
   | DeepSeek-V2-Lite Q4_K_M, 256 | 0.00005, 255 of 256 | | |
 
-* `BML-13` tests: [RUN_TESTS](../../HistoryTest/runs/RUN_TESTS/RUN.md).
+* `BML-13` tests: [2026-12-26_133000Z_runtime-bml_6cb339c](../../HistoryTest/runs/2026-12-26_133000Z_runtime-bml_6cb339c/RUN.md).
 * Unit and regression tests: see the runtime test-suite run linked from the plan's progress log.
 * Earlier lab measurement: [2026-12-05_143156Z_kernels-q8lab_66f341b](../../HistoryTest/runs/2026-12-05_143156Z_kernels-q8lab_66f341b/RUN.md).

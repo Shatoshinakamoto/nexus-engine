@@ -1,0 +1,1 @@
+workflow-v1 schema valid; 1 positive fixture accepted; 4 schema-negative fixtures rejected; duplicate keys rejected; cyclic DAG left to semantic validators.

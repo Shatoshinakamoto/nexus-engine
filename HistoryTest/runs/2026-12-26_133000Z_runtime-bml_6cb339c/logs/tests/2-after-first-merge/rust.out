@@ -1,0 +1,5 @@
+metadata exit 0 1s
+fmt exit 0 17s
+clippy exit 0 109s
+release exit 0 482s
+done

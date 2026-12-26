@@ -1,0 +1,30 @@
+Usage: nexus-cli [options] [command]
+
+NEXUS Engine Developer CLI: inspect state, manage MCP tools, query airlock, run
+benchmarks
+
+Options:
+  -V, --version        output the version number
+  -h, --help           display help for command
+
+Commands:
+  status [options]     Inspect persistent SQLite database counts and proxy
+                       health
+  tools                Manage and route MCP ToolCards
+  registry             Validate & generate public GitHub MCP/Quorum registry
+                       files
+  graph                Inspect Task State Graph
+  airlock              Query Data Airlock raw artifacts
+  benchmark [options]  Measure local HTTP inference endpoints, or explicitly
+                       run a synthetic demo
+  help [command]       display help for command
+Usage: baseline-runner [options]
+
+Comparative Benchmark Runner comparing 20 MCP tools across Vanilla vs NEXUS-CT
+vs Track 2
+
+Options:
+  -V, --version        output the version number
+  -m, --mode <mode>    Benchmark execution mode: mock or live (default: "mock")
+  -o, --output <file>  Destination path for JSON benchmark report
+  -h, --help           display help for command

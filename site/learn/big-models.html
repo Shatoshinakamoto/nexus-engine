@@ -91,6 +91,16 @@ most numbers very tightly (1.58 bits), and that spoils the answers.</li>
 <td>Nothing to do. <code>NEXUS_KQUANT_NATIVE=0</code> and <code>NEXUS_LOWBIT_NATIVE=0</code> make the copy anyway</td>
 </tr>
 <tr>
+<td>Reading a long question in a few passes over the file (see below)</td>
+<td>On since 26 December, newer than the public download</td>
+<td>Nothing to do. <code>NEXUS_BATCHED_FORWARD=0</code> goes back to one token at a time</td>
+</tr>
+<tr>
+<td>Reading the next weights ahead, for a model larger than half of the memory</td>
+<td>On since 26 December on Linux, newer than the public download. It pauses while the whole model is in memory. Off on Windows until it is measured there</td>
+<td><code>NEXUS_ORDERED_READER=1</code> or <code>0</code></td>
+</tr>
+<tr>
 <td>Keeping smaller Q4_K to Q6_K and BF16 files in place</td>
 <td>Off, because this has not been shown to be faster on a desktop PC. It saves memory</td>
 <td><code>NEXUS_KQUANT_NATIVE=1</code></td>
@@ -146,6 +156,40 @@ graphics card used. A <strong>token</strong> is a word or a piece of a word.</p>
 </tr>
 </tbody>
 </table></div>
+<p><strong>Long questions, on a Linux cloud computer.</strong> Here smaller models got less memory than they need, on purpose
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, 4 virtual cores, a disk with about 0.9 GB per second). The table shows the seconds until
+the first word:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model and memory</th>
+<th>Question</th>
+<th>One token at a time</th>
+<th>In one pass</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen3 0.6B, a file of 0.64 GB, 0.45 GB of memory</td>
+<td>32 tokens</td>
+<td>40.3</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>DeepSeek Coder V2 Lite, a file of 10.4 GB, 6 GB of memory</td>
+<td>69 tokens</td>
+<td>54.6</td>
+<td>22.0</td>
+</tr>
+<tr>
+<td>The same</td>
+<td>289 tokens</td>
+<td>about 225, worked out from the 69 tokens</td>
+<td>17 to 26, with reading ahead</td>
+</tr>
+</tbody>
+</table></div>
+<p>Writing got faster with reading ahead too: 1.4 to 1.5 instead of 1.2 to 1.3 tokens per second. The 671B model was not measured again.</p>
 <p><strong>Disk reads can be wrong.</strong> In a <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_190000Z_drive-safeguards_8883a36/RUN.md" rel="noopener noreferrer" class="src-link">later test</a>
 the 404 GB file was read three times with four readers. In 10 of 242 comparisons a piece came back different, and a second read was
 right each time. The file was fine. The likely cause is the memory of that PC, but this is not proven. With
@@ -170,6 +214,12 @@ format it cannot compute with, such as Q5_0.</li>
 <p>The chosen experts change with every token, and 96 GB of memory cannot hold all 378 GB. So part of these 20.8 GB comes from
 the disk each time.</p>
 </div></aside>
+<ol start="5">
+<li><strong>Read a long question in few passes.</strong> The numbers come from the disk again for each pass. So the program reads up to 512
+tokens of your question in one pass, as soon as that at least halves the reading. A model without experts does so from
+2 tokens on, DeepSeek with 671 billion numbers from 52. The answer is the same.</li>
+<li><strong>Read ahead.</strong> While one layer is being calculated, a helper already fetches the next one from the disk.</li>
+</ol>
 <h2 id="how-checking-and-merging-works">How checking and merging works</h2>
 <p>The file is cut into <strong>slices</strong>: first the word table, then each layer, with the experts in groups, then the end. Before a
 slice is read, the program looks how much memory is free right now.</p>
@@ -196,10 +246,10 @@ copies. A short answer takes many minutes. This is no way to chat.</li>
 <li><strong>A Q4_K_M file of this size has not been tried.</strong> Newer builds use such a file in place when its copy would not fit. That
 was <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md" rel="noopener noreferrer" class="src-link">tested with a model of 15.7 billion numbers</a> on a machine with
 15.7 GiB of memory. It wrote 5.6 tokens per second. Making the copy ended in a crash there.</li>
-<li><strong>Tricks to read ahead did not help.</strong> Reading ahead with many threads
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md" rel="noopener noreferrer" class="src-link">made the first token later</a>, and a single
-ordered reader <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md" rel="noopener noreferrer" class="src-link">did so too</a>, in one run on a
-day when the disk was slow anyway. Both are off.</li>
+<li><strong>Reading ahead did not help on the Windows PC.</strong> With many threads it
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md" rel="noopener noreferrer" class="src-link">made the first token later</a>, and with a single
+reader <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2/RUN.md" rel="noopener noreferrer" class="src-link">it did so too</a>, in one run on a
+day when the disk was slow anyway. The single reader helped on the Linux cloud computer. So it is on there and off on Windows.</li>
 <li><strong>Long reading can slow a disk down.</strong> The three full reads above took 646, 6,041 and 1,660 seconds. The desktop pauses
 a check for a moment when the disk gets slow. By hand, add <code>--slowdown-cooldown</code>. <code>--drive-health</code> also pauses while the
 disk is hot.</li>

@@ -1,0 +1,6 @@
+local HTTP check: 30 uses in 15 files, all reviewed
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 3.136s
+
+OK

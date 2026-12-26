@@ -1,0 +1,47 @@
+"""Throwaway: run the integration tests of one package in groups and remove each group's binaries, so the disk never fills.
+
+usage: grouptests.py LOGDIR PACKAGE GROUPSIZE TEST...
+"""
+import json, os, pathlib, re, shutil, subprocess, sys, time
+
+logdir, package, size, tests = pathlib.Path(sys.argv[1]), sys.argv[2], int(sys.argv[3]), sys.argv[4:]
+target = pathlib.Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+logdir.mkdir(parents=True, exist_ok=True)
+total = [0, 0, 0]
+bad = []
+for start in range(0, len(tests), size):
+    group = tests[start:start + size]
+    flags = [a for t in group for a in ("--test", t)]
+    base = ["cargo", "test", "-p", package, "--locked", *flags]
+    t0 = time.time()
+    build = subprocess.run([*base, "--no-run", "--message-format=json"], capture_output=True, text=True)
+    exes = []
+    for line in build.stdout.splitlines():
+        if line.startswith("{"):
+            m = json.loads(line)
+            if m.get("reason") == "compiler-artifact" and m.get("executable") and "test" in m["target"]["kind"]:
+                exes.append(m["executable"])
+            if m.get("reason") == "compiler-message" and m["message"]["level"] in ("error", "warning"):
+                (logdir / "messages.log").open("a").write(m["message"]["rendered"] or "")
+    t1 = time.time()
+    if build.returncode:
+        (logdir / "build-errors.log").open("a").write(build.stderr[-4000:])
+        print("BUILD FAILED", group, flush=True)
+        bad += group
+        continue
+    run = subprocess.run([*base, "--no-fail-fast"], capture_output=True, text=True)
+    out = run.stdout + "\n--- stderr\n" + run.stderr
+    (logdir / f"group-{start // size:02}.log").write_text(out)
+    counts = [tuple(map(int, m)) for m in re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored", run.stdout)]
+    for c in counts:
+        total = [a + b for a, b in zip(total, c)]
+    failed = re.findall(r"^test (\S+) \.\.\. FAILED", run.stdout, re.M)
+    if run.returncode or failed or len(counts) != len(group):
+        bad += failed or group
+    print(f"{start // size:02} build {t1 - t0:.0f}s run {time.time() - t1:.0f}s files {len(counts)}/{len(group)} total {total} failed {failed} code {run.returncode}: {' '.join(group)}", flush=True)
+    for exe in exes:
+        d = pathlib.Path(exe).resolve().parent.parent
+        # Only the folder of a test binary that this run has just built.
+        if d.is_relative_to(target) and d.parent.name == package:
+            shutil.rmtree(d, ignore_errors=True)
+print("DONE", total, "bad:", bad, flush=True)

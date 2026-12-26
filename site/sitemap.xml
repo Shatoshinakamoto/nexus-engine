@@ -258,6 +258,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-nx.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mdns-dns-sd.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/media-job-planner.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/memory-limits.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mesh-egress.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mid-prompt-extensions.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mid-prompt-injection.html</loc></url>
@@ -336,6 +337,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/prefix-disk-cache.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/prefix-media.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/project-memory-snapshot.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/prompt-blocks.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/prompt-cache-telemetry.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/proprioception-vector.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/public-diagnostics.html</loc></url>
@@ -536,6 +538,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/stage.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/swarm.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/sweep.html</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/switch-fidelity.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/sync-p2p-core.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/sync-project-memory.html</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/telemetry-tail.html</loc></url>

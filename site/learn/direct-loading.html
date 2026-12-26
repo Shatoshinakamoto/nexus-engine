@@ -179,9 +179,10 @@ safetensors packed as GPTQ, 4-bit AWQ, MLX or FP8. There are two exceptions to r
 <li>A file that is mostly <strong>Q2_K</strong> stays in place on a processor with AVX2 (fast calculation commands that most PC processors
 have).</li>
 <li>A GGUF file whose rewritten <strong>copy would not fit in memory</strong> stays in place, except for the parts whose format the engine
-cannot compute with. The limit is the installed memory less one eighth less 2 GiB, or your own memory limit.</li>
+cannot compute with. The limit is the installed memory less one eighth less 2 GiB, or your own memory limit. In a Linux
+container or service with a memory limit, that limit counts instead of the installed memory.</li>
 </ul>
-<p>Both rules and the types IQ1 to IQ3 are newer than the public download. <code>NEXUS_LOWBIT_NATIVE</code> and <code>NEXUS_KQUANT_NATIVE</code>
+<p>Both rules, the limit of a container and the types IQ1 to IQ3 are newer than the public download. <code>NEXUS_LOWBIT_NATIVE</code> and <code>NEXUS_KQUANT_NATIVE</code>
 change the rules by hand.</p>
 <p><strong>Model families.</strong> GGUF files of Llama, Mistral, Qwen 2 to 3.5, Gemma 1 to 4, Phi-3, GLM-4, Granite, gpt-oss,
 DeepSeek 2 and 3, Mamba, Jamba and LFM2 are known to the code. A safetensors folder runs as a plain Llama-style model,
@@ -228,6 +229,16 @@ take. A GGUF file that needs more is used in place where the engine can do that,
 <td>DeepSeek-Coder-V2-Lite (15.7 billion numbers), Q4_K_M, on 15.7 GiB of memory</td>
 <td>The copy would take 13.3 GiB and the limit was 11.7 GiB, so the file was used in place: loaded in 25 s, 5.6 tokens per second. Forcing the copy ended in a crash</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md" rel="noopener noreferrer" class="src-link">Linux cloud computer</a></td>
+</tr>
+<tr>
+<td>The same model and Qwen 2.5 Coder 1.5B, Q3_K_M, loaded with all processor cores (newer than the public download)</td>
+<td>2.6 s instead of 18 to 25 s, and 1.7 s instead of 13 s. The rewritten numbers are the same to the last bit</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md" rel="noopener noreferrer" class="src-link">Linux cloud computer, 4 cores</a></td>
+</tr>
+<tr>
+<td>Qwen 2.5 Coder 1.5B, Q3_K_M, in a group with a limit of 1.5 GiB</td>
+<td>Before, the system ended the program after two seconds. Now the model answers, straight from the file, with 0.9 GiB at the peak</td>
+<td>same run</td>
 </tr>
 <tr>
 <td>Gemma 4 26B, Q4_K_M</td>

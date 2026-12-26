@@ -1,0 +1,8 @@
+test_json_input_writes_finite_manifest_and_optional_reports (__main__.CompileWeightsCliTests.test_json_input_writes_finite_manifest_and_optional_reports) ... ok
+test_non_finite_json_weights_fail_closed (__main__.CompileWeightsCliTests.test_non_finite_json_weights_fail_closed) ... ok
+test_safetensors_input_compiles_without_calibration (__main__.CompileWeightsCliTests.test_safetensors_input_compiles_without_calibration) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.621s
+
+OK

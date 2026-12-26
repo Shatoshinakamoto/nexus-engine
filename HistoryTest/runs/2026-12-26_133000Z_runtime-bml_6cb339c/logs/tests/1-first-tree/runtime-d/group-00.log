@@ -1,0 +1,216 @@
+
+running 1 test
+test lfm2_answers_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test chosen_and_default_library_folders_are_both_listed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 2 tests
+test failing_loads_release_every_waiter ... ok
+test concurrent_first_requests_share_one_load ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 6 tests
+test real_deepseek_trainer_matches_engine ... ok
+test deepseek_models_are_trainable_and_layouts_are_recognised ... ok
+test trainer_forward_equals_engine_forward ... ok
+test swept_training_equals_resident_training ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.93s
+
+
+running 6 tests
+test dp_learning_spread ... ignored, a measurement, about ten minutes; see the comment
+test bad_dp_settings_are_refused_before_training ... ok
+test swept_dp_training_runs_and_stays_finite ... ok
+test dp_noise_is_fresh_while_plain_training_repeats ... ok
+test the_training_job_signs_the_dp_claim ... ok
+test dp_training_learns_and_signs_its_epsilon ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 15.10s
+
+
+running 6 tests
+test real_gemma3_trainer_matches_engine ... ok
+test layouts_are_recognised_as_trainable ... ok
+test unsupported_layouts_stay_refused ... ok
+test trainer_forward_equals_engine_forward ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.86s
+
+
+running 10 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test update_replay_accepts_only_the_same_training ... FAILED
+test gradients_match_finite_differences ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+
+failures:
+
+---- update_replay_accepts_only_the_same_training stdout ----
+
+thread 'update_replay_accepts_only_the_same_training' (2338) panicked at crates/nexus-runtime/tests/lora_native.rs:601:5:
+[nexus-runtime] train-lora: base needs about 0 MiB resident, 0 MiB per swept layer + head; mode Resident
+[nexus-runtime] train-lora: 6 examples, 0 held out, 8192 trainable parameters, eval loss before None
+[nexus-runtime] step 1 loss 5.3557 (0.2 s)
+[nexus-runtime] step 2 loss 4.9444 (0.3 s)
+[nexus-runtime] step 3 loss 5.2533 (0.5 s)
+error: Invalid input: disk-floor: the output drive reached its free-space floor; free space and run again
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    update_replay_accepts_only_the_same_training
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.99s
+
+
+running 9 tests
+test a_killed_program_leaves_nothing_and_does_not_start_forever ... ok
+test a_job_for_a_silent_machine_can_go_to_the_next_one ... ok
+test a_provider_takes_only_what_its_owner_allowed ... ok
+test an_order_from_the_desktop_goes_to_another_machine_and_back ... ok
+test a_job_goes_from_a_signed_request_to_an_accepted_adapter ... ok
+test the_advert_says_what_the_machine_does_and_goes_with_the_switch ... ok
+test every_end_is_signed_and_leaves_no_plain_data ... ok
+test a_provider_that_did_something_else_is_found_out ... ok
+test a_second_machine_shows_whether_the_first_trained_as_ordered ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.08s
+
+
+running 1 test
+test media_plan_route_is_off_by_default_then_plans_and_refuses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 4 tests
+test a_load_that_cannot_fit_is_refused_before_it_is_cached ... ok
+test without_a_ceiling_loads_are_unchanged_and_unrecorded ... ok
+test an_engine_in_use_is_never_a_victim_and_unload_releases ... ok
+test over_the_ceiling_unloads_the_least_recently_used_idle_engine ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+running 1 test
+test ministral3_matches_references ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test compressed_kernel_equals_plain_kernel_on_decoded_pages ... ok
+test mla_kernel_speed ... ignored, speed probe
+test latent_cache_refuses_bad_rows_and_formats ... ok
+test batched_serial_and_rollback_agree_under_every_format ... ok
+test compressed_latents_stay_close_and_shrink_memory ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+
+running 4 tests
+test real_deepseek_engine_matches_reference_model ... ok
+test real_deepseek_tokenizer_matches_hugging_face ... ok
+test absorbed_mla_equals_expanded_attention ... ok
+test deepseek_routing_rules ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 1 test
+test injection_equals_a_longer_prompt_for_every_family_with_and_without_the_gate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+
+running 10 tests
+test inject_route_refuses_pictures_it_cannot_use ... ok
+test chat_lingers_and_the_next_turn_resumes ... ok
+test inject_route_takes_when_and_extend_tokens ... ok
+test params_route_validates_and_takes_live_updates ... ok
+test raw_prompt_injection_equals_a_longer_prompt ... ok
+test authors_and_feeds_are_revocable_rate_limited_sub_capabilities ... ok
+test ollama_chat_and_generate_streams_take_injections ... ok
+test compaction_is_requested_checked_and_reported ... ok
+test tool_enabled_stream_takes_injections ... ok
+test rewind_and_branch_routes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.88s
+
+
+running 5 tests
+test real_vision_model_reads_a_picture_injected_over_http ... ok
+test real_vision_model_reads_an_injected_picture ... ok
+test malformed_picture_spans_are_refused_and_nothing_is_queued ... ok
+test injector_carries_picture_spans_like_the_session ... ok
+test injected_picture_span_equals_a_longer_prompt_with_the_picture ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.33s
+     Running tests/lfm2_native.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/74572386835eafc9/out/lfm2_native-74572386835eafc9)
+     Running tests/library_dirs.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/78a2658bfcaf0208/out/library_dirs-78a2658bfcaf0208)
+     Running tests/load_singleflight.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/3d2418c91a0b786c/out/load_singleflight-3d2418c91a0b786c)
+     Running tests/lora_deepseek.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/722474295fb15a32/out/lora_deepseek-722474295fb15a32)
+     Running tests/lora_dp.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/39690d077f960853/out/lora_dp-39690d077f960853)
+     Running tests/lora_moe_gemma.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/91f579956632ef62/out/lora_moe_gemma-91f579956632ef62)
+     Running tests/lora_native.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/db4b2d4a4e19c16b/out/lora_native-db4b2d4a4e19c16b)
+error: test failed, to rerun pass `-p nexus-runtime --test lora_native`
+     Running tests/lora_service.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/fdac2a7481c16928/out/lora_service-fdac2a7481c16928)
+     Running tests/media_plan_route.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/6f0b5103aee53117/out/media_plan_route-6f0b5103aee53117)
+     Running tests/memory_arbiter_engine_loads.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e0177378ea345c89/out/memory_arbiter_engine_loads-e0177378ea345c89)
+     Running tests/ministral3_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/cc377ec2fb528196/out/ministral3_real-cc377ec2fb528196)
+     Running tests/mla_kv_compressed.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/b94a3a3763d53799/out/mla_kv_compressed-b94a3a3763d53799)
+     Running tests/mla_native.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/1b72e39a6940d34a/out/mla_native-1b72e39a6940d34a)
+     Running tests/mpi_inject_families.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/1a37b689e4d81268/out/mpi_inject_families-1a37b689e4d81268)
+     Running tests/mpi_inject_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/cda4c5d81ca18a02/out/mpi_inject_http-cda4c5d81ca18a02)
+     Running tests/mpi_inject_image.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/6b2c899d1c961c3a/out/mpi_inject_image-6b2c899d1c961c3a)
+error: 1 target failed:
+    `-p nexus-runtime --test lora_native`

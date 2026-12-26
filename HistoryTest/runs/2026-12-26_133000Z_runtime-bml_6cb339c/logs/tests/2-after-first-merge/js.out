@@ -1,0 +1,17 @@
+js-build: ok, 6 s
+js-test: ok, 24 s
+js-electron: ok, 2 s
+js-coverage: ok, 6 s
+js-fourth-mode: ok, 0 s
+js-http: ok, 5 s
+js-cli: ok, 0 s
+ui-types: ok, 2 s
+ui-test: ok, 29 s
+ui-i18n: ok, 0 s
+rust-scripts: ok, 2 s
+e2e-compileall: ok, 0 s
+e2e-validate: ok, 0 s
+e2e-gguf: ok, 0 s
+e2e-weights: ok, 1 s
+e2e-markers: ok, 1 s
+DONE

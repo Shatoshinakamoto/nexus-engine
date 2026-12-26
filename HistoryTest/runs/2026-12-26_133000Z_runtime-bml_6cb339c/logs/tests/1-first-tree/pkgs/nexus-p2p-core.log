@@ -1,0 +1,164 @@
+
+running 50 tests
+test account::tests::home_url_allow_list ... ok
+test account::tests::pkce_and_tokens ... ok
+test control::tests::node_names_follow_the_gateway ... ok
+test control::tests::node_state_body_allows_three_states_only ... ok
+test control::tests::pull_answer_is_bounded_and_cleaned ... ok
+test control::tests::pull_body_needs_a_target_and_valid_ids ... ok
+test control::tests::pull_inputs_follow_the_gateway ... ok
+test account::tests::env_prefill ... ok
+test account::tests::callback_parsing ... ok
+test account::tests::errors_name_no_secrets ... ok
+test control::tests::rebalance_answer_is_bounded_and_cleaned ... ok
+test federation::tests::names_follow_the_gateway ... ok
+test federation::tests::token_file_holds_only_the_token ... ok
+test federation::tests::bodies_are_allow_listed ... ok
+test federation::tests::lists_are_bounded_and_cleaned ... ok
+test hardware::tests::a_default_choice_may_not_need_hardware ... ok
+test hardware::tests::off_options_and_unknown_facts_never_block ... ok
+test hardware::tests::parsers ... ok
+test hardware::tests::unified_memory_counts_as_vram ... ok
+test hardware::tests::baseline_blocks_everything ... ok
+test hardware::tests::choice_needs ... ok
+test hardware::tests::virtualization_off_is_named ... ok
+test master_list::tests::canonical_sorts_keys_and_escapes_like_json_stringify ... ok
+test master_list::tests::servers_are_shape_checked ... ok
+test master_list::tests::source_from_env ... ok
+test master_list::tests::strict_parse_refuses_duplicates_floats_and_big_integers ... ok
+test network::tests::gateway_only_has_no_node ... ok
+test network::tests::local_setup_with_a_pin ... ok
+test network::tests::malformed_values_are_dropped_with_a_note ... ok
+test network::tests::remote_gateway_with_a_ca_file ... ok
+test observe::tests::a_404_names_an_older_gateway ... ok
+test keys::tests::update_body_is_allow_listed ... ok
+test observe::tests::jobs_and_audit_parse_and_clamp ... ok
+test observe::tests::model_catalog_parses_and_fails_closed ... ok
+test observe::tests::model_catalog_parses_licence_detection ... ok
+test observe::tests::overview_is_bounded_and_fails_closed ... ok
+test observe::tests::ps_reads_lines_and_arrays_and_drops_bad_names ... ok
+test observe::tests::service_names_are_allow_listed ... ok
+test observe::tests::tool_stats_newest_first_and_bounded ... ok
+test operator::tests::scopes_are_allow_listed ... ok
+test operator::tests::setup_reads_the_env ... ok
+test operator::tests::setup_refuses_bad_values ... ok
+test operator::tests::status_parses_only_the_operator_part ... ok
+test operator::tests::store_body_escapes ... ok
+test security::tests::egress_lines_are_read_newest_first ... ok
+test security::tests::probe_output_is_read_and_fails_closed ... ok
+test tls::tests::provider_is_set_and_hybrid_first ... ok
+test hardware::tests::vm_fits_a_big_pc_and_not_a_small_one ... ok
+test hardware::tests::bad_needs_are_refused ... ok
+test security::tests::probes_follow_the_setup ... ok
+
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 4 tests
+test api_port_from_env ... ok
+test peer_ids_and_bodies ... ok
+test attached_answer_is_typed_and_bounded ... ok
+test setup_folder_checks_and_no_key_in_output ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test names_ids_and_bodies ... ok
+test keys_and_usage_are_joined_and_bounded ... ok
+test key_file_is_new_and_owner_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 9 tests
+test relay_fields_are_checked ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test a_dev_orchestrator_slot_invitation_has_no_token_and_is_never_a_main_gateway ... ok
+test rendezvous_only_gateway_is_accepted ... ok
+test rendezvous_comes_with_relays_and_becomes_an_argument ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test utc_times ... ok
+test relays_come_with_a_relay_name_and_become_an_argument ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 6 tests
+test pin_matches_openssl ... ok
+test a_dev_orchestrator_issues_owner_files_and_slot_invitations ... ok
+test utc_round_trip ... ok
+test issues_a_file_the_importer_accepts ... ok
+test a_gateway_behind_nat_gets_its_relay_name_and_relay ... ok
+test refuses_what_a_volunteer_could_not_use ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 4 tests
+test registry_signed_list_verifies ... ok
+test page_view_and_setup_preset ... ok
+test tampered_or_foreign_lists_are_refused ... ok
+test time_windows_are_enforced ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+test bools_numbers_and_requires ... ok
+test every_choice_value_becomes_its_flag ... ok
+test every_opens_option_needs_a_second_confirmation ... ok
+test force_is_added_only_when_asked ... ok
+test injection_and_option_smuggling_are_refused ... ok
+test broken_presets_fail_closed ... ok
+test options_are_limited_to_their_roles ... ok
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test recommended_values_are_the_all_in_one_layout ... ok
+test master_switch_and_its_warning ... ok
+test stun_servers_preset_and_refusals ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test broken_lists_fail_closed ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.19s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-p2p-core/dd16681c72b6d30b/out/nexus_p2p_core-dd16681c72b6d30b)
+     Running tests/gateway_admin.rs (/home/user/nexus-engine/target/debug/build/nexus-p2p-core/212041adf13fc634/out/gateway_admin-212041adf13fc634)
+     Running tests/gateway_keys.rs (/home/user/nexus-engine/target/debug/build/nexus-p2p-core/5d58104a56b58043/out/gateway_keys-5d58104a56b58043)
+     Running tests/join_file.rs (/home/user/nexus-engine/target/debug/build/nexus-p2p-core/74dd636bb72d7e2f/out/join_file-74dd636bb72d7e2f)
+     Running tests/join_issue.rs (/home/user/nexus-engine/target/debug/build/nexus-p2p-core/963af07895278e15/out/join_issue-963af07895278e15)
+     Running tests/master_list_vectors.rs (/home/user/nexus-engine/target/debug/build/nexus-p2p-core/3573bceade97a301/out/master_list_vectors-3573bceade97a301)
+     Running tests/options_list.rs (/home/user/nexus-engine/target/debug/build/nexus-p2p-core/778e31e4699e0d07/out/options_list-778e31e4699e0d07)
+   Doc-tests nexus_p2p_core

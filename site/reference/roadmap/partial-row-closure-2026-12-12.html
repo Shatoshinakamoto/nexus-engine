@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (235)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -163,7 +163,7 @@ needs the owner's yes), the fourth-mode ids (other threads), and the UNX rows <c
 <p>Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:53</code>.</p>
 <ul>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, <a href="../features/native-rerank.html">page</a>)</li>
-<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-14b (BUILD) <code>nomic-bert-moe</code> encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — <code>nomic-bert-moe</code> GGUF spec (<code>expert_count</code>, <code>expert_used_count</code>, <code>moe_every_n_layers</code>, <code>expert_ff</code>) in <code>crates/nexus-ollama/src/encoder.rs</code> + MoE top-k SwiGLU <code>BlockFfn::Moe</code> in <code>crates/nexus-runtime/src/encoder_bert.rs</code>; <code>encoder::tests</code> (3/3) &amp; <code>encoder_bert::tests</code> (3/3).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>PRC-14b (BUILD) <code>nomic-bert-moe</code> encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — <code>nomic-bert-moe</code> GGUF spec (<code>expert_count</code>, <code>expert_used_count</code>, <code>moe_every_n_layers</code>, <code>expert_ff</code>) in <code>crates/nexus-ollama/src/encoder.rs</code> + MoE top-k SwiGLU <code>BlockFfn::Moe</code> in <code>crates/nexus-runtime/src/encoder_bert.rs</code>; <code>encoder::tests</code> (3/3) &amp; <code>encoder_bert::tests</code> (3/3). Note of 2026-12-26: only a very small made-up model of this family runs; the published <code>nomic-embed-text</code> v2 files are refused (<a href="../features/native-embeddings.html">why</a>).</li>
 </ul>
 <h2 id="nrt-3">NRT-3</h2>
 <p>Delivered: every family the row names is native and archived: DeepSeek-V2/V3 MLA + MoE (671B on the PC), Qwen3.5 Gated DeltaNet, LFM2 short-conv, Gemma 4 E2B/E4B and 26B-A4B. Source: <code>docs/roadmap/NATIVE-RUNTIME-PLAN.md:54</code>.</p>

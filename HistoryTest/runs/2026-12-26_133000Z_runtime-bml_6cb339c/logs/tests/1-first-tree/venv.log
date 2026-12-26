@@ -1,0 +1,8 @@
+
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: /tmp/bml13/venv/bin/python3 -m pip install --upgrade pip
+
+real	0m9.856s
+user	0m4.531s
+sys	0m0.408s
+exit 0

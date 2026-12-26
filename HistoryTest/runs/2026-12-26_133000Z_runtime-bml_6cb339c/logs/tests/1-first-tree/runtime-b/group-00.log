@@ -1,0 +1,156 @@
+
+running 1 test
+test real_token_reuse_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test real_model_trained_predictor ... ok
+test tpred_is_a_no_op_until_trained_and_capture_is_off_by_default ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+
+running 1 test
+test adapter_exports_and_loads_back_bit_exact ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test the_layer_is_off_unless_switched_on ... ok
+test models_list_load_unload_and_download_answers ... ok
+test chat_is_stateful_and_streams_lm_studio_events ... ok
+test chat_refuses_what_it_must_not_do ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+
+running 5 tests
+test fixtures_convert_with_high_recall_and_hide_nothing_unseen ... ok
+test documents_route_converts_html_and_json_without_the_helper ... ok
+test catdb_teaches_a_markdown_file_without_any_converter ... ok
+test catdb_teaches_an_html_page_natively ... ok
+test hostile_shapes_are_refused_or_bounded_and_fast ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.27s
+
+
+running 1 test
+test load_with_ttl_sets_expiry_and_bad_values_are_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test counts_match_the_prompt_tokens_and_hostile_requests_are_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+
+running 6 tests
+test cross_origin_pages_wrong_passkeys_and_bad_frames_are_refused ... ok
+test the_sockets_are_off_unless_switched_on ... ok
+test load_model_cancel_and_predict_refusals ... ok
+test get_or_load_predict_tokenize_and_unload_follow_the_sdk_flow ... ok
+test the_system_namespace_lists_models_with_sdk_shapes ... ok
+test without_a_token_the_host_must_be_local ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+
+running 2 tests
+test header_prefixes_to_fixture ... ignored, needs header prefixes dumped by the desktop NTI-97 gate
+test nti102_split_set_equals_sum_of_shards ... ignored, needs header prefixes dumped by the desktop NTI-97 gate
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test weight_changes_move_the_key_and_cache_off_ignores_disk ... ok
+test prefix_survives_a_restart_and_equals_a_cold_run ... ok
+test another_model_or_a_damaged_file_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+
+running 4 tests
+test sd21_latent_cache_resume_matches_recompute ... ok
+test sd21_same_request_repeat_control ... ok
+test sd21_from_nxdb_partitions_is_pixel_identical ... ok
+test sd21_video_from_nxdb_partitions_is_frame_identical ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test three_family_bundle_answers_like_separate_stores ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test linear_merge_from_store_matches_reference_blend ... ok
+test depth_grow_from_store_matches_engine_grow ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.31s
+     Running tests/nns_token_reuse_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/8442b497411a4a23/out/nns_token_reuse_real-8442b497411a4a23)
+     Running tests/nns_tpred.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/9f7ebf1f42772b23/out/nns_tpred-9f7ebf1f42772b23)
+     Running tests/nrt11_adapter_export.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/21747cd8f867d3a1/out/nrt11_adapter_export-21747cd8f867d3a1)
+     Running tests/nti104_ocr.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/5bc2de074e1dfbe6/out/nti104_ocr-5bc2de074e1dfbe6)
+     Running tests/nti14_lmstudio_api.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/2010804931a297c3/out/nti14_lmstudio_api-2010804931a297c3)
+     Running tests/nti1_html_json.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/50700792766a6f48/out/nti1_html_json-50700792766a6f48)
+     Running tests/nti34_model_ttl.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/1e9bc5e7c95a83ed/out/nti34_model_ttl-1e9bc5e7c95a83ed)
+     Running tests/nti45_docconv.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/7ead86fe99e1e42d/out/nti45_docconv-7ead86fe99e1e42d)
+     Running tests/nti71_documents_in_catdb.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/61377cd58ce5efe1/out/nti71_documents_in_catdb-61377cd58ce5efe1)
+     Running tests/nti73_token_count.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/806467bb22d1b7d3/out/nti73_token_count-806467bb22d1b7d3)
+     Running tests/nti79_lmstudio_ws.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/6d93e26e19c8f7d0/out/nti79_lmstudio_ws-6d93e26e19c8f7d0)
+     Running tests/nti97_header_facts.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/9187ee4600a208ab/out/nti97_header_facts-9187ee4600a208ab)
+     Running tests/nxdb32_prefix_disk.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/ffde9120b890a02f/out/nxdb32_prefix_disk-ffde9120b890a02f)
+     Running tests/nxdb41_sd_partitions_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/0f74b55e0cfea7fd/out/nxdb41_sd_partitions_real-0f74b55e0cfea7fd)
+     Running tests/nxdb45_bundle_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/540dc8073016f4f7/out/nxdb45_bundle_real-540dc8073016f4f7)
+     Running tests/nxdb47_lineage_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/1bdab1bb446af5d6/out/nxdb47_lineage_real-1bdab1bb446af5d6)

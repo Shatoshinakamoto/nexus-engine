@@ -1,0 +1,163 @@
+
+running 1 test
+test desktop_card_contract_for_network_training ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 1 test
+test two_nodes_exchange_verify_merge_and_share_over_the_swarm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+
+running 1 test
+test training_updates_cross_the_relay_and_unstamped_keys_are_ignored ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+
+running 1 test
+test sybil_flood_cannot_crowd_out_or_outvote_established_signers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+
+running 1 test
+test real_streaming_audio_window_reuse ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test listen_while_speaking_with_barge_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test real_frame_reuse_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 8 tests
+test gate_is_off_by_default_and_turning_it_off_restores_dense_logits_exactly ... ok
+test input_major_modes_stay_close_to_dense_when_nothing_is_dropped ... ok
+test real_model_gate_quality_and_speed ... ok
+test real_model_projection_microbench ... ok
+test real_model_calibrated_profile ... ok
+test predicted_neurons_stay_close_at_full_keep_and_off_restores_dense ... ok
+test calibrated_profile_runs_and_off_restores_dense ... ok
+test weight_copies_are_given_back_when_no_setting_uses_them ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+
+running 1 test
+test real_models_matvec_pool_speed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 9 tests
+test elastic_precision_never_drops_ram_held_experts ... ok
+test elastic_precision_runs_cold_experts_from_4bit_copies ... ok
+test real_moe_model_elastic_row ... ok
+test real_moe_model_gate_table ... ok
+test expert_mass_runs_fewer_experts_and_full_mass_changes_nothing ... ok
+test elastic_precision_runs_cold_experts_from_2bit_copies ... ok
+test sffn_and_sdown_gate_moe_experts_with_separate_expert_tensors ... ok
+test sffn_and_sdown_gate_packed_moe_experts ... ok
+test elastic_sidecar_matches_ram_copies_and_refuses_bad_files ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+
+running 4 tests
+test sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one ... ok
+test signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off ... ok
+test profile_model_restores_the_gate_and_suggests_a_valid_level ... ok
+test nxn_fuzz_corpus_and_random_inputs_never_panic ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.66s
+
+
+running 1 test
+test hebbian_fast_weights_versus_lora ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test real_model_corpus_recovery ... ok
+test real_model_sparsity_aware_recovery ... ok
+test trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model ... ok
+test distillation_step_validates_teacher_rows_and_learns ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+
+running 3 tests
+test real_image_embedding_reuse_is_exact ... ok
+test real_whisper_skips_silent_windows ... ok
+test real_text_embedding_reuse_is_exact ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test neuro_set_needs_the_management_token ... ok
+test neuro_settings_read_change_and_refuse_bad_values ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+
+running 1 test
+test real_sd2_step_cache_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.25s
+     Running tests/network_training_desktop_contract.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/44e243dd8a3634b5/out/network_training_desktop_contract-44e243dd8a3634b5)
+     Running tests/network_training_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/bcce4b9a94337e0d/out/network_training_lab-bcce4b9a94337e0d)
+     Running tests/network_training_relay_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/4895d8828b8e230e/out/network_training_relay_lab-4895d8828b8e230e)
+     Running tests/network_training_sybil_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/4580b571c13bdb44/out/network_training_sybil_lab-4580b571c13bdb44)
+     Running tests/nns_audio_reuse_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/0ebdbf925a62f4b5/out/nns_audio_reuse_real-0ebdbf925a62f4b5)
+     Running tests/nns_duplex_voice_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/c0cd12ad5e494596/out/nns_duplex_voice_real-c0cd12ad5e494596)
+     Running tests/nns_frame_reuse_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/7f86b8b480f330ed/out/nns_frame_reuse_real-7f86b8b480f330ed)
+     Running tests/nns_gate.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/8c3cc680732232b1/out/nns_gate-8c3cc680732232b1)
+     Running tests/nns_matvec_pool_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/cef3820461c8173e/out/nns_matvec_pool_real-cef3820461c8173e)
+     Running tests/nns_moe.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/bc118c0b0a7d1951/out/nns_moe-bc118c0b0a7d1951)
+     Running tests/nns_nxn.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/aa3ee05c4e802fe5/out/nns_nxn-aa3ee05c4e802fe5)
+     Running tests/nns_plasticity_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/bb74f9a5d1a3ff8f/out/nns_plasticity_real-bb74f9a5d1a3ff8f)
+     Running tests/nns_recover.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/fe5e35864266a24a/out/nns_recover-fe5e35864266a24a)
+     Running tests/nns_reuse.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e65f8e8c5dfa0fb5/out/nns_reuse-e65f8e8c5dfa0fb5)
+     Running tests/nns_server.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/6ff48046fbc7cfd0/out/nns_server-6ff48046fbc7cfd0)
+     Running tests/nns_step_cache_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/f7451bd63d9709cb/out/nns_step_cache_real-f7451bd63d9709cb)

@@ -1,0 +1,11 @@
+id: 2026-12-26_213154Z_runtime-bml_6cb339c
+verdict: pass
+verdict_reason: The waiting check passes.
+passed: 200
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 45.0
+commit: 6cb339ce83424fd053d8c8daa96ed40e0da79612
+machine: cloud

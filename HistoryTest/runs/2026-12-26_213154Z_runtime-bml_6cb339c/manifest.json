@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11087f55c1d547dedcc2bfeeeb79609e6ea433b52c3cdcb86d1986f69f6edb23",
+   "size": 1764
+  },
+  "command.txt": {
+   "sha256": "6260562a81a65fcde20be33d98d8b1b29c47e0d938c5de0706b14e0b83503a1f",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "370e1178311d0d80a69e07de585b14b36d8b18b17ddb8011a212af7d18e64d3e",
+   "size": 130
+  },
+  "logs/after-record/docs-tests.log": {
+   "sha256": "ef8489e8a2d1e3de6a4f3804aaff38c64114ae889849da1437e95be77b8ad22f",
+   "size": 301
+  },
+  "logs/after-record/e2e-1.log": {
+   "sha256": "b17b0a545814fa34f9e140a75f9a4e34cd8aa9f780bca3d1a6d4f10e1056fbb3",
+   "size": 11748
+  },
+  "logs/after-record/e2e-2.log": {
+   "sha256": "d5477e5d04236718ac3ba771756e022ab80ce911e6675bc783b129c243517398",
+   "size": 11888
+  },
+  "logs/after-record/inv.log": {
+   "sha256": "3def326ba2ca228f0272a09bd5227e53a447e5e1d1db76515610682a44209552",
+   "size": 62
+  },
+  "results/summary.txt": {
+   "sha256": "c2e85372ce2b2f46248f3eecaf49273a53ecd2f87e2a2d42bd673b29f8673e31",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7087b748901e341b17c5b8aaf4013e91fc34b21236e9dd8dd539cd77337d8ee",
+  "run_id": "2026-12-26_203320Z_engine_6808b3c"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "claude/project-thread-37a4f5",
+  "collected_utc": "2026-12-26T21:31:54Z",
+  "commit": "6cb339ce83424fd053d8c8daa96ed40e0da79612",
+  "count_unit": "",
+  "date_utc": "2026-12-26T21:31:54Z",
+  "dirty": false,
+  "duration_s": 45.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_213154Z_runtime-bml_6cb339c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 200,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The documentation link check again, after the test record existed: end-to-end tiers 1 and 2 and the docs tests",
+  "verdict": "pass",
+  "verdict_reason": "The waiting check passes."
+ },
+ "schema": 1
+}

@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (235)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -82,7 +82,7 @@ listed only; running them needs the owner's yes (GPU safety rules).</p>
 <tbody>
 <tr>
 <td>LAT-A1</td>
-<td>Skip the LM head on prompt tokens whose logits are thrown away (token-by-token path: hybrids, models over RAM/2, <code>NEXUS_BATCHED_FORWARD=0</code>)</td>
+<td>Skip the LM head on prompt tokens whose logits are thrown away (token-by-token path: hybrids, short prompts of models over RAM/2, <code>NEXUS_BATCHED_FORWARD=0</code>)</td>
 <td>engine.rs <code>forward_chain</code>, <code>forward_batch</code> fallback</td>
 <td>yes</td>
 <td>H P</td>
@@ -155,7 +155,7 @@ listed only; running them needs the owner's yes (GPU safety rules).</p>
 <tr>
 <td>LAT-A9</td>
 <td>Read <code>NEXUS_EXPERT_PREFETCH</code> / <code>NEXUS_BATCHED_FORWARD</code> and the model size once, not per layer / per token</td>
-<td>engine.rs <code>prefetch_on</code>, <code>batched_prefill_fits_ram</code></td>
+<td>engine.rs <code>prefetch_on</code>, <code>pass_rule</code></td>
 <td>yes</td>
 <td>L-M D</td>
 <td>S</td>
@@ -209,11 +209,11 @@ listed only; running them needs the owner's yes (GPU safety rules).</p>
 <tr>
 <td>LAT-A15</td>
 <td>Prefill sub-chunk 128 instead of 64 (the batch limit is already 128)</td>
-<td>engine.rs <code>PREFILL_SUBCHUNK</code></td>
+<td><code>prompt_blocks.rs</code> <code>SHORT_PASS</code></td>
 <td>yes</td>
 <td>M P</td>
 <td>S</td>
-<td><strong>measured, not adopted</strong>: 1.00x SmolLM2, 0.98x Qwen (1,536-token prompt)</td>
+<td><strong>measured, not adopted</strong> for models without experts: 1.00x SmolLM2, 0.98x Qwen (1,536-token prompt). Since 2026-12-26 (<code>BML-13</code>) models with experts, and all models larger than half the memory, take up to 512 tokens per pass (<a href="../features/prompt-blocks.html">how prompts are read</a>)</td>
 </tr>
 <tr>
 <td>LAT-A16</td>
