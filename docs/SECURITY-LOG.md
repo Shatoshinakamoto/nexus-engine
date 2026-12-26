@@ -1,3 +1,14 @@
+## 2026-12-26 — The commands that write updates keep the free-space floor
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400, CWE-636; NIST SP 800-53 SC-5
+- **Severity:** own estimate, not an official score: CVSS 3.1 3.3 (AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:L). No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`update sign`, `aggregate`, `pack`, `unpack`, `train-lora`)
+- **What changed:** the file writer asks for the floor only inside a job's write scope, and no command opens one, so these commands wrote however full the drive was. Each of them now checks the floor of the growth limits (policy file, then `NEXUS_GROWTH_MIN_FREE_GIB`) before it writes. A limits file that cannot be read, or free space that cannot be read while a floor is set, refuses the write.
+- **Why it is secure now:** a command cannot fill the drive past what the person keeps free (SC-5), and it fails closed (CWE-636).
+- **Correction:** the entry below about a bare file name said that `--out model.nxu` was checked. That was true for jobs, not for these commands. A check on Windows found it.
+- **Residual risk:** the figure is taken before the write, so another program can still use the space in the meantime. The small sidecar files of `nxn` are not checked.
+- **Verification:** `EVIDENCE_X12`
+
 ## 2026-12-26 — Lean checker: the verdict rests on what the kernel checked, and a statement keeps its meaning
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-345, CWE-697, CWE-502, CWE-427; NIST SP 800-53 SI-7
